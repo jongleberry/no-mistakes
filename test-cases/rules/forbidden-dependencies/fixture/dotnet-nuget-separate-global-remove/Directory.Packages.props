@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <GlobalPackageReference Include="Central.RemovedInProject" Version="1.0.0" />
+    <PackageReference Remove="Legacy.Json" />
+  </ItemGroup>
+</Project>

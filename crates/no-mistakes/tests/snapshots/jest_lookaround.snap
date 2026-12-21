@@ -1,0 +1,58 @@
+---
+source: crates/no-mistakes/tests/cli_jest_projects.rs
+---
+{
+  "after": [
+    {
+      "changed_file": "after.js",
+      "path": [
+        "after.js",
+        "keep.test.js"
+      ],
+      "via": [
+        "vitest-setup"
+      ],
+      "via_details": [
+        {
+          "type": "vitest-setup",
+          "field": "setupFilesAfterEnv"
+        }
+      ]
+    }
+  ],
+  "teardown": [
+    {
+      "changed_file": "down.js",
+      "path": [
+        "down.js",
+        "keep.test.js"
+      ],
+      "via": [
+        "vitest-setup"
+      ],
+      "via_details": [
+        {
+          "type": "vitest-setup",
+          "field": "globalTeardown"
+        }
+      ]
+    }
+  ],
+  "warnings": [
+    {
+      "type": "jest-invalid-pattern",
+      "message": "Skipped unsupported Jest testRegex pattern `(`. Test selection may be incomplete.",
+      "file": "jest.config.js"
+    },
+    {
+      "type": "jest-invalid-pattern",
+      "message": "Skipped unsupported Jest testPathIgnorePatterns pattern `[`. Test selection may be incomplete.",
+      "file": "jest.config.js"
+    },
+    {
+      "type": "jest-invalid-pattern",
+      "message": "Skipped unsupported Jest moduleNameMapper pattern `(`. Test selection may be incomplete.",
+      "file": "jest.config.js"
+    }
+  ]
+}

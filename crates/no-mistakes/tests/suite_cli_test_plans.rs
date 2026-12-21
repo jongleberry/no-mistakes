@@ -90,6 +90,8 @@ mod cli_tests_plan_lockfile3;
 mod cli_tests_plan_timings;
 #[path = "cli_tests_targets_json_workspace.rs"]
 mod cli_tests_targets_json_workspace;
+#[path = "cli_jest_projects.rs"]
+mod cli_jest_projects;
 #[path = "cli_vitest_config_extends.rs"]
 mod cli_vitest_config_extends;
 #[path = "cli_vitest_project_names.rs"]

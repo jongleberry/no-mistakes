@@ -160,6 +160,8 @@ const fn workflow(kind: EdgeKind) -> (u8, u8) {
         EdgeKind::WorkflowArtifact => (35, 0),
         EdgeKind::VitestSetup(VitestSetupField::SetupFiles) => (36, 0),
         EdgeKind::VitestSetup(VitestSetupField::GlobalSetup) => (36, 1),
+        EdgeKind::VitestSetup(VitestSetupField::SetupFilesAfterEnv) => (36, 2),
+        EdgeKind::VitestSetup(VitestSetupField::GlobalTeardown) => (36, 3),
         _ => panic!("workflow edge group is exhaustive"),
     }
 }

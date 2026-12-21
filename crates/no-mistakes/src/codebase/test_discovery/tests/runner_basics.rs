@@ -278,6 +278,7 @@ fn vitest_project_discovery_without_playwright_projects_keeps_matching_tests() {
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: Vec::new(),
+        module_name_mapper: Vec::new(),
     }];
     let discovered = discover_from_projects(&root, &config, TestRunner::Vitest, projects).unwrap();
     let rel_tests: Vec<String> = discovered

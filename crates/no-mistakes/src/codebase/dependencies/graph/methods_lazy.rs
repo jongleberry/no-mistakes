@@ -39,7 +39,7 @@ impl DepGraph {
             return &self.edges;
         }
         self.effective_edges.get_or_init(|| {
-            let vitest_edges = self.materialize_vitest_setup_edges();
+            let vitest_edges = self.materialize_vitest_setup_edges(None);
             let nodes = self
                 .edges
                 .forward()

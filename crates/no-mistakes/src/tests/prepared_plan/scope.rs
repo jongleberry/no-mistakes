@@ -135,11 +135,16 @@ pub(super) fn build_seed_inventory(request: SeedScopeRequest<'_>) -> Result<Seed
     )?;
     source_counts.runner_tests = extend_unique(&mut seen, &mut seed_files, runner_tests);
 
-    if matches!(request.args.framework, None | Some(TestFramework::Vitest)) {
+    if matches!(
+        request.args.framework,
+        None | Some(TestFramework::Vitest | TestFramework::Jest | TestFramework::Bun)
+    ) {
+        let requested_runner = request.args.framework.map(super::test_runner);
         let setups = request
             .prepared_test_projects
             .vitest_setup_projects()
             .into_iter()
+            .filter(|project| requested_runner.is_none_or(|runner| project.runner == runner))
             .flat_map(|project| project.setups.into_iter().map(|(path, _)| path))
             .filter(|path| {
                 path.is_file()

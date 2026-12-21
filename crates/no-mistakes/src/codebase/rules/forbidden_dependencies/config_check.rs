@@ -1,4 +1,5 @@
-use super::{application_scope, check_rule_application, union_allowed_set, Options, RULE_ID};
+use super::shared::{application_scope, report_dotnet_diagnostics, union_allowed_set};
+use super::{check_rule_application, Options, RULE_ID};
 use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, GraphFiles};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_resolver::TsConfig;
@@ -47,17 +48,20 @@ fn check_with_config_tsconfig_and_files(
     let graph =
         DepGraph::build_with_plan_and_files_config(root, tsconfig, plan, graph_files, config_path)?;
     let mut findings = Vec::new();
+    let mut dotnet_diagnostics = Vec::new();
     for (rule, opts) in applications.iter().zip(opts_list.iter()) {
-        findings.extend(check_rule_application(
+        let (app_findings, app_diags) = check_rule_application(
             root,
             config,
             rule,
             opts,
             &graph,
             application_scope(None, None, None),
-        )?);
+        )?;
+        findings.extend(app_findings);
+        dotnet_diagnostics.extend(app_diags);
     }
-    super::shared::report_dotnet_solution_errors(root, &graph, plan, None)?;
+    report_dotnet_diagnostics(root, dotnet_diagnostics, None)?;
     no_mistakes_rule_kernel::finding::sort_findings(&mut findings);
     Ok(findings)
 }

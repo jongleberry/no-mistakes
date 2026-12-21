@@ -1,11 +1,8 @@
+use cell::CachedProgram;
 use oxc_allocator::Allocator;
 use oxc_ast::ast::Program;
 use oxc_span::SourceType;
-use self_cell::self_cell;
-use std::cell::RefCell;
-use std::path::Path;
-use std::rc::Rc;
-use std::sync::Arc;
+use std::{cell::RefCell, path::Path, rc::Rc, sync::Arc};
 
 use crate::fx::FxHashMap;
 
@@ -33,12 +30,16 @@ enum ParseMode {
 
 type CachedPrograms = FxHashMap<(Arc<Path>, ParseMode), Result<Rc<CachedProgram>, String>>;
 
-self_cell! {
-    struct CachedProgram {
-        owner: ProgramOwner,
+#[expect(clippy::mem_forget, reason = "self_cell disarms its drop guard")]
+mod cell {
+    use super::{ParsedProgram, ProgramOwner};
 
-        #[covariant]
-        dependent: ParsedProgram,
+    self_cell::self_cell! {
+        pub(super) struct CachedProgram {
+            owner: ProgramOwner,
+            #[covariant]
+            dependent: ParsedProgram,
+        }
     }
 }
 

@@ -65,12 +65,15 @@ fn walk_node<'a>(
     match kind {
         "foreach_statement" => return walk_foreach(node, source, scopes, produces, consumes),
         "variable_declaration" => {
-            walk_children(node, source, scopes, produces, consumes);
             let is_field = node.parent().is_some_and(|p| {
                 matches!(p.kind(), "field_declaration" | "event_field_declaration")
             });
-            if !is_field {
-                scopes.bind_var_decl(node, source);
+            let mut cursor = node.walk();
+            for child in node.named_children(&mut cursor) {
+                walk_node(child, source, scopes, produces, consumes);
+                if !is_field && child.kind() == "variable_declarator" {
+                    scopes.bind_declarator(node, child, source);
+                }
             }
             return;
         }

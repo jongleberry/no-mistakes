@@ -99,3 +99,13 @@ fn postgres_held_client_possible_owner_survives_uncertainty_policy() {
         .map(|policy| (policy, root.clone(), root.join(format!("{policy}.yml"))));
     assert_saved_fixture_report("postgres_held_client_possible_owner", &cases, &[], &[]);
 }
+
+#[test]
+fn postgres_held_client_annotated_aliases_and_method_receivers() {
+    let root = rules_path(RULE, "fixture", "owner-aliases");
+    let cases = [
+        ("report", root.clone(), root.join(".no-mistakes.yml")),
+        ("ignore", root.clone(), root.join("ignore.yml")),
+    ];
+    assert_saved_fixture_report("postgres_held_client_owner_aliases", &cases, &[], &[]);
+}

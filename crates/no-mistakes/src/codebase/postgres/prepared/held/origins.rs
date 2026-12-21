@@ -123,8 +123,7 @@ impl Origins {
             Origin::Unknown => {
                 self.unknown_values.insert(binding.into());
             }
-            Origin::Other if self.declared.contains_key(binding) => {}
-            Origin::Other if unresolved => {
+            Origin::Other if unresolved && !self.declared.contains_key(binding) => {
                 self.unknown_values.insert(binding.into());
             }
             Origin::Other => {

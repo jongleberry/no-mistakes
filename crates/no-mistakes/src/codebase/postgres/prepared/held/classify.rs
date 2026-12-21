@@ -160,6 +160,9 @@ pub(super) fn takes_owner(expr: &Expr, binding: &str) -> bool {
         Expr::Try(t) => return takes_owner(&t.expr, binding),
         Expr::Await(a) => return takes_owner(&a.base, binding),
         Expr::Call(c) => &c.args,
+        Expr::MethodCall(m) if super::owned(&m.receiver).as_deref() == Some(binding) => {
+            return true
+        }
         Expr::MethodCall(m) => &m.args,
         _ => return false,
     };

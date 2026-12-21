@@ -13,6 +13,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-reason",
           "sourceLine": "::sqlx::query(&format!(\"SELECT id FROM {table} WHERE id = $1 FOR UPDATE\"))",
           "target": "unanalyzable"
+        },
+        {
+          "file": "src/invalid.rs",
+          "line": 1,
+          "message": "src/invalid.rs:1: cannot verify postgres-lock-reason (Rust source could not be analyzed). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "async fn reserve(db: &::sqlx::PgPool) -> Result<(), ::sqlx::Error> {",
+          "target": "unanalyzable"
         }
       ],
       "codebase": [],

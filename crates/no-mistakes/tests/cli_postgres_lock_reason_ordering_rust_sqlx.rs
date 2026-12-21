@@ -20,15 +20,30 @@ fn locations(report: &serde_json::Value) -> Vec<(String, u64, String)> {
 #[test]
 fn rust_sqlx_lock_reason_check_snapshot() {
     let root = rules_path("postgres-lock-reason", "fixture", "rust-sqlx");
-    let reports = assert_saved_fixture_report(
+    let reasons = assert_saved_fixture_report(
         "postgres_lock_reason_rust_sqlx",
         &[("reasons", root.clone(), root.join(".no-mistakes.yml"))],
         &[],
         &[],
     );
+    // Dynamic SQL and a parse error are advisories by default, never silent.
+    let advisories = reasons["reasons"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    let mut gaps: Vec<_> = advisories
+        .iter()
+        .map(|entry| {
+            (
+                entry["file"].as_str().unwrap(),
+                entry["line"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    gaps.sort_unstable();
+    assert_eq!(gaps, [("src/dynamic.rs", 2), ("src/invalid.rs", 1)]);
     // Reasoned sites (lines 2-7) and the read-only query stay quiet.
     assert_eq!(
-        locations(&reports["reasons"]),
+        locations(&reasons["reasons"]),
         [
             ("src/ledger.rs".into(), 12, "for-update".into()),
             ("src/ledger.rs".into(), 15, "helper".into()),
@@ -51,6 +66,7 @@ fn rust_sqlx_lock_ordering_check_snapshot() {
         [
             ("src/accounts.rs".into(), 2, "lock-ordering".into()),
             ("src/dynamic.rs".into(), 2, "unanalyzable".into()),
+            ("src/invalid.rs".into(), 1, "unanalyzable".into()),
         ]
     );
 }

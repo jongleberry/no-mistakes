@@ -7,6 +7,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-lock-ordering",
+          "file": "src/invalid.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -25,6 +32,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/dynamic.rs:2: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, add a `deadlock-safe` comment, or set unanalyzableSql: ignore",
           "rule": "postgres-lock-ordering",
           "sourceLine": "::sqlx::query(&format!(\"SELECT id FROM {table} WHERE id = ANY($1) FOR UPDATE\"))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/invalid.rs",
+          "line": 1,
+          "message": "src/invalid.rs is a selected Rust SQLx file and could not be analyzed for lock ordering: its SQL facts were not prepared or its source did not parse.",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "async fn reserve(db: &::sqlx::PgPool) -> Result<(), ::sqlx::Error> {",
           "target": "unanalyzable"
         }
       ],

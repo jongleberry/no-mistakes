@@ -124,6 +124,18 @@ fn static_fallback_condition_guard_only_suppresses_proven_optional_missing_impor
         raw,
         raw
     ));
+    let wrong_case =
+        "$([MSBuild]::GetPathOfFileAbove('Absent.props', '$(MSBuildThisFileDirectory)..'))";
+    assert!(!condition_guards_missing_import(
+        &format!("Exists({wrong_case})"),
+        raw,
+        raw
+    ));
+    assert!(!condition_guards_missing_import(
+        &format!("'{wrong_case}' != ''"),
+        raw,
+        raw
+    ));
 }
 
 #[test]

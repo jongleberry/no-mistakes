@@ -243,6 +243,11 @@ fn forbidden_dependencies_dotnet_static_fallback_json_matches_snapshot() {
                 fixture("dotnet-nuget-guarded-missing-import").join(".no-mistakes.yml"),
             ),
             (
+                "case_mismatched_guard",
+                fixture("dotnet-nuget-case-mismatched-guard"),
+                fixture("dotnet-nuget-case-mismatched-guard").join(".no-mistakes.yml"),
+            ),
+            (
                 "literal_getpath_filename",
                 fixture("dotnet-nuget-literal-getpath-filename"),
                 fixture("dotnet-nuget-literal-getpath-filename").join(".no-mistakes.yml"),

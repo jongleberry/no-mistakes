@@ -44,8 +44,7 @@ fn is_non_empty_guard(expr: &str, raw_project: &str, expanded_project: &str) -> 
 fn matches_project(candidate: &str, raw_project: &str, expanded_project: &str) -> bool {
     let candidate = candidate.trim();
     !candidate.is_empty()
-        && (candidate.eq_ignore_ascii_case(raw_project.trim())
-            || candidate.eq_ignore_ascii_case(expanded_project.trim()))
+        && (candidate == raw_project.trim() || candidate == expanded_project.trim())
 }
 
 fn unquote(raw: &str) -> &str {

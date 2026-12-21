@@ -1,5 +1,6 @@
 use super::{accepts, fits};
-use crate::codebase::swift::exports::{SwiftArg, SwiftCall, SwiftLiteral, SwiftParam};
+use crate::codebase::swift::exports::calls::SwiftArg;
+use crate::codebase::swift::exports::{SwiftCall, SwiftLiteral, SwiftParam};
 
 fn param(label: Option<&str>, ty: &str) -> SwiftParam {
     SwiftParam {

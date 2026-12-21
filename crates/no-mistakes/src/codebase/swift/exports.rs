@@ -1,13 +1,11 @@
 //! Export-visibility facts for `production-exports-only-used-by-tests`, read from the syntax tree
 //! the Swift frontend already parsed for each file.
-mod calls;
+pub(crate) mod calls;
 mod helpers;
 mod refs;
 mod scope;
 
 use crate::codebase::dotnet::csharp_exports::first_tree_error_line;
-#[cfg(test)]
-pub(crate) use calls::SwiftArg;
 pub(crate) use calls::{SwiftCall, SwiftLiteral, SwiftParam};
 use helpers::{
     decl_name, extract_vis, is_entrypoint, is_extension, property_name, record_import, text,

@@ -205,6 +205,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "replaced.mts",
+          "line": 8,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await read(`WITH outcomes AS (${arms.join(' UNION ALL ')}) SELECT * FROM outcomes`)",
+          "target": "unanalyzable"
+        },
+        {
           "file": "seed.mts",
           "line": 7,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
@@ -216,6 +224,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "shadow.mts",
           "line": 7,
           "message": "incomplete PostgreSQL lock inventory (SQL could not be parsed completely). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await read(`WITH outcomes AS (${arms.join(' UNION ALL ')}) SELECT * FROM outcomes`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spread.mts",
+          "line": 7,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "await read(`WITH outcomes AS (${arms.join(' UNION ALL ')}) SELECT * FROM outcomes`)",
           "target": "unanalyzable"
@@ -819,6 +835,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0,
             "name": "ordering"
           },
+          "file": "replaced.mts",
+          "knownPrefix": "WITH outcomes AS (sql_placeholder_1) SELECT * FROM outcomes",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            367,
+            444
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "ordering"
+          },
           "file": "seed.mts",
           "knownPrefix": "WITH outcomes AS (sql_placeholder_1) SELECT * FROM outcomes",
           "profile": {
@@ -839,6 +885,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             307,
             384
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "ordering"
+          },
+          "file": "spread.mts",
+          "knownPrefix": "WITH outcomes AS (sql_placeholder_1) SELECT * FROM outcomes",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            309,
+            386
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"

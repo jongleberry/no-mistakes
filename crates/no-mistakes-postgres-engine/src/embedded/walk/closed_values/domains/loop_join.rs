@@ -4,13 +4,19 @@ use super::{Domains, Program};
 use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::derived_arrays::{array_values, Ctx, Val, Vals};
 use oxc_ast::ast::{
-    Argument, BindingPattern, CallExpression, Expression, ForStatementLeft, Statement,
-    TemplateLiteral, VariableDeclaration,
+    Argument, ArrayExpressionElement, BindingPattern, CallExpression, Expression, ForStatementLeft,
+    Statement, TemplateLiteral, VariableDeclaration,
 };
 
 impl Domains {
     pub(super) fn collect_loop_joins(&mut self, program: &Program<'_>, source: &str) {
-        for window in program.body.windows(4) {
+        // Earlier executable code can replace the array methods we rely on.
+        let body = program.body.as_slice();
+        let start = body
+            .iter()
+            .take_while(|s| matches!(s, Statement::ImportDeclaration(_)))
+            .count();
+        if let Some(window) = body.get(start..start + 4) {
             if let Some((start, text)) = recover(window, source) {
                 self.loop_joins.insert(start, text);
             }
@@ -78,6 +84,10 @@ fn recover(window: &[Statement<'_>], source: &str) -> Option<(u32, String)> {
         || list == arms
         || !stmt.right.is_specific_id(list)
         || !(1..=64).contains(&array.elements.len())
+        || !array
+            .elements
+            .iter()
+            .all(|element| matches!(element, ArrayExpressionElement::ObjectExpression(_)))
     {
         return None;
     }

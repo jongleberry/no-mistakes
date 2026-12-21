@@ -31,37 +31,39 @@ pub(super) fn collect_class_attrs(stmts: &[Stmt], ctx: &PyCtx) -> Vec<(String, b
                 }
             }
             Stmt::FunctionDef(f) if f.name.as_str() == "__init__" => {
-                for s in &f.body {
-                    match s {
-                        Stmt::AnnAssign(a) => {
-                            if let Some(name) =
-                                recv_name(&a.target, ctx).filter(|n| n.starts_with("self."))
-                            {
-                                out.push((name, ctx.is_pool_annotation(&a.annotation)));
-                            }
-                        }
-                        Stmt::Assign(a) => {
-                            if let Some(name) = a
-                                .targets
-                                .first()
-                                .and_then(|t| recv_name(t, ctx))
-                                .filter(|n| n.starts_with("self."))
-                            {
-                                if is_pool_ctor_expr(&a.value, ctx) {
-                                    out.push((name, true));
-                                } else if is_non_pool_ctor_expr(&a.value, ctx) {
-                                    out.push((name, false));
-                                }
-                            }
-                        }
-                        _ => {}
+                collect_init_attrs(&f.body, ctx, &mut out);
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+fn collect_init_attrs(body: &[Stmt], ctx: &PyCtx, out: &mut Vec<(String, bool)>) {
+    for stmt in body {
+        match stmt {
+            Stmt::AnnAssign(a) => {
+                if let Some(name) = recv_name(&a.target, ctx).filter(|n| n.starts_with("self.")) {
+                    out.push((name, ctx.is_pool_annotation(&a.annotation)));
+                }
+            }
+            Stmt::Assign(a) => {
+                if let Some(name) = a
+                    .targets
+                    .first()
+                    .and_then(|t| recv_name(t, ctx))
+                    .filter(|n| n.starts_with("self."))
+                {
+                    if is_pool_ctor_expr(&a.value, ctx) {
+                        out.push((name, true));
+                    } else if is_non_pool_ctor_expr(&a.value, ctx) {
+                        out.push((name, false));
                     }
                 }
             }
             _ => {}
         }
     }
-    out
 }
 
 pub(super) fn is_non_pool_ctor_expr(expr: &Expr, ctx: &PyCtx) -> bool {

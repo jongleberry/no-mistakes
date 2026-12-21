@@ -24,54 +24,13 @@ pub(super) fn extract_stmt(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<St
                 extract_var_decl(decl, scoped, ctx, out);
             }
         }
-        "using_statement" => {
-            let body_stmts = node
-                .child_by_field_name("body")
-                .or_else(|| {
-                    u32::try_from(node.named_child_count().checked_sub(1)?)
-                        .ok()
-                        .and_then(|i| node.named_child(i))
-                })
-                .map(|b| extract_stmt_or_block(b, ctx))
-                .unwrap_or_default();
-            if let Some((binding, pool, line, callee)) =
-                find_child(node, "variable_declaration").and_then(|d| extract_acquire_decl(d, ctx))
-            {
-                out.push(StmtIr::ScopedAcquire {
-                    line,
-                    callee,
-                    pool,
-                    binding: Some(binding),
-                    body: body_stmts,
-                    propagates_return: true,
-                });
-            } else {
-                out.push(StmtIr::Block {
-                    body: body_stmts,
-                    runs_defers: false,
-                    propagates_return: true,
-                });
-            }
-        }
+        "using_statement" => extract_using(node, ctx, out),
         "expression_statement" => {
             if let Some(expr) = node.named_child(0) {
                 extract_expr(expr, None, false, None, ctx, out);
             }
         }
-        "if_statement" => {
-            if let Some(cond) = node.child_by_field_name("condition") {
-                extract_expr(cond, None, false, None, ctx, out);
-            }
-            let mut arms = Vec::new();
-            if let Some(cons) = node.child_by_field_name("consequence") {
-                arms.push(extract_stmt_or_block(cons, ctx));
-            }
-            let exhaustive = node.child_by_field_name("alternative").is_some();
-            if let Some(alt) = node.child_by_field_name("alternative") {
-                arms.push(extract_stmt_or_block(alt, ctx));
-            }
-            out.push(StmtIr::Branch { arms, exhaustive });
-        }
+        "if_statement" => extract_if(node, ctx, out),
         "for_statement" => extract_for(node, ctx, out),
         "foreach_statement" => {
             if let Some(right) = node.child_by_field_name("right") {
@@ -83,35 +42,10 @@ pub(super) fn extract_stmt(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<St
                 });
             }
         }
-        "while_statement" => {
-            let mut cond_stmts = Vec::new();
-            if let Some(cond) = node.child_by_field_name("condition") {
-                extract_expr(cond, None, false, None, ctx, &mut cond_stmts);
-            }
-            out.extend(cond_stmts.clone());
-            if let Some(body) = node.child_by_field_name("body") {
-                let mut loop_body = cond_stmts;
-                loop_body.extend(extract_stmt_or_block(body, ctx));
-                out.push(StmtIr::Loop { body: loop_body });
-            }
-        }
+        "while_statement" => extract_while(node, ctx, out),
         "switch_statement" => extract_switch(node, ctx, out),
         "do_statement" => extract_do(node, ctx, out),
         "lock_statement" => extract_lock(node, ctx, out),
-        "labeled_statement" => {
-            if let Some(inner) = node.named_child(1) {
-                extract_stmt(inner, ctx, out);
-            }
-        }
-        "checked_statement" | "unchecked_statement" | "unsafe_statement" | "fixed_statement" => {
-            if let Some(body) = find_child(node, "block") {
-                out.push(StmtIr::Block {
-                    body: extract_block(body, ctx),
-                    runs_defers: false,
-                    propagates_return: true,
-                });
-            }
-        }
         "try_statement" => extract_try(node, ctx, out),
         "block" => out.push(StmtIr::Block {
             body: extract_block(node, ctx),
@@ -125,6 +59,64 @@ pub(super) fn extract_stmt(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<St
             out.push(StmtIr::Return);
         }
         _ => {}
+    }
+}
+
+fn extract_using(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {
+    let body_stmts = node
+        .child_by_field_name("body")
+        .or_else(|| {
+            u32::try_from(node.named_child_count().checked_sub(1)?)
+                .ok()
+                .and_then(|i| node.named_child(i))
+        })
+        .map(|b| extract_stmt_or_block(b, ctx))
+        .unwrap_or_default();
+    if let Some((binding, pool, line, callee)) =
+        find_child(node, "variable_declaration").and_then(|d| extract_acquire_decl(d, ctx))
+    {
+        out.push(StmtIr::ScopedAcquire {
+            line,
+            callee,
+            pool,
+            binding: Some(binding),
+            body: body_stmts,
+            propagates_return: true,
+        });
+    } else {
+        out.push(StmtIr::Block {
+            body: body_stmts,
+            runs_defers: false,
+            propagates_return: true,
+        });
+    }
+}
+
+fn extract_if(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {
+    if let Some(cond) = node.child_by_field_name("condition") {
+        extract_expr(cond, None, false, None, ctx, out);
+    }
+    let mut arms = Vec::new();
+    if let Some(cons) = node.child_by_field_name("consequence") {
+        arms.push(extract_stmt_or_block(cons, ctx));
+    }
+    let exhaustive = node.child_by_field_name("alternative").is_some();
+    if let Some(alt) = node.child_by_field_name("alternative") {
+        arms.push(extract_stmt_or_block(alt, ctx));
+    }
+    out.push(StmtIr::Branch { arms, exhaustive });
+}
+
+fn extract_while(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {
+    let mut cond_stmts = Vec::new();
+    if let Some(cond) = node.child_by_field_name("condition") {
+        extract_expr(cond, None, false, None, ctx, &mut cond_stmts);
+    }
+    out.extend(cond_stmts.clone());
+    if let Some(body) = node.child_by_field_name("body") {
+        let mut loop_body = cond_stmts;
+        loop_body.extend(extract_stmt_or_block(body, ctx));
+        out.push(StmtIr::Loop { body: loop_body });
     }
 }
 

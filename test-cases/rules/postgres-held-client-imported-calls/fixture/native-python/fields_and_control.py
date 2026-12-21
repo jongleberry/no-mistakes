@@ -19,6 +19,19 @@ class TypedOrderStore:
         courier.send()
 
 
+class InitOrderStore:
+    def __init__(self, dsn: str, typed_pool: ConnectionPool):
+        self.pool = ConnectionPool(dsn)
+        self.lock = asyncio.Lock()
+        self.typed: ConnectionPool = typed_pool
+
+    async def init_fields_and_clean(self):
+        with self.pool.connection() as conn:
+            courier.send()
+        await self.lock.acquire()
+        courier.send()
+
+
 class UntypedOrderStore:
     def untyped_self_pool(self):
         conn = self.pool.getconn()

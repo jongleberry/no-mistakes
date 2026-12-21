@@ -936,7 +936,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "fields_and_control.py",
           "import": "courier.send",
-          "line": 25,
+          "line": 30,
           "message": "Release the psycopg/asyncpg connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "courier.send()",
@@ -945,7 +945,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "fields_and_control.py",
           "import": "courier.send",
-          "line": 33,
+          "line": 38,
           "message": "Release the psycopg/asyncpg connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "courier.send()",
@@ -954,7 +954,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "fields_and_control.py",
           "import": "courier.send",
-          "line": 50,
+          "line": 46,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.send()",
+          "target": "external-call"
+        },
+        {
+          "file": "fields_and_control.py",
+          "import": "courier.send",
+          "line": 63,
           "message": "Release the psycopg/asyncpg connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "courier.send()",
@@ -963,7 +972,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "fields_and_control.py",
           "import": "pool.acquire",
-          "line": 34,
+          "line": 47,
           "message": "Reuse the held psycopg/asyncpg connection to avoid waiting for a second connection from the same pool",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "second = await pool.acquire()",

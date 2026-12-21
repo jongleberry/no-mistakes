@@ -54,6 +54,7 @@ fn collect_check_facts_inner(
     };
     let playwright = playwright.as_ref();
     let graph_plan = CheckFactPlan {
+        postgres_importer_evidence: plan.needs_sql_importers(),
         forbidden_call_arguments: plan.forbidden_call_arguments.clone(),
         graph: plan.graph,
         call_site_paths: plan.call_site_paths.clone(),
@@ -104,31 +105,7 @@ fn collect_check_facts_inner(
         integration_runner_configs.extend(super::runner_config_facts(&ts));
         (ts, integration_runner_configs)
     });
-    // Exported SQL lists are trusted only when every possible importer leaves
-    // them intact. Inventory paths outside the rule and graph views can still
-    // write those lists. Collect only their evidence, never executor sites.
-    if plan.embedded_sql
-        && ts
-            .values()
-            .any(crate::codebase::postgres_analysis::hooks().needs_importer_evidence)
-    {
-        let missing = sources
-            .inventory()
-            .paths()
-            .iter()
-            .filter(|path| is_indexable(path) && !ts.contains_key(path))
-            .cloned()
-            .collect::<Vec<_>>();
-        if !missing.is_empty() {
-            let evidence = CheckFactPlan {
-                postgres_importer_evidence: true,
-                ..Default::default()
-            };
-            ts.extend(collect_fact_map_with_sources(
-                session, root, &missing, &evidence, None, &sources,
-            ));
-        }
-    }
+    complete_importer_evidence(session, root, &plan, &sources, &mut ts);
     super::playwright_provenance::project(session, root, &sources, &plan, &mut ts);
     for (path, facts) in &ts {
         if facts.fact_extraction_panicked {
@@ -188,4 +165,34 @@ fn collect_check_facts_inner(
     map.postgres_payload =
         (crate::codebase::postgres_analysis::hooks().prepare)(root, &sources, &plan, &map);
     map
+}
+
+pub(super) fn complete_importer_evidence(
+    session: super::FactRequest<'_>,
+    root: &Path,
+    plan: &CheckFactPlan,
+    sources: &crate::codebase::ts_source::SourceStore,
+    ts: &mut FileIdMap<CheckFileFacts>,
+) {
+    // Files outside both views can write exported SQL lists. Request only
+    // their importer proof, leaving existing graph and rule facts intact.
+    let needs_evidence = crate::codebase::postgres_analysis::hooks().needs_importer_evidence;
+    if plan.needs_sql_importers() && ts.values().any(needs_evidence) {
+        let missing = sources
+            .inventory()
+            .paths()
+            .iter()
+            .filter(|path| is_indexable(path) && !ts.contains_key(path))
+            .cloned()
+            .collect::<Vec<_>>();
+        if !missing.is_empty() {
+            let evidence = CheckFactPlan {
+                postgres_importer_evidence: true,
+                ..Default::default()
+            };
+            ts.extend(collect_fact_map_with_sources(
+                session, root, &missing, &evidence, None, sources,
+            ));
+        }
+    }
 }

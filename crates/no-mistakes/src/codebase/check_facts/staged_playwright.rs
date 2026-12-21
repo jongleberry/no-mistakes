@@ -156,6 +156,7 @@ pub(super) fn collect_with_precollected_ts_sources_and_session(
         );
         integration_runner_configs
     });
+    super::collect::complete_importer_evidence(session, root, &plan, &sources, &mut ts);
     super::playwright_provenance::project(session, root, &sources, &plan, &mut ts);
     let unproven_member_query_sql = (crate::codebase::postgres_analysis::hooks().project)(
         session.session,

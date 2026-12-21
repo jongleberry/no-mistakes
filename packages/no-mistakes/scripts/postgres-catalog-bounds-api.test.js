@@ -330,9 +330,19 @@ test("catalog SQL sites and verdicts survive rule selection", { skip: !compiled 
   const rule = "postgres-catalog-counts";
   const selected = (entry) => entry.rule === rule;
   let expected;
-  for (const selector of [undefined, rule, "requires:schemaCatalogPath"]) {
+  for (const [file, selector] of [
+    [".no-mistakes.yml", rule],
+    [".no-mistakes.yml", "requires:schemaCatalogPath"],
+    [".no-mistakes.yml"],
+    ["graph.yml", rule],
+    ["graph.yml"],
+    ["playwright.yml", rule],
+    ["playwright.yml"],
+  ]) {
+    const config = join(root, file);
     const pending = check({
       root,
+      config,
       includeSqlVerdicts: true,
       ...(selector && { only: [selector] }),
     });
@@ -344,6 +354,8 @@ test("catalog SQL sites and verdicts survive rule selection", { skip: !compiled 
         "check",
         "--root",
         root,
+        "--config",
+        config,
         "--format",
         "json",
         "--include-sql-verdicts",
@@ -368,6 +380,6 @@ test("catalog SQL sites and verdicts survive rule selection", { skip: !compiled 
     );
     const actual = { findings, verdicts, advisories: report.advisories.filter(selected) };
     expected ??= actual;
-    assert.deepEqual(actual, expected);
+    assert.deepEqual(actual, expected, file);
   }
 });

@@ -714,7 +714,11 @@ tracks resolved public declarations without falling back to raw name-only hits:
   invocations, impl and trait members) are test consumers. Module files resolve from the
   Cargo target roots (`[[bin]]`/`[lib]` `path`, `src/bin/*`, `tests/*`), so `mod handlers;`
   beside a custom root finds its sibling file. A glob import matches the exported
-  spelling (`pub use inner::original as renamed` is used as `renamed`).
+  spelling (`pub use inner::original as renamed` is used as `renamed`) and follows Rust
+  name resolution: explicit `use` imports (including renamed ones), same-module items,
+  items and imports inside a function or block, local variables, parameters, closure
+  parameters, and pattern bindings all shadow a glob, and two globs in the same scope
+  that provide distinct declarations of the same name are ambiguous and credit neither.
 - **C#**: namespace-scoped `public` and `internal` types (`class`, `struct`, `interface`,
   `enum`, `record`, `delegate`), scoped by `.csproj` `ProjectReference` and
   `InternalsVisibleTo` boundaries (`<InternalsVisibleTo>` or `[assembly: InternalsVisibleTo]`;
@@ -726,8 +730,30 @@ tracks resolved public declarations without falling back to raw name-only hits:
   `Lib.Widget.Create()` counts as a use of `Lib.Widget`.
   `partial` types merge into one declaration identity; `file` and `private` types are
   ignored. Entrypoints (`static Main`, `[ApiController]`, `Controller`/`ControllerBase`)
-  are exempt. Missing/broken `.csproj`, syntax errors, and `Type.GetType`/`Assembly.GetType`
-  fail closed via `unanalyzable`.
+  are exempt. A `.cs` file inside a `.csproj` directory that a statically clean project
+  unconditionally excludes from its build (for example with `<Compile Remove="..." />`)
+  is skipped silently rather than reported as missing a `.csproj` manifest; a `.cs` file
+  outside every `.csproj` directory is still reported as `missing .csproj manifest` (place
+  it under a `.csproj` or narrow `productionRoots`/`testGlobs`). Missing or broken
+  `.csproj` XML, unresolved `<Compile Include>` expressions, skipped MSBuild `<Import>`s,
+  conditional `<Compile Remove>` entries, syntax errors, and
+  `Type.GetType`/`Assembly.GetType` fail closed via `unanalyzable`:
+  - **Skipped MSBuild `<Import>`**: reported on the `.csproj` when the static evaluator
+    cannot inspect an import (a missing or unreadable `.props`/`.targets` file, an
+    unresolvable MSBuild path expression, a non-`Sdk.props`/`Sdk.targets` SDK import, or
+    reaching the 64-file import visit cap). To clear it, point `<Import>` at an existing
+    in-repo file with a static relative path, guard an optional `GetPathOfFileAbove`
+    import with `Condition="Exists(...)"`, or inline/remove the uninspectable import.
+    While a `.csproj` has an XML error, an unresolved `<Compile Include>`, or a skipped
+    `<Import>`, any excluded `.cs` file under its directory is also reported as
+    unanalyzable because its exclusion cannot be verified; fixing the `.csproj` clears
+    both reports.
+  - **Conditional `<Compile Remove>`**: reported on the `.cs` file when `<Compile Remove>`
+    has a `Condition` or sits inside a conditional `<ItemGroup>` or conditionally imported
+    file (and marks the owning project broken for non-test files). To clear it, make the
+    `<Compile Remove>` unconditional (remove the `Condition` or move it out of the
+    conditional block), or drop the `<Compile Remove>` entry if the file belongs in the
+    build.
 - **Swift**: top-level `open`, `public`, `package`, and `internal` declarations
   (`struct`, `class`, `actor`, `enum`, `protocol`, `typealias`, `func`, `let`, `var`),
   scoped by `Package.swift` target dependencies, `import`, `@testable import`, and

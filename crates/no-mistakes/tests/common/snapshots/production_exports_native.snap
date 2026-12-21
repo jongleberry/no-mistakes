@@ -750,6 +750,139 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "edge_rust_glob_shadowing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/ambig_a.rs",
+          "line": 1,
+          "message": "production export `ambig_prod` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn ambig_prod() -> i32 { 100 }",
+          "target": "ambig_prod"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 10,
+          "message": "production export `prod_same_mod_item` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn prod_same_mod_item() -> i32 { 3 }",
+          "target": "prod_same_mod_item"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 11,
+          "message": "production export `prod_block_item` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn prod_block_item() -> i32 { 4 }",
+          "target": "prod_block_item"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 12,
+          "message": "production export `prod_block_use` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn prod_block_use() -> i32 { 5 }",
+          "target": "prod_block_use"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 13,
+          "message": "production export `prod_local_var` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn prod_local_var() -> i32 { 6 }",
+          "target": "prod_local_var"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 14,
+          "message": "production export `prod_param` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn prod_param() -> i32 { 7 }",
+          "target": "prod_param"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 15,
+          "message": "production export `prod_closure_param` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn prod_closure_param() -> i32 { 8 }",
+          "target": "prod_closure_param"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 16,
+          "message": "production export `prod_match_pat` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn prod_match_pat() -> i32 { 9 }",
+          "target": "prod_match_pat"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 17,
+          "message": "production export `prod_if_let_pat` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn prod_if_let_pat() -> i32 { 10 }",
+          "target": "prod_if_let_pat"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 18,
+          "message": "production export `prod_while_let_pat` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn prod_while_let_pat() -> i32 { 11 }",
+          "target": "prod_while_let_pat"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 19,
+          "message": "production export `prod_for_pat` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn prod_for_pat() -> i32 { 12 }",
+          "target": "prod_for_pat"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 37,
+          "message": "production export `test_unshadowed_glob` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn test_unshadowed_glob() -> i32 { 23 }",
+          "target": "test_unshadowed_glob"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 8,
+          "message": "production export `prod_explicit_use` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn prod_explicit_use() -> i32 { 1 }",
+          "target": "prod_explicit_use"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 9,
+          "message": "production export `prod_renamed_use` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn prod_renamed_use() -> i32 { 2 }",
+          "target": "prod_renamed_use"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "edge_rust_item_macro": {
     "exitCode": 1,
     "report": {

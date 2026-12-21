@@ -132,6 +132,11 @@ fn production_exports_native_check_json_snapshot() {
         "fixture/native/edge-cases/rust-file-level-test-uses",
         ".",
     );
+    let edge_rust_glob_shadowing = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-glob-shadowing",
+        ".",
+    );
     assert_saved_fixture(
         "production_exports_native",
         &[
@@ -284,6 +289,11 @@ fn production_exports_native_check_json_snapshot() {
                 "edge_rust_file_level_test_uses",
                 edge_rust_file_level_test_uses.clone(),
                 edge_rust_file_level_test_uses.join("default.yml"),
+            ),
+            (
+                "edge_rust_glob_shadowing",
+                edge_rust_glob_shadowing.clone(),
+                edge_rust_glob_shadowing.join("default.yml"),
             ),
         ],
     );

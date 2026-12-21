@@ -1,12 +1,15 @@
 mod parse;
 mod parse_attrs;
+mod parse_bindings;
 mod parse_cfg;
 mod parse_refs;
+mod parse_refs_scope;
 mod resolve;
 mod resolve_index;
 mod resolve_paths;
 mod resolve_report;
 mod resolve_reexports;
+mod resolve_scope;
 mod resolve_vis;
 
 use super::{append_native_report, native_uncertain, NativeContext};

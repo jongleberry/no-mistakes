@@ -57,6 +57,15 @@ pub(super) struct RustIdentRef {
     pub(super) scope: Vec<usize>,
     pub(super) name: String,
     pub(super) in_cfg_test: bool,
+    pub(super) shadowed_by_local: bool,
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct RustItemBinding {
+    pub(super) mod_path: Vec<String>,
+    pub(super) scope: Vec<usize>,
+    pub(super) name: String,
+    pub(super) in_cfg_test: bool,
 }
 
 #[derive(Default)]
@@ -66,6 +75,7 @@ pub(super) struct ParsedRustFile {
     pub(super) uses: Vec<RustUse>,
     pub(super) path_refs: Vec<RustPathRef>,
     pub(super) ident_refs: Vec<RustIdentRef>,
+    pub(super) item_bindings: Vec<RustItemBinding>,
     pub(super) unanalyzable: Vec<(usize, String)>,
 }
 

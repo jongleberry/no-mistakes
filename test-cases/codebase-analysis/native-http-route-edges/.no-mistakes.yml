@@ -1,0 +1,37 @@
+projects:
+  api:
+    type: server
+    root: .
+    routes:
+      - rust-service/src/routes.rs
+      - dotnet-service/Routes/**
+      - swift-service/Sources/Api/Routes/**
+tests:
+  rust:
+    packages:
+      - rust-service
+  dotnet:
+    projects:
+      api:
+        project: dotnet-service/Api.csproj
+  swift:
+    packages:
+      - swift-service
+rules:
+  - rule: http-route-static-paths
+    scope: repository
+    options:
+      backendPattern: ts-backend/**/*.ts
+      registerObject: httpApp
+  - rule: http-call-static-paths
+    scope: repository
+    options:
+      backendPrefixes:
+        - /api/
+  - rule: route-consistency
+    scope: repository
+    options:
+      backendPrefixes:
+        - /api/
+      scanPatterns:
+        - ts-frontend/**/*.tsx

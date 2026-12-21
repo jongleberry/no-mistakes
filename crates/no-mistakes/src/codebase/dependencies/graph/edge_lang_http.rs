@@ -1,5 +1,8 @@
+include!("edge_lang_http_cross.rs");
+
 fn collect_lang_http_client_edges(
     inputs: &GraphEdgeBuildInputs<'_>,
+    ts_facts: Option<&dyn TsFactLookup>,
     session: &crate::codebase::analysis_session::AnalysisSession,
 ) -> Vec<Edge> {
     let Some(options) = inputs.config_options else {
@@ -32,9 +35,15 @@ fn collect_lang_http_client_edges(
         options.project_route_globset.is_some(),
         &mut files,
     );
-    http_edges_for_client_files(&files, &inputs.interner, |path| {
+    let mut edges = http_edges_for_client_files(&files, &inputs.interner, |path| {
         route_file_allowed(inputs.root, path, options)
-    })
+    });
+    edges.extend(collect_cross_language_http_edges(
+        inputs, ts_facts, &files, options, session,
+    ));
+    edges.sort();
+    edges.dedup();
+    edges
 }
 
 fn extend_dotnet_http_client_files<'a>(

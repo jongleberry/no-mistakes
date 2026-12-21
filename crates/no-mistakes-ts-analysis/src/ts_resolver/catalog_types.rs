@@ -18,6 +18,7 @@ pub enum TsConfigDiagnosticKind {
     InvalidExtends,
     InvalidReference,
     UnresolvedPlaywrightProjects,
+    UnanalyzableGoSource,
 }
 
 impl TsConfigDiagnostic {

@@ -199,3 +199,12 @@ fn postgres_catalog_page_and_predicate_snapshot() {
         ],
     );
 }
+
+#[test]
+fn postgres_staged_keys_snapshot() {
+    let root = rules_path("postgres-bounded-statements", "fixture", "staged-keys");
+    assert_saved_fixture(
+        "postgres_staged_keys",
+        &[("staged_keys", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

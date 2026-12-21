@@ -1,0 +1,82 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "staged_keys": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "line": 1,
+          "message": "queries.sql:1: UPDATE matches registry by primary key against staged rows in pg_temp, but the staged key count is uncapped. Process all keys in bounded batches.",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "UPDATE registry AS r SET active = false FROM pg_temp.candidates AS c WHERE r.id = c.id;",
+          "target": "table:registry"
+        },
+        {
+          "file": "queries.sql",
+          "line": 2,
+          "message": "queries.sql:2: UPDATE can change every row of registry; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "UPDATE registry SET active = false;",
+          "target": "table:registry"
+        },
+        {
+          "file": "queries.sql",
+          "line": 3,
+          "message": "queries.sql:3: UPDATE can change every row of unkeyed; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "UPDATE unkeyed AS r SET active = false FROM pg_temp.candidates AS c WHERE r.id = c.id;",
+          "target": "table:unkeyed"
+        },
+        {
+          "file": "queries.sql",
+          "line": 4,
+          "message": "queries.sql:4: UPDATE can change every row of scoped; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "UPDATE scoped AS r SET active = false FROM pg_temp.candidates AS c WHERE r.id = c.id;",
+          "target": "table:scoped"
+        },
+        {
+          "file": "queries.sql",
+          "line": 5,
+          "message": "queries.sql:5: UPDATE matches scoped by primary key against staged rows in pg_temp, but the staged key count is uncapped. Process all keys in bounded batches.",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "UPDATE scoped AS r SET active = false FROM pg_temp.candidates AS c WHERE r.id = c.id AND c.zone = r.zone;",
+          "target": "table:scoped"
+        },
+        {
+          "file": "queries.sql",
+          "line": 6,
+          "message": "queries.sql:6: UPDATE can change every row of registry; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "UPDATE registry AS r SET active = false FROM pg_temp.candidates AS c WHERE r.id = c.id OR r.active;",
+          "target": "table:registry"
+        },
+        {
+          "file": "queries.sql",
+          "line": 7,
+          "message": "queries.sql:7: UPDATE can change every row of registry; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "UPDATE registry AS r SET active = false FROM candidates AS c WHERE r.id = c.id;",
+          "target": "table:registry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -140,6 +140,8 @@ fn collect_route_edges_for_plan(
             tsconfig_catalog: edge_inputs.tsconfig_catalog,
             session,
             plan: edge_inputs.plan,
+            dotnet_facts: edge_inputs.dotnet_facts,
+            swift_facts: edge_inputs.swift_facts,
         },
         resolver,
         edge_inputs.graph_files,

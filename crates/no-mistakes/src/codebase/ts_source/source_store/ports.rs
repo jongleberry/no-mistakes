@@ -132,7 +132,7 @@ fn listener(node: Node<'_>, source: &str) -> bool {
             [value] if i + 1 == args.len() => value,
             _ => return false,
         };
-        &source[port.byte_range()] == "0"
+        literal_zero(*port, source)
     })
 }
 
@@ -153,7 +153,7 @@ fn rust_bind(node: Node<'_>, source: &str) -> bool {
     };
     match address.kind() {
         "tuple_expression" => {
-            matches!(children(*address).as_slice(), [_, port] if &source[port.byte_range()] == "0")
+            matches!(children(*address).as_slice(), [_, port] if literal_zero(*port, source))
         }
         "string_literal" => source[address.byte_range()].ends_with(":0\""),
         _ => false,
@@ -176,5 +176,23 @@ fn swift_bind(node: Node<'_>, source: &str) -> bool {
         return false;
     };
     matches!(children(*host).as_slice(), [label, _] if &source[label.byte_range()] == "host")
-        && matches!(children(*port).as_slice(), [label, value] if &source[label.byte_range()] == "port" && &source[value.byte_range()] == "0")
+        && matches!(children(*port).as_slice(), [label, value] if &source[label.byte_range()] == "port" && literal_zero(*value, source))
+}
+
+// The grammar validates the digits and separators. Only Rust socket tuples
+// accept a u16 suffix. An identifier or computed expression is never a literal.
+fn literal_zero(node: Node<'_>, source: &str) -> bool {
+    if !matches!(
+        node.kind(),
+        "integer_literal" | "hex_literal" | "bin_literal" | "oct_literal"
+    ) {
+        return false;
+    }
+    let raw = &source[node.byte_range()];
+    let number = raw.strip_suffix("u16").unwrap_or(raw);
+    let digits = match number.as_bytes() {
+        [b'0', b'x' | b'X' | b'b' | b'B' | b'o', rest @ ..] => rest,
+        bytes => bytes,
+    };
+    digits.contains(&b'0') && digits.iter().all(|byte| matches!(byte, b'0' | b'_'))
 }

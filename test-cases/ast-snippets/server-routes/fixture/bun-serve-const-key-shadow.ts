@@ -51,6 +51,15 @@ const shadowedArrowParam = ({ ROUTE_PATH }: { ROUTE_PATH: string }) => {
   });
 }
 
+{
+  const { length: ROUTE_PATH } = "/api/fragment";
+  Bun.serve({
+    routes: {
+      [ROUTE_PATH]: () => new Response("length"),
+    },
+  });
+}
+
 reassignedPath = loadConfig().path;
 Bun.serve({
   routes: {

@@ -12,3 +12,13 @@ For Python PostgreSQL statement checks, configure the driver import
 `executorNames: [execute]` / `[execute, executemany]`), and include the
 intended Python sources. See the
 [Python executor configuration](../docs/configuration/rules.md#python-psycopg-executors).
+
+For C# Npgsql statement checks, configure `importSpecifier: Npgsql`, select the
+command execution methods in `executorNames` (for example `ExecuteReaderAsync`),
+and include the intended C# sources. See the
+[C# Npgsql executor configuration](../docs/configuration/rules.md#c-npgsql-executors).
+
+For Swift PostgresNIO statement checks, configure `importSpecifier: PostgresNIO`,
+select `executorNames` (for example `[query, simpleQuery]`), and include the
+intended Swift sources. See the
+[Swift PostgresNIO executor configuration](../docs/configuration/rules.md#swift-postgresnio-executors).

@@ -1,11 +1,13 @@
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
+use crate::codebase::dependencies::graph::rust_test_facts::{cargo_target_roots, CargoTargetRoots};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 pub use no_mistakes_rules_testing::test_no_skips::{
-    is_native_source, scan_rust_facts, scan_source, Options, RustModuleLoadError, RULE_ID,
+    is_native_source, scan_rust_facts, scan_source, Options, RustModuleLoadError,
+    RustModuleRootKind, RULE_ID,
 };
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
@@ -28,6 +30,7 @@ pub(super) fn check_prepared(
     defer_suppression: bool,
 ) -> Result<Vec<RuleFinding>> {
     let mut findings = Vec::new();
+    let mut cargo_targets: Option<CargoTargetRoots> = None;
     for rule in config.rule_applications(RULE_ID) {
         anyhow::ensure!(
             !rule.include.is_empty(),
@@ -44,11 +47,21 @@ pub(super) fn check_prepared(
             |_, _, _| Ok(()),
         )?;
         let normalized_root = crate::codebase::ts_resolver::normalize_path(root);
+        let has_rust = selected
+            .iter()
+            .any(|path| path.extension().and_then(|ext| ext.to_str()) == Some("rs"));
+        let targets: Option<&CargoTargetRoots> = if has_rust {
+            Some(&*cargo_targets.get_or_insert_with(|| cargo_target_roots(root, files, sources)))
+        } else {
+            None
+        };
         let per_file: Vec<Result<Vec<RuleFinding>>> = selected
             .par_iter()
             .map(|path| {
                 let file = relative_slash_path(root, path);
                 let result = if path.extension().and_then(|ext| ext.to_str()) == Some("rs") {
+                    let root_kind =
+                        targets.map_or(RustModuleRootKind::Standalone, |t| t.classify(path));
                     let mut load_module = |candidate: &Path| {
                         if !candidate.starts_with(&normalized_root) {
                             return None;
@@ -64,7 +77,14 @@ pub(super) fn check_prepared(
                             }
                         })
                         .and_then(|facts| {
-                            scan_rust_facts(&file, path, &facts, &options, &mut load_module)
+                            scan_rust_facts(
+                                &file,
+                                path,
+                                &facts,
+                                &options,
+                                root_kind,
+                                &mut load_module,
+                            )
                         })
                 } else {
                     sources

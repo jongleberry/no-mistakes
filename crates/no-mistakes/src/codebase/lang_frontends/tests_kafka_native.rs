@@ -87,6 +87,7 @@ fn csharp_kafka_receiver_types_are_scoped_per_block_method_and_class() {
             "cs.scope.bang_kafka",
             "cs.scope.block1_kafka",
             "cs.scope.call_expr_kafka",
+            "cs.scope.declarator",
             "cs.scope.dynamic_receiver",
             "cs.scope.foreach_tuple_shadows_bus",
             "cs.scope.inherited_ident",

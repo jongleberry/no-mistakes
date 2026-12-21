@@ -193,6 +193,3 @@ fn external_sync_root_files_are_analyzed_with_exclusions_preserved() {
         .expect("generate plan for excluded external sync root file");
     assert!(ignored_plan.selected_tests.is_empty(), "{ignored_plan:?}");
 }
-
-#[path = "shared_and_warnings_tests.rs"]
-mod shared_and_warnings_tests;

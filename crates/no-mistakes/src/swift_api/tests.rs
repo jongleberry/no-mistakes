@@ -209,3 +209,98 @@ fn rel_and_base_command_in_normalize_portable_swift_package_keys() {
         Some(expected.as_slice())
     );
 }
+
+fn xcode_fixture(name: &str) -> PathBuf {
+    normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis")
+            .join(name)
+            .join("fixture"),
+    )
+}
+
+#[test]
+fn shared_swiftpm_and_xcode_file_preserves_both_ownerships() {
+    let root = xcode_fixture("swift-xcode-shared-file");
+    let shared = "Packages/CoreKit/Sources/CoreKit/Shared.swift";
+    let report = analyze_project(&root, None).expect("analyze shared-file fixture");
+    assert!(report.warnings().is_empty(), "{:?}", report.warnings());
+
+    let targets_report = report.test_targets_report(shared);
+    assert!(targets_report.warnings.is_empty());
+    let target_names: Vec<&str> = targets_report
+        .test_targets
+        .iter()
+        .map(|row| row.target.as_str())
+        .collect();
+    assert!(
+        target_names.contains(&"AppTests"),
+        "missing Xcode target AppTests: {targets_report:?}"
+    );
+    assert!(
+        target_names.contains(&"CoreKitTests"),
+        "missing SwiftPM target CoreKitTests: {targets_report:?}"
+    );
+
+    let plan = crate::tests::plan::generate_plan(&crate::tests::PlanArgs {
+        framework: Some(crate::tests::TestFramework::Swift),
+        root: root.clone(),
+        config: None,
+        tsconfig: None,
+        base: None,
+        head: None,
+        from_git_diff: None,
+        changed_file: vec![root.join(shared)],
+        changed_files: None,
+        changes: None,
+        diff: None,
+        diff_stdin: false,
+        diff_command: None,
+        entrypoints: Vec::new(),
+        entrypoint_symbols: Vec::new(),
+        include_symbols: false,
+        diff_content: None,
+        environment: "pre-push".to_string(),
+        limit_percent: None,
+        limit_files: None,
+        global_config_fallback: Some(false),
+        unresolved_config: None,
+        direct_test_owner: false,
+        format: None,
+        json: false,
+        include_comment: false,
+        include_glob: Vec::new(),
+    })
+    .expect("generate plan for shared file");
+    let selected: Vec<&str> = plan
+        .selected_tests
+        .iter()
+        .map(|entry| entry.test_file.as_str())
+        .collect();
+    assert_eq!(
+        selected,
+        vec![
+            "Packages/CoreKit/Tests/CoreKitTests/SharedTests.swift",
+            "ios/Tests/AppTests.swift",
+        ]
+    );
+}
+
+#[test]
+fn swift_report_surfaces_xcode_warnings_for_broken_fixture() {
+    let root = xcode_fixture("swift-xcode-broken");
+    let report = analyze_project(&root, None).expect("analyze broken fixture");
+    assert!(
+        report
+            .warnings()
+            .iter()
+            .any(|w| w.r#type == "swift-xcode-incomplete"
+                && w.file.contains("Broken.xcodeproj/project.pbxproj")),
+        "expected pbxproj warning: {:?}",
+        report.warnings()
+    );
+    let importers = report.importers_report("ios/SampleTests.swift");
+    let targets = report.test_targets_report("ios/SampleTests.swift");
+    assert_eq!(importers.warnings, report.warnings());
+    assert_eq!(targets.warnings, report.warnings());
+}

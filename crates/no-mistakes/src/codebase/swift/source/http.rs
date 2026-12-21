@@ -24,17 +24,6 @@ pub(super) fn collect_from_tree(tree: &tree_sitter::Tree, source: &str, file: &m
     file.endpoint_paths = endpoints;
 }
 
-#[cfg(test)]
-pub(super) fn collect(source: &str, file: &mut SwiftFileFacts) {
-    let mut parser = tree_sitter::Parser::new();
-    parser
-        .set_language(&tree_sitter_swift::LANGUAGE.into())
-        .expect("compatible Swift grammar");
-    if let Some(tree) = parser.parse(source, None) {
-        collect_from_tree(&tree, source, file);
-    }
-}
-
 pub(super) fn labeled_args<'a>(node: Node<'a>, source: &str) -> Vec<(Option<String>, Node<'a>)> {
     let Some(suffix) = node
         .named_children(&mut node.walk())

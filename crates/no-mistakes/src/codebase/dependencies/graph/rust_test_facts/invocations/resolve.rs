@@ -2,7 +2,10 @@ use super::resolve_helpers::lookup_local;
 use super::types::{RustCallKind, RustFileInvocations, RustInvocation, RustLocalKind};
 use crate::codebase::dependencies::extract::InvocationKind;
 use crate::codebase::dependencies::graph::{
-    CallTraversal, Edge, EdgeKind, NodeId, PathInterner, ResolvedCallSite, ResolvedCallTarget,
+    CallTraversal, Edge, NodeId, PathInterner, ResolvedCallSite, ResolvedCallTarget,
+};
+use crate::codebase::lang_frontends::native_syntax_gaps::{
+    push_native_call_site, NativeCallSiteInput,
 };
 use crate::fx::FxHashMap;
 use std::path::{Path, PathBuf};
@@ -37,32 +40,22 @@ impl RustCallIndex<'_> {
                 } else {
                     self.resolve_invocation(file, parsed, inv)
                 };
-                let target_node = repo_target.as_ref().and_then(|(t_file, t_scope)| {
-                    (traversal != CallTraversal::File || t_file == file)
-                        .then(|| NodeId::symbol_in(interner, t_file, t_scope))
-                });
-                if let Some(ref dest) = target_node {
-                    let src = inv.caller_scope.as_deref().map_or_else(
-                        || NodeId::file_in(interner, file),
-                        |s| NodeId::symbol_in(interner, file, s),
-                    );
-                    edges.push((src, dest.clone(), EdgeKind::Call));
-                }
-                sites.push(ResolvedCallSite {
-                    file: file.clone(),
-                    caller: inv.caller_scope.clone(),
-                    caller_id: None,
-                    line: inv.line,
-                    offset: inv.start_byte as u32,
-                    invocation: InvocationKind::Call,
-                    source_callee: inv.source_callee.clone(),
-                    target,
-                    alternatives: Vec::new(),
-                    returned_from: Vec::new(),
-                    typed_from: Vec::new(),
-                    returned_member_from: Vec::new(),
-                    target_node,
-                });
+                push_native_call_site(
+                    NativeCallSiteInput {
+                        file,
+                        caller: inv.caller_scope.clone(),
+                        line: inv.line,
+                        offset: inv.start_byte as u32,
+                        invocation: InvocationKind::Call,
+                        source_callee: inv.source_callee.clone(),
+                        target,
+                        repo_target,
+                    },
+                    traversal,
+                    interner,
+                    &mut edges,
+                    &mut sites,
+                );
             }
         }
         (edges, callable_nodes, sites)

@@ -30,18 +30,16 @@ pub(super) fn lookup_local<'a>(
     name: &str,
     offset: usize,
 ) -> Option<&'a RustLocalBinding> {
-    let mut block = Some(start_block);
-    while let Some(id) = block {
-        if let Some(found) = parsed.locals.iter().rev().find(|b| {
+    crate::codebase::lang_frontends::native_syntax_gaps::lookup_scoped_binding(
+        &parsed.block_parents,
+        start_block,
+        &parsed.locals,
+        |b, id| {
             b.block_id == id
                 && b.name == name
                 && (matches!(b.kind, RustLocalKind::LocalFn { .. }) || b.declared_at <= offset)
-        }) {
-            return Some(found);
-        }
-        block = parsed.block_parents.get(id).copied().flatten();
-    }
-    None
+        },
+    )
 }
 
 pub(super) fn lookup_use<'a>(
@@ -50,18 +48,12 @@ pub(super) fn lookup_use<'a>(
     start_block: usize,
     alias: &str,
 ) -> Option<&'a RustUseBinding> {
-    let mut block = Some(start_block);
-    while let Some(id) = block {
-        if let Some(found) =
-            parsed.uses.iter().rev().find(|u| {
-                !u.is_glob && u.block_id == id && u.mod_path == mod_path && u.alias == alias
-            })
-        {
-            return Some(found);
-        }
-        block = parsed.block_parents.get(id).copied().flatten();
-    }
-    None
+    crate::codebase::lang_frontends::native_syntax_gaps::lookup_scoped_binding(
+        &parsed.block_parents,
+        start_block,
+        &parsed.uses,
+        |u, id| !u.is_glob && u.block_id == id && u.mod_path == mod_path && u.alias == alias,
+    )
 }
 
 pub(super) fn is_external_crate_head(

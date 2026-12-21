@@ -10,18 +10,16 @@ pub(super) fn lookup_local<'a>(
     name: &str,
     offset: usize,
 ) -> Option<&'a CSharpLocalBinding> {
-    let mut block = Some(start_block);
-    while let Some(id) = block {
-        if let Some(found) = file.locals.iter().rev().find(|b| {
+    crate::codebase::lang_frontends::native_syntax_gaps::lookup_scoped_binding(
+        &file.block_parents,
+        start_block,
+        &file.locals,
+        |b, id| {
             b.block_id == id
                 && b.name == name
                 && (matches!(b.kind, CSharpLocalKind::LocalFn { .. }) || b.declared_at <= offset)
-        }) {
-            return Some(found);
-        }
-        block = file.block_parents.get(id).copied().flatten();
-    }
-    None
+        },
+    )
 }
 
 pub(super) fn split_ns_export(fq: &str) -> (String, String) {

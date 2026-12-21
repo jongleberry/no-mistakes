@@ -119,3 +119,70 @@ pub(crate) fn node_in_syntax_error(node: Node<'_>) -> bool {
     }
     false
 }
+
+/// Walk a lexical block-parent chain from `start_block` outward, returning the
+/// innermost binding matching `predicate`.
+pub(crate) fn lookup_scoped_binding<'a, T>(
+    block_parents: &[Option<usize>],
+    start_block: usize,
+    bindings: &'a [T],
+    predicate: impl Fn(&T, usize) -> bool,
+) -> Option<&'a T> {
+    let mut block = Some(start_block);
+    while let Some(id) = block {
+        if let Some(found) = bindings.iter().rev().find(|b| predicate(b, id)) {
+            return Some(found);
+        }
+        block = block_parents.get(id).copied().flatten();
+    }
+    None
+}
+
+pub(crate) struct NativeCallSiteInput<'a> {
+    pub file: &'a std::path::Path,
+    pub caller: Option<String>,
+    pub line: u32,
+    pub offset: u32,
+    pub invocation: crate::codebase::dependencies::extract::InvocationKind,
+    pub source_callee: String,
+    pub target: crate::codebase::dependencies::graph::ResolvedCallTarget,
+    pub repo_target: Option<(std::path::PathBuf, String)>,
+}
+
+/// Record a resolved native call site and emit an `EdgeKind::Call` edge only
+/// when the target is a proven repository callable within `traversal`.
+pub(crate) fn push_native_call_site(
+    input: NativeCallSiteInput<'_>,
+    traversal: crate::codebase::dependencies::graph::CallTraversal,
+    interner: &crate::codebase::analysis_session::PathInterner,
+    edges: &mut Vec<crate::codebase::dependencies::graph::Edge>,
+    sites: &mut Vec<crate::codebase::dependencies::graph::ResolvedCallSite>,
+) {
+    use crate::codebase::dependencies::graph::{CallTraversal, EdgeKind, NodeId, ResolvedCallSite};
+    let target_node = input.repo_target.as_ref().and_then(|(t_file, t_scope)| {
+        (traversal != CallTraversal::File || t_file.as_path() == input.file)
+            .then(|| NodeId::symbol_in(interner, t_file, t_scope))
+    });
+    if let Some(ref dest) = target_node {
+        let src = input.caller.as_deref().map_or_else(
+            || NodeId::file_in(interner, input.file),
+            |scope| NodeId::symbol_in(interner, input.file, scope),
+        );
+        edges.push((src, dest.clone(), EdgeKind::Call));
+    }
+    sites.push(ResolvedCallSite {
+        file: input.file.to_path_buf(),
+        caller: input.caller,
+        caller_id: None,
+        line: input.line,
+        offset: input.offset,
+        invocation: input.invocation,
+        source_callee: input.source_callee,
+        target: input.target,
+        alternatives: Vec::new(),
+        returned_from: Vec::new(),
+        typed_from: Vec::new(),
+        returned_member_from: Vec::new(),
+        target_node,
+    });
+}

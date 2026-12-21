@@ -1,4 +1,4 @@
-use super::super::*;
+use super::*;
 use crate::codebase::dependencies::extract::InvocationKind;
 use crate::codebase::ts_resolver::TsConfig;
 use std::path::{Path, PathBuf};

@@ -73,18 +73,16 @@ pub(super) fn lookup_local<'a>(
     name: &str,
     offset: usize,
 ) -> Option<&'a SwiftLocalBinding> {
-    let mut block = Some(start_block);
-    while let Some(id) = block {
-        if let Some(found) = file.locals.iter().rev().find(|b| {
+    crate::codebase::lang_frontends::native_syntax_gaps::lookup_scoped_binding(
+        &file.block_parents,
+        start_block,
+        &file.locals,
+        |b, id| {
             b.block_id == id
                 && b.name == name
                 && (matches!(b.kind, SwiftLocalKind::LocalFn { .. }) || b.declared_at <= offset)
-        }) {
-            return Some(found);
-        }
-        block = file.block_parents.get(id).copied().flatten();
-    }
-    None
+        },
+    )
 }
 
 pub(super) fn expand_typealias(
@@ -95,17 +93,15 @@ pub(super) fn expand_typealias(
     let (head, rest) = raw
         .split_once('.')
         .map_or((raw, None), |(h, r)| (h, Some(r)));
-    let mut block = Some(start_block);
-    while let Some(id) = block {
-        if let Some(SwiftTypeAlias { target, .. }) = file
-            .typealiases
-            .iter()
-            .rev()
-            .find(|t| t.block_id == id && t.alias == head)
-        {
-            return rest.map_or_else(|| target.clone(), |tail| format!("{target}.{tail}"));
-        }
-        block = file.block_parents.get(id).copied().flatten();
+    if let Some(SwiftTypeAlias { target, .. }) =
+        crate::codebase::lang_frontends::native_syntax_gaps::lookup_scoped_binding(
+            &file.block_parents,
+            start_block,
+            &file.typealiases,
+            |t, id| t.block_id == id && t.alias == head,
+        )
+    {
+        return rest.map_or_else(|| target.clone(), |tail| format!("{target}.{tail}"));
     }
     raw.to_string()
 }

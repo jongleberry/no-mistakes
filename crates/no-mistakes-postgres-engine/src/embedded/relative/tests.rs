@@ -51,6 +51,7 @@ fn facts(calls: Vec<EmbeddedSqlCall>, pending: PendingRelativeScope) -> Embedded
         pending_imported: Vec::new(),
         imported_call_lines: Default::default(),
         source_comment_spans: Vec::new(),
+        rust: None,
         calls,
         fragments: Vec::new(),
         fragment_variants: Vec::new(),

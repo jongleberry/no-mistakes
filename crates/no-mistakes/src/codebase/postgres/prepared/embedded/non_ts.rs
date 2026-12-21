@@ -7,6 +7,8 @@ use std::cell::OnceCell;
 use std::path::Path;
 use std::sync::Arc;
 
+mod rust_lex;
+
 pub(super) type NonTsCallCache = OnceCell<Result<Result<NonTsCalls, String>, Arc<std::io::Error>>>;
 
 pub(super) fn is_non_ts_extension(extension: Option<&str>) -> bool {
@@ -56,10 +58,18 @@ pub(super) fn prepare_file(
         }
         Err(error) => return Err(anyhow::anyhow!("{error}")),
     };
+    let rust = (parsed_ok && input.extension == Some("rs"))
+        .then(|| rust_source(input))
+        .flatten();
     let file = EmbeddedSqlFileFacts {
         path: input.path.to_path_buf(),
         call_spans: calls.iter().map(|call| call.execution_range).collect(),
         calls,
+        source_comment_spans: rust
+            .as_ref()
+            .map(|(spans, _)| spans.clone())
+            .unwrap_or_default(),
+        rust: rust.map(|(_, facts)| facts),
         ..Default::default()
     };
     if parsed_ok
@@ -75,6 +85,22 @@ pub(super) fn prepare_file(
         .entry((input.path.to_path_buf(), profile.clone()))
         .or_insert_with(|| Arc::new(file));
     Ok(Arc::clone(stored))
+}
+
+/// Comment spans and helper call sites from the parse and lex already done for Rust SQL.
+fn rust_source(
+    input: &NonTsInput<'_>,
+) -> Option<(
+    Vec<(u32, u32)>,
+    no_mistakes_postgres_engine::prepared::rust_sql::call_sites::RustSourceFacts,
+)> {
+    let parsed = input.rust.get()?.as_ref().ok()?;
+    let source = input.source.as_ref().ok()?;
+    let lexed = rust_lex::lex(source);
+    Some((
+        lexed.comment_spans,
+        rust_lex::facts(parsed, lexed.semicolons),
+    ))
 }
 
 fn extract(

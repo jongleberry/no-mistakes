@@ -14,7 +14,7 @@ export const analyzeOpts: DynamodbAnalyzeOptions = {
 
 export const safetyOptions: DynamodbAccessSafetyOptions = {
   schemaPath: "dynamodb.schema.json",
-  languages: ["rust", "typescript"],
+  languages: ["rust", "typescript", "go", "python", "csharp", "swift"],
   allowScans: [{ table: "Backfill", reason: "Scheduled backfill" }],
   tenantKey: { attribute: "pk", requiredPrefix: "TENANT#" },
   ttl: { attribute: "expiresAt" },

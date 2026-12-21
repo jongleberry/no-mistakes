@@ -299,3 +299,17 @@ For a lock taken solely to avoid waiting or deadlock behind another lock,
 keep `prevents:` and `writer:` and add `category: order; other: fn_project`.
 Replace `fn_project` with the function, trigger, or statement annotation
 that takes the other lock. A missing or empty name raises a finding.
+
+## Rust SQLx files
+
+With `importSpecifier: sqlx`, `.rs` files that `include` selects are checked.
+Put the `lock-reason:` marker in a `//` or `/* */` comment on the line above the
+locking statement (including `.await` chains) or on its first line; a trailing
+`;` ends the statement, and a comment trailing the last line of a wrapped
+statement counts. The window of a lock in the header of a `match`, `if`, `for`,
+`while` or `let ... else` stops at the opening `{` of its body, so a reason
+written inside the body never covers the header lock. `helpers` match direct and
+method calls by terminal name. Dynamic SQL, a parse error or unprepared facts
+(`effort: low`) is reported as unanalyzable, never silently skipped; the
+configured `unanalyzable` policy applies to Rust SQLx files as to any other
+(default `advise`, so it is an advisory unless set to `report`; `ignore` drops it).

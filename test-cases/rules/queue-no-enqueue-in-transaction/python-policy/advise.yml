@@ -1,0 +1,11 @@
+rules:
+  - rule: queue-no-enqueue-in-transaction
+    scope: repository
+    options:
+      unanalyzable: advise
+      beginTransactions:
+        - module: django.db.transaction
+          export: atomic
+      publishers:
+        - module: celery
+          export: delay

@@ -25,6 +25,7 @@ pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
             continue;
         };
         mock_boundaries |= matches!(options.traversal, Traversal::Transitive);
+        call_module_lookup |= options.targets.iter().any(|t| matches!(t, config::Target::ModuleExport(_)));
         call_module_lookup |= options
             .roots
             .iter()
@@ -144,7 +145,7 @@ fn check_application(input: ApplicationCheck<'_>) -> Result<Vec<RuleFinding>> {
                 argument_facts
                     .and_then(|facts| facts.get_ts_facts(&site.file))
                     .and_then(|facts| super::arguments::for_call(facts, site.offset)),
-                graph.opaque_external_member_call(site),
+                Some(graph),
             )
             .map(|finding| (site.offset, finding))
         })

@@ -5,6 +5,7 @@ use std::path::Path;
 mod lexers;
 mod lookup;
 mod scan;
+mod statements;
 #[cfg(test)]
 mod tests;
 mod typescript;
@@ -32,6 +33,8 @@ pub struct CommentIndex {
     declarations: no_mistakes_postgres_engine::fx::FxHashMap<u32, u32>,
     call_ends: no_mistakes_postgres_engine::fx::FxHashMap<u32, (usize, usize)>,
     function_scope_changes: Vec<(u32, Option<u32>)>,
+    statements: Vec<(u32, u32)>,
+    block_opens: Vec<u32>,
 }
 
 impl CommentIndex {
@@ -58,6 +61,8 @@ impl CommentIndex {
             declarations: Default::default(),
             call_ends: Default::default(),
             function_scope_changes: Vec::new(),
+            statements: Vec::new(),
+            block_opens: Vec::new(),
         }
     }
 

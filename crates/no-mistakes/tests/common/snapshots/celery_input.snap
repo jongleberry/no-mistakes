@@ -1,0 +1,44 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "python": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "broken.py",
+          "line": 1,
+          "message": "Cannot check Celery enqueues because analysis failed to parse Python source. Fix the file and rerun the check.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "def broken(",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "worker.py",
+          "import": "delay",
+          "line": 12,
+          "message": "Celery task `send_mail` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_mail.delay()",
+          "target": "send_mail"
+        }
+      ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-no-enqueue-in-transaction"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

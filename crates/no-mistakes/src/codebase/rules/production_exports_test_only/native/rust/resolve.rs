@@ -80,11 +80,11 @@ impl ConsumerSets {
             let cur_mod = extend_mod(base_mod, &u.mod_path);
             if u.is_glob {
                 if let Some(target_mod) = resolve_mod_path(&cur_mod, &u.segments, ws, idx) {
-                    for decl_key in collect_module_exports(&target_mod, idx) {
+                    for (spelling, decl_key) in collect_module_exports(&target_mod, idx) {
                         let used = pf.ident_refs.iter().any(|r| {
                             r.mod_path == u.mod_path
                                 && r.scope.starts_with(&u.scope)
-                                && r.name == decl_key.name
+                                && r.name == spelling
                                 && (file_is_test || r.in_cfg_test) == is_test
                         });
                         if used {

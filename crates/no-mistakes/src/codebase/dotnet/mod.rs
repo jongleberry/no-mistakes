@@ -5,6 +5,8 @@ mod csharp_attributes;
 mod csharp_declarations;
 pub(crate) mod csharp_exports;
 mod csharp_exports_helpers;
+mod csharp_exports_scope;
+mod csharp_exports_walk;
 pub(crate) mod csharp_http;
 mod csharp_member_refs;
 mod csharp_namespaces;

@@ -1,17 +1,7 @@
-use super::parse::{ParsedSwiftFile, SwiftImport, SwiftVis};
-use tree_sitter::{Node, Tree};
+use super::{SwiftExportFacts, SwiftImport, SwiftVis};
+use tree_sitter::Node;
 
-pub(super) fn parse_tree(source: &str) -> Tree {
-    let mut parser = tree_sitter::Parser::new();
-    parser
-        .set_language(&tree_sitter_swift::LANGUAGE.into())
-        .expect("compatible Swift grammar");
-    parser
-        .parse(source, None)
-        .expect("tree-sitter-swift produces tree")
-}
-
-pub(super) fn record_import(node: Node<'_>, src: &str, out: &mut ParsedSwiftFile) {
+pub(super) fn record_import(node: Node<'_>, src: &str, out: &mut SwiftExportFacts) {
     let raw = text(node, src);
     let testable = raw.contains("@testable");
     let exported = raw.contains("@_exported");
@@ -32,7 +22,9 @@ pub(super) fn record_import(node: Node<'_>, src: &str, out: &mut ParsedSwiftFile
 
 pub(super) fn is_extension(node: Node<'_>, src: &str) -> bool {
     let mut cursor = node.walk();
-    let found = node.children(&mut cursor).any(|c| text(c, src) == "extension");
+    let found = node
+        .children(&mut cursor)
+        .any(|c| text(c, src) == "extension");
     found
 }
 
@@ -107,7 +99,9 @@ pub(super) fn is_entrypoint(node: Node<'_>, src: &str) -> bool {
 
 pub(super) fn is_ident(s: &str) -> bool {
     let mut chars = s.chars();
-    let Some(first) = chars.next() else { return false };
+    let Some(first) = chars.next() else {
+        return false;
+    };
     (first.is_alphabetic() || first == '_') && chars.all(|c| c.is_alphanumeric() || c == '_')
 }
 
@@ -117,7 +111,7 @@ pub(super) fn mark_qualified_member(
     src: &str,
     lhs: &str,
     member: &str,
-    out: &mut ParsedSwiftFile,
+    out: &mut SwiftExportFacts,
 ) {
     let mut leaves = Vec::new();
     let mut stack = vec![node];

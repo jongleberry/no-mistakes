@@ -453,6 +453,123 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "edge_csharp_r30063": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/Lib/Shapes.cs",
+          "line": 3,
+          "message": "production export `Sphere` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public class Sphere",
+          "target": "Sphere"
+        },
+        {
+          "file": "src/Lib/Types.cs",
+          "line": 10,
+          "message": "production export `Failure` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public class Failure {}",
+          "target": "Failure"
+        },
+        {
+          "file": "src/Lib/Types.cs",
+          "line": 11,
+          "message": "production export `Factor` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public class Factor {}",
+          "target": "Factor"
+        },
+        {
+          "file": "src/Lib/Types.cs",
+          "line": 12,
+          "message": "production export `Label` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public class Label {}",
+          "target": "Label"
+        },
+        {
+          "file": "src/Lib/Types.cs",
+          "line": 13,
+          "message": "production export `Index` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public class Index {}",
+          "target": "Index"
+        },
+        {
+          "file": "src/Lib/Types.cs",
+          "line": 16,
+          "message": "production export `Dropped` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public class Dropped {}",
+          "target": "Dropped"
+        },
+        {
+          "file": "src/Lib/Types.cs",
+          "line": 3,
+          "message": "production export `Hidden` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "internal class Hidden {}",
+          "target": "Hidden"
+        },
+        {
+          "file": "src/Lib/Types.cs",
+          "line": 5,
+          "message": "production export `Widget` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public class Widget {}",
+          "target": "Widget"
+        },
+        {
+          "file": "src/Lib/Types.cs",
+          "line": 6,
+          "message": "production export `Cache` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public class Cache {}",
+          "target": "Cache"
+        },
+        {
+          "file": "src/Lib/Types.cs",
+          "line": 8,
+          "message": "production export `Gated` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public class Gated {}",
+          "target": "Gated"
+        },
+        {
+          "file": "src/Lib/Types.cs",
+          "line": 9,
+          "message": "production export `Item` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public class Item {}",
+          "target": "Item"
+        },
+        {
+          "file": "tests/Loose/OrphanTests.cs",
+          "line": 1,
+          "message": "cannot analyze production export importers: missing .csproj manifest; cannot establish C# project boundary; use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "namespace Loose;",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "edge_rust": {
     "exitCode": 1,
     "report": {
@@ -567,6 +684,88 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "pub fn helper() -> u8 {",
           "target": "helper"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "edge_rust_r30063": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/lib.rs",
+          "line": 5,
+          "message": "production export `only_unit_tested` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn only_unit_tested() -> u8 {",
+          "target": "only_unit_tested"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 9,
+          "message": "production export `gated_by_macro` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn gated_by_macro() -> u8 {",
+          "target": "gated_by_macro"
+        },
+        {
+          "file": "tools/handlers.rs",
+          "line": 1,
+          "message": "production export `test_helper` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn test_helper() -> u8 {",
+          "target": "test_helper"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "edge_rust_r30063_roots": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "crate/core/parts.rs",
+          "line": 1,
+          "message": "production export `lib_part` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn lib_part() -> u8 {",
+          "target": "lib_part"
+        },
+        {
+          "file": "loose/orphan.rs",
+          "line": 1,
+          "message": "cannot analyze production export importers: missing Cargo.toml manifest; cannot establish Rust crate boundary; use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "#[test]",
+          "target": "unanalyzable"
         }
       ],
       "skills": [
@@ -792,6 +991,123 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "public struct Broken {",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "edge_swift_r30063": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Loose/LooseTests.swift",
+          "line": 1,
+          "message": "cannot analyze production export importers: missing Package.swift manifest or target; cannot establish Swift module boundary; use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import Lib",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Sources/Lib/Helpers.swift",
+          "line": 1,
+          "message": "production export `helper` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public func helper() {}",
+          "target": "helper"
+        },
+        {
+          "file": "Sources/Lib/Helpers.swift",
+          "line": 10,
+          "message": "production export `label` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public func label() {}",
+          "target": "label"
+        },
+        {
+          "file": "Sources/Lib/Helpers.swift",
+          "line": 12,
+          "message": "production export `scale` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public func scale(_ value: Bool) {}",
+          "target": "scale"
+        },
+        {
+          "file": "Sources/Lib/Helpers.swift",
+          "line": 13,
+          "message": "production export `scale` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public func scale(by value: Int) {}",
+          "target": "scale"
+        },
+        {
+          "file": "Sources/Lib/Helpers.swift",
+          "line": 2,
+          "message": "production export `shadowed` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public func shadowed() {}",
+          "target": "shadowed"
+        },
+        {
+          "file": "Sources/Lib/Helpers.swift",
+          "line": 4,
+          "message": "production export `encode` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public func encode(_ value: String) {}",
+          "target": "encode"
+        },
+        {
+          "file": "Sources/Lib/Helpers.swift",
+          "line": 5,
+          "message": "production export `ifBound` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public func ifBound() {}",
+          "target": "ifBound"
+        },
+        {
+          "file": "Sources/Lib/Helpers.swift",
+          "line": 6,
+          "message": "production export `guardBound` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public func guardBound() {}",
+          "target": "guardBound"
+        },
+        {
+          "file": "Sources/Lib/Helpers.swift",
+          "line": 7,
+          "message": "production export `forItem` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public func forItem() {}",
+          "target": "forItem"
+        },
+        {
+          "file": "Sources/Lib/Helpers.swift",
+          "line": 8,
+          "message": "production export `closureArg` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public func closureArg() {}",
+          "target": "closureArg"
+        },
+        {
+          "file": "Sources/Lib/Helpers.swift",
+          "line": 9,
+          "message": "production export `nested` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public func nested() {}",
+          "target": "nested"
         }
       ],
       "skills": [

@@ -1,4 +1,4 @@
-use super::parse::{SwiftDecl, SwiftVis};
+use crate::codebase::swift::exports::{SwiftDecl, SwiftVis};
 use crate::codebase::swift::SwiftFactMap;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;

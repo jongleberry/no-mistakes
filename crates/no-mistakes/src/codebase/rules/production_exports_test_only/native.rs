@@ -2,7 +2,6 @@ pub(super) mod csharp;
 pub(super) mod rust;
 pub(super) mod swift;
 
-pub(super) use crate::codebase::dotnet::csharp_exports::first_tree_error_line;
 
 use super::{config::Selection, uncertain, AnalysisDiagnostics, RuleDef, RuleFinding, RULE_ID};
 use crate::codebase::analysis_session::AnalysisSession;

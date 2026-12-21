@@ -1,5 +1,5 @@
 use super::parse::{ParsedRustFile, RustIdentRef, RustPathRef};
-use super::parse_attrs::{collect_use_tree, has_cfg_test};
+use super::parse_attrs::{collect_use_tree, has_cfg_test, is_test_item};
 use proc_macro2::{TokenStream, TokenTree};
 use syn::visit::{self, Visit};
 use syn::{Block, ItemMod, ItemUse, Macro, Path};
@@ -23,14 +23,18 @@ struct RefVisitor<'a> {
     out: &'a mut ParsedRustFile,
 }
 
-use syn::{ItemConst, ItemEnum, ItemFn, ItemImpl, ItemStatic, ItemStruct, ItemTrait, ItemType};
+use syn::{
+    ImplItemConst, ImplItemFn, ImplItemType, ItemConst, ItemEnum, ItemFn, ItemForeignMod, ItemImpl,
+    ItemMacro, ItemStatic, ItemStruct, ItemTrait, ItemType, ItemUnion, TraitItemConst, TraitItemFn,
+    TraitItemType,
+};
 
-/// `#[cfg(test)]` on an item makes every reference inside it a test use.
+/// `#[cfg(test)]` or `#[test]` on an item makes every reference inside it a test use.
 macro_rules! cfg_test_item_visitors {
     ($($method:ident: $node:ident,)*) => {$(
         fn $method(&mut self, node: &'ast $node) {
             let prev = self.in_cfg_test;
-            if has_cfg_test(&node.attrs) {
+            if is_test_item(&node.attrs) {
                 self.in_cfg_test = true;
             }
             visit::$method(self, node);
@@ -80,14 +84,13 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
     }
 
     cfg_test_item_visitors! {
-        visit_item_fn: ItemFn,
-        visit_item_impl: ItemImpl,
-        visit_item_const: ItemConst,
-        visit_item_static: ItemStatic,
-        visit_item_struct: ItemStruct,
-        visit_item_enum: ItemEnum,
-        visit_item_trait: ItemTrait,
-        visit_item_type: ItemType,
+        visit_item_fn: ItemFn, visit_item_impl: ItemImpl, visit_item_const: ItemConst,
+        visit_item_static: ItemStatic, visit_item_struct: ItemStruct, visit_item_enum: ItemEnum,
+        visit_item_trait: ItemTrait, visit_item_type: ItemType, visit_item_macro: ItemMacro,
+        visit_item_union: ItemUnion, visit_item_foreign_mod: ItemForeignMod,
+        visit_impl_item_fn: ImplItemFn, visit_impl_item_const: ImplItemConst,
+        visit_impl_item_type: ImplItemType, visit_trait_item_fn: TraitItemFn,
+        visit_trait_item_const: TraitItemConst, visit_trait_item_type: TraitItemType,
     }
 
     fn visit_path(&mut self, node: &'ast Path) {

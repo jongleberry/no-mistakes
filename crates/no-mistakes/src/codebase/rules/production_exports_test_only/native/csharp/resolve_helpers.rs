@@ -1,6 +1,5 @@
 use crate::codebase::dotnet::csharp_exports::{CSharpExportFacts, CSharpVis};
 use crate::codebase::dotnet::DotnetFactMap;
-use crate::codebase::rules::production_exports_test_only::native::NativeContext;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 
@@ -9,6 +8,8 @@ pub(super) struct DeclKey {
     pub(super) project: PathBuf,
     pub(super) namespace: String,
     pub(super) name: String,
+    /// Type-parameter count: `Cache` and `Cache<T>` are separate declarations.
+    pub(super) arity: usize,
 }
 
 pub(super) struct MergedDecl {
@@ -27,7 +28,6 @@ pub(super) struct CSharpIndex {
 }
 
 pub(super) fn build_index(
-    ctx: &NativeContext<'_>,
     facts: &DotnetFactMap,
     parsed: &BTreeMap<PathBuf, (PathBuf, &CSharpExportFacts)>,
 ) -> CSharpIndex {
@@ -37,9 +37,10 @@ pub(super) fn build_index(
             .entry(proj_path.clone())
             .or_default()
             .extend(proj.usings.iter().cloned());
-        if let Ok(xml) = ctx.sources.read_path(proj_path) {
-            extract_csproj_ivt(&xml, idx.ivt_by_project.entry(proj_path.clone()).or_default());
-        }
+        idx.ivt_by_project
+            .entry(proj_path.clone())
+            .or_default()
+            .extend(proj.internals_visible_to.iter().cloned());
     }
     for (file, (proj, pf)) in parsed {
         idx.ivt_by_project
@@ -64,6 +65,7 @@ pub(super) fn build_index(
                 project: proj.clone(),
                 namespace: d.namespace.clone(),
                 name: d.name.clone(),
+                arity: d.arity,
             };
             idx.decls
                 .entry(key.clone())
@@ -89,6 +91,7 @@ pub(super) fn build_index(
 
 pub(super) fn resolve_qualified(
     q: &str,
+    arity: usize,
     decls: &BTreeMap<DeclKey, MergedDecl>,
     by_name: &HashMap<String, Vec<DeclKey>>,
     visible: &impl Fn(&DeclKey, &MergedDecl) -> bool,
@@ -99,7 +102,7 @@ pub(super) fn resolve_qualified(
     };
     candidates
         .iter()
-        .filter(|k| k.namespace == ns && decls.get(k).is_some_and(|m| visible(k, m)))
+        .filter(|k| k.namespace == ns && k.arity == arity && decls.get(k).is_some_and(|m| visible(k, m)))
         .cloned()
         .collect()
 }
@@ -149,20 +152,20 @@ pub(super) fn is_affected_by_broken(
     })
 }
 
-fn extract_csproj_ivt(xml: &str, out: &mut HashSet<String>) {
-    let mut rest = xml;
-    while let Some(pos) = rest.find("<InternalsVisibleTo") {
-        rest = &rest[pos + 19..];
-        let Some(end) = rest.find('>') else { break };
-        let tag = &rest[..end];
-        if let Some(inc) = tag.find("Include=") {
-            let after = &tag[inc + 8..];
-            let quote = after.chars().next().unwrap_or('"');
-            if let Some(val) = after.strip_prefix(quote).and_then(|s| s.split(quote).next()) {
-                if !val.trim().is_empty() {
-                    out.insert(val.trim().to_owned());
-                }
-            }
-        }
-    }
+/// A mention inside `#if false`, or in a branch that needs a symbol the project defines to be
+/// undefined, never compiles. Unknown symbols stay active: other build inputs may define them.
+pub(super) fn mention_active(
+    conditions: &[(String, bool)],
+    defines: Option<&BTreeSet<String>>,
+) -> bool {
+    conditions.iter().all(|(expression, holds)| match expression.as_str() {
+        "true" => *holds,
+        "false" => !*holds,
+        "" => true,
+        name => *holds || !defines.is_some_and(|set| set.contains(name)),
+    })
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[path = "resolve_helpers_tests.rs"]
+mod tests;

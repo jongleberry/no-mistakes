@@ -1,9 +1,9 @@
-use super::parse::{ParsedSwiftFile, SwiftDecl};
+use crate::codebase::swift::exports::{SwiftDecl, SwiftExportFacts};
 use super::resolve_lookup::{AliasTarget, DeclKey, LookupIndex, TargetId};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 
-type Parsed = BTreeMap<PathBuf, (PathBuf, String, ParsedSwiftFile)>;
+type Parsed<'a> = BTreeMap<PathBuf, (PathBuf, String, &'a SwiftExportFacts)>;
 type LookupBuild = (
     LookupIndex,
     HashMap<String, BTreeSet<String>>,
@@ -11,7 +11,7 @@ type LookupBuild = (
 );
 
 pub(super) fn build_lookup(
-    parsed: &Parsed,
+    parsed: &Parsed<'_>,
     allowed_deps: &HashMap<TargetId, BTreeSet<String>>,
 ) -> LookupBuild {
     let mut decls: BTreeMap<DeclKey, (PathBuf, SwiftDecl)> = BTreeMap::new();
@@ -51,7 +51,7 @@ pub(super) fn build_lookup(
 
 pub(super) fn collect_visible_modules(
     tid: &TargetId,
-    pf: &ParsedSwiftFile,
+    pf: &SwiftExportFacts,
     allowed_deps: &HashMap<TargetId, BTreeSet<String>>,
     exported_imports: &HashMap<String, BTreeSet<String>>,
 ) -> HashMap<String, bool> {

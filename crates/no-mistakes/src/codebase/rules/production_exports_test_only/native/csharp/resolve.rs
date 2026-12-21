@@ -1,7 +1,7 @@
-use crate::codebase::dotnet::csharp_exports::{CSharpExportFacts, CSharpVis};
+use crate::codebase::dotnet::csharp_exports::{CSharpExportFacts, CSharpRef, CSharpVis};
 use super::resolve_helpers::{
-    build_index, is_affected_by_broken, resolve_qualified, transitive_project_refs, CSharpIndex,
-    DeclKey, MergedDecl,
+    build_index, is_affected_by_broken, mention_active, resolve_qualified,
+    transitive_project_refs, CSharpIndex, DeclKey, MergedDecl,
 };
 use crate::codebase::dotnet::DotnetFactMap;
 use crate::codebase::rules::production_exports_test_only::native::NativeContext;
@@ -27,13 +27,15 @@ pub(super) fn analyze(
     parsed: &BTreeMap<PathBuf, (PathBuf, &CSharpExportFacts)>,
     broken_projects: &BTreeSet<PathBuf>,
 ) -> CSharpReport {
-    let index = build_index(ctx, facts, parsed);
+    let index = build_index(facts, parsed);
     let proj_closures = transitive_project_refs(facts);
     let mut sets = ConsumerSets::default();
     for (file, (proj, pf)) in parsed {
         let is_test = ctx.options.test(file);
-        let asm = facts.projects.get(proj).map(|p| p.assembly_name.as_str()).unwrap_or("");
-        sets.collect_file(&index, &proj_closures, file, proj, asm, pf, is_test);
+        let project = facts.projects.get(proj);
+        let asm = project.map_or("", |p| p.assembly_name.as_str());
+        let defines = project.and_then(|p| p.defines.as_ref());
+        sets.collect_file(&index, &proj_closures, file, proj, (asm, defines), pf, is_test);
     }
     let mut report = CSharpReport::default();
     for (key, merged) in &index.decls {
@@ -89,7 +91,7 @@ impl ConsumerSets {
         proj_closures: &HashMap<PathBuf, HashSet<PathBuf>>,
         file: &Path,
         proj: &PathBuf,
-        consumer_asm: &str,
+        (consumer_asm, defines): (&str, Option<&BTreeSet<String>>),
         pf: &CSharpExportFacts,
         is_test: bool,
     ) {
@@ -141,22 +143,22 @@ impl ConsumerSets {
                 self.prod.insert(key.clone());
             }
         };
-        for q in pf.qualified_refs.iter().map(|q| expand_alias(q, &aliases)).chain(
-            pf.static_usings.iter().cloned(),
-        ) {
-            for key in resolve_qualified(&q, &idx.decls, &idx.by_name, &visible) {
+        let compiled = |r: &&CSharpRef| mention_active(&r.conditions, defines);
+        let qualified = pf.qualified_refs.iter().filter(compiled).map(|r| (expand_alias(&r.name, &aliases), r.arity));
+        for (q, arity) in qualified.chain(pf.static_usings.iter().map(|q| (q.clone(), 0))) {
+            for key in resolve_qualified(&q, arity, &idx.decls, &idx.by_name, &visible) {
                 record(&key);
             }
         }
-        for name in &pf.bare_refs {
-            if let Some(target) = aliases.get(name) {
-                for key in resolve_qualified(target, &idx.decls, &idx.by_name, &visible) {
+        for r in pf.bare_refs.iter().filter(compiled) {
+            if let Some(target) = aliases.get(&r.name) {
+                for key in resolve_qualified(target, 0, &idx.decls, &idx.by_name, &visible) {
                     record(&key);
                 }
                 continue;
             }
-            let Some(candidates) = idx.by_name.get(name) else { continue };
-            for key in candidates {
+            let Some(candidates) = idx.by_name.get(&r.name) else { continue };
+            for key in candidates.iter().filter(|k| k.arity == r.arity) {
                 let Some(merged) = idx.decls.get(key) else { continue };
                 if usings.contains(&key.namespace) && visible(key, merged) {
                     record(key);

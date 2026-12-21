@@ -17,7 +17,11 @@ and `internal` types), and Swift (top-level `open`, `public`, `package`, and
 `.csproj`, `Package.swift`) to establish crate, project, and target boundaries,
 tracks language visibility, re-exports, and entrypoints, and fails closed through
 the configured `unanalyzable` policy on syntax errors, missing manifests, or dynamic
-reflection/macro boundaries.
+reflection/macro boundaries. A consumer counts only when it names the declaration:
+a local, parameter or member that shares an export's name, an argument label, code
+in an inactive `#if` branch, and a test-runner function (`#[test]`) in a production
+file do not hide an export that only tests use. A configured test file that no
+manifest owns is reported as unanalyzable instead of being skipped.
 
 A literal `require("./config.cjs")` or a loader created with `createRequire(import.meta.url)`
 counts as a consumer of the selected properties. Passing the whole module on

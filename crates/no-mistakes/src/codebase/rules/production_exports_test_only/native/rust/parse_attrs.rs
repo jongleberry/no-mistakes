@@ -95,6 +95,14 @@ pub(super) fn has_cfg_test(attrs: &[Attribute]) -> bool {
     })
 }
 
+/// `#[cfg(test)]` or a test-runner attribute (`#[test]`, `#[tokio::test]`): the item only runs under test.
+pub(super) fn is_test_item(attrs: &[Attribute]) -> bool {
+    has_cfg_test(attrs)
+        || attrs
+            .iter()
+            .any(|attr| attr.path().segments.last().is_some_and(|seg| seg.ident == "test"))
+}
+
 pub(super) fn item_has_cfg_test(item: &Item) -> bool {
     match item {
         Item::Fn(i) => has_cfg_test(&i.attrs),

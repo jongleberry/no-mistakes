@@ -51,6 +51,8 @@ pub(crate) struct DotnetProjectFacts {
     pub project_references: BTreeSet<PathBuf>,
     pub package_references: BTreeSet<String>,
     pub usings: BTreeSet<String>,
+    /// `<InternalsVisibleTo Include="…">` friend assemblies declared by the project.
+    pub internals_visible_to: BTreeSet<String>,
     pub import_directory_build_props: bool,
     pub import_directory_build_targets: bool,
     pub directory_build_props_path: DirectoryBuildPath,

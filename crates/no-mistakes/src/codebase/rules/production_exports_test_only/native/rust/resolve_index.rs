@@ -48,10 +48,10 @@ pub(super) fn build_index(
     let mut attached: HashSet<PathBuf> = HashSet::new();
     let mut queue: VecDeque<(PathBuf, ModKey, bool)> = VecDeque::new();
     for (dir, pkg) in &ws.packages {
-        for root in pkg.library.iter().chain(parsed.keys().filter(|p| {
-            ws.owner_dir(p) == Some(dir.as_path())
-                && matches!(p.file_name().and_then(|n| n.to_str()), Some("lib.rs" | "main.rs"))
-        })) {
+        let targets = parsed
+            .keys()
+            .filter(|p| ws.owner_dir(p) == Some(dir.as_path()) && ws.target_roots.contains(*p));
+        for root in pkg.library.iter().chain(targets) {
             if parsed.contains_key(root) && attached.insert(root.clone()) {
                 let target = if pkg.library.as_ref() == Some(root) {
                     String::new()
@@ -71,7 +71,7 @@ pub(super) fn build_index(
             let child_test = is_test_mod || md.in_cfg_test;
             let parent_mk = extend_mod(&mk, &md.parent_mod);
             idx.known_mods.insert(parent_mk.clone());
-            if let Some(target) = resolve_mod_file(&file, &md.parent_mod, &md.name, md.path_attr.as_deref(), parsed) {
+            if let Some(target) = resolve_mod_file(&file, mk.mod_path.is_empty(), &md.parent_mod, &md.name, md.path_attr.as_deref(), parsed) {
                 let mut child_path = parent_mk.mod_path.clone();
                 child_path.push(md.name.clone());
                 let child_mk = ModKey { crate_dir: mk.crate_dir.clone(), target: mk.target.clone(), mod_path: child_path };
@@ -171,8 +171,10 @@ fn unresolved_reexport(
     idx.broken_crates.insert(cur_mod.crate_dir.clone());
 }
 
+/// `is_root`: a crate root's `mod x;` files sit beside it, a child module's under its own directory.
 fn resolve_mod_file(
     parent_file: &Path,
+    is_root: bool,
     inline: &[String],
     name: &str,
     path_attr: Option<&str>,
@@ -180,7 +182,7 @@ fn resolve_mod_file(
 ) -> Option<PathBuf> {
     let dir = parent_file.parent()?;
     let stem = parent_file.file_stem().and_then(|s| s.to_str()).unwrap_or("");
-    let mut base = if matches!(stem, "lib" | "main" | "mod") {
+    let mut base = if is_root || stem == "mod" {
         dir.to_path_buf()
     } else {
         dir.join(stem)

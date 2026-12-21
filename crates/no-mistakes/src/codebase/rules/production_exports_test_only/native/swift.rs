@@ -1,15 +1,13 @@
-mod parse;
-mod parse_helpers;
 mod resolve;
 mod resolve_build;
 mod resolve_lookup;
+mod resolve_select;
 
 use super::{append_native_report, native_uncertain, NativeContext};
 use crate::codebase::swift::{collect_swift_facts_with_toolchain, is_swift_manifest_file};
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
@@ -47,7 +45,9 @@ pub(super) fn check(ctx: &NativeContext<'_>) -> Result<AnalysisDiagnostics> {
             .map(|pkg| pkg.package_root.clone());
         match (pkg_root, target) {
             (Some(pkg_root), Some(target)) => owned_swift.push((file.clone(), pkg_root, target)),
-            _ if ctx.options.production(file) && ctx.filter.is_match(file) => {
+            _ if ctx.options.test(file)
+                || (ctx.options.production(file) && ctx.filter.is_match(file)) =>
+            {
                 diagnostics.unanalyzable(
                     ctx.policy,
                     native_uncertain(
@@ -66,37 +66,16 @@ pub(super) fn check(ctx: &NativeContext<'_>) -> Result<AnalysisDiagnostics> {
         return Ok(diagnostics);
     }
 
-    let parsed: Vec<_> = owned_swift
-        .par_iter()
-        .map(|(path, pkg_root, target)| {
-            (
-                path.clone(),
-                pkg_root.clone(),
-                target.clone(),
-                parse::parse_file(path, ctx.sources),
-            )
-        })
-        .collect();
-
     let mut parsed_files = BTreeMap::new();
-    for (path, pkg_root, target, res) in parsed {
-        match res {
-            Ok(file) => {
-                for (line, reason) in &file.unanalyzable {
-                    diagnostics.unanalyzable(ctx.policy, native_uncertain(ctx, &path, *line, reason));
-                    if !ctx.options.test(&path) {
-                        broken_targets.insert((pkg_root.clone(), target.clone()));
-                    }
-                }
-                parsed_files.insert(path, (pkg_root, target, file));
-            }
-            Err((line, reason)) => {
-                diagnostics.unanalyzable(ctx.policy, native_uncertain(ctx, &path, line, &reason));
-                if !ctx.options.test(&path) {
-                    broken_targets.insert((pkg_root, target));
-                }
+    for (path, pkg_root, target) in owned_swift {
+        let Some(file) = facts.files.get(&path) else { continue };
+        for (line, reason) in &file.exports.unanalyzable {
+            diagnostics.unanalyzable(ctx.policy, native_uncertain(ctx, &path, *line, reason));
+            if !ctx.options.test(&path) {
+                broken_targets.insert((pkg_root.clone(), target.clone()));
             }
         }
+        parsed_files.insert(path, (pkg_root, target, &file.exports));
     }
 
     let report = resolve::analyze(ctx, &facts, &parsed_files, &broken_targets);

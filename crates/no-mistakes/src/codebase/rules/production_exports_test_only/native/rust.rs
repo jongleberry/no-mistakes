@@ -47,7 +47,9 @@ pub(super) fn check(ctx: &NativeContext<'_>) -> Result<AnalysisDiagnostics> {
     for file in &rs_files {
         if workspace.owner_dir(file).is_some() {
             owned_files.push(file.clone());
-        } else if ctx.options.production(file) && ctx.filter.is_match(file) {
+        } else if ctx.options.test(file)
+            || (ctx.options.production(file) && ctx.filter.is_match(file))
+        {
             diagnostics.unanalyzable(
                 ctx.policy,
                 native_uncertain(

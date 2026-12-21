@@ -82,6 +82,26 @@ fn production_exports_native_check_json_snapshot() {
         "fixture/native/edge-cases/swift-r9",
         ".",
     );
+    let edge_csharp_r30063 = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/csharp-r30063",
+        ".",
+    );
+    let edge_rust_r30063 = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-r30063",
+        ".",
+    );
+    let edge_swift_r30063 = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/swift-r30063",
+        ".",
+    );
+    let edge_rust_r30063_roots = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-r30063-roots",
+        ".",
+    );
     assert_saved_fixture(
         "production_exports_native",
         &[
@@ -184,6 +204,26 @@ fn production_exports_native_check_json_snapshot() {
                 "edge_swift_r9",
                 edge_swift_r9.clone(),
                 edge_swift_r9.join("default.yml"),
+            ),
+            (
+                "edge_csharp_r30063",
+                edge_csharp_r30063.clone(),
+                edge_csharp_r30063.join("default.yml"),
+            ),
+            (
+                "edge_rust_r30063",
+                edge_rust_r30063.clone(),
+                edge_rust_r30063.join("default.yml"),
+            ),
+            (
+                "edge_swift_r30063",
+                edge_swift_r30063.clone(),
+                edge_swift_r30063.join("default.yml"),
+            ),
+            (
+                "edge_rust_r30063_roots",
+                edge_rust_r30063_roots.clone(),
+                edge_rust_r30063_roots.join("default.yml"),
             ),
         ],
     );

@@ -1,4 +1,4 @@
-use super::parse::ParsedSwiftFile;
+use crate::codebase::swift::exports::SwiftExportFacts;
 use super::resolve_build::{build_lookup, collect_visible_modules};
 use super::resolve_lookup::{
     build_target_deps, is_affected_by_broken, DeclKey, LookupIndex, TargetId,
@@ -24,7 +24,7 @@ struct ConsumerSets {
 pub(super) fn analyze(
     ctx: &NativeContext<'_>,
     facts: &SwiftFactMap,
-    parsed: &BTreeMap<PathBuf, (PathBuf, String, ParsedSwiftFile)>,
+    parsed: &BTreeMap<PathBuf, (PathBuf, String, &SwiftExportFacts)>,
     broken_targets: &BTreeSet<TargetId>,
 ) -> SwiftReport {
     let allowed_deps = build_target_deps(facts);
@@ -71,7 +71,7 @@ fn collect_file_consumers(
     lookup: &LookupIndex,
     file: &Path,
     tid: &TargetId,
-    pf: &ParsedSwiftFile,
+    pf: &SwiftExportFacts,
     visible_modules: &HashMap<String, bool>,
     sets: &mut ConsumerSets,
 ) {
@@ -86,25 +86,31 @@ fn collect_file_consumers(
             sets.prod.insert(key.clone());
         }
     };
+    let candidates = |module: Option<&str>, name: &str| {
+        let mut out = Vec::new();
+        if module.is_none_or(|m| m == tid.1) {
+            out.extend(lookup.follow_alias(tid, name));
+        }
+        for (mod_name, &testable) in visible_modules {
+            if module.is_none_or(|m| m == mod_name && m != tid.1) {
+                out.extend(lookup.matching_keys(mod_name, name, tid, testable));
+            }
+        }
+        out
+    };
     for (mod_name, sym_name) in &pf.qualified_refs {
-        if mod_name == &tid.1 {
-            for resolved in lookup.follow_alias(tid, sym_name) {
-                record(&resolved);
-            }
-        } else if let Some(&testable) = visible_modules.get(mod_name) {
-            for key in lookup.matching_keys(mod_name, sym_name, tid, testable) {
-                record(&key);
-            }
+        for key in candidates(Some(mod_name), sym_name) {
+            record(&key);
         }
     }
     for name in &pf.bare_refs {
-        for resolved in lookup.follow_alias(tid, name) {
-            record(&resolved);
+        for key in candidates(None, name) {
+            record(&key);
         }
-        for (mod_name, &testable) in visible_modules {
-            for key in lookup.matching_keys(mod_name, name, tid, testable) {
-                record(&key);
-            }
+    }
+    for call in &pf.calls {
+        for key in lookup.select(candidates(call.module.as_deref(), &call.name), call) {
+            record(&key);
         }
     }
 }

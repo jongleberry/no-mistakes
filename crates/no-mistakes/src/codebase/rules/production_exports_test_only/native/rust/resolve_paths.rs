@@ -96,7 +96,8 @@ fn follow_visited(mut key: DeclKey, idx: &ModIndex, visited: &mut HashSet<DeclKe
     None
 }
 
-pub(super) fn collect_module_exports(module: &ModKey, idx: &ModIndex) -> Vec<DeclKey> {
+/// Each export with the name a glob importer spells it by (a `pub use … as alias` renames it).
+pub(super) fn collect_module_exports(module: &ModKey, idx: &ModIndex) -> Vec<(String, DeclKey)> {
     let mut out = Vec::new();
     let mut seen = HashSet::new();
     let mut pending = vec![module.clone()];
@@ -104,10 +105,10 @@ pub(super) fn collect_module_exports(module: &ModKey, idx: &ModIndex) -> Vec<Dec
         if !seen.insert(current.clone()) {
             continue;
         }
-        out.extend(idx.decls.keys().filter(|k| k.module == current).cloned());
+        out.extend(idx.decls.keys().filter(|k| k.module == current).map(|k| (k.name.clone(), k.clone())));
         for key in idx.reexports.keys().filter(|k| k.module == current) {
             if let Some(resolved) = follow_reexports(key.clone(), idx) {
-                out.push(resolved);
+                out.push((key.name.clone(), resolved));
             }
         }
         pending.extend(idx.glob_reexports.get(&current).into_iter().flatten().cloned());

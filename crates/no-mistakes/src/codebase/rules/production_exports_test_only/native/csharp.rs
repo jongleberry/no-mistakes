@@ -70,7 +70,7 @@ pub(super) fn check(ctx: &NativeContext<'_>) -> Result<AnalysisDiagnostics> {
                         .map(|(path, _)| path.clone()),
                 );
             }
-        } else if ctx.options.production(file) && ctx.filter.is_match(file) {
+        } else if test || (ctx.options.production(file) && ctx.filter.is_match(file)) {
             diagnostics.unanalyzable(
                 ctx.policy,
                 native_uncertain(

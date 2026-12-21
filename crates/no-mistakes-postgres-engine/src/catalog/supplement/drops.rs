@@ -9,7 +9,7 @@ pub(super) fn reconcile(
     source: &mut Snapshot,
     conflicts: &mut Vec<CatalogConflict>,
 ) -> impl Iterator<Item = (String, Option<SnapshotTable>)> {
-    let mut stale = Vec::new();
+    let mut stale_entries = Vec::new();
     for ((schema, name), migration) in &state.dropped_tables {
         if source
             .schema
@@ -32,12 +32,12 @@ pub(super) fn reconcile(
             migration_value: serde_json::json!(false),
             catalog_value: serde_json::json!(true),
         });
-        stale.push((
+        stale_entries.push((
             format_relation_key(schema, name, sql.schema.as_deref()),
             Some(candidate),
         ));
     }
-    stale.into_iter()
+    stale_entries.into_iter()
 }
 
 #[cfg(test)]

@@ -1850,6 +1850,7 @@ check reports share the same static Oxlint, flat and legacy ESLint, and Biome co
 
 The opt-in [`dynamodb-access-safety`](rules/dynamodb-access-safety.md) rule, [`dynamodb analyze`](cli/dynamodb-analyze.md), and async `analyzeDynamodb()` share static AWS SDK DynamoDB fact extraction and validation across Rust (`aws-sdk-dynamodb`) and TypeScript/JavaScript (`@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`) without requiring live AWS credentials.
 
+C# (Amazon.DynamoDBv2) and Swift (AWSDynamoDB) support local Scan, Query and GetItem requests and async Query and Scan pagination. Write, transaction and retry proofs remain outside these read adapters.
 Go SDK v2 support covers direct `Scan`, `Query`, and `GetItem` calls on local
 clients built with `dynamodb.New` or `NewFromConfig`. Inline input literals
 supply table, index, key condition, filter, limit and consistency facts.

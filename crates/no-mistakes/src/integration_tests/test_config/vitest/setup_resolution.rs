@@ -38,11 +38,11 @@ pub(crate) fn resolve_setup_dependencies<'a>(
             dependency.resolver_candidate_paths.extend(candidates);
         }
         if let Some(specifier) = dependency.specifier.as_deref() {
-            let (resolved, candidates) =
+            let (target_path, candidates) =
                 resolve_setup_specifier(specifier, &resolution_source, resolver);
             dependency.trigger_paths.extend(candidates.iter().cloned());
             dependency.resolver_candidate_paths = candidates;
-            dependency.resolved_path = resolved;
+            dependency.resolved_path = target_path;
         }
         if let Some(path) = dependency.resolved_path.as_ref() {
             runtime_setup_candidates(
@@ -63,19 +63,22 @@ fn resolve_setup_specifier(
     source: &Path,
     resolver: &dyn ImportResolution,
 ) -> (Option<PathBuf>, BTreeSet<PathBuf>) {
-    let mut resolved = resolver.resolve(specifier, source);
+    let mut target_path = resolver.resolve(specifier, source);
     let mut candidates = resolver.resolution_candidates(specifier, source);
-    if resolved.is_none()
+    if target_path.is_none()
         && !Path::new(specifier).is_absolute()
         && !specifier.starts_with("./")
         && !specifier.starts_with("../")
     {
         let relative = format!("./{specifier}");
-        resolved = resolver.resolve(&relative, source);
+        target_path = resolver.resolve(&relative, source);
         candidates.extend(resolver.resolution_candidates(&relative, source));
     }
     candidates.retain(|candidate| is_runtime_module(candidate));
-    (resolved.filter(|path| is_runtime_module(path)), candidates)
+    (
+        target_path.filter(|path| is_runtime_module(path)),
+        candidates,
+    )
 }
 
 /// Retain runtime import candidates for resolved setup modules too. A deleted

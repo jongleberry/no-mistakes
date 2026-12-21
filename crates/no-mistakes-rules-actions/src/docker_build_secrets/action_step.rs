@@ -118,7 +118,7 @@ fn check_jobs(state: &mut YamlScan<'_>, root: &serde_yaml::Mapping, root_id: Opt
     let wf_defaults = run_defaults(root);
     let jobs_id = root_id.and_then(|id| state.document.field(id, "jobs"));
     for (job_key, job_val) in jobs {
-        let (Some(job_id), Some(job)) = (job_key.as_str(), job_val.as_mapping()) else {
+        let (Some(workflow_job_id), Some(job)) = (job_key.as_str(), job_val.as_mapping()) else {
             continue;
         };
         let Some(steps) = mapping_get(job, "steps").and_then(Value::as_sequence) else {
@@ -126,10 +126,10 @@ fn check_jobs(state: &mut YamlScan<'_>, root: &serde_yaml::Mapping, root_id: Opt
         };
         let defaults = effective_job_defaults(&wf_defaults, job);
         let steps_seq = jobs_id
-            .and_then(|id| state.document.field(id, job_id))
+            .and_then(|id| state.document.field(id, workflow_job_id))
             .and_then(|id| state.document.field(id, "steps"))
             .and_then(|id| state.document.sequence(id));
-        check_steps(state, job_id, steps, steps_seq, &defaults);
+        check_steps(state, workflow_job_id, steps, steps_seq, &defaults);
     }
 }
 

@@ -32,8 +32,8 @@ pub(super) fn narrowed_alone(
         }
         let sql = &fragment.sql;
         let statement = format!("{}{sql}", super::helper_paths::helper_head(sql));
-        let Some(stars) =
-            fragment_parse::narrowed_stars(&statement).filter(|stars| !stars.is_empty())
+        let Some(narrowed) =
+            fragment_parse::narrowed_stars(&statement).filter(|narrowed| !narrowed.is_empty())
         else {
             continue;
         };
@@ -41,7 +41,7 @@ pub(super) fn narrowed_alone(
             continue;
         }
         let offset = starts[index] - 1;
-        for (mut key, kept) in stars {
+        for (mut key, kept) in narrowed {
             key.0 += offset;
             *merged.entry(key).or_default() += kept;
         }

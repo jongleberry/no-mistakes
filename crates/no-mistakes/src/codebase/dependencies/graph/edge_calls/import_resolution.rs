@@ -67,7 +67,7 @@ fn resolve_imported_call_target(
     }
     if let Some(member) = requested_export {
         if binding.kind != crate::codebase::dependencies::extract::ImportedBindingKind::Namespace {
-            if let Some(resolved) = resolve_imported_class_static_member(
+            if let Some(target_callable) = resolve_imported_class_static_member(
                 edge_inputs,
                 facts,
                 resolver,
@@ -75,12 +75,12 @@ fn resolve_imported_call_target(
                 (callee, target_path, &binding.imported, member, call.offset, prerequisites),
                 indexes,
             ) {
-                return Some(resolved);
+                return Some(target_callable);
             }
         }
     }
     let mut trace = ExportResolutionTrace::default();
-    let resolved = resolve_exported_callable(
+    let target_callable = resolve_exported_callable(
         edge_inputs,
         facts,
         resolver,
@@ -90,7 +90,7 @@ fn resolve_imported_call_target(
         &mut trace,
     );
     if !trace.failures.is_empty() { prerequisites.borrow_mut().entry(call.offset).or_default().extend(trace.failures); }
-    Some(match resolved {
+    Some(match target_callable {
         ExportedCallableResolution::Callable(target_file, scope, callable_id) => {
             module_export_target(file, callee, Some((target_file, scope)), callable_id)
                 .expect("callee came from an imported binding")
@@ -145,7 +145,7 @@ fn resolve_imported_class_static_member(
 ) -> Option<ResolvedCallTarget> {
     let (callee, target_path, base_export, member, offset, prerequisites) = call;
     let mut trace = ExportResolutionTrace::default();
-    let resolved =
+    let target_callable =
         resolve_exported_callable(
             edge_inputs,
             facts,
@@ -156,7 +156,7 @@ fn resolve_imported_class_static_member(
             &mut trace,
         );
     if !trace.failures.is_empty() { prerequisites.borrow_mut().entry(offset).or_default().extend(trace.failures); }
-    let ExportedCallableResolution::Callable(target_file, _, Some(class_id)) = resolved else {
+    let ExportedCallableResolution::Callable(target_file, _, Some(class_id)) = target_callable else {
         return None;
     };
     let target_index = indexes.file(facts, &target_file)?;

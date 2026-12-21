@@ -6,14 +6,14 @@ fn run_scripts_resolve_static_inputs_matrix_and_environment_values() {
         ".github/workflows/caller.yml",
         "on: push\njobs:\n  input:\n    uses: ./.github/workflows/callee.yml\n    with: {project: input-project}\n",
     );
-    let callee = document(
+    let reused_workflow = document(
         ".github/workflows/callee.yml",
         "on:\n  workflow_call:\n    inputs:\n      project: {type: string, required: true}\njobs:\n  input:\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit -p '${{ inputs.project }}/tsconfig.json'\n  matrix:\n    strategy:\n      matrix: {project: [matrix-project]}\n    runs-on: ubuntu-latest\n    env:\n      PROJECT: '${{ matrix.project }}'\n    steps:\n      - run: tsc --noEmit -p '${{ env.PROJECT }}/tsconfig.json'\n  dynamic:\n    needs: input\n    runs-on: ubuntu-latest\n    steps:\n      - run: tsc --noEmit -p '${{ needs.input.outputs.project }}/tsconfig.json'\n",
     );
 
     assert_eq!(
         scanned_projects(
-            vec![caller, callee],
+            vec![caller, reused_workflow],
             &["input-project", "matrix-project", "dynamic"],
         ),
         BTreeSet::from([

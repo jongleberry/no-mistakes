@@ -104,7 +104,7 @@ fn expand_glob_entry(
         walk.max_depth(Some(remaining.len()));
     }
 
-    let mut matched = 0usize;
+    let mut match_count = 0usize;
     let mut nonempty_matched = 0usize;
     for result in walk.build() {
         let dirent =
@@ -131,7 +131,7 @@ fn expand_glob_entry(
                     .metadata()
                     .with_context(|| format!("{RULE_ID}: stat LCOV report {rel}"))?
                     .len();
-                matched += 1;
+                match_count += 1;
                 if len > 0 {
                     nonempty_matched += 1;
                 }
@@ -143,7 +143,7 @@ fn expand_glob_entry(
             }
         }
     }
-    if matched == 0 {
+    if match_count == 0 {
         bail!("{RULE_ID}: LCOV report glob {entry} matched no files");
     }
     if nonempty_matched == 0 {

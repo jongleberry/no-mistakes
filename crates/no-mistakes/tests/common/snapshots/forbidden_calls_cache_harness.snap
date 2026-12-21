@@ -1,0 +1,36 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "configured": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/direct.test.ts",
+          "import": "cache.evict",
+          "line": 4,
+          "message": "forbidden call (use-prepare-cold-read, application #1): exact `cache.evict`",
+          "rule": "forbidden-calls",
+          "sourceLine": "cache.evict(\"sample\");",
+          "target": "exact `cache.evict`"
+        },
+        {
+          "file": "src/direct.test.ts",
+          "import": "clock.freeze",
+          "line": 3,
+          "message": "forbidden call (use-prepare-cold-read, application #1): exact `clock.freeze`",
+          "rule": "forbidden-calls",
+          "sourceLine": "clock.freeze();",
+          "target": "exact `clock.freeze`"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

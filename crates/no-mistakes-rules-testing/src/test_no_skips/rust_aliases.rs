@@ -38,6 +38,8 @@ pub(super) enum TestPathResolution {
 
 #[derive(Default)]
 pub(super) struct ModuleUseIndex {
+    pub(super) locations: Vec<(PathBuf, Vec<String>)>,
+    pub(super) failures: Vec<(Vec<String>, String)>,
     pub(super) modules: HashMap<Vec<String>, ModuleScope>,
     pub(super) unresolved_modules: HashSet<Vec<String>>,
 }
@@ -48,7 +50,7 @@ impl ModuleUseIndex {
         root_facts: &RustModuleFacts,
         root_kind: RustModuleRootKind,
         load_facts: RustModuleFactsLoader<'_>,
-    ) -> Result<Self, String> {
+    ) -> Self {
         let normalized_root = normalize_module_path(root_file);
         let mut index = Self::default();
         let mut active_files = HashSet::from([normalized_root.clone()]);
@@ -58,8 +60,8 @@ impl ModuleUseIndex {
             allow_root_fallback: root_kind == RustModuleRootKind::Standalone,
             is_dir_root_file: root_kind == RustModuleRootKind::TargetRoot,
         };
-        index.collect_module(Vec::new(), &ctx, root_facts, load_facts, &mut active_files)?;
-        Ok(index)
+        index.collect_module(Vec::new(), &ctx, root_facts, load_facts, &mut active_files);
+        index
     }
 
     fn collect_module(
@@ -69,7 +71,11 @@ impl ModuleUseIndex {
         facts: &RustModuleFacts,
         load_facts: RustModuleFactsLoader<'_>,
         active_files: &mut HashSet<PathBuf>,
-    ) -> Result<(), String> {
+    ) {
+        if ctx.inline_mod_trail.is_empty() {
+            self.locations
+                .push((ctx.current_file.to_owned(), mod_path.clone()));
+        }
         self.modules.insert(mod_path.clone(), facts.scope.clone());
         for (ident, inner) in &facts.inline_mods {
             let mut child = mod_path.clone();
@@ -80,33 +86,38 @@ impl ModuleUseIndex {
                 inline_mod_trail: &child_trail,
                 ..*ctx
             };
-            self.collect_module(child, &child_ctx, inner, load_facts, active_files)?;
+            self.collect_module(child, &child_ctx, inner, load_facts, active_files);
         }
         for module in &facts.external_mods {
             let mut child = mod_path.clone();
             child.push(module.ident.clone());
-            if let Some(loaded) = load_external_module(ctx, module, load_facts, active_files)? {
-                let child_ctx = LoadContext {
-                    current_file: &loaded.path,
-                    inline_mod_trail: &[],
-                    allow_root_fallback: false,
-                    is_dir_root_file: loaded.is_dir_root,
-                };
-                active_files.insert(loaded.path.clone());
-                let res = self.collect_module(
-                    child,
-                    &child_ctx,
-                    &loaded.facts.module,
-                    load_facts,
-                    active_files,
-                );
-                active_files.remove(&loaded.path);
-                res?;
-            } else {
-                self.unresolved_modules.insert(child);
+            match load_external_module(ctx, module, load_facts, active_files) {
+                Ok(Some(loaded)) => {
+                    let child_ctx = LoadContext {
+                        current_file: &loaded.path,
+                        inline_mod_trail: &[],
+                        allow_root_fallback: false,
+                        is_dir_root_file: loaded.is_dir_root,
+                    };
+                    active_files.insert(loaded.path.clone());
+                    self.collect_module(
+                        child,
+                        &child_ctx,
+                        &loaded.facts.module,
+                        load_facts,
+                        active_files,
+                    );
+                    active_files.remove(&loaded.path);
+                }
+                unavailable => {
+                    // A broken branch must not invalidate independent selected modules.
+                    if let Err(message) = unavailable {
+                        self.failures.push((child.clone(), message));
+                    }
+                    self.unresolved_modules.insert(child);
+                }
             }
         }
-        Ok(())
     }
 }
 

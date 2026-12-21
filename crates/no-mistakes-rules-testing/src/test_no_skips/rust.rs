@@ -1,10 +1,11 @@
 use super::rust_aliases::{ModuleUseIndex, TestPathResolution};
+use super::rust_cfg::{attr_segments, cfg_attr_has_ignore, is_always_false_cfg};
 use super::rust_mod_files::{RustModuleFacts, RustModuleFactsLoader};
 use super::rust_mod_paths::RustModuleRootKind;
 use super::{make_finding, AllowKind};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
-use syn::{Attribute, Item, ItemFn};
+use syn::{Item, ItemFn};
 
 #[derive(Debug, Clone)]
 pub struct RustFileFacts {
@@ -32,6 +33,12 @@ enum RustSkipDetail {
     Ignore,
     CfgAlwaysFalse,
     CfgAttrIgnore,
+}
+
+impl RustFileFacts {
+    pub fn has_skip_candidates(&self) -> bool {
+        self.functions.iter().any(|func| !func.skips.is_empty())
+    }
 }
 
 pub fn parse_file_facts(source: &str) -> Result<RustFileFacts, String> {
@@ -65,26 +72,46 @@ pub(super) fn scan_facts(
     root_kind: RustModuleRootKind,
     load_facts: RustModuleFactsLoader<'_>,
 ) -> Result<Vec<(AllowKind, RuleFinding)>, String> {
-    let index = ModuleUseIndex::build(path, &facts.module, root_kind, load_facts)?;
+    let index = ModuleUseIndex::build(path, &facts.module, root_kind, load_facts);
+    scan_in_modules(display, facts, &[(&index, &[])])
+}
+
+pub(super) fn scan_in_modules(
+    display: &str,
+    facts: &RustFileFacts,
+    modules: &[(&ModuleUseIndex, &[String])],
+) -> Result<Vec<(AllowKind, RuleFinding)>, String> {
+    for (index, prefix) in modules {
+        if let Some((_, error)) = index
+            .failures
+            .iter()
+            .find(|(path, _)| path.starts_with(prefix))
+        {
+            return Err(error.clone());
+        }
+    }
     let mut out = Vec::new();
-    for func in &facts.functions {
+    for func in facts.functions.iter().filter(|func| !func.skips.is_empty()) {
         let mut is_test = false;
         let mut incomplete = None;
-        for segs in &func.attr_paths {
-            match index.resolve_test_path(&func.mod_path, segs) {
-                TestPathResolution::Test => {
-                    is_test = true;
-                    break;
+        'contexts: for (index, prefix) in modules {
+            let current = [*prefix, &func.mod_path].concat();
+            for segs in &func.attr_paths {
+                match index.resolve_test_path(&current, segs) {
+                    TestPathResolution::Test => {
+                        is_test = true;
+                        break 'contexts;
+                    }
+                    TestPathResolution::Incomplete(reason) if incomplete.is_none() => {
+                        incomplete = Some(reason);
+                    }
+                    _ => {}
                 }
-                TestPathResolution::Incomplete(reason) if incomplete.is_none() => {
-                    incomplete = Some(reason);
-                }
-                _ => {}
             }
         }
         if is_test {
             emit_skip_findings(func, display, &mut out);
-        } else if let Some(reason) = incomplete.filter(|_| !func.skips.is_empty()) {
+        } else if let Some(reason) = incomplete {
             return Err(reason.into_message());
         }
     }
@@ -168,33 +195,4 @@ fn emit_skip_findings(func: &RustFnFacts, display: &str, out: &mut Vec<(AllowKin
         };
         out.push(make_finding(display, skip.line, skip.kind, message));
     }
-}
-
-fn is_always_false_cfg(attr: &Attribute) -> bool {
-    let Ok(list) = attr.meta.require_list() else {
-        return false;
-    };
-    let s = list.tokens.to_string();
-    matches!(
-        s.replace(char::is_whitespace, "").as_str(),
-        "any()" | "false"
-    )
-}
-
-fn cfg_attr_has_ignore(attr: &Attribute) -> bool {
-    let Ok(list) = attr.meta.require_list() else {
-        return false;
-    };
-    list.tokens.to_string().split(',').skip(1).any(|part| {
-        let trimmed = part.trim();
-        trimmed == "ignore" || trimmed.starts_with("ignore ") || trimmed.starts_with("ignore=")
-    })
-}
-
-fn attr_segments(attr: &Attribute) -> Vec<String> {
-    attr.path()
-        .segments
-        .iter()
-        .map(|s| s.ident.to_string())
-        .collect()
 }

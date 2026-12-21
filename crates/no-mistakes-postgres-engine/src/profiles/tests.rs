@@ -35,7 +35,10 @@ fn sqlx_rules_require_configured_executors() {
     let other = EmbeddedSqlOptions::configured("psycopg", &["query".to_string()]);
     assert!(admits_sqlx_rule("postgres-lock-written-rows-only", &sqlx));
     assert!(admits_sqlx_rule("postgres-require-query-annotation", &sqlx));
-    assert!(admits_sqlx_rule("postgres-no-unbounded-sql-identifier", &sqlx));
+    assert!(admits_sqlx_rule(
+        "postgres-no-unbounded-sql-identifier",
+        &sqlx
+    ));
     for rule in [
         "postgres-lock-inventory",
         "postgres-lock-reason",

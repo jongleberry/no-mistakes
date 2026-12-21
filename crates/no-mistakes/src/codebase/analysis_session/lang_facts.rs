@@ -127,9 +127,17 @@ impl AnalysisSession {
         xcode: &crate::config::v2::schema::XcodeConfig,
         sources: &Arc<SourceStore>,
     ) -> Arc<crate::codebase::swift::SwiftFactMap> {
-        self.lang_facts
-            .native
-            .swift(self, root, files, packages, toolchain_version, xcode, sources)
+        self.lang_facts.native.swift(
+            self,
+            root,
+            files,
+            native_facts::SwiftFactsQuery {
+                packages,
+                toolchain_version,
+                xcode,
+            },
+            sources,
+        )
     }
 
     pub(crate) fn dotnet_facts(

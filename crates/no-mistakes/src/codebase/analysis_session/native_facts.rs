@@ -47,6 +47,12 @@ pub(super) struct NativeFactsCache {
     dotnet: CacheMap<Vec<DotnetConfigProject>, DotnetFactMap>,
 }
 
+pub(super) struct SwiftFactsQuery<'a> {
+    pub packages: &'a [String],
+    pub toolchain_version: Option<&'a str>,
+    pub xcode: &'a XcodeConfig,
+}
+
 impl NativeFactsCache {
     pub(super) fn new() -> Self {
         Self {
@@ -60,23 +66,21 @@ impl NativeFactsCache {
         session: &AnalysisSession,
         root: &Path,
         files: &Arc<Vec<PathBuf>>,
-        packages: &[String],
-        toolchain_version: Option<&str>,
-        xcode: &XcodeConfig,
+        query: SwiftFactsQuery<'_>,
         sources: &Arc<SourceStore>,
     ) -> Arc<SwiftFactMap> {
         let key = (
-            packages.to_vec(),
-            toolchain_version.map(str::to_owned),
-            xcode.clone(),
+            query.packages.to_vec(),
+            query.toolchain_version.map(str::to_owned),
+            query.xcode.clone(),
         );
         get_or_init(&self.swift, root, files, key, sources, || {
             let facts = collect_swift_facts_with_config(
                 root,
                 files,
-                packages,
-                toolchain_version,
-                xcode,
+                query.packages,
+                query.toolchain_version,
+                query.xcode,
                 Some(sources),
             );
             session.record_work(

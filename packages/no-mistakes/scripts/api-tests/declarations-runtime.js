@@ -96,6 +96,9 @@ test("forbidden-call predicates export bounded literal and unknown-policy declar
   ]) {
     assert.match(declarations, new RegExp(`export type ${name} =`));
   }
+  assert.match(declarations, /export interface ForbiddenCallCallbackSelector/);
+  assert.match(declarations, /export interface ForbiddenCallCallbackRoot/);
+  assert.match(declarations, /callbackOf: ForbiddenCallCallbackSelector/);
   assert.match(declarations, /export interface ForbiddenCallArgumentConditions/);
   assert.match(declarations, /"finding" \| "ignore"/);
   assert.match(declarations, /arrayIncludes: ForbiddenCallArgumentLiteral/);

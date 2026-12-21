@@ -47,6 +47,10 @@ fn collect_call_edges_for_core(
             let mut output = CallPass::default();
             if plan.calls && module_lookup {
                 output.modules = project_call_module_files(edge_inputs, resolver, path, file);
+                if plan.call_module_lookup && !output.modules.is_empty() {
+                    output.call_execution.entry(path.clone()).or_default().modules =
+                        output.modules.iter().cloned().collect();
+                }
             }
             if plan.calls {
                 if let Some(replacements) = file

@@ -160,7 +160,7 @@ impl ServerRouteVisitor<'_> {
                     .filter_map(|q| q.value.cooked.map(|_| template_quasi_text(q)))
                     .collect(),
             ),
-            PropertyKey::Identifier(id) => self.const_strings.get(id.name.as_str()).cloned(),
+            PropertyKey::Identifier(id) => self.const_strings.get(id.name.as_str()),
             _ => None,
         }
     }

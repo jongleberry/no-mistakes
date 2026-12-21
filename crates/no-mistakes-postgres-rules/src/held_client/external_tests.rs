@@ -168,3 +168,5 @@ fn external_detection_covers_globals_receivers_aliases_and_exports() {
 
 #[path = "external_tests/bun.rs"]
 mod bun;
+#[path = "external_tests/bun_factories.rs"]
+mod bun_factories;

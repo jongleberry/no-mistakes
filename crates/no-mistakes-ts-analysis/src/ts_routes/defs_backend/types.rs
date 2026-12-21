@@ -52,13 +52,33 @@ fn collect_from_function_body(
         && !params_shadow_name(&func.params, register_object)
         && !statements_shadow_name(&body.statements, register_object);
     let mut fn_consts = const_strings.clone();
-    for param in &func.params.items {
-        if let BindingPattern::BindingIdentifier(id) = &param.pattern {
-            fn_consts.remove(id.name.as_str());
-        }
+    if let Some(id) = &func.id {
+        fn_consts.remove(id.name.as_str());
     }
+    clear_params_const_strings(&func.params, &mut fn_consts);
     for s in &body.statements {
         collect_from_statement(s, source, register_object, in_scope, &mut fn_consts, results);
+    }
+}
+
+fn clear_params_const_strings(
+    params: &oxc_ast::ast::FormalParameters,
+    const_strings: &mut HashMap<String, String>,
+) {
+    for param in &params.items {
+        clear_binding_pattern_names(&param.pattern, const_strings);
+    }
+    if let Some(rest) = &params.rest {
+        clear_binding_pattern_names(&rest.rest.argument, const_strings);
+    }
+}
+
+fn clear_binding_pattern_names(
+    pattern: &BindingPattern,
+    const_strings: &mut HashMap<String, String>,
+) {
+    for name in crate::ts_resources::bindings::binding_names(pattern) {
+        const_strings.remove(&name);
     }
 }
 

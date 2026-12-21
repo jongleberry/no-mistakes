@@ -180,7 +180,8 @@ It reports a call whose resolved callee is a repository function when:
     holds the database client across an external call when the delivery
     package is configured. An unrelated package stays outside that scope.
     It also recognizes clients returned by imported factories that return
-    `Bun.redis` or `globalThis.Bun.redis`.
+    `Bun.redis`, `globalThis.Bun.redis`, or `redis` / `RedisClient` bindings
+    imported from `"bun"`.
     Other `"bun"` exports (such as `Bun.sql`, `sql`, `SQL`, and `hash`) stay
     quiet unless `"bun"` is listed in `externalModules`.
 

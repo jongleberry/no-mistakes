@@ -1,4 +1,4 @@
-use super::{awaited, BTreeMap, BTreeSet, Expr, Item, Pat, Stmt};
+use super::{BTreeMap, BTreeSet, Expr, Item, Pat, Stmt};
 use syn::{ReturnType, Type, UseTree};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -8,11 +8,11 @@ pub(super) enum Origin {
     Other,
 }
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub(super) struct Origins {
     pub pools: BTreeSet<String>,
     opaque: BTreeSet<String>,
-    factories: BTreeMap<String, Origin>,
+    factories: BTreeMap<String, (Origin, Origin)>,
 }
 
 fn local_imports(
@@ -46,6 +46,7 @@ fn local_imports(
 
 impl Origins {
     fn pool_type(&self, ty: &Type) -> Origin {
+        let ty = super::imports::deref(ty);
         if super::imports::is_pool(ty, &self.pools) {
             return Origin::Pool;
         }
@@ -97,7 +98,7 @@ impl Origins {
                 if let ReturnType::Type(_, ty) = &f.sig.output {
                     index
                         .factories
-                        .insert(f.sig.ident.to_string(), index.pool_type(ty));
+                        .insert(f.sig.ident.to_string(), index.outputs(ty));
                 }
             }
         }
@@ -122,7 +123,7 @@ impl Origins {
     }
 
     pub fn rebind(
-        &self,
+        &mut self,
         binding: &str,
         stmt: &Stmt,
         expr: &Expr,
@@ -135,7 +136,9 @@ impl Origins {
         let unresolved = source.is_some_and(|n| unknown.contains(&n));
         params.remove(binding);
         unknown.remove(binding);
-        match self.binding(stmt, expr) {
+        let origin = self.binding(stmt, expr);
+        self.factories.remove(binding);
+        match origin {
             Origin::Pool => {
                 params.insert(binding.into(), previous.unwrap_or(fresh));
             }
@@ -152,31 +155,6 @@ impl Origins {
             }
         }
     }
-
-    fn binding(&self, stmt: &Stmt, expr: &Expr) -> Origin {
-        if let Stmt::Local(local) = stmt {
-            if let Pat::Type(p) = &local.pat {
-                return self.pool_type(&p.ty);
-            }
-        }
-        let inner = match expr {
-            Expr::Try(t) => &*t.expr,
-            _ => expr,
-        };
-        let Expr::Call(call) = awaited(inner).unwrap_or(inner) else {
-            return Origin::Other;
-        };
-        // A fallible factory returns a wrapper, not the binding's concrete type.
-        if matches!(expr, Expr::Try(_)) {
-            return Origin::Unknown;
-        }
-        let Expr::Path(path) = &*call.func else {
-            return Origin::Unknown;
-        };
-        path.path
-            .get_ident()
-            .and_then(|id| self.factories.get(&id.to_string()))
-            .copied()
-            .unwrap_or(Origin::Unknown)
-    }
 }
+
+mod factories;

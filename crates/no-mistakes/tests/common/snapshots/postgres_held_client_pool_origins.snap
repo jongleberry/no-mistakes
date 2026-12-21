@@ -12,6 +12,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/factories.rs",
+          "import": "acquire",
+          "line": 40,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "alias.acquire().await?;",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/factories.rs",
+          "import": "courier::send",
+          "line": 14,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier::send().await;",
+          "target": "external-call"
+        },
+        {
+          "file": "src/factories.rs",
+          "import": "courier::send",
+          "line": 8,
+          "message": "Release the SQLx connection before awaiting external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier::send().await;",
+          "target": "external-call"
+        },
+        {
+          "file": "src/factories.rs",
+          "import": "pool",
+          "line": 19,
+          "message": "Could not determine whether `pool` is a SQLx pool at acquire(). Annotate the binding with its concrete type",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let client = pool.acquire().await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/factories.rs",
+          "import": "pool",
+          "line": 46,
+          "message": "Could not determine whether `pool` is a SQLx pool at acquire(). Annotate the binding with its concrete type",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let client = pool.acquire().await?;",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/lib.rs",
           "import": "acquire",
           "line": 66,

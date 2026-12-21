@@ -75,6 +75,7 @@ use imports::pools;
 
 fn statement(stmt: &Stmt) -> Option<(Option<String>, &Expr)> {
     match stmt {
+        Stmt::Expr(Expr::Assign(a), _) => Some((owned(&a.left), &a.right)),
         Stmt::Expr(expr, _) => Some((None, expr)),
         Stmt::Local(local) => {
             let pat = match &local.pat {
@@ -100,6 +101,7 @@ pub(super) fn collect(file: &syn::File) -> Vec<Site> {
     let helpers = local_helpers(functions.clone(), &origins);
     let mut sites = Vec::new();
     for f in functions {
+        let mut origins = origins.scoped(f);
         let mut params = pools(f, &origins.pools);
         let mut unknown = origins.unknown_params(f);
         let mut aliases = helpers.clone();

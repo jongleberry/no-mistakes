@@ -13,11 +13,11 @@ pub(super) fn pools(f: &ItemFn, imports: &BTreeSet<String>) -> BTreeMap<String, 
     result
 }
 
-pub(super) fn deref(ty: &Type) -> &Type {
-    match ty {
-        Type::Reference(r) => &r.elem,
-        ty => ty,
+pub(super) fn deref(mut ty: &Type) -> &Type {
+    while let Type::Reference(r) = ty {
+        ty = &r.elem;
     }
+    ty
 }
 
 pub(super) fn is_pool(ty: &Type, imports: &BTreeSet<String>) -> bool {

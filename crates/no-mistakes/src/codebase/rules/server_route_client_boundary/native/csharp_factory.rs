@@ -33,9 +33,8 @@ pub(super) fn unknown_client(node: Node<'_>, source: &str, bindings: &Bindings) 
     text(Some(name), source) == Some("CreateClient")
         && (f.kind() == "identifier"
             || f.child_by_field_name("expression").is_some_and(|r| {
-                text(Some(r), source).is_some_and(|n| bindings.visible.unresolved_calls.contains(n))
-                    || (r.kind() == "invocation_expression"
-                        && !is_http_factory_receiver(r, source, bindings))
+                !is_http_factory_receiver(r, source, bindings)
+                    && !declared_receiver(r, source, bindings)
             }))
 }
 
@@ -82,6 +81,16 @@ pub(super) fn is_http_factory_receiver(node: Node<'_>, source: &str, bindings: &
         "parenthesized_expression" => node
             .named_child(0)
             .is_some_and(|c| is_http_factory_receiver(c, source, bindings)),
+        _ => false,
+    }
+}
+
+pub(super) fn declared_receiver(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
+    match node.kind() {
+        "identifier" => text(Some(node), source).is_some_and(|n| bindings.visible.declared.contains(n)),
+        "member_access_expression" => is_this_member(node, source, &bindings.members.declared),
+        "parenthesized_expression" => node.named_child(0).is_some_and(|r| declared_receiver(r, source, bindings)),
+        "object_creation_expression" => true,
         _ => false,
     }
 }

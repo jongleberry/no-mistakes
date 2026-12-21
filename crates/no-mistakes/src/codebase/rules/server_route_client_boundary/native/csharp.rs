@@ -175,6 +175,8 @@ fn collect_minimal_route(node: Node<'_>, source: &str, bindings: &Bindings, stat
         state.has_route = true;
     } else if let Some(name) = text(Some(recv), source).filter(|n| {
         bindings.visible.unresolved_calls.contains(*n) || has_router_ancestor(recv, source, bindings)
+            || (matches!(recv.kind(), "identifier" | "member_access_expression")
+                && !factory::declared_receiver(recv, source, bindings))
     }) {
         state.unresolved.get_or_insert_with(|| {
             format!("unresolved C# route receiver '{name}' at line {}", recv.start_position().row + 1)

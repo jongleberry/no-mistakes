@@ -32,7 +32,7 @@ pub(super) fn configured_scope(
     config: &NoMistakesConfig,
     files: &[PathBuf],
     sources: Option<&SourceStore>,
-) -> (BTreeSet<PathBuf>, std::collections::HashMap<PathBuf, PathBuf>) {
+) -> (BTreeSet<PathBuf>, std::collections::HashMap<PathBuf, crate::codebase::dotnet::ProjectOwner>) {
     let mut selected = BTreeSet::new();
     if !config.tests.rust.packages.is_empty() {
         let roots = configured_roots(root, &config.tests.rust.packages);

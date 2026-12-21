@@ -37,7 +37,7 @@ pub(crate) use dependency_diff::{
 };
 pub(crate) use msbuild_paths::resolve_msbuild_path;
 use project::parse_project;
-pub(crate) use project_index::configured_source_files;
+pub(crate) use project_index::{configured_source_files, ProjectOwner};
 use project_index::project_index;
 pub(crate) use types::{
     DirectoryBuildPath, DotnetConfigProject, DotnetConfiguredProjects, DotnetFactMap,

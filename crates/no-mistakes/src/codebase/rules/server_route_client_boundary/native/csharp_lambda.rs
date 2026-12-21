@@ -19,6 +19,7 @@ pub(super) fn collect_lambda_params(node: Node<'_>, source: &str, bindings: &mut
                 bindings.set_router(name);
             } else {
                 bindings.remove_all(name);
+                bindings.visible.declared.insert(name.to_owned());
             }
         }
         return;

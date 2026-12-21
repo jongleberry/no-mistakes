@@ -2,10 +2,13 @@ use super::FileFacts;
 use std::collections::HashSet;
 use tree_sitter::{Node, Parser};
 
+#[path = "swift_values.rs"]
+mod values;
+use values::is_client_call;
 #[path = "swift_helpers.rs"]
 mod helpers;
 use helpers::{
-    is_client_call, is_dynamic_route_call, is_router_expr, is_server_router_type_name,
+    is_dynamic_route_call, is_router_expr, is_server_router_type_name,
     is_url_session_expr, is_url_session_type_name, prop_name, property_type_and_init, text,
     unwrap_type_name,
 };
@@ -13,6 +16,8 @@ use helpers::{
 #[derive(Clone, Default)]
 struct Bindings {
     visible: HashSet<String>,
+    uncertain: HashSet<String>,
+    uncertain_members: HashSet<String>,
     members: HashSet<String>,
 }
 
@@ -47,12 +52,13 @@ pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String
             disabled,
             ..Default::default()
         },
-        None,
+        state.unresolved,
     )
 }
 
 #[derive(Default)]
 struct State {
+    unresolved: Option<String>,
     has_dynamic_route: bool,
     client_lines: Vec<usize>,
 }
@@ -101,7 +107,7 @@ fn walk(
     match node.kind() {
         "property_declaration" => record_property_binding(node, source, active_s, active_r),
         "call_expression" => {
-            if is_client_call(node, source, active_s) {
+            if is_client_call(node, source, active_s, &mut state.unresolved) {
                 state.client_lines.push(node.start_position().row + 1);
             }
             if is_dynamic_route_call(node, source, active_r) {

@@ -27,6 +27,7 @@ pub(super) fn collect_scope_bindings(
             "parameter" => record_param_binding(child, source, sessions, routers),
             "class_body" => {
                 sessions.members.clear();
+                sessions.uncertain_members.clear();
                 routers.members.clear();
                 let mut cc = child.walk();
                 for member in child
@@ -35,6 +36,9 @@ pub(super) fn collect_scope_bindings(
                 {
                     record_property_binding(member, source, sessions, routers);
                     if let Some(name) = prop_name(member, source) {
+                        if sessions.uncertain.contains(name) {
+                            sessions.uncertain_members.insert(name.to_owned());
+                        }
                         for env in [&mut *sessions, &mut *routers] {
                             if env.visible.contains(name) {
                                 env.members.insert(name.to_owned());
@@ -88,6 +92,8 @@ fn apply_binding(
     sessions: &mut Bindings,
     routers: &mut Bindings,
 ) {
+    let uncertain = ty.is_none() && init.is_some_and(|n| super::values::mentions_session(n, source, sessions));
+    sessions.uncertain.remove(name);
     if ty.is_some_and(is_url_session_type_name)
         || init.is_some_and(|expr| is_url_session_expr(expr, source, sessions))
     {
@@ -99,6 +105,9 @@ fn apply_binding(
         routers.visible.insert(name.to_string());
         sessions.visible.remove(name);
     } else {
+        if uncertain {
+            sessions.uncertain.insert(name.to_owned());
+        }
         sessions.visible.remove(name);
         routers.visible.remove(name);
     }

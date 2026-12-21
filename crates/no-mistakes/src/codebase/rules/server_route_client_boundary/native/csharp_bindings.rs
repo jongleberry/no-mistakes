@@ -16,6 +16,7 @@ pub(super) struct Bindings {
 
 #[derive(Default, Clone)]
 pub(super) struct Names {
+    pub(super) declared: HashSet<String>,
     pub(super) unknown_clients: HashSet<String>,
     pub(super) clients: HashSet<String>,
     pub(super) factories: HashSet<String>,
@@ -27,6 +28,7 @@ pub(super) struct Names {
 
 impl Bindings {
     pub(super) fn remove_all(&mut self, name: &str) {
+        self.visible.declared.remove(name);
         self.visible.clients.remove(name);
         self.visible.unknown_clients.remove(name);
         self.visible.factories.remove(name);
@@ -82,6 +84,7 @@ pub(super) fn collect_declared_bindings(node: Node<'_>, source: &str, bindings: 
                     }
                 }
                 bindings.members.clone_from(&bindings.visible);
+                bindings.visible.declared.extend(parameters.declared);
                 bindings.visible.clients.extend(parameters.clients);
                 bindings.visible.factories.extend(parameters.factories);
                 bindings.visible.routers.extend(parameters.routers);
@@ -108,6 +111,7 @@ pub(super) fn classify_typed(name: &str, ty: Option<Node<'_>>, source: &str, bin
     } else {
         bindings.remove_all(name);
     }
+    bindings.visible.declared.insert(name.to_owned());
 }
 
 pub(super) fn collect_var_decl_bindings(node: Node<'_>, source: &str, bindings: &mut Bindings) {
@@ -163,6 +167,11 @@ pub(super) fn collect_var_decl_bindings(node: Node<'_>, source: &str, bindings: 
                 bindings.visible.unresolved_calls.insert(name.to_owned());
             } else {
                 bindings.remove_all(name);
+            }
+            if !is_short_type(ty, source, "var")
+                || init.is_some_and(|n| n.kind() == "object_creation_expression")
+            {
+                bindings.visible.declared.insert(name.to_owned());
             }
         }
     }

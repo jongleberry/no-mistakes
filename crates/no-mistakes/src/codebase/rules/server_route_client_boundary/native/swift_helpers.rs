@@ -38,6 +38,9 @@ pub(super) fn is_url_session_expr(
     source: &str,
     sessions: &super::Bindings,
 ) -> bool {
+    if super::values::any_result(node, |n| is_url_session_expr(n, source, sessions)) {
+        return true;
+    }
     match node.kind() {
         "simple_identifier" => text(Some(node), source).is_some_and(|n| sessions.visible.contains(n)),
         "navigation_expression" => {
@@ -50,7 +53,7 @@ pub(super) fn is_url_session_expr(
         "call_expression" => node.named_child(0).is_some_and(|callee| {
             matches!(
                 text(Some(callee), source),
-                Some("URLSession" | "Foundation.URLSession")
+                Some("URLSession" | "Foundation.URLSession" | "URLSession.init" | "Foundation.URLSession.init")
             )
         }),
         "tuple_expression" | "try_expression" | "await_expression" | "as_expression" => {
@@ -62,6 +65,9 @@ pub(super) fn is_url_session_expr(
 }
 
 pub(super) fn is_router_expr(node: Node<'_>, source: &str, routers: &super::Bindings) -> bool {
+    if super::values::any_result(node, |n| is_router_expr(n, source, routers)) {
+        return true;
+    }
     match node.kind() {
         "simple_identifier" => text(Some(node), source).is_some_and(|n| routers.visible.contains(n)),
         "navigation_expression" => nav_parts(node, source)
@@ -78,6 +84,9 @@ pub(super) fn is_router_expr(node: Node<'_>, source: &str, routers: &super::Bind
                     .child_by_field_name("suffix")
                     .or_else(|| callee.named_child(1));
                 let member = text(suffix, source).map(|s| s.trim_start_matches('.'));
+                if member == Some("init") && text(recv, source).is_some_and(is_server_router_type_name) {
+                    return true;
+                }
                 if matches!(member, Some("grouped" | "group"))
                     && recv.is_some_and(|r| is_router_expr(r, source, routers))
                 {
@@ -159,27 +168,7 @@ pub(super) fn prop_name<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> 
     None
 }
 
-const URL_SESSION_METHODS: &[&str] = &[
-    "data", "dataTask", "download", "downloadTask", "upload", "uploadTask", "bytes",
-];
 const ROUTE_VERBS: &[&str] = &["get", "post", "put", "patch", "delete", "head", "on"];
-
-pub(super) fn is_client_call(node: Node<'_>, source: &str, sessions: &super::Bindings) -> bool {
-    let Some(callee) = node.named_child(0).filter(|n| n.kind() == "navigation_expression") else {
-        return false;
-    };
-    let Some((receiver, member)) = nav_parts(callee, source) else {
-        return false;
-    };
-    if member == "request"
-        && matches!(receiver, "AF" | "Alamofire.AF" | "Session.default" | "Alamofire.Session.default")
-    {
-        return true;
-    }
-    let recv_node = callee.child_by_field_name("target").or_else(|| callee.named_child(0));
-    URL_SESSION_METHODS.contains(&member)
-        && recv_node.is_some_and(|r| is_url_session_expr(r, source, sessions))
-}
 
 pub(super) fn is_dynamic_route_call(node: Node<'_>, source: &str, routers: &super::Bindings) -> bool {
     let Some(callee) = node.named_child(0).filter(|n| n.kind() == "navigation_expression") else {

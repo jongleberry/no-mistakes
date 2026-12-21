@@ -2,12 +2,17 @@ use super::{normalize_path, parse_project, DotnetConfigProject, DotnetProjectFac
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
+pub(crate) struct ProjectOwner {
+    pub(crate) path: PathBuf,
+    pub(crate) imports_mvc: bool,
+}
+
 pub(crate) fn configured_source_files(
     root: &Path,
     all_files: &[PathBuf],
     projects: &[DotnetConfigProject],
     sources: Option<&crate::codebase::ts_source::SourceStore>,
-) -> HashMap<PathBuf, PathBuf> {
+) -> HashMap<PathBuf, ProjectOwner> {
     if projects.is_empty() {
         return HashMap::new();
     }
@@ -20,10 +25,20 @@ pub(crate) fn configured_source_files(
         }
     }
     let by_file = project_index(&parsed);
+    let mvc: std::collections::HashSet<_> = parsed.values()
+        .filter(|project| project.usings.iter().any(|u| u == "Microsoft.AspNetCore.Mvc"))
+        .map(|project| &project.project_path)
+        .collect();
     all_files
         .iter()
         .filter(|path| path.extension().and_then(|ext| ext.to_str()) == Some("cs"))
-        .filter_map(|path| Some((normalize_path(path), by_file.get(path)?.clone())))
+        .filter_map(|path| {
+            let owner = by_file.get(path)?;
+            Some((normalize_path(path), ProjectOwner {
+                path: owner.clone(),
+                imports_mvc: mvc.contains(owner),
+            }))
+        })
         .collect()
 }
 

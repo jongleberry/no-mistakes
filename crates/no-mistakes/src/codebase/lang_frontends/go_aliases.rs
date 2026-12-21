@@ -42,7 +42,8 @@ pub(crate) fn normalize(facts: &mut LangFactMap) {
         };
         if path
             .file_name()
-            .is_some_and(|n| n.to_string_lossy().ends_with("_test.go"))
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.ends_with("_test.go"))
         {
             continue;
         }

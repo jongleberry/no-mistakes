@@ -151,7 +151,7 @@ pub(crate) fn extract(tree: &Tree, source: &str) -> Option<Types> {
                             );
                             match methods {
                                 Some(set) if !set.is_empty() => {
-                                    facts.interfaces.push((detail, set))
+                                    facts.interfaces.push((detail, set));
                                 }
                                 Some(_) => {}
                                 None => facts.unsupported_interfaces.push(detail),

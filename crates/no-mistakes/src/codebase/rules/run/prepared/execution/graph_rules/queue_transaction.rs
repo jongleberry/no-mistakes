@@ -1,4 +1,5 @@
 mod asynq;
+mod native;
 use super::{GraphRuleRequest, Result, RuleFinding};
 use crate::codebase::rules::queue_no_enqueue_in_transaction::{check, RULE_ID};
 
@@ -16,6 +17,7 @@ pub(super) fn collect(
         |graph| {
             let mut result = check(request.root, request.config, graph, request.shared)?;
             asynq::collect(request, &mut result)?;
+            native::collect(request, &mut result)?;
             Ok(result)
         },
         findings,

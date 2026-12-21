@@ -1,0 +1,115 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "native": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "broken.go",
+          "line": 1,
+          "message": "Cannot check queue submissions because analysis failed to parse source. Fix the file and rerun the check.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "package tiles; func broken(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "broken.php",
+          "line": 1,
+          "message": "Cannot check queue submissions because analysis failed to parse source. Fix the file and rerun the check.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "<?php function broken(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "broken.rb",
+          "line": 1,
+          "message": "Cannot check queue submissions because analysis failed to parse source. Fix the file and rerun the check.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "def broken(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "broken.rs",
+          "line": 1,
+          "message": "Cannot check queue submissions because analysis failed to parse source. Fix the file and rerun the check.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "fn broken(",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "jobs.php",
+          "import": "dispatch",
+          "line": 3,
+          "message": "Submission to `/App/Jobs/Tile` may run before the transaction commits. Publish after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "\\App\\Jobs\\Tile::dispatch(1);",
+          "target": "/App/Jobs/Tile"
+        },
+        {
+          "file": "jobs.rb",
+          "import": "perform_async",
+          "line": 2,
+          "message": "Submission to `TileWorker` may run before the transaction commits. Publish after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "TileWorker.perform_async(1)",
+          "target": "TileWorker"
+        },
+        {
+          "file": "jobs.rb",
+          "import": "perform_later",
+          "line": 3,
+          "message": "Submission to `TileJob` may run before the transaction commits. Publish after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "TileJob.perform_later(2)",
+          "target": "TileJob"
+        },
+        {
+          "file": "send.go",
+          "import": "WriteMessages",
+          "line": 11,
+          "message": "Submission to `east:9092:tiles` may run before the transaction commits. Publish after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "kafka.NewWriter(kafka.WriterConfig{Brokers: []string{\"east:9092\"}, Topic: \"tiles\"}).WriteMessages(ctx, kafka.Message{})",
+          "target": "east:9092:tiles"
+        },
+        {
+          "file": "send.go",
+          "import": "WriteMessages",
+          "line": 12,
+          "message": "Submission to `west:9092:tiles` may run before the transaction commits. Publish after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "kafka.NewWriter(kafka.WriterConfig{Brokers: []string{\"west:9092\"}, Topic: \"tiles\"}).WriteMessages(ctx, kafka.Message{})",
+          "target": "west:9092:tiles"
+        },
+        {
+          "file": "send.rs",
+          "import": "send_result",
+          "line": 3,
+          "message": "Submission to `east:9092:tiles` may run before the transaction commits. Publish after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "let _ = ::rdkafka::ClientConfig::new()",
+          "target": "east:9092:tiles"
+        }
+      ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-no-enqueue-in-transaction"
+          ]
+        }
+      ],
+      "warnings": [
+        "broken.go: Cannot check queue submissions because analysis failed to parse source. Fix the file and rerun the check."
+      ]
+    }
+  }
+}

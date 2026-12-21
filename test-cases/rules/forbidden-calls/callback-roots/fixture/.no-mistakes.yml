@@ -1,0 +1,11 @@
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      roots:
+        - callbackOf: { global: setTimeout, argument: 0 }
+          files: web/**
+      targets:
+        - global: fetch
+        - global: setTimeout
+      traversal: transitive

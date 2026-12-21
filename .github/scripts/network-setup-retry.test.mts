@@ -97,7 +97,10 @@ test("PR coverage shards verify their own producer's bundle before starting Post
     const retry = build.steps.find((step) => step.id === "upload-retry");
     assert.equal(upload["continue-on-error"], true);
     assert.equal(upload["timeout-minutes"] + retry["timeout-minutes"], 5);
-    assert.equal(retry.if, "${{ !cancelled() && steps.upload.outcome == 'failure' }}");
+    assert.equal(
+      retry.if,
+      "${{ !cancelled() && steps.build-artifact-source.outputs.reuse != 'true' && steps.upload.outcome == 'failure' }}",
+    );
     assert.equal(retry.uses, upload.uses);
     assert.deepEqual(retry.with, { ...upload.with, overwrite: true });
     assert.equal(retry["continue-on-error"], undefined);

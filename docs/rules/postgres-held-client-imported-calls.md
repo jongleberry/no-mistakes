@@ -326,7 +326,7 @@ on the owner ends the hold, while a conditional drop can leave it live.
 A different pool parameter alone gives no evidence of a shared pool.
 The rule recognizes qualified and explicitly imported SQLx pool types, including renamed imports. An awaited return expression runs while the connection is still held.
 File-level type aliases and same-file factories with explicit SQLx pool return types also establish pool identity. A type annotation on the checked-out connection preserves the hold.
-When an awaited acquisition uses a binding from an unresolved local re-export or opaque factory, the rule reports the acquisition as `unanalyzable`.
+When an awaited acquisition uses a binding from an unresolved explicit import (including a re-export from another crate) or an opaque factory, the rule reports the acquisition as `unanalyzable`.
 Awaited calls to imported, re-exported, or path-qualified helpers that pass a
 held pool cannot be resolved from a single file and are reported as
 `unanalyzable` through the rule's configured `unanalyzable` policy rather than

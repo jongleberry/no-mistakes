@@ -15,32 +15,23 @@ pub(super) struct Origins {
     factories: BTreeMap<String, (Origin, Origin)>,
 }
 
-fn local_imports(
-    tree: &UseTree,
-    local: bool,
-    modules: &BTreeSet<String>,
-    names: &mut BTreeSet<String>,
-) {
+// An explicit import can re-export a pool from any crate. Known SQLx types
+// take precedence in pool_type, while other imports remain unresolved.
+fn imported_names(tree: &UseTree, names: &mut BTreeSet<String>) {
     match tree {
         UseTree::Group(group) => {
             for item in &group.items {
-                local_imports(item, local, modules, names);
+                imported_names(item, names);
             }
         }
-        UseTree::Path(path)
-            if local
-                || modules.contains(&path.ident.to_string())
-                || matches!(path.ident.to_string().as_str(), "crate" | "self" | "super") =>
-        {
-            local_imports(&path.tree, true, modules, names);
-        }
-        UseTree::Name(n) if local => {
+        UseTree::Path(path) => imported_names(&path.tree, names),
+        UseTree::Name(n) => {
             names.insert(n.ident.to_string());
         }
-        UseTree::Rename(r) if local => {
+        UseTree::Rename(r) => {
             names.insert(r.rename.to_string());
         }
-        _ => {}
+        UseTree::Glob(_) => {}
     }
 }
 
@@ -64,18 +55,13 @@ impl Origins {
             pools: super::imports::pool_names(file),
             ..Self::default()
         };
-        let modules = file
-            .items
-            .iter()
-            .filter_map(|item| match item {
-                Item::Mod(module) => Some(module.ident.to_string()),
-                _ => None,
-            })
-            .collect::<BTreeSet<_>>();
-        index.opaque.extend(modules.iter().cloned());
         for item in &file.items {
-            if let Item::Use(import) = item {
-                local_imports(&import.tree, false, &modules, &mut index.opaque);
+            match item {
+                Item::Mod(module) => {
+                    index.opaque.insert(module.ident.to_string());
+                }
+                Item::Use(import) => imported_names(&import.tree, &mut index.opaque),
+                _ => {}
             }
         }
         // Resolve chains independent of declaration order. Cycles stop at a fixed point.

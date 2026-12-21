@@ -12,6 +12,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/external.rs",
+          "import": "pool",
+          "line": 5,
+          "message": "Could not determine whether `pool` is a SQLx pool at acquire(). Annotate the binding with its concrete type",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "let client = pool.acquire().await?;",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/factories.rs",
           "import": "acquire",
           "line": 40,

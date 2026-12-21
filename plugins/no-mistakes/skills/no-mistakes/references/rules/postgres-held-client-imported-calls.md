@@ -427,6 +427,8 @@ awaiting another acquisition, including wildcard bindings such as
 `let _ = pool.acquire().await?`. List external crate names under
 `externalModules`. The Rust projection inspects top-level statements
 and same-file functions whose first statement awaits acquisition.
+If an imported type such as `shared::Database` produces an `unanalyzable`
+acquisition, use an explicit SQLx pool type to establish pool identity.
 Awaited calls to imported, re-exported, or path-qualified helpers that pass
 a held pool are reported as `unanalyzable` through the rule's `unanalyzable`
 policy instead of being skipped silently. Nested control flow remains outside

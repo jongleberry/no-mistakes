@@ -11,10 +11,11 @@ pub(crate) fn publish(
     relative: &str,
     baseline: &impl Serialize,
     existing: bool,
-) -> Result<()> {
+) -> Result<Vec<u8>> {
     let mut content = serde_json::to_vec_pretty(baseline)?;
     content.push(b'\n');
-    publish_bytes(root, relative, &content, existing)
+    publish_bytes(root, relative, &content, existing)?;
+    Ok(content)
 }
 
 pub(crate) fn publish_bytes(

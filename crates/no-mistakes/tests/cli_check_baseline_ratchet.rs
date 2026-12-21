@@ -227,3 +227,23 @@ fn coverage_patch_ratchets_missed_source_across_files() {
     assert_eq!(counts(&replaced)["new"], 1, "{replaced}");
     assert_eq!(counts(&replaced)["baselined"], 1, "{replaced}");
 }
+
+#[test]
+fn baseline_updated_tracks_bytes_on_repeated_writes() {
+    for (case, file) in [("noop-json", ".sites.json"), ("noop-jsonl", ".sites.jsonl")] {
+        let root = super::saved_fixture::materialize_path(&fixture(case));
+        let path = root.path().join(file);
+        // JSON starts compact but equivalent. JSONL starts absent.
+        let before = fs::read(&path).ok();
+        let (status, first) = check(root.path(), &["--write-baseline"]);
+        assert_eq!(status, 0, "{first}");
+        assert_eq!(first["baselineRatchet"]["baselineUpdated"], true);
+        let written = fs::read(&path).unwrap();
+        assert_ne!(before.as_ref(), Some(&written));
+        let (status, second) = check(root.path(), &["--write-baseline"]);
+        assert_eq!(status, 0, "{second}");
+        assert_eq!(fs::read(&path).unwrap(), written);
+        assert_eq!(second["baselineRatchet"]["baselineUpdated"], false);
+        insta::assert_snapshot!(case, serde_json::to_string_pretty(&second).unwrap());
+    }
+}

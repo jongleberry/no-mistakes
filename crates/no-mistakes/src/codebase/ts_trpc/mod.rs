@@ -7,4 +7,3 @@ pub mod calls {
 pub use calls::TrpcCallFact;
 pub(crate) use calls::{finish_trpc_calls, procedure_path_from_call};
 pub use no_mistakes_ts_analysis::ts_trpc::router;
-pub use router::extract_trpc_router_from_program;

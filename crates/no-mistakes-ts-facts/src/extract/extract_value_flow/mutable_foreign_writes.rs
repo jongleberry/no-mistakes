@@ -80,10 +80,10 @@ impl ImportCollector {
         }
         #[cfg(feature = "test-instrumentation")]
         count(0, 1);
-        let writes = self
+        let write_sites = self
             .foreign_receiver_writes
             .get_or_insert_with(Default::default);
-        let write = writes.writes.entry((
+        let write = write_sites.writes.entry((
             key.clone(),
             path.to_vec(),
             (writer, acquired),

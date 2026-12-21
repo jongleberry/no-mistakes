@@ -88,13 +88,13 @@ impl<'a> CategoryMatches<'a> {
                 )
             })
             .collect();
-        let mut matched = vec![false; ids.len()];
+        let mut matched_ids = vec![false; ids.len()];
         let mut tests = Vec::new();
         for entry in found {
             let (path, indexes) = entry?;
             let mut selected = Vec::new();
             for (index, affects_test) in indexes {
-                matched[index] = true;
+                matched_ids[index] = true;
                 if affects_test {
                     selected.push(ids[index]);
                 }
@@ -105,7 +105,7 @@ impl<'a> CategoryMatches<'a> {
         }
         let unmatched = ids
             .into_iter()
-            .zip(matched)
+            .zip(matched_ids)
             .filter_map(|(id, found)| (!found).then_some(id))
             .collect();
         Ok(Self { tests, unmatched })

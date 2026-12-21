@@ -98,7 +98,7 @@ fn compute(args: &ExportsOfArgs) -> Result<ExportsOfReport> {
         .exports
         .iter()
         .map(|export| {
-            let resolved = if let ExportKind::ReExport { source, .. } = &export.kind {
+            let target_path = if let ExportKind::ReExport { source, .. } = &export.kind {
                 resolver
                     .as_ref()
                     .expect("re-export resolver is prepared")
@@ -117,7 +117,7 @@ fn compute(args: &ExportsOfArgs) -> Result<ExportsOfReport> {
                 name: export.name.clone(),
                 kind: export_kind_str(&export.kind),
                 line: export.line,
-                resolved,
+                resolved: target_path,
                 importers,
             }
         })

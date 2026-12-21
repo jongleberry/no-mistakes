@@ -77,9 +77,9 @@ fn a_namespace_reexport_is_not_an_object_registry() {
 #[test]
 fn star_search_skips_a_missing_specifier_and_a_module_that_lacks_the_name() {
     let barrel = PathBuf::from("/repo/src/barrel.mts");
-    let barren = PathBuf::from("/repo/src/barren.mts");
+    let empty_module = PathBuf::from("/repo/src/barren.mts");
     let scan = PathBuf::from("/repo/src/scan.mts");
-    let graph = graph(&[(&barrel, &barren), (&barrel, &scan)]);
+    let graph = graph(&[(&barrel, &empty_module), (&barrel, &scan)]);
     let facts = Facts {
         files: HashMap::from([
             (
@@ -93,7 +93,7 @@ fn star_search_skips_a_missing_specifier_and_a_module_that_lacks_the_name() {
                     ..TsFileFacts::default()
                 },
             ),
-            (barren.clone(), TsFileFacts::default()),
+            (empty_module.clone(), TsFileFacts::default()),
             (
                 scan.clone(),
                 TsFileFacts {

@@ -160,8 +160,8 @@ pub(super) fn apply_scalar_setter(
             };
         }
         "expression_attribute_names" => {
-            let arg1 = args.get(1).and_then(|e| eval_rust_str(e));
-            match (first.and_then(eval_rust_str), arg1) {
+            let second_arg = args.get(1).and_then(|e| eval_rust_str(e));
+            match (first.and_then(eval_rust_str), second_arg) {
                 (Some(k), Some(v)) => {
                     fact.expression_attribute_names.insert(k, v);
                 }

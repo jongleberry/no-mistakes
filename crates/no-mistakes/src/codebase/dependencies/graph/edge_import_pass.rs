@@ -42,9 +42,9 @@ fn import_file_pass(
             let edge_kind = kind.unwrap_or_else(|| edge_kind_for_import(imp));
             let classification =
                 resolver.classify_import(&imp.specifier, path, workspace, graph_files, imp.kind);
-            let resolved = resolved_import_path(edge_kind, &classification, imp, graph_files);
+            let target_path = resolved_import_path(edge_kind, &classification, imp, graph_files);
             let recorded = import_target_for(
-                resolved,
+                target_path,
                 &classification,
                 resolver,
                 path,
@@ -63,7 +63,7 @@ fn import_file_pass(
                     workspace_entry: classification
                         .workspace_path()
                         .and_then(|entry| graph_files.visible_path(entry))
-                        .filter(|entry| Some(*entry) != resolved && resolved.is_some())
+                        .filter(|entry| Some(*entry) != target_path && target_path.is_some())
                         .map(|entry| FileNode::new(interner.intern_path(entry))),
                     dependency_eligible: kind.is_some()
                         || imp.function_scope_id.is_some_and(|scope_id| {
@@ -77,7 +77,7 @@ fn import_file_pass(
             ));
             if let Some(kind) = kind {
                 if let Some(edge) =
-                    import_edge(interner, path, kind, imp, resolved, &classification)
+                    import_edge(interner, path, kind, imp, target_path, &classification)
                 {
                     edges.push(edge);
                 }
@@ -95,7 +95,7 @@ fn import_file_pass(
             graph_files,
             ImportKind::Dynamic,
         );
-        let resolved = classification
+        let target_path = classification
             .resolver_path()
             .and_then(|target| graph_files.visible_path(target))
             .or_else(|| {
@@ -104,7 +104,7 @@ fn import_file_pass(
                     .and_then(|target| graph_files.visible_path(target))
             });
         let recorded = import_target_for(
-            resolved,
+            target_path,
             &classification,
             resolver,
             path,

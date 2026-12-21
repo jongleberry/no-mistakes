@@ -23,13 +23,13 @@ pub(in crate::embedded::walk) fn vitest_it_imports(program: &Program<'_>) -> FxH
             continue;
         }
         for specifier in import.specifiers.iter().flatten() {
-            let ImportDeclarationSpecifier::ImportSpecifier(named) = specifier else {
+            let ImportDeclarationSpecifier::ImportSpecifier(import_spec) = specifier else {
                 continue;
             };
-            if named.import_kind != ImportOrExportKind::Type
-                && no_mistakes_ts_facts::ast::module_export_name(&named.imported) == "it"
+            if import_spec.import_kind != ImportOrExportKind::Type
+                && no_mistakes_ts_facts::ast::module_export_name(&import_spec.imported) == "it"
             {
-                names.insert(named.local.name.to_string());
+                names.insert(import_spec.local.name.to_string());
             }
         }
     }

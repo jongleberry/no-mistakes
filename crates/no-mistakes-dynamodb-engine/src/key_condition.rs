@@ -47,7 +47,7 @@ pub fn check_key_condition_with_uncertainty(
     }
 
     let mut seen_pk = false;
-    let mut seen_sk = false;
+    let mut has_sort_key = false;
     let mut unknown_eq = 0usize;
     let mut unknown_range = 0usize;
     let mut seen_unknown_alias: Option<String> = None;
@@ -72,7 +72,7 @@ pub fn check_key_condition_with_uncertainty(
                         "KeyConditionExpression uses range condition without a declared sort key on `{partition_key}`"
                     ));
                 }
-                if seen_sk || unknown_range > 0 {
+                if has_sort_key || unknown_range > 0 {
                     return invalid(
                         "KeyConditionExpression has multiple sort-key range conditions".to_owned(),
                     );
@@ -94,10 +94,10 @@ pub fn check_key_condition_with_uncertainty(
             }
             seen_pk = true;
         } else if Some(attr.as_str()) == sort_key {
-            if seen_sk || unknown_range > 0 {
+            if has_sort_key || unknown_range > 0 {
                 return invalid(format!("sort key `{attr}` appears multiple times"));
             }
-            seen_sk = true;
+            has_sort_key = true;
         } else {
             let expected = match sort_key {
                 Some(sk) => format!("`{partition_key}` or `{sk}`"),
@@ -122,7 +122,7 @@ pub fn check_key_condition_with_uncertainty(
 
     KeyConditionCheck {
         valid: true,
-        has_sort_key_condition: seen_sk
+        has_sort_key_condition: has_sort_key
             || unknown_range > 0
             || (clause_count == 2 && sort_key.is_some()),
         reason: None,

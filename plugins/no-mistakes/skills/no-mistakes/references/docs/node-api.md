@@ -1819,6 +1819,7 @@ tests. Configured matchers reuse prepared source contents. See
 Configured [`lint-rule-enforcement`](../rules/lint-rule-enforcement.md) applications
 run through `check()` and `analyzeProject()` check reports. Use
 `LintRuleEnforcementOptions` and `LintRuleEnforcementLinter` for configuration.
+Select `biome` or `eslint-legacy` explicitly. `ForbiddenLintSuppressionDirective` includes `biome-ignore` and `@ts-nocheck`.
 The existing asynchronous `checkJson` binding returns the same `RuleFinding`
 rows as the CLI.
 

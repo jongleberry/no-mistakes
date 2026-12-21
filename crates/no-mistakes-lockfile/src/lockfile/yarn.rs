@@ -58,7 +58,8 @@ fn parse_berry_inner(
         if strict && !value.is_mapping() {
             return Err(YarnValidationError::Malformed);
         }
-        let pkg = parse_berry_entry(key_str, value);
+        let pkg =
+            parse_berry_entry(key_str, value, strict).ok_or(YarnValidationError::Malformed)?;
         if strict && pkg.version.is_empty() && pkg.fingerprint.is_empty() {
             return Err(YarnValidationError::Malformed);
         }
@@ -70,7 +71,11 @@ fn parse_berry_inner(
     Ok(result)
 }
 
-fn parse_berry_entry(key_str: &str, value: &serde_yaml::Value) -> ResolvedPackage {
+fn parse_berry_entry(
+    key_str: &str,
+    value: &serde_yaml::Value,
+    strict: bool,
+) -> Option<ResolvedPackage> {
     let name = extract_yarn_name(key_str);
     let version = value
         .get("version")
@@ -87,23 +92,23 @@ fn parse_berry_entry(key_str: &str, value: &serde_yaml::Value) -> ResolvedPackag
     } else {
         checksum.to_string()
     };
-    let kind = berry_resolution_kind(key_str, resolution);
-    ResolvedPackage {
+    let kind = berry_resolution_kind(key_str, resolution, strict)?;
+    Some(ResolvedPackage {
         name,
         version,
         fingerprint,
         kind,
-    }
+    })
 }
 
-fn berry_resolution_kind(key_str: &str, resolution: &str) -> ResolutionKind {
+fn berry_resolution_kind(key_str: &str, resolution: &str, strict: bool) -> Option<ResolutionKind> {
     let source = if resolution.is_empty() {
         key_str.split(", ").next().unwrap_or(key_str)
     } else {
         resolution
     };
     let reference = split_package_specifier(source).map_or(source, |(_, ref_part)| ref_part);
-    classify_reference(reference)
+    classify_reference(reference, strict)
 }
 
 fn extract_yarn_name(key: &str) -> String {

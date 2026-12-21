@@ -208,6 +208,46 @@
       36,
       24,
       "Await each item in a serial loop."
+    ],
+    [
+      38,
+      44,
+      "Await each item in a serial loop."
+    ],
+    [
+      39,
+      46,
+      "Await each item in a serial loop."
+    ],
+    [
+      40,
+      47,
+      "Await each item in a serial loop."
+    ],
+    [
+      41,
+      45,
+      "Await each item in a serial loop."
+    ],
+    [
+      42,
+      37,
+      "Await each item in a serial loop."
+    ],
+    [
+      43,
+      46,
+      "Await each item in a serial loop."
+    ],
+    [
+      51,
+      54,
+      "Await each item in a serial loop."
+    ],
+    [
+      52,
+      58,
+      "Await each item in a serial loop."
     ]
   ],
   "tiles.test.mts": [

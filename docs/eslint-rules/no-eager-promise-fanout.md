@@ -6,6 +6,8 @@ An eager iterator starts work before the aggregate waits. Even a small batch can
 
 Immediate calls, including `.call`, `.apply` and template tags, can start the same work. A supplied value skips a parameter default. A synchronous generator body runs when the aggregate consumes its iterator, and static fields run at class definition. Anonymous callbacks can start their own aggregate within a serial function.
 
+A conditional, logical expression, assignment or final comma operand can pass an iterator to the aggregate. Extra arguments and object spreads leave the iterator untouched. Defining a method with a computed name evaluates the name and defers the body.
+
 ## Disallowed
 
 ```ts

@@ -17,10 +17,12 @@ pub(crate) fn extract_csharp_invocations(tree: &Tree, source: &str) -> CSharpFil
         namespaces: Vec::new(),
         types: Vec::new(),
         caller_scope: None,
+        caller_decl_idx: None,
         block_id: 0,
         out: &mut out,
     };
     ctx.walk(tree.root_node());
+    super::parse_items::disambiguate_overloads(&mut out);
     out
 }
 
@@ -29,6 +31,7 @@ pub(super) struct WalkCtx<'a> {
     pub(super) namespaces: Vec<String>,
     pub(super) types: Vec<String>,
     pub(super) caller_scope: Option<String>,
+    pub(super) caller_decl_idx: Option<usize>,
     pub(super) block_id: usize,
     pub(super) out: &'a mut CSharpFileInvocations,
 }
@@ -66,12 +69,9 @@ impl WalkCtx<'_> {
 
     fn walk(&mut self, node: Node<'_>) {
         match node.kind() {
-            "using_directive" => record_using_directive(
-                node,
-                self.source,
-                &mut self.out.using_aliases,
-                &mut self.out.static_usings,
-            ),
+            "using_directive" => {
+                record_using_directive(node, self.source, self.current_namespace(), self.out);
+            }
             "file_scoped_namespace_declaration" => {
                 if let Some(ns) = node
                     .child_by_field_name("name")
@@ -150,10 +150,9 @@ impl WalkCtx<'_> {
                 self.out.locals.push(CSharpLocalBinding {
                     block_id: self.block_id,
                     name,
-                    kind: CSharpLocalKind::Value {
-                        type_name: Some(ty),
-                    },
+                    kind: CSharpLocalKind::Value { type_name: Some(ty) },
                     declared_at: 0,
+                    is_member: true,
                 });
             }
         }
@@ -173,6 +172,7 @@ impl WalkCtx<'_> {
                 );
                 for added in &mut self.out.locals[start..] {
                     added.declared_at = 0;
+                    added.is_member = true;
                 }
             }
         }
@@ -191,6 +191,7 @@ impl WalkCtx<'_> {
                     name,
                     kind: CSharpLocalKind::Value { type_name: ty },
                     declared_at: node.start_byte(),
+                    is_member: false,
                 });
             }
         }

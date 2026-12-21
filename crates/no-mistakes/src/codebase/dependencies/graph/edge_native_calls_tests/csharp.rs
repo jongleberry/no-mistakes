@@ -78,20 +78,20 @@ fn csharp_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     assert!(matches!(
         &generics[1].target,
         ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
-            if f == &safe && s == "Demo.Safe.Runner.Run"
+            if f == &safe && s == "Demo.Safe.Runner.Run<1>"
     ));
     assert_eq!(generics[2].source_callee, "RiskyRunner.Run<string>");
     assert!(matches!(
         &generics[2].target,
         ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
-            if f == &risky && s == "Demo.Risky.Runner.Run"
+            if f == &risky && s == "Demo.Risky.Runner.Run<1>"
     ));
     assert_eq!(generics[3].invocation, InvocationKind::Construct);
     assert_eq!(generics[4].source_callee, "client.Send<int>");
     assert!(matches!(
         &generics[4].target,
         ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
-            if f == &safe && s == "Demo.Safe.Client.Send"
+            if f == &safe && s == "Demo.Safe.Client.Send<1>"
     ));
     assert!(!has_call_edge(&graph, &service, "Demo.App.Service.GenericCalls", &risky, "Demo.Risky.Client.Send"));
 
@@ -113,4 +113,59 @@ fn csharp_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     assert!(!graph
         .relevant_native_syntax_gaps(&gaps, Some("Demo.App.SyntaxGaps.BrokenRelevant"), 0)
         .is_empty());
+}
+
+#[test]
+fn csharp_conditional_access_local_chains_overloads_and_namespace_usings() {
+    let root = fixture_dir("dotnet");
+    let review = rel(&root, "src/App/ReviewFindings.cs");
+    let ns_usings = rel(&root, "src/App/NamespaceUsings.cs");
+    let safe = rel(&root, "src/App/SafeApi.cs");
+    let risky = rel(&root, "src/App/RiskyApi.cs");
+    let graph = build_native_graph(
+        &root,
+        GraphBuildPlan {
+            native_calls: true,
+            ..Default::default()
+        },
+    );
+
+    let cond = sites_in_caller(&graph, &review, "Demo.App.ReviewFindings.ConditionalAndUnrecognizedCalls");
+    assert_eq!(cond.len(), 4); // service?.Send(), handler?.Invoke(), (GetHandler())(), GetHandler()
+    assert!(matches!(
+        &cond[0].target,
+        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
+            if f == &safe && s == "Demo.Safe.Client.Send"
+    ));
+    assert!(matches!(
+        &cond[1].target,
+        ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: None, .. }
+            if specifier == "System" && export_path == "Action.Invoke"
+    ));
+    assert_eq!(cond[2].target, ResolvedCallTarget::Unknown);
+
+    let chains = sites_in_caller(&graph, &review, "Demo.App.ReviewFindings.LocalMemberChains");
+    assert_eq!(chains.len(), 3);
+    for site in &chains {
+        assert_eq!(site.target, ResolvedCallTarget::Unknown, "chain `{}` must stay Unknown", site.source_callee);
+        assert!(site.target_node.is_none());
+    }
+    assert!(!has_call_edge(&graph, &review, "Demo.App.ReviewFindings.LocalMemberChains", &risky, "Demo.Risky.Runner.Run"));
+    assert!(!has_call_edge(&graph, &review, "Demo.App.ReviewFindings.LocalMemberChains", &safe, "Demo.Safe.Runner.Run"));
+
+    let overloaded = sites_in_caller(&graph, &review, "Demo.App.ReviewFindings.CallsOverloaded");
+    assert_eq!(overloaded.len(), 2);
+    assert_eq!(overloaded[0].target, ResolvedCallTarget::Unknown);
+    assert_eq!(overloaded[1].target, ResolvedCallTarget::Unknown);
+    assert!(has_call_edge(&graph, &review, "Demo.App.OverloadedApi.Run(int)", &safe, "Demo.Safe.Runner.Run"));
+    assert!(!has_call_edge(&graph, &review, "Demo.App.OverloadedApi.Run(int)", &risky, "Demo.Risky.Runner.Run"));
+    assert!(has_call_edge(&graph, &review, "Demo.App.OverloadedApi.Run(string)", &risky, "Demo.Risky.Runner.Run"));
+    assert!(!has_call_edge(&graph, &review, "Demo.App.OverloadedApi.Run(string)", &safe, "Demo.Safe.Runner.Run"));
+    assert!(has_call_edge(&graph, &review, "Demo.App.OverloadedApi..ctor(int)", &safe, "Demo.Safe.Runner.Run"));
+    assert!(has_call_edge(&graph, &review, "Demo.App.OverloadedApi..ctor(string)", &risky, "Demo.Risky.Runner.Run"));
+
+    assert!(has_call_edge(&graph, &ns_usings, "Demo.NsA.CallerA.Call", &safe, "Demo.Safe.Runner.Run"));
+    assert!(!has_call_edge(&graph, &ns_usings, "Demo.NsA.CallerA.Call", &risky, "Demo.Risky.Runner.Run"));
+    assert!(has_call_edge(&graph, &ns_usings, "Demo.NsB.CallerB.Call", &risky, "Demo.Risky.Runner.Run"));
+    assert!(!has_call_edge(&graph, &ns_usings, "Demo.NsB.CallerB.Call", &safe, "Demo.Safe.Runner.Run"));
 }

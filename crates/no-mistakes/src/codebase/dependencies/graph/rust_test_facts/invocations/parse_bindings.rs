@@ -131,15 +131,49 @@ pub(super) fn infer_expr_type_ref(node: Node<'_>, source: &str) -> Option<RustTy
     }
 }
 
+pub(super) fn record_pattern_bindings(
+    pattern: Node<'_>,
+    source: &str,
+    block_id: usize,
+    declared_at: usize,
+    out: &mut Vec<RustLocalBinding>,
+) {
+    for name in collect_pattern_idents(pattern, source) {
+        out.push(RustLocalBinding {
+            block_id,
+            name,
+            kind: RustLocalKind::Value { type_ref: None },
+            declared_at,
+        });
+    }
+}
+
 pub(super) fn collect_pattern_idents(node: Node<'_>, source: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut stack = vec![node];
     while let Some(cur) = stack.pop() {
         match cur.kind() {
-            "identifier" => {
+            "identifier" | "shorthand_field_identifier" => {
                 let name = clean_ident(&source[cur.byte_range()]);
                 if !name.is_empty() && name != "_" {
                     out.push(name);
+                }
+            }
+            "struct_pattern" => {
+                let mut cursor = cur.walk();
+                for child in cur.named_children(&mut cursor) {
+                    if child.kind() == "field_pattern" {
+                        stack.push(child);
+                    }
+                }
+            }
+            "field_pattern" => {
+                if let Some(pat) = cur.child_by_field_name("pattern") {
+                    stack.push(pat);
+                } else if let Some(name) = cur.child_by_field_name("name") {
+                    if name.kind() == "shorthand_field_identifier" || name.kind() == "identifier" {
+                        stack.push(name);
+                    }
                 }
             }
             "mut_pattern"

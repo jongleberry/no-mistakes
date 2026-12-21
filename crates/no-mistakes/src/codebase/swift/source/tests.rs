@@ -8,7 +8,7 @@ use super::*;
 fn swift_interpolation_preserves_following_endpoint_and_skips_comments() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/swift-graph-gaps/interpolation.swift");
-    let file = parse_swift_file_with_sources(&path, None, None).unwrap();
+    let file = parse_swift_file_with_sources(&path, None, None, false).unwrap();
     assert_eq!(file.endpoint_paths, ["/api/live/*"]);
 }
 
@@ -42,6 +42,7 @@ fn parse_swift_file_handles_import_modifiers_scoped_backticks_nested_comments_an
         &root.join("Sources/App/App.swift"),
         Some(("App".to_string(), false)),
         None,
+        false,
     )
     .expect("App.swift should parse");
     assert_eq!(app.imports, vec!["CLib".to_string(), "Core".to_string()]);
@@ -52,6 +53,7 @@ fn parse_swift_file_handles_import_modifiers_scoped_backticks_nested_comments_an
         &root.join("Sources/Core/Core.swift"),
         Some(("Core".to_string(), false)),
         None,
+        false,
     )
     .expect("Core.swift should parse");
     assert!(core.declarations.contains(&"myMacro".to_string()));
@@ -66,6 +68,7 @@ fn parse_swift_file_handles_import_modifiers_scoped_backticks_nested_comments_an
         &root.join("Tests/AppTests/AppTests.swift"),
         Some(("AppTests".to_string(), true)),
         None,
+        false,
     )
     .expect("AppTests.swift should parse");
     assert_eq!(tests.imports, vec!["App".to_string()]);

@@ -38,10 +38,9 @@
         };
         let mut native_syntax_gaps = fx_map();
         if plan.native_calls {
-            let sources = graph_edge_sources(&session, &edge_inputs);
             collect_native_call_edges(
                 &edge_inputs,
-                &sources,
+                &edge_sources,
                 NativeCallOutputs {
                     forward: &mut forward,
                     reverse: &mut reverse,

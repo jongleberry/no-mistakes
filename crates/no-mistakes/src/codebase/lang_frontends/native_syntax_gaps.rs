@@ -81,25 +81,9 @@ pub(crate) fn collect_tree_syntax_gaps(
             stack.push(child);
         }
     }
-    gaps.sort_by(|left, right| {
-        (
-            left.start_byte,
-            left.end_byte,
-            left.start_line,
-            left.end_line,
-            &left.enclosing_scope,
-            left.affects_file_scope,
-            &left.message,
-        )
-            .cmp(&(
-                right.start_byte,
-                right.end_byte,
-                right.start_line,
-                right.end_line,
-                &right.enclosing_scope,
-                right.affects_file_scope,
-                &right.message,
-            ))
+    gaps.sort_by(|a, b| {
+        (a.start_byte, a.end_byte, a.start_line, a.end_line, &a.enclosing_scope, a.affects_file_scope, &a.message)
+            .cmp(&(b.start_byte, b.end_byte, b.start_line, b.end_line, &b.enclosing_scope, b.affects_file_scope, &b.message))
     });
     gaps.dedup();
     gaps
@@ -120,22 +104,46 @@ pub(crate) fn node_in_syntax_error(node: Node<'_>) -> bool {
     false
 }
 
-/// Walk a lexical block-parent chain from `start_block` outward, returning the
-/// innermost binding matching `predicate`.
-pub(crate) fn lookup_scoped_binding<'a, T>(
-    block_parents: &[Option<usize>],
-    start_block: usize,
-    bindings: &'a [T],
-    predicate: impl Fn(&T, usize) -> bool,
-) -> Option<&'a T> {
-    let mut block = Some(start_block);
-    while let Some(id) = block {
-        if let Some(found) = bindings.iter().rev().find(|b| predicate(b, id)) {
-            return Some(found);
+/// Per-file `(block_id, name)` index over lexically scoped bindings so lookups
+/// walk only the enclosing block chain in O(depth) instead of scanning every
+/// binding in the file on every call.
+pub(crate) struct ScopedBindingIndex<'a, T> {
+    by_block_name: crate::fx::FxHashMap<(usize, &'a str), Vec<&'a T>>,
+}
+
+impl<'a, T> ScopedBindingIndex<'a, T> {
+    pub(crate) fn build(
+        items: &'a [T],
+        key: impl Fn(&'a T) -> Option<(usize, &'a str)>,
+    ) -> Self {
+        let mut by_block_name: crate::fx::FxHashMap<(usize, &'a str), Vec<&'a T>> =
+            crate::fx::fx_map();
+        for item in items {
+            if let Some(k) = key(item) {
+                by_block_name.entry(k).or_default().push(item);
+            }
         }
-        block = block_parents.get(id).copied().flatten();
+        Self { by_block_name }
     }
-    None
+
+    pub(crate) fn lookup(
+        &self,
+        block_parents: &[Option<usize>],
+        start_block: usize,
+        name: &str,
+        predicate: impl Fn(&T) -> bool,
+    ) -> Option<&'a T> {
+        let mut block = Some(start_block);
+        while let Some(id) = block {
+            if let Some(bucket) = self.by_block_name.get(&(id, name)) {
+                if let Some(found) = bucket.iter().rev().copied().find(|b| predicate(b)) {
+                    return Some(found);
+                }
+            }
+            block = block_parents.get(id).copied().flatten();
+        }
+        None
+    }
 }
 
 pub(crate) struct NativeCallSiteInput<'a> {

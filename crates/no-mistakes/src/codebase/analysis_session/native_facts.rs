@@ -1,8 +1,8 @@
 use super::AnalysisSession;
 use crate::codebase::dotnet::{
-    collect_dotnet_facts_with_sources, DotnetConfigProject, DotnetFactMap,
+    collect_dotnet_facts_with_options, DotnetConfigProject, DotnetFactMap,
 };
-use crate::codebase::swift::{collect_swift_facts_with_toolchain, SwiftFactMap};
+use crate::codebase::swift::{collect_swift_facts_with_options, SwiftFactMap};
 use crate::codebase::ts_source::SourceStore;
 use dashmap::mapref::entry::Entry;
 use dashmap::DashMap;
@@ -63,21 +63,48 @@ impl NativeFactsCache {
         toolchain_version: Option<&str>,
         sources: &Arc<SourceStore>,
     ) -> Arc<SwiftFactMap> {
+        self.swift_with_options(session, root, files, (packages, toolchain_version), sources, false)
+    }
+
+    pub(super) fn swift_with_options(
+        &self,
+        session: &AnalysisSession,
+        root: &Path,
+        files: &Arc<Vec<PathBuf>>,
+        config: (&[String], Option<&str>),
+        sources: &Arc<SourceStore>,
+        include_invocations: bool,
+    ) -> Arc<SwiftFactMap> {
+        let (packages, toolchain_version) = config;
         let key = (packages.to_vec(), toolchain_version.map(str::to_owned));
-        get_or_init(&self.swift, root, files, key, sources, || {
-            let facts = collect_swift_facts_with_toolchain(
+        let cached = get_or_init(&self.swift, root, files, key.clone(), sources, || {
+            let facts = collect_swift_facts_with_options(
                 root,
                 files,
                 packages,
                 toolchain_version,
                 Some(sources),
+                include_invocations,
             );
             session.record_work(
                 "swift_frontends.file_extractions",
                 (facts.files.len() + facts.unread_files.len()) as u64,
             );
             Arc::new(facts)
-        })
+        });
+        if include_invocations && !cached.invocations_collected {
+            let upgraded = Arc::new(collect_swift_facts_with_options(
+                root, files, packages, toolchain_version, Some(sources), true,
+            ));
+            let cell = Arc::new(OnceLock::new());
+            let _ = cell.set(Arc::clone(&upgraded));
+            self.swift.insert(
+                NativeKey { root: root.to_path_buf(), config: key, files: Arc::clone(files), sources: Arc::clone(sources) },
+                cell,
+            );
+            return upgraded;
+        }
+        cached
     }
 
     pub(super) fn dotnet(
@@ -88,21 +115,42 @@ impl NativeFactsCache {
         projects: &[DotnetConfigProject],
         sources: &Arc<SourceStore>,
     ) -> Arc<DotnetFactMap> {
-        get_or_init(
-            &self.dotnet,
-            root,
-            files,
-            projects.to_vec(),
-            sources,
-            || {
-                let facts = collect_dotnet_facts_with_sources(root, files, projects, Some(sources));
-                session.record_work(
-                    "dotnet_frontends.file_extractions",
-                    (facts.files.len() + facts.unread_files.len()) as u64,
-                );
-                Arc::new(facts)
-            },
-        )
+        self.dotnet_with_options(session, root, files, projects, sources, false)
+    }
+
+    pub(super) fn dotnet_with_options(
+        &self,
+        session: &AnalysisSession,
+        root: &Path,
+        files: &Arc<Vec<PathBuf>>,
+        projects: &[DotnetConfigProject],
+        sources: &Arc<SourceStore>,
+        include_invocations: bool,
+    ) -> Arc<DotnetFactMap> {
+        let key = projects.to_vec();
+        let cached = get_or_init(&self.dotnet, root, files, key.clone(), sources, || {
+            let facts = collect_dotnet_facts_with_options(
+                root, files, projects, Some(sources), include_invocations,
+            );
+            session.record_work(
+                "dotnet_frontends.file_extractions",
+                (facts.files.len() + facts.unread_files.len()) as u64,
+            );
+            Arc::new(facts)
+        });
+        if include_invocations && !cached.invocations_collected {
+            let upgraded = Arc::new(collect_dotnet_facts_with_options(
+                root, files, projects, Some(sources), true,
+            ));
+            let cell = Arc::new(OnceLock::new());
+            let _ = cell.set(Arc::clone(&upgraded));
+            self.dotnet.insert(
+                NativeKey { root: root.to_path_buf(), config: key, files: Arc::clone(files), sources: Arc::clone(sources) },
+                cell,
+            );
+            return upgraded;
+        }
+        cached
     }
 }
 

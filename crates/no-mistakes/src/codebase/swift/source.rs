@@ -17,6 +17,7 @@ pub(super) fn parse_swift_file_with_sources(
     path: &Path,
     target: Option<(String, bool)>,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
+    include_invocations: bool,
 ) -> Option<SwiftFileFacts> {
     let source = crate::codebase::ts_source::SourceStore::read_optional(sources, path)?;
     let code_mask = crate::codebase::rules::swift_code_mask(&source);
@@ -42,7 +43,9 @@ pub(super) fn parse_swift_file_with_sources(
         .expect("compatible Swift grammar");
     if let Some(tree) = parser.parse(&*source, None) {
         http::collect_from_tree(&tree, &source, &mut file);
-        file.invocations = invocations::extract_swift_invocations(&tree, &source);
+        if include_invocations {
+            file.invocations = invocations::extract_swift_invocations(&tree, &source);
+        }
     }
     if test_target || source.contains("typealias") {
         file.is_support = test_declarations::collect(&source, &mut file, test_target);

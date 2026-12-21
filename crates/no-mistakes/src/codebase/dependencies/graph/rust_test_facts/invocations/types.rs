@@ -9,6 +9,7 @@ pub(crate) struct RustCallableDecl {
     pub return_type: Option<Vec<String>>,
     pub block_id: usize,
     pub start_byte: usize,
+    pub is_local_fn: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,6 +62,7 @@ pub(crate) enum RustCallKind {
         is_self: bool,
         method: String,
     },
+    Unknown,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

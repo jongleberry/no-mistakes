@@ -33,6 +33,7 @@ pub(crate) struct SwiftLocalBinding {
     pub name: String,
     pub kind: SwiftLocalKind,
     pub declared_at: usize,
+    pub is_member: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -46,6 +47,7 @@ pub(crate) enum SwiftCallKind {
         is_self: bool,
         member: String,
     },
+    Unknown,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

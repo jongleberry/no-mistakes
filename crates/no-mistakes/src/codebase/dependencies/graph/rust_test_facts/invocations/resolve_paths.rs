@@ -18,8 +18,10 @@ impl RustCallIndex<'_> {
         }
         let (head, rest) = (&segments[0], &segments[1..]);
         if !absolute {
-            if let Some(parsed) = self.files.get(file) {
-                if let Some(binding) = lookup_use(parsed, mod_path, block_id, head) {
+            if let (Some(parsed), Some(uses_idx)) =
+                (self.files.get(file), self.uses_by_file.get(file))
+            {
+                if let Some(binding) = lookup_use(parsed, uses_idx, mod_path, block_id, head) {
                     let mut expanded = binding.segments.clone();
                     expanded.extend_from_slice(rest);
                     return self.resolve_path(
@@ -80,7 +82,9 @@ impl RustCallIndex<'_> {
                     (file.to_path_buf(), mod_path.to_vec(), rest);
                 loop {
                     if cur_mod.pop().is_none() {
-                        let (pf, pm) = self.parent_mod_files.get(&cur_file)?;
+                        let Some((pf, pm)) = self.parent_mod_files.get(&cur_file)? else {
+                            return None;
+                        };
                         (cur_file, cur_mod) = (pf.clone(), pm.clone());
                     }
                     let Some((next, tail)) = suffix.split_first() else {
@@ -116,10 +120,9 @@ impl RustCallIndex<'_> {
             .iter()
             .any(|(m, n)| m == mod_path && n == head)
             || parsed.types.iter().any(|(m, n)| m == mod_path && n == head)
-            || parsed
-                .decls
-                .iter()
-                .any(|d| d.mod_path == mod_path && d.owner_type.is_none() && d.name == *head);
+            || parsed.decls.iter().any(|d| {
+                !d.is_local_fn && d.mod_path == mod_path && d.owner_type.is_none() && d.name == *head
+            });
         has_local.then(|| self.resolve_in_module(origin, file, mod_path, segments, depth))
     }
 
@@ -157,7 +160,11 @@ impl RustCallIndex<'_> {
             if let Some(decl) = match_decl(parsed, &cur_mod, &segments[idx..]) {
                 return self.make_repo_target(origin, &cur_file, &decl.canonical_scope);
             }
-            if let Some(binding) = lookup_use(parsed, &cur_mod, 0, seg) {
+            if let Some(binding) = self
+                .uses_by_file
+                .get(cur_file.as_path())
+                .and_then(|idx| lookup_use(parsed, idx, &cur_mod, 0, seg))
+            {
                 let mut expanded = binding.segments.clone();
                 expanded.extend_from_slice(&segments[idx + 1..]);
                 return self.resolve_path(

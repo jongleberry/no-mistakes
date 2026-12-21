@@ -55,4 +55,5 @@ pub(crate) struct SwiftFactMap {
     pub declarations: HashMap<String, BTreeSet<PathBuf>>,
     pub files_by_target: HashMap<String, BTreeSet<PathBuf>>,
     pub unread_files: BTreeSet<PathBuf>,
+    pub invocations_collected: bool,
 }

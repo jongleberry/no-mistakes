@@ -1,11 +1,12 @@
-use super::resolve_helpers::{split_ns_export, TargetPair};
+use super::resolve_helpers::{split_ns_export, RepoDeclLookup, TargetPair};
+use super::types::CSharpLocalBinding;
 use crate::codebase::analysis_session::PathInterner;
 use crate::codebase::dependencies::graph::{
     dotnet_file_scope, CallTraversal, Edge, NodeId, ResolvedCallSite, ResolvedCallTarget,
 };
 use crate::codebase::dotnet::{DotnetFactMap, DotnetFileFacts};
 use crate::codebase::lang_frontends::native_syntax_gaps::{
-    push_native_call_site, NativeCallSiteInput,
+    push_native_call_site, NativeCallSiteInput, ScopedBindingIndex,
 };
 use crate::fx::{fx_map, FxHashMap};
 use std::collections::BTreeSet;
@@ -22,15 +23,14 @@ pub(crate) fn resolve_dotnet_invocations(
     traversal: CallTraversal,
     interner: &PathInterner,
 ) -> CSharpInvocationOutput {
-    let mut decls_by_fq: FxHashMap<String, Vec<(PathBuf, String)>> = fx_map();
+    let mut decls_by_fq: FxHashMap<String, Vec<(PathBuf, String, usize)>> = fx_map();
     let mut types_by_fq: FxHashMap<String, Vec<PathBuf>> = fx_map();
     for (path, file) in &facts.files {
         for decl in &file.invocations.decls {
-            let entry = decls_by_fq.entry(decl.canonical_scope.clone()).or_default();
-            let pair = (path.clone(), decl.canonical_scope.clone());
-            if !entry.contains(&pair) {
-                entry.push(pair);
-            }
+            decls_by_fq
+                .entry(decl.base_scope.clone())
+                .or_default()
+                .push((path.clone(), decl.canonical_scope.clone(), decl.type_arity));
         }
         for (ns, ty) in &file.invocations.type_decls {
             let fq = ns
@@ -49,12 +49,16 @@ pub(crate) fn resolve_dotnet_invocations(
             ));
         }
         let allowed_projects = dotnet_file_scope(facts, file);
+        let locals_index = ScopedBindingIndex::build(&file.invocations.locals, |b| {
+            Some((b.block_id, b.name.as_str()))
+        });
         let ctx = FileResolveCtx {
             facts,
             file,
             allowed_projects: &allowed_projects,
             decls_by_fq: &decls_by_fq,
             types_by_fq: &types_by_fq,
+            locals_index: &locals_index,
         };
         for inv in &file.invocations.invocations {
             let (target, repo_target) = if inv.in_error_node {
@@ -91,22 +95,34 @@ pub(super) struct FileResolveCtx<'a> {
     pub(super) facts: &'a DotnetFactMap,
     pub(super) file: &'a DotnetFileFacts,
     pub(super) allowed_projects: &'a BTreeSet<PathBuf>,
-    pub(super) decls_by_fq: &'a FxHashMap<String, Vec<(PathBuf, String)>>,
+    pub(super) decls_by_fq: &'a FxHashMap<String, Vec<(PathBuf, String, usize)>>,
     pub(super) types_by_fq: &'a FxHashMap<String, Vec<PathBuf>>,
+    pub(super) locals_index: &'a ScopedBindingIndex<'a, CSharpLocalBinding>,
 }
 
 impl FileResolveCtx<'_> {
-    pub(super) fn lookup_repo_decl(&self, fq: &str) -> Option<TargetPair> {
-        let visible: Vec<&(PathBuf, String)> = self
-            .decls_by_fq
-            .get(fq)?
+    pub(super) fn lookup_repo_decl(&self, fq: &str, type_arity: usize) -> RepoDeclLookup {
+        let Some(entries) = self.decls_by_fq.get(fq) else {
+            return RepoDeclLookup::NotFound;
+        };
+        let visible: Vec<&(PathBuf, String, usize)> =
+            entries.iter().filter(|(f, _, _)| self.is_visible(f)).collect();
+        if visible.is_empty() {
+            return RepoDeclLookup::NotFound;
+        }
+        let exact: Vec<&(PathBuf, String, usize)> = visible
             .iter()
-            .filter(|(f, _)| self.is_visible(f))
+            .copied()
+            .filter(|(_, _, arity)| *arity == type_arity)
             .collect();
-        if let [(target_file, scope)] = visible.as_slice() {
-            Some(self.repo_target(target_file, scope))
-        } else {
-            None
+        match exact.as_slice() {
+            [(target_file, scope, _)] => RepoDeclLookup::Found(self.repo_target(target_file, scope)),
+            [] if type_arity == 0 => match visible.as_slice() {
+                [(target_file, scope, _)] => RepoDeclLookup::Found(self.repo_target(target_file, scope)),
+                _ => RepoDeclLookup::Ambiguous,
+            },
+            [] => RepoDeclLookup::NotFound,
+            _ => RepoDeclLookup::Ambiguous,
         }
     }
 

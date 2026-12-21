@@ -1,19 +1,69 @@
+fn prepare_native_graph_facts(
+    session: &crate::codebase::analysis_session::AnalysisSession,
+    inputs: &GraphEdgeBuildInputs<'_>,
+    sources: &Arc<SourceStore>,
+) -> (
+    Option<Arc<crate::codebase::dotnet::DotnetFactMap>>,
+    Option<Arc<crate::codebase::swift::SwiftFactMap>>,
+) {
+    let Some(config) = inputs.config_options else {
+        return (None, None);
+    };
+    let p = inputs.plan;
+    let need_dotnet = (p.dotnet || p.http || p.routes || p.native_calls)
+        && !config.dotnet_projects.is_empty()
+        && !inputs
+            .dotnet_facts
+            .is_some_and(|f| !p.native_calls || f.invocations_collected);
+    let need_swift = (p.swift || p.http || p.routes || p.native_calls)
+        && !config.swift_packages.is_empty()
+        && !inputs
+            .swift_facts
+            .is_some_and(|f| !p.native_calls || f.invocations_collected);
+    if !need_dotnet && !need_swift {
+        return (None, None);
+    }
+    let files = inputs.graph_files.all_shared();
+    let dotnet = need_dotnet.then(|| {
+        session.dotnet_facts_with_options(
+            inputs.root,
+            &files,
+            &config.dotnet_projects,
+            sources,
+            p.native_calls,
+        )
+    });
+    let swift = need_swift.then(|| {
+        session.swift_facts_with_options(
+            inputs.root,
+            &files,
+            &config.swift_packages,
+            config.swift_toolchain_version.as_deref(),
+            sources,
+            p.native_calls,
+        )
+    });
+    (dotnet, swift)
+}
+
 fn prepare_dotnet_http_facts(
     inputs: &GraphEdgeBuildInputs<'_>,
     sources: &SourceStore,
 ) -> Option<crate::codebase::dotnet::DotnetFactMap> {
     let config = inputs.config_options?;
-    if (!inputs.plan.http && !inputs.plan.routes)
-        || inputs.dotnet_facts.is_some()
-        || config.dotnet_projects.is_empty()
-    {
+    let needed = inputs.plan.dotnet || inputs.plan.http || inputs.plan.routes || inputs.plan.native_calls;
+    let satisfied = inputs
+        .dotnet_facts
+        .is_some_and(|facts| !inputs.plan.native_calls || facts.invocations_collected);
+    if !needed || satisfied || config.dotnet_projects.is_empty() {
         return None;
     }
-    Some(crate::codebase::dotnet::collect_dotnet_facts_with_sources(
+    Some(crate::codebase::dotnet::collect_dotnet_facts_with_options(
         inputs.root,
         inputs.graph_files.all(),
         &config.dotnet_projects,
         Some(sources),
+        inputs.plan.native_calls,
     ))
 }
 
@@ -22,17 +72,19 @@ fn prepare_swift_http_facts(
     sources: &SourceStore,
 ) -> Option<crate::codebase::swift::SwiftFactMap> {
     let config = inputs.config_options?;
-    if (!inputs.plan.http && !inputs.plan.routes)
-        || inputs.swift_facts.is_some()
-        || config.swift_packages.is_empty()
-    {
+    let needed = inputs.plan.swift || inputs.plan.http || inputs.plan.routes || inputs.plan.native_calls;
+    let satisfied = inputs
+        .swift_facts
+        .is_some_and(|facts| !inputs.plan.native_calls || facts.invocations_collected);
+    if !needed || satisfied || config.swift_packages.is_empty() {
         return None;
     }
-    Some(crate::codebase::swift::collect_swift_facts_with_toolchain(
+    Some(crate::codebase::swift::collect_swift_facts_with_options(
         inputs.root,
         inputs.graph_files.all(),
         &config.swift_packages,
         config.swift_toolchain_version.as_deref(),
         Some(sources),
+        inputs.plan.native_calls,
     ))
 }

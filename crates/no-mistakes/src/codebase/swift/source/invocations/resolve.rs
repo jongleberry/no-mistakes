@@ -1,13 +1,14 @@
 use super::resolve_helpers::{
     repo_target, visible_swift_targets, SwiftDeclIndex, SwiftTypeIndex, TargetPair,
 };
+use super::types::{SwiftLocalBinding, SwiftTypeAlias};
 use crate::codebase::analysis_session::PathInterner;
 use crate::codebase::dependencies::extract::InvocationKind;
 use crate::codebase::dependencies::graph::{
     CallTraversal, Edge, NodeId, ResolvedCallSite, ResolvedCallTarget,
 };
 use crate::codebase::lang_frontends::native_syntax_gaps::{
-    push_native_call_site, NativeCallSiteInput,
+    push_native_call_site, NativeCallSiteInput, ScopedBindingIndex,
 };
 use crate::codebase::swift::{SwiftFactMap, SwiftFileFacts};
 use crate::fx::fx_map;
@@ -49,11 +50,19 @@ pub(crate) fn resolve_swift_invocations(
             ));
         }
         let visible_targets = visible_swift_targets(facts, file);
+        let locals_index = ScopedBindingIndex::build(&file.invocations.locals, |b| {
+            Some((b.block_id, b.name.as_str()))
+        });
+        let typealiases_index = ScopedBindingIndex::build(&file.invocations.typealiases, |t| {
+            Some((t.block_id, t.alias.as_str()))
+        });
         let ctx = FileResolveCtx {
             file,
             visible_targets: &visible_targets,
             decls_by_target: &decls_by_target,
             types_by_target: &types_by_target,
+            locals_index: &locals_index,
+            typealiases_index: &typealiases_index,
         };
         for inv in &file.invocations.invocations {
             let (target, repo_target, kind) = if inv.in_error_node {
@@ -91,6 +100,8 @@ pub(super) struct FileResolveCtx<'a> {
     pub(super) visible_targets: &'a [String],
     pub(super) decls_by_target: &'a SwiftDeclIndex,
     pub(super) types_by_target: &'a SwiftTypeIndex,
+    pub(super) locals_index: &'a ScopedBindingIndex<'a, SwiftLocalBinding>,
+    pub(super) typealiases_index: &'a ScopedBindingIndex<'a, SwiftTypeAlias>,
 }
 
 impl FileResolveCtx<'_> {

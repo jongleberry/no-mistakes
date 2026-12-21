@@ -113,6 +113,25 @@ impl AnalysisSession {
             .swift(self, root, files, packages, toolchain_version, sources)
     }
 
+    pub(crate) fn swift_facts_with_options(
+        &self,
+        root: &Path,
+        files: &Arc<Vec<PathBuf>>,
+        packages: &[String],
+        toolchain_version: Option<&str>,
+        sources: &Arc<SourceStore>,
+        include_invocations: bool,
+    ) -> Arc<crate::codebase::swift::SwiftFactMap> {
+        self.lang_facts.native.swift_with_options(
+            self,
+            root,
+            files,
+            (packages, toolchain_version),
+            sources,
+            include_invocations,
+        )
+    }
+
     pub(crate) fn dotnet_facts(
         &self,
         root: &Path,
@@ -123,6 +142,24 @@ impl AnalysisSession {
         self.lang_facts
             .native
             .dotnet(self, root, files, projects, sources)
+    }
+
+    pub(crate) fn dotnet_facts_with_options(
+        &self,
+        root: &Path,
+        files: &Arc<Vec<PathBuf>>,
+        projects: &[crate::codebase::dotnet::DotnetConfigProject],
+        sources: &Arc<SourceStore>,
+        include_invocations: bool,
+    ) -> Arc<crate::codebase::dotnet::DotnetFactMap> {
+        self.lang_facts.native.dotnet_with_options(
+            self,
+            root,
+            files,
+            projects,
+            sources,
+            include_invocations,
+        )
     }
 }
 

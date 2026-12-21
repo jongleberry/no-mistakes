@@ -40,15 +40,19 @@ fn collect_native_call_edges(
         outputs.parse_errors.extend(rust_out.parse_errors);
     }
     if !config.dotnet_projects.is_empty() {
-        let owned = edge_inputs.dotnet_facts.is_none().then(|| {
-            crate::codebase::dotnet::collect_dotnet_facts_with_sources(
-                edge_inputs.root,
-                edge_inputs.graph_files.all(),
-                &config.dotnet_projects,
-                Some(sources),
-            )
-        });
-        if let Some(facts) = edge_inputs.dotnet_facts.or(owned.as_ref()) {
+        let owned = edge_inputs
+            .dotnet_facts
+            .is_none_or(|f| !f.invocations_collected)
+            .then(|| {
+                crate::codebase::dotnet::collect_dotnet_facts_with_options(
+                    edge_inputs.root,
+                    edge_inputs.graph_files.all(),
+                    &config.dotnet_projects,
+                    Some(sources),
+                    true,
+                )
+            });
+        if let Some(facts) = owned.as_ref().or(edge_inputs.dotnet_facts) {
             for (path, file) in &facts.files {
                 if !file.invocations.syntax_gaps.is_empty() {
                     outputs
@@ -73,16 +77,20 @@ fn collect_native_call_edges(
         }
     }
     if !config.swift_packages.is_empty() {
-        let owned = edge_inputs.swift_facts.is_none().then(|| {
-            crate::codebase::swift::collect_swift_facts_with_toolchain(
-                edge_inputs.root,
-                edge_inputs.graph_files.all(),
-                &config.swift_packages,
-                config.swift_toolchain_version.as_deref(),
-                Some(sources),
-            )
-        });
-        if let Some(facts) = edge_inputs.swift_facts.or(owned.as_ref()) {
+        let owned = edge_inputs
+            .swift_facts
+            .is_none_or(|f| !f.invocations_collected)
+            .then(|| {
+                crate::codebase::swift::collect_swift_facts_with_options(
+                    edge_inputs.root,
+                    edge_inputs.graph_files.all(),
+                    &config.swift_packages,
+                    config.swift_toolchain_version.as_deref(),
+                    Some(sources),
+                    true,
+                )
+            });
+        if let Some(facts) = owned.as_ref().or(edge_inputs.swift_facts) {
             for (path, file) in &facts.files {
                 if !file.invocations.syntax_gaps.is_empty() {
                     outputs

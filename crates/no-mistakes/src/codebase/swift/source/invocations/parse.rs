@@ -27,16 +27,16 @@ pub(crate) fn extract_swift_invocations(tree: &Tree, source: &str) -> SwiftFileI
     out
 }
 
-struct WalkCtx<'a> {
-    source: &'a str,
+pub(super) struct WalkCtx<'a> {
+    pub(super) source: &'a str,
     types: Vec<String>,
     caller_scope: Option<String>,
-    block_id: usize,
-    out: &'a mut SwiftFileInvocations,
+    pub(super) block_id: usize,
+    pub(super) out: &'a mut SwiftFileInvocations,
 }
 
 impl WalkCtx<'_> {
-    fn push_block(&mut self) -> usize {
+    pub(super) fn push_block(&mut self) -> usize {
         let prev = self.block_id;
         let next = self.out.block_parents.len();
         self.out.block_parents.push(Some(prev));
@@ -58,7 +58,7 @@ impl WalkCtx<'_> {
         }
     }
 
-    fn walk(&mut self, node: Node<'_>) {
+    pub(super) fn walk(&mut self, node: Node<'_>) {
         match node.kind() {
             "import_declaration" => record_import(node, self.source, &mut self.out.scoped_imports),
             "typealias_declaration" => {
@@ -69,16 +69,13 @@ impl WalkCtx<'_> {
             "property_declaration" => {
                 let is_member = self.caller_scope.is_none() && !self.types.is_empty();
                 self.walk_children(node);
-                record_property(
-                    node,
-                    self.source,
-                    self.block_id,
-                    is_member,
-                    &mut self.out.locals,
-                );
+                record_property(node, self.source, self.block_id, is_member, &mut self.out.locals);
             }
-            "function_body" | "statements" | "for_statement" | "if_statement"
-            | "guard_statement" | "do_statement" => {
+            "if_statement" => self.walk_if_statement(node),
+            "guard_statement" => self.walk_guard_statement(node),
+            "for_statement" => self.walk_for_statement(node),
+            "switch_entry" => self.walk_switch_entry(node),
+            "function_body" | "statements" | "do_statement" => {
                 let prev = self.push_block();
                 self.walk_children(node);
                 self.block_id = prev;
@@ -97,7 +94,7 @@ impl WalkCtx<'_> {
         }
     }
 
-    fn walk_children(&mut self, node: Node<'_>) {
+    pub(super) fn walk_children(&mut self, node: Node<'_>) {
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {
             self.walk(child);
@@ -105,10 +102,7 @@ impl WalkCtx<'_> {
     }
 
     fn walk_type_decl(&mut self, node: Node<'_>) {
-        let Some(name_node) = node.child_by_field_name("name") else {
-            return;
-        };
-        let Some(name) = extract_type_name(name_node, self.source) else {
+        let Some(name) = node.child_by_field_name("name").and_then(|n| extract_type_name(n, self.source)) else {
             return;
         };
         self.types.push(name);
@@ -126,9 +120,7 @@ impl WalkCtx<'_> {
         let name = if is_init {
             "init".to_string()
         } else {
-            let Some(n) = node.child_by_field_name("name") else {
-                return;
-            };
+            let Some(n) = node.child_by_field_name("name") else { return; };
             clean_ident(&self.source[n.byte_range()])
         };
         if name.is_empty() {
@@ -139,37 +131,28 @@ impl WalkCtx<'_> {
             self.out.locals.push(SwiftLocalBinding {
                 block_id: self.block_id,
                 name: name.clone(),
-                kind: SwiftLocalKind::LocalFn {
-                    canonical_scope: scope.clone(),
-                },
+                kind: SwiftLocalKind::LocalFn { canonical_scope: scope.clone() },
                 declared_at: node.start_byte(),
+                is_member: false,
             });
         }
         self.out.decls.push(SwiftCallableDecl {
-            owner_type: self
-                .caller_scope
-                .is_none()
-                .then(|| self.current_type())
-                .flatten(),
+            owner_type: self.caller_scope.is_none().then(|| self.current_type()).flatten(),
             name,
             canonical_scope: scope.clone(),
             is_init,
         });
-        let prev_caller = self.caller_scope.replace(scope);
-        let prev_block = self.push_block();
+        let (prev_caller, prev_block) = (self.caller_scope.replace(scope), self.push_block());
         record_parameters(node, self.source, self.block_id, &mut self.out.locals);
         self.walk_children(node);
-        self.block_id = prev_block;
-        self.caller_scope = prev_caller;
+        (self.block_id, self.caller_scope) = (prev_block, prev_caller);
     }
 
     fn record_call(&mut self, node: Node<'_>) {
         let Some(callee) = node.named_child(0) else {
             return;
         };
-        let Some((source_callee, kind)) = extract_call_kind(callee, self.source) else {
-            return;
-        };
+        let (source_callee, kind) = extract_call_kind(callee, self.source);
         self.out.invocations.push(SwiftInvocation {
             start_byte: node.start_byte(),
             end_byte: node.end_byte(),

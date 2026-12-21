@@ -2,24 +2,24 @@ use super::parse_helpers::{clean_ident, infer_call_constructed_type};
 use super::types::SwiftCallKind;
 use tree_sitter::Node;
 
-pub(super) fn extract_call_kind(callee: Node<'_>, source: &str) -> Option<(String, SwiftCallKind)> {
+pub(super) fn extract_call_kind(callee: Node<'_>, source: &str) -> (String, SwiftCallKind) {
     let source_callee = source[callee.byte_range()].trim().to_string();
     let kind = match callee.kind() {
         "simple_identifier" | "type_identifier" => SwiftCallKind::Bare {
             name: clean_ident(&source_callee),
         },
-        "navigation_expression" => {
-            let (chain, constructed, is_self, member) = extract_navigation(callee, source)?;
-            SwiftCallKind::Member {
+        "navigation_expression" => match extract_navigation(callee, source) {
+            Some((chain, constructed, is_self, member)) => SwiftCallKind::Member {
                 receiver_chain: chain,
                 receiver_constructed_type: constructed,
                 is_self,
                 member,
-            }
-        }
-        _ => return None,
+            },
+            None => SwiftCallKind::Unknown,
+        },
+        _ => SwiftCallKind::Unknown,
     };
-    Some((source_callee, kind))
+    (source_callee, kind)
 }
 
 pub(super) fn extract_navigation(

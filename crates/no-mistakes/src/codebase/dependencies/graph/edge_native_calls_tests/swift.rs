@@ -98,3 +98,54 @@ fn swift_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
         "shadowedCall.localHelper"
     ));
 }
+
+#[test]
+fn swift_nested_typealias_unrecognized_calls_local_chains_and_pattern_shadowing() {
+    let root = fixture_dir("swift");
+    let review = rel(&root, "Packages/DemoPkg/Sources/App/ReviewFindings.swift");
+    let risky = rel(&root, "Packages/DemoPkg/Sources/RiskyKit/RiskyApi.swift");
+    let graph = build_native_graph(
+        &root,
+        GraphBuildPlan {
+            native_calls: true,
+            ..Default::default()
+        },
+    );
+
+    let ctor = sites_in_caller(&graph, &review, "nestedTypealiasCtor");
+    assert_eq!(ctor.len(), 1);
+    assert_eq!(ctor[0].invocation, InvocationKind::Construct);
+    assert!(has_call_edge(&graph, &review, "nestedTypealiasCtor", &review, "Outer.Inner.init"));
+
+    let unrec = sites_in_caller(&graph, &review, "unrecognizedSwiftCalls");
+    assert_eq!(unrec.len(), 4);
+    assert_eq!(
+        unrec.iter().find(|s| s.source_callee == "(getHandler())").unwrap().target,
+        ResolvedCallTarget::Unknown
+    );
+    assert_eq!(
+        unrec.iter().find(|s| s.source_callee == "getClient().send").unwrap().target,
+        ResolvedCallTarget::Unknown
+    );
+
+    let chains = sites_in_caller(&graph, &review, "ChainOwner.localChains");
+    assert_eq!(chains.len(), 3);
+    for site in &chains {
+        assert_eq!(site.target, ResolvedCallTarget::Unknown, "chain `{}` must stay Unknown", site.source_callee);
+        assert!(site.target_node.is_none());
+    }
+
+    let pats = sites_in_caller(&graph, &review, "swiftPatternShadowing");
+    // if-let => Unknown; else => RiskyKit.run; for => Unknown; switch .some => Unknown; switch .none => RiskyKit.run
+    assert_eq!(pats.len(), 5);
+    assert_eq!(pats[0].target, ResolvedCallTarget::Unknown);
+    assert!(matches!(&pats[1].target, ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. } if f == &risky && s == "run"));
+    assert_eq!(pats[2].target, ResolvedCallTarget::Unknown);
+    assert_eq!(pats[3].target, ResolvedCallTarget::Unknown);
+    assert!(matches!(&pats[4].target, ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. } if f == &risky && s == "run"));
+
+    let guard_sites = sites_in_caller(&graph, &review, "swiftGuardShadowing");
+    assert_eq!(guard_sites.len(), 2);
+    assert!(matches!(&guard_sites[0].target, ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. } if f == &risky && s == "run"));
+    assert_eq!(guard_sites[1].target, ResolvedCallTarget::Unknown);
+}

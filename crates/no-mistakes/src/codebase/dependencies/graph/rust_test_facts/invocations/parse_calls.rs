@@ -10,14 +10,16 @@ impl WalkCtx<'_> {
         let Some(func) = node.child_by_field_name("function") else {
             return;
         };
+        let callee = self.source[func.byte_range()].trim().to_string();
         if func.kind() == "field_expression" {
-            let Some(field) = func.child_by_field_name("field") else {
+            let method = func
+                .child_by_field_name("field")
+                .map(|f| clean_ident(&self.source[f.byte_range()]))
+                .filter(|m| !m.is_empty());
+            let Some(method) = method else {
+                self.push_inv(node, callee, RustCallKind::Unknown);
                 return;
             };
-            let method = clean_ident(&self.source[field.byte_range()]);
-            if method.is_empty() {
-                return;
-            }
             let recv = func.child_by_field_name("value");
             let (receiver_ident, receiver_type, is_self) = match recv {
                 Some(r) if r.kind() == "self" => (None, None, true),
@@ -27,7 +29,6 @@ impl WalkCtx<'_> {
                 Some(r) => (None, infer_expr_type_ref(r, self.source), false),
                 None => (None, None, false),
             };
-            let callee = self.source[func.byte_range()].trim().to_string();
             self.push_inv(
                 node,
                 callee,
@@ -41,14 +42,12 @@ impl WalkCtx<'_> {
             return;
         }
         let (segments, absolute) = extract_path_segments(func, self.source);
-        if segments.is_empty() {
-            return;
-        }
-        self.push_inv(
-            node,
-            self.source[func.byte_range()].trim().to_string(),
-            RustCallKind::Path { segments, absolute },
-        );
+        let kind = if segments.is_empty() {
+            RustCallKind::Unknown
+        } else {
+            RustCallKind::Path { segments, absolute }
+        };
+        self.push_inv(node, callee, kind);
     }
 
     fn push_inv(&mut self, node: Node<'_>, source_callee: String, kind: RustCallKind) {

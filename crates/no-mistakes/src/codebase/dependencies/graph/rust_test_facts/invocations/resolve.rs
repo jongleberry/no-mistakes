@@ -1,13 +1,16 @@
-use super::resolve_helpers::lookup_local;
-use super::types::{RustCallKind, RustFileInvocations, RustInvocation, RustLocalKind};
+use super::resolve_helpers::{lookup_local, ParentModMap};
+use super::types::{
+    RustCallKind, RustFileInvocations, RustInvocation, RustLocalBinding, RustLocalKind,
+    RustUseBinding,
+};
 use crate::codebase::dependencies::extract::InvocationKind;
 use crate::codebase::dependencies::graph::{
     CallTraversal, Edge, NodeId, PathInterner, ResolvedCallSite, ResolvedCallTarget,
 };
 use crate::codebase::lang_frontends::native_syntax_gaps::{
-    push_native_call_site, NativeCallSiteInput,
+    push_native_call_site, NativeCallSiteInput, ScopedBindingIndex,
 };
-use crate::fx::FxHashMap;
+use crate::fx::{fx_map, FxHashMap};
 use std::path::{Path, PathBuf};
 
 pub(super) struct RustCallIndex<'a> {
@@ -15,12 +18,45 @@ pub(super) struct RustCallIndex<'a> {
     pub file_crate: FxHashMap<PathBuf, (String, PathBuf)>,
     pub crate_roots: FxHashMap<String, PathBuf>,
     pub child_mod_files: FxHashMap<(PathBuf, Vec<String>, String), PathBuf>,
-    pub parent_mod_files: FxHashMap<PathBuf, (PathBuf, Vec<String>)>,
+    pub parent_mod_files: ParentModMap,
+    pub locals_by_file: FxHashMap<&'a Path, ScopedBindingIndex<'a, RustLocalBinding>>,
+    pub uses_by_file: FxHashMap<&'a Path, ScopedBindingIndex<'a, RustUseBinding>>,
 }
 
 pub(super) type TargetPair = (ResolvedCallTarget, Option<(PathBuf, String)>);
 
-impl RustCallIndex<'_> {
+impl<'a> RustCallIndex<'a> {
+    pub(super) fn new(
+        files: &'a FxHashMap<PathBuf, RustFileInvocations>,
+        file_crate: FxHashMap<PathBuf, (String, PathBuf)>,
+        crate_roots: FxHashMap<String, PathBuf>,
+        child_mod_files: FxHashMap<(PathBuf, Vec<String>, String), PathBuf>,
+        parent_mod_files: ParentModMap,
+    ) -> Self {
+        let mut locals_by_file = fx_map();
+        let mut uses_by_file = fx_map();
+        for (path, parsed) in files {
+            locals_by_file.insert(
+                path.as_path(),
+                ScopedBindingIndex::build(&parsed.locals, |b| Some((b.block_id, b.name.as_str()))),
+            );
+            uses_by_file.insert(
+                path.as_path(),
+                ScopedBindingIndex::build(&parsed.uses, |u| {
+                    (!u.is_glob).then_some((u.block_id, u.alias.as_str()))
+                }),
+            );
+        }
+        Self {
+            files,
+            file_crate,
+            crate_roots,
+            child_mod_files,
+            parent_mod_files,
+            locals_by_file,
+            uses_by_file,
+        }
+    }
     pub(super) fn resolve_all(
         &self,
         traversal: CallTraversal,
@@ -70,8 +106,10 @@ impl RustCallIndex<'_> {
         match &inv.kind {
             RustCallKind::Path { segments, absolute } => {
                 if !*absolute && segments.len() == 1 {
-                    if let Some(local) =
-                        lookup_local(parsed, inv.block_id, &segments[0], inv.start_byte)
+                    if let Some(local) = self
+                        .locals_by_file
+                        .get(file)
+                        .and_then(|idx| lookup_local(parsed, idx, inv.block_id, &segments[0], inv.start_byte))
                     {
                         return match &local.kind {
                             RustLocalKind::LocalFn { canonical_scope } => (
@@ -105,7 +143,10 @@ impl RustCallIndex<'_> {
                     return self.resolve_path(file, &inv.mod_path, inv.block_id, &segs, false, 16);
                 }
                 let (type_ref, lookup_block) = if let Some(ident) = receiver_ident.as_deref() {
-                    let Some(binding) = lookup_local(parsed, inv.block_id, ident, inv.start_byte)
+                    let Some(binding) = self
+                        .locals_by_file
+                        .get(file)
+                        .and_then(|idx| lookup_local(parsed, idx, inv.block_id, ident, inv.start_byte))
                     else {
                         return (ResolvedCallTarget::Unknown, None);
                     };
@@ -120,6 +161,7 @@ impl RustCallIndex<'_> {
                 };
                 self.resolve_method_on_type_ref(file, &inv.mod_path, lookup_block, type_ref, method)
             }
+            RustCallKind::Unknown => (ResolvedCallTarget::Unknown, None),
         }
     }
 

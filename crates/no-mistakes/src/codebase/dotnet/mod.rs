@@ -53,10 +53,20 @@ pub(crate) fn collect_dotnet_facts_with_sources(
     projects: &[DotnetConfigProject],
     sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> DotnetFactMap {
+    collect_dotnet_facts_with_options(root, all_files, projects, sources, false)
+}
+
+pub(crate) fn collect_dotnet_facts_with_options(
+    root: &Path,
+    all_files: &[PathBuf],
+    projects: &[DotnetConfigProject],
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
+    include_invocations: bool,
+) -> DotnetFactMap {
     #[cfg(any(test, feature = "test-instrumentation"))]
     test_support::record_fact_collection(root);
     if projects.is_empty() {
-        return DotnetFactMap::default();
+        return DotnetFactMap { invocations_collected: include_invocations, ..Default::default() };
     }
 
     let inventory_set = project::build_inventory_set(root, all_files);
@@ -65,7 +75,7 @@ pub(crate) fn collect_dotnet_facts_with_sources(
         .map(|project| parse_project(root, all_files, &inventory_set, project, sources))
         .collect();
 
-    let mut facts = DotnetFactMap::default();
+    let mut facts = DotnetFactMap { invocations_collected: include_invocations, ..Default::default() };
     for (project, warnings) in project_facts {
         facts.warnings.extend(warnings);
         if let Some(project) = project {
@@ -74,16 +84,9 @@ pub(crate) fn collect_dotnet_facts_with_sources(
     }
     let mut uncertain_resolution_projects: FxHashMap<PathBuf, BTreeSet<PathBuf>> = fx_map();
     for project in facts.projects.values() {
-        facts
-            .files_by_project
-            .entry(project.project_path.clone())
-            .or_default()
-            .extend(project.compile_files.iter().cloned());
+        facts.files_by_project.entry(project.project_path.clone()).or_default().extend(project.compile_files.iter().cloned());
         for file in &project.uncertain_removed_files {
-            uncertain_resolution_projects
-                .entry(file.clone())
-                .or_default()
-                .insert(project.project_path.clone());
+            uncertain_resolution_projects.entry(file.clone()).or_default().insert(project.project_path.clone());
         }
     }
 
@@ -97,12 +100,7 @@ pub(crate) fn collect_dotnet_facts_with_sources(
 
     let mut parsed: Vec<(PathBuf, Option<DotnetFileFacts>)> = cs_files
         .par_iter()
-        .map(|path| {
-            (
-                path.clone(),
-                parse_csharp_file_with_sources(path, project_by_file.get(path).cloned(), sources),
-            )
-        })
+        .map(|path| (path.clone(), parse_csharp_file_with_sources(path, project_by_file.get(path).cloned(), sources, include_invocations)))
         .collect();
     parsed.sort_by(|a, b| a.0.cmp(&b.0));
 

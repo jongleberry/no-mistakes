@@ -1,25 +1,50 @@
 use super::types::{CSharpFileInvocations, CSharpLocalBinding, CSharpLocalKind};
 use crate::codebase::dependencies::graph::ResolvedCallTarget;
+use crate::codebase::lang_frontends::native_syntax_gaps::ScopedBindingIndex;
 use std::path::PathBuf;
 
 pub(super) type TargetPair = (ResolvedCallTarget, Option<(PathBuf, String)>);
 
+pub(super) enum RepoDeclLookup {
+    Found(TargetPair),
+    Ambiguous,
+    NotFound,
+}
+
 pub(super) fn lookup_local<'a>(
     file: &'a CSharpFileInvocations,
+    index: &ScopedBindingIndex<'a, CSharpLocalBinding>,
     start_block: usize,
     name: &str,
     offset: usize,
 ) -> Option<&'a CSharpLocalBinding> {
-    crate::codebase::lang_frontends::native_syntax_gaps::lookup_scoped_binding(
-        &file.block_parents,
-        start_block,
-        &file.locals,
-        |b, id| {
-            b.block_id == id
-                && b.name == name
-                && (matches!(b.kind, CSharpLocalKind::LocalFn { .. }) || b.declared_at <= offset)
-        },
-    )
+    index.lookup(&file.block_parents, start_block, name, |b| {
+        matches!(b.kind, CSharpLocalKind::LocalFn { .. }) || b.declared_at <= offset
+    })
+}
+
+pub(super) fn lookup_member_local<'a>(
+    file: &'a CSharpFileInvocations,
+    index: &ScopedBindingIndex<'a, CSharpLocalBinding>,
+    start_block: usize,
+    name: &str,
+) -> Option<&'a CSharpLocalBinding> {
+    index.lookup(&file.block_parents, start_block, name, |b| b.is_member)
+}
+
+pub(super) fn namespace_visible(
+    directive_ns: Option<&str>,
+    is_global: bool,
+    call_ns: Option<&str>,
+) -> bool {
+    if is_global {
+        return true;
+    }
+    match (directive_ns, call_ns) {
+        (None, _) => true,
+        (Some(d), Some(c)) => c == d || c.strip_prefix(d).is_some_and(|r| r.starts_with('.')),
+        (Some(_), None) => false,
+    }
 }
 
 pub(super) fn split_ns_export(fq: &str) -> (String, String) {

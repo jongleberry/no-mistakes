@@ -18,20 +18,31 @@ pub(super) fn extract_receiver(
                 .and_then(|n| qualified_type_name(n, source));
             (Vec::new(), ty, false)
         }
-        "member_access_expression" => {
+        "member_access_expression" | "conditional_access_expression" => {
             let mut chain = Vec::new();
             let mut cur = expr;
-            while cur.kind() == "member_access_expression" {
-                if let Some(name) = cur
-                    .child_by_field_name("name")
-                    .and_then(|n| callable_ident_name(n, source))
-                {
-                    chain.push(name);
-                }
-                let Some(next) = cur.child_by_field_name("expression") else {
+            loop {
+                if cur.kind() == "member_access_expression" {
+                    if let Some(name) = cur.child_by_field_name("name").and_then(|n| callable_ident_name(n, source)) {
+                        chain.push(name);
+                    }
+                    let Some(next) = cur.child_by_field_name("expression") else { break; };
+                    cur = next;
+                } else if cur.kind() == "conditional_access_expression" {
+                    let mut c = cur.walk();
+                    if let Some(name) = cur
+                        .named_children(&mut c)
+                        .find(|n| n.kind() == "member_binding_expression")
+                        .and_then(|b| b.child_by_field_name("name"))
+                        .and_then(|n| callable_ident_name(n, source))
+                    {
+                        chain.push(name);
+                    }
+                    let Some(next) = cur.child_by_field_name("condition") else { break; };
+                    cur = next;
+                } else {
                     break;
-                };
-                cur = next;
+                }
             }
             if let Some(name) = callable_ident_name(cur, source) {
                 chain.push(name);

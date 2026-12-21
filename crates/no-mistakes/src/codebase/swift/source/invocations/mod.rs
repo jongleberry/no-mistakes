@@ -1,6 +1,7 @@
 mod parse;
 mod parse_helpers;
 mod parse_nav;
+mod parse_patterns;
 mod resolve;
 mod resolve_ctx;
 mod resolve_helpers;

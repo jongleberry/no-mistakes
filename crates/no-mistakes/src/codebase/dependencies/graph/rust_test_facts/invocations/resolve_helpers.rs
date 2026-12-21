@@ -1,9 +1,9 @@
 use super::types::{
     RustCallableDecl, RustFileInvocations, RustLocalBinding, RustLocalKind, RustUseBinding,
 };
-use crate::codebase::ts_source::SourceStore;
+use crate::codebase::lang_frontends::native_syntax_gaps::ScopedBindingIndex;
 use crate::fx::{fx_map, FxHashMap};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 pub(super) fn match_decl<'a>(
     parsed: &'a RustFileInvocations,
@@ -11,12 +11,12 @@ pub(super) fn match_decl<'a>(
     remaining: &[String],
 ) -> Option<&'a RustCallableDecl> {
     match remaining {
-        [fn_name] => parsed
-            .decls
-            .iter()
-            .find(|d| d.mod_path == mod_path && d.owner_type.is_none() && d.name == *fn_name),
+        [fn_name] => parsed.decls.iter().find(|d| {
+            !d.is_local_fn && d.mod_path == mod_path && d.owner_type.is_none() && d.name == *fn_name
+        }),
         [ty_name, method_name] => parsed.decls.iter().find(|d| {
-            d.mod_path == mod_path
+            !d.is_local_fn
+                && d.mod_path == mod_path
                 && d.owner_type.as_deref() == Some(ty_name.as_str())
                 && d.name == *method_name
         }),
@@ -26,34 +26,26 @@ pub(super) fn match_decl<'a>(
 
 pub(super) fn lookup_local<'a>(
     parsed: &'a RustFileInvocations,
+    index: &ScopedBindingIndex<'a, RustLocalBinding>,
     start_block: usize,
     name: &str,
     offset: usize,
 ) -> Option<&'a RustLocalBinding> {
-    crate::codebase::lang_frontends::native_syntax_gaps::lookup_scoped_binding(
-        &parsed.block_parents,
-        start_block,
-        &parsed.locals,
-        |b, id| {
-            b.block_id == id
-                && b.name == name
-                && (matches!(b.kind, RustLocalKind::LocalFn { .. }) || b.declared_at <= offset)
-        },
-    )
+    index.lookup(&parsed.block_parents, start_block, name, |b| {
+        matches!(b.kind, RustLocalKind::LocalFn { .. }) || b.declared_at <= offset
+    })
 }
 
 pub(super) fn lookup_use<'a>(
     parsed: &'a RustFileInvocations,
+    index: &ScopedBindingIndex<'a, RustUseBinding>,
     mod_path: &[String],
     start_block: usize,
     alias: &str,
 ) -> Option<&'a RustUseBinding> {
-    crate::codebase::lang_frontends::native_syntax_gaps::lookup_scoped_binding(
-        &parsed.block_parents,
-        start_block,
-        &parsed.uses,
-        |u, id| !u.is_glob && u.block_id == id && u.mod_path == mod_path && u.alias == alias,
-    )
+    index.lookup(&parsed.block_parents, start_block, alias, |u| {
+        u.mod_path == mod_path
+    })
 }
 
 pub(super) fn is_external_crate_head(
@@ -72,13 +64,15 @@ pub(super) fn is_external_crate_head(
 }
 
 pub(super) type ChildModMap = FxHashMap<(PathBuf, Vec<String>, String), PathBuf>;
-pub(super) type ParentModMap = FxHashMap<PathBuf, (PathBuf, Vec<String>)>;
+/// Maps a child module file to `Some((parent_file, parent_mod_path))` if declared
+/// by a single parent, or `None` if ambiguously declared by multiple parents.
+pub(super) type ParentModMap = FxHashMap<PathBuf, Option<(PathBuf, Vec<String>)>>;
 
 pub(super) fn build_mod_links(
     files: &FxHashMap<PathBuf, RustFileInvocations>,
 ) -> (ChildModMap, ParentModMap) {
     let mut children = fx_map();
-    let mut parents = fx_map();
+    let mut parents: ParentModMap = fx_map();
     for (file, parsed) in files {
         let Some(dir) = file.parent() else { continue };
         let stem = file.file_stem().and_then(|s| s.to_str()).unwrap_or("");
@@ -101,69 +95,18 @@ pub(super) fn build_mod_links(
                     (file.clone(), mod_path.clone(), mod_name.clone()),
                     target.clone(),
                 );
-                parents.insert(target, (file.clone(), mod_path.clone()));
+                let link = (file.clone(), mod_path.clone());
+                match parents.get_mut(&target) {
+                    None => {
+                        parents.insert(target, Some(link));
+                    }
+                    Some(existing) if existing.as_ref() != Some(&link) => {
+                        *existing = None;
+                    }
+                    _ => {}
+                }
             }
         }
     }
     (children, parents)
-}
-
-pub(super) fn index_crates(
-    package_roots: &[PathBuf],
-    files: &FxHashMap<PathBuf, RustFileInvocations>,
-    sources: &SourceStore,
-) -> (
-    FxHashMap<String, PathBuf>,
-    FxHashMap<PathBuf, (String, PathBuf)>,
-) {
-    let mut crate_roots = fx_map();
-    let mut file_crate = fx_map();
-    let mut sorted_roots: Vec<&PathBuf> = package_roots.iter().collect();
-    sorted_roots.sort_by_key(|p| std::cmp::Reverse(p.components().count()));
-    let mut pkg_meta: Vec<(PathBuf, String, Option<PathBuf>)> = Vec::new();
-    for pkg_root in sorted_roots {
-        let crate_name = read_cargo_crate_name(pkg_root, sources).unwrap_or_else(|| {
-            pkg_root
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or("crate")
-                .replace('-', "_")
-        });
-        let lib = pkg_root.join("src").join("lib.rs");
-        let main = pkg_root.join("src").join("main.rs");
-        let root_file = if files.contains_key(&lib) {
-            Some(lib)
-        } else if files.contains_key(&main) {
-            Some(main)
-        } else {
-            None
-        };
-        if let Some(ref rf) = root_file {
-            crate_roots
-                .entry(crate_name.clone())
-                .or_insert_with(|| rf.clone());
-        }
-        pkg_meta.push((pkg_root.clone(), crate_name, root_file));
-    }
-    for file in files.keys() {
-        if let Some((_, name, Some(rf))) = pkg_meta.iter().find(|(r, _, _)| file.starts_with(r)) {
-            file_crate.insert(file.clone(), (name.clone(), rf.clone()));
-        }
-    }
-    (crate_roots, file_crate)
-}
-
-fn read_cargo_crate_name(pkg_root: &Path, sources: &SourceStore) -> Option<String> {
-    let manifest_path = pkg_root.join("Cargo.toml");
-    let text = sources.read_path(&manifest_path).ok()?;
-    let value: toml::Value = toml::from_str(&text).ok()?;
-    let lib_name = value
-        .get("lib")
-        .and_then(|l| l.get("name"))
-        .and_then(toml::Value::as_str);
-    let pkg_name = value
-        .get("package")
-        .and_then(|p| p.get("name"))
-        .and_then(toml::Value::as_str);
-    lib_name.or(pkg_name).map(|name| name.replace('-', "_"))
 }

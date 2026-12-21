@@ -18,6 +18,7 @@ mod resolve;
 mod resolve_helpers;
 mod resolve_methods;
 mod resolve_paths;
+mod resolve_targets;
 mod types;
 
 pub(crate) struct RustInvocationOutput {
@@ -81,15 +82,16 @@ pub(crate) fn collect_rust_invocations(
             }
         }
     }
-    let (crate_roots, file_crate) = resolve_helpers::index_crates(&package_roots, &files, sources);
     let (child_mod_files, parent_mod_files) = resolve_helpers::build_mod_links(&files);
-    let index = resolve::RustCallIndex {
-        files: &files,
+    let (crate_roots, file_crate) =
+        resolve_targets::index_crates(&package_roots, &files, &parent_mod_files, sources);
+    let index = resolve::RustCallIndex::new(
+        &files,
         file_crate,
         crate_roots,
         child_mod_files,
         parent_mod_files,
-    };
+    );
     let (edges, callable_nodes, call_sites) = index.resolve_all(traversal, interner);
     RustInvocationOutput {
         edges,

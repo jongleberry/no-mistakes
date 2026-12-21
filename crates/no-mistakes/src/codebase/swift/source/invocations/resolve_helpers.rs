@@ -69,24 +69,28 @@ pub(super) fn visible_swift_targets(facts: &SwiftFactMap, file: &SwiftFileFacts)
 
 pub(super) fn lookup_local<'a>(
     file: &'a SwiftFileInvocations,
+    index: &crate::codebase::lang_frontends::native_syntax_gaps::ScopedBindingIndex<'a, SwiftLocalBinding>,
     start_block: usize,
     name: &str,
     offset: usize,
 ) -> Option<&'a SwiftLocalBinding> {
-    crate::codebase::lang_frontends::native_syntax_gaps::lookup_scoped_binding(
-        &file.block_parents,
-        start_block,
-        &file.locals,
-        |b, id| {
-            b.block_id == id
-                && b.name == name
-                && (matches!(b.kind, SwiftLocalKind::LocalFn { .. }) || b.declared_at <= offset)
-        },
-    )
+    index.lookup(&file.block_parents, start_block, name, |b| {
+        matches!(b.kind, SwiftLocalKind::LocalFn { .. }) || b.declared_at <= offset
+    })
 }
 
-pub(super) fn expand_typealias(
-    file: &SwiftFileInvocations,
+pub(super) fn lookup_member_local<'a>(
+    file: &'a SwiftFileInvocations,
+    index: &crate::codebase::lang_frontends::native_syntax_gaps::ScopedBindingIndex<'a, SwiftLocalBinding>,
+    start_block: usize,
+    name: &str,
+) -> Option<&'a SwiftLocalBinding> {
+    index.lookup(&file.block_parents, start_block, name, |b| b.is_member)
+}
+
+pub(super) fn expand_typealias<'a>(
+    file: &'a SwiftFileInvocations,
+    index: &crate::codebase::lang_frontends::native_syntax_gaps::ScopedBindingIndex<'a, SwiftTypeAlias>,
     start_block: usize,
     raw: &str,
 ) -> String {
@@ -94,12 +98,7 @@ pub(super) fn expand_typealias(
         .split_once('.')
         .map_or((raw, None), |(h, r)| (h, Some(r)));
     if let Some(SwiftTypeAlias { target, .. }) =
-        crate::codebase::lang_frontends::native_syntax_gaps::lookup_scoped_binding(
-            &file.block_parents,
-            start_block,
-            &file.typealiases,
-            |t, id| t.block_id == id && t.alias == head,
-        )
+        index.lookup(&file.block_parents, start_block, head, |_| true)
     {
         return rest.map_or_else(|| target.clone(), |tail| format!("{target}.{tail}"));
     }

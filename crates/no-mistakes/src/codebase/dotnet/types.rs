@@ -96,6 +96,7 @@ pub(crate) struct DotnetFactMap {
     pub files_by_project: HashMap<PathBuf, BTreeSet<PathBuf>>,
     pub unread_files: BTreeSet<PathBuf>,
     pub warnings: Vec<String>,
+    pub invocations_collected: bool,
 }
 
 #[derive(Debug, Clone, Default)]

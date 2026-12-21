@@ -16,7 +16,10 @@ impl Origins {
             };
             let Pat::Ident(id) = &*arg.pat else { continue };
             let name = id.ident.to_string();
-            if self.pool_type(&arg.ty) == Origin::Unknown {
+            let origin = self.pool_type(&arg.ty);
+            scoped.declared.insert(name.clone(), origin);
+            scoped.permits.declare(&name, &arg.ty);
+            if origin == Origin::Unknown {
                 scoped.unknown_values.insert(name.clone());
             } else {
                 scoped.unknown_values.remove(&name);
@@ -31,13 +34,23 @@ impl Origins {
         scoped
     }
 
-    pub(super) fn binding(&self, stmt: &Stmt, expr: &Expr) -> Origin {
+    pub(super) fn binding(&mut self, binding: &str, stmt: &Stmt, expr: &Expr) -> Origin {
+        let permit = self.permits.initializer(expr);
         if let Stmt::Local(local) = stmt {
+            self.declared.remove(binding);
+            self.permits.forget(binding);
             if let Pat::Type(p) = &local.pat {
                 if !matches!(*p.ty, Type::Infer(_)) {
-                    return self.pool_type(&p.ty);
+                    self.permits.declare(binding, &p.ty);
+                    self.declared.insert(binding.into(), self.pool_type(&p.ty));
                 }
             }
+        }
+        if let Some(origin) = self.declared.get(binding) {
+            return *origin;
+        }
+        if permit {
+            return Origin::Other;
         }
         let inner = match expr {
             Expr::Try(t) => &*t.expr,
@@ -52,7 +65,7 @@ impl Origins {
             _ => return Origin::Unknown,
         };
         let Some((direct, success)) =
-            super::super::owned(&call.func).and_then(|name| self.factories.get(&name))
+            factory_name(&call.func).and_then(|name| self.factories.get(&name))
         else {
             return Origin::Unknown;
         };
@@ -77,4 +90,14 @@ fn success_type(ty: &Type) -> Option<&Type> {
         GenericArgument::Type(inner) => Some(inner),
         _ => None,
     }
+}
+
+fn factory_name(expr: &Expr) -> Option<String> {
+    if let Expr::Path(p) = expr {
+        let segments = &p.path.segments;
+        if segments.len() == 2 && segments[0].ident == "self" {
+            return Some(format!("self::{}", segments[1].ident));
+        }
+    }
+    super::super::owned(expr)
 }

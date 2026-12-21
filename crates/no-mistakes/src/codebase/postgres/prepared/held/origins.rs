@@ -13,6 +13,8 @@ pub(super) struct Origins {
     pub pools: BTreeSet<String>,
     pub(super) unknown_values: BTreeSet<String>,
     opaque: BTreeSet<String>,
+    declared: BTreeMap<String, Origin>,
+    permits: permits::Permits,
     factories: BTreeMap<String, (Origin, Origin)>,
 }
 
@@ -39,6 +41,9 @@ fn imported_names(tree: &UseTree, names: &mut BTreeSet<String>) {
 impl Origins {
     fn pool_type(&self, ty: &Type) -> Origin {
         let ty = super::imports::deref(ty);
+        if self.permits.is_semaphore(ty) {
+            return Origin::Other;
+        }
         if super::imports::is_pool(ty, &self.pools) {
             return Origin::Pool;
         }
@@ -53,6 +58,7 @@ impl Origins {
 
     pub fn new(file: &syn::File) -> Self {
         let mut index = Self {
+            permits: permits::Permits::new(file),
             pools: super::imports::pool_names(file),
             ..Self::default()
         };
@@ -84,9 +90,11 @@ impl Origins {
         for item in &file.items {
             if let Item::Fn(f) = item {
                 if let ReturnType::Type(_, ty) = &f.sig.output {
+                    let outputs = index.outputs(ty);
+                    index.factories.insert(f.sig.ident.to_string(), outputs);
                     index
                         .factories
-                        .insert(f.sig.ident.to_string(), index.outputs(ty));
+                        .insert(format!("self::{}", f.sig.ident), outputs);
                 }
             }
         }
@@ -106,7 +114,7 @@ impl Origins {
         let unresolved = source.is_some_and(|n| self.unknown_values.contains(&n));
         params.remove(binding);
         self.unknown_values.remove(binding);
-        let origin = self.binding(stmt, expr);
+        let origin = self.binding(binding, stmt, expr);
         self.factories.remove(binding);
         match origin {
             Origin::Pool => {
@@ -115,7 +123,7 @@ impl Origins {
             Origin::Unknown => {
                 self.unknown_values.insert(binding.into());
             }
-            Origin::Other if unresolved => {
+            Origin::Other if unresolved && !self.declared.contains_key(binding) => {
                 self.unknown_values.insert(binding.into());
             }
             Origin::Other => {
@@ -128,3 +136,4 @@ impl Origins {
 }
 
 mod factories;
+mod permits;

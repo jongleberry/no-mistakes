@@ -131,7 +131,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/imports.rs",
           "import": "other",
           "line": 6,
-          "message": "Could not determine whether `other` is a SQLx pool at acquire(). Annotate the binding with its concrete type",
+          "message": "Could not determine whether `other` is a SQLx pool at acquire(). Annotate the binding with SQLx PgPool or the fully qualified non-pool type",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "let unrelated = other.acquire().await?;",
           "target": "unanalyzable"

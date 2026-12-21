@@ -16,5 +16,16 @@ class Repo {
         void Replace() { third.CommandText = "SELECT 3 OFFSET 30"; }
         Replace();
         third.ExecuteReader();
+
+        var captured = new NpgsqlCommand("SELECT 4", conn);
+        System.Action run = () => captured.ExecuteReader();
+        captured.CommandText = "SELECT 4 OFFSET 40";
+        run();
+
+        System.Action local = () => {
+            var fresh = new NpgsqlCommand("SELECT 5", conn);
+            fresh.ExecuteReader();
+        };
+        local();
     }
 }

@@ -78,22 +78,23 @@ fn extract_multiline_string(node: Node<'_>, source: &str) -> Option<LiteralSql> 
         return None;
     }
     let body = after_open[..last_nl].trim_end_matches('\r');
-    let mut normalized = String::new();
-    for (idx, line) in body.split('\n').enumerate() {
-        if idx > 0 {
-            normalized.push('\n');
-        }
-        let line = line.strip_suffix('\r').unwrap_or(line);
-        if line.is_empty() {
-            continue;
-        }
-        let stripped = line.strip_prefix(indent)?;
-        let decoded = decode(stripped, hashes)?;
-        normalized.push_str(&decoded);
-    }
     let start_line = line_number(source, node.start_byte() as u32) as u32;
     let mut sql = LiteralSql::new();
-    sql.append(&normalized, start_line + 1, true);
+    let mut lines = body.split('\n').enumerate().peekable();
+    while let Some((idx, line)) = lines.next() {
+        let line = line.strip_suffix('\r').unwrap_or(line);
+        let stripped = if line.is_empty() {
+            line
+        } else {
+            line.strip_prefix(indent)?
+        };
+        let mut decoded = decode(stripped, hashes)?;
+        if lines.peek().is_some() {
+            decoded.push('\n');
+        }
+        // Escapes can add SQL lines without advancing the physical source.
+        sql.append(&decoded, start_line + 1 + idx as u32, false);
+    }
     Some(sql)
 }
 

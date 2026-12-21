@@ -242,8 +242,9 @@ fn review_lambda_mutation() {
         "../../../../../test-cases/csharp-npgsql/Lambda.cs"
     ))
     .unwrap();
-    assert_eq!(calls.len(), 3);
-    assert!(calls
+    assert_eq!(calls.len(), 5);
+    assert_eq!(calls[4].sql_text.as_deref(), Some("SELECT 5"));
+    assert!(calls[..4]
         .iter()
         .all(|call| call.kind == EmbeddedSqlKind::Dynamic));
 }

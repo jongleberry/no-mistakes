@@ -68,6 +68,13 @@ impl Collector<'_> {
             }
             "lambda_expression" | "anonymous_method_expression" => {
                 let mut lambda_scope = scope.clone();
+                // A captured command can change before invocation. Keep its type
+                // so execution is still reported, but require fresh SQL proof.
+                for (binding, _) in lambda_scope.values_mut() {
+                    if let Binding::Command(command) = binding {
+                        command.sql = None;
+                    }
+                }
                 if let Some(params) = node.child_by_field_name("parameters") {
                     remove_lambda_params(params, self.state.source, &mut lambda_scope);
                 }

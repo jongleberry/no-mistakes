@@ -153,6 +153,10 @@ fn review_raw_escapes() {
     );
     assert_eq!(
         calls[1].sql_text.as_deref(),
-        Some("SELECT 2 -- \\#n\nOFFSET 20")
+        Some("SELECT 2 -- \\#n\nOFFSET 20\n\nLIMIT 1")
     );
+    let positions = &calls[1].sql_source_positions;
+    assert_eq!(positions[1].source_line, 6);
+    assert_eq!(positions[2].source_line, 7);
+    assert_eq!(positions[3].source_line, 8);
 }

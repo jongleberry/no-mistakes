@@ -15,7 +15,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/lib.rs",
           "import": "borrowed",
           "line": 17,
-          "message": "Could not determine whether `borrowed` is a SQLx pool at acquire(). Annotate the binding with its concrete type",
+          "message": "Could not determine whether `borrowed` is a SQLx pool at acquire(). Annotate the binding with SQLx PgPool or the fully qualified non-pool type",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "borrowed.acquire().await;",
           "target": "unanalyzable"
@@ -24,7 +24,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/lib.rs",
           "import": "generated",
           "line": 19,
-          "message": "Could not determine whether `generated` is a SQLx pool at acquire(). Annotate the binding with its concrete type",
+          "message": "Could not determine whether `generated` is a SQLx pool at acquire(). Annotate the binding with SQLx PgPool or the fully qualified non-pool type",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "generated.acquire().await;",
           "target": "unanalyzable"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/lib.rs",
           "import": "grouped",
           "line": 15,
-          "message": "Could not determine whether `grouped` is a SQLx pool at acquire(). Annotate the binding with its concrete type",
+          "message": "Could not determine whether `grouped` is a SQLx pool at acquire(). Annotate the binding with SQLx PgPool or the fully qualified non-pool type",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "grouped.acquire().await;",
           "target": "unanalyzable"
@@ -42,7 +42,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/lib.rs",
           "import": "pool",
           "line": 6,
-          "message": "Could not determine whether `pool` is a SQLx pool at acquire(). Annotate the binding with its concrete type",
+          "message": "Could not determine whether `pool` is a SQLx pool at acquire(). Annotate the binding with SQLx PgPool or the fully qualified non-pool type",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "pool.acquire().await;",
           "target": "unanalyzable"
@@ -51,7 +51,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/lib.rs",
           "import": "scoped",
           "line": 13,
-          "message": "Could not determine whether `scoped` is a SQLx pool at acquire(). Annotate the binding with its concrete type",
+          "message": "Could not determine whether `scoped` is a SQLx pool at acquire(). Annotate the binding with SQLx PgPool or the fully qualified non-pool type",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "scoped.acquire().await;",
           "target": "unanalyzable"
@@ -60,7 +60,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/lib.rs",
           "import": "selected",
           "line": 11,
-          "message": "Could not determine whether `selected` is a SQLx pool at acquire(). Annotate the binding with its concrete type",
+          "message": "Could not determine whether `selected` is a SQLx pool at acquire(). Annotate the binding with SQLx PgPool or the fully qualified non-pool type",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "selected.acquire().await;",
           "target": "unanalyzable"

@@ -104,6 +104,7 @@ fn serialized_edge_kinds_are_documented() {
         EdgeKind::PythonReference,
         EdgeKind::GoImport,
         EdgeKind::GoReference,
+        EdgeKind::GoImplements,
         EdgeKind::RustUse,
         EdgeKind::RustMod,
         EdgeKind::RustPackage,
@@ -176,6 +177,7 @@ fn serialized_edge_kinds_are_documented() {
             | EdgeKind::PythonReference
             | EdgeKind::GoImport
             | EdgeKind::GoReference
+            | EdgeKind::GoImplements
             | EdgeKind::RustUse
             | EdgeKind::RustMod
             | EdgeKind::RustPackage

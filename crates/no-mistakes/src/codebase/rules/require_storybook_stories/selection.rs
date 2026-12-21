@@ -92,7 +92,7 @@ pub(super) fn selected_components(
             } else {
                 opts.include_all_react_named_exports
             };
-            if !explicit && !include_by_kind {
+            if component.returns_only_null || (!explicit && !include_by_kind) {
                 continue;
             }
             let line = export_line(facts, &component.name).unwrap_or(1) as usize;

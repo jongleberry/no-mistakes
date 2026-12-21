@@ -38,6 +38,7 @@
   "PythonReference": "python",
   "GoImport": "go",
   "GoReference": "go",
+  "GoImplements": "go",
   "RustUse": "rust",
   "RustMod": "rust",
   "RustPackage": "rust",

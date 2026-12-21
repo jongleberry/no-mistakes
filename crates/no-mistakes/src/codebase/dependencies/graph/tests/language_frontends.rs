@@ -447,3 +447,25 @@ fn language_frontend_edges_scope_routes_and_go_packages() {
                 .is_some_and(|path| path.ends_with("mail/user.go"))
     }));
 }
+
+#[test]
+fn go_interfaces_require_complete_method_sets_in_configured_packages() {
+    let root = lang_fixture("go-interfaces");
+    let options = GraphConfigOptions {
+        go_modules: vec!["app".into()],
+        ..Default::default()
+    };
+    let edges = collect_language_frontend_edges_for_test(&root, &lang_files(&root), Some(&options));
+    let actual: std::collections::BTreeSet<_> = edges
+        .iter()
+        .filter(|(_, _, kind)| *kind == EdgeKind::GoImplements)
+        .map(|(from, to, _)| {
+            assert_eq!(to.as_path().unwrap(), root.join("app/contract/read.go"));
+            from.as_path().unwrap().to_path_buf()
+        })
+        .collect();
+    assert_eq!(
+        actual,
+        [root.join("app/ink/mark.go"), root.join("app/ink/pen.go")].into()
+    );
+}

@@ -70,6 +70,7 @@ fn impact_reason_labels_preserve_public_spellings() {
         EdgeKind::PythonReference,
         EdgeKind::GoImport,
         EdgeKind::GoReference,
+        EdgeKind::GoImplements,
         EdgeKind::RustUse,
         EdgeKind::RustMod,
         EdgeKind::RustPackage,

@@ -41,6 +41,10 @@ fn parse_go_file(
         .unwrap_or_default();
     let http_calls = super::http_evidence::call_paths_from_facts(&http_call_facts);
     Some(LangFileFacts {
+        go_types: parsed_go
+            .as_ref()
+            .and_then(|tree| super::go_interfaces::extract(tree, &source))
+            .map(Box::new),
         path: path.to_path_buf(),
         package,
         module,

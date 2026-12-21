@@ -696,6 +696,56 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "null_default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Visible.tsx",
+          "line": 1,
+          "message": "React component `default` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export default function Visible({ active }: { active: boolean }) {",
+          "target": "Visible.tsx#default"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "null_only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Signals.tsx",
+          "line": 13,
+          "message": "React component `Panel` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function Panel({ open }: { open: boolean }) {",
+          "target": "Signals.tsx#Panel"
+        },
+        {
+          "file": "Signals.tsx",
+          "line": 18,
+          "message": "React component `Marker` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const Marker = ({ active }: { active: boolean }) => {",
+          "target": "Signals.tsx#Marker"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "options_include": {
     "exitCode": 1,
     "report": {

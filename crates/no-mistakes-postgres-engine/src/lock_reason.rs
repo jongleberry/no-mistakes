@@ -13,6 +13,11 @@ pub struct LockReasonSyntax {
     pub semicolons: Vec<u32>,
     pub declarations: crate::fx::FxHashMap<u32, u32>,
     pub call_ends: crate::fx::FxHashMap<u32, u32>,
+    /// Statement byte ranges sorted by start, for languages (Rust) whose
+    /// lock offsets are not keyed in `declarations` and `call_ends`.
+    pub statements: Vec<(u32, u32)>,
+    /// Offsets of nested block `{` (Rust), sorted; they end a lock's comment window.
+    pub block_opens: Vec<u32>,
     pub arrow_parents: crate::fx::FxHashMap<u32, Option<u32>>,
     pub function_scope_changes: Vec<(u32, Option<u32>)>,
 }

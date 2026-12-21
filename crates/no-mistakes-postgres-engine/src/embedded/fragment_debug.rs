@@ -91,6 +91,8 @@ pub struct EmbeddedSqlFileFacts {
     pub imported_call_lines: crate::fx::FxHashMap<(u32, u32), Vec<u32>>,
     /// Real TypeScript comments from the same parse, excluding SQL literal text.
     pub source_comment_spans: Vec<(u32, u32)>,
+    /// Helper call sites and statement ends from a Rust parse; `None` for other languages.
+    pub rust: Option<crate::prepared::rust_sql::call_sites::RustSourceFacts>,
     pub fragments: Vec<EmbeddedSqlFragment>,
     /// Private complete alternatives, parallel to the legacy fragment records.
     pub fragment_sites: Vec<Option<u32>>,

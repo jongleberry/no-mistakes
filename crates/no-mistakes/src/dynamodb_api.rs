@@ -9,11 +9,12 @@ use crate::codebase::rules::path_filter::retain_scoped;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{discover_files_from_visible, relative_slash_path, SourceStore};
 use anyhow::{bail, Result};
-use no_mistakes_dynamodb_engine::budgets::evaluate_metrics_report;
 use no_mistakes_dynamodb_engine::budgets::model::{
     DynamoMetricsInput, DynamoScenarioBudget, DynamodbAccessBudgetsOptions, DynamodbBudgetsReport,
 };
-use no_mistakes_dynamodb_engine::budgets::sanitize::parse_sanitized_metrics;
+use no_mistakes_dynamodb_engine::budgets::{
+    evaluate_metrics_report, sanitize::parse_sanitized_metrics,
+};
 use no_mistakes_dynamodb_engine::facts::{DynamoFileFacts, DynamoLanguage};
 use no_mistakes_dynamodb_engine::ts::has_ts_dynamodb_hint;
 use rayon::prelude::*;
@@ -93,8 +94,9 @@ pub fn analyze(options: &DynamodbAnalyzeOptions) -> Result<DynamodbAnalyzeReport
             }
         };
         match language {
-            DynamoLanguage::Go => extracted.extend(
-                Some(sources.go_dynamo(&path, &rel, &source)).filter(DynamoFileFacts::has_evidence),
+            lang if lang.is_native_sdk() => extracted.extend(
+                Some(sources.native_dynamo(lang, &path, &rel, &source))
+                    .filter(DynamoFileFacts::has_evidence),
             ),
             DynamoLanguage::Python => extracted.extend(
                 Some(sources.python_dynamo(&path, &rel, &source))
@@ -104,7 +106,7 @@ pub fn analyze(options: &DynamodbAnalyzeOptions) -> Result<DynamodbAnalyzeReport
             DynamoLanguage::TypeScript if has_ts_dynamodb_hint(&source, &wrappers) => {
                 ts_scans.insert(path, vec![wrappers.clone()]);
             }
-            DynamoLanguage::TypeScript => {}
+            _ => {}
         }
     }
     extracted.par_extend(
@@ -173,12 +175,8 @@ pub fn budgets(options: &DynamodbBudgetsApiOptions) -> Result<DynamodbBudgetsRep
     if !options.budgets.is_empty() {
         eval_opts.budgets = options.budgets.clone();
     }
-    if let Some(id) = options.default_budget.as_ref() {
-        eval_opts.default_budget = Some(id.clone());
-    }
-    if let Some(m) = options.metrics.as_ref() {
-        eval_opts.metrics = Some(m.clone());
-    }
+    eval_opts.default_budget = options.default_budget.clone().or(eval_opts.default_budget);
+    eval_opts.metrics = options.metrics.clone().or(eval_opts.metrics);
     let metric_paths = if options.metrics_paths.is_empty() {
         eval_opts.metrics_paths.iter().map(PathBuf::from).collect()
     } else {

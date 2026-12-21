@@ -34,7 +34,7 @@ reads on Global Secondary Indexes, and verifies `KeyConditionExpression` keys.
 | --- | --- | --- |
 | `schemaPath` | unset | Path to a JSON/YAML DynamoDB schema declaration (`tables.<name>.partitionKey`, `sortKey`, `gsis`, `lsis`, `ttlAttribute`, `tenantKeyAttribute`). |
 | `schema` | unset | Inline schema object matching the `schemaPath` format. |
-| `languages` | `["rust", "typescript"]` | Subset of languages to scan (`"rust"`, `"typescript"`, `"go"`, `"python"`). |
+| `languages` | `["rust", "typescript"]` | Subset of languages to scan (`"rust"`, `"typescript"`, `"go"`, `"python"`, `"csharp"`, `"swift"`). |
 | `include` | `[]` | Restrict analysis to matching repository-relative globs. |
 | `exclude` | `[]` | Skip matching repository-relative globs. |
 | `allowScans` | `[]` | Scoped `{ file, glob, table, reason }` exceptions for deliberate admin/backfill scans. Unused entries fail under `reportUnusedAllowEntries`. |
@@ -124,3 +124,11 @@ Suppress a specific line or file with standard `no-mistakes` directives:
 
 - [`dynamodb analyze`](../docs/cli/dynamodb-analyze.md) inspects extracted static operations directly.
 - [`no-mistakes check`](../docs/cli/check.md) runs all configured rules including `--only group:dynamodb`.
+
+### C# and Swift reads
+
+Add `csharp` or `swift` to `options.languages` and scope `include` to the SDK
+sources. Import `Amazon.DynamoDBv2` and `Amazon.DynamoDBv2.Model` or
+`AWSDynamoDB`. Keep the client constructor and request initializer in the
+same block as the read. Use a partition-key Query with a limit in place of a
+Scan. Indirect receivers appear in `unresolvedSendLines`.

@@ -2,8 +2,7 @@ use super::{FileId, FileInventory};
 use dashmap::{DashMap, DashSet};
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicUsize;
-use std::sync::{Arc, OnceLock};
+use std::sync::{atomic::AtomicUsize, Arc, OnceLock};
 mod config_locations;
 mod disable_comments;
 mod dockerfile;
@@ -45,6 +44,7 @@ pub struct SourceStore {
     ports: OnceLock<ports::Slots>,
     go: OnceLock<go::Slots>,
     python: OnceLock<python::Slots>,
+    native_dynamo: OnceLock<go::DynamoSlots>,
     rust_complexity: OnceLock<rust_complexity::Slots>,
     duplication_tokens: OnceLock<duplication::Slots>,
     task_configs: OnceLock<json::TaskConfigSlots>,
@@ -76,19 +76,19 @@ impl SourceStore {
         inventory: Arc<FileInventory>,
         observer: Option<Arc<crate::diagnostics::InvocationObserver>>,
     ) -> Self {
-        let reads = (0..inventory.len()).map(|_| OnceLock::new()).collect();
         Self {
+            reads: (0..inventory.len()).map(|_| OnceLock::new()).collect(),
             inventory,
             python_errors: OnceLock::new(),
             complete_inventory: false,
             inferred_roots: OnceLock::new(),
             observer,
-            reads,
             rust_scans: OnceLock::new(),
             rust_test_skips: OnceLock::new(),
             ports: OnceLock::new(),
             go: OnceLock::new(),
             python: OnceLock::new(),
+            native_dynamo: OnceLock::new(),
             rust_complexity: OnceLock::new(),
             duplication_tokens: OnceLock::new(),
             task_configs: OnceLock::new(),

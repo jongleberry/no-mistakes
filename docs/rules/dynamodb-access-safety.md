@@ -1,7 +1,9 @@
 # `dynamodb-access-safety`
 
 Detects unsafe, unbounded, or schema-invalid DynamoDB SDK access patterns in
-Rust, Go, Python and TypeScript without making live AWS calls.
+Rust, Go, C#, Swift, Python and TypeScript without making live AWS calls.
+
+C# and Swift reads share these checks. A local AmazonDynamoDBClient calling ScanAsync or a DynamoDBClient calling scan reads across partitions. A Query with a partition-key equality and a limit avoids that scan. Async page loops with early exits do not prove complete traversal.
 
 Go SDK v2 reads use the same table and index checks. A direct scan on a
 local SDK client is evidence. A method called `Scan` on an unrelated client

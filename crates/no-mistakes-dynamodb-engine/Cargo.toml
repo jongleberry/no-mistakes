@@ -26,8 +26,10 @@ workspace = true
 crate-type = ["rlib"]
 
 [dependencies]
-tree-sitter = "=0.27.2"
+tree-sitter = "=0.27.3"
 tree-sitter-go = "=0.25.0"
+tree-sitter-c-sharp = "=0.24.0"
+tree-sitter-swift = "=0.7.4"
 anyhow = "1"
 globset = "0.4"
 no-mistakes-rule-kernel.workspace = true

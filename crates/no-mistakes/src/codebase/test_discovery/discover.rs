@@ -8,6 +8,7 @@ struct DiscoveryRequest<'a> {
     runner: TestRunner,
     visible_paths: &'a [PathBuf],
     tsconfig: &'a crate::codebase::ts_resolver::TsConfig,
+    swift_facts: Option<&'a crate::codebase::swift::SwiftFactMap>,
 }
 
 impl<'a> DiscoveryRequest<'a> {
@@ -18,13 +19,12 @@ impl<'a> DiscoveryRequest<'a> {
         visible_paths: &'a [PathBuf],
         tsconfig: &'a crate::codebase::ts_resolver::TsConfig,
     ) -> Self {
-        Self {
-            root,
-            config,
-            runner,
-            visible_paths,
-            tsconfig,
-        }
+        Self { root, config, runner, visible_paths, tsconfig, swift_facts: None }
+    }
+
+    fn with_swift_facts(mut self, swift_facts: Option<&'a crate::codebase::swift::SwiftFactMap>) -> Self {
+        self.swift_facts = swift_facts;
+        self
     }
 }
 
@@ -92,7 +92,9 @@ fn discover_from_projects_from_files(
                     .push(index);
             }
             let xcode = (request.runner == TestRunner::Swift)
-                .then(|| swift_projects::xcode::resolve_xcode_target_args(request.root, request.config, files, project.config.as_deref()))
+                .then(|| swift_projects::xcode::resolve_xcode_target_args(
+                    request.root, request.config, files, request.swift_facts, project.config.as_deref(), project.runner_project_arg.as_deref(),
+                ))
                 .flatten();
             matched_targets.insert(targets::target_for_with_options(
                 request.runner, project.config.as_deref(), project.workspace, project.runner_project_arg.as_deref(),

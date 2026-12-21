@@ -137,8 +137,7 @@ pub(super) fn attach_cross_project_deps(
 ) {
     for (idx, src_target, dep_proj, dep_target) in cross_deps {
         if let Some(&dep_idx) = seen_projects.get(&dep_proj) {
-            let dep_root = packages[dep_idx].package_root.clone();
-            let rel = relative_path_between(&packages[idx].package_root, &dep_root);
+            let rel = relative_path_between(&packages[idx].package_root, &dep_proj);
             let identity = format!("xcode-proj-{dep_idx}");
             packages[idx]
                 .local_package_bindings

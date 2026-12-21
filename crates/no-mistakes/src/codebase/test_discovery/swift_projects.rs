@@ -12,10 +12,19 @@ pub(super) fn swift_projects_from_visible(
     config: &NoMistakesConfig,
     visible_paths: &[PathBuf],
 ) -> Vec<ConfigProject> {
+    swift_projects_and_facts_from_visible(root, config, visible_paths).0
+}
+
+pub(super) fn swift_projects_and_facts_from_visible(
+    root: &Path,
+    config: &NoMistakesConfig,
+    visible_paths: &[PathBuf],
+) -> (Vec<ConfigProject>, crate::codebase::swift::SwiftFactMap) {
     if visible_paths.is_empty()
         || (config.tests.swift.packages.is_empty() && config.tests.swift.xcode.is_empty())
     {
-        return swift_projects_from_facts(root, config, &Default::default());
+        let facts = crate::codebase::swift::SwiftFactMap::default();
+        return (swift_projects_from_facts(root, config, &facts), facts);
     }
     let all_files = crate::codebase::ts_source::discover_files_from_visible(
         root,
@@ -23,7 +32,8 @@ pub(super) fn swift_projects_from_visible(
         visible_paths,
     );
     let facts = collect_plan_facts(root, &all_files, config, None);
-    swift_projects_from_facts(root, config, &facts)
+    let projects = swift_projects_from_facts(root, config, &facts);
+    (projects, facts)
 }
 
 pub(super) fn swift_projects_from_facts(

@@ -130,6 +130,12 @@ pub(crate) fn collect_xcode_packages(
         for (src_target, dep_proj, dep_target) in parsed.cross_project_deps {
             cross_deps.push((idx, src_target, dep_proj, dep_target));
         }
+        for rel_pkg in &parsed.local_package_paths {
+            extra_swift_packages.push(normalize_path(&RepoPath::resolve_os_path(
+                &parsed.project_root,
+                rel_pkg,
+            )));
+        }
         let mut manifest_paths = vec![parsed.pbxproj_path];
         manifest_paths.extend(meta.extra_manifests);
         let origin = SwiftXcodeOrigin {

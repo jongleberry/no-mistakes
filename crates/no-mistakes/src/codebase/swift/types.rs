@@ -13,6 +13,18 @@ pub(crate) struct SwiftPackageFacts {
     pub xcode: Option<super::xcode::SwiftXcodeOrigin>,
 }
 
+impl SwiftPackageFacts {
+    /// Unique path key for this package or Xcode project: the `.xcodeproj`
+    /// path for Xcode projects (since sibling `.xcodeproj` bundles share a
+    /// `package_root`) and `package_root` for SwiftPM packages.
+    pub(crate) fn identity_path(&self) -> &std::path::Path {
+        self.xcode
+            .as_ref()
+            .map(|origin| origin.project_path.as_path())
+            .unwrap_or(self.package_root.as_path())
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 pub(crate) struct SwiftTargetFacts {
     pub name: String,

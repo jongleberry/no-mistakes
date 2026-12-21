@@ -2,7 +2,7 @@ use super::{check_timeout, HashMap, PathBuf, SwiftPackageFacts, SwiftTargetFacts
 use std::path::Path;
 
 impl SwiftTargetFacts {
-    fn membership(&self, file: &Path) -> Option<(bool, usize)> {
+    pub(super) fn membership(&self, file: &Path) -> Option<(bool, usize)> {
         self.roots
             .iter()
             .filter_map(|root| {

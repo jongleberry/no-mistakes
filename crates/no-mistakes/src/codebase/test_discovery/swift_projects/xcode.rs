@@ -1,4 +1,4 @@
-use crate::codebase::swift::SwiftPackageFacts;
+use crate::codebase::swift::{SwiftFactMap, SwiftPackageFacts};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::schema::{NoMistakesConfig, SwiftConfig};
@@ -94,13 +94,20 @@ pub(in crate::codebase::test_discovery) fn resolve_xcode_target_args(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],
+    swift_facts: Option<&SwiftFactMap>,
     container: Option<&str>,
+    target_name: Option<&str>,
 ) -> Option<XcodeTargetArgs> {
     let container = container?;
     if !container.ends_with(".xcodeproj") && !container.ends_with(".xcworkspace") {
         return None;
     }
     let normalized = SwiftConfig::normalize_package_key(container);
+    if let Some((scheme, test_plan)) =
+        swift_facts.and_then(|facts| find_xcode_origin(root, facts, &normalized, target_name))
+    {
+        return Some(XcodeTargetArgs { scheme, test_plan });
+    }
     let entry = config
         .tests
         .swift
@@ -117,6 +124,23 @@ pub(in crate::codebase::test_discovery) fn resolve_xcode_target_args(
         .and_then(|c| c.test_plan.as_deref())
         .map(normalize_plan_name);
     Some(XcodeTargetArgs { scheme, test_plan })
+}
+
+fn find_xcode_origin(
+    root: &Path,
+    facts: &SwiftFactMap,
+    normalized_container: &str,
+    target_name: Option<&str>,
+) -> Option<(Option<String>, Option<String>)> {
+    let mut matching = facts.packages.iter().filter_map(|pkg| {
+        let origin = pkg.xcode.as_ref()?;
+        let rel =
+            SwiftConfig::normalize_package_key(&relative_slash_path(root, &origin.container_path));
+        (rel == normalized_container).then_some((pkg, origin))
+    });
+    let (_, origin) =
+        matching.find(|(pkg, _)| target_name.is_none_or(|name| pkg.targets.contains_key(name)))?;
+    Some((origin.scheme.clone(), origin.test_plan.clone()))
 }
 
 fn single_shared_scheme(root: &Path, container_rel: &str, files: &[PathBuf]) -> Option<String> {

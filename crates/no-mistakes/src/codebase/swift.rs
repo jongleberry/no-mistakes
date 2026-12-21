@@ -108,9 +108,13 @@ pub(crate) fn collect_projected_swift_facts_with_config(
             path.extension().and_then(|ext| ext.to_str()) == Some("swift")
                 && !is_swift_manifest_file(path)
                 && (explicit_members.contains(path)
-                    || package_facts
-                        .iter()
-                        .any(|pkg| path.starts_with(&pkg.package_root)))
+                    || package_facts.iter().any(|pkg| {
+                        path.starts_with(&pkg.package_root)
+                            || pkg
+                                .targets
+                                .values()
+                                .any(|target| target.membership(path).is_some())
+                    }))
         })
         .cloned()
         .collect();

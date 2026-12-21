@@ -1,0 +1,16 @@
+version: 2
+tests:
+  dotnet:
+    projects:
+      app:
+        project: src/App/App.csproj
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots:
+        - src/App/Service.cs
+      forbiddenModules:
+        - From.LiteralGetPath
+        - From.ProjectDirConcat
+        - Wrong.ChildSegment

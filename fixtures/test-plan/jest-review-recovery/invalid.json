@@ -1,0 +1,9 @@
+{
+  "rootDir": 3,
+  "roots": 1,
+  "testMatch": false,
+  "testRegex": {},
+  "testPathIgnorePatterns": 2,
+  "moduleNameMapper": true,
+  "projects": false
+}

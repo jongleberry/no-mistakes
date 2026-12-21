@@ -68,7 +68,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   },
   "4563": {
     "exitCode": 2,
-    "stderr": "error: 4563.json:16: invalid options for rule `postgres-column-requires-trigger` at options.requirements[0].forEachrRow: unknown field `forEachrRow`, expected one of `column`, `function`, `timing`, `events`, `forEachRow`, `allowColumnList`\n"
+    "stderr": "error: 4563.json:16: invalid options for rule `postgres-column-requires-trigger` at options.requirements[0].forEachrRow: unknown field `forEachrRow`, expected one of `column`, `function`, `timing`, `events`, `forEachRow`, `whenByTable`, `allowColumnList`\n"
   },
   "4564": {
     "exitCode": 2,

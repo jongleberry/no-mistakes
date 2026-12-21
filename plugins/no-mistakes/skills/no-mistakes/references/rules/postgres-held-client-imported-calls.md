@@ -427,11 +427,15 @@ awaiting another acquisition, including wildcard bindings such as
 `let _ = pool.acquire().await?`. List external crate names under
 `externalModules`. The Rust projection inspects top-level statements
 and same-file functions whose first statement awaits acquisition.
+If an imported type such as `shared::Database` produces an `unanalyzable`
+acquisition, use an explicit SQLx pool type to establish pool identity.
+Reuse one pool binding for shared factories. Pass a mutable connection reference to setup helpers so ownership stays visible.
 Awaited calls to imported, re-exported, or path-qualified helpers that pass
 a held pool are reported as `unanalyzable` through the rule's `unanalyzable`
 policy instead of being skipped silently. Nested control flow remains outside
 this projection.
 
+For an unresolved pool acquisition, annotate the pool binding or factory return with a concrete pool type. File-level type aliases are followed. Imported helpers that receive the held pool remain unanalyzable until their behavior can be resolved.
 Use `sqlx::PgPool`, `sqlx::postgres::PgPool` or an explicit file-level
 import of either type, including an alias. Release the owner with
 `drop(client)`, `mem::drop(client)` or `std::mem::drop(client)` before

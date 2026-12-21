@@ -1,0 +1,7 @@
+version: 2
+projects:
+  app:
+    root: app
+tests:
+  jest:
+    configs: [jest.config.js]

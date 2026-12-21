@@ -10,6 +10,18 @@ pub(crate) struct DotnetConfigProject {
     pub test: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub(crate) struct DotnetSolutionDiagnostic {
+    pub path: PathBuf,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct DotnetConfiguredProjects {
+    pub projects: Vec<DotnetConfigProject>,
+    pub solution_errors: Vec<DotnetSolutionDiagnostic>,
+}
+
 #[derive(Debug, Clone, Default)]
 pub(crate) struct DotnetProjectFacts {
     pub name: String,
@@ -28,6 +40,9 @@ pub(crate) struct DotnetProjectFacts {
     pub compile_files: BTreeSet<PathBuf>,
     pub project_references: BTreeSet<PathBuf>,
     pub package_references: BTreeSet<String>,
+    pub usings: BTreeSet<String>,
+    pub import_directory_build_props: bool,
+    pub import_directory_build_targets: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -35,8 +50,9 @@ pub(crate) struct DotnetFileFacts {
     pub path: PathBuf,
     pub project: Option<PathBuf>,
     pub uncertain_resolution_projects: BTreeSet<PathBuf>,
-    pub namespace: Option<String>,
+    pub namespaces: Vec<String>,
     pub usings: Vec<String>,
+    pub global_usings: Vec<String>,
     pub declarations: Vec<String>,
     pub declaration_lines: Vec<u32>,
     pub declaration_kinds: Vec<&'static str>,

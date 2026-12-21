@@ -11,6 +11,20 @@ fn selected_files(plan: &serde_json::Value) -> Vec<&str> {
         .collect()
 }
 
+fn assert_setup_selection(plan: &serde_json::Value) {
+    assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    let setup_selected = plan["selected_tests"].as_array().unwrap().iter().any(|test| {
+        test["reasons"].as_array().unwrap().iter().any(|reason| {
+            reason["via"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|via| via == "vitest-setup")
+        })
+    });
+    assert!(setup_selected, "{plan}");
+}
+
 fn plan(framework: &str, root: &std::path::Path, changed: &str) -> serde_json::Value {
     let output = run(&[
         "test",
@@ -390,7 +404,11 @@ fn cargo_external_entries_keep_multiple_declaring_selectors_and_package_scopes()
 fn test_plan_runtime_runners_follow_configured_scope() {
     let root = fixture("runtime-test-plan");
     for (runner, command, expected) in [
-        ("bun", ["bun", "test"], vec!["unit/second.spec.ts", "unit/value.test.ts"]),
+        (
+            "bun",
+            ["bun", "test"],
+            vec!["unit/second.spec.ts", "unit/value.test.ts"],
+        ),
         ("node", ["node", "--test"], vec!["native/check.mjs"]),
     ] {
         let report = plan(runner, &root, "src/value.js");
@@ -413,7 +431,11 @@ fn bun_nested_config_is_one_argument() {
     let root = fixture("runtime-nested-bun");
     for changed in ["setup.ts", "unit/bunfig.toml"] {
         let report = plan("bun", &root, changed);
-        assert_eq!(selected_files(&report), ["unit/preload.test.ts"], "{report}");
+        assert_eq!(
+            selected_files(&report),
+            ["unit/preload.test.ts"],
+            "{report}"
+        );
     }
     let report = plan("bun", &root, "unit/preload.test.ts");
     assert_eq!(
@@ -428,6 +450,7 @@ fn mixed_runner_setup_keeps_bun_preload_for_nested_vitest_tests() {
     for (framework, changed) in [("bun", "bootstrap.ts"), ("vitest", "unit/setup.ts")] {
         let report = plan(framework, &root, changed);
         assert_eq!(selected_files(&report), ["unit/shared.test.ts"], "{report}");
+        assert_setup_selection(&report);
     }
 }
 
@@ -437,6 +460,7 @@ fn mixed_runner_setup_keeps_vitest_setup_for_nested_bun_tests() {
     for (framework, changed) in [("vitest", "vitest-setup.ts"), ("bun", "bun-preload.ts")] {
         let report = plan(framework, &root, changed);
         assert_eq!(selected_files(&report), ["unit/shared.test.ts"], "{report}");
+        assert_setup_selection(&report);
     }
 }
 
@@ -453,6 +477,7 @@ fn mixed_runner_setup_keeps_scoped_bun_preload_for_nested_vitest_tests() {
             ["unit/nested/shared.test.ts"],
             "{report}"
         );
+        assert_setup_selection(&report);
     }
 }
 

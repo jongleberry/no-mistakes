@@ -19,7 +19,7 @@ fn csharp_parser_extracts_usings_declarations_refs_and_xunit_tests() {
     let path = fixture().join("dotnet-clients/tests/App.Tests/FeedServiceTests.cs");
     let facts = parse_csharp_file_with_sources(&path, None, None).expect("fixture should parse");
 
-    assert_eq!(facts.namespace.as_deref(), Some("Company.App.Tests"));
+    assert_eq!(facts.namespaces, vec!["Company.App.Tests".to_string()]);
     assert!(facts.usings.contains(&"Company.App".to_string()));
     assert!(facts.declarations.contains(&"FeedServiceTests".to_string()));
     assert!(facts.references.contains(&"FeedService".to_string()));
@@ -69,7 +69,7 @@ fn csharp_parser_ignores_comments_and_csharp_string_forms() {
     let path = fixture().join("dotnet-clients/tests/App.Tests/ParserEdgeCases.cs");
     let facts = parse_csharp_file_with_sources(&path, None, None).expect("fixture should parse");
 
-    assert_eq!(facts.namespace.as_deref(), Some("Company.App.Tests"));
+    assert_eq!(facts.namespaces, vec!["Company.App.Tests".to_string()]);
     assert!(facts.usings.contains(&"System.Text".to_string()));
     assert!(!facts.usings.iter().any(|using| using.contains("Hidden")));
     assert!(facts.declarations.contains(&"ParserEdgeCases".to_string()));
@@ -84,7 +84,7 @@ fn csharp_parser_handles_block_scoped_namespaces() {
     let path = fixture().join("dotnet-clients/src/App/BlockNamespace.cs");
     let facts = parse_csharp_file_with_sources(&path, None, None).expect("fixture should parse");
 
-    assert_eq!(facts.namespace.as_deref(), Some("Company.App"));
+    assert_eq!(facts.namespaces, vec!["Company.App".to_string()]);
     assert!(facts.usings.contains(&"Company.App".to_string()));
     assert!(facts.declarations.contains(&"BlockNamespace".to_string()));
     assert!(facts.references.contains(&"FeedService".to_string()));
@@ -92,14 +92,8 @@ fn csharp_parser_handles_block_scoped_namespaces() {
 
 #[test]
 fn csharp_compiled_patterns_and_keyword_table_are_reused() {
-    use super::csharp::{
-        csharp_file_namespace_regex, csharp_reference_keywords, csharp_reference_regex,
-    };
+    use super::csharp::{csharp_reference_keywords, csharp_reference_regex};
 
-    assert!(std::ptr::eq(
-        csharp_file_namespace_regex(),
-        csharp_file_namespace_regex()
-    ));
     assert!(std::ptr::eq(
         csharp_reference_regex(),
         csharp_reference_regex()

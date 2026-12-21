@@ -9,8 +9,7 @@ use super::{
     csharp_declarations::{extract_csharp_declarations, parse_csharp_tree},
     csharp_http,
     csharp_member_refs::extract_csharp_member_refs,
-    csharp_strip::strip_comments_and_strings,
-    DotnetFileFacts,
+    csharp_namespaces, DotnetFileFacts,
 };
 
 pub(crate) fn parse_csharp_file_with_sources(
@@ -20,7 +19,8 @@ pub(crate) fn parse_csharp_file_with_sources(
 ) -> Option<DotnetFileFacts> {
     let source = crate::codebase::ts_source::SourceStore::read_optional(sources, path)?;
     let tree = parse_csharp_tree(&source);
-    let stripped = strip_comments_and_strings(&source);
+    let ns_facts = csharp_namespaces::extract(&tree, &source);
+    let code_mask = crate::codebase::rules::csharp_code_mask(&source);
     let csharp_decls = extract_csharp_declarations(&tree, &source);
     let (declarations, declaration_lines, declaration_kinds) =
         unzip_declaration_records(csharp_decls.records);
@@ -36,8 +36,9 @@ pub(crate) fn parse_csharp_file_with_sources(
         path: path.to_path_buf(),
         project,
         uncertain_resolution_projects: Default::default(),
-        namespace: extract_namespace(&stripped),
-        usings: extract_usings(&stripped),
+        namespaces: ns_facts.namespaces,
+        usings: ns_facts.usings,
+        global_usings: ns_facts.global_usings,
         declarations,
         declaration_lines,
         declaration_kinds,
@@ -50,7 +51,7 @@ pub(crate) fn parse_csharp_file_with_sources(
         is_support: attributes.is_support,
         has_assembly_attribute: attributes.has_assembly,
         attributes: attributes.imports,
-        methods: extract_methods(&stripped),
+        methods: extract_methods(&code_mask),
         route_handlers,
         routes,
         http_calls,
@@ -60,21 +61,6 @@ pub(crate) fn parse_csharp_file_with_sources(
         super::csharp_attributes::resolve_pending(&mut file, &[]);
     }
     Some(file)
-}
-
-fn extract_namespace(source: &str) -> Option<String> {
-    csharp_file_namespace_regex()
-        .captures(source)
-        .or_else(|| csharp_block_namespace_regex().captures(source))
-        .and_then(|cap| cap.get(1).map(|m| m.as_str().to_string()))
-}
-
-fn extract_usings(source: &str) -> Vec<String> {
-    sorted_unique(
-        csharp_using_regex()
-            .captures_iter(source)
-            .filter_map(|cap| cap.get(1).map(|m| m.as_str().to_string())),
-    )
 }
 
 fn extract_methods(source: &str) -> Vec<String> {
@@ -120,31 +106,9 @@ pub(super) fn csharp_reference_keywords() -> &'static HashSet<&'static str> {
     })
 }
 
-static CSHARP_FILE_NAMESPACE_REGEX: OnceLock<Regex> = OnceLock::new();
-static CSHARP_BLOCK_NAMESPACE_REGEX: OnceLock<Regex> = OnceLock::new();
-static CSHARP_USING_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_METHOD_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_REFERENCE_REGEX: OnceLock<Regex> = OnceLock::new();
 static CSHARP_REFERENCE_KEYWORDS: OnceLock<HashSet<&'static str>> = OnceLock::new();
-
-pub(super) fn csharp_file_namespace_regex() -> &'static Regex {
-    CSHARP_FILE_NAMESPACE_REGEX.get_or_init(|| {
-        Regex::new(r"(?m)^\s*namespace\s+([A-Za-z_][A-Za-z0-9_.]*)\s*;").expect("valid regex")
-    })
-}
-
-fn csharp_block_namespace_regex() -> &'static Regex {
-    CSHARP_BLOCK_NAMESPACE_REGEX.get_or_init(|| {
-        Regex::new(r"(?m)^\s*namespace\s+([A-Za-z_][A-Za-z0-9_.]*)\s*\{").expect("valid regex")
-    })
-}
-
-fn csharp_using_regex() -> &'static Regex {
-    CSHARP_USING_REGEX.get_or_init(|| {
-        Regex::new(r"(?m)^\s*(?:global\s+)?using\s+(?:static\s+)?(?:[A-Za-z_][A-Za-z0-9_]*\s*=\s*)?([A-Za-z_][A-Za-z0-9_.]*)\s*;")
-            .expect("valid regex")
-    })
-}
 
 fn csharp_method_regex() -> &'static Regex {
     CSHARP_METHOD_REGEX.get_or_init(|| {

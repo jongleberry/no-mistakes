@@ -323,7 +323,7 @@ discovered tests and reports `fallback_triggered`/`fallback_reason`.
 ## Dotnet
 
 Dotnet test plans are configured under `tests.dotnet` and `testPlan.dotnet`.
-Projects are explicit; no `.csproj` or `.sln` is scanned unless it is configured.
+Projects are explicit; no `.csproj`, `.sln`, or `.slnx` is scanned unless it is configured.
 That explicit project or solution map is what `tests plan dotnet` uses for
 source-graph targeting. Without a project `include`, every compile member
 of a test project is eligible, subject to its configured exclusions.

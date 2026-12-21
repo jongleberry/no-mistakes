@@ -42,7 +42,7 @@ pub(crate) struct DomainFacts {
     pub process_spawns: Vec<SpawnEdge>,
     pub server_routes: Option<super::react_analysis::server::FileFacts>,
     pub rsc_environment: Option<RscEnvironmentFact>,
-    pub trpc_procedures: Vec<String>,
+    pub trpc_procedures: crate::codebase::ts_trpc::router::RouterModule,
     pub trpc_calls: Vec<crate::codebase::ts_trpc::TrpcCallFact>,
     pub call_sites: Vec<CallSiteFact>,
     pub call_owners: Vec<CallOwnerFact>,
@@ -113,10 +113,10 @@ pub(crate) fn collect_domain_facts(
     let rsc_environment = plan
         .rsc_environment
         .then(|| classify_rsc_environment(program));
-    let trpc_procedures = if plan.trpc_router && context.matches_trpc_router(path) {
-        crate::codebase::ts_trpc::extract_trpc_router_from_program(program).procedures
+    let trpc_procedures = if plan.trpc_router && context.trpc_router_glob.is_some() {
+        crate::codebase::ts_trpc::router::extract_module(program)
     } else {
-        Vec::new()
+        Default::default()
     };
     DomainFacts {
         route_refs: route_ref_facts.route_refs,

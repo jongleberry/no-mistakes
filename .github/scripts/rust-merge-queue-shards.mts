@@ -271,12 +271,41 @@ async function listCargo(args, env, timeoutMs = 120_000, log = process.stderr) {
   }
 }
 
+// Leave room for archive discovery and diagnostics within the 15-minute step.
+export async function runNextest(args, env, delayMs = 10 * 60_000) {
+  const child = spawn("cargo", args, { env, stdio: "inherit" });
+  const timer = setTimeout(() => {
+    console.error("cargo nextest run still active; collecting process tree and thread stacks");
+    const result = spawnSync(
+      "bash",
+      [join(import.meta.dirname, "nextest-stacks.sh"), String(child.pid)],
+      {
+        env,
+        stdio: "inherit",
+        timeout: 30_000,
+        killSignal: "SIGKILL",
+      },
+    );
+    if (result.status !== 0)
+      console.error(
+        "Incomplete nextest diagnostics",
+        result.error ?? result.signal ?? result.status,
+      );
+  }, delayMs);
+  try {
+    const [code] = await once(child, "exit");
+    return code ?? 1;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function shard(
   directory,
   index,
   total,
   env = process.env,
-  run = command,
+  run = runNextest,
   runStdout = listCargo,
 ) {
   partitionBounds(index, total);

@@ -67,6 +67,80 @@ use test_case::test_case;
 #[ignore]
 fn external_same_name_macro() {}
 
+mod shadowed_shim {
+    pub use tokio::main as test;
+}
+
+use shadowed_shim::test as shadowed_entry;
+
+#[shadowed_shim::test]
+#[ignore]
+async fn ignored_shadowed_qualified_test() {}
+
+#[shadowed_entry]
+#[ignore]
+async fn ignored_shadowed_imported_test() {}
+
+mod shadowed_local {
+    use tokio::main as test;
+
+    #[test]
+    #[ignore]
+    async fn ignored_shadowed_bare_test() {}
+}
+
+mod cfg_test_first {
+    #[cfg(feature = "alpha")]
+    use tokio::test as runner;
+    #[cfg(not(feature = "alpha"))]
+    use tokio::main as runner;
+
+    #[runner]
+    #[ignore]
+    async fn ignored_cfg_test_first() {}
+}
+
+mod cfg_non_test_first {
+    #[cfg(feature = "alpha")]
+    use tokio::main as runner;
+    #[cfg(not(feature = "alpha"))]
+    use tokio::test as runner;
+
+    #[runner]
+    #[ignore]
+    async fn ignored_cfg_non_test_first() {}
+}
+
+mod cfg_both_non_test {
+    #[cfg(feature = "alpha")]
+    use tokio::main as runner;
+    #[cfg(not(feature = "alpha"))]
+    use core::prelude::v1::deprecated as runner;
+
+    #[runner]
+    #[ignore]
+    async fn ignored_cfg_both_non_test() {}
+}
+
+mod crate_private_scope {
+    use tokio::test as private_t;
+
+    #[crate::crate_private_scope::private_t]
+    #[ignore]
+    async fn ignored_crate_private_in_own_mod() {}
+
+    #[self::private_t]
+    #[ignore]
+    async fn ignored_self_private_in_own_mod() {}
+}
+
+#[crate::crate_private_scope::private_t]
+#[ignore]
+async fn ignored_crate_private_from_outside() {}
+
+#[shim::private_t]
+#[ignore]
+async fn ignored_shim_private_from_outside() {}
 mod ext_shim;
 use ext_shim::{deep_t, ext_not_a_test, ext_private_t, ext_t};
 

@@ -1,4 +1,5 @@
 mod symbols;
+mod usings;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -107,8 +108,8 @@ pub(in crate::codebase::dotnet) fn msbuild_command(project_path: &Path, program:
     command
         .args(["msbuild", "-nodeReuse:false"])
         .arg(project_path)
-        .arg("-getProperty:AssemblyName,RootNamespace,IsTestProject,TargetFramework,TargetFrameworks,DefineConstants")
-        .arg("-getItem:Compile,ProjectReference,PackageReference")
+        .arg("-getProperty:AssemblyName,RootNamespace,IsTestProject,TargetFramework,TargetFrameworks,DefineConstants,ImplicitUsings,ImportDirectoryBuildProps,ImportDirectoryBuildTargets")
+        .arg("-getItem:Compile,ProjectReference,PackageReference,Using")
         .env("MSBUILDDISABLENODEREUSE", "1")
         .current_dir(project_path.parent().unwrap_or(Path::new(".")));
     command
@@ -156,6 +157,8 @@ pub(in crate::codebase::dotnet) fn parse_msbuild_json(
     facts.compile_files = item_paths(items, "Compile", project_dir);
     facts.project_references = item_paths(items, "ProjectReference", project_dir);
     facts.package_references = item_names(items, "PackageReference");
+    facts.usings = usings::evaluated_usings(items);
+    usings::apply_import_flags(properties, &mut facts);
     Some(facts)
 }
 

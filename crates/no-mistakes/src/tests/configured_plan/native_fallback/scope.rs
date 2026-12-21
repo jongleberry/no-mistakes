@@ -80,7 +80,9 @@ pub(super) fn is_native_source_or_project_change(
                 || (rel.ends_with(".cs") && !dotnet::is_test_path(&rel))
         }
         TestFramework::Swift => {
-            rel.ends_with("Package.swift")
+            rel.rsplit('/')
+                .next()
+                .is_some_and(no_mistakes::codebase::swift::is_swift_manifest_name)
                 || (rel.ends_with(".swift")
                     && !rel
                         .split('/')

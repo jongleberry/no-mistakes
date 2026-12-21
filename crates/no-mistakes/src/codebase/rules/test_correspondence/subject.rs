@@ -105,7 +105,10 @@ impl Application<'_> {
             .filter_map(|(node, _)| node.as_file())
             .filter(|target| self.subject_candidate(target));
         let (local, foreign): (Vec<_>, Vec<_>) = targets.partition(|path| self.same_subject_package(file, path));
-        if local.is_empty() && !foreign.is_empty() {
+        let local_rust_parent = self.layout.options.language == Language::Rust
+            && !test.integration
+            && self.has_local_rust_parent_subject(file, node);
+        if local.is_empty() && !foreign.is_empty() && !local_rust_parent {
             let target = foreign[0];
             let package = self.package(target).unwrap();
             let destination = relative_slash_path(self.root, self.subject_package(package, target));
@@ -129,6 +132,23 @@ impl Application<'_> {
         }
     }
 
+    fn has_local_rust_parent_subject(&self, file: &Path, node: &NodeId) -> bool {
+        let (mut seen, mut stack) = (crate::fx::fx_set(), vec![node.clone()]);
+        while let Some(curr) = stack.pop() {
+            let mod_parents = self.graph.dependents_of_node(&curr).into_iter().flatten()
+                .filter(|(_, kind)| *kind == EdgeKind::RustMod)
+                .filter_map(|(parent, _)| parent.as_file());
+            let inc_parents = curr.as_file().into_iter()
+                .flat_map(|p| self.graph.rust_test_facts.include_parents(p).iter().map(PathBuf::as_path));
+            for path in mod_parents.chain(inc_parents) {
+                if !self.same_subject_package(file, path) || !seen.insert(path) { continue; }
+                if self.subject_candidate(path) { return true; }
+                stack.push(NodeId::file(path));
+            }
+        }
+        false
+    }
+
     pub(super) fn same_subject_package(&self, file: &Path, target: &Path) -> bool {
         self.package(file).zip(self.package(target)).is_some_and(|(left, right)| {
             self.subject_package(left, file) == self.subject_package(right, target)
@@ -138,11 +158,7 @@ impl Application<'_> {
     }
 
     fn subject_package<'a>(&self, root: &'a Path, file: &'a Path) -> &'a Path {
-        if self.layout.options.language == Language::Go {
-            file.parent().unwrap_or(root)
-        } else {
-            root
-        }
+        if self.layout.options.language == Language::Go { file.parent().unwrap_or(root) } else { root }
     }
 }
 
@@ -163,14 +179,7 @@ impl Application<'_> {
         entry
     }
 
-    pub(super) fn finding(
-        &self,
-        file: &Path,
-        line: usize,
-        kind: FindingKind,
-        message: &str,
-        target: Option<&Path>,
-    ) -> ClassifiedFinding {
+    pub(super) fn finding(&self, file: &Path, line: usize, kind: FindingKind, message: &str, target: Option<&Path>) -> ClassifiedFinding {
         let file = relative_slash_path(self.root, file);
         ClassifiedFinding {
             kind,

@@ -18,10 +18,11 @@ mod tests;
 
 use crate::server_routes_extract::model::FileFacts;
 pub use commonjs::is_client_http_module;
-use helpers::{const_string, default_export_name};
+use helpers::{const_string, default_export_name, module_export_name};
 use oxc_ast::ast::{
-    ArrowFunctionExpression, CallExpression, CatchClause, Function, ImportOrExportKind,
-    ModuleExportName, TSImportEqualsDeclaration,
+    ArrowFunctionExpression, BlockStatement, CallExpression, CatchClause, ExportDefaultDeclaration,
+    ExportNamedDeclaration, ForInStatement, ForOfStatement, ForStatement, Function,
+    ImportOrExportKind, SwitchStatement, TSImportEqualsDeclaration, VariableDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
 pub use shape::has_server_route_shape_from_program;
@@ -70,17 +71,28 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
         walk::walk_import_declaration(self, import);
     }
 
+    fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
+        self.visit_bun_var_decl(decl);
+    }
+
     fn visit_variable_declarator(&mut self, decl: &oxc_ast::ast::VariableDeclarator<'a>) {
         let init = decl.init.as_ref();
         let commonjs_source = init.and_then(|init| commonjs::server_module_from_require(init));
-        if let Some(source) = commonjs_source.as_deref() {
-            self.record_commonjs_pattern(&decl.id, source);
-        }
+        let mut bun_bound = commonjs_source
+            .as_deref()
+            .map(|source| self.record_commonjs_pattern(&decl.id, source))
+            .unwrap_or_default();
         if let Some(init) = init {
             self.record_destructured_bindings(&decl.id, init);
         }
-        self.bun.note_pattern(&decl.id);
-        let Some(name) = helpers::binding_name(&decl.id) else {
+        let name = helpers::binding_name(&decl.id);
+        if commonjs_source.as_deref() == Some("bun") {
+            if let Some(local) = &name {
+                bun_bound.insert(local.clone());
+            }
+        }
+        self.bun.note_pattern_excluding(&decl.id, &bun_bound);
+        let Some(name) = name else {
             walk::walk_variable_declarator(self, decl);
             return;
         };
@@ -108,10 +120,7 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
         walk::walk_ts_import_equals_declaration(self, import);
     }
 
-    fn visit_export_named_declaration(
-        &mut self,
-        export: &oxc_ast::ast::ExportNamedDeclaration<'a>,
-    ) {
+    fn visit_export_named_declaration(&mut self, export: &ExportNamedDeclaration<'a>) {
         for specifier in &export.specifiers {
             let exported = module_export_name(&specifier.exported);
             let local = module_export_name(&specifier.local);
@@ -131,10 +140,7 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
         walk::walk_export_declaration(self, export);
     }
 
-    fn visit_export_default_declaration(
-        &mut self,
-        export: &oxc_ast::ast::ExportDefaultDeclaration<'a>,
-    ) {
+    fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'a>) {
         let local =
             default_export_name(&export.declaration).unwrap_or_else(|| "default".to_string());
         self.facts.exports.insert("default".to_string(), local);
@@ -162,36 +168,28 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
         self.visit_bun_catch(clause);
     }
 
+    fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {
+        self.visit_bun_block(|this| walk::walk_block_statement(this, block));
+    }
+
+    fn visit_for_statement(&mut self, stmt: &ForStatement<'a>) {
+        self.visit_bun_block(|this| walk::walk_for_statement(this, stmt));
+    }
+
+    fn visit_for_in_statement(&mut self, stmt: &ForInStatement<'a>) {
+        self.visit_bun_block(|this| walk::walk_for_in_statement(this, stmt));
+    }
+
+    fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {
+        self.visit_bun_block(|this| walk::walk_for_of_statement(this, stmt));
+    }
+
+    fn visit_switch_statement(&mut self, stmt: &SwitchStatement<'a>) {
+        self.visit_bun_block(|this| walk::walk_switch_statement(this, stmt));
+    }
+
     fn visit_class(&mut self, class: &oxc_ast::ast::Class<'a>) {
         self.record_nestjs_class(class);
-        walk::walk_class(self, class);
-    }
-}
-
-pub(super) fn module_export_name(name: &ModuleExportName<'_>) -> String {
-    match name {
-        ModuleExportName::IdentifierName(id) => id.name.to_string(),
-        ModuleExportName::IdentifierReference(id) => id.name.to_string(),
-        ModuleExportName::StringLiteral(value) => js_literal(value).into_owned(),
-    }
-}
-
-impl<'a> ServerRouteVisitor<'a> {
-    fn new(path: &'a Path, source: &'a str) -> Self {
-        Self {
-            path,
-            source,
-            facts: FileFacts::default(),
-            const_strings: HashMap::new(),
-            express_names: HashSet::new(),
-            fastify_names: HashSet::new(),
-            hono_names: HashSet::new(),
-            koa_router_names: HashSet::new(),
-            path_match_names: HashSet::new(),
-            api_server_names: HashSet::new(),
-            client_http_names: HashSet::new(),
-            named_handler_query_params: HashMap::new(),
-            bun: bun_state::BunServeState::default(),
-        }
+        self.visit_bun_class(class);
     }
 }

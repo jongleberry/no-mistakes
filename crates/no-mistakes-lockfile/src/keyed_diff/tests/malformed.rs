@@ -89,7 +89,7 @@ fn keyed_strings_rejects_incomplete_utf8_sequences() {
         diff(&options, None, Some(&source)).unwrap().added,
         ["alpha", "moving", "removed"]
     );
-    let error = diff(&options, None, Some(&source[..emoji + 1])).unwrap_err();
+    let error = diff(&options, None, Some(&source[..=emoji])).unwrap_err();
     assert!(format!("{error:#}").starts_with("could not parse head content: expected UTF-8 text"));
 }
 

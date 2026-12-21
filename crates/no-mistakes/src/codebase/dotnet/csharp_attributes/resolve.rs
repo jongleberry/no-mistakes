@@ -102,7 +102,7 @@ pub(in super::super) fn resolve_project_attributes(facts: &mut super::super::Dot
     // available for every membership and only ever clear the support flag.
     for (project, paths) in &facts.files_by_project {
         let owner = facts.projects.get(project);
-        let globals: Vec<_> = paths
+        let mut globals: Vec<_> = paths
             .iter()
             .filter_map(|path| facts.files.get(path))
             .flat_map(|file| {
@@ -112,6 +112,14 @@ pub(in super::super) fn resolve_project_attributes(facts: &mut super::super::Dot
                     .filter_map(move |import| super::conditions::active(import, owner, &file.path))
             })
             .collect();
+        if let Some(owner) = owner {
+            globals.extend(owner.usings.iter().map(|target| Import {
+                conditions: Vec::new(),
+                speculative: false,
+                alias: None,
+                target: target.clone(),
+            }));
+        }
         let bases: std::collections::HashSet<_> = paths
             .iter()
             .filter_map(|path| facts.files.get(path))

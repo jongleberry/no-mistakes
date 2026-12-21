@@ -114,25 +114,37 @@ fn collect_trpc_edges_skip_missing_config_facts_and_invalid_globs() {
     let files = GraphFiles::from_files(vec![PathBuf::from("/repo/src/router.ts")]);
     let interner = crate::codebase::analysis_session::PathInterner::new();
     let root = std::path::Path::new("/repo");
-    assert!(collect_trpc_edges(root, &files, None, None, &interner).is_empty());
+    assert!(collect_trpc_edges(root, &files, &|_, _| None, None, None, &interner).is_empty());
 
     let empty = GraphConfigOptions {
         trpc_routers: Vec::new(),
         ..GraphConfigOptions::default()
     };
-    assert!(collect_trpc_edges(root, &files, None, Some(&empty), &interner).is_empty());
+    assert!(
+        collect_trpc_edges(root, &files, &|_, _| None, None, Some(&empty), &interner).is_empty()
+    );
 
     let invalid = GraphConfigOptions {
         trpc_routers: vec!["[".into()],
         ..GraphConfigOptions::default()
     };
-    assert!(collect_trpc_edges(root, &files, None, Some(&invalid), &interner).is_empty());
+    assert!(
+        collect_trpc_edges(root, &files, &|_, _| None, None, Some(&invalid), &interner).is_empty()
+    );
 
     let configured = GraphConfigOptions {
         trpc_routers: vec!["src/**".into()],
         ..GraphConfigOptions::default()
     };
-    assert!(collect_trpc_edges(root, &files, None, Some(&configured), &interner).is_empty());
+    assert!(collect_trpc_edges(
+        root,
+        &files,
+        &|_, _| None,
+        None,
+        Some(&configured),
+        &interner
+    )
+    .is_empty());
 }
 
 #[test]
@@ -145,7 +157,7 @@ fn collect_trpc_edges_skips_unmatched_globs_missing_facts_and_unknown_calls() {
         (
             outside.clone(),
             crate::codebase::ts_source::facts::TsFileFacts {
-                trpc_procedures: vec!["user.get".into()],
+                trpc_procedures: Default::default(),
                 ..crate::codebase::ts_source::facts::TsFileFacts::default()
             },
         ),
@@ -154,6 +166,7 @@ fn collect_trpc_edges_skips_unmatched_globs_missing_facts_and_unknown_calls() {
             crate::codebase::ts_source::facts::TsFileFacts {
                 trpc_calls: vec![crate::codebase::ts_trpc::TrpcCallFact {
                     path: "missing".into(),
+                    receiver: None,
                 }],
                 ..crate::codebase::ts_source::facts::TsFileFacts::default()
             },
@@ -166,6 +179,7 @@ fn collect_trpc_edges_skips_unmatched_globs_missing_facts_and_unknown_calls() {
     assert!(collect_trpc_edges(
         std::path::Path::new("/repo"),
         &files,
+        &|_, _| None,
         Some(&facts),
         Some(&options),
         &crate::codebase::analysis_session::PathInterner::new(),
@@ -226,4 +240,52 @@ fn unfiltered_graph_omits_configured_trpc_edges() {
     assert!(graph
         .deps_of(&[client], None, Some(&trpc_filter))
         .is_empty());
+}
+
+#[test]
+fn trpc_composed_routes_follow_exports_and_reject_unrelated_hooks() {
+    let (root, graph) = trpc_graph(
+        "trpc-composed",
+        GraphBuildPlan {
+            trpc: true,
+            ..Default::default()
+        },
+    );
+    for (client, expected) in [
+        (
+            "factory",
+            vec![
+                "src/router.ts#procedure:user.get",
+                "src/router.ts#procedure:user.list",
+            ],
+        ),
+        (
+            "client",
+            vec![
+                "src/branch.ts#procedure:market.fruit.list",
+                "src/branch.ts#procedure:market.fruit.plant",
+                "src/branch.ts#procedure:market.fruit.watch",
+                "src/router.ts#procedure:health",
+            ],
+        ),
+        (
+            "hooks",
+            vec![
+                "src/branch.ts#procedure:market.fruit.hidden",
+                "src/branch.ts#procedure:market.fruit.list",
+            ],
+        ),
+    ] {
+        let mut calls: Vec<_> = graph
+            .deps_of(
+                &[NodeId::file(root.join(format!("src/{client}.ts")))],
+                None,
+                Some(&[EdgeKind::TrpcCall].into()),
+            )
+            .iter()
+            .map(|hit| hit.node.display_name(&root))
+            .collect();
+        calls.sort();
+        assert_eq!(calls, expected);
+    }
 }

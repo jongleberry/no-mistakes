@@ -171,4 +171,6 @@ pub(super) fn slash_path(path: &str) -> String {
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod targets_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

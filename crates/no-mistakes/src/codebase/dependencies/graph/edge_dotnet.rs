@@ -107,6 +107,7 @@ fn collect_dotnet_dependency_file_edges(
     }
 
     collect_dotnet_central_import_edges(facts, all_files, sources, edges, interner);
+    collect_dotnet_directory_build_edges(facts, all_files, sources, edges, interner);
 }
 
 fn collect_dotnet_route_edges(
@@ -142,18 +143,29 @@ fn collect_dotnet_using_edges(
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
+    let mut project_globals: HashMap<&Path, std::collections::BTreeSet<&str>> = HashMap::new();
+    for (project_path, project) in &facts.projects {
+        let entry = project_globals.entry(project_path.as_path()).or_default();
+        entry.extend(project.usings.iter().map(String::as_str));
+        if let Some(files) = facts.files_by_project.get(project_path) {
+            for file in files.iter().filter_map(|p| facts.files.get(p)) {
+                entry.extend(file.global_usings.iter().map(String::as_str));
+            }
+        }
+    }
     for file in facts.files.values() {
         let allowed_projects = dotnet_file_scope(facts, file);
-        for using in &file.usings {
+        let mut usings: std::collections::BTreeSet<&str> =
+            file.usings.iter().map(String::as_str).collect();
+        for project in file.project.iter().chain(&file.uncertain_resolution_projects) {
+            if let Some(globals) = project_globals.get(project.as_path()) {
+                usings.extend(globals.iter().copied());
+            }
+        }
+        for using in usings {
             if let Some(target_files) = facts.files_by_namespace.get(using) {
                 let target_files = scoped_dotnet_target_files(facts, target_files, &allowed_projects);
-                push_dotnet_file_edges(
-                    edges,
-                    &file.path,
-                    &target_files,
-                    EdgeKind::DotnetUsing,
-                    interner,
-                );
+                push_dotnet_file_edges(edges, &file.path, &target_files, EdgeKind::DotnetUsing, interner);
             }
         }
     }

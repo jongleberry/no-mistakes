@@ -12,3 +12,6 @@ commands:
 - `default-consumer.ts` — `import def from "./mod"` (recorded under `default`).
 - `lonely.ts` / `lonely-barrel.ts` — a default seen only by an `export *`
   barrel, which does not forward defaults, so the default is dead.
+- `ns-unread.ts` / `ns-unread-consumer.ts` — namespace import reads only
+  `readFn`, yet `unreadFn` stays conservatively `referenced: true`.
+- `ns-unread-dead.ts` — unimported negative control (`unusedFn` is dead).

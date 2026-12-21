@@ -12,8 +12,8 @@ use std::io::{self, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-/// `dead-exports`: do any files still import the named exports? With no names,
-/// checks every export of the file. Exits non-zero when any export is dead.
+/// `dead-exports`: check whether other files reference exports (imports and
+/// re-exports count conservatively, including TS namespace imports). Exits non-zero if dead.
 #[derive(clap::Parser, Debug)]
 pub struct DeadExportsArgs {
     /// The source file that defines the exports (relative to --root or absolute).

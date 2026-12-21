@@ -100,3 +100,42 @@ fn entrypoints_parse_and_validate_with_always_and_globs() {
         .to_string()
         .contains("checks.commands[0].entrypoints[0]"));
 }
+
+#[test]
+fn task_inputs_validate_turbo_nx_and_always_constraints() {
+    let valid = crate::config::v2::discover::parse_v2_config_quiet(
+        std::path::Path::new("."),
+        "checks:\n  commands:\n    - name: web-lint\n      taskInputs:\n        - turbo:\n            task: lint\n            projectRoot: apps/web\n        - nx:\n            project: apps/web/project.json\n            target: lint\n      command: [pnpm, lint]\n      fileArgs: none\n",
+        std::path::Path::new("valid.yml"),
+    )
+    .unwrap();
+    assert_eq!(valid.checks.commands[0].task_inputs.len(), 2);
+
+    let invalid_always = crate::config::v2::discover::parse_v2_config_quiet(
+        std::path::Path::new("."),
+        "checks:\n  commands:\n    - name: invalid\n      always: true\n      taskInputs:\n        - turbo:\n            task: lint\n      command: [echo, always]\n      fileArgs: none\n",
+        std::path::Path::new("invalid.yml"),
+    )
+    .unwrap_err();
+    assert!(invalid_always.to_string().contains("remove taskInputs"));
+
+    let both_set = crate::config::v2::discover::parse_v2_config_quiet(
+        std::path::Path::new("."),
+        "checks:\n  commands:\n    - name: invalid\n      taskInputs:\n        - turbo:\n            task: lint\n          nx:\n            target: lint\n      command: [echo, both]\n      fileArgs: none\n",
+        std::path::Path::new("invalid.yml"),
+    )
+    .unwrap_err();
+    assert!(both_set
+        .to_string()
+        .contains("must specify either turbo or nx, not both"));
+
+    let blank_task = crate::config::v2::discover::parse_v2_config_quiet(
+        std::path::Path::new("."),
+        "checks:\n  commands:\n    - name: invalid\n      taskInputs:\n        - turbo:\n            task: \" \"\n      command: [echo, blank]\n      fileArgs: none\n",
+        std::path::Path::new("invalid.yml"),
+    )
+    .unwrap_err();
+    assert!(blank_task
+        .to_string()
+        .contains("checks.commands[0].taskInputs[0].turbo.task must not be blank"));
+}

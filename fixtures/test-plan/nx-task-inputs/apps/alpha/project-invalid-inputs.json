@@ -1,0 +1,9 @@
+{
+  "name": "alpha",
+  "root": "apps/alpha",
+  "targets": {
+    "test": {
+      "inputs": "production"
+    }
+  }
+}

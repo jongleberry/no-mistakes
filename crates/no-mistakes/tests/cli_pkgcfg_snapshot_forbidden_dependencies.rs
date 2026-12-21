@@ -109,6 +109,48 @@ fn forbidden_dependencies_json_matches_snapshot() {
                     .join(".no-mistakes.yml"),
             ),
             (
+                "dotnet_nuget_case_insensitive",
+                rules_path(
+                    "forbidden-dependencies",
+                    "fixture",
+                    "dotnet-nuget-case-insensitive",
+                ),
+                rules_path(
+                    "forbidden-dependencies",
+                    "fixture",
+                    "dotnet-nuget-case-insensitive",
+                )
+                .join(".no-mistakes.yml"),
+            ),
+            (
+                "dotnet_nuget_case_insensitive_glob",
+                rules_path(
+                    "forbidden-dependencies",
+                    "fixture",
+                    "dotnet-nuget-case-insensitive-glob",
+                ),
+                rules_path(
+                    "forbidden-dependencies",
+                    "fixture",
+                    "dotnet-nuget-case-insensitive-glob",
+                )
+                .join(".no-mistakes.yml"),
+            ),
+            (
+                "ts_module_case_sensitive_control",
+                rules_path(
+                    "forbidden-dependencies",
+                    "fixture",
+                    "ts-module-case-sensitive-control",
+                ),
+                rules_path(
+                    "forbidden-dependencies",
+                    "fixture",
+                    "ts-module-case-sensitive-control",
+                )
+                .join(".no-mistakes.yml"),
+            ),
+            (
                 "dotnet_slnx_malformed",
                 rules_path("forbidden-dependencies", "fixture", "dotnet-slnx-malformed"),
                 rules_path("forbidden-dependencies", "fixture", "dotnet-slnx-malformed")

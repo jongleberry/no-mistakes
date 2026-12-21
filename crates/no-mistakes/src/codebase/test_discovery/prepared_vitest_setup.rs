@@ -4,7 +4,7 @@ impl PreparedTestProjects {
     pub(crate) fn vitest_setup_projects(
         &self,
     ) -> Vec<crate::codebase::dependencies::graph::VitestSetupProject> {
-        [TestRunner::Vitest, TestRunner::Bun]
+        [TestRunner::Vitest, TestRunner::Bun, TestRunner::Jest]
             .into_iter()
             .flat_map(|runner| self.prepared_projects(runner).into_iter().flatten().map(move |project| (runner, project)))
             .filter_map(|(runner, project)| {
@@ -20,6 +20,12 @@ impl PreparedTestProjects {
                             }
                             crate::integration_tests::types::VitestSetupField::GlobalSetup => {
                                 crate::codebase::dependencies::graph::VitestSetupField::GlobalSetup
+                            }
+                            crate::integration_tests::types::VitestSetupField::GlobalTeardown => {
+                                crate::codebase::dependencies::graph::VitestSetupField::GlobalTeardown
+                            }
+                            crate::integration_tests::types::VitestSetupField::SetupFilesAfterEnv => {
+                                crate::codebase::dependencies::graph::VitestSetupField::SetupFilesAfterEnv
                             }
                         };
                         setup
@@ -44,7 +50,7 @@ impl PreparedTestProjects {
                 }
                 setups.sort();
                 setups.dedup();
-                (!setups.is_empty()).then(|| {
+                (!setups.is_empty() || !project.module_name_mapper.is_empty()).then(|| {
                     let tests: Vec<_> = self
                         .discovery_files
                         .iter()
@@ -64,6 +70,7 @@ impl PreparedTestProjects {
                         filter,
                         tests,
                         setups,
+                        module_name_mapper: project.module_name_mapper.clone(),
                     })
                 }).flatten()
             })

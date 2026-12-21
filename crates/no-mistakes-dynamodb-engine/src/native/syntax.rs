@@ -88,7 +88,7 @@ pub(super) fn pages(call: Node<'_>, s: &str, cs: bool) -> State {
         if seq != call && binding(n, text(seq, s), s) != Some(call) {
             continue;
         }
-        if (0..n.child_count() as u32).any(|i| n.child(i).is_some_and(|c| c.kind() == "await"))
+        if (0..n.child_count()).any(|i| n.child(i).is_some_and(|c| c.kind() == "await"))
             && !nodes(n).any(|v| {
                 matches!(
                     v.kind(),

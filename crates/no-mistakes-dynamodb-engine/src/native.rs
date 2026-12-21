@@ -139,7 +139,7 @@ fn apply(op: &mut Op, key: &str, value: Node<'_>, source: &str) {
         }
         "Limit" | "limit" => op.limit = raw.parse().map(StaticValue::Known).unwrap_or_default(),
         "KeyConditionExpression" | "keyConditionExpression" => {
-            op.key_condition_expression = string()
+            op.key_condition_expression = string();
         }
         "FilterExpression" | "filterExpression" => op.filter_expression = string(),
         "ConsistentRead" | "consistentRead" => {
@@ -147,7 +147,7 @@ fn apply(op: &mut Op, key: &str, value: Node<'_>, source: &str) {
             op.consistent_read_uncertain = op.consistent_read.known().is_none();
         }
         "ExpressionAttributeNames" | "expressionAttributeNames" => {
-            op.expression_attribute_names_uncertain = true
+            op.expression_attribute_names_uncertain = true;
         }
         _ => {}
     }

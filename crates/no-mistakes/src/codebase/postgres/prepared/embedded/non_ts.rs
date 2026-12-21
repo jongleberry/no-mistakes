@@ -87,7 +87,8 @@ pub(super) fn prepare_file(
     Ok(Arc::clone(stored))
 }
 
-/// Comment spans and helper call sites from the parse and lex already done for Rust SQL.
+/// Comment spans and helper call sites. Only the `syn` parse is reused from the Rust SQL
+/// extraction; the lexer pass for comments and semicolons runs here.
 fn rust_source(
     input: &NonTsInput<'_>,
 ) -> Option<(

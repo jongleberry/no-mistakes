@@ -17,6 +17,8 @@ fn findings(report: &serde_json::Value) -> Vec<(String, u64, String)> {
     found
 }
 
+const SIBLING_FINDINGS: [u64; 9] = [5, 24, 39, 50, 75, 94, 113, 132, 151];
+
 #[test]
 fn rust_sqlx_lock_reason_wrapped_statements_snapshot() {
     let root = rules_path("postgres-lock-reason", "fixture", "rust-sqlx-wrapped");
@@ -80,6 +82,46 @@ fn rust_sqlx_lock_reason_stops_at_nested_block_snapshot() {
             ("src/blocks.rs".into(), 37, "for-update".into()),
             ("src/blocks.rs".into(), 46, "helper".into()),
             ("src/blocks.rs".into(), 56, "helper".into()),
+        ]
+    );
+}
+
+#[test]
+fn rust_sqlx_lock_reason_ends_at_the_enclosing_sibling_snapshot() {
+    let root = rules_path("postgres-lock-reason", "fixture", "rust-sqlx-siblings");
+    let report = assert_saved_fixture_report(
+        "postgres_lock_reason_rust_sqlx_siblings",
+        &[("reasons", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    // Only the lock before the documented sibling is reported in each
+    // `*_reported` function; every `*_clean` twin, the macro and the
+    // statement-level reasons stay quiet.
+    assert_eq!(
+        findings(&report["reasons"]),
+        SIBLING_FINDINGS.map(|line| ("src/siblings.rs".into(), line, "helper".into()))
+    );
+}
+
+#[test]
+fn rust_sqlx_lock_reason_matches_raw_identifier_helpers_snapshot() {
+    let root = rules_path("postgres-lock-reason", "fixture", "rust-sqlx-raw");
+    let report = assert_saved_fixture_report(
+        "postgres_lock_reason_rust_sqlx_raw",
+        &[("reasons", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    // `r#lock_account_row` is the configured `lock_account_row`: the three
+    // bare spellings and the plain call are reported, the reasoned ones are not.
+    assert_eq!(
+        findings(&report["reasons"]),
+        [
+            ("src/raw.rs".into(), 2, "helper".into()),
+            ("src/raw.rs".into(), 13, "helper".into()),
+            ("src/raw.rs".into(), 24, "helper".into()),
+            ("src/raw.rs".into(), 29, "helper".into()),
         ]
     );
 }

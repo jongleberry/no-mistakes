@@ -35,6 +35,7 @@ pub struct CommentIndex {
     function_scope_changes: Vec<(u32, Option<u32>)>,
     statements: Vec<(u32, u32)>,
     block_opens: Vec<u32>,
+    siblings: Vec<no_mistakes_postgres_engine::prepared::rust_sql::call_sites::Sibling>,
 }
 
 impl CommentIndex {
@@ -63,6 +64,7 @@ impl CommentIndex {
             function_scope_changes: Vec::new(),
             statements: Vec::new(),
             block_opens: Vec::new(),
+            siblings: Vec::new(),
         }
     }
 

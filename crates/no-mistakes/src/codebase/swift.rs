@@ -25,6 +25,7 @@ pub(crate) use manifest::{
 };
 use manifest_files::{parse_package, parse_package_at_root};
 pub(crate) use resolved::{diff_resolved_pins, parse_resolved_pins, SwiftResolvedDiagnostic};
+pub(crate) use source::http::extract_routes_from_tree;
 use source::parse_swift_file_with_sources;
 
 pub(crate) fn collect_swift_facts_with_sources(

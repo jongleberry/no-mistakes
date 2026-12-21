@@ -30,17 +30,28 @@ pub(super) fn check_files(
     files: &[PathBuf],
 ) -> Result<Vec<RuleFinding>> {
     let sources = super::super::source_store_for_files(files);
+    let native_paths = super::native::configured_native_paths(root, config, files, Some(&sources));
     let items: Vec<_> = files
         .par_iter()
-        .filter(|path| crate::codebase::dependencies::extract::is_indexable(path))
+        .filter(|path| {
+            crate::codebase::dependencies::extract::is_indexable(path)
+                || (super::native::is_native_boundary_ext(path)
+                    && native_paths.contains(&crate::codebase::ts_resolver::normalize_path(path)))
+        })
         .map(|path| {
             let (facts, error) = match sources.read_path(path) {
-                Ok(source) => match crate::ast::with_program(path, &source, |program, source| {
-                    extract_program(path, source, program)
-                }) {
-                    Ok(facts) => (facts, None),
-                    Err(error) => (FileFacts::default(), Some(error.to_string())),
-                },
+                Ok(source) => {
+                    if crate::codebase::dependencies::extract::is_indexable(path) {
+                        match crate::ast::with_program(path, &source, |program, source| {
+                            extract_program(path, source, program)
+                        }) {
+                            Ok(facts) => (facts, None),
+                            Err(error) => (FileFacts::default(), Some(error.to_string())),
+                        }
+                    } else {
+                        super::native::extract_native(path, &source)
+                    }
+                }
                 Err(error) => (FileFacts::default(), Some(error.to_string())),
             };
             LoadedFactItem {

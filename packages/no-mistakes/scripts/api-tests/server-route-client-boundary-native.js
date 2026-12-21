@@ -1,0 +1,51 @@
+const assert = require("node:assert/strict");
+const { assertNativeCheckParity } = require("./native-check-parity");
+const test = globalThis.test || require("node:test").test;
+const addon = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH;
+
+for (const config of ["default", "opt-out", "broken"]) {
+  test(
+    `compiled native Rust/C#/Swift server-route-client-boundary ${config} preserves CLI, async and batched parity`,
+    { skip: !addon?.endsWith(".node") },
+    async () => {
+      await assertNativeCheckParity({
+        addon,
+        fixtureRelativeDir: "../../../../test-cases/rules/server-route-client-boundary/native",
+        configName: config,
+        tempPrefix: "no-mistakes-native-boundary-parity-",
+        verify(report) {
+          const findings = report.rules.filter(
+            (row) => row.rule === "server-route-client-boundary",
+          );
+          assert.deepEqual(report.warnings, []);
+          if (config === "default") {
+            assert.equal((report.incomplete || []).length, 0);
+            assert.ok(findings.some((row) => row.file === "rust-api/src/routes/client.rs"));
+            assert.ok(findings.some((row) => row.file === "rust-api/src/routes/ts_helper.ts"));
+            assert.ok(findings.some((row) => row.file === "rust-api/src/mixed/client.rs"));
+            assert.ok(findings.some((row) => row.file === "dotnet-api/Routes/OrdersClient.cs"));
+            assert.ok(
+              findings.some((row) => row.file === "swift-api/Sources/Api/Routes/ItemsClient.swift"),
+            );
+            assert.ok(
+              !findings.some(
+                (row) => row.file.includes("unrelated") || row.file.includes("Unrelated"),
+              ),
+            );
+            assert.ok(!findings.some((row) => row.file.startsWith("unconfigured/")));
+            assert.ok(!findings.some((row) => row.file.includes("suppressed")));
+          } else if (config === "opt-out") {
+            assert.deepEqual(findings, []);
+            assert.equal((report.incomplete || []).length, 0);
+          } else {
+            const incomplete = (report.incomplete || []).filter(
+              (entry) => entry.consumer === "server-route-client-boundary",
+            );
+            assert.equal(incomplete.length, 3, JSON.stringify(report.incomplete));
+          }
+          return findings.length > 0 || Boolean(report.incomplete?.length);
+        },
+      });
+    },
+  );
+}

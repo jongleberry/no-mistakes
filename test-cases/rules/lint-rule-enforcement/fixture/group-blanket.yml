@@ -1,0 +1,7 @@
+rules:
+  - rule: forbidden-lint-suppressions
+    scope: repository
+    options:
+      files: ["groups/**"]
+      directives: ["@ts-ignore", "@ts-expect-error", "@ts-nocheck", "biome-ignore"]
+      banBlanketDisable: true

@@ -5,6 +5,16 @@ fn lint_rule_enforcement_check_json_snapshot() {
     let root = rules_path("lint-rule-enforcement", "fixture", ".");
     let cases = [
         "oxlint",
+        "biome",
+        "legacy",
+        "comments",
+        "groups",
+        "group-prefix",
+        "group-blanket",
+        "ordered",
+        "outside",
+        "disabled",
+        "unsupported",
         "missing-extends",
         "eslint",
         "dynamic",
@@ -55,6 +65,36 @@ fn lint_rule_enforcement_check_json_snapshot() {
         .as_str()
         .unwrap()
         .contains("lint directives could not be established"));
+    for case in ["groups", "group-prefix"] {
+        assert_eq!(files(case), ["groups/groups.ts"; 5]);
+    }
+    assert_eq!(files("group-blanket"), ["groups/groups.ts"; 2]);
+    assert_eq!(files("ordered"), ["samples/off.js"]);
+    for case in ["outside", "disabled", "unsupported"] {
+        assert_eq!(files(case), ["samples/clean.js"]);
+    }
+    assert_eq!(files("legacy"), ["samples/off.js"]);
+    assert_eq!(
+        files("biome"),
+        [
+            "samples/file.ts",
+            "samples/notes.ts",
+            "samples/off.js",
+            "samples/range.ts"
+        ]
+    );
+    assert_eq!(
+        files("comments"),
+        [
+            "samples/file.ts",
+            "samples/notes.ts",
+            "samples/notes.ts",
+            "samples/notes.ts",
+            "samples/notes.ts",
+            "samples/range.ts",
+            "samples/range.ts"
+        ]
+    );
     assert_eq!(files("eslint"), ["src/bom.js", "src/off.js"]);
     assert_eq!(files("dynamic"), ["src/clean.js"]);
     assert_eq!(files("missing-extends"), ["src/clean.js"]);

@@ -1813,7 +1813,7 @@ selects the full test suite.
 
 The [`lint-rule-enforcement`](rules/lint-rule-enforcement.md) check verifies
 error-level lint prerequisites for JavaScript and TypeScript. CLI and Node
-check reports share the same static Oxlint and ESLint configuration support.
+check reports share the same static Oxlint, flat and legacy ESLint, and Biome configuration support. Both report selected Biome and TypeScript suppression comments.
 
 [`test-correspondence`](rules/test-correspondence.md) checks test location and subject through CLI and asynchronous Node check reports. It supports Rust, TS/JS, Python, Go, Ruby, PHP, Java, Kotlin, Elixir, Dart, Swift, and C#.
 

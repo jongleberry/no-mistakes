@@ -79,3 +79,25 @@ fn unverified_column_bounds_lists_only_unproven_entries() {
     map.clear();
     assert!(unverified_column_bounds_message(&map).is_none());
 }
+
+#[test]
+fn staged_keys_explain_only_complete_primary_key_joins_without_suppressing_writes() {
+    let catalog = SchemaCatalog::from_json(include_str!(
+        "../../../../../test-cases/rules/postgres-bounded-statements/fixture/staged-keys/schema.json"
+    ))
+    .unwrap();
+    let facts = extract_sql_statement_facts(include_str!(
+        "../../../../../test-cases/rules/postgres-bounded-statements/fixture/staged-keys/queries.sql"
+    ));
+    let mut staged = Vec::new();
+    for bound in &facts.bounds {
+        let offenders = offenders_with_views(bound, &catalog, &ViewBounds::default());
+        assert_eq!(offenders.len(), 1, "{bound:?}");
+        let message = offender_message(bound, &offenders[0], None);
+        if message.contains("staged key count is uncapped") {
+            staged.push(bound.line);
+        }
+    }
+    assert_eq!(facts.bounds.len(), 7);
+    assert_eq!(staged, [1, 5], "{:#?}", facts.bounds[0].query.items);
+}

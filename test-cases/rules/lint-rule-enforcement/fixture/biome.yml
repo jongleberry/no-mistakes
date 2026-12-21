@@ -1,0 +1,8 @@
+rules:
+  - rule: lint-rule-enforcement
+    scope: repository
+    include: ["samples/**"]
+    options:
+      linter: biome
+      configFile: biome.jsonc
+      requiredRules: [suspicious/noVar]

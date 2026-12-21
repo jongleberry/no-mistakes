@@ -10,6 +10,13 @@ mod routes_calls;
 mod routes_env;
 mod routes_helpers;
 
+pub(crate) fn extract_routes_from_tree(
+    tree: &tree_sitter::Tree,
+    source: &str,
+) -> Vec<crate::codebase::lang_frontends::NativeRouteFact> {
+    routes::extract(tree, source)
+}
+
 pub(super) fn collect(source: &str, file: &mut SwiftFileFacts) {
     let mut parser = Parser::new();
     parser

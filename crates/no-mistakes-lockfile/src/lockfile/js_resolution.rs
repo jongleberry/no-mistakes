@@ -35,19 +35,31 @@ pub(super) fn split_package_specifier(specifier: &str) -> Option<(&str, &str)> {
     }
 }
 
-pub(super) fn classify_reference(reference: &str) -> ResolutionKind {
+const MAX_REFERENCE_NESTING: usize = 8;
+
+pub(super) fn classify_reference(reference: &str, strict: bool) -> Option<ResolutionKind> {
+    classify_nested(reference, MAX_REFERENCE_NESTING)
+        .or_else(|| (!strict).then_some(ResolutionKind::Other))
+}
+
+fn classify_nested(reference: &str, remaining: usize) -> Option<ResolutionKind> {
     let trimmed = reference.trim();
     if let Some(rest) = strip_prefix_ignore_case(trimmed, "virtual:") {
         let inner = rest.split_once('#').map_or(rest, |(_, inner)| inner);
-        return classify_reference(inner);
+        return classify_nested(inner, remaining.checked_sub(1)?);
     }
     if let Some(rest) = strip_prefix_ignore_case(trimmed, "patch:") {
+        let remaining = remaining.checked_sub(1)?;
         let before_fragment = rest.split_once('#').map_or(rest, |(head, _)| head);
         let inner = split_package_specifier(before_fragment)
             .map_or(before_fragment, |(_, ref_part)| ref_part);
         let decoded = decode_scheme_colon(inner);
-        return classify_reference(&decoded);
+        return classify_nested(&decoded, remaining);
     }
+    Some(classify_leaf(trimmed))
+}
+
+fn classify_leaf(trimmed: &str) -> ResolutionKind {
     let lower = trimmed.to_ascii_lowercase();
     if lower.starts_with("workspace:") || lower.starts_with("root:") {
         return ResolutionKind::Workspace;
@@ -86,17 +98,21 @@ pub(super) fn classify_reference(reference: &str) -> ResolutionKind {
     ResolutionKind::Registry
 }
 
-pub(super) fn classify_classic(header: &str, resolved: &str) -> ResolutionKind {
+pub(super) fn classify_classic(
+    header: &str,
+    resolved: &str,
+    strict: bool,
+) -> Option<ResolutionKind> {
     let first = header
         .split_once(", ")
         .map_or(header, |(first, _)| first)
         .trim_matches('"');
     if is_bare_protocol(first) {
-        return classify_reference(first);
+        return classify_reference(first, strict);
     }
     if let Some((_, reference)) = split_package_specifier(first) {
         if has_scheme_prefix(reference) {
-            return classify_reference(reference);
+            return classify_reference(reference, strict);
         }
     }
     let lower = resolved.to_ascii_lowercase();
@@ -106,9 +122,9 @@ pub(super) fn classify_classic(header: &str, resolved: &str) -> ResolutionKind {
         || ((lower.starts_with("http://") || lower.starts_with("https://"))
             && is_git_path(resolved))
     {
-        return ResolutionKind::Git;
+        return Some(ResolutionKind::Git);
     }
-    ResolutionKind::Registry
+    Some(ResolutionKind::Registry)
 }
 
 fn classify_http_url(url: &str) -> ResolutionKind {

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+echo "sample stdout"
+echo "sample stderr" >&2
+exit 7

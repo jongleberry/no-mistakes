@@ -105,16 +105,15 @@ pub(super) fn promote(
                 possible_names: None,
             });
             return Some(columns);
-        } else {
-            relation.unique_constraints.insert(
-                new.to_string(),
-                SchemaUniqueConstraint {
-                    name: new.to_string(),
-                    columns,
-                    provenance: provenance.clone(),
-                },
-            );
         }
+        relation.unique_constraints.insert(
+            new.to_string(),
+            SchemaUniqueConstraint {
+                name: new.to_string(),
+                columns,
+                provenance: provenance.clone(),
+            },
+        );
     } else {
         let target = SqlQualifiedName {
             schema: Some(owner.0.clone()),

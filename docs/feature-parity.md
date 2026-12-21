@@ -1,4 +1,4 @@
-<!-- cspell:ignore psycopg executemany xcstrings stringsdict resx xcodeproj xcworkspace xctestplan -->
+<!-- cspell:ignore psycopg executemany npgsql postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan -->
 
 # Feature Parity
 
@@ -44,13 +44,17 @@ do not prove the row. The
 second await still counts as an execution for the annotation rule. See [Rust SQLx executors](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#rust-sqlx-executors).
 
 The same four PostgreSQL statement rules also check
-[configured Python executors](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#python-psycopg-executors)
+[configured Python executors](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#python-psycopg-executors),
+[configured C# Npgsql commands and transactions](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#c-npgsql-executors),
+and [configured Swift PostgresNIO connection closures](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#swift-postgresnio-executors)
 through the CLI and async Node API. This covers SQL literals on proven
-PostgreSQL driver connections and cursors.
+PostgreSQL driver connections, cursors, commands, and scoped closures.
+C# and Swift retain configured calls with unproven receivers as unresolved SQL.
+An explicit null Npgsql transaction leaves a proven connection usable.
 
 The [check baseline](configuration/baseline-ratchet.md) tracks PostgreSQL
 analysis gaps from configured SQL files and TypeScript, JavaScript, Rust SQLx,
-and Python executors. CLI `check` and async Node check reports share
+Python, C# Npgsql, and Swift PostgresNIO executors. CLI `check` and async Node check reports share
 those sites, SQL-looking member queries without executor proof, and advisory
 findings.
 

@@ -42,6 +42,7 @@ pub(super) fn collect(
             .extend(batch.embedded_parse_failures);
         out.non_ts_embedded.extend(batch.non_ts_embedded);
         out.ratchet_non_ts.extend(batch.ratchet_non_ts);
+        out.ratchet_trees.extend(batch.ratchet_trees);
         out.ratchet_python_literals
             .extend(batch.ratchet_python_literals);
     }

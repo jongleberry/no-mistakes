@@ -252,3 +252,18 @@ test(
     }
   },
 );
+
+test("testsPlan traces scoped pytest fixtures", { skip: !compiled }, async () => {
+  const { testsPlan } = require("../index.js");
+  const root = join(repository, "test-cases/language-parity/go-python");
+  const selected = async (file) => {
+    const plan = await testsPlan({ root, framework: "python", changedFiles: [file] });
+    assert.equal(plan.fallbackTriggered, false);
+    return plan.selectedTests.map(({ testFile }) => testFile);
+  };
+  assert.deepEqual(await selected("studio/tones/palette.py"), [
+    "studio/test_direct.py",
+    "studio/test_fixture.py",
+  ]);
+  assert.deepEqual(await selected("studio/conftest.py"), ["studio/test_fixture.py"]);
+});

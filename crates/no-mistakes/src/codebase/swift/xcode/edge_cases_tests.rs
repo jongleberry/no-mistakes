@@ -1,6 +1,6 @@
 use super::collect_xcode_packages;
 use super::tests::{fixture_root, plan_args};
-use crate::codebase::swift::collect_swift_facts_with_xcode;
+use crate::codebase::swift::collect_swift_facts_with_config;
 use crate::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
 use crate::config::v2::load_v2_config_from_visible;
 use crate::config::v2::schema::{XcodeConfig, XcodeContainerConfig};
@@ -90,10 +90,11 @@ fn retains_sync_group_membership_and_scopes_exclusions_per_root() {
     let visible = snapshot.paths_for(&root);
     let config = load_v2_config_from_visible(&root, None, &visible).expect("load config");
     let all_files = discover_files_from_visible(&root, &[], &visible);
-    let facts = collect_swift_facts_with_xcode(
+    let facts = collect_swift_facts_with_config(
         &root,
         &all_files,
         &config.tests.swift.packages,
+        config.tests.swift.toolchain_version.as_deref(),
         &config.tests.swift.xcode,
         None,
     );
@@ -150,10 +151,11 @@ fn reports_unsupported_source_tree_on_groups_and_sync_roots() {
     let visible = snapshot.paths_for(&root);
     let config = load_v2_config_from_visible(&root, None, &visible).expect("load config");
     let all_files = discover_files_from_visible(&root, &[], &visible);
-    let facts = collect_swift_facts_with_xcode(
+    let facts = collect_swift_facts_with_config(
         &root,
         &all_files,
         &config.tests.swift.packages,
+        config.tests.swift.toolchain_version.as_deref(),
         &config.tests.swift.xcode,
         None,
     );

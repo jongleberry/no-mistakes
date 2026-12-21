@@ -1,5 +1,7 @@
+pub(crate) mod imports;
 mod manifest;
 mod manifest_files;
+mod package_loader;
 mod resolved;
 pub(crate) mod scanner;
 mod source;
@@ -7,7 +9,9 @@ mod target_membership;
 mod types;
 mod xcode;
 pub(crate) use manifest_files::{
-    is_swift_manifest_file, is_swift_manifest_name, visible_package_manifests,
+    is_swift_manifest_file, is_swift_manifest_name, is_versioned_swift_manifest,
+    select_primary_manifest, select_primary_manifest_on_disk, visible_package_manifests,
+    SwiftToolchainVersion,
 };
 use target_membership::target_index;
 pub(crate) use types::{SwiftFactMap, SwiftFileFacts, SwiftPackageFacts, SwiftTargetFacts};
@@ -16,6 +20,7 @@ pub(crate) use xcode::is_xcode_manifest_path;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::schema::XcodeConfig;
 use crate::invocation::check_timeout;
+use package_loader::collect_all_packages;
 use rayon::prelude::*;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -23,31 +28,40 @@ use std::path::{Path, PathBuf};
 pub(crate) use manifest::{
     dependency_only_manifest_change, formatting_only_manifest_change, SwiftManifestDiagnostic,
 };
-use manifest_files::{parse_package, parse_package_at_root};
 pub(crate) use resolved::{diff_resolved_pins, parse_resolved_pins, SwiftResolvedDiagnostic};
 pub(crate) use source::http::extract_routes_from_tree;
 use source::parse_swift_file_with_sources;
 
-pub(crate) fn collect_swift_facts_with_sources(
+pub(crate) fn collect_swift_facts_with_toolchain(
     root: &Path,
     all_files: &[PathBuf],
     packages: &[String],
+    toolchain_version: Option<&str>,
     sources: Option<&SourceStore>,
 ) -> SwiftFactMap {
-    collect_swift_facts_with_xcode(root, all_files, packages, &XcodeConfig::default(), sources)
-}
-
-pub(crate) fn collect_swift_facts_with_xcode(
-    root: &Path,
-    all_files: &[PathBuf],
-    packages: &[String],
-    xcode: &XcodeConfig,
-    sources: Option<&SourceStore>,
-) -> SwiftFactMap {
-    collect_projected_swift_facts_with_xcode(
+    collect_swift_facts_with_config(
         root,
         all_files,
         packages,
+        toolchain_version,
+        &XcodeConfig::default(),
+        sources,
+    )
+}
+
+pub(crate) fn collect_swift_facts_with_config(
+    root: &Path,
+    all_files: &[PathBuf],
+    packages: &[String],
+    toolchain_version: Option<&str>,
+    xcode: &XcodeConfig,
+    sources: Option<&SourceStore>,
+) -> SwiftFactMap {
+    collect_projected_swift_facts_with_config(
+        root,
+        all_files,
+        packages,
+        toolchain_version,
         xcode,
         sources,
         |_, _, _| {},
@@ -56,10 +70,11 @@ pub(crate) fn collect_swift_facts_with_xcode(
 
 pub(crate) type SwiftOwners = HashMap<PathBuf, (String, bool)>;
 
-pub(crate) fn collect_projected_swift_facts_with_xcode(
+pub(crate) fn collect_projected_swift_facts_with_config(
     root: &Path,
     all_files: &[PathBuf],
     packages: &[String],
+    toolchain_version: Option<&str>,
     xcode: &XcodeConfig,
     sources: Option<&SourceStore>,
     project: impl FnOnce(&mut [SwiftPackageFacts], &[PathBuf], &mut SwiftOwners),
@@ -69,30 +84,14 @@ pub(crate) fn collect_projected_swift_facts_with_xcode(
     if packages.is_empty() && xcode.is_empty() {
         return SwiftFactMap::default();
     }
-    let mut package_facts: Vec<SwiftPackageFacts> = packages
-        .iter()
-        .take_while(|_| check_timeout().is_ok())
-        .filter_map(|package| parse_package(root, package, all_files, sources))
-        .collect();
-    let mut xcode_diagnostics = Vec::new();
-    if !xcode.is_empty() {
-        let xcode_result = xcode::collect_xcode_packages(root, all_files, xcode, sources);
-        xcode_diagnostics = xcode_result.diagnostics;
-        let known_roots: BTreeSet<PathBuf> = package_facts
-            .iter()
-            .map(|pkg| pkg.package_root.clone())
-            .collect();
-        for extra_root in xcode_result.extra_swift_packages {
-            if !known_roots.contains(&extra_root) {
-                if let Some(pkg) = parse_package_at_root(extra_root, all_files, sources) {
-                    package_facts.push(pkg);
-                }
-            }
-        }
-        package_facts.extend(xcode_result.packages);
-    }
+    let package_loader::CollectedPackages {
+        packages: mut package_facts,
+        unread_manifests,
+        xcode_diagnostics,
+    } = collect_all_packages(root, all_files, packages, toolchain_version, xcode, sources);
     if package_facts.is_empty() {
         return SwiftFactMap {
+            unread_files: unread_manifests,
             xcode_diagnostics,
             ..Default::default()
         };
@@ -132,6 +131,7 @@ pub(crate) fn collect_projected_swift_facts_with_xcode(
 
     let mut facts = SwiftFactMap {
         packages: package_facts,
+        unread_files: unread_manifests,
         xcode_diagnostics,
         ..Default::default()
     };

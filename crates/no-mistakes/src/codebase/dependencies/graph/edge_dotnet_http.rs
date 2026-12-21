@@ -28,10 +28,11 @@ fn prepare_swift_http_facts(
     {
         return None;
     }
-    Some(crate::codebase::swift::collect_swift_facts_with_xcode(
+    Some(crate::codebase::swift::collect_swift_facts_with_config(
         inputs.root,
         inputs.graph_files.all(),
         &config.swift_packages,
+        config.swift_toolchain_version.as_deref(),
         &config.swift_xcode,
         Some(sources),
     ))

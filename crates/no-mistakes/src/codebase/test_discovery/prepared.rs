@@ -87,10 +87,11 @@ fn prepare_projects(
             SwiftOwnership::Plan => swift_projects::collect_plan_facts(
                 root, &discovery_files, config, Some(&sources),
             ),
-            SwiftOwnership::Manifest => crate::codebase::swift::collect_swift_facts_with_xcode(
+            SwiftOwnership::Manifest => crate::codebase::swift::collect_swift_facts_with_config(
                 root,
                 &discovery_files,
                 &config.tests.swift.packages,
+                config.tests.swift.toolchain_version.as_deref(),
                 &config.tests.swift.xcode,
                 Some(&sources),
             ),

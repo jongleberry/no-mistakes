@@ -154,3 +154,25 @@ fn validate_accepts_xcode_containers_and_base_commands_and_rejects_invalid_suffi
     let err = super::validate(&swift).unwrap_err().to_string();
     assert!(err.contains(".xctestplan"), "{err}");
 }
+
+#[test]
+fn toolchain_version_config_accepts_valid_and_rejects_invalid_values() {
+    let fixture_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/swift-versioned-manifests");
+    let cfg = load_v2_config(
+        &fixture_root.join("fixture"),
+        Some(&fixture_root.join("configs/swift-6-0.yml")),
+    )
+    .unwrap();
+    assert_eq!(cfg.tests.swift.toolchain_version.as_deref(), Some("6.0"));
+
+    let err = load_v2_config(
+        &fixture_root.join("fixture"),
+        Some(&fixture_root.join("configs/invalid-toolchain.yml")),
+    )
+    .unwrap_err();
+    assert!(
+        format!("{err:#}").contains("tests.swift.toolchainVersion"),
+        "{err:#}"
+    );
+}

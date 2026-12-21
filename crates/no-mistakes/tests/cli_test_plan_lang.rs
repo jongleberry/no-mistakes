@@ -1,3 +1,6 @@
+#[path = "cli_test_plan_lang/pytest.rs"]
+mod pytest;
+
 use crate::common;
 
 use common::{fixture, run, stdout};

@@ -15,6 +15,7 @@ fn empty_options() -> GraphConfigOptions {
         dotnet_projects: Vec::new(),
         dotnet_solution_errors: Vec::new(),
         swift_packages: Vec::new(),
+        swift_toolchain_version: None,
         swift_xcode: Default::default(),
         python_packages: Vec::new(),
         python_correspondence_source_directories: Vec::new(),

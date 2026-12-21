@@ -7,6 +7,10 @@ use super::super::schema::{SwiftConfig, XcodeContainerConfig};
 mod tests;
 
 pub(super) fn validate(swift: &SwiftConfig) -> Result<()> {
+    if let Some(version) = swift.toolchain_version.as_deref() {
+        crate::codebase::swift::SwiftToolchainVersion::parse(version)
+            .map_err(|message| anyhow::anyhow!(message))?;
+    }
     validate_xcode(swift)?;
     let declared: BTreeSet<String> = swift
         .packages

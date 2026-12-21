@@ -1,7 +1,7 @@
 use super::{
     collect_xcode_packages, is_xcode_manifest_path, pbxproj, resolve, test_plan, workspace,
 };
-use crate::codebase::swift::collect_swift_facts_with_xcode;
+use crate::codebase::swift::collect_swift_facts_with_config;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
 use crate::config::v2::load_v2_config_from_visible;
@@ -24,10 +24,11 @@ fn parses_xcode_workspace_project_and_test_plan_without_scanning_unconfigured() 
     let visible = snapshot.paths_for(&root);
     let config = load_v2_config_from_visible(&root, None, &visible).expect("load config");
     let all_files = discover_files_from_visible(&root, &[], &visible);
-    let facts = collect_swift_facts_with_xcode(
+    let facts = collect_swift_facts_with_config(
         &root,
         &all_files,
         &config.tests.swift.packages,
+        config.tests.swift.toolchain_version.as_deref(),
         &config.tests.swift.xcode,
         None,
     );
@@ -105,10 +106,11 @@ fn broken_xcode_files_report_structured_diagnostics_instead_of_silent_skip() {
     let visible = snapshot.paths_for(&root);
     let config = load_v2_config_from_visible(&root, None, &visible).expect("load config");
     let all_files = discover_files_from_visible(&root, &[], &visible);
-    let facts = collect_swift_facts_with_xcode(
+    let facts = collect_swift_facts_with_config(
         &root,
         &all_files,
         &config.tests.swift.packages,
+        config.tests.swift.toolchain_version.as_deref(),
         &config.tests.swift.xcode,
         None,
     );

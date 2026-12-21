@@ -2,7 +2,8 @@ use super::plan::relative_path;
 use super::prepared_plan::revisions::RevisionSources;
 use super::Warning;
 use no_mistakes::codebase::swift::{
-    dependency_only_manifest_change, formatting_only_manifest_change, SwiftManifestDiagnostic,
+    dependency_only_manifest_change, formatting_only_manifest_change, is_swift_manifest_file,
+    SwiftManifestDiagnostic,
 };
 use no_mistakes::config::v2::NoMistakesConfig;
 use std::collections::HashSet;
@@ -33,53 +34,58 @@ pub(crate) fn analyze_swift_manifest_changes(
 ) -> SwiftManifestAnalysis {
     let mut analysis = SwiftManifestAnalysis::default();
     for package in &config.tests.swift.packages {
-        let manifest = no_mistakes_invocation::RepoPath::resolve_os_path(
+        let package_root = no_mistakes_invocation::RepoPath::resolve_os_path(
             root,
             package.trim_end_matches(['/', '\\']),
-        )
-        .join("Package.swift");
-        if !changed.contains(&manifest) {
-            continue;
-        }
-        let file = relative_path(root, &manifest);
-        let Some(base) = revisions.base_name() else {
-            analysis.handled_files.insert(manifest.clone());
-            warning(&mut analysis, "swift-manifest-no-baseline", format!("Could not determine old content of `{file}`. Provide `--base` to enable targeted Swift dependency analysis; full-suite selection requires global fallback opt-in."), file);
-            continue;
-        };
-        let Some(before) = revisions.read_base(&manifest) else {
-            analysis.handled_files.insert(manifest.clone());
-            warning(&mut analysis, "swift-manifest-no-baseline", format!("Could not read `{file}` at base ref `{base}`; full-suite selection requires global fallback opt-in"), file);
-            continue;
-        };
-        if revisions.is_diff_only() {
-            analysis.handled_files.insert(manifest);
-            warning(
-                &mut analysis,
-                "swift-manifest-no-baseline",
-                format!(
-                    "Could not determine new content of `{file}` in diff-only mode. Provide `--head` to enable targeted Swift dependency analysis; full-suite selection requires global fallback opt-in."
-                ),
-                file,
-            );
-            continue;
-        }
-        let after = revisions.read_after_or_empty(&manifest);
-        if formatting_only_manifest_change(&before, &after) {
-            analysis.handled_files.insert(manifest.clone());
-            analysis.dependency_only_files.insert(manifest);
-            continue;
-        }
-        match dependency_only_manifest_change(&before, &after) {
-            Ok(true) => {
+        );
+        let manifests: Vec<PathBuf> = changed
+            .iter()
+            .filter(|path| {
+                path.parent() == Some(package_root.as_path()) && is_swift_manifest_file(path)
+            })
+            .cloned()
+            .collect();
+        for manifest in manifests {
+            let file = relative_path(root, &manifest);
+            let Some(base) = revisions.base_name() else {
                 analysis.handled_files.insert(manifest.clone());
-                analysis.dependency_only_files.insert(manifest.clone());
-                analysis.seeds.push(manifest);
-            }
-            Ok(false) => {}
-            Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration) => {
+                warning(&mut analysis, "swift-manifest-no-baseline", format!("Could not determine old content of `{file}`. Provide `--base` to enable targeted Swift dependency analysis; full-suite selection requires global fallback opt-in."), file);
+                continue;
+            };
+            let Some(before) = revisions.read_base(&manifest) else {
+                analysis.handled_files.insert(manifest.clone());
+                warning(&mut analysis, "swift-manifest-no-baseline", format!("Could not read `{file}` at base ref `{base}`; full-suite selection requires global fallback opt-in"), file);
+                continue;
+            };
+            if revisions.is_diff_only() {
                 analysis.handled_files.insert(manifest);
-                warning(&mut analysis, "swift-manifest-unsupported-dynamic", format!("`{file}` has an unsupported dynamic dependency declaration; full-suite selection requires global fallback opt-in"), file);
+                warning(
+                    &mut analysis,
+                    "swift-manifest-no-baseline",
+                    format!(
+                        "Could not determine new content of `{file}` in diff-only mode. Provide `--head` to enable targeted Swift dependency analysis; full-suite selection requires global fallback opt-in."
+                    ),
+                    file,
+                );
+                continue;
+            }
+            let after = revisions.read_after_or_empty(&manifest);
+            if formatting_only_manifest_change(&before, &after) {
+                analysis.handled_files.insert(manifest.clone());
+                analysis.dependency_only_files.insert(manifest);
+                continue;
+            }
+            match dependency_only_manifest_change(&before, &after) {
+                Ok(true) => {
+                    analysis.handled_files.insert(manifest.clone());
+                    analysis.dependency_only_files.insert(manifest.clone());
+                    analysis.seeds.push(manifest);
+                }
+                Ok(false) => {}
+                Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration) => {
+                    analysis.handled_files.insert(manifest);
+                    warning(&mut analysis, "swift-manifest-unsupported-dynamic", format!("`{file}` has an unsupported dynamic dependency declaration; full-suite selection requires global fallback opt-in"), file);
+                }
             }
         }
     }

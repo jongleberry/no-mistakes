@@ -152,10 +152,11 @@ fn swift_import_edges_keep_custom_and_executable_target_imports() {
     let runner = root.join("Tools/Runner/Runner.swift");
     let custom_test = root.join("Checks/Integration/CustomTests.swift");
     let plugin = root.join("Tooling/Plugin/Plugin.swift");
-    let facts = crate::codebase::swift::collect_swift_facts_with_sources(
+    let facts = crate::codebase::swift::collect_swift_facts_with_toolchain(
         &root,
         &[core.clone(), runner.clone(), custom_test.clone(), plugin.clone()],
         &[".".to_string()],
+        None,
         None,
     );
 

@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, GraphBuildPlan, NodeId};
-use crate::codebase::swift::collect_swift_facts_with_xcode;
+use crate::codebase::swift::collect_swift_facts_with_config;
 use crate::codebase::ts_resolver::{normalize_path, TsConfig};
 use crate::config::v2::load_v2_config_from_visible;
 use crate::config::v2::schema::SwiftConfig;
@@ -80,10 +80,11 @@ pub fn analyze_project(root: &Path, config_path: Option<&Path>) -> Result<SwiftR
     );
     let prepared_graph = prepared_graph?;
     let all_files = graph_files.all();
-    let facts = collect_swift_facts_with_xcode(
+    let facts = collect_swift_facts_with_config(
         &root,
         all_files,
         &packages,
+        config.tests.swift.toolchain_version.as_deref(),
         &config.tests.swift.xcode,
         None,
     );

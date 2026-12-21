@@ -31,10 +31,11 @@ fn collect_swift_edges_with_facts(
         return Vec::new();
     }
     let owned_facts = inputs.prepared_facts.is_none().then(|| {
-        crate::codebase::swift::collect_swift_facts_with_xcode(
+        crate::codebase::swift::collect_swift_facts_with_config(
             inputs.root,
             inputs.all_files,
             &config_options.swift_packages,
+            config_options.swift_toolchain_version.as_deref(),
             &config_options.swift_xcode,
             inputs.sources,
         )

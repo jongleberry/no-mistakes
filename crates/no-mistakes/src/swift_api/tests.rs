@@ -31,7 +31,7 @@ fn analyze_project_reuses_one_discovery_and_swift_fact_collection() {
     );
     assert_eq!(
         analyze_body
-            .matches("collect_swift_facts_with_xcode(")
+            .matches("collect_swift_facts_with_config(")
             .count(),
         1
     );
@@ -116,7 +116,7 @@ fn analyze_project_uses_one_snapshot_and_one_swift_fact_collection() {
     assert_eq!(analyze.matches("VisiblePathSnapshot::new(").count(), 1);
     assert_eq!(analyze.matches("discover_files_from_visible(").count(), 1);
     assert_eq!(
-        analyze.matches("collect_swift_facts_with_xcode(").count(),
+        analyze.matches("collect_swift_facts_with_config(").count(),
         1
     );
     assert_eq!(

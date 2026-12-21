@@ -68,10 +68,11 @@ fn project_route_only_swift_http_edges_reuse_prepared_server_facts_once() {
         fact_plan,
         &ts_fact_context_from_options(&root, plan, Some(&options)),
     );
-    let swift_facts = crate::codebase::swift::collect_swift_facts_with_sources(
+    let swift_facts = crate::codebase::swift::collect_swift_facts_with_toolchain(
         &root,
         &all_files,
         &options.swift_packages,
+        None,
         None,
     );
     let session = crate::codebase::analysis_session::AnalysisSession::disabled();

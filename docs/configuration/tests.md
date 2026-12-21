@@ -24,3 +24,9 @@ An explicit Go build context limits graph edges to the target OS, architecture
 and tags. This keeps imports from incompatible files out of impact queries
 regardless of the host. Workspace membership can extend the module list with
 the root workspace's local members. Unlisted sibling modules stay out of scope.
+
+## Swift
+
+An explicit Swift toolchain version selects the same version-specific
+`Package@swift-X.Y.swift` manifest that SwiftPM loads, so targets, local
+package dependencies, test targets, and rules match the active toolchain.

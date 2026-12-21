@@ -35,11 +35,7 @@ pub(super) fn build_target_index(
         };
         for (name, target) in &package.targets {
             if let Some(origin) = &package.xcode {
-                if origin.disabled_test_targets.contains(name)
-                    || (origin.has_test_plan
-                        && !origin.plan_enabled_test_targets.is_empty()
-                        && !origin.plan_enabled_test_targets.contains(name))
-                {
+                if target.is_test && origin.is_test_target_disabled(name) {
                     continue;
                 }
                 for file in &target.members {

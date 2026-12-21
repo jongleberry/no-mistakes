@@ -26,10 +26,7 @@ pub(super) fn extend_xcode_projects(
             if target.members.is_empty() {
                 continue;
             }
-            let disabled = origin.disabled_test_targets.contains(&target.name)
-                || (origin.has_test_plan
-                    && !origin.plan_enabled_test_targets.is_empty()
-                    && !origin.plan_enabled_test_targets.contains(&target.name));
+            let disabled = origin.is_test_target_disabled(&target.name);
             let member_globs: Vec<String> = target
                 .members
                 .iter()

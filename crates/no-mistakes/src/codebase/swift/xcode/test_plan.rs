@@ -77,19 +77,25 @@ pub(super) fn parse_test_plan_source(
     let targets = raw
         .test_targets
         .into_iter()
-        .filter(|entry| !entry.target.name.trim().is_empty())
-        .map(|entry| {
+        .filter_map(|entry| {
+            if entry.target.name.trim().is_empty() {
+                diagnostics.push(SwiftXcodeDiagnostic {
+                    path: plan_path.to_path_buf(),
+                    message: "`.xctestplan` target entry has an empty target name".to_string(),
+                });
+                return None;
+            }
             let container_path = entry.target.container_path.as_deref().and_then(|raw_path| {
                 resolve_container_path(plan_dir, raw_path, plan_path, diagnostics)
             });
-            XcodeTestPlanTarget {
+            Some(XcodeTestPlanTarget {
                 container_path,
                 name: entry.target.name,
                 identifier: entry.target.identifier,
                 enabled: entry.enabled,
                 skipped_tests: entry.skipped_tests,
                 selected_tests: entry.selected_tests,
-            }
+            })
         })
         .collect();
     Some(ParsedXcodeTestPlan {

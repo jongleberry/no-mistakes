@@ -112,6 +112,7 @@ fn apply_single_test_plan(
         if !applies {
             continue;
         }
+        origin.plan_has_container_targets = true;
         if target.enabled {
             origin.plan_enabled_test_targets.insert(target.name.clone());
         } else {

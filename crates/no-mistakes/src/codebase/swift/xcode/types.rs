@@ -25,10 +25,22 @@ pub(crate) struct SwiftXcodeOrigin {
     pub test_plan: Option<String>,
     /// Test targets explicitly disabled (`enabled: false`) by a bound `.xctestplan`.
     pub disabled_test_targets: BTreeSet<String>,
-    /// Test targets explicitly referenced by a bound `.xctestplan` (empty if no plan restricts them).
+    /// Test targets explicitly enabled by a bound `.xctestplan`.
     pub plan_enabled_test_targets: BTreeSet<String>,
-    /// Whether a bound `.xctestplan` was loaded and defines the enabled target set.
+    /// Whether any target entry in a bound `.xctestplan` applied to this container.
+    pub plan_has_container_targets: bool,
+    /// Whether a bound `.xctestplan` was loaded for this container.
     pub has_test_plan: bool,
+}
+
+impl SwiftXcodeOrigin {
+    /// Returns true when the bound `.xctestplan` disables or omits `name`.
+    pub(crate) fn is_test_target_disabled(&self, name: &str) -> bool {
+        self.disabled_test_targets.contains(name)
+            || (self.has_test_plan
+                && self.plan_has_container_targets
+                && !self.plan_enabled_test_targets.contains(name))
+    }
 }
 
 /// Parsed `.xctestplan` JSON structure.

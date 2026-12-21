@@ -42,6 +42,7 @@ fn effective_fact_plan_skips_config_dependent_domains_without_required_config() 
         rewrites: vec![],
         queue_project_factory_names: vec!["createQueue".to_string()],
         dotnet_projects: vec![],
+        dotnet_solution_errors: vec![],
         swift_packages: vec![],
         python_packages: vec![],
         python_correspondence_source_directories: Vec::new(),

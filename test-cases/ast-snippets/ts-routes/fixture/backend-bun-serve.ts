@@ -1,4 +1,8 @@
 const segment = "orders";
+const CONST_PATH = "/api/const-key";
+export const EXPORTED_PATH = `/api/exported-key`;
+let mutablePath = "/api/mutable-key";
+const nonRoute = "api/no-slash";
 
 export default Bun.serve({
   routes: {
@@ -8,10 +12,31 @@ export default Bun.serve({
       DELETE: false,
     },
     [`/api/ready`]: () => new Response("ready"),
+    [CONST_PATH]: () => new Response("const"),
+    [EXPORTED_PATH]: () => new Response("exported"),
+    [mutablePath]: () => new Response("mutable"),
+    [nonRoute]: () => new Response("non-route"),
     ["/api/" + segment]: () => new Response("dynamic"),
     "/api/disabled": false,
   },
 });
+
+{
+  const BLOCK_PATH = "/api/block-const";
+  Bun.serve({
+    routes: {
+      [BLOCK_PATH]: () => new Response("block"),
+    },
+  });
+}
+
+function shadowedConst(CONST_PATH: string) {
+  Bun.serve({
+    routes: {
+      [CONST_PATH]: () => new Response("shadowed-const"),
+    },
+  });
+}
 
 globalThis.Bun.serve({
   routes: {

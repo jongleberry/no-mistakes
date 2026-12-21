@@ -110,7 +110,7 @@ fn extract_yarn_name(key: &str) -> String {
     let first = key.split(", ").next().unwrap_or(key);
     if let Some(rest) = first.strip_prefix('@') {
         if let Some(pos) = rest.find('@') {
-            return first[..pos + 1].to_string();
+            return first[..=pos].to_string();
         }
     } else if let Some(pos) = first.find('@') {
         return first[..pos].to_string();

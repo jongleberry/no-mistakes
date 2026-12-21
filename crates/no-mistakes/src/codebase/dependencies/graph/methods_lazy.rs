@@ -14,6 +14,12 @@ impl DepGraph {
         &self.resource_diagnostics
     }
 
+    pub(crate) fn dotnet_solution_errors(
+        &self,
+    ) -> &[crate::codebase::dotnet::DotnetSolutionDiagnostic] {
+        &self.dotnet_solution_errors
+    }
+
     /// Return every static call site that created the `consumer → resource`
     /// edge, in deterministic call-site order.
     pub fn resource_edge_details(

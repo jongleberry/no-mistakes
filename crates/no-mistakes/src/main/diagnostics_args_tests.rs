@@ -149,8 +149,9 @@ fn every_cli_leaf_accepts_the_millisecond_invocation_budget() {
         for insertion in 0..=leaf.len() {
             let mut argv = vec!["no-mistakes".to_string()];
             argv.extend(leaf.iter().cloned());
+            let offset = insertion + 1;
             argv.splice(
-                insertion + 1..insertion + 1,
+                offset..offset,
                 ["--invocation-timeout-ms".to_string(), "3500".to_string()],
             );
             argv.push("--help".to_string());

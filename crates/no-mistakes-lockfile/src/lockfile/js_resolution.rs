@@ -29,7 +29,7 @@ pub(super) fn split_package_specifier(specifier: &str) -> Option<(&str, &str)> {
     }
     if let Some(rest) = specifier.strip_prefix('@') {
         let pos = rest.find('@')?;
-        Some((&specifier[..pos + 1], &rest[pos + 1..]))
+        Some((&specifier[..=pos], &rest[pos + 1..]))
     } else {
         specifier.split_once('@')
     }

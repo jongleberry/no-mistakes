@@ -77,3 +77,31 @@ func controlStatementsWhileHeld(ctx context.Context, pool *pgxpool.Pool, kind in
 done:
 	courier.Send(ctx)
 }
+
+func releaseThenQuery(ctx context.Context, a *pgxpool.Pool, b *pgxpool.Pool) {
+	conn, _ := a.Acquire(ctx)
+	conn.Release()
+	b.Exec(ctx, "select 1")
+}
+
+func conditionalReleaseThenQuery(ctx context.Context, a *pgxpool.Pool, b *pgxpool.Pool, flag bool) {
+	conn, _ := a.Acquire(ctx)
+	if flag {
+		conn.Release()
+	}
+	b.Exec(ctx, "select 1")
+}
+
+func closureDeferThenQuery(ctx context.Context, a *pgxpool.Pool, b *pgxpool.Pool) {
+	func() {
+		conn, _ := a.Acquire(ctx)
+		defer conn.Release()
+	}()
+	b.Exec(ctx, "select 1")
+}
+
+func helperSummaryReleases(ctx context.Context, pool *pgxpool.Pool, flag bool) {
+	releaseThenQuery(ctx, pool, pool)
+	closureDeferThenQuery(ctx, pool, pool)
+	conditionalReleaseThenQuery(ctx, pool, pool, flag)
+}

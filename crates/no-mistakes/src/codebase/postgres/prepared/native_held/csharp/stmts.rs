@@ -1,8 +1,9 @@
 //! C# statement lowering for held-client analysis.
 use super::super::model::StmtIr;
 use super::control::{extract_do, extract_lock, extract_switch, extract_try};
-use super::exprs::{extract_acquire_decl, extract_expr};
+use super::exprs::extract_expr;
 use super::helpers::extract_var_decl;
+use super::using_stmt::{extract_fallback_stmt, extract_using};
 use super::{find_child, CsCtx};
 use tree_sitter::Node;
 
@@ -58,37 +59,7 @@ pub(super) fn extract_stmt(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<St
             }
             out.push(StmtIr::Return);
         }
-        _ => {}
-    }
-}
-
-fn extract_using(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {
-    let body_stmts = node
-        .child_by_field_name("body")
-        .or_else(|| {
-            u32::try_from(node.named_child_count().checked_sub(1)?)
-                .ok()
-                .and_then(|i| node.named_child(i))
-        })
-        .map(|b| extract_stmt_or_block(b, ctx))
-        .unwrap_or_default();
-    if let Some((binding, pool, line, callee)) =
-        find_child(node, "variable_declaration").and_then(|d| extract_acquire_decl(d, ctx))
-    {
-        out.push(StmtIr::ScopedAcquire {
-            line,
-            callee,
-            pool,
-            binding: Some(binding),
-            body: body_stmts,
-            propagates_return: true,
-        });
-    } else {
-        out.push(StmtIr::Block {
-            body: body_stmts,
-            runs_defers: false,
-            propagates_return: true,
-        });
+        _ => extract_fallback_stmt(node, ctx, out),
     }
 }
 

@@ -6,10 +6,10 @@ use super::helpers::{
 use super::{find_child, CsCtx};
 use tree_sitter::Node;
 
-pub(super) fn extract_acquire_decl(
-    decl: Node<'_>,
+pub(super) fn extract_acquire_decl<'a>(
+    decl: Node<'a>,
     ctx: &CsCtx<'_>,
-) -> Option<(String, String, usize, String)> {
+) -> Option<(String, String, usize, String, Node<'a>)> {
     let declarator = find_child(decl, "variable_declarator")?;
     let name = ctx.text(declarator.child_by_field_name("name")?).to_owned();
     let init = find_child(declarator, "equals_value_clause")
@@ -27,8 +27,13 @@ pub(super) fn extract_acquire_decl(
             recv.clone(),
             call.start_position().row + 1,
             format!("{recv}.{method}"),
+            call,
         )
     })
+}
+
+pub(super) fn lower_arg_effects_pub(call: Node<'_>, ctx: &CsCtx<'_>, out: &mut Vec<StmtIr>) {
+    lower_arg_effects(call, ctx, out);
 }
 
 pub(super) fn extract_expr(

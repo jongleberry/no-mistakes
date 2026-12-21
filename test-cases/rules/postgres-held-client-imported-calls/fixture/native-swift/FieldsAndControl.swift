@@ -63,3 +63,14 @@ func guardAndSwitchWhileHeld(pool: PostgresClient, ok: Bool, kind: Int, flag: Bo
 
     try await conn.close()
 }
+
+func implicitReturnSend() async throws -> Int {
+    try await Courier.send()
+}
+
+func callImplicitReturnHelper(pool: PostgresClient) async throws {
+    try await pool.withConnection { _ in
+        _ = try await implicitReturnSend()
+    }
+    _ = try await implicitReturnSend()
+}

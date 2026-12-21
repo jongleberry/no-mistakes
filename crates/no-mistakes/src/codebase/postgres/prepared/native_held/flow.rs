@@ -1,5 +1,5 @@
 //! Shared checkout identity, pool identity, and may-still-be-held flow engine.
-use super::model::{ModuleIr, NativeLang, Site, StmtIr};
+use super::model::{ModuleIr, NativeLang, Site, SiteKind, StmtIr};
 use std::collections::BTreeSet;
 
 mod calls;
@@ -7,6 +7,8 @@ mod control;
 mod scoped;
 mod state;
 mod summary;
+mod summary_control;
+mod summary_state;
 use calls::{eval_call, record_pool_conflict};
 use control::{eval_branch, eval_loop, eval_try, finish_scope, FlowOut};
 use scoped::{eval_copy, eval_scoped_acquire, resolve_acquire_pool};
@@ -173,6 +175,12 @@ fn eval_stmt(
             return finish_scope(out, *propagates_return, st);
         }
         StmtIr::Call(call) => eval_call(lang, call, st, sites),
+        StmtIr::Unanalyzable { line, callee } => sites.push(Site {
+            lang,
+            line: *line,
+            callee: callee.clone(),
+            kind: SiteKind::UncertainPool,
+        }),
         StmtIr::Branch { arms, exhaustive } => {
             return eval_branch(lang, arms, *exhaustive, st, sites);
         }

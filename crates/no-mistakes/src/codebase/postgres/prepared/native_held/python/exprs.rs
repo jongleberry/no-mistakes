@@ -1,6 +1,7 @@
 //! Python expression and call lowering for held-client analysis.
 use super::super::model::{push_binding_fallback, BindingKind, CallIr, StmtIr};
 use super::nested::{extract_nested_expr, is_non_pool_ctor_expr, is_pool_ctor_expr};
+use super::with_stmt::{lower_call_args, resolve_fallback_ext};
 use super::PyCtx;
 use ruff_python_ast::{Expr, ExprCall};
 use ruff_text_size::Ranged;
@@ -30,12 +31,14 @@ pub(super) fn recv_name(expr: &Expr, ctx: &PyCtx) -> Option<String> {
         return Some(name);
     }
     if let Expr::Attribute(a) = expr {
-        if let Some(base) = ident_name(&a.value) {
-            if matches!(base.as_str(), "self" | "cls")
-                || (ctx.modules.contains_key(&base) && !ctx.pool_mods.contains(&base))
-            {
-                return Some(format!("{base}.{}", a.attr));
-            }
+        let base = recv_name(&a.value, ctx)?;
+        let root = base.split('.').next().unwrap_or(&base);
+        if matches!(root, "self" | "cls")
+            || ctx.dotted_roots.contains(root)
+            || (ctx.modules.contains_key(root) && !ctx.pool_mods.contains(root))
+            || ctx.imported_syms.contains_key(root)
+        {
+            return Some(format!("{base}.{}", a.attr));
         }
     }
     None
@@ -64,16 +67,7 @@ pub(super) fn extract_expr(
         push_binding_fallback(target, kind, out);
         return;
     };
-    for arg in &call.arguments.args {
-        if recv_name(arg, ctx).is_none() {
-            extract_expr(arg, None, BindingKind::Unknown, ctx, out);
-        }
-    }
-    for kw in &call.arguments.keywords {
-        if recv_name(&kw.value, ctx).is_none() {
-            extract_expr(&kw.value, None, BindingKind::Unknown, ctx, out);
-        }
-    }
+    lower_call_args(call, ctx, out);
     let line = ctx.line(call.range().start().to_usize());
     let arg_names: Vec<_> = call
         .arguments
@@ -147,20 +141,29 @@ pub(super) fn extract_expr(
             method.as_str(),
             "fetch" | "fetchrow" | "fetchval" | "execute" | "executemany"
         ) {
+            let sym_ext = ctx.external_for_symbol(&recv);
+            if !sym_ext.is_empty() {
+                out.push(StmtIr::Call(CallIr {
+                    line,
+                    callee: callee.clone(),
+                    local_name: None,
+                    external_modules: sym_ext,
+                    arg_names,
+                    kw_args,
+                }));
+            }
             out.push(StmtIr::PoolQuery {
                 line,
                 callee,
                 pool: recv,
             });
         } else {
-            let root_ext = recv
-                .split_once('.')
-                .map_or_else(Vec::new, |(root, _)| ctx.external_for_module(root));
+            let ext_mods = resolve_fallback_ext(&recv, ctx);
             out.push(StmtIr::Call(CallIr {
                 line,
                 callee,
                 local_name: None,
-                external_modules: root_ext,
+                external_modules: ext_mods,
                 arg_names,
                 kw_args,
             }));

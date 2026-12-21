@@ -76,4 +76,39 @@ public class FieldsAndControl
         }
         await conn.DisposeAsync();
     }
+
+    private Task SendArrow() => Courier.SendAsync();
+
+    private async Task UsingScopeThenQuery(NpgsqlDataSource a, NpgsqlDataSource b)
+    {
+        {
+            await using var conn = await a.OpenConnectionAsync();
+        }
+        b.CreateCommand();
+    }
+
+    public async Task ArrowHelperAndUsingForms(NpgsqlDataSource pool)
+    {
+        await UsingScopeThenQuery(pool, pool);
+
+        var existing = await pool.OpenConnectionAsync();
+        await using (existing)
+        {
+            await SendArrow();
+            using (var r = await Courier.SendAsync())
+            {
+                _ = r;
+            }
+            using (await Courier.SendAsync())
+            {
+            }
+        }
+        await Courier.SendAsync();
+
+        await using (await pool.OpenConnectionAsync())
+        {
+            await Courier.SendAsync();
+        }
+        await Courier.SendAsync();
+    }
 }

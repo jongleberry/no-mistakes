@@ -142,6 +142,10 @@ pub(crate) enum StmtIr {
         else_body: Vec<StmtIr>,
         finally_body: Vec<StmtIr>,
     },
+    Unanalyzable {
+        line: usize,
+        callee: String,
+    },
     Return,
 }
 

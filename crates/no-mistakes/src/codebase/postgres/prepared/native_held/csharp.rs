@@ -7,6 +7,7 @@ mod control;
 mod exprs;
 mod helpers;
 mod stmts;
+mod using_stmt;
 
 pub(super) struct CsCtx<'a> {
     pub(super) src: &'a [u8],
@@ -141,7 +142,9 @@ fn extract_method(
 ) -> Option<FuncIr> {
     let name = ctx.text(node.child_by_field_name("name")?).to_owned();
     let params = node.child_by_field_name("parameters")?;
-    let body_node = node.child_by_field_name("body")?;
+    let body_node = node
+        .child_by_field_name("body")
+        .or_else(|| find_child(node, "arrow_expression_clause"))?;
     let mut pool_params = Vec::new();
     let mut param_names = BTreeSet::new();
     let mut body = Vec::new();
@@ -173,7 +176,14 @@ fn extract_method(
         }
     }
     control::seed_type_fields(fields, &param_names, ctx, &mut body);
-    body.extend(stmts::extract_block(body_node, ctx));
+    if body_node.kind() == "arrow_expression_clause" {
+        if let Some(expr) = body_node.named_child(0) {
+            exprs::extract_expr(expr, None, false, None, ctx, &mut body);
+        }
+        body.push(StmtIr::Return);
+    } else {
+        body.extend(stmts::extract_block(body_node, ctx));
+    }
     Some(FuncIr {
         name,
         pool_params,

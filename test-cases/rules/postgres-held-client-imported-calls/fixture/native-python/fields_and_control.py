@@ -1,6 +1,8 @@
 import asyncio
 from psycopg_pool import ConnectionPool
 import courier
+import courier.http
+from courier import client as courier_client
 
 
 class TypedOrderStore:
@@ -63,3 +65,29 @@ def match_while_held(pool: ConnectionPool, kind: str):
                 courier.send()
             case _:
                 conn.execute("select 1")
+
+
+def with_stmts_and_imports(pool: ConnectionPool, other: ConnectionPool, items: list, total: int):
+    with pool.connection() as conn:
+        with courier.span():
+            pass
+        total += courier.send()
+        assert courier.send(), "ok"
+        courier.http.send()
+        courier_client.send()
+        _ = [courier.send() for _ in items]
+        _ = f"{courier.send()}"
+        with other.connection(timeout=courier.send()):
+            pass
+    courier.http.send()
+    courier_client.send()
+
+    with get_pool().connection():
+        pass
+
+
+class DeepSelfStore:
+    def nested_self_pool(self):
+        with self.db.pool.connection():
+            courier.send()
+        courier.send()

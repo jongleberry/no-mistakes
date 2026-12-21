@@ -20,37 +20,17 @@ pub(super) fn extract_block(block: Node<'_>, ctx: &GoCtx<'_>) -> Vec<StmtIr> {
 
 pub(super) fn extract_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
     match node.kind() {
-        "short_var_declaration" | "assignment_statement" => {
-            if let (Some(lhs), Some(rhs)) = (
-                node.child_by_field_name("left"),
-                node.child_by_field_name("right"),
-            ) {
-                let target = first_ident(lhs, ctx);
-                if let Some(expr) = rhs.named_child(0) {
-                    extract_assign(target, expr, None, ctx, out);
-                }
-            }
-        }
+        "short_var_declaration" | "assignment_statement" => extract_assign_stmt(node, ctx, out),
         "var_declaration" => extract_var_decl(node, ctx, out),
-        "defer_statement" => {
-            if let Some(call) = node.named_child(0) {
-                if let Some((recv, method)) = selector_call(call, ctx) {
-                    if matches!(method.as_str(), "Release" | "Close" | "Commit" | "Rollback") {
-                        out.push(StmtIr::DeferRelease {
-                            handle: recv,
-                            pool: None,
-                        });
-                    }
-                }
-            }
-        }
+        "defer_statement" => extract_defer_stmt(node, ctx, out),
         "expression_statement" | "send_statement" => {
-            if node.kind() == "expression_statement" {
-                if let Some(expr) = node.named_child(0) {
-                    extract_expr_effects(expr, ctx, out);
-                }
+            let target = if node.kind() == "expression_statement" {
+                node.named_child(0)
             } else {
-                extract_expr_effects(node, ctx, out);
+                Some(node)
+            };
+            if let Some(expr) = target {
+                extract_expr_effects(expr, ctx, out);
             }
         }
         "if_statement" => extract_if(node, ctx, out),
@@ -93,7 +73,39 @@ pub(super) fn extract_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr
             }
             out.push(StmtIr::Return);
         }
-        _ => {}
+        "break_statement"
+        | "continue_statement"
+        | "fallthrough_statement"
+        | "goto_statement"
+        | "empty_statement"
+        | "const_declaration"
+        | "type_declaration" => {}
+        _ => extract_expr_effects(node, ctx, out),
+    }
+}
+
+fn extract_assign_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
+    if let (Some(lhs), Some(rhs)) = (
+        node.child_by_field_name("left"),
+        node.child_by_field_name("right"),
+    ) {
+        let target = first_ident(lhs, ctx);
+        if let Some(expr) = rhs.named_child(0) {
+            extract_assign(target, expr, None, ctx, out);
+        }
+    }
+}
+
+fn extract_defer_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
+    if let Some(call) = node.named_child(0) {
+        if let Some((recv, method)) = selector_call(call, ctx) {
+            if matches!(method.as_str(), "Release" | "Close" | "Commit" | "Rollback") {
+                out.push(StmtIr::DeferRelease {
+                    handle: recv,
+                    pool: None,
+                });
+            }
+        }
     }
 }
 

@@ -175,5 +175,5 @@ fn static_fallback_handles_wildcards_sdk_imports_and_unresolvable_paths() {
     );
 }
 
-#[path = "dependencies_tests_replay.rs"]
+#[path = "dependencies_replay_tests.rs"]
 mod replay;

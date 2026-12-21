@@ -67,4 +67,18 @@ public class ReviewCases
         var conn = await pool.OpenConnectionAsync();
         return await Courier.SendAsync();
     }
+
+    public async Task ForAndForeachLoops(NpgsqlDataSource pool, int[] items)
+    {
+        var conn = await pool.OpenConnectionAsync();
+        for (var i = 0; i < items.Length; i++)
+        {
+            await Courier.SendAsync();
+        }
+        foreach (var item in items)
+        {
+            _ = item;
+        }
+        await conn.DisposeAsync();
+    }
 }

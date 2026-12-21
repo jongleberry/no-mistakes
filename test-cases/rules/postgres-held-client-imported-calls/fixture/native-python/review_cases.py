@@ -94,3 +94,17 @@ async def unawaited_async_putconn(pool: AsyncConnectionPool):
     await courier.send()
     await pool.putconn(conn)
 
+
+def nested_expr_forms(pool: ConnectionPool, flag: bool, items: list):
+    conn = pool.getconn()
+    if (not flag) or (flag and items == []):
+        _ = [courier.send()] + (courier.send(),)
+        _ = {courier.send()}
+        _ = {"k": courier.send()}
+        _ = items[0]
+        _ = courier.send() if flag else 0
+        if (val := courier.send()):
+            _ = (*items, val)
+    pool.putconn(conn)
+
+

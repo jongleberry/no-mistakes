@@ -82,3 +82,14 @@ func discardedCheckout(ctx context.Context, pool *pgxpool.Pool) {
 	_, _ = pool.Acquire(ctx)
 	pool.Exec(ctx, "select 1")
 }
+
+func forClauseAndCondition(ctx context.Context, pool *pgxpool.Pool, flag bool) {
+	conn, _ := pool.Acquire(ctx)
+	for i := 0; i < 1; i++ {
+		courier.Send(ctx)
+	}
+	for flag {
+		break
+	}
+	conn.Release()
+}

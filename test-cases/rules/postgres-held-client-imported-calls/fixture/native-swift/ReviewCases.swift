@@ -17,3 +17,11 @@ func catchNestedControlAndReturn(pool: PostgresClient, flag: Bool) async throws 
     try await conn.close()
     return 0
 }
+
+func forLoopCoverage(pool: PostgresClient, items: [Int]) async throws {
+    let conn = try await pool.leaseConnection()
+    for _ in items {
+        try await Courier.send()
+    }
+    try await conn.close()
+}

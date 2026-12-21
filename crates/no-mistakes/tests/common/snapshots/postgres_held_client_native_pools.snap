@@ -183,6 +183,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "ReviewCases.cs",
+          "import": "Courier.SendAsync",
+          "line": 76,
+          "message": "Release the Npgsql connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Courier.SendAsync();",
+          "target": "external-call"
+        },
+        {
+          "file": "ReviewCases.cs",
           "import": "Courier.ShouldSendAsync",
           "line": 55,
           "message": "Release the Npgsql connection before external I/O",
@@ -396,6 +405,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Release the pgxpool connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "return courier.Send(ctx)",
+          "target": "external-call"
+        },
+        {
+          "file": "review_cases.go",
+          "import": "courier.Send",
+          "line": 89,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "courier.Send(ctx)",
           "target": "external-call"
         },
         {
@@ -765,6 +783,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "review_cases.py",
           "import": "courier.send",
+          "line": 101,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_ = [courier.send()] + (courier.send(),)",
+          "target": "external-call"
+        },
+        {
+          "file": "review_cases.py",
+          "import": "courier.send",
+          "line": 102,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_ = {courier.send()}",
+          "target": "external-call"
+        },
+        {
+          "file": "review_cases.py",
+          "import": "courier.send",
+          "line": 103,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_ = {\"k\": courier.send()}",
+          "target": "external-call"
+        },
+        {
+          "file": "review_cases.py",
+          "import": "courier.send",
+          "line": 105,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_ = courier.send() if flag else 0",
+          "target": "external-call"
+        },
+        {
+          "file": "review_cases.py",
+          "import": "courier.send",
+          "line": 106,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "if (val := courier.send()):",
+          "target": "external-call"
+        },
+        {
+          "file": "review_cases.py",
+          "import": "courier.send",
           "line": 15,
           "message": "Release the psycopg/asyncpg connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
@@ -1041,6 +1104,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Release the PostgresNIO connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "return try await Courier.send()",
+          "target": "external-call"
+        },
+        {
+          "file": "ReviewCases.swift",
+          "import": "Courier.send",
+          "line": 24,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send()",
           "target": "external-call"
         },
         {

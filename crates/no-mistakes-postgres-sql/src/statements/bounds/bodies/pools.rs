@@ -34,7 +34,7 @@ impl Scope {
         let mut bodies = bodies.borrow_mut();
         if bodies
             .pools
-            .contains_key(&(bound as *const SqlBoundQuery as usize))
+            .contains_key(&(std::ptr::from_ref::<SqlBoundQuery>(bound) as usize))
         {
             let at = at();
             if at != (1, 1) {

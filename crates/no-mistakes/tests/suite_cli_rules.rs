@@ -1,25 +1,22 @@
 //! Cli rules integration tests, linked in one harness.
-
-#[path = "cli_diagnostics_fallback.rs"]
-mod cli_diagnostics_fallback;
-
-#[path = "cli_check_integration_discovery.rs"]
-mod cli_check_integration_discovery;
-
+#[path = "cli_check_baseline_ratchet.rs"]
+mod cli_check_baseline_ratchet;
+#[path = "cli_check_cross_package_relative_imports.rs"]
+mod cli_check_cross_package_relative_imports;
 #[path = "cli_check_human_output.rs"]
 mod cli_check_human_output;
-
+#[path = "cli_check_integration_discovery.rs"]
+mod cli_check_integration_discovery;
 #[path = "cli_check_partial.rs"]
 mod cli_check_partial;
 #[path = "cli_check_partial_input_scope.rs"]
 mod cli_check_partial_input_scope;
-#[path = "cli_check_unused_allow_entries.rs"]
-mod cli_check_unused_allow_entries;
-
 #[path = "cli_check_production_exports_class_extends.rs"]
 mod cli_check_production_exports_class_extends;
 #[path = "cli_check_production_exports_dynamic_selectors.rs"]
 mod cli_check_production_exports_dynamic_selectors;
+#[path = "cli_check_production_exports_importer_gaps.rs"]
+mod cli_check_production_exports_importer_gaps;
 #[path = "cli_check_production_exports_issue_3175_3176.rs"]
 mod cli_check_production_exports_issue_3175_3176;
 #[path = "cli_check_production_exports_issue_3221.rs"]
@@ -28,81 +25,53 @@ mod cli_check_production_exports_issue_3221;
 mod cli_check_production_exports_script_entry;
 #[path = "cli_check_production_exports_test_only.rs"]
 mod cli_check_production_exports_test_only;
-
-#[path = "cli_check_production_exports_importer_gaps.rs"]
-mod cli_check_production_exports_importer_gaps;
-
-#[path = "cli_check_baseline_ratchet.rs"]
-mod cli_check_baseline_ratchet;
-
 #[path = "cli_check_rule_severity.rs"]
 mod cli_check_rule_severity;
-
-#[path = "cli_rule_recall_audit.rs"]
-mod cli_rule_recall_audit;
-
 #[path = "cli_check_terraform_iam_wildcards.rs"]
 mod cli_check_terraform_iam_wildcards;
-
-#[path = "cli_check_cross_package_relative_imports.rs"]
-mod cli_check_cross_package_relative_imports;
-
+#[path = "cli_check_unused_allow_entries.rs"]
+mod cli_check_unused_allow_entries;
+#[path = "cli_diagnostics_fallback.rs"]
+mod cli_diagnostics_fallback;
+#[path = "cli_rule_recall_audit.rs"]
+mod cli_rule_recall_audit;
 #[path = "cli_shell_compatibility.rs"]
 mod cli_shell_compatibility;
-
-#[path = "cli_shellcheck_policy.rs"]
-mod cli_shellcheck_policy;
-
 #[path = "cli_shellcheck_options.rs"]
 mod cli_shellcheck_options;
+#[path = "cli_shellcheck_policy.rs"]
+mod cli_shellcheck_policy;
 
 // Share stateless fixture helpers across the modules in this harness.
 #[path = "common/check_json_case.rs"]
 mod check_json_case;
 #[path = "common/check_json_snapshot.rs"]
 mod check_json_snapshot;
-
-#[path = "cli_check_react_empty_components.rs"]
-mod cli_check_react_empty_components;
-#[path = "cli_container_image_policy_snapshot.rs"]
-mod cli_container_image_policy_snapshot;
-#[path = "cli_dependency_license_policy_snapshot.rs"]
-mod cli_dependency_license_policy_snapshot;
-#[path = "cli_entrypoint_effect_barrier.rs"]
-mod cli_entrypoint_effect_barrier;
-#[path = "cli_gha_snapshot_docker_build_secrets.rs"]
-mod cli_gha_snapshot_docker_build_secrets;
-#[path = "cli_postgres_snapshot_column_check_constraints.rs"]
-mod cli_postgres_snapshot_column_check_constraints;
-#[path = "cli_postgres_snapshot_polymorphic_target.rs"]
-mod cli_postgres_snapshot_polymorphic_target;
-#[path = "cli_postgres_snapshot_relational_storage.rs"]
-mod cli_postgres_snapshot_relational_storage;
-#[path = "common/git_tracked_rule.rs"]
-mod git_tracked_rule;
-#[path = "common/gitignore_fixture.rs"]
-mod gitignore_fixture;
-#[path = "common/policy_advisories.rs"]
-mod policy_advisories;
-#[path = "common/saved_fixture.rs"]
-mod saved_fixture;
-
-#[path = "cli_checkout_credentials.rs"]
-mod cli_checkout_credentials;
-
 #[path = "cli_check_banned_paths.rs"]
 mod cli_check_banned_paths;
+#[path = "cli_check_constructor_resolution.rs"]
+mod cli_check_constructor_resolution;
 #[path = "cli_check_deadline_evidence.rs"]
 mod cli_check_deadline_evidence;
 #[path = "cli_check_declared_payload.rs"]
 mod cli_check_declared_payload;
+#[path = "cli_check_file_input_analysis.rs"]
+mod cli_check_file_input_analysis;
 #[path = "cli_check_finite_set.rs"]
 mod cli_check_finite_set;
+#[path = "cli_check_git_identity_prefixes.rs"]
+mod cli_check_git_identity_prefixes;
 #[cfg(feature = "mermaid-validation")]
 #[path = "cli_check_mermaid.rs"]
 mod cli_check_mermaid;
 #[path = "cli_check_native_test_rules.rs"]
 mod cli_check_native_test_rules;
+#[path = "cli_check_playwright_patterns.rs"]
+mod cli_check_playwright_patterns;
+#[path = "cli_check_playwright_runner_warnings.rs"]
+mod cli_check_playwright_runner_warnings;
+#[path = "cli_check_react_empty_components.rs"]
+mod cli_check_react_empty_components;
 #[path = "cli_check_redirect_delegation.rs"]
 mod cli_check_redirect_delegation;
 #[path = "cli_check_repository_inventory.rs"]
@@ -183,26 +152,58 @@ mod cli_check_rules_unconstructed_error_class;
 mod cli_check_rules_version_pin;
 #[path = "cli_check_rules_workflow_topology.rs"]
 mod cli_check_rules_workflow_topology;
+#[path = "cli_check_storybook_effort.rs"]
+mod cli_check_storybook_effort;
 #[path = "cli_check_test_reliability.rs"]
 mod cli_check_test_reliability;
 #[path = "cli_check_unused_disable_directives.rs"]
 mod cli_check_unused_disable_directives;
+#[path = "cli_check_version_pin_policy.rs"]
+mod cli_check_version_pin_policy;
+#[path = "cli_check_workflow_unreadable_policy.rs"]
+mod cli_check_workflow_unreadable_policy;
+#[path = "cli_checkout_credentials.rs"]
+mod cli_checkout_credentials;
+#[path = "cli_config_fragments.rs"]
+mod cli_config_fragments;
+#[path = "cli_config_strict_load.rs"]
+mod cli_config_strict_load;
+#[path = "cli_container_image_policy_snapshot.rs"]
+mod cli_container_image_policy_snapshot;
+#[path = "cli_coverage_assertion_owners.rs"]
+mod cli_coverage_assertion_owners;
+#[path = "cli_dependency_license_policy_snapshot.rs"]
+mod cli_dependency_license_policy_snapshot;
+#[path = "cli_entrypoint_effect_barrier.rs"]
+mod cli_entrypoint_effect_barrier;
 #[path = "cli_gha_snapshot_action_input_policy.rs"]
 mod cli_gha_snapshot_action_input_policy;
 #[path = "cli_gha_snapshot_action_timeout_pair.rs"]
 mod cli_gha_snapshot_action_timeout_pair;
+#[path = "cli_gha_snapshot_cache_fd_redirects.rs"]
+mod cli_gha_snapshot_cache_fd_redirects;
+#[path = "cli_gha_snapshot_cache_key_policy.rs"]
+mod cli_gha_snapshot_cache_key_policy;
+#[path = "cli_gha_snapshot_cache_setup_policy.rs"]
+mod cli_gha_snapshot_cache_setup_policy;
 #[path = "cli_gha_snapshot_checkout_credentials.rs"]
 mod cli_gha_snapshot_checkout_credentials;
 #[path = "cli_gha_snapshot_composite_step_schema.rs"]
 mod cli_gha_snapshot_composite_step_schema;
 #[path = "cli_gha_snapshot_consistent_action_pins.rs"]
 mod cli_gha_snapshot_consistent_action_pins;
+#[path = "cli_gha_snapshot_docker_build_secrets.rs"]
+mod cli_gha_snapshot_docker_build_secrets;
 #[path = "cli_gha_snapshot_docker_host_ports.rs"]
 mod cli_gha_snapshot_docker_host_ports;
 #[path = "cli_gha_snapshot_download_integrity.rs"]
 mod cli_gha_snapshot_download_integrity;
 #[path = "cli_gha_snapshot_env_policy.rs"]
 mod cli_gha_snapshot_env_policy;
+#[path = "cli_gha_snapshot_inline_script_alignment.rs"]
+mod cli_gha_snapshot_inline_script_alignment;
+#[path = "cli_gha_snapshot_inline_script_lines.rs"]
+mod cli_gha_snapshot_inline_script_lines;
 #[path = "cli_gha_snapshot_invalid_yaml.rs"]
 mod cli_gha_snapshot_invalid_yaml;
 #[path = "cli_gha_snapshot_job_permissions.rs"]
@@ -241,6 +242,14 @@ mod cli_gha_snapshot_vitest_project_selection;
 mod cli_gha_snapshot_workflow_script_paths;
 #[path = "cli_gha_snapshot_workflow_topology.rs"]
 mod cli_gha_snapshot_workflow_topology;
+#[path = "cli_manifest_unanalyzable.rs"]
+mod cli_manifest_unanalyzable;
+#[path = "cli_postgres_snapshot_column_check_constraints.rs"]
+mod cli_postgres_snapshot_column_check_constraints;
+#[path = "cli_postgres_snapshot_polymorphic_target.rs"]
+mod cli_postgres_snapshot_polymorphic_target;
+#[path = "cli_postgres_snapshot_relational_storage.rs"]
+mod cli_postgres_snapshot_relational_storage;
 #[path = "cli_rra_snapshot_ast_grep_ignore_freshness.rs"]
 mod cli_rra_snapshot_ast_grep_ignore_freshness;
 #[path = "cli_rra_snapshot_banned_paths.rs"]
@@ -281,59 +290,18 @@ mod cli_rrb_snapshot_policy;
 mod cli_rrb_snapshot_scope;
 #[path = "cli_rrb_snapshot_tests.rs"]
 mod cli_rrb_snapshot_tests;
-#[path = "cli_test_fixture_size_cap.rs"]
-mod cli_test_fixture_size_cap;
-
-#[path = "cli_check_git_identity_prefixes.rs"]
-mod cli_check_git_identity_prefixes;
-
-#[path = "cli_check_storybook_effort.rs"]
-mod cli_check_storybook_effort;
-
-#[path = "cli_check_version_pin_policy.rs"]
-mod cli_check_version_pin_policy;
-#[path = "cli_check_workflow_unreadable_policy.rs"]
-mod cli_check_workflow_unreadable_policy;
-
-#[path = "cli_check_file_input_analysis.rs"]
-mod cli_check_file_input_analysis;
-
-#[path = "cli_check_constructor_resolution.rs"]
-mod cli_check_constructor_resolution;
-
-#[path = "cli_check_playwright_patterns.rs"]
-mod cli_check_playwright_patterns;
-
-#[path = "cli_check_playwright_runner_warnings.rs"]
-mod cli_check_playwright_runner_warnings;
-
-#[path = "cli_manifest_unanalyzable.rs"]
-mod cli_manifest_unanalyzable;
-
-#[path = "cli_coverage_assertion_owners.rs"]
-mod cli_coverage_assertion_owners;
 #[path = "cli_snapshot_coverage_producer_computed_key.rs"]
 mod cli_snapshot_coverage_producer_computed_key;
-
-#[path = "cli_gha_snapshot_cache_fd_redirects.rs"]
-mod cli_gha_snapshot_cache_fd_redirects;
-#[path = "cli_gha_snapshot_cache_key_policy.rs"]
-mod cli_gha_snapshot_cache_key_policy;
-
-#[path = "cli_gha_snapshot_cache_setup_policy.rs"]
-mod cli_gha_snapshot_cache_setup_policy;
-
-#[path = "cli_gha_snapshot_inline_script_lines.rs"]
-mod cli_gha_snapshot_inline_script_lines;
-
-#[path = "cli_gha_snapshot_inline_script_alignment.rs"]
-mod cli_gha_snapshot_inline_script_alignment;
-
-#[path = "cli_config_fragments.rs"]
-mod cli_config_fragments;
-
-#[path = "cli_config_strict_load.rs"]
-mod cli_config_strict_load;
+#[path = "cli_test_fixture_size_cap.rs"]
+mod cli_test_fixture_size_cap;
+#[path = "common/git_tracked_rule.rs"]
+mod git_tracked_rule;
+#[path = "common/gitignore_fixture.rs"]
+mod gitignore_fixture;
+#[path = "common/policy_advisories.rs"]
+mod policy_advisories;
+#[path = "common/saved_fixture.rs"]
+mod saved_fixture;
 
 #[path = "cli_rule_options_audit.rs"]
 mod cli_rule_options_audit;
@@ -524,3 +492,6 @@ mod cli_check_selectors;
 mod cli_dynamodb_access_safety_snapshot;
 #[path = "cli_dynamodb_budgets_snapshot.rs"]
 mod cli_dynamodb_budgets_snapshot;
+
+#[path = "cli_go_workspace.rs"]
+mod cli_go_workspace;

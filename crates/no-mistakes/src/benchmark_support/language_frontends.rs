@@ -59,6 +59,7 @@ pub fn language_frontend_fixture() -> LanguageFrontendFixture {
                 "python-celery-django/app".into(),
                 "python-flask-fastapi".into(),
             ],
+            go_build: None,
             go_modules: vec![
                 "go-asynq".into(),
                 "go-asynq/worker".into(),

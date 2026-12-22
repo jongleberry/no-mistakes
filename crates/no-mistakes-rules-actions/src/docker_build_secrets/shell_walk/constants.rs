@@ -7,6 +7,12 @@ use script_dir::{cd_target_arg, eval_dir_expr};
 use std::collections::BTreeMap;
 use tree_sitter::Node;
 
+enum AssignStep {
+    NotAssignment,
+    Continue,
+    Stop,
+}
+
 // A variable is usable only in the straight-line prefix of the script.
 // Stop at commands with unknown side effects (including read, eval, source,
 // functions and compound statements). Count even later writes for uniqueness.
@@ -26,9 +32,10 @@ pub(in super::super) fn directory(
         if node.next_sibling().is_some_and(|next| next.kind() == "&") {
             return None;
         }
-        if let Some((key, value)) = assign(root, node, script, &values, origin) {
-            values.insert(key, value);
-            continue;
+        match step_assignment(root, node, script, &mut values, origin) {
+            AssignStep::Continue => continue,
+            AssignStep::Stop => return None,
+            AssignStep::NotAssignment => {}
         }
         if matches!(
             &script[node.byte_range()],
@@ -57,34 +64,46 @@ fn first_command<'a, 'b>(
         right.push(node.child(2)?);
         node = node.child(0)?;
     }
-    while let Some((key, value)) = assign(root, node, script, values, origin) {
-        values.insert(key, value);
-        node = right.pop()?;
+    loop {
+        match step_assignment(root, node, script, values, origin) {
+            AssignStep::Continue => node = right.pop()?,
+            AssignStep::Stop => return None,
+            AssignStep::NotAssignment => break,
+        }
     }
     (node.kind() == "command").then_some(node)
 }
 
-fn assign<'a>(
+fn step_assignment<'a>(
     root: Node<'_>,
     node: Node<'_>,
     script: &'a str,
-    values: &BTreeMap<&'a str, ResolvedDir>,
+    values: &mut BTreeMap<&'a str, ResolvedDir>,
     origin: Option<ScriptOrigin<'_>>,
-) -> Option<(&'a str, ResolvedDir)> {
+) -> AssignStep {
     if node.kind() != "variable_assignment" {
-        return None;
+        return AssignStep::NotAssignment;
     }
-    let name = node.child_by_field_name("name")?;
-    let value = node.child_by_field_name("value")?;
-    if name.kind() != "variable_name" || &script[name.end_byte()..value.start_byte()] != "=" {
-        return None;
-    }
+    let Some(name) = node.child_by_field_name("name") else {
+        return AssignStep::Continue;
+    };
     let key = &script[name.byte_range()];
-    if !unique(root, script, key) {
-        return None;
+    if key == "CDPATH" {
+        return AssignStep::Stop;
     }
-    let resolved = eval_dir_expr(value, script, values, origin)?;
-    Some((key, resolved))
+    if name.kind() != "variable_name" {
+        return AssignStep::Continue;
+    }
+    let Some(value) = node.child_by_field_name("value") else {
+        return AssignStep::Continue;
+    };
+    if &script[name.end_byte()..value.start_byte()] != "=" || !unique(root, script, key) {
+        return AssignStep::Continue;
+    }
+    if let Some(resolved) = eval_dir_expr(value, script, values, origin) {
+        values.insert(key, resolved);
+    }
+    AssignStep::Continue
 }
 
 fn unique(root: Node<'_>, script: &str, key: &str) -> bool {

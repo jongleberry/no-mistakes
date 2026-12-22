@@ -1,0 +1,55 @@
+on: push
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          retries=3
+          d=kit
+          cd "$d"
+          bash after-number.sh
+      - run: |
+          d=2024
+          cd "$d"
+          bash pack.sh
+      - run: |
+          tag=a
+          tag=b
+          d=kit
+          cd "$d"
+          bash after-reassign-before.sh
+      - run: |
+          tag=dev
+          d=kit
+          cd "$d"
+          bash after-reassign-after.sh
+          tag=prod
+      - run: |
+          x="$(git rev-parse HEAD)"
+          d=kit
+          cd "$d"
+          bash after-cmd-subst.sh
+      - run: |
+          arr=(a b)
+          d=kit
+          cd "$d"
+          bash after-array.sh
+      - run: |
+          x=$((1+2))
+          d=kit
+          cd "$d"
+          bash after-arith.sh
+      - run: |
+          empty=
+          d=kit
+          cd "$d"
+          bash after-empty.sh
+      - run: |
+          extra+=foo
+          d=kit
+          cd "$d"
+          bash after-append.sh
+      - run: |
+          retries=3 && tag=a && tag=b && rev="$(git rev-parse HEAD)" && arr=(a b) && n=$((1+2)) && empty= && extra+=foo && d=kit && cd "$d" && bash after-and-chain.sh
+      - run: |
+          d=2024 && cd "$d" && bash and-number.sh

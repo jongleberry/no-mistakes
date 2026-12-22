@@ -26,7 +26,7 @@ pub(super) fn eval_dir_expr(
     origin: Option<ScriptOrigin<'_>>,
 ) -> Option<ResolvedDir> {
     match node.kind() {
-        "raw_string" | "word" => literal_rel(unquote(&script[node.byte_range()])),
+        "raw_string" | "word" | "number" => literal_rel(unquote(&script[node.byte_range()])),
         "simple_expansion" | "expansion" => {
             let name = plain_var_name(node, script)?;
             values.get(name).cloned()

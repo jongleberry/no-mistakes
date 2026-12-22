@@ -34,6 +34,8 @@ fn docker_build_secrets_json_matches_snapshot() {
         "script-dir",
         "script-dir-variants",
         "script-dir-uncertain",
+        "prefix-assignments",
+        "prefix-assignments-uncertain",
     ] {
         let root = rules_path(RULE, "fixture", scenario);
         cases.push((scenario, root.clone(), root.join(".no-mistakes.yml")));

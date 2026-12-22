@@ -1,0 +1,7 @@
+tests:
+  dotnet:
+    projects:
+      invoice:
+        project: Invoice/Invoice.csproj
+      receipt:
+        project: Receipt/Receipt.csproj

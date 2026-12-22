@@ -57,13 +57,8 @@ pub(super) fn scan(
 ) -> Result<Vec<(AllowKind, RuleFinding)>, String> {
     let facts =
         parse_file_facts(source).map_err(|err| format!("failed to parse Rust file: {err}"))?;
-    scan_facts(
-        display,
-        path,
-        &facts,
-        RustModuleRootKind::Standalone,
-        &mut |_| None,
-    )
+    let kind = RustModuleRootKind::Standalone;
+    scan_facts(display, path, &facts, kind, &mut |_| None)
 }
 
 pub(super) fn scan_facts(
@@ -74,13 +69,16 @@ pub(super) fn scan_facts(
     load_facts: RustModuleFactsLoader<'_>,
 ) -> Result<Vec<(AllowKind, RuleFinding)>, String> {
     let index = ModuleUseIndex::build(path, &facts.module, root_kind, load_facts);
-    scan_in_modules(display, facts, &[(&index, &[])])
+    let mut gap = None;
+    let findings = scan_in_modules(display, facts, &[(&index, &[])], &mut gap)?;
+    gap.map_or(Ok(findings), Err)
 }
 
 pub(super) fn scan_in_modules(
     display: &str,
     facts: &RustFileFacts,
     modules: &[(&ModuleUseIndex, &[ModuleStep])],
+    gap: &mut Option<String>,
 ) -> Result<Vec<(AllowKind, RuleFinding)>, String> {
     for (index, prefix) in modules {
         if let Some((_, error)) = index
@@ -113,7 +111,7 @@ pub(super) fn scan_in_modules(
         if is_test {
             emit_skip_findings(func, display, &mut out);
         } else if let Some(reason) = incomplete {
-            return Err(reason.into_message());
+            gap.get_or_insert_with(|| reason.into_message());
         }
     }
     Ok(out)

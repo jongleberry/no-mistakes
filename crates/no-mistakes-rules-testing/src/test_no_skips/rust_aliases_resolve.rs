@@ -44,6 +44,9 @@ impl ModuleUseIndex {
         let Some((head, tail)) = segs.split_first() else {
             return TestPathResolution::NotTest;
         };
+        if let Some(reason) = self.missing_scope(head, current_mod) {
+            return TestPathResolution::Incomplete(reason.clone());
+        }
         if head == "self" {
             return self.resolve_test(current_mod, tail, require_exported, caller_mod, seen);
         }
@@ -127,8 +130,7 @@ impl ModuleUseIndex {
             return out;
         };
         for (index, (target, exported)) in alternatives.iter().enumerate() {
-            // A local identity import changes nothing. Across a module boundary,
-            // expanding a visible re-export turns the lookup into a local one.
+            // Only a re-export changes the scope of an identity import.
             if !require_exported && target.as_slice() == std::slice::from_ref(head) {
                 continue;
             }

@@ -1,3 +1,5 @@
+mod commands;
+
 use super::findings::{dockerfile_secret_message, finding, unresolved};
 use super::options::CompiledOptions;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
@@ -60,9 +62,19 @@ pub fn check_dockerfile_tree(
         );
         return diagnostics;
     };
-    let root = tree.root_node();
-    if root.has_error() {
-        let line = first_error_line(root).unwrap_or(1);
+    let recovered = tree
+        .root_node()
+        .has_error()
+        .then(|| commands::recover(source))
+        .flatten();
+    let root = recovered.as_ref().unwrap_or(tree).root_node();
+    let error = root
+        .has_error()
+        .then(|| first_error_line(root).unwrap_or(1));
+    if let Some(line) = error.or_else(|| {
+        root.named_children(&mut root.walk())
+            .find_map(|node| commands::invalid(node, source))
+    }) {
         diagnostics.unanalyzable(
             policy,
             unresolved(

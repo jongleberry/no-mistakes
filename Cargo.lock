@@ -1924,6 +1924,7 @@ dependencies = [
  "no-mistakes-invocation",
  "no-mistakes-rule-kernel",
  "no-mistakes-workflow-topology",
+ "parse-dockerfile",
  "rayon",
  "regex",
  "rustc-hash",
@@ -2481,6 +2482,15 @@ dependencies = [
  "redox_syscall",
  "smallvec",
  "windows-link 0.2.1",
+]
+
+[[package]]
+name = "parse-dockerfile"
+version = "0.1.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3d1a04a7f4bc081ef4f89e9921ba32a7f524f41270019b81c8099e24f23be0c6"
+dependencies = [
+ "smallvec",
 ]
 
 [[package]]

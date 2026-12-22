@@ -41,12 +41,15 @@ use syn::{Block, Expr, FnArg, Local, Signature};
 pub(super) fn attach<'a>(
     file: &syn::File,
     calls: &'a mut Vec<EmbeddedSqlCall>,
+    record_executions: bool,
 ) -> index::Executions<'a> {
+    let mut executions = index::Executions::new(calls);
+    executions.record = record_executions;
     let mut flow = Flow {
         bindings: Bindings::collect(&file.items),
         locals: Vec::new(),
         scopes: vec![BTreeMap::new()],
-        calls: index::Executions::new(calls),
+        calls: executions,
         helpers: helpers::collect(&file.items),
         allowed: Default::default(),
         function: 0,
@@ -170,6 +173,7 @@ impl Flow<'_> {
 
     fn bind_local(&mut self, local: &Local) {
         let Some(name) = scope::pat_ident(&local.pat) else {
+            scope::bind_pattern(&mut self.scopes, &local.pat);
             return;
         };
         let handle = local

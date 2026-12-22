@@ -29,13 +29,21 @@ pub(crate) fn expression(
             text.append(expression(scopes, &binary.right, bindings, locals));
             text
         }
+        // An empty string constructor starts empty text, so SQL built up with
+        // `push_str` or `+=` composes instead of vanishing.
+        Expr::Call(call) if string_empty_constructor(&call.func) => Text::default(),
         Expr::Macro(invocation) if format::is_format(&invocation.mac) => {
             format::compose(scopes, invocation, bindings, locals)
         }
         Expr::Match(matched) => literals::match_literals(scopes, matched, bindings, locals),
         Expr::If(if_expr) => {
+            let mut then_scopes = scopes.to_vec();
+            for pattern in scope::let_patterns(&if_expr.cond) {
+                then_scopes = scope::with_pattern(&then_scopes, pattern);
+            }
+            let then = &then_scopes[..];
             let mut out = literals::block_tail(&if_expr.then_branch)
-                .map(|tail| expression(scopes, tail, bindings, locals))
+                .map(|tail| expression(then, tail, bindings, locals))
                 .unwrap_or_else(Text::unknown);
             let other = match &if_expr.else_branch {
                 Some((_, else_expr)) => match else_expr.as_ref() {
@@ -87,7 +95,10 @@ pub(crate) fn composition(
             let handle = scope::lookup(scopes, &ident.to_string())?;
             super::handle_text(&handle)
         }),
-        Expr::Call(_) if assert_sql_safe(expr, bindings, locals).is_some() => {
+        Expr::Call(call)
+            if assert_sql_safe(expr, bindings, locals).is_some()
+                || string_empty_constructor(&call.func) =>
+        {
             Some((None, expression(scopes, expr, bindings, locals)))
         }
         _ => None,
@@ -146,6 +157,19 @@ pub(super) fn peel(expr: &Expr) -> &Expr {
         }
         _ => expr,
     }
+}
+
+// `String::new()`, `String::with_capacity(n)` and `String::default()` all
+// produce an empty string; the argument count does not matter for emptiness.
+fn string_empty_constructor(func: &Expr) -> bool {
+    let Expr::Path(path) = func else { return false };
+    let segments: Vec<_> = path
+        .path
+        .segments
+        .iter()
+        .map(|segment| segment.ident.to_string())
+        .collect();
+    matches!(segments.as_slice(), [.., string, constructor] if string == "String" && matches!(constructor.as_str(), "new" | "with_capacity" | "default"))
 }
 
 fn string_from(func: &Expr) -> bool {

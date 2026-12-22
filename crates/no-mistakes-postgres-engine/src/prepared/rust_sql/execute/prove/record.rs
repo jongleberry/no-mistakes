@@ -30,7 +30,11 @@ pub(crate) fn record(
         .generated
         .map(|generated| generated.end)
         .unwrap_or(range.end as u32);
-    for text in shape.text.unwrap_or(&[]) {
+    for text in if calls.record {
+        shape.text.unwrap_or(&[])
+    } else {
+        &[][..]
+    } {
         let renderings = super::super::text::render(text);
         for rendered in renderings {
             let incomplete = if text.overflowed() {

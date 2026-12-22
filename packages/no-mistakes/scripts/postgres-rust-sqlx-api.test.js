@@ -100,6 +100,13 @@ test(
         ["postgres-no-unbounded-sql-identifier", "src/parameter_copies.rs", 429, "p"],
         ["postgres-no-unbounded-sql-identifier", "src/parameter_copies.rs", 447, "p"],
         ["postgres-no-unbounded-sql-identifier", "src/parameter_copies.rs", 455, "p"],
+        ["postgres-no-unbounded-sql-identifier", "src/parameter_copies.rs", 470, "table"],
+        ["postgres-no-unbounded-sql-identifier", "src/parameter_copies.rs", 496, "p"],
+        ["postgres-no-unbounded-sql-identifier", "src/parameter_copies.rs", 509, "p"],
+        ["postgres-no-unbounded-sql-identifier", "src/parameter_copies.rs", 518, "p"],
+        ["postgres-no-unbounded-sql-identifier", "src/parameter_copies.rs", 526, "p"],
+        ["postgres-no-unbounded-sql-identifier", "src/parameter_copies.rs", 534, "p"],
+        ["postgres-no-unbounded-sql-identifier", "src/parameter_copies.rs", 548, "p"],
         ["postgres-no-unbounded-sql-identifier", "src/queries.rs", 2, "fixture_table"],
         [
           "postgres-no-unbounded-sql-identifier",

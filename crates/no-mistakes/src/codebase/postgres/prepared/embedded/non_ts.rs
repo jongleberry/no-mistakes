@@ -64,6 +64,7 @@ pub(super) struct NonTsInput<'a> {
     pub(super) rust: &'a OnceCell<syn::Result<syn::File>>,
     pub(super) cache: &'a NonTsCallCache,
     pub(super) baseline_ratchet: bool,
+    pub(super) collect_executions: bool,
 }
 
 pub(super) fn prepare_file(
@@ -189,7 +190,7 @@ fn extract(
             .get_or_init(|| syn::parse_file(&source))
             .as_ref()
             .map_err(Clone::clone)
-            .and_then(rust_sql::parsed_file)
+            .and_then(|file| rust_sql::parsed_file_collecting(file, input.collect_executions))
             .map(|file| {
                 NonTsCalls::Embedded(
                     file.calls,

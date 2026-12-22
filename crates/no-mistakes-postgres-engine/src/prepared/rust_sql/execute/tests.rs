@@ -361,7 +361,7 @@ fn uncertain_control_flow_does_not_clear_a_lock_or_hide_an_execution() {
     };
     collector.visit_file(&file);
     let mut parsed = collector.calls;
-    super::attach(&file, &mut parsed);
+    super::attach(&file, &mut parsed, true);
     for table in ["left_items", "right_items"] {
         let query = call(source, table, &parsed);
         assert!(query.execution_awaited && !query.execution_unconditional);
@@ -445,7 +445,7 @@ fn origin_and_candidate_work_scales_with_executions() {
         };
         collector.visit_file(&file);
         let calls = &mut collector.calls;
-        let work = super::attach(&file, calls).work;
+        let work = super::attach(&file, calls, true).work;
         assert_eq!(calls.len(), count);
         for (i, call) in calls.iter().enumerate() {
             let known = i < count / 2;

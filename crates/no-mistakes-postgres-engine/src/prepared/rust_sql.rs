@@ -14,6 +14,8 @@ mod helper_evaluate_tests;
 mod literals;
 mod macros;
 #[cfg(test)]
+mod pattern_binding_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod text_alternative_opaque_tests;
@@ -57,14 +59,26 @@ pub fn parsed_calls(file: &syn::File) -> syn::Result<Vec<EmbeddedSqlCall>> {
 /// Calls exactly as collected on every execution path, plus the per-execution
 /// rendered text and identifier origins read only by the unbounded-identifier rule.
 pub fn parsed_file(file: &syn::File) -> syn::Result<RustSqlFile> {
+    parsed_file_collecting(file, true)
+}
+
+/// `parsed_file` with the execution analysis optional: only the
+/// unbounded-identifier rule reads executions, so a configuration without it
+/// collects the calls alone and never pays for the flow analysis.
+pub fn parsed_file_collecting(
+    file: &syn::File,
+    collect_executions: bool,
+) -> syn::Result<RustSqlFile> {
     let mut collector = collector::Collector {
         bindings: bindings::Bindings::collect(&file.items),
         locals: Vec::new(),
         calls: Vec::new(),
     };
     collector.visit_file(file);
+    // The flow analysis itself is shared with every other Rust SQL rule —
+    // only the per-execution records are the identifier rule's own cost.
     let executions = {
-        let mut attached = execute::attach(file, &mut collector.calls);
+        let mut attached = execute::attach(file, &mut collector.calls, collect_executions);
         std::mem::take(&mut attached.executions)
     };
     Ok(RustSqlFile {

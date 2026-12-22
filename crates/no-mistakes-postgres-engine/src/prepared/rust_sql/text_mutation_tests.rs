@@ -6,6 +6,21 @@ fn executions(source: &str) -> Vec<crate::RustSqlExecution> {
         .executions
 }
 
+fn targets(found: &[crate::RustSqlExecution]) -> Vec<String> {
+    let mut out = found
+        .iter()
+        .flat_map(|execution| {
+            execution
+                .identifier_origins
+                .iter()
+                .map(|origin| origin.target.clone())
+        })
+        .collect::<Vec<_>>();
+    out.sort();
+    out.dedup();
+    out
+}
+
 fn only(source: &str) -> crate::RustSqlExecution {
     let found = executions(source);
     assert_eq!(found.len(), 1, "{found:#?}");
@@ -122,4 +137,71 @@ fn mutable_borrows_make_tracked_text_opaque() {
         "#,
     );
     assert!(found.is_empty(), "{found:#?}");
+}
+
+// SQL built up from an empty string constructor is checked: `String::new`,
+// `String::with_capacity` and `String::default` all start as empty text, so
+// `push_str` and `+=` appends compose the query instead of vanishing.
+#[test]
+fn an_empty_string_constructor_starts_empty_text() {
+    for (name, init) in [
+        ("new", "String::new()"),
+        ("with_capacity", "String::with_capacity(64)"),
+        ("default", "String::default()"),
+    ] {
+        let source = format!(
+            r#"
+            async fn run(db: &sqlx::PgPool, user_table: &str) -> Result<(), sqlx::Error> {{
+                let mut sql = {init};
+                sql.push_str("SELECT id FROM ");
+                sql.push_str(user_table);
+                sqlx::query(&sql).execute(db).await?;
+                Ok(())
+            }}
+            "#
+        );
+        let found = executions(&source);
+        assert_eq!(targets(&found), ["user_table"], "{name}: {found:#?}");
+    }
+}
+
+// The same composition through `+=` in a function body, and through a helper
+// prelude, keeps the parameter origin.
+#[test]
+fn an_empty_string_constructor_compounds_in_bodies_and_helpers() {
+    let found = executions(
+        r#"
+        async fn run(db: &sqlx::PgPool, user_table: &str) -> Result<(), sqlx::Error> {
+            let mut sql = String::new();
+            sql += "SELECT id FROM ";
+            sql += user_table;
+            sqlx::query(&sql).execute(db).await?;
+            Ok(())
+        }
+        "#,
+    );
+    assert_eq!(targets(&found), ["user_table"], "{found:#?}");
+
+    for (name, append) in [
+        (
+            "push_str",
+            r#"sql.push_str("SELECT id FROM "); sql.push_str(sql_in);"#,
+        ),
+        ("plus_assign", r#"sql += "SELECT id FROM "; sql += sql_in;"#),
+    ] {
+        let helper = executions(&format!(
+            r#"
+            fn build<'q>(sql_in: &'q str) -> sqlx::query::Query<'q, sqlx::Postgres, sqlx::postgres::PgArguments> {{
+                let mut sql = String::new();
+                {append}
+                sqlx::query(sql.leak())
+            }}
+            async fn run(db: &sqlx::PgPool, user_table: &str) -> Result<(), sqlx::Error> {{
+                build(user_table).execute(db).await?;
+                Ok(())
+            }}
+            "#
+        ));
+        assert_eq!(targets(&helper), ["user_table"], "{name}: {helper:#?}");
+    }
 }

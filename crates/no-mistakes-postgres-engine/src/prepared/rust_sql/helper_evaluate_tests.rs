@@ -211,3 +211,26 @@ fn a_let_pattern_inside_a_helper_branch_still_only_shadows() {
         "{found:#?}"
     );
 }
+
+// A helper that keeps its query in a local still resolves: the local's text
+// and callee come from the prelude, so the parameter origin survives.
+#[test]
+fn a_helper_query_kept_in_a_local_is_not_skipped() {
+    for (name, tail) in [("plain", "query"), ("bind", "query.bind(1)")] {
+        let source = format!(
+            r#"
+            fn build<'q>(sql_in: &'q str) -> sqlx::query::Query<'q, sqlx::Postgres, sqlx::postgres::PgArguments> {{
+                let sql = format!("SELECT id FROM {{sql_in}}");
+                let query = sqlx::query(sql.leak());
+                {tail}
+            }}
+            async fn run(db: &sqlx::PgPool, user_table: &str) -> Result<(), sqlx::Error> {{
+                build(user_table).execute(db).await?;
+                Ok(())
+            }}
+            "#
+        );
+        let found = executions(&source);
+        assert_eq!(targets(&found), ["user_table"], "{name}: {found:#?}");
+    }
+}

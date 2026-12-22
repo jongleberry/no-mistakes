@@ -74,7 +74,8 @@ pub(super) fn match_literals(
         if diverges(&arm.body) {
             continue;
         }
-        let text = super::expression(scopes, &arm.body, bindings, locals);
+        let arm_scopes = super::super::scope::with_pattern(scopes, &arm.pat);
+        let text = super::expression(&arm_scopes, &arm.body, bindings, locals);
         out = Some(match out {
             None => text,
             Some(mut union) => {

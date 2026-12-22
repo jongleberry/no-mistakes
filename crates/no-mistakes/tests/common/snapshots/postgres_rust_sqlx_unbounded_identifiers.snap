@@ -410,10 +410,64 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/parameter_copies.rs",
           "import": "p",
+          "line": 496,
+          "message": "Unbounded identifier source `p` reaches a SQL identifier fragment in this Rust SQLx call without a visible runtime finite-domain validator in this analyzed construction. Match accepted values to literal identifiers and reject unknown values; type annotations are not validation. Bound `.bind` and `push_bind` values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "pcopy_helper_build_local_query(p).execute(db).await?;",
+          "target": "p"
+        },
+        {
+          "file": "src/parameter_copies.rs",
+          "import": "p",
+          "line": 509,
+          "message": "Unbounded identifier source `p` reaches a SQL identifier fragment in this Rust SQLx call without a visible runtime finite-domain validator in this analyzed construction. Match accepted values to literal identifiers and reject unknown values; type annotations are not validation. Bound `.bind` and `push_bind` values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "pcopy_helper_build_local_query_bind(p).execute(db).await?;",
+          "target": "p"
+        },
+        {
+          "file": "src/parameter_copies.rs",
+          "import": "p",
+          "line": 518,
+          "message": "Unbounded identifier source `p` reaches a SQL identifier fragment in this Rust SQLx call without a visible runtime finite-domain validator in this analyzed construction. Match accepted values to literal identifiers and reject unknown values; type annotations are not validation. Bound `.bind` and `push_bind` values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "::sqlx::query(&sql).execute(db).await?;",
+          "target": "p"
+        },
+        {
+          "file": "src/parameter_copies.rs",
+          "import": "p",
+          "line": 526,
+          "message": "Unbounded identifier source `p` reaches a SQL identifier fragment in this Rust SQLx call without a visible runtime finite-domain validator in this analyzed construction. Match accepted values to literal identifiers and reject unknown values; type annotations are not validation. Bound `.bind` and `push_bind` values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "::sqlx::query(&sql).execute(db).await?;",
+          "target": "p"
+        },
+        {
+          "file": "src/parameter_copies.rs",
+          "import": "p",
           "line": 53,
           "message": "Unbounded identifier source `p` reaches a SQL identifier fragment in this Rust SQLx call without a visible runtime finite-domain validator in this analyzed construction. Match accepted values to literal identifiers and reject unknown values; type annotations are not validation. Bound `.bind` and `push_bind` values remain allowed.",
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "::sqlx::query(&sql).execute(db).await?;",
+          "target": "p"
+        },
+        {
+          "file": "src/parameter_copies.rs",
+          "import": "p",
+          "line": 534,
+          "message": "Unbounded identifier source `p` reaches a SQL identifier fragment in this Rust SQLx call without a visible runtime finite-domain validator in this analyzed construction. Match accepted values to literal identifiers and reject unknown values; type annotations are not validation. Bound `.bind` and `push_bind` values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "::sqlx::query(&sql).execute(db).await?;",
+          "target": "p"
+        },
+        {
+          "file": "src/parameter_copies.rs",
+          "import": "p",
+          "line": 548,
+          "message": "Unbounded identifier source `p` reaches a SQL identifier fragment in this Rust SQLx call without a visible runtime finite-domain validator in this analyzed construction. Match accepted values to literal identifiers and reject unknown values; type annotations are not validation. Bound `.bind` and `push_bind` values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "pcopy_helper_build_string_new(p).execute(db).await?;",
           "target": "p"
         },
         {
@@ -478,6 +532,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "::sqlx::query(&sql).execute(db).await?;",
           "target": "second_table"
+        },
+        {
+          "file": "src/parameter_copies.rs",
+          "import": "table",
+          "line": 470,
+          "message": "Unbounded identifier source `table` reaches a SQL identifier fragment in this Rust SQLx call without a visible runtime finite-domain validator in this analyzed construction. Match accepted values to literal identifiers and reject unknown values; type annotations are not validation. Bound `.bind` and `push_bind` values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "::sqlx::query(&sql).execute(db).await?;",
+          "target": "table"
         },
         {
           "file": "src/queries.rs",

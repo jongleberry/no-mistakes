@@ -455,3 +455,96 @@ async fn pcopy_push_str_in_branch(db: &::sqlx::PgPool, p: &str, flag: bool) -> R
     ::sqlx::query(&sql).execute(db).await?;
     Ok(())
 }
+
+// A match arm binding shadows the parameter only inside the arm: after the
+// match the raw parameter is back, and the query must report it.
+async fn pcopy_match_shadow_post_scope(db: &::sqlx::PgPool, table: &str, opt: Option<String>) -> Result<(), ::sqlx::Error> {
+    match opt {
+        Some(table) => {
+            let sql = format!("SELECT * FROM {table}");
+            ::sqlx::query(&sql).execute(db).await?;
+        }
+        None => {}
+    }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+// The validation shape the docs recommend: the pattern reuses the parameter's
+// name, so the SQL built inside the scope uses the parsed value, never the
+// raw parameter. Nothing here may be reported.
+async fn pcopy_let_else_shadow(db: &::sqlx::PgPool, table: &str) -> Result<(), ::sqlx::Error> {
+    let Some(table) = Some(table.to_uppercase()) else {
+        return Ok(());
+    };
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+fn pcopy_helper_build_local_query(
+    sql_in: &str,
+) -> ::sqlx::query::Query<'static, ::sqlx::Postgres, ::sqlx::postgres::PgArguments> {
+    let sql = format!("SELECT * FROM {sql_in}");
+    let query = ::sqlx::query(sql.leak());
+    query
+}
+
+// A helper that keeps its query in a local still carries the parameter.
+async fn pcopy_helper_local_query(db: &::sqlx::PgPool, p: &str) -> Result<(), ::sqlx::Error> {
+    pcopy_helper_build_local_query(p).execute(db).await?;
+    Ok(())
+}
+
+fn pcopy_helper_build_local_query_bind(
+    sql_in: &str,
+) -> ::sqlx::query::Query<'static, ::sqlx::Postgres, ::sqlx::postgres::PgArguments> {
+    let sql = format!("SELECT * FROM {sql_in}");
+    let query = ::sqlx::query(sql.leak());
+    query.bind(1i32)
+}
+
+async fn pcopy_helper_local_query_bind(db: &::sqlx::PgPool, p: &str) -> Result<(), ::sqlx::Error> {
+    pcopy_helper_build_local_query_bind(p).execute(db).await?;
+    Ok(())
+}
+
+// SQL built up from an empty string constructor composes through push_str.
+async fn pcopy_string_new_push_str(db: &::sqlx::PgPool, p: &str) -> Result<(), ::sqlx::Error> {
+    let mut sql = String::new();
+    sql.push_str("SELECT * FROM ");
+    sql.push_str(p);
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_string_with_capacity_push_str(db: &::sqlx::PgPool, p: &str) -> Result<(), ::sqlx::Error> {
+    let mut sql = String::with_capacity(64);
+    sql.push_str("SELECT * FROM ");
+    sql.push_str(p);
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_string_default_plus_assign(db: &::sqlx::PgPool, p: &str) -> Result<(), ::sqlx::Error> {
+    let mut sql = String::default();
+    sql += "SELECT * FROM ";
+    sql += p;
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+fn pcopy_helper_build_string_new(
+    sql_in: &str,
+) -> ::sqlx::query::Query<'static, ::sqlx::Postgres, ::sqlx::postgres::PgArguments> {
+    let mut sql = String::new();
+    sql.push_str("SELECT * FROM ");
+    sql.push_str(sql_in);
+    ::sqlx::query(sql.leak())
+}
+
+async fn pcopy_helper_string_new(db: &::sqlx::PgPool, p: &str) -> Result<(), ::sqlx::Error> {
+    pcopy_helper_build_string_new(p).execute(db).await?;
+    Ok(())
+}

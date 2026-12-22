@@ -49,6 +49,8 @@ fn evaluate_expr(
             let handle = text_handle(scopes, &assign.right, bindings, locals);
             super::scope::replace(scopes, &name, handle);
         }
+        Expr::Binary(binary)
+            if super::compound::mutate_compound(scopes, bindings, locals, binary) => {}
         Expr::If(if_expr) => evaluate_if(scopes, if_expr, bindings, locals),
         Expr::Match(matched) => {
             // Each arm is a branch; a non-diverging arm joins its assignments.
@@ -60,6 +62,7 @@ fn evaluate_expr(
                     covers_all = true;
                 }
                 let arm_scopes = child(&before, |scopes| {
+                    super::scope::bind_pattern(scopes, &arm.pat);
                     if let Expr::Block(arm_block) = arm.body.as_ref() {
                         block(scopes, &arm_block.block, bindings, locals);
                     } else {
@@ -99,6 +102,9 @@ fn evaluate_if(
 ) {
     let before = scopes.to_vec();
     let then_scopes = child(&before, |scopes| {
+        for pattern in super::scope::let_patterns(&if_expr.cond) {
+            super::scope::bind_pattern(scopes, pattern);
+        }
         block(scopes, &if_expr.then_branch, bindings, locals);
     });
     let joined = match &if_expr.else_branch {

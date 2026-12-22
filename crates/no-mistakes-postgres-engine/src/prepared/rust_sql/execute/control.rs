@@ -20,7 +20,20 @@ pub(super) fn visit_if(flow: &mut Flow, expr: &ExprIf) {
         return;
     }
     let base = checkpoint(flow);
+    let patterns = super::scope::let_patterns(&expr.cond);
+    if !patterns.is_empty() {
+        flow.scopes.push(
+            patterns
+                .into_iter()
+                .flat_map(super::mutations::bindings)
+                .map(|name| (name, Handle::Unknown))
+                .collect(),
+        );
+    }
     flow.nested(|flow| flow.visit_block(&expr.then_branch));
+    if flow.scopes.len() > base.scopes.len() {
+        flow.scopes.pop();
+    }
     let then_branch = checkpoint(flow);
     restore(flow, &base);
     let else_branch = if let Some((_, else_expr)) = &expr.else_branch {

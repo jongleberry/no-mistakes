@@ -465,3 +465,41 @@ async fn pcopy_int_push_str_in_branch(db: &::sqlx::PgPool, p: u32, flag: bool) -
     ::sqlx::query(&sql).execute(db).await?;
     Ok(())
 }
+
+async fn pcopy_int_match_shadow_post_scope(db: &::sqlx::PgPool, table: u32, opt: Option<u32>) -> Result<(), ::sqlx::Error> {
+    match opt {
+        Some(table) => {
+            let sql = format!("SELECT * FROM items_{table}");
+            ::sqlx::query(&sql).execute(db).await?;
+        }
+        None => {}
+    }
+    let sql = format!("SELECT * FROM items_{table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_int_let_else_shadow(db: &::sqlx::PgPool, table: u32) -> Result<(), ::sqlx::Error> {
+    let Some(table) = Some(table + 1) else {
+        return Ok(());
+    };
+    let sql = format!("SELECT * FROM items_{table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_int_string_new_push_str(db: &::sqlx::PgPool, p: u32) -> Result<(), ::sqlx::Error> {
+    let mut sql = String::new();
+    sql.push_str("SELECT * FROM items_");
+    sql.push_str(&p.to_string());
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_int_string_default_plus_assign(db: &::sqlx::PgPool, p: u32) -> Result<(), ::sqlx::Error> {
+    let mut sql = String::default();
+    sql += "SELECT * FROM items_";
+    sql += &p.to_string();
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}

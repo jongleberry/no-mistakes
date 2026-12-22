@@ -25,36 +25,67 @@ pub(super) fn returned_text(
             )
         })
         .collect()];
+    // Each local query keeps its text and callee from the point it is built,
+    // so a tail that is only the local still resolves.
+    let mut queries: std::collections::BTreeMap<String, (Option<super::text::Text>, String)> =
+        std::collections::BTreeMap::new();
     for statement in prefix {
+        if let Stmt::Local(local) = statement {
+            if let (Some(name), Some(init)) = (pat_name(&local.pat), local.init.as_ref()) {
+                if let Some(found) = query_text(&scopes, &init.expr, bindings, &queries, 0) {
+                    queries.insert(name, found);
+                }
+            }
+        }
         super::helper_evaluate::evaluate(&mut scopes, statement, bindings, &[]);
     }
-    let Some(built) = built(expr) else {
-        return (None, None);
-    };
-    match &built.root {
-        origin::Root::Sql {
-            path, invocation, ..
-        } if resolve(bindings, &[], path, true).is_some_and(|name| known_sql(&name)) => {
-            let Some(name) = resolve(bindings, &[], path, true) else {
-                return (None, None);
-            };
-            let text = macros::argument(&name, invocation)
-                .and_then(|sql| sql)
-                .map(|sql| super::text::expression(&scopes, &sql, bindings, &[]));
-            (text, Some(name))
+    return query_text(&scopes, expr, bindings, &queries, 0)
+        .map(|(text, name)| (text, Some(name)))
+        .unwrap_or((None, None));
+
+    fn query_text(
+        scopes: &[std::collections::BTreeMap<String, super::scope::Handle>],
+        expr: &Expr,
+        bindings: &Bindings,
+        queries: &std::collections::BTreeMap<String, (Option<super::text::Text>, String)>,
+        depth: usize,
+    ) -> Option<(Option<super::text::Text>, String)> {
+        if depth > 8 {
+            return None;
         }
-        origin::Root::Call { path, args, .. }
-            if resolve(bindings, &[], path, false).is_some_and(|name| known_sql(&name)) =>
-        {
-            let Some(name) = resolve(bindings, &[], path, false) else {
-                return (None, None);
-            };
-            let text = args
-                .first()
-                .map(|expr| super::text::expression(&scopes, expr, bindings, &[]));
-            (text, Some(name))
+        let built = built(expr)?;
+        match &built.root {
+            origin::Root::Sql {
+                path, invocation, ..
+            } => {
+                let name = resolve(bindings, &[], path, true)?;
+                if !known_sql(&name) {
+                    return None;
+                }
+                let text = macros::argument(&name, invocation)
+                    .and_then(|sql| sql)
+                    .map(|sql| super::text::expression(scopes, &sql, bindings, &[]));
+                Some((text, name))
+            }
+            origin::Root::Call { path, args, .. } => {
+                let name = resolve(bindings, &[], path, false)?;
+                if !known_sql(&name) {
+                    return None;
+                }
+                let text = args
+                    .first()
+                    .map(|expr| super::text::expression(scopes, expr, bindings, &[]));
+                Some((text, name))
+            }
+            origin::Root::Local(local) => {
+                if let Some(found) = queries.get(&local.to_string()) {
+                    return Some(found.clone());
+                }
+                // A local chain (`let q2 = q1`) resolves through the same map.
+                None
+            }
+            _ => None,
         }
-        _ => (None, None),
     }
 }
 

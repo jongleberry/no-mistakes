@@ -176,7 +176,7 @@ fn a_match_over_literals_validates_the_rebound_parameter() {
         }
         "#,
     );
-    // Each literal arm is its own alternative now, and every one is bounded.
+    // Each literal arm is its own alternative, and every one is bounded.
     assert_eq!(found.len(), 2, "{found:#?}");
     assert!(
         found

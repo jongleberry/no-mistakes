@@ -74,7 +74,14 @@ impl<'ast> Visit<'ast> for Flow<'_> {
 
     fn visit_local(&mut self, local: &'ast Local) {
         super::escape::allow_local(self, local);
-        syn::visit::visit_local(self, local);
+        if let Some(init) = &local.init {
+            self.visit_expr(&init.expr);
+            if let Some((_, diverge)) = &init.diverge {
+                // The else of a let-else exits: its dead end and its writes
+                // belong to that exiting path, not to the continuing one.
+                super::control::isolate(self, |flow| flow.visit_expr(diverge));
+            }
+        }
         if !self.dead {
             self.bind_local(local);
         }

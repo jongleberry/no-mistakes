@@ -58,3 +58,29 @@ fn macro_inputs() {
         assert!(call.sql_text.is_none());
     }
 }
+
+// Execution collection is opt-in: a configuration without the
+// unbounded-identifier rule collects the same calls but never runs the flow
+// analysis, so the other Rust SQL rules do not pay for it.
+#[test]
+fn executions_are_collected_only_when_requested() {
+    let source = r#"
+        async fn run(db: &sqlx::PgPool, user_table: &str) -> Result<(), sqlx::Error> {
+            let sql = format!("SELECT id FROM {user_table}");
+            sqlx::query(&sql).execute(db).await?;
+            Ok(())
+        }
+        "#;
+    let file = syn::parse_file(source).unwrap();
+    let collected = super::parsed_file_collecting(&file, true).unwrap();
+    let skipped = super::parsed_file_collecting(&file, false).unwrap();
+    assert!(!collected.executions.is_empty());
+    assert!(skipped.executions.is_empty());
+    assert!(!skipped.calls.is_empty());
+    // The shared call records every other Rust SQL rule reads stay exactly as
+    // collected: skipping the execution records must not change one field.
+    assert_eq!(
+        format!("{:?}", collected.calls),
+        format!("{:?}", skipped.calls)
+    );
+}

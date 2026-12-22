@@ -3,6 +3,8 @@ use super::input_type::InputType;
 use super::origin::{self, built};
 use crate::prepared::rust_sql::resolve;
 use std::collections::BTreeMap;
+mod pattern;
+pub(super) use pattern::{bind_pattern, let_patterns, with_pattern};
 use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 use syn::{Expr, Ident, Type};
@@ -73,6 +75,9 @@ pub(super) fn replace(scopes: &mut [BTreeMap<String, Handle>], name: &str, handl
     insert(scopes, name, handle);
 }
 
+/// Every name a pattern binds becomes an opaque value in the scope where it
+/// is visible: the pattern creates a new binding, so a use inside never
+/// resolves to an outer same-named parameter.
 pub(super) fn close_name(scopes: &mut [BTreeMap<String, Handle>], name: &str) {
     for scope in scopes.iter_mut().rev() {
         if let Some(slot) = scope.get_mut(name) {

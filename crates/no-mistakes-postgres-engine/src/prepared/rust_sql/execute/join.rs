@@ -73,17 +73,50 @@ fn disagree(left: &Handle, right: &Handle) -> Handle {
         }
         (Handle::Query(_), _) => return weaken(left),
         (_, Handle::Query(_)) => return weaken(right),
-        (Handle::Text { id, text: left }, Handle::Text { text: right, .. }) => {
+        (
+            Handle::Text { id, text: left },
+            Handle::Text {
+                id: right_id,
+                text: right,
+            },
+        ) => {
             // Both branches keep their own compositions as alternatives; a
-            // violation in any of them is checked. The binding identity is the
-            // same local either way, so the earlier id represents it.
+            // violation in any of them is checked. The binding identity survives
+            // only when both sides agree on it: a branch that rebinds the local
+            // means a bind before the branch can no longer match one after it.
             let mut text = left.clone();
             text.union(right);
-            return Handle::Text { id: *id, text };
+            let id = if id == right_id { *id } else { None };
+            return Handle::Text { id, text };
         }
         (Handle::Builder(left), Handle::Builder(right)) => {
             let mut builder = left.clone();
             builder.text.union(&right.text);
+            return Handle::Builder(builder);
+        }
+        // One side opaque never erases the proven composition: the known text
+        // stays as an alternative and an unknown one covers the opaque side.
+        // The unknown alternative renders without origins, so it gives no
+        // finding on its own. The identity drops: the value may be the opaque
+        // reassignment, so a bind before the branch cannot match one after it.
+        (Handle::Text { text, .. }, _) if opaque(right) => {
+            let mut text = text.clone();
+            text.union(&super::text::Text::unknown());
+            return Handle::Text { id: None, text };
+        }
+        (_, Handle::Text { text, .. }) if opaque(left) => {
+            let mut text = text.clone();
+            text.union(&super::text::Text::unknown());
+            return Handle::Text { id: None, text };
+        }
+        (Handle::Builder(builder), _) if opaque(right) => {
+            let mut builder = builder.clone();
+            builder.text.union(&super::text::Text::unknown());
+            return Handle::Builder(builder);
+        }
+        (_, Handle::Builder(builder)) if opaque(left) => {
+            let mut builder = builder.clone();
+            builder.text.union(&super::text::Text::unknown());
             return Handle::Builder(builder);
         }
         _ => {}
@@ -125,4 +158,13 @@ fn merge_texts(
         }
     }
     merged
+}
+
+/// Anything without a composition of its own: a rebound value, an ambiguous
+/// transaction slot or a fully unknown one.
+fn opaque(handle: &Handle) -> bool {
+    !matches!(
+        handle,
+        Handle::Text { .. } | Handle::Builder(_) | Handle::Query(_)
+    )
 }

@@ -150,3 +150,45 @@ async fn environment_expect(db: &::sqlx::PgPool) -> Result<(), ::sqlx::Error> {
     ::sqlx::query(&fixture_sql).execute(db).await?;
     Ok(())
 }
+
+fn fixture_opaque_sql() -> String {
+    vec!["SELECT", "1"].join(" ")
+}
+
+async fn opaque_assignment_in_if(db: &::sqlx::PgPool, fixture_table: &str, fixture_flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut fixture_sql = format!("SELECT id FROM {}", fixture_table);
+    if fixture_flag {
+        fixture_sql = fixture_opaque_sql();
+    }
+    ::sqlx::query(&fixture_sql).execute(db).await?;
+    Ok(())
+}
+
+async fn opaque_assignment_in_else(db: &::sqlx::PgPool, fixture_table: &str, fixture_flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut fixture_sql = String::new();
+    if fixture_flag {
+        fixture_sql = format!("SELECT id FROM {}", fixture_table);
+    } else {
+        fixture_sql = fixture_opaque_sql();
+    }
+    ::sqlx::query(&fixture_sql).execute(db).await?;
+    Ok(())
+}
+
+async fn opaque_match_arm(db: &::sqlx::PgPool, fixture_table: &str, fixture_flag: bool) -> Result<(), ::sqlx::Error> {
+    let fixture_sql = match fixture_flag {
+        true => format!("SELECT id FROM {}", fixture_table),
+        false => fixture_opaque_sql(),
+    };
+    ::sqlx::query(&fixture_sql).execute(db).await?;
+    Ok(())
+}
+
+async fn opaque_assignment_in_loop(db: &::sqlx::PgPool, fixture_table: &str, fixture_flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut fixture_sql = format!("SELECT id FROM {}", fixture_table);
+    while fixture_flag {
+        fixture_sql = fixture_opaque_sql();
+    }
+    ::sqlx::query(&fixture_sql).execute(db).await?;
+    Ok(())
+}

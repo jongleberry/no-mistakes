@@ -12,6 +12,12 @@ pub(crate) fn record_input_failures(
     facts: &CheckFactMap,
     session: &AnalysisSession,
 ) -> Result<()> {
+    // Execution-level incompletes are this rule's alone: they never enter the
+    // shared embedded parse failures, which every rule reads by path. A file
+    // syn cannot parse still fails there for every rule, as on main: those
+    // shared failures only exist for configured applications, so surfacing
+    // them here adds nothing when the rule is off. This entry point runs only
+    // when the rule is configured, so nothing is collected otherwise.
     for failure in &facts.postgres().embedded_parse_failures {
         let application = failure.application.as_ref();
         if application.rule != RULE_ID
@@ -32,6 +38,44 @@ pub(crate) fn record_input_failures(
             property: None,
             message: failure.message.clone(),
         });
+    }
+    let normalized = crate::codebase::ts_resolver::normalize_path(root);
+    let root = normalized.as_path();
+    let mut seen = std::collections::BTreeSet::new();
+    for (_, application) in config.rules.iter().enumerate().filter(|(_, rule)| {
+        rule.enabled && rule.rule == RULE_ID && config.rule_has_effective_target(rule)
+    }) {
+        let opts: super::super::postgres_sql_cross_file::Options =
+            application.try_rule_options()?;
+        let opts = super::super::postgres_sql_cross_file::compile(RULE_ID, &opts)?;
+        let filter = super::super::path_filter::RulePathFilter::new(root, config, application)?;
+        for path in facts.graph_file_universe() {
+            if path.extension().is_none_or(|extension| extension != "rs")
+                || !opts.includes(&crate::codebase::ts_source::relative_slash_path(root, path))
+                || !filter.is_match(path)
+            {
+                continue;
+            }
+            let executions = facts
+                .embedded_sql(path, &opts.embedded)
+                .map(|sql| sql.rust_sql_executions.as_slice())
+                .unwrap_or(&[]);
+            for execution in executions {
+                let Some(reason) = &execution.incomplete else {
+                    continue;
+                };
+                let message = format!("line {}: {reason}", execution.line);
+                if !seen.insert((path.clone(), message.clone())) {
+                    continue;
+                }
+                session.record_check_failure(CheckFailure {
+                    consumer: RULE_ID.to_string(),
+                    file: Some(path.clone()),
+                    property: None,
+                    message,
+                });
+            }
+        }
     }
     Ok(())
 }

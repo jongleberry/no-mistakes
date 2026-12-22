@@ -70,3 +70,45 @@ async fn assert_sql_safe_literal(db: &::sqlx::PgPool) -> Result<(), ::sqlx::Erro
     ::sqlx::query(::sqlx::AssertSqlSafe("SELECT id FROM fixture_items".to_owned())).execute(db).await?;
     Ok(())
 }
+
+fn fixture_opaque_sql() -> String {
+    vec!["SELECT", "1"].join(" ")
+}
+
+async fn opaque_assignment_in_if_bounded(db: &::sqlx::PgPool, fixture_flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut fixture_sql = "SELECT id FROM fixture_items".to_owned();
+    if fixture_flag {
+        fixture_sql = fixture_opaque_sql();
+    }
+    ::sqlx::query(&fixture_sql).execute(db).await?;
+    Ok(())
+}
+
+async fn opaque_assignment_in_else_bounded(db: &::sqlx::PgPool, fixture_flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut fixture_sql = String::new();
+    if fixture_flag {
+        fixture_sql = "SELECT id FROM fixture_items".to_owned();
+    } else {
+        fixture_sql = fixture_opaque_sql();
+    }
+    ::sqlx::query(&fixture_sql).execute(db).await?;
+    Ok(())
+}
+
+async fn opaque_match_arm_bounded(db: &::sqlx::PgPool, fixture_flag: bool) -> Result<(), ::sqlx::Error> {
+    let fixture_sql = match fixture_flag {
+        true => "SELECT id FROM fixture_items".to_owned(),
+        false => fixture_opaque_sql(),
+    };
+    ::sqlx::query(&fixture_sql).execute(db).await?;
+    Ok(())
+}
+
+async fn opaque_assignment_in_loop_bounded(db: &::sqlx::PgPool, fixture_flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut fixture_sql = "SELECT id FROM fixture_items".to_owned();
+    while fixture_flag {
+        fixture_sql = fixture_opaque_sql();
+    }
+    ::sqlx::query(&fixture_sql).execute(db).await?;
+    Ok(())
+}

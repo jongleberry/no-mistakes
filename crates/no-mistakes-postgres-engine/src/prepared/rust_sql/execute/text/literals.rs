@@ -17,9 +17,18 @@ pub(super) fn block_tail(block: &syn::Block) -> Option<&Expr> {
 
 /// A match whose non-diverging arms all produce string literals is bounded:
 /// one literal inline when every arm agrees, otherwise a single opaque hole.
-/// Any other arm body makes the whole value opaque.
-pub(super) fn match_literals(matched: &syn::ExprMatch) -> Text {
+/// Any other arm body composes arm-wise instead: each arm keeps its own
+/// composition as an alternative, and an arm that does not compose adds the
+/// unknown alternative — a proven origin in one arm is never erased by an
+/// opaque sibling.
+pub(super) fn match_literals(
+    scopes: &[std::collections::BTreeMap<String, super::super::scope::Handle>],
+    matched: &syn::ExprMatch,
+    bindings: &crate::prepared::rust_sql::bindings::Bindings,
+    locals: &[crate::prepared::rust_sql::bindings::Bindings],
+) -> Text {
     let mut values = Vec::new();
+    let mut literal_only = true;
     for arm in &matched.arms {
         if diverges(&arm.body) {
             continue;
@@ -29,16 +38,36 @@ pub(super) fn match_literals(matched: &syn::ExprMatch) -> Text {
                 lit: Lit::Str(literal),
                 ..
             }) => values.push(literal.value()),
-            _ => return Text::unknown(),
+            _ => {
+                literal_only = false;
+                break;
+            }
         }
     }
-    if values.is_empty() {
-        return Text::unknown();
+    if literal_only {
+        if values.is_empty() {
+            return Text::unknown();
+        }
+        if values.iter().all(|value| value == &values[0]) {
+            return Text::literal(&values[0]);
+        }
+        return Text::from_parts(vec![Part::Hole(Source::Unknown)]);
     }
-    if values.iter().all(|value| value == &values[0]) {
-        return Text::literal(&values[0]);
+    let mut out: Option<Text> = None;
+    for arm in &matched.arms {
+        if diverges(&arm.body) {
+            continue;
+        }
+        let text = super::expression(scopes, &arm.body, bindings, locals);
+        out = Some(match out {
+            None => text,
+            Some(mut union) => {
+                union.union(&text);
+                union
+            }
+        });
     }
-    Text::from_parts(vec![Part::Hole(Source::Unknown)])
+    out.unwrap_or_else(Text::unknown)
 }
 
 fn diverges(expr: &Expr) -> bool {

@@ -1,7 +1,5 @@
-//! Rust SQLx execution selection and could-not-analyze recording.
-use super::super::errors::record_parse_failure;
-use super::{NonTsCalls, NonTsInput, PreparedPostgresFacts};
-use crate::codebase::postgres_analysis::scans::EmbeddedSqlRuleScan;
+//! Rust SQLx execution selection.
+use super::NonTsCalls;
 use no_mistakes_postgres_engine::{EmbeddedSqlOptions, RustSqlExecution};
 use std::sync::Arc;
 
@@ -25,32 +23,5 @@ pub(super) fn select(
             .cloned()
             .collect(),
         _ => Vec::new(),
-    }
-}
-
-/// A proven unbounded origin never ends as silence: when the composition
-/// overflowed or the rendered text does not parse, the execution carries an
-/// incomplete reason, recorded here as a could-not-analyze entry with the
-/// file and line. Executor filtering already applied in `select`.
-pub(super) fn record_incomplete(
-    executions: &[RustSqlExecution],
-    input: &NonTsInput<'_>,
-    scans: &[EmbeddedSqlRuleScan],
-    out: &mut PreparedPostgresFacts,
-) {
-    let mut seen = std::collections::BTreeSet::new();
-    for execution in executions {
-        let Some(reason) = &execution.incomplete else {
-            continue;
-        };
-        if seen.insert((execution.line, reason.clone())) {
-            record_parse_failure(
-                out,
-                input.path,
-                input.rel,
-                scans,
-                format!("line {}: {reason}", execution.line),
-            );
-        }
     }
 }

@@ -148,7 +148,7 @@ impl Visit<'_> for Names {
                 None
             }
             Expr::Assign(assign) => Some(&assign.left),
-            Expr::Binary(binary) if super::control::is_compound(&binary.op) => Some(&binary.left),
+            Expr::Binary(binary) if super::compound::is_compound(&binary.op) => Some(&binary.left),
             Expr::Reference(reference) if reference.mutability.is_some() => {
                 self.borrow_place(&reference.expr);
                 None

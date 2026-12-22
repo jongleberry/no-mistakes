@@ -1,10 +1,10 @@
 //! Joins bindings across branches and keeps deferred or looping writes conditional.
 
-use super::scope::{self, Handle};
+use super::scope::Handle;
 use super::Flow;
 use std::collections::BTreeMap;
 use syn::visit::Visit;
-use syn::{BinOp, Expr, ExprBinary, ExprForLoop, ExprIf, ExprMatch, ExprWhile};
+use syn::{ExprForLoop, ExprIf, ExprMatch, ExprWhile};
 
 struct Checkpoint {
     scopes: Vec<BTreeMap<String, Handle>>,
@@ -117,44 +117,6 @@ pub(super) fn deferred(flow: &mut Flow, visit: impl FnOnce(&mut Flow)) {
     restore(flow, &saved);
 }
 
-pub(super) fn compound_assign(flow: &mut Flow, expr: &ExprBinary) {
-    if flow.probing || !is_compound(&expr.op) {
-        return;
-    }
-    let Expr::Path(path) = &*expr.left else {
-        return;
-    };
-    let Some(name) = path.path.get_ident() else {
-        return;
-    };
-    let name = name.to_string();
-    if let Some(handle) = scope::lookup(&flow.scopes, &name) {
-        flow.calls.obscure(&scope::transaction_ids(&handle));
-    }
-    // `+=` on a tracked text appends like `push_str`; every other compound
-    // operator makes the value opaque.
-    if matches!(expr.op, BinOp::AddAssign(_)) {
-        if let Some(Handle::Text { id, text }) = scope::lookup(&flow.scopes, &name) {
-            let mut text = text;
-            text.append(super::text::expression(
-                &flow.scopes,
-                &expr.right,
-                &flow.bindings,
-                &flow.locals,
-            ));
-            scope::replace(&mut flow.scopes, &name, Handle::Text { id, text });
-            return;
-        }
-    }
-    scope::replace(
-        &mut flow.scopes,
-        &name,
-        Handle::Value {
-            id: super::origin::byte_start(expr),
-        },
-    );
-}
-
 fn checkpoint(flow: &Flow) -> Checkpoint {
     Checkpoint {
         scopes: flow.scopes.clone(),
@@ -195,20 +157,4 @@ pub(super) fn invoked(flow: &mut Flow, closure: &syn::ExprClosure) {
     flow.run_body(|flow| flow.visit_expr(&closure.body));
     flow.scopes.pop();
     flow.locals.pop();
-}
-
-pub(super) fn is_compound(op: &BinOp) -> bool {
-    matches!(
-        op,
-        BinOp::AddAssign(_)
-            | BinOp::SubAssign(_)
-            | BinOp::MulAssign(_)
-            | BinOp::DivAssign(_)
-            | BinOp::RemAssign(_)
-            | BinOp::BitAndAssign(_)
-            | BinOp::BitOrAssign(_)
-            | BinOp::BitXorAssign(_)
-            | BinOp::ShlAssign(_)
-            | BinOp::ShrAssign(_)
-    )
 }

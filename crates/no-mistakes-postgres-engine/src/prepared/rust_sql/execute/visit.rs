@@ -209,6 +209,6 @@ impl<'ast> Visit<'ast> for Flow<'_> {
             return;
         }
         syn::visit::visit_expr_binary(self, expr);
-        super::control::compound_assign(self, expr);
+        super::compound::compound_assign(self, expr);
     }
 }

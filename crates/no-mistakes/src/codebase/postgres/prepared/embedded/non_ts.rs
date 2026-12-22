@@ -74,7 +74,6 @@ pub(super) fn prepare_file(
 ) -> anyhow::Result<Arc<EmbeddedSqlFileFacts>> {
     let calls = input.cache.get_or_init(|| extract(input, out));
     let executions = executions::select(calls.as_ref(), profile);
-    executions::record_incomplete(&executions, input, scans, out);
     let (calls, parsed_ok, syntax_names) = match calls.as_ref() {
         Ok(Ok(calls)) => (calls.select(profile), true, calls.syntax_names()),
         Ok(Err(error)) => {

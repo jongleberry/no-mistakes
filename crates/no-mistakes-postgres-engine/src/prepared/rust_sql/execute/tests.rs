@@ -424,10 +424,11 @@ fn uncertain_control_flow_does_not_clear_a_lock_or_hide_an_execution() {
     assert!(branch.bound_parameters.first().unwrap().is_none());
     let inner_lock = call(source, "FROM inner_items", &parsed);
     let inner_write = call(source, "UPDATE inner_items", &parsed);
-    // The shadowed local keeps a binding identity of its own, distinct from
-    // the parameter the lock bound.
+    // The lock binds the parameter. The write binds the shadowed local after a
+    // branch whose `+=` rebinding joins a different identity into it, so no
+    // binding identity survives: a changed value is never the locked row.
     assert!(inner_lock.bound_parameters.first().unwrap().is_some());
-    assert!(inner_write.bound_parameters.first().unwrap().is_some());
+    assert!(inner_write.bound_parameters.first().unwrap().is_none());
     assert_ne!(inner_lock.bound_parameters, inner_write.bound_parameters);
 }
 

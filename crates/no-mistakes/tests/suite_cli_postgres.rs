@@ -85,6 +85,9 @@ mod cli_postgres_rust_sqlx;
 mod cli_postgres_rust_sqlx_comments;
 #[path = "cli_postgres_rust_sqlx_unbounded.rs"]
 mod cli_postgres_rust_sqlx_unbounded;
+
+#[path = "cli_postgres_rust_rule_isolation.rs"]
+mod cli_postgres_rust_rule_isolation;
 #[path = "cli_postgres_snapshot_nested_selection.rs"]
 mod cli_postgres_snapshot_nested_selection;
 

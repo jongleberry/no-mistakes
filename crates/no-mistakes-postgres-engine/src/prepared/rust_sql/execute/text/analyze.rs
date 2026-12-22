@@ -32,7 +32,7 @@ pub(crate) fn expression(
         Expr::Macro(invocation) if format::is_format(&invocation.mac) => {
             format::compose(scopes, invocation, bindings, locals)
         }
-        Expr::Match(matched) => literals::match_literals(matched),
+        Expr::Match(matched) => literals::match_literals(scopes, matched, bindings, locals),
         Expr::If(if_expr) => {
             let mut out = literals::block_tail(&if_expr.then_branch)
                 .map(|tail| expression(scopes, tail, bindings, locals))

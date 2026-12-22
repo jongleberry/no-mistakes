@@ -52,7 +52,7 @@ fn text_handle(
     }
     if let Some(text) = super::text::composition(scopes, expr, bindings, locals) {
         return super::scope::Handle::Text {
-            id: super::origin::byte_start(expr),
+            id: Some(super::origin::byte_start(expr)),
             text,
         };
     }

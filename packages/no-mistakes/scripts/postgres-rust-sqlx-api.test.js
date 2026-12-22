@@ -75,6 +75,10 @@ test(
           150,
           'std::env::var("FIXTURE_SCHEMA")',
         ],
+        ["postgres-no-unbounded-sql-identifier", "src/queries.rs", 163, "fixture_table"],
+        ["postgres-no-unbounded-sql-identifier", "src/queries.rs", 174, "fixture_table"],
+        ["postgres-no-unbounded-sql-identifier", "src/queries.rs", 183, "fixture_table"],
+        ["postgres-no-unbounded-sql-identifier", "src/queries.rs", 192, "fixture_table"],
       ],
     );
     assert.equal(

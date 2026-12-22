@@ -23,7 +23,9 @@ pub(super) enum Handle {
     Query(super::prove::Query),
     Builder(super::builder::Builder),
     Text {
-        id: u32,
+        /// `None` when a join saw two different identities or an opaque side:
+        /// the text alternatives stay, but no binding identity can be proven.
+        id: Option<u32>,
         text: super::text::Text,
     },
     Input {
@@ -159,7 +161,7 @@ pub(super) fn classify(
             }
             if let Some(text) = super::text::composition(scopes, peeled, bindings, locals) {
                 return Handle::Text {
-                    id: origin::byte_start(peeled),
+                    id: Some(origin::byte_start(peeled)),
                     text,
                 };
             }

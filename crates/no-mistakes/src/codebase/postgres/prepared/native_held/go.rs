@@ -5,7 +5,9 @@ use tree_sitter::{Node, Parser};
 
 mod decls;
 mod exprs;
+mod paths;
 mod stmts;
+use paths::default_go_pkg_name;
 
 pub(super) struct GoCtx<'a> {
     pub(super) src: &'a [u8],
@@ -24,13 +26,23 @@ impl<'a> GoCtx<'a> {
         let Some((pkg, name)) = trimmed.split_once('.') else {
             return false;
         };
-        (self.pool_pkgs.iter().any(|p| p == pkg) && matches!(name, "Pool" | "DB"))
-            || matches!(trimmed, "pgxpool.Pool" | "sql.DB")
+        self.pool_pkgs.iter().any(|p| p == pkg) && matches!(name, "Pool" | "DB")
     }
 
     pub(super) fn is_pool_ctor(&self, pkg: &str, method: &str) -> bool {
-        (self.pool_pkgs.iter().any(|p| p == pkg) || matches!(pkg, "pgxpool" | "sql"))
+        self.pool_pkgs.iter().any(|p| p == pkg)
             && matches!(method, "New" | "NewWithConfig" | "Open")
+    }
+
+    pub(super) fn is_sync_ctor(&self, pkg: &str, method: &str) -> bool {
+        let is_sync_pkg = self.imports.get(pkg).is_some_and(|path| {
+            path == "sync" || path.ends_with("/semaphore") || path.ends_with("/sync")
+        });
+        is_sync_pkg
+            || matches!(
+                method,
+                "NewWeighted" | "NewSemaphore" | "NewMutex" | "NewCond"
+            )
     }
 
     pub(super) fn external_modules(&self, pkg: &str) -> Vec<String> {
@@ -41,10 +53,9 @@ impl<'a> GoCtx<'a> {
             return Vec::new();
         }
         let mut out = vec![path.clone()];
-        if let Some(last) = path.rsplit('/').next() {
-            if last != path {
-                out.push(last.to_owned());
-            }
+        let short = default_go_pkg_name(path);
+        if short != path {
+            out.push(short.to_owned());
         }
         if pkg != path && !out.iter().any(|m| m == pkg) {
             out.push(pkg.to_owned());
@@ -94,7 +105,7 @@ fn collect_imports(root: Node<'_>, ctx: &mut GoCtx<'_>) {
                 let alias = node
                     .child_by_field_name("name")
                     .map(|n| ctx.text(n).to_owned())
-                    .unwrap_or_else(|| raw.rsplit('/').next().unwrap_or(raw).to_owned());
+                    .unwrap_or_else(|| default_go_pkg_name(raw).to_owned());
                 if raw.contains("pgxpool") || raw == "database/sql" {
                     ctx.pool_pkgs.push(alias.clone());
                 }
@@ -166,26 +177,4 @@ fn extract_func(node: Node<'_>, ctx: &GoCtx<'_>) -> Option<FuncIr> {
         shadowed_params,
         body,
     })
-}
-
-pub(super) fn selector_path(node: Node<'_>, ctx: &GoCtx<'_>) -> Option<String> {
-    if node.kind() == "identifier" {
-        return Some(ctx.text(node).to_owned());
-    }
-    if node.kind() == "selector_expression" {
-        let base = selector_path(node.child_by_field_name("operand")?, ctx)?;
-        let field = ctx.text(node.child_by_field_name("field")?);
-        return Some(format!("{base}.{field}"));
-    }
-    None
-}
-
-pub(super) fn selector_call(call: Node<'_>, ctx: &GoCtx<'_>) -> Option<(String, String)> {
-    let func = call.child_by_field_name("function")?;
-    if func.kind() != "selector_expression" {
-        return None;
-    }
-    let operand = selector_path(func.child_by_field_name("operand")?, ctx)?;
-    let field = ctx.text(func.child_by_field_name("field")?).to_owned();
-    Some((operand, field))
 }

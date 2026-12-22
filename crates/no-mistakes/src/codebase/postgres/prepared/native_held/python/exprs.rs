@@ -184,6 +184,8 @@ pub(super) fn extract_expr(
             arg_names,
             kw_args,
         }));
+    } else if let Expr::Attribute(a) = &*call.func {
+        extract_expr(&a.value, None, BindingKind::Unknown, ctx, out);
     }
     let final_kind = if kind == BindingKind::Unknown && is_non_pool_ctor_expr(expr, ctx) {
         BindingKind::NonPool

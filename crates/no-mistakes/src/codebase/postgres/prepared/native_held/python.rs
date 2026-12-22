@@ -43,14 +43,10 @@ impl PyCtx {
 
     pub(super) fn is_pool_annotation(&self, expr: &Expr) -> bool {
         match expr {
-            Expr::Name(n) => {
-                self.pool_ctors.contains(n.id.as_str())
-                    || matches!(n.id.as_str(), "ConnectionPool" | "AsyncConnectionPool")
-            }
+            Expr::Name(n) => self.pool_ctors.contains(n.id.as_str()),
             Expr::Attribute(a) => {
                 if let Expr::Name(base) = &*a.value {
-                    (self.pool_mods.contains(base.id.as_str())
-                        || matches!(base.id.as_str(), "psycopg_pool" | "asyncpg"))
+                    self.pool_mods.contains(base.id.as_str())
                         && matches!(
                             a.attr.as_str(),
                             "ConnectionPool" | "AsyncConnectionPool" | "Pool"

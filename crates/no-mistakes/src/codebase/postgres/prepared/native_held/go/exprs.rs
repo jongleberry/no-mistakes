@@ -1,7 +1,8 @@
 //! Go expression and call lowering for held-client analysis.
 use super::super::model::{push_binding_fallback, BindingKind, CallIr, StmtIr};
+use super::paths::{call_arg_names, lower_arg_effects, selector_call, selector_path};
 use super::stmts::extract_block;
-use super::{selector_call, selector_path, GoCtx};
+use super::GoCtx;
 use tree_sitter::Node;
 
 pub(super) fn extract_assign(
@@ -27,13 +28,22 @@ pub(super) fn extract_assign(
     if expr.kind() == "call_expression" {
         if let Some((recv, method)) = selector_call(expr, ctx) {
             if ctx.is_pool_ctor(&recv, &method) {
+                lower_arg_effects(expr, ctx, out);
                 if let Some(binding) = target {
                     out.push(StmtIr::NewPool { binding });
                 }
                 return;
             }
+            if ctx.is_sync_ctor(&recv, &method) {
+                lower_arg_effects(expr, ctx, out);
+                if let Some(binding) = target {
+                    out.push(StmtIr::NonPool { binding });
+                }
+                return;
+            }
         }
         if kind == BindingKind::Pool {
+            lower_arg_effects(expr, ctx, out);
             if let Some(binding) = target {
                 out.push(StmtIr::OpaquePool { binding });
             }
@@ -83,6 +93,7 @@ pub(super) fn extract_call_expr(
         return;
     };
     if func.kind() == "func_literal" {
+        lower_arg_effects(expr, ctx, out);
         if let Some(body) = func.child_by_field_name("body") {
             out.push(StmtIr::Block {
                 body: extract_block(body, ctx),
@@ -166,26 +177,10 @@ pub(super) fn extract_call_expr(
             arg_names,
             kw_args: Vec::new(),
         }));
+    } else if func.kind() == "selector_expression" {
+        if let Some(operand) = func.child_by_field_name("operand") {
+            extract_expr_effects(operand, ctx, out);
+        }
     }
     push_binding_fallback(target, kind, out);
-}
-
-fn lower_arg_effects(call: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
-    let Some(args) = call.child_by_field_name("arguments") else {
-        return;
-    };
-    let mut cur = args.walk();
-    args.named_children(&mut cur)
-        .filter(|arg| selector_path(*arg, ctx).is_none())
-        .for_each(|arg| extract_expr_effects(arg, ctx, out));
-}
-
-fn call_arg_names(call: Node<'_>, ctx: &GoCtx<'_>) -> Vec<Option<String>> {
-    let Some(args) = call.child_by_field_name("arguments") else {
-        return Vec::new();
-    };
-    let mut cur = args.walk();
-    args.named_children(&mut cur)
-        .map(|arg| selector_path(arg, ctx))
-        .collect()
 }

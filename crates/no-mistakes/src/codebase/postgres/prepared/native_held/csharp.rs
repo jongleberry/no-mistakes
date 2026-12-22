@@ -13,6 +13,7 @@ pub(super) struct CsCtx<'a> {
     pub(super) src: &'a [u8],
     pub(super) usings: BTreeSet<String>,
     pub(super) var_types: BTreeMap<String, String>,
+    pub(super) field_names: BTreeSet<String>,
 }
 
 impl<'a> CsCtx<'a> {
@@ -22,10 +23,19 @@ impl<'a> CsCtx<'a> {
 
     pub(super) fn is_pool_type(&self, ty: &str) -> bool {
         let base = ty.trim().trim_end_matches('?');
-        matches!(
-            base,
-            "NpgsqlDataSource" | "Npgsql.NpgsqlDataSource" | "DbDataSource"
-        )
+        base == "Npgsql.NpgsqlDataSource"
+            || (self.usings.contains("Npgsql")
+                && matches!(base, "NpgsqlDataSource" | "DbDataSource"))
+            || (self.usings.contains("System.Data.Common") && base == "DbDataSource")
+    }
+
+    pub(super) fn is_pool_builder(&self, recv: &str) -> bool {
+        recv == "Npgsql.NpgsqlDataSourceBuilder"
+            || (recv == "NpgsqlDataSourceBuilder" && self.usings.contains("Npgsql"))
+            || self.var_types.get(recv).is_some_and(|t| {
+                t == "Npgsql.NpgsqlDataSourceBuilder"
+                    || (self.usings.contains("Npgsql") && t == "NpgsqlDataSourceBuilder")
+            })
     }
 
     pub(super) fn external_modules(&self, recv: &str) -> Vec<String> {
@@ -61,7 +71,7 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
     if tree.root_node().has_error() {
         return Err("Could not parse C# source".to_owned());
     }
-    if has_top_level_statement(tree.root_node()) {
+    if helpers::has_top_level_statement(tree.root_node()) {
         return Err("Top-level C# statements are not analyzed".to_owned());
     }
     let mut usings = BTreeSet::new();
@@ -73,14 +83,6 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
     })
 }
 
-fn has_top_level_statement(root: Node<'_>) -> bool {
-    let mut cur = root.walk();
-    let found = root
-        .named_children(&mut cur)
-        .any(|child| child.kind() == "global_statement");
-    found
-}
-
 fn collect_top(root: Node<'_>, src: &[u8], usings: &mut BTreeSet<String>, funcs: &mut Vec<FuncIr>) {
     let mut methods: Vec<(Node<'_>, Vec<(String, String)>)> = Vec::new();
     walk_top(root, src, &[], usings, &mut methods);
@@ -90,6 +92,7 @@ fn collect_top(root: Node<'_>, src: &[u8], usings: &mut BTreeSet<String>, funcs:
             src,
             usings: usings.clone(),
             var_types: BTreeMap::new(),
+            field_names: BTreeSet::new(),
         };
         if let Some(func) = extract_method(method, &fields, &mut ctx) {
             funcs.push(func);
@@ -192,8 +195,4 @@ fn extract_method(
     })
 }
 
-pub(super) fn find_child<'a>(node: Node<'a>, kind: &str) -> Option<Node<'a>> {
-    let mut cur = node.walk();
-    let found = node.named_children(&mut cur).find(|c| c.kind() == kind);
-    found
-}
+use helpers::find_child;

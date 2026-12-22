@@ -1,7 +1,8 @@
 //! C# expression and invocation lowering for held-client analysis.
 use super::super::model::{push_binding_fallback, BindingKind, CallIr, StmtIr};
 use super::helpers::{
-    binding_kind, cs_args, member_call, member_path, unwrap_await, unwrap_await_status,
+    binding_kind, cs_args, member_call, member_path, sync_this_field, unwrap_await,
+    unwrap_await_status,
 };
 use super::{find_child, CsCtx};
 use tree_sitter::Node;
@@ -50,8 +51,11 @@ pub(super) fn extract_expr(
             expr.child_by_field_name("left"),
             expr.child_by_field_name("right"),
         ) {
-            let lhs_name = (lhs.kind() == "identifier").then(|| ctx.text(lhs).to_owned());
-            extract_expr(rhs, lhs_name, false, None, ctx, out);
+            let lhs_name = member_path(lhs, ctx);
+            extract_expr(rhs, lhs_name.clone(), false, None, ctx, out);
+            if let Some(name) = lhs_name {
+                sync_this_field(name, ctx, out);
+            }
         }
         return;
     }
@@ -92,7 +96,11 @@ fn extract_invocation(
     let line = expr.start_position().row + 1;
     let arg_names = cs_args(expr, ctx);
     if let Some((recv, method)) = member_call(expr, ctx) {
-        if (recv == "NpgsqlDataSource" && method == "Create") || method == "Build" {
+        let is_create = method == "Create"
+            && (recv == "Npgsql.NpgsqlDataSource"
+                || (recv == "NpgsqlDataSource" && ctx.usings.contains("Npgsql")));
+        let is_build = method == "Build" && ctx.is_pool_builder(&recv);
+        if is_create || is_build {
             if let Some(binding) = target {
                 out.push(StmtIr::NewPool { binding });
             }
@@ -157,6 +165,10 @@ fn extract_invocation(
                 arg_names,
                 kw_args: Vec::new(),
             }));
+        } else if func.kind() == "member_access_expression" {
+            if let Some(inner) = func.child_by_field_name("expression") {
+                extract_expr(inner, None, false, None, ctx, out);
+            }
         }
     }
     push_binding_fallback(target, binding_kind(ty, ctx), out);

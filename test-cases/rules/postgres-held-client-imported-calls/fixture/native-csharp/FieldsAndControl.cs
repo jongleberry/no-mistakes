@@ -111,4 +111,20 @@ public class FieldsAndControl
         }
         await Courier.SendAsync();
     }
+
+    public async Task ExternalBuildVsPoolBuilder(NpgsqlDataSource pool)
+    {
+        await using (var conn = await pool.OpenConnectionAsync())
+        {
+            await Courier.Build();
+        }
+        await Courier.Build();
+
+        var builder = new NpgsqlDataSourceBuilder("Host=example.invalid");
+        var ds = builder.Build();
+        await using (var conn = await ds.OpenConnectionAsync())
+        {
+            await Courier.SendAsync();
+        }
+    }
 }

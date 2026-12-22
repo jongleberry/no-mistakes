@@ -106,13 +106,17 @@ pub(super) fn extract_expr(
                 arg_names,
                 kw_args: Vec::new(),
             }));
+        } else {
+            extract_expr(callee_node, None, None, ctx, out);
         }
     } else if callee_node.kind() == "simple_identifier" {
         let name = ctx.text(callee_node).to_owned();
-        if matches!(
-            name.as_str(),
-            "PostgresClient" | "EventLoopGroupConnectionPool"
-        ) {
+        if ctx.imports.contains("PostgresNIO")
+            && matches!(
+                name.as_str(),
+                "PostgresClient" | "EventLoopGroupConnectionPool"
+            )
+        {
             if let Some(binding) = target {
                 out.push(StmtIr::NewPool { binding });
             }
@@ -164,7 +168,7 @@ fn extract_lambda(lam: Node<'_>, ctx: &mut SwiftCtx<'_>) -> (Option<String>, Vec
     (binding, body)
 }
 
-fn nav_path(node: Node<'_>, ctx: &SwiftCtx<'_>) -> Option<String> {
+pub(super) fn nav_path(node: Node<'_>, ctx: &SwiftCtx<'_>) -> Option<String> {
     match node.kind() {
         "simple_identifier" => Some(ctx.text(node).to_owned()),
         "self_expression" => Some("self".to_owned()),

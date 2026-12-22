@@ -1,5 +1,5 @@
 //! Scoped acquisition evaluation for native held-client flow.
-use super::super::model::{NativeLang, Site, StmtIr};
+use super::super::model::{NativeLang, Site, SiteKind, StmtIr};
 use super::calls::record_pool_conflict;
 use super::control::{finish_scope, FlowOut};
 use super::eval_block;
@@ -25,16 +25,27 @@ pub(super) fn eval_copy(binding: &str, source: &str, st: &mut State) {
     }
 }
 
-pub(super) fn resolve_acquire_pool(pool: &str, st: &mut State) -> Option<PoolTarget> {
+pub(super) fn resolve_acquire_pool(
+    lang: NativeLang,
+    line: usize,
+    callee: &str,
+    pool: &str,
+    st: &State,
+    sites: &mut Vec<Site>,
+) -> Option<PoolTarget> {
     if let Some(target) = st.pools.get(pool).cloned() {
         return Some(target);
     }
     if st.non_pools.contains(pool) || st.handles.contains_key(pool) {
         return None;
     }
-    let target = st.alloc_pool(true);
-    st.pools.insert(pool.to_owned(), target.clone());
-    Some(target)
+    sites.push(Site {
+        lang,
+        line,
+        callee: callee.to_owned(),
+        kind: SiteKind::UncertainPool,
+    });
+    None
 }
 
 pub(super) fn eval_scoped_acquire(
@@ -54,7 +65,7 @@ pub(super) fn eval_scoped_acquire(
     else {
         return FlowOut::normal();
     };
-    let Some(target) = resolve_acquire_pool(pool, st) else {
+    let Some(target) = resolve_acquire_pool(lang, *line, callee, pool, st, sites) else {
         let out = eval_block(lang, body, st, sites, true);
         return finish_scope(out, *propagates_return, st);
     };

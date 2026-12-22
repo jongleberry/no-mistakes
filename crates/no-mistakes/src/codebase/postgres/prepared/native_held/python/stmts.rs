@@ -68,7 +68,12 @@ fn extract_ann_assign(a: &ruff_python_ast::StmtAnnAssign, ctx: &PyCtx, out: &mut
 fn extract_assert(a: &ruff_python_ast::StmtAssert, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
     extract_expr(&a.test, None, BindingKind::Unknown, ctx, out);
     if let Some(msg) = &a.msg {
-        extract_expr(msg, None, BindingKind::Unknown, ctx, out);
+        let mut arm = Vec::new();
+        extract_expr(msg, None, BindingKind::Unknown, ctx, &mut arm);
+        out.push(StmtIr::Branch {
+            arms: vec![arm],
+            exhaustive: false,
+        });
     }
 }
 

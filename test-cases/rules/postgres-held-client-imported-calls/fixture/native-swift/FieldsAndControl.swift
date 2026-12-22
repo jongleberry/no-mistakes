@@ -21,6 +21,14 @@ final class OrderStore {
             try await Courier.send()
         }
     }
+
+    func reassignSelfClient(other: PostgresClient) async throws {
+        let conn = try await self.client.leaseConnection()
+        self.client = other
+        try await self.client.query("select 1")
+        try await client.query("select 2")
+        try await conn.close()
+    }
 }
 
 func topLevelClientAndFactory() async throws {

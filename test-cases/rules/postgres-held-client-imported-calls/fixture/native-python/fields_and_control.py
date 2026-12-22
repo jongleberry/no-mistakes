@@ -91,3 +91,11 @@ class DeepSelfStore:
         with self.db.pool.connection():
             courier.send()
         courier.send()
+
+
+def assert_message_release_is_conditional(pool: ConnectionPool, healthy: bool):
+    conn = pool.getconn()
+    assert healthy, pool.putconn(conn)
+    courier.send()
+    pool.putconn(conn)
+    courier.send()

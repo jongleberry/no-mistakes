@@ -1,5 +1,7 @@
 //! Shared state lattice for native held-client flow.
+use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum PoolTarget {
@@ -57,14 +59,14 @@ pub(super) struct State {
     pub(super) held: BTreeMap<usize, HeldCheckout>,
     pub(super) helpers: BTreeMap<String, HelperSummary>,
     pub(super) deferred: Vec<(String, Option<String>)>,
-    next_pool: usize,
-    next_checkout: usize,
+    next_pool: Rc<Cell<usize>>,
+    next_checkout: Rc<Cell<usize>>,
 }
 
 impl State {
     pub(super) fn alloc_pool(&mut self, opaque: bool) -> PoolTarget {
-        let id = self.next_pool;
-        self.next_pool += 1;
+        let id = self.next_pool.get();
+        self.next_pool.set(id + 1);
         if opaque {
             PoolTarget::Opaque(id)
         } else {
@@ -78,8 +80,8 @@ impl State {
         requires_pool_release: bool,
         requires_await_release: bool,
     ) -> usize {
-        let id = self.next_checkout;
-        self.next_checkout += 1;
+        let id = self.next_checkout.get();
+        self.next_checkout.set(id + 1);
         let checkout = HeldCheckout {
             pool,
             requires_pool_release,
@@ -137,8 +139,6 @@ impl State {
     }
 
     pub(super) fn join(mut a: Self, b: Self) -> Self {
-        a.next_pool = a.next_pool.max(b.next_pool);
-        a.next_checkout = a.next_checkout.max(b.next_checkout);
         for (id, target) in b.held {
             a.held
                 .entry(id)

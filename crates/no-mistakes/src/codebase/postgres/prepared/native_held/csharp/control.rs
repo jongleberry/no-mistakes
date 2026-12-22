@@ -17,6 +17,7 @@ pub(super) fn seed_type_fields(
         let shadowed = param_names.contains(fname);
         if !shadowed {
             ctx.var_types.insert(fname.clone(), fty.clone());
+            ctx.field_names.insert(fname.clone());
         }
         if ctx.is_pool_type(fty) {
             body.push(StmtIr::OpaquePool {

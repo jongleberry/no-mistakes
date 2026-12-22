@@ -1,7 +1,7 @@
 //! Helper utilities for C# AST unwrapping and call inspection.
 use super::super::model::{push_binding_fallback, BindingKind, StmtIr};
 use super::exprs::extract_expr;
-use super::{find_child, CsCtx};
+use super::CsCtx;
 use tree_sitter::Node;
 
 pub(super) fn extract_var_decl(
@@ -31,6 +31,13 @@ pub(super) fn extract_var_decl(
             .and_then(|e| e.named_child(0))
             .or_else(|| child.named_child(1));
         if let Some(init) = init {
+            if ty.as_deref() == Some("var")
+                && init.kind() == "object_creation_expression"
+                && ctx.text(init).contains("NpgsqlDataSourceBuilder")
+            {
+                ctx.var_types
+                    .insert(name.clone(), "NpgsqlDataSourceBuilder".to_owned());
+            }
             extract_expr(init, Some(name), scoped, ty.as_deref(), ctx, out);
         } else {
             push_binding_fallback(Some(name), binding_kind(ty.as_deref(), ctx), out);
@@ -111,11 +118,45 @@ pub(super) fn member_call(call: Node<'_>, ctx: &CsCtx<'_>) -> Option<(String, St
     } else if expr.kind() == "object_creation_expression"
         && ctx.text(expr).contains("NpgsqlDataSourceBuilder")
     {
-        "NpgsqlDataSourceBuilder".to_owned()
+        if ctx.text(expr).contains("Npgsql.NpgsqlDataSourceBuilder") {
+            "Npgsql.NpgsqlDataSourceBuilder".to_owned()
+        } else {
+            "NpgsqlDataSourceBuilder".to_owned()
+        }
     } else {
         return None;
     };
     Some((recv, ctx.text(name).to_owned()))
+}
+
+pub(super) fn sync_this_field(name: String, ctx: &CsCtx<'_>, out: &mut Vec<StmtIr>) {
+    if let Some(bare) = name.strip_prefix("this.") {
+        if ctx.field_names.contains(bare) {
+            out.push(StmtIr::Copy {
+                binding: bare.to_owned(),
+                source: name,
+            });
+        }
+    } else if ctx.field_names.contains(&name) {
+        out.push(StmtIr::Copy {
+            binding: format!("this.{name}"),
+            source: name,
+        });
+    }
+}
+
+pub(super) fn has_top_level_statement(root: Node<'_>) -> bool {
+    let mut cur = root.walk();
+    let found = root
+        .named_children(&mut cur)
+        .any(|child| child.kind() == "global_statement");
+    found
+}
+
+pub(super) fn find_child<'a>(node: Node<'a>, kind: &str) -> Option<Node<'a>> {
+    let mut cur = node.walk();
+    let found = node.named_children(&mut cur).find(|c| c.kind() == kind);
+    found
 }
 
 pub(super) fn cs_args(call: Node<'_>, ctx: &CsCtx<'_>) -> Vec<Option<String>> {

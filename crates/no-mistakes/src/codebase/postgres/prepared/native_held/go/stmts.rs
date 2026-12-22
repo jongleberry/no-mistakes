@@ -1,8 +1,9 @@
 //! Go statement lowering for held-client analysis.
 use super::super::model::StmtIr;
 use super::decls::{extract_select, extract_switch, extract_var_decl};
-use super::exprs::{extract_assign, extract_expr_effects};
-use super::{selector_call, GoCtx};
+use super::exprs::extract_expr_effects;
+use super::paths::{extract_assign_stmt, extract_defer_stmt};
+use super::GoCtx;
 use tree_sitter::Node;
 
 pub(super) fn extract_block(block: Node<'_>, ctx: &GoCtx<'_>) -> Vec<StmtIr> {
@@ -81,31 +82,6 @@ pub(super) fn extract_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr
         | "const_declaration"
         | "type_declaration" => {}
         _ => extract_expr_effects(node, ctx, out),
-    }
-}
-
-fn extract_assign_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
-    if let (Some(lhs), Some(rhs)) = (
-        node.child_by_field_name("left"),
-        node.child_by_field_name("right"),
-    ) {
-        let target = first_ident(lhs, ctx);
-        if let Some(expr) = rhs.named_child(0) {
-            extract_assign(target, expr, None, ctx, out);
-        }
-    }
-}
-
-fn extract_defer_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
-    if let Some(call) = node.named_child(0) {
-        if let Some((recv, method)) = selector_call(call, ctx) {
-            if matches!(method.as_str(), "Release" | "Close" | "Commit" | "Rollback") {
-                out.push(StmtIr::DeferRelease {
-                    handle: recv,
-                    pool: None,
-                });
-            }
-        }
     }
 }
 
@@ -189,12 +165,4 @@ fn extract_for(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
     } else {
         out.extend(scope);
     }
-}
-
-fn first_ident(list: Node<'_>, ctx: &GoCtx<'_>) -> Option<String> {
-    let first = list.named_child(0)?;
-    (first.kind() == "identifier").then(|| {
-        let name = ctx.text(first);
-        (name != "_").then(|| name.to_owned())
-    })?
 }

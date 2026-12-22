@@ -1,7 +1,7 @@
 //! Swift statement lowering for held-client analysis.
 use super::super::model::{push_binding_fallback, StmtIr};
 use super::control::{binding_kind, extract_guard, extract_repeat_while, extract_switch};
-use super::exprs::extract_expr;
+use super::exprs::{extract_expr, nav_path};
 use super::{find_child, find_descendant, SwiftCtx};
 use tree_sitter::Node;
 
@@ -135,12 +135,31 @@ pub(super) fn extract_property(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut
 }
 
 fn extract_assignment(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
-    let target = node
-        .named_child(0)
-        .and_then(|t| find_descendant(t, "simple_identifier"))
-        .map(|n| ctx.text(n).to_owned());
+    let lhs = node.named_child(0).map(|t| {
+        if t.kind() == "directly_assignable_expression" {
+            t.named_child(0).unwrap_or(t)
+        } else {
+            t
+        }
+    });
+    let target = lhs.and_then(|t| nav_path(t, ctx));
     if let Some(val) = node.named_child(1) {
-        extract_expr(val, target, None, ctx, out);
+        extract_expr(val, target.clone(), None, ctx, out);
+    }
+    if let Some(name) = target {
+        if let Some(bare) = name.strip_prefix("self.") {
+            if ctx.stored_props.contains(bare) {
+                out.push(StmtIr::Copy {
+                    binding: bare.to_owned(),
+                    source: name,
+                });
+            }
+        } else if ctx.stored_props.contains(&name) {
+            out.push(StmtIr::Copy {
+                binding: format!("self.{name}"),
+                source: name,
+            });
+        }
     }
 }
 

@@ -89,16 +89,14 @@ pub(super) fn extract_var_decl(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<St
             })
             .unwrap_or_default();
         for (idx, name) in names.into_iter().enumerate() {
-            if name == "_" {
-                continue;
-            }
+            let target = (name != "_").then_some(name);
             if let Some(&val) = vals.get(idx) {
-                extract_assign(Some(name), val, ty, ctx, out);
-            } else if let Some(ty) = ty {
+                extract_assign(target, val, ty, ctx, out);
+            } else if let (Some(binding), Some(ty)) = (target, ty) {
                 out.push(if ctx.is_pool_type(ty) {
-                    StmtIr::OpaquePool { binding: name }
+                    StmtIr::OpaquePool { binding }
                 } else {
-                    StmtIr::NonPool { binding: name }
+                    StmtIr::NonPool { binding }
                 });
             }
         }

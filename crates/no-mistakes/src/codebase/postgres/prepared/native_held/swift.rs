@@ -11,6 +11,7 @@ pub(super) struct SwiftCtx<'a> {
     pub(super) src: &'a [u8],
     pub(super) imports: BTreeSet<String>,
     pub(super) var_types: BTreeMap<String, String>,
+    pub(super) stored_props: BTreeSet<String>,
 }
 
 impl<'a> SwiftCtx<'a> {
@@ -20,10 +21,10 @@ impl<'a> SwiftCtx<'a> {
 
     pub(super) fn is_pool_type(&self, ty: &str) -> bool {
         let base = ty.trim().trim_end_matches('?');
-        matches!(
-            base,
-            "PostgresClient" | "PostgresNIO.PostgresClient" | "EventLoopGroupConnectionPool"
-        ) || base.starts_with("EventLoopGroupConnectionPool<")
+        base == "PostgresNIO.PostgresClient"
+            || (self.imports.contains("PostgresNIO")
+                && (matches!(base, "PostgresClient" | "EventLoopGroupConnectionPool")
+                    || base.starts_with("EventLoopGroupConnectionPool<")))
     }
 
     pub(super) fn external_modules(&self, recv: &str) -> Vec<String> {
@@ -69,6 +70,7 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
         src: source.as_bytes(),
         imports: imports.clone(),
         var_types: BTreeMap::new(),
+        stored_props: BTreeSet::new(),
     };
     let mut init = Vec::new();
     for prop in top_props {
@@ -80,6 +82,7 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
             src: source.as_bytes(),
             imports: imports.clone(),
             var_types: BTreeMap::new(),
+            stored_props: BTreeSet::new(),
         };
         if let Some(func) = extract_func(node, &props, &mut ctx) {
             funcs.push(func);

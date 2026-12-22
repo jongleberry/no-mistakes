@@ -10,7 +10,9 @@ pub(super) fn summarize_helpers(
     module_pools: &BTreeSet<String>,
 ) -> BTreeMap<String, HelperSummary> {
     let mut map: BTreeMap<String, HelperSummary> = BTreeMap::new();
-    for _ in 0..4 {
+    let max_passes = funcs.len().saturating_add(2).max(4);
+    let mut settled = false;
+    for _ in 0..max_passes {
         let mut next: BTreeMap<String, HelperSummary> = BTreeMap::new();
         for func in funcs {
             let mut st = SummaryState::default();
@@ -36,9 +38,15 @@ pub(super) fn summarize_helpers(
                 .merge_from(summary);
         }
         if next == map {
+            settled = true;
             break;
         }
         map = next;
+    }
+    if !settled {
+        for summary in map.values_mut() {
+            summary.has_unresolved = true;
+        }
     }
     map
 }

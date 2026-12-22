@@ -140,7 +140,7 @@ fn eval_stmt(
             requires_pool_release,
             requires_await_release,
         } => {
-            if let Some(target) = resolve_acquire_pool(pool, st) {
+            if let Some(target) = resolve_acquire_pool(lang, *line, callee, pool, st, sites) {
                 record_pool_conflict(lang, *line, callee, &target, st, sites);
                 let id = st.alloc_checkout(target, *requires_pool_release, *requires_await_release);
                 if let Some(name) = binding {

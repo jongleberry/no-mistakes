@@ -135,17 +135,13 @@ pub(super) fn is_pool_ctor_expr(expr: &Expr, ctx: &PyCtx) -> bool {
         return false;
     };
     if let Some((recv, method)) = attr_call(call, ctx) {
-        (ctx.pool_mods.contains(&recv) || matches!(recv.as_str(), "psycopg_pool" | "asyncpg"))
+        ctx.pool_mods.contains(&recv)
             && matches!(
                 method.as_str(),
                 "ConnectionPool" | "AsyncConnectionPool" | "create_pool"
             )
     } else if let Some(name) = ident_name(&call.func) {
         ctx.pool_ctors.contains(&name)
-            || matches!(
-                name.as_str(),
-                "ConnectionPool" | "AsyncConnectionPool" | "create_pool"
-            )
     } else {
         false
     }

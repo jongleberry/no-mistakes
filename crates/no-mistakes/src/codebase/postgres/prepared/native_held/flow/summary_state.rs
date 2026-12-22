@@ -2,7 +2,9 @@
 use super::super::model::CallIr;
 use super::calls::resolve_call_arg;
 use super::state::{HandleTarget, HelperSummary, ParamKey};
+use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 pub(super) type AliasMap = BTreeMap<String, BTreeSet<ParamKey>>;
 
@@ -19,7 +21,7 @@ pub(super) struct SummaryState {
     pub(super) handles: BTreeMap<String, HandleTarget>,
     pub(super) held: BTreeMap<usize, SummaryCheckout>,
     pub(super) deferred: Vec<(String, Option<String>)>,
-    next_id: usize,
+    next_id: Rc<Cell<usize>>,
 }
 
 impl SummaryState {
@@ -29,8 +31,8 @@ impl SummaryState {
         requires_pool_release: bool,
         requires_await_release: bool,
     ) -> usize {
-        let id = self.next_id;
-        self.next_id += 1;
+        let id = self.next_id.get();
+        self.next_id.set(id + 1);
         let checkout = SummaryCheckout {
             keys,
             requires_pool_release,
@@ -106,7 +108,6 @@ impl SummaryState {
     }
 
     pub(super) fn join(mut a: Self, b: Self) -> Self {
-        a.next_id = a.next_id.max(b.next_id);
         for (id, c) in b.held {
             a.held
                 .entry(id)
@@ -132,13 +133,6 @@ impl SummaryState {
         a.deferred.retain(|def| b.deferred.contains(def));
         a
     }
-}
-
-pub(super) fn merge_opt(dst: &mut Option<SummaryState>, src: SummaryState) {
-    *dst = Some(match dst.take() {
-        None => src,
-        Some(acc) => SummaryState::join(acc, src),
-    });
 }
 
 pub(super) fn record_keys(

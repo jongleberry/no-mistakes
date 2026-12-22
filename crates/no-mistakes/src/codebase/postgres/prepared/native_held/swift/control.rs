@@ -94,11 +94,14 @@ pub(super) fn seed_stored_props(
     for (pname, opt_ty, is_ctor) in props {
         let self_name = format!("self.{pname}");
         let shadowed = param_names.contains(pname);
-        if *is_ctor || opt_ty.as_deref().is_some_and(|t| ctx.is_pool_type(t)) {
+        if *is_ctor && ctx.imports.contains("PostgresNIO")
+            || opt_ty.as_deref().is_some_and(|t| ctx.is_pool_type(t))
+        {
             body.push(StmtIr::OpaquePool {
                 binding: self_name.clone(),
             });
             if !shadowed {
+                ctx.stored_props.insert(pname.clone());
                 body.push(StmtIr::Copy {
                     binding: pname.clone(),
                     source: self_name,
@@ -108,6 +111,7 @@ pub(super) fn seed_stored_props(
             ctx.var_types.insert(self_name.clone(), ty.clone());
             if !shadowed {
                 ctx.var_types.insert(pname.clone(), ty.clone());
+                ctx.stored_props.insert(pname.clone());
             }
             body.push(StmtIr::NonPool { binding: self_name });
             if !shadowed {

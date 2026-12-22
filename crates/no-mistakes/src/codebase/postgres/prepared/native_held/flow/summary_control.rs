@@ -2,7 +2,7 @@
 use super::super::model::StmtIr;
 use super::state::HelperSummary;
 use super::summary::eval_summary_block;
-use super::summary_state::{merge_opt, SummaryState};
+use super::summary_state::SummaryState;
 use std::collections::BTreeMap;
 
 pub(super) fn eval_summary_branch(
@@ -70,4 +70,11 @@ pub(super) fn eval_summary_try(
     } else {
         false
     }
+}
+
+fn merge_opt(dst: &mut Option<SummaryState>, src: SummaryState) {
+    *dst = Some(match dst.take() {
+        None => src,
+        Some(acc) => SummaryState::join(acc, src),
+    });
 }

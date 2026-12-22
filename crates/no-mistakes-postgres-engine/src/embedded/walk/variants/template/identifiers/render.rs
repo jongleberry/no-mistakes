@@ -61,11 +61,11 @@ impl Template {
                 input.count = resolved.len();
                 input.values = resolved;
             }
-            if input
-                .values
-                .iter()
-                .any(|v| v.contains('\0') || crate::embedded::helpers::sentinel::contains(v))
-            {
+            if input.values.iter().any(|v| {
+                (input.condition.is_none() && !input.allow_empty && v.is_empty())
+                    || v.contains('\0')
+                    || crate::embedded::helpers::sentinel::contains(v)
+            }) {
                 return false;
             }
             let stride = *dimensions.entry(input.id).or_insert_with(|| {

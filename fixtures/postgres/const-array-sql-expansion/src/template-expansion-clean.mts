@@ -112,3 +112,35 @@ export function expandUnreadOpaqueFieldObjectSource(query: TxQuery, name: string
   if (!plan) throw new Error('unknown plan')
   return query(`SELECT count(*) FROM ${plan.table}`, [])
 }
+
+const nestedGroups = [
+  { prefix: 'parcel', suffixes: ['_items', '_logs'] },
+  { prefix: 'crate', suffixes: ['_items'] },
+] as const
+
+const nestedFilterSides = [
+  { suffix: '_active', enabled: true },
+  { suffix: '_disabled', enabled: false },
+] as const
+
+const nestedFieldPlans = nestedGroups.flatMap(group =>
+  group.suffixes.map(suffix => ({ table: `${group.prefix}${suffix}` })),
+)
+
+export function expandNestedCallbackFieldArray(query: TxQuery, name: string) {
+  const plan = nestedFieldPlans.find(entry => entry.table === name)
+  if (!plan) throw new Error('unknown plan')
+  return query(`SELECT count(*) FROM ${plan.table}`, [])
+}
+
+const nestedOuterPlans = bins.flatMap(bin =>
+  nestedFilterSides
+    .filter(side => side.enabled)
+    .map(side => ({ table: `${bin}${side.suffix}`, col: `${bin}_id` })),
+)
+
+export function expandNestedOuterCallbackArray(query: TxQuery, name: string) {
+  const plan = nestedOuterPlans.find(entry => entry.table === name)
+  if (!plan) throw new Error('unknown plan')
+  return query(`SELECT ${plan.col} FROM ${plan.table}`, [])
+}

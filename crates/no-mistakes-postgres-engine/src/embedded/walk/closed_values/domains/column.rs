@@ -75,28 +75,27 @@ impl ScopeVisitor<'_> {
                 && !self.domains().domain_guards.iter().any(|guard| {
                     guard.runtime_proof && guard.domain == domain.id && guard.key == key
                 });
-        if let Some(values) = rows
+        let (values, deferred) = match rows
             .iter()
             .map(|row| row.get(key.as_str()).cloned())
             .collect::<Option<Vec<_>>>()
         {
-            return Some(Column {
-                id: domain.id,
-                count,
-                values,
-                deferred: None,
-                typed,
-            });
-        }
-        let deferred = rows
-            .iter()
-            .map(|row| row.deferred_parts(key.as_str()))
-            .collect::<Option<Vec<_>>>()?;
+            Some(values) => (values, None),
+            None => (
+                Vec::new(),
+                Some(
+                    rows.iter()
+                        .map(|row| row.deferred_parts(key.as_str()))
+                        .collect::<Option<Vec<_>>>()?,
+                ),
+            ),
+        };
         Some(Column {
             id: domain.id,
             count,
-            values: Vec::new(),
-            deferred: Some(deferred),
+            values,
+            deferred,
+            allow_empty: !key.is_empty(),
             typed,
         })
     }

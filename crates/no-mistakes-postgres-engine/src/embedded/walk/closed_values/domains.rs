@@ -98,6 +98,7 @@ pub(in crate::embedded::walk) struct Column {
     pub count: usize,
     pub values: Vec<String>,
     pub deferred: Option<Vec<Vec<StrPart>>>,
+    pub allow_empty: bool,
     pub typed: bool,
 }
 

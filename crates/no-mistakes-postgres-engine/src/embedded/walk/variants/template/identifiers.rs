@@ -24,6 +24,7 @@ struct Input {
     base: Recovered,
     values: Vec<String>,
     deferred_values: Option<Vec<Vec<StrPart>>>,
+    allow_empty: bool,
     count: usize,
     typed: bool,
     list: Option<List>,
@@ -59,19 +60,20 @@ pub(in crate::embedded::walk) fn expand(
         } else {
             expr
         };
-        let (id, values, deferred_values, count, typed, list) =
+        let (id, values, deferred_values, allow_empty, count, typed, list) =
             if let Some(column) = visitor.domain_column(target) {
                 (
                     column.id,
                     column.values,
                     column.deferred,
+                    column.allow_empty,
                     column.count,
                     column.typed,
                     None,
                 )
             } else if let Some((id, list)) = visitor.deferred_column(target) {
                 call.identifier_failure = visitor.missing_identifier(target);
-                (id, vec![], None, 0, list.find.is_none(), Some(list))
+                (id, vec![], None, false, 0, list.find.is_none(), Some(list))
             } else {
                 if let Some(reason) = visitor.missing_identifier(target) {
                     call.identifier_failure = Some(reason);
@@ -135,6 +137,7 @@ pub(in crate::embedded::walk) fn expand(
             base: piece::member(visitor, None, start, ""),
             values,
             deferred_values,
+            allow_empty,
             count,
             typed,
             list,

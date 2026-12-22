@@ -90,11 +90,10 @@ pub(super) fn note_call_reads(
     safe: &mut FxHashSet<u32>,
     spreads: &mut Vec<(String, String)>,
 ) {
-    let has_effects = super::super::derived::chain_has_effects(init);
+    let risky = ctx.had_opaque() && super::super::derived::chain_has_effects(init);
     let reaches_receiver = super::super::derived::chain_reaches_receiver(init);
     for (span, root) in ctx.receiver_reads() {
-        if !has_effects
-            || (super::super::derived::only_strings(speculative, &root) && !reaches_receiver)
+        if !risky || (super::super::derived::only_strings(speculative, &root) && !reaches_receiver)
         {
             safe.insert(span);
         }

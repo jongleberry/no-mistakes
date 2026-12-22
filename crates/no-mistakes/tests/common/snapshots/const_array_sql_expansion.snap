@@ -222,7 +222,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/template-expansion-abstain.mts",
           "line": 84,
-          "message": "incomplete PostgreSQL lock inventory (SQL could not be parsed completely). Make the configured SQL or helper call statically analyzable",
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "return query(`SELECT id FROM ${table} WHERE id = $1 FOR UPDATE`, ['1'])",
           "target": "unanalyzable"
@@ -230,26 +230,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/template-expansion-abstain.mts",
           "line": 84,
-          "message": "new PostgreSQL lock site (for-update, 821953daeb6c33cd246e03042df5245d#1). Remove the lock or record the reviewed site in the baseline",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(`SELECT id FROM ${table} WHERE id = $1 FOR UPDATE`, ['1'])",
-          "target": "for-update"
-        },
-        {
-          "file": "src/template-expansion-abstain.mts",
-          "line": 84,
-          "message": "src/template-expansion-abstain.mts:84: executed SQL is not statically recoverable for statement policy (table = '')",
+          "message": "src/template-expansion-abstain.mts:84: executed SQL is not statically recoverable for statement policy",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT id FROM ${table} WHERE id = $1 FOR UPDATE`, ['1'])",
           "target": "unanalyzable-sql"
-        },
-        {
-          "file": "src/template-expansion-abstain.mts",
-          "line": 84,
-          "message": "src/template-expansion-abstain.mts:84: keep FOR UPDATE SQL parseable so lock ordering can be checked, or add a `deadlock-safe` comment (table = '')",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(`SELECT id FROM ${table} WHERE id = $1 FOR UPDATE`, ['1'])",
-          "target": "unparseable"
         }
       ],
       "skills": [
@@ -257,7 +241,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "name": "postgresql-rules",
           "rules": [
             "postgres-lock-inventory",
-            "postgres-lock-ordering",
             "postgres-sql-statement-policy"
           ]
         }
@@ -722,6 +705,68 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-lock-ordering",
           "span": [
+            4249,
+            4296
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/template-expansion-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            4676,
+            4726
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/template-expansion-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
             713,
             843
           ],
@@ -1041,6 +1086,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "name": "lock ordering"
           },
           "file": "src/template-expansion-abstain.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 WHERE id = $1 FOR UPDATE",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2750,
+            2814
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/template-expansion-abstain.mts",
           "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2",
           "profile": {
             "executorFactoryNames": [
@@ -1166,39 +1245,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             569,
             709
-          ],
-          "status": "abstain",
-          "subcheck": "row-lock-order"
-        },
-        {
-          "advisory": false,
-          "application": {
-            "index": 0,
-            "name": "lock ordering"
-          },
-          "file": "src/template-expansion-abstain.mts",
-          "profile": {
-            "executorFactoryNames": [
-              "beginTx"
-            ],
-            "executorNames": [
-              "query",
-              "read",
-              "write"
-            ],
-            "executorTypeNames": [
-              "TxQuery"
-            ],
-            "importSpecifier": "@db/client",
-            "trustedSqlTags": []
-          },
-          "residualReasons": [
-            "invalid-sql"
-          ],
-          "rule": "postgres-lock-ordering",
-          "span": [
-            2750,
-            2814
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -1662,6 +1708,68 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-sql-statement-policy",
           "span": [
+            4249,
+            4296
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/template-expansion-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            4676,
+            4726
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/template-expansion-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
             713,
             843
           ],
@@ -1981,6 +2089,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "name": "sql statement policy"
           },
           "file": "src/template-expansion-abstain.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 WHERE id = $1 FOR UPDATE",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2750,
+            2814
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/template-expansion-abstain.mts",
           "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2",
           "profile": {
             "executorFactoryNames": [
@@ -2106,39 +2248,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             569,
             709
-          ],
-          "status": "abstain",
-          "subcheck": "statement:TRUNCATE"
-        },
-        {
-          "advisory": false,
-          "application": {
-            "index": 0,
-            "name": "sql statement policy"
-          },
-          "file": "src/template-expansion-abstain.mts",
-          "profile": {
-            "executorFactoryNames": [
-              "beginTx"
-            ],
-            "executorNames": [
-              "query",
-              "read",
-              "write"
-            ],
-            "executorTypeNames": [
-              "TxQuery"
-            ],
-            "importSpecifier": "@db/client",
-            "trustedSqlTags": []
-          },
-          "residualReasons": [
-            "invalid-sql"
-          ],
-          "rule": "postgres-sql-statement-policy",
-          "span": [
-            2750,
-            2814
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"

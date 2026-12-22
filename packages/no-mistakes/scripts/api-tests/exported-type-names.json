@@ -532,6 +532,7 @@
   "PostgresSqlWrapperKind",
   "PostgresTableShape",
   "PostgresTableShapeColumn",
+  "PostgresTableShapeGeneratedFrom",
   "PostgresTableShapeOptions",
   "PostgresTableShapeTrigger",
   "PostgresUnanalyzableSql",

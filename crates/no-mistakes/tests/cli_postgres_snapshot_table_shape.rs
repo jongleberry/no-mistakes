@@ -133,3 +133,5 @@ include!("cli_postgres_snapshot_table_shape/partition_and_count_shapes.rs");
 include!("cli_postgres_snapshot_table_shape/catalog_usage.rs");
 
 include!("cli_postgres_snapshot_table_shape/migration_supplement.rs");
+
+include!("cli_postgres_snapshot_table_shape/selectors.rs");

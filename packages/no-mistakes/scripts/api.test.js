@@ -938,8 +938,14 @@ test("table shape options export catalog comment evidence", () => {
   const types = readFileSync(join(packageRoot, "postgres-table-shape-types.d.ts"), "utf8");
   assert.match(types, /export interface PostgresTableShapeOptions/);
   assert.match(types, /schemaCatalogPath\?: string;/);
+  assert.match(types, /export interface PostgresTableShapeGeneratedFrom/);
   assert.match(types, /export interface PostgresTableShape/);
   assert.match(types, /matchColumns\?: string\[\];/);
+  assert.match(types, /matchColumnPattern\?: string;/);
+  assert.match(types, /matchPrimaryKeyDefaultFunction\?: string;/);
+  assert.match(types, /storedColumnsOnly\?: boolean;/);
+  assert.match(types, /names: string\[\];/);
+  assert.match(types, /generatedFrom\?: PostgresTableShapeGeneratedFrom;/);
   assert.match(types, /matchDefaultOnlyRangePartition\?: boolean;/);
   const catalog = readFileSync(join(packageRoot, "postgres-catalog-types.d.ts"), "utf8");
   assert.match(

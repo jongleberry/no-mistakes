@@ -1,0 +1,1803 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "ordering": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/builders_and_clones.rs",
+          "line": 20,
+          "message": "src/builders_and_clones.rs:20: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, add a `deadlock-safe` comment, or set unanalyzableSql: ignore",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "let batch = ::sqlx::query(builder.sql());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/builders_and_clones.rs",
+          "line": 26,
+          "message": "src/builders_and_clones.rs:26: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "let mut batch = ::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/builders_and_clones.rs",
+          "line": 62,
+          "message": "src/builders_and_clones.rs:62: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "let batch = ::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/builders_and_clones.rs",
+          "line": 69,
+          "message": "src/builders_and_clones.rs:69: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "let batch = ::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/helpers_and_forwarding.rs",
+          "line": 102,
+          "message": "src/helpers_and_forwarding.rs:102: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\")",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/helpers_and_forwarding.rs",
+          "line": 12,
+          "message": "src/helpers_and_forwarding.rs:12: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\")",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/helpers_and_forwarding.rs",
+          "line": 16,
+          "message": "src/helpers_and_forwarding.rs:16: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\")",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/helpers_and_forwarding.rs",
+          "line": 21,
+          "message": "src/helpers_and_forwarding.rs:21: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return ::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/helpers_and_forwarding.rs",
+          "line": 23,
+          "message": "src/helpers_and_forwarding.rs:23: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\")",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/helpers_and_forwarding.rs",
+          "line": 52,
+          "message": "src/helpers_and_forwarding.rs:52: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\")",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/helpers_and_forwarding.rs",
+          "line": 72,
+          "message": "src/helpers_and_forwarding.rs:72: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "let reported_batch = ::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/helpers_and_forwarding.rs",
+          "line": 76,
+          "message": "src/helpers_and_forwarding.rs:76: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "let escaped_batch = ::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/helpers_and_forwarding.rs",
+          "line": 84,
+          "message": "src/helpers_and_forwarding.rs:84: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\")",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/helpers_and_forwarding.rs",
+          "line": 88,
+          "message": "src/helpers_and_forwarding.rs:88: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\")",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/locals.rs",
+          "line": 18,
+          "message": "src/locals.rs:18: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "let batch = ::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/locals.rs",
+          "line": 42,
+          "message": "src/locals.rs:42: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "let mut batch = ::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/locals.rs",
+          "line": 49,
+          "message": "src/locals.rs:49: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "let mut batch = ::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/locals.rs",
+          "line": 56,
+          "message": "src/locals.rs:56: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "let mut batch = ::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/locals.rs",
+          "line": 58,
+          "message": "src/locals.rs:58: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "batch = ::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/locals.rs",
+          "line": 65,
+          "message": "src/locals.rs:65: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "let mut batch = ::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/locals.rs",
+          "line": 83,
+          "message": "src/locals.rs:83: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "let pending = ::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\").fetch_all(db);",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/same_statement.rs",
+          "line": 12,
+          "message": "src/same_statement.rs:12: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\").bind(ids),",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/same_statement.rs",
+          "line": 18,
+          "message": "src/same_statement.rs:18: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "let second = ::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/same_statement.rs",
+          "line": 27,
+          "message": "src/same_statement.rs:27: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "let first = ::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/same_statement.rs",
+          "line": 36,
+          "message": "src/same_statement.rs:36: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "let first = ::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/same_statement.rs",
+          "line": 43,
+          "message": "src/same_statement.rs:43: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "let second = ::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/same_statement.rs",
+          "line": 5,
+          "message": "src/same_statement.rs:5: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\"),",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/same_statement.rs",
+          "line": 55,
+          "message": "src/same_statement.rs:55: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\").fetch_all(db).await,",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/same_statement.rs",
+          "line": 60,
+          "message": "src/same_statement.rs:60: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "let inner = ::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/same_statement.rs",
+          "line": 70,
+          "message": "src/same_statement.rs:70: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\"),",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/same_statement.rs",
+          "line": 71,
+          "message": "src/same_statement.rs:71: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\"),",
+          "target": "lock-ordering"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-ordering"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/builders_and_clones.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1301,
+            1326
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/builders_and_clones.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2374,
+            2444
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/builders_and_clones.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2845,
+            2870
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1033,
+            1103
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1381,
+            1418
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1612,
+            1647
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1758,
+            1806
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2305,
+            2375
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            3134,
+            3204
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            3354,
+            3424
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            4864,
+            4916
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            5040,
+            5086
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            5173,
+            5225
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/locals.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1730,
+            1755
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/locals.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1832,
+            1902
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/locals.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2430,
+            2455
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/locals.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2430,
+            2455
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/locals.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2742,
+            2767
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/locals.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            3177,
+            3247
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/locals.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            755,
+            780
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/locals.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            922,
+            947
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/same_statement.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1224,
+            1249
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/same_statement.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1592,
+            1617
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/same_statement.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2025,
+            2051
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/same_statement.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            205,
+            275
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/same_statement.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2327,
+            2397
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/same_statement.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2750,
+            2775
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/same_statement.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2877,
+            2947
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/same_statement.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2957,
+            3027
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/same_statement.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            498,
+            568
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/same_statement.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            929,
+            955
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/builders_and_clones.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1670,
+            1740
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/builders_and_clones.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1859,
+            1929
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/builders_and_clones.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2100,
+            2170
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/builders_and_clones.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            290,
+            315
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/builders_and_clones.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            3180,
+            3205
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/builders_and_clones.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            603,
+            628
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1231,
+            1273
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1329,
+            1375
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1950,
+            2020
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2562,
+            2632
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2992,
+            3062
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            5231,
+            5283
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            5356,
+            5404
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/locals.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1147,
+            1187
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/locals.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1445,
+            1470
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/locals.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            183,
+            208
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/locals.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2046,
+            2071
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/locals.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            3073,
+            3098
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/locals.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            347,
+            418
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/locals.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            3500,
+            3570
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/locals.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            559,
+            584
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/same_statement.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            125,
+            195
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/same_statement.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1259,
+            1285
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/same_statement.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1660,
+            1686
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/same_statement.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1952,
+            2015
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/same_statement.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2289,
+            2317
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/same_statement.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2643,
+            2783
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/same_statement.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            368,
+            438
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/same_statement.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            894,
+            919
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/builders_and_clones.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            851,
+            876
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

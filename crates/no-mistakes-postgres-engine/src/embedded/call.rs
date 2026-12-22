@@ -119,7 +119,13 @@ pub struct EmbeddedSqlCall {
     #[doc(hidden)]
     pub execution_scope: u32,
     #[doc(hidden)]
+    pub origin_range: (u32, u32),
+    #[doc(hidden)]
     pub execution_range: (u32, u32),
+    #[doc(hidden)]
+    pub await_ranges: Vec<(u32, u32)>,
+    #[doc(hidden)]
+    pub execution_escaped: bool,
     #[doc(hidden)]
     pub result_type_range: Option<(u32, u32)>,
     #[doc(hidden)]

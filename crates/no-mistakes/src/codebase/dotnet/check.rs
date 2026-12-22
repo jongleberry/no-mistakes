@@ -38,7 +38,7 @@ pub fn msbuild_failures(
         root,
         errors,
         &projects,
-        if exports { files } else { &[] },
+        |path| exports && files.contains(path),
         consumer,
     )
 }
@@ -47,7 +47,7 @@ pub(crate) fn project_failures(
     root: &Path,
     errors: impl Iterator<Item = (std::path::PathBuf, String)>,
     projects: &[super::DotnetConfigProject],
-    additional: &[std::path::PathBuf],
+    additional: impl Fn(&std::path::PathBuf) -> bool,
     consumer: &str,
 ) -> Vec<CheckFailure> {
     let configured = projects
@@ -59,7 +59,7 @@ pub(crate) fn project_failures(
     let mut failures = Vec::new();
     let mut missing = Vec::new();
     for (path, reason) in errors {
-        if !(configured.contains(&path) || additional.contains(&path)) {
+        if !(configured.contains(&path) || additional(&path)) {
             continue;
         }
         let file = path.strip_prefix(root).unwrap_or(&path);

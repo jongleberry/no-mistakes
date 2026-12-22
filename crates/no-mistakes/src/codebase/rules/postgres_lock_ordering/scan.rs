@@ -22,13 +22,10 @@ pub(super) fn scan_with_sources(
         .transpose()?;
     let mut findings = crate::codebase::rules::PostgresFindings::default();
     let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);
-    for path in files
-        .iter()
-        .filter(|path| {
-            crate::codebase::dependencies::extract::is_indexable(path)
-                || crate::codebase::postgres::prepared::rust_sql::supports(path, &opts.embedded)
-        })
-    {
+    for path in files.iter().filter(|path| {
+        crate::codebase::dependencies::extract::is_indexable(path)
+            || crate::codebase::postgres::prepared::rust_sql::supports(path, &opts.embedded)
+    }) {
         let rel = relative_slash_path(root, path);
         if crate::codebase::postgres::prepared::rust_sql::supports(path, &opts.embedded)
             && rust_gap::handle(facts, sources, path, opts, &rel, &mut findings)
@@ -43,15 +40,26 @@ pub(super) fn scan_with_sources(
                     path.display()
                 )
             })?;
-        let source =
-            no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path)
-                .unwrap_or_default();
+        let (source, waivers) = match crate::codebase::rules::postgres_lock_ordering::ordering_input(
+            root,
+            sources,
+            prepared,
+            file,
+            RULE_ID,
+            &opts.safe_directive,
+        ) {
+            Ok(input) => input,
+            Err(gap) => {
+                findings.push(*gap);
+                continue;
+            }
+        };
         let statements = prepared.postgres_statements(path, Some(&opts.embedded))?;
         if facts.wants_sql_verdicts() {
-            verdicts::record(&rel, &source, file, opts, catalog, Some(statements), facts);
+            verdicts::record(&rel, &waivers, file, opts, catalog, Some(statements), facts);
         }
         findings.extend(versions::findings_for_file(
-            (&rel, &source),
+            (&rel, &source, &waivers),
             file,
             opts,
             catalog,

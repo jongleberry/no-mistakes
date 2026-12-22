@@ -28,6 +28,8 @@ fn invalidate_expression_writes_clears_names_and_counts_each_write() {
     let mut seen = FxHashSet::default();
     let mut flow = Flow {
         checkout_methods: &[],
+        factory_end_groups: &[],
+        scope_ids: (0, 1),
         bindings: Default::default(),
         owner: None,
         out: &mut out,
@@ -59,6 +61,8 @@ fn invalidate_expression_writes_clears_names_and_counts_each_write() {
         connect_call_end: 2,
         start: 3,
         end: 4,
+        factory_end_methods: None,
+        scoped_id: None,
     }];
     invalidate_expression_writes(&mut flow.write_counts, &mut active, &statement.expression);
     // names are cleared only by the binding path; conditional aliases keyed

@@ -29,6 +29,7 @@ fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &I
     let correlated = (correlated && taken.is_none()).then(|| (yes.clone(), no.clone()));
     let transaction_before = TRACK.then(|| TransactionSnapshot::capture(visitor));
     let exclusive = statement.alternate.as_ref().map(|_| statement.span.start);
+    let tainted_test = visitor.expr_references_domain(&statement.test);
     let yes_guard = visitor.domain_guard(&statement.test, true);
     let no_guard = yes_guard.clone().map(|mut guard| {
         guard.include = !guard.include;
@@ -37,11 +38,13 @@ fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &I
     visitor.restore_variants(&paths::restrict(&original, &yes));
     visitor.variant_paths = yes;
     visitor.push_domain_guard(&yes_guard);
-    visit_arm::<TRACK>(
-        visitor,
-        &statement.consequent,
-        exclusive.map(|id| (id, true)),
-    );
+    visitor.with_domain_condition(tainted_test, |visitor| {
+        visit_arm::<TRACK>(
+            visitor,
+            &statement.consequent,
+            exclusive.map(|id| (id, true)),
+        );
+    });
     visitor.pop_domain_guard(&yes_guard);
     let left = visitor.variant_snapshot();
     let transaction_left = transaction_before.as_ref().map(|before| {
@@ -53,7 +56,9 @@ fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &I
     visitor.variant_paths = no;
     if let Some(alternate) = &statement.alternate {
         visitor.push_domain_guard(&no_guard);
-        visit_arm::<TRACK>(visitor, alternate, exclusive.map(|id| (id, false)));
+        visitor.with_domain_condition(tainted_test, |visitor| {
+            visit_arm::<TRACK>(visitor, alternate, exclusive.map(|id| (id, false)));
+        });
         visitor.pop_domain_guard(&no_guard);
     }
     let right = visitor.variant_snapshot();

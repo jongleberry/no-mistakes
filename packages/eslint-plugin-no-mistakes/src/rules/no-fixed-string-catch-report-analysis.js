@@ -82,7 +82,7 @@ function catchUsesError(catchClause, sourceCode) {
   const [bodyStart, bodyEnd] = catchClause.body.range;
   for (const variable of variables) {
     for (const ref of variable.references) {
-      if (isTypeOnlyReference(ref)) continue;
+      if (isTypeOnlyReference(ref) || !ref.isRead()) continue;
       const [refStart, refEnd] = ref.identifier.range;
       if (refStart >= bodyStart && refEnd <= bodyEnd) return true;
     }

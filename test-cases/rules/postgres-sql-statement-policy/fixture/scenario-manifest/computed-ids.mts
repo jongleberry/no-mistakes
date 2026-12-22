@@ -1,2 +1,2 @@
 const groups = { jobs: ["example"] };
-export const EXPLAIN_SCENARIO_IDS = Object.values(groups).flat();
+export const EXPLAIN_SCENARIO_IDS = Object.keys(groups);

@@ -1,0 +1,282 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "ordering": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/array.rs",
+          "line": 12,
+          "message": "src/array.rs:12: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\"),",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/array.rs",
+          "line": 19,
+          "message": "src/array.rs:19: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\"),",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/array.rs",
+          "line": 25,
+          "message": "src/array.rs:25: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\"),",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/array.rs",
+          "line": 34,
+          "message": "src/array.rs:34: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\"),",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/array.rs",
+          "line": 35,
+          "message": "src/array.rs:35: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\"),",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/array.rs",
+          "line": 44,
+          "message": "src/array.rs:44: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\"),",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/array.rs",
+          "line": 5,
+          "message": "src/array.rs:5: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\"),",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/assigned.rs",
+          "line": 26,
+          "message": "src/assigned.rs:26: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\").fetch_all(db).await;",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/awaited.rs",
+          "line": 21,
+          "message": "src/awaited.rs:21: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\").execute(db).await;",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/callback.rs",
+          "line": 10,
+          "message": "src/callback.rs:10: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/callback.rs",
+          "line": 22,
+          "message": "src/callback.rs:22: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/callback.rs",
+          "line": 30,
+          "message": "src/callback.rs:30: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/callback.rs",
+          "line": 38,
+          "message": "src/callback.rs:38: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/callback.rs",
+          "line": 4,
+          "message": "src/callback.rs:4: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/chain.rs",
+          "line": 33,
+          "message": "src/chain.rs:33: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\")",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/closure.rs",
+          "line": 19,
+          "message": "src/closure.rs:19: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\"); /* deadlock-safe: caller orders batch keys */",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/closure.rs",
+          "line": 26,
+          "message": "src/closure.rs:26: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/closure.rs",
+          "line": 33,
+          "message": "src/closure.rs:33: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/closure.rs",
+          "line": 4,
+          "message": "src/closure.rs:4: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/closure.rs",
+          "line": 9,
+          "message": "src/closure.rs:9: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/deferred.rs",
+          "line": 30,
+          "message": "src/deferred.rs:30: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/exported.rs",
+          "line": 26,
+          "message": "src/exported.rs:26: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/field.rs",
+          "line": 30,
+          "message": "src/field.rs:30: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "rows: ::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\"),",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/nested.rs",
+          "line": 10,
+          "message": "src/nested.rs:10: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "arguments_for(::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\").fetch_one(db).await)",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/nested.rs",
+          "line": 16,
+          "message": "src/nested.rs:16: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "arguments_for(::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\").fetch_one(db).await)",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/nested.rs",
+          "line": 22,
+          "message": "src/nested.rs:22: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "arguments_for(::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\").fetch_one(db).await)",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/nested.rs",
+          "line": 29,
+          "message": "src/nested.rs:29: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query_with(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\",",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/nested.rs",
+          "line": 30,
+          "message": "src/nested.rs:30: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "arguments_for(::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\").fetch_one(db).await)",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/nested.rs",
+          "line": 38,
+          "message": "src/nested.rs:38: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "arguments_for(::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\").fetch_one(db).await)",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/nested.rs",
+          "line": 4,
+          "message": "src/nested.rs:4: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "arguments_for(::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\").fetch_one(db).await)",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/plain.rs",
+          "line": 21,
+          "message": "src/plain.rs:21: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/returned.rs",
+          "line": 30,
+          "message": "src/returned.rs:30: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\")",
+          "target": "lock-ordering"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-ordering"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

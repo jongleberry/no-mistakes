@@ -1,0 +1,17 @@
+version: 2
+rules:
+  - rule: postgres-lock-ordering
+    scope: repository
+    include: ["src/clean-*.mts", "src/abstain-*.mts"]
+    options:
+      importSpecifier: "@example/db"
+      executorTypeNames: [TransactionQuery]
+      unanalyzableSql: advise
+  - rule: postgres-no-offset
+    scope: repository
+    include: ["src/clean-*.mts", "src/abstain-*.mts"]
+    options:
+      effort: max
+      importSpecifier: "@example/db"
+      executorTypeNames: [TransactionQuery]
+      unanalyzableSql: advise

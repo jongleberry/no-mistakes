@@ -134,7 +134,9 @@ impl CommentIndex {
             .comments
             .partition_point(|c| (c.end_line, c.end_col) < after_prev.max((line, 1)));
         let rest = &self.comments[first..];
-        let count = rest.partition_point(|c| (c.start_line, c.start_col) <= trailing_limit);
+        let count = rest.partition_point(|c| {
+            (c.start_line, c.start_col, u8::from(cut)) <= (trailing_limit.0, trailing_limit.1, 0)
+        });
         let earlier = self.earlier_sibling_spans(offset);
         let comments = rest[..count].iter().filter(|c| {
             let at = (c.start_line, c.start_col);

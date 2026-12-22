@@ -254,3 +254,71 @@ for (const scenario of ["missing SDK", "failed imports", "clean"]) {
     },
   );
 }
+
+for (const scenario of ["missing SDK", "failed imports", "clean", "TypeScript"]) {
+  const needsSdk = scenario === "failed imports" || scenario === "clean";
+  test(
+    `test plan and impact MSBuild warnings agree with the CLI: ${scenario}`,
+    { skip: !compiled || (needsSdk && !sdk), timeout: 60000 },
+    async () => {
+      const api = require("../index.js");
+      const cli =
+        process.env.NO_MISTAKES_TEST_CLI_PATH ||
+        join(dirname(addon), process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
+      const clean = scenario === "clean";
+      const ts = scenario === "TypeScript";
+      const root = join(
+        repository,
+        "test-cases/dependencies/dotnet-evaluation",
+        clean ? "clean" : "broken",
+      );
+      const file = clean ? "Ledger.cs" : ts ? "bill.ts" : "Invoice/Invoice.cs";
+      const framework = ts ? "vitest" : "dotnet";
+      const original = process.env.PATH;
+      try {
+        if (!needsSdk) process.env.PATH = "";
+        for (const impact of [false, true]) {
+          const config =
+            clean || (ts && !impact) ? undefined : join(root, ts ? "typescript.yml" : "plan.yml");
+          const args = impact ? ["impact", file] : ["plan", framework, "--changed-file", file];
+          if (config) args.push("--config", config);
+          const child = spawnSync(cli, ["tests", ...args, "--root", root, "--format", "json"], {
+            encoding: "utf8",
+          });
+          assert.equal(child.status, 0, child.stderr);
+          const report = JSON.parse(child.stdout);
+          const result = impact
+            ? await api.testsImpact({ root, config, entrypoints: [file] })
+            : await api.testsPlan({ root, config, framework, changedFiles: [file] });
+          assert.deepEqual(result.warnings, report.warnings);
+          assert.deepEqual(
+            result.selectedTests.map((t) => t.testFile),
+            report.selected_tests.map((t) => t.test_file),
+          );
+          assert.equal(result.fallbackTriggered, false);
+          assert.equal(report.fallback_triggered, false);
+          const warnings = result.warnings.filter((w) => w.type === "dotnet-msbuild-fallback");
+          if (ts || clean) {
+            assert.deepEqual(warnings, []);
+          } else {
+            assert.equal(result.selectedTests[0].testFile, file);
+            if (needsSdk) {
+              assert.equal(warnings.length, 2);
+              for (const name of ["Invoice", "Receipt"]) {
+                const warning = warnings.find((w) => w.file === `${name}/${name}.csproj`);
+                assert.match(warning.message, /MSB4019.*using static project analysis/);
+                assert.ok(warning.message.includes(`${name}.props`));
+              }
+            } else {
+              assert.equal(warnings.length, 1);
+              assert.match(warnings[0].message, /executable unavailable.*Invoice.*Receipt/);
+            }
+          }
+        }
+      } finally {
+        if (original === undefined) delete process.env.PATH;
+        else process.env.PATH = original;
+      }
+    },
+  );
+}

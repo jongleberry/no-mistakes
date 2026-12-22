@@ -1,0 +1,310 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "ordering": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-lock-ordering",
+          "file": "src/recovered.ts",
+          "message": "parsing src/recovered.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Missing initializer in const declaration\", labels: [LabeledSpan { label: None, span: Span { start: 245, end: 251 }, primary: false }], help: Some(\"Add an initializer (e.g. ` = undefined`) here\"), note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        },
+        {
+          "consumer": "postgres-lock-ordering",
+          "file": "src/unrelated.ts",
+          "message": "parsing src/unrelated.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Missing initializer in const declaration\", labels: [LabeledSpan { label: None, span: Span { start: 226, end: 232 }, primary: false }], help: Some(\"Add an initializer (e.g. ` = undefined`) here\"), note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/array.ts",
+          "line": 14,
+          "message": "src/array.ts:14: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\"),",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/array.ts",
+          "line": 21,
+          "message": "src/array.ts:21: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\"),",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/array.ts",
+          "line": 27,
+          "message": "src/array.ts:27: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\"),",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/array.ts",
+          "line": 36,
+          "message": "src/array.ts:36: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\"),",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/array.ts",
+          "line": 37,
+          "message": "src/array.ts:37: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\"),",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/array.ts",
+          "line": 46,
+          "message": "src/array.ts:46: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\"),",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/array.ts",
+          "line": 7,
+          "message": "src/array.ts:7: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\"),",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/assigned.ts",
+          "line": 28,
+          "message": "src/assigned.ts:28: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/awaited.ts",
+          "line": 23,
+          "message": "src/awaited.ts:23: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/callback.ts",
+          "line": 12,
+          "message": "src/callback.ts:12: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/callback.ts",
+          "line": 24,
+          "message": "src/callback.ts:24: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/callback.ts",
+          "line": 32,
+          "message": "src/callback.ts:32: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/callback.ts",
+          "line": 40,
+          "message": "src/callback.ts:40: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/callback.ts",
+          "line": 6,
+          "message": "src/callback.ts:6: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/chain.ts",
+          "line": 31,
+          "message": "src/chain.ts:31: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\")",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/closure.ts",
+          "line": 11,
+          "message": "src/closure.ts:11: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/closure.ts",
+          "line": 21,
+          "message": "src/closure.ts:21: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\"); /* deadlock-safe: caller orders batch keys */",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/closure.ts",
+          "line": 28,
+          "message": "src/closure.ts:28: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/closure.ts",
+          "line": 35,
+          "message": "src/closure.ts:35: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/closure.ts",
+          "line": 6,
+          "message": "src/closure.ts:6: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/exported.ts",
+          "line": 19,
+          "message": "src/exported.ts:19: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/field.ts",
+          "line": 28,
+          "message": "src/field.ts:28: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 12,
+          "message": "src/nested.ts:12: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\")",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 18,
+          "message": "src/nested.ts:18: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\")",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 24,
+          "message": "src/nested.ts:24: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\")",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 31,
+          "message": "src/nested.ts:31: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\", [",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 32,
+          "message": "src/nested.ts:32: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\")",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 40,
+          "message": "src/nested.ts:40: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\")",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 6,
+          "message": "src/nested.ts:6: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\")",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/plain.ts",
+          "line": 23,
+          "message": "src/plain.ts:23: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/recovered.ts",
+          "line": 6,
+          "message": "src/recovered.ts:6: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/returned.ts",
+          "line": 32,
+          "message": "src/returned.ts:32: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\")",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/unrelated.ts",
+          "line": 5,
+          "message": "src/unrelated.ts:5: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/unrelated.ts",
+          "line": 6,
+          "message": "src/unrelated.ts:6: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-ordering"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -1,4 +1,5 @@
 use super::extract_held_client_flow::{statement_locals, Flow};
+use super::extract_held_client_hold::factory::close_scoped_holds;
 use super::extract_held_client_hold::{clone_at, reset_at, union_holds, Hold};
 use oxc_ast::ast::Statement;
 use oxc_span::GetSpan;
@@ -31,7 +32,7 @@ impl Exit {
 }
 
 #[derive(Default)]
-pub(super) struct Exits(Vec<(Exit, Vec<Hold>)>);
+pub(super) struct Exits(pub(in crate::extract) Vec<(Exit, Vec<Hold>)>);
 
 impl Exits {
     pub(super) fn add(&mut self, kind: Exit, holds: &[Hold], at: u32) {
@@ -89,39 +90,33 @@ impl Flow<'_> {
         // the checkout before this scope ends, even on an abrupt exit.
         let mut hidden = Vec::new();
         for hold in active.iter_mut() {
+            let key = (hold.connect_call_start, hold.factory_end_methods.clone());
             hold.names.retain(|name| {
                 let visible = !locals.contains(&name.as_str());
                 if !visible {
-                    hidden.push((hold.connect_call_start, name.clone()));
+                    hidden.push((key.clone(), name.clone()));
                 }
                 visible
             });
-            for (start, name) in &hidden {
-                if *start == hold.connect_call_start && !hold.hidden.contains(name) {
+            for (hkey, name) in &hidden {
+                if *hkey == key && !hold.hidden.contains(name) {
                     hold.hidden.push(name.clone());
                 }
             }
         }
-        // Conditional aliases and their predicates are bound to the same
-        // lexical names: a shadowed entry key or name cannot resolve inside
-        // this scope, and one created inside dies with its binding.
-        // A hidden alias still depends on the other, visible binding. A write
-        // to either outer binding invalidates the proof on every exit.
+        // Conditional aliases and predicates belong to lexical names.
         let versions =
             |flow: &Self, entry: &super::extract_held_client_branch::ConditionalAlias| {
                 [&entry.name, &entry.key].map(|name| flow.write_counts.get(name).copied())
             };
         let mut hidden_entries = Vec::new();
         for hold in active.iter_mut() {
+            let key = (hold.connect_call_start, hold.factory_end_methods.clone());
             hold.conditional.retain(|entry| {
                 let visible =
                     !locals.contains(&entry.name.as_str()) && !locals.contains(&entry.key.as_str());
                 if !visible {
-                    hidden_entries.push((
-                        hold.connect_call_start,
-                        entry.clone(),
-                        versions(self, entry),
-                    ));
+                    hidden_entries.push((key.clone(), entry.clone(), versions(self, entry)));
                 }
                 visible
             });
@@ -129,8 +124,6 @@ impl Flow<'_> {
         let mut paths = Exits::default();
         let before = self.out.len();
         let inherited = super::extract_held_client_block_scopes::inherited_hidden(active);
-        // Give each lexical local its own counter. Restore the outer counters
-        // before checking hidden aliases, including on abrupt exits.
         let outer_objects: Vec<_> = locals
             .iter()
             .filter_map(|name| self.object_constants.take(*name))
@@ -139,7 +132,12 @@ impl Flow<'_> {
             .iter()
             .filter_map(|name| self.write_counts.remove_entry(*name))
             .collect();
+        let prev_scope = self.scope_ids.0;
+        let scope_id = self.scope_ids.1;
+        self.scope_ids = (scope_id, scope_id + 1);
         let normal = walk(self, active, &mut paths);
+        self.scope_ids.0 = prev_scope;
+        close_scoped_holds(active, &mut paths, scope_id);
         for name in &locals {
             self.object_constants.remove(*name);
             self.write_counts.remove(*name);
@@ -153,18 +151,19 @@ impl Flow<'_> {
             .iter_mut()
             .chain(paths.0.iter_mut().flat_map(|(_, holds)| holds))
         {
+            let hkey = (hold.connect_call_start, hold.factory_end_methods.clone());
             hold.names.retain(|name| !locals.contains(&name.as_str()));
             hold.conditional.retain(|entry| {
                 !locals.contains(&entry.name.as_str()) && !locals.contains(&entry.key.as_str())
             });
-            for (start, name) in &hidden {
-                if *start == hold.connect_call_start {
+            for (k, name) in &hidden {
+                if *k == hkey {
                     hold.names.push(name.clone());
                     hold.hidden.retain(|hidden| hidden != name);
                 }
             }
-            for (start, entry, _) in &hidden_entries {
-                if *start == hold.connect_call_start {
+            for (k, entry, _) in &hidden_entries {
+                if *k == hkey {
                     hold.conditional.push(entry.clone());
                 }
             }

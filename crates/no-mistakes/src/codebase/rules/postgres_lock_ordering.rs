@@ -41,3 +41,25 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
+
+pub(super) fn ordering_input(
+    root: &Path,
+    sources: &crate::codebase::ts_source::SourceStore,
+    prepared: &crate::codebase::check_facts::CheckFactMap,
+    file: &crate::codebase::postgres::EmbeddedSqlFileFacts,
+    rule: &str,
+    directive: &str,
+) -> Result<(std::sync::Arc<str>, Vec<bool>), Box<RuleFinding>> {
+    use no_mistakes_rule_kernel::source_access::{read_language_source, unanalyzable_source};
+    let gap = |reason| Box::new(unanalyzable_source(root, &file.path, rule, reason));
+    let source = read_language_source(sources, &file.path)
+        .ok_or_else(|| gap("executor source unavailable"))?;
+    let syntax = prepared
+        .ts
+        .get(&file.path)
+        .and_then(|ts| ts.postgres().lock_reason_syntax.as_ref());
+    let waivers =
+        no_mistakes_postgres_rules::lock_reason::source_waivers(&source, file, syntax, directive)
+            .ok_or_else(|| gap("executor statement boundaries unavailable"))?;
+    Ok((source, waivers))
+}

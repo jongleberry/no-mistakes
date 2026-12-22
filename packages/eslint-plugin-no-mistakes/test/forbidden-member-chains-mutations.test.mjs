@@ -53,14 +53,10 @@ describe("forbidden-member-chains mutation mode and wildcard uncertain narrowing
   });
 
   it("supports mode: all explicitly and matches default behavior", () => {
-    const readCode = "process.env.MODE;\n";
-    assert.equal(
-      check("mutations-valid.ts", {
-        chains: [{ path: "process.env", mode: "all", message: "No env." }],
-      }).length > 0,
-      true,
-    );
-    void readCode;
+    const chain = { path: "process.env", message: "No env." };
+    const explicit = check("mutations-valid.ts", { chains: [{ ...chain, mode: "all" }] });
+    assert.ok(explicit.length > 0);
+    assert.deepEqual(explicit, check("mutations-valid.ts", { chains: [chain] }));
   });
 
   it("runs both destructuring and mutation handlers when both modes are configured together", () => {

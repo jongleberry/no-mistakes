@@ -33,6 +33,18 @@ impl ImportCollector {
         );
     }
 
+    pub(super) fn note_held_client_returned_expr(&mut self, expr: &oxc_ast::ast::Expression<'_>) {
+        if !self.value_flow.held_client.enabled {
+            return;
+        }
+        let promise_is_global = self.callee_binding_scope("Promise").is_none();
+        detached::mark_unawaited_in_returned(
+            expr,
+            promise_is_global,
+            &mut self.value_flow.held_client.detached_results,
+        );
+    }
+
     pub(super) fn note_held_client_promise_joins(&mut self, statements: &[Statement<'_>]) {
         if !self.value_flow.held_client.enabled {
             return;

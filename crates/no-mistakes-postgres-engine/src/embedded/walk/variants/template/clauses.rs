@@ -2,16 +2,12 @@
 //! A reached unknown branch abstains for the whole template.
 use super::super::super::resolve::functions::LocalFunctions;
 
-// Unknown helpers abstain before argument classification walks their subtrees.
 fn known_helper_args<T>(
     functions: &LocalFunctions,
     name: &str,
     classify: impl FnOnce() -> Option<T>,
 ) -> Option<T> {
-    if !functions.has_program(name) {
-        return None;
-    }
-    classify()
+    functions.has_program(name).then(classify).flatten()
 }
 
 #[rustfmt::skip]
@@ -29,6 +25,7 @@ use oxc_syntax::number::ToJsString;
 
 mod logic;
 mod finite_member;
+pub(super) mod optional;
 mod value_text;
 pub(in crate::embedded::walk::variants) fn recover(visitor: &ScopeVisitor<'_>, template: &TemplateLiteral<'_>, depth: u8, constraints: &[(u64, u32)], mode: ClauseMode) -> Option<Vec<Recovered>> {
     if depth == 0 || effects::mutates_captured_fragment(visitor, template) { return None; }
@@ -193,8 +190,8 @@ fn call_clause(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>, call: &oxc_ast
 }
 }
 
+pub(in crate::embedded::walk::variants::template) use literal::optional::recover_optional_hole;
 pub(in crate::embedded::walk::variants) use literal::{observe_const, recover};
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "clauses/tests.rs"]
 mod tests;

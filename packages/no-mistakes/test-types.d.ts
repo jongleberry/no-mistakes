@@ -246,6 +246,8 @@ export interface TestPlanWarning {
    * selection, including when a factory declaration may mutate the returned
    * project list, uses destructuring or lacks an initializer,
    * or no known test matches.
+   * `dotnet-msbuild-fallback` identifies a project evaluated statically after
+   * MSBuild failed. An unavailable SDK uses file `.` and lists the projects.
    * For `test-plan-group-truncated`, file identifies the capped group (e.g. `vitest.groups[0]`).
    * Includes `cargo-target-unresolved` for ambiguous Rust targets and
    * `json-asset-key-fallback` when a configured JSON asset uses the same

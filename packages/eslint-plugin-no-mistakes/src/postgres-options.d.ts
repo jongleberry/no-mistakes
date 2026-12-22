@@ -52,12 +52,21 @@ export interface PostgresNoCorrelatedSqlBuilderOptions {
   tagNames?: string[];
 }
 
+export interface PostgresTransactionFactory {
+  module: string;
+  export: string;
+  endMethods?: string[];
+  poolArgument?: number;
+}
+
 export interface PostgresNoExternalCallWhileHoldingClientOptions {
   allowModules?: string[];
   allowReceivers?: string[];
+  checkoutHelpers?: string[];
   extraModules?: string[];
   externalModules?: string[];
   poolFactories?: string[];
+  transactionFactories?: PostgresTransactionFactory[];
   transactionHelpers?: string[];
 }
 

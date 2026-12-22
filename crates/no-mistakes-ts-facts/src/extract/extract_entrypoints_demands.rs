@@ -10,6 +10,7 @@ pub struct ExtractDemands {
     pub scoped_transaction_handles: bool,
     pub held_client_facts: bool,
     pub checkout_methods: std::sync::Arc<[String]>,
+    pub factory_end_groups: std::sync::Arc<[std::sync::Arc<[String]>]>,
 }
 
 pub fn extract_imports_from_program(program: &Program<'_>) -> Vec<ExtractedImport> {
@@ -93,6 +94,7 @@ fn extract_import_facts_with_rhs_probe(
             scoped_transaction_handles: false,
             held_client_facts: false,
             checkout_methods: Default::default(),
+            factory_end_groups: Default::default(),
             injected_require: false,
         },
         None,
@@ -107,15 +109,7 @@ pub fn extract_import_facts_with_demands_and_forwarders(
     demands: ExtractDemands,
     forwarders: std::sync::Arc<FxHashSet<u32>>,
 ) -> ImportFacts {
-    extract_import_facts_with_plan_and_rhs_probe(
-        program,
-        source,
-        demands,
-        Some(forwarders),
-        None,
-        #[cfg(feature = "test-instrumentation")]
-        None,
-    )
+    extract_import_facts_with_plan_and_rhs_probe(program, source, demands, Some(forwarders), None, #[cfg(feature = "test-instrumentation")] None)
 }
 
 pub fn extract_import_facts_with_prepared_mapper_bindings(
@@ -138,8 +132,7 @@ pub fn extract_import_facts_with_prepared_mapper_bindings(
 
 /// Mapper scope is needed only for a candidate chunk loop with an inline mapper or a mutable array copy.
 pub fn needs_chunk_mapper_bindings(program: &Program<'_>) -> bool {
-    // The parser normalizes Unicode escapes in identifier names.
-    // A mutable copy needs a second let in addition to the loop counter.
+    // The parser normalizes Unicode escapes in identifier names; a copy needs a second let.
     let source = program.source_text;
     let possible_mapper = source.contains("map") || source.contains('\\');
     let possible_copy = source.contains('[') && source.match_indices("let").nth(1).is_some();

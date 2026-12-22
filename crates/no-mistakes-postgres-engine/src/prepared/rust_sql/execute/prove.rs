@@ -5,22 +5,31 @@ use super::origin::{Built, Root};
 use super::scope::{self, Handle};
 use crate::prepared::rust_sql::{bindings::Bindings, resolve};
 use std::collections::BTreeMap;
+use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 use syn::{Expr, ExprAwait, Lit};
 
 #[derive(Clone, PartialEq, Eq)]
 pub(super) struct Query {
-    pub starts: Vec<u32>,
+    pub starts: Vec<(u32, bool)>,
     pub binds: Vec<Option<String>>,
     // A single known start can still compete with an unrecognized builder.
     pub unknown_alternative: bool,
+    pub weakened_by_ordering_only: bool,
 }
 
-fn single(start: u32, binds: Vec<Option<String>>) -> Query {
+impl Query {
+    pub(super) fn all_ordering_only(&self) -> bool {
+        self.starts.iter().all(|&(_, ord_only)| ord_only)
+    }
+}
+
+fn single(start: u32, binds: Vec<Option<String>>, ordering_only: bool) -> Query {
     Query {
-        starts: vec![start],
+        starts: vec![(start, ordering_only)],
         binds,
         unknown_alternative: false,
+        weakened_by_ordering_only: false,
     }
 }
 
@@ -33,20 +42,20 @@ pub(super) fn origins(
 ) -> Option<Query> {
     match &chain.root {
         Root::Sql { start, path } if resolved(bindings, locals, path, true) => {
-            Some(single(*start, idents(scopes, &chain.binds)))
+            Some(single(*start, idents(scopes, &chain.binds), chain.cloned))
         }
         Root::Sql { .. } => None,
         Root::Call { start, path, args } => {
             if resolved(bindings, locals, path, false) {
-                return Some(single(*start, idents(scopes, &chain.binds)));
+                return Some(single(*start, idents(scopes, &chain.binds), chain.cloned));
             }
-            let name = path.get_ident()?;
-            if locals.iter().any(|scope| scope.shadows(&name.to_string()))
-                || scope::lookup(scopes, &name.to_string()).is_some()
+            let key = path.get_ident()?.unraw().to_string();
+            if locals.iter().any(|scope| scope.shadows(&key))
+                || scope::lookup(scopes, &key).is_some()
             {
                 return None;
             }
-            let returned = helpers.get(&name.to_string())?;
+            let returned = helpers.get(&key)?;
             let mut binds = returned
                 .binds
                 .iter()
@@ -59,10 +68,19 @@ pub(super) fn origins(
                 })
                 .collect::<Vec<_>>();
             binds.extend(idents(scopes, &chain.binds));
-            Some(single(returned.start, binds))
+            Some(single(
+                returned.start,
+                binds,
+                chain.cloned || returned.ordering_only,
+            ))
         }
-        Root::Local(name) => match scope::lookup(scopes, &name.to_string()) {
+        Root::Local(name) => match scope::lookup(scopes, &name.unraw().to_string()) {
             Some(Handle::Query(mut query)) => {
+                if chain.cloned {
+                    for (_, ord_only) in &mut query.starts {
+                        *ord_only = true;
+                    }
+                }
                 query.binds.extend(idents(scopes, &chain.binds));
                 Some(query)
             }
@@ -77,12 +95,25 @@ pub(super) fn record(
     binds: Vec<Option<String>>,
     waited: &ExprAwait,
     function: u32,
-    unconditional: bool,
+    (unconditional, single_origin, ordering_only, discarded): (bool, bool, bool, bool),
     exec: Exec,
 ) {
     let Some((index, call)) = calls.lookup(start) else {
         return;
     };
+    let range = waited.span().byte_range();
+    let await_span = (range.start as u32, range.end as u32);
+    if !discarded {
+        if !call.await_ranges.contains(&await_span) {
+            call.await_ranges.push(await_span);
+        }
+        if !single_origin {
+            call.execution_escaped = true;
+        }
+    }
+    if ordering_only {
+        return;
+    }
     if let Exec::Ambiguous { ids } = &exec {
         call.candidate_transactions.extend_from_slice(ids);
     }
@@ -99,9 +130,8 @@ pub(super) fn record(
     call.execution_unconditional = unconditional && !matches!(exec, Exec::Ambiguous { .. });
     call.execution_scope = function;
     call.bound_parameters = binds;
-    let range = waited.span().byte_range();
     if (range.start as u32) > start {
-        call.execution_range = (range.start as u32, range.end as u32);
+        call.execution_range = await_span;
     }
     match exec {
         Exec::Local { id, line } => {

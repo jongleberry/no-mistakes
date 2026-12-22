@@ -387,6 +387,7 @@
   "PostgresGroupingNotAggregationOptions",
   "PostgresGroupingNotAggregationUnanalyzableSql",
   "PostgresHeldClientImportedCallsOptions",
+  "PostgresHeldClientImportedCallsTransactionFactory",
   "PostgresHeldClientImportedCallsTransactionHelper",
   "PostgresIdempotentInsertBatchOptions",
   "PostgresIdempotentInsertDiagnostic",

@@ -1,0 +1,1428 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "ordering": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/branches_and_callbacks.rs",
+          "line": 111,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "if ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_all(db).await.is_ok() {",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/branches_and_callbacks.rs",
+          "line": 12,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "} else if ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_all(db).await.is_ok() {",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/branches_and_callbacks.rs",
+          "line": 18,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "} else if ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_all(db).await.is_ok() {",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/branches_and_callbacks.rs",
+          "line": 2,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "if ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_all(db).await.is_ok() {",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/branches_and_callbacks.rs",
+          "line": 25,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "} else if let Ok(rows) = ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_all(db).await {",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/branches_and_callbacks.rs",
+          "line": 32,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "} else if ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_all(db).await.is_ok() {",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/branches_and_callbacks.rs",
+          "line": 42,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "} else if ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_all(db).await.is_ok() {",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/branches_and_callbacks.rs",
+          "line": 64,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "match ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_optional(db).await {",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/branches_and_callbacks.rs",
+          "line": 70,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "1 if ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_all(db).await.is_ok() => {",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/branches_and_callbacks.rs",
+          "line": 78,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "1 if ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_all(db).await.is_ok() => log(), /* deadlock-safe: after unbraced arm */",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/branches_and_callbacks.rs",
+          "line": 98,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "let deferred_bad = ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\");",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/headers.rs",
+          "line": 102,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "match ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_optional(db).await {",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/headers.rs",
+          "line": 110,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "match ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_optional(db).await {",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/headers.rs",
+          "line": 128,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "let Ok(rows) = ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_all(db).await else {",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/headers.rs",
+          "line": 133,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "let Ok(rows) = ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_all(db).await else {",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/headers.rs",
+          "line": 2,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "if ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_all(db).await.is_ok() {",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/headers.rs",
+          "line": 22,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "if let Ok(rows) = ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_all(db).await {",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/headers.rs",
+          "line": 27,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "if let Ok(rows) = ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_all(db).await {",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/headers.rs",
+          "line": 42,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "for row in ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_all(db).await.unwrap() {",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/headers.rs",
+          "line": 47,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "for row in ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_all(db).await.unwrap() {",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/headers.rs",
+          "line": 62,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "while ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_all(db).await.is_ok() {",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/headers.rs",
+          "line": 67,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "while ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_all(db).await.is_ok() {",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/headers.rs",
+          "line": 7,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "if ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_all(db).await.is_ok() {",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/headers.rs",
+          "line": 82,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "while let Ok(rows) = ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_all(db).await {",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/headers.rs",
+          "line": 87,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "while let Ok(rows) = ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").fetch_all(db).await {",
+          "target": "missing-canonical-order"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-conflict-ordering"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/branches_and_callbacks.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1121,
+            1233
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/branches_and_callbacks.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1444,
+            1556
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/branches_and_callbacks.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            166,
+            54
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/branches_and_callbacks.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            2220,
+            2332
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/branches_and_callbacks.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            2486,
+            2598
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/branches_and_callbacks.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            2763,
+            2875
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/branches_and_callbacks.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            381,
+            493
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/branches_and_callbacks.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            3859,
+            3891
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/branches_and_callbacks.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            4279,
+            4391
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/branches_and_callbacks.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            5157,
+            5283
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/branches_and_callbacks.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            590,
+            702
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/branches_and_callbacks.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            863,
+            975
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1034,
+            922
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1144,
+            1256
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            141,
+            29
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1834,
+            1946
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            2057,
+            2169
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            240,
+            352
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            2754,
+            2866
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            2968,
+            3080
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            3662,
+            3774
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            3887,
+            3999
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            4580,
+            4692
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            4849,
+            4961
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            5629,
+            5741
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            5854,
+            5966
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/branches_and_callbacks.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1717,
+            1829
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/branches_and_callbacks.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1984,
+            2096
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/branches_and_callbacks.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            3046,
+            3158
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/branches_and_callbacks.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            3297,
+            3409
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/branches_and_callbacks.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            3509,
+            3621
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/branches_and_callbacks.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            4190,
+            4223
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/branches_and_callbacks.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            4597,
+            4709
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/branches_and_callbacks.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            4801,
+            5073
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1407,
+            1519
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1633,
+            1745
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            2321,
+            2433
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            2548,
+            2660
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            3223,
+            3335
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            3441,
+            3553
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            4153,
+            4265
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            4382,
+            4494
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            492,
+            604
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            5135,
+            5247
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            5384,
+            5496
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            6117,
+            6229
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            6343,
+            6455
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/headers.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            707,
+            819
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

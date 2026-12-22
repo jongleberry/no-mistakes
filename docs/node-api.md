@@ -24,6 +24,9 @@ When MSBuild evaluation fails, `dependencies()`, `dependents()` and their
 `dotnet-msbuild-fallback` diagnostic for each affected project. A missing SDK
 produces one diagnostic listing the projects. Import-only reports stay unchanged.
 
+`testsPlan()` and `testsImpact()` report the same MSBuild failures in
+`warnings` without changing selected tests or fallback decisions.
+
 For configured Go modules, `dependencies()` and `dependents()` report
 `go-implements` in `via` when a concrete type satisfies an interface.
 An unreadable or malformed Go file appears in `diagnostics` with kind

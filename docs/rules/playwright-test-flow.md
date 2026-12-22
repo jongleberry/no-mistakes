@@ -24,9 +24,9 @@ Two opt-in options tighten programmatic navigation discipline per test:
   branches or non-falling-through `switch` cases that each navigate once count
   as one, fallthrough cases add their navigations, `try`/`catch`/`finally`
   count the maximum navigation path across normal, caught, and finalized
-  execution, and a loop whose continuing path navigates counts as more than one
-  (a loop path that navigates and exits with `return` or `throw` runs once and
-  is not repeated). Link
+  execution, and a loop whose continuing path navigates is unbounded and exceeds
+  every limit (a loop path that navigates and exits with `return` or `throw`
+  runs once and is not repeated). Link
   clicks are user actions and do not
   count. `beforeEach` hooks are not analyzed by this rule today and do not
   count.
@@ -36,7 +36,8 @@ Two opt-in options tighten programmatic navigation discipline per test:
   and template literal text (with known `const` substitutions resolved). A `let`
   binding, a non-static `const`, an imported constant, or any other unreadable
   target reports `incomplete` through the rule's existing incomplete policy
-  when this option is set. `page.reload()` has no target URL and is not checked
+  when this option is set, still counts as one navigation, and does not stop
+  checking the rest of the test. `page.reload()` has no target URL and is not checked
   against target patterns.
 
 When neither option is configured, the rule keeps its default behavior.

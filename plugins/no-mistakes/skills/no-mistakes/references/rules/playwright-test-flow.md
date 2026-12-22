@@ -41,8 +41,8 @@ branches or non-falling-through `switch` cases that each navigate once count as
 one, fallthrough cases add their navigations, `try`/`catch`/`finally` count the
 maximum navigation path across normal, caught, and finalized execution, early
 `return` paths do not add later navigations, and a loop whose continuing path
-navigates counts as more than one (a loop path that navigates and exits with
-`return` or `throw` runs once and is not repeated).
+navigates is unbounded and exceeds every limit (a loop path that navigates and
+exits with `return` or `throw` runs once and is not repeated).
 Link clicks count as user actions, not programmatic navigations, and
 `beforeEach` hooks are not analyzed today and do not count.
 
@@ -51,7 +51,8 @@ non-empty Rust regular expression tested against `page.goto()` literal or
 template text (including same-file top-level and test-local `const` static
 strings and template substitutions). When non-empty, an unreadable
 `page.goto()` target (such as a `let` binding, a non-static `const`, an
-imported constant, or a function call) is reported as `incomplete`.
+imported constant, or a function call) is reported as `incomplete`, still counts
+as one navigation, and does not stop checking the rest of the test.
 `page.reload()` has no target URL and does not trigger target-pattern checks.
 
 ## What it requires

@@ -1,7 +1,6 @@
 use super::cargo_plan_targets::CargoPlanView;
 use crate::tests::plan::relative_path;
 use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
-use no_mistakes::fx::{fx_set, PathSet};
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -12,12 +11,15 @@ pub(super) struct CargoTriggerContext<'a> {
     pub(super) traced: &'a HashSet<String>,
 }
 
-mod scope;
+mod packages;
+mod reasons;
+pub(super) mod scope;
 
 pub(super) fn classify_cargo_trigger(
     ctx: &CargoTriggerContext<'_>,
     path: &Path,
     deleted: bool,
+    scan_only: bool,
     full_suite_reasons: &mut Vec<String>,
     pkg_triggers: &mut BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
 ) {
@@ -29,9 +31,15 @@ pub(super) fn classify_cargo_trigger(
     } = *ctx;
     let rel = relative_path(root, path);
     let name = path.file_name().and_then(|n| n.to_str());
-    let owner = owner_pkg_dir(facts, view, path);
+    let owner = scope::crate_owner(facts, path);
 
     if ctx.nested_workspace(path, owner.as_deref()) {
+        return;
+    }
+    if owner
+        .as_deref()
+        .is_some_and(|dir| !ctx.reaches_configured(dir))
+    {
         return;
     }
     if name == Some("Cargo.lock")
@@ -47,7 +55,7 @@ pub(super) fn classify_cargo_trigger(
 
     if name == Some("Cargo.toml") {
         if let Some(pkg) = owner {
-            let deps = facts.workspace_deps.transitive_dependents(&pkg);
+            let deps = dependent_crates(ctx, &pkg, false);
             record_pkg_trigger(pkg_triggers, pkg, format!("`{rel}` manifest changed"), deps);
         }
         return;
@@ -62,7 +70,9 @@ pub(super) fn classify_cargo_trigger(
                 .get(dir)
                 .is_some_and(|meta| meta.proc_macro || meta.build_script.as_deref() == Some(path))
     });
-    let reason = if requires_rebuild || facts.macro_export_files.contains(path) {
+    let rebuild_change =
+        !scan_only && (requires_rebuild || facts.macro_export_files.contains(path));
+    let reason = if rebuild_change {
         Some((
             format!("`{rel}` requires dependent crate rebuild"),
             format!("`{rel}` requires workspace fallback"),
@@ -74,11 +84,12 @@ pub(super) fn classify_cargo_trigger(
         || facts.unjudgeable_test_macro_files.contains(path)
         || facts.failed.contains(path)
     {
-        Some((
-            format!("`{rel}` contains unjudgeable Cargo syntax"),
-            format!("`{rel}` could not be parsed statically"),
-            false,
-        ))
+        let detail = reasons::uncertainty(facts, path)
+            .map(|item| reasons::reason(root, path, item))
+            .unwrap_or_else(|| {
+                format!("`{rel}` contains Cargo syntax that cannot be judged statically")
+            });
+        Some((detail.clone(), detail, false))
     } else if rel
         .split('/')
         .any(|segment| matches!(segment, "test-cases" | "fixtures"))
@@ -102,16 +113,24 @@ pub(super) fn classify_cargo_trigger(
     if let Some((pkg_reason, global_reason, self_only)) = reason {
         match owner {
             Some(pkg) => {
-                let list = if self_only {
-                    vec![pkg.clone()]
-                } else {
-                    facts.workspace_deps.transitive_dependents(&pkg)
-                };
+                let list = dependent_crates(ctx, &pkg, self_only);
                 record_pkg_trigger(pkg_triggers, pkg, pkg_reason, list);
             }
-            None => full_suite_reasons.push(global_reason),
+            None => full_suite_reasons.push(reasons::unknown_scope_reason(global_reason)),
         }
     }
+}
+
+fn dependent_crates(ctx: &CargoTriggerContext<'_>, pkg: &Path, self_only: bool) -> Vec<PathBuf> {
+    if self_only {
+        return vec![pkg.to_path_buf()];
+    }
+    if !ctx.facts.workspace_deps.dependency_overrides {
+        return ctx.facts.workspace_deps.transitive_dependents(pkg);
+    }
+    let mut out: Vec<_> = ctx.view.configured_packages.iter().cloned().collect();
+    out.sort();
+    out
 }
 
 fn record_pkg_trigger(
@@ -137,60 +156,8 @@ pub(super) fn owner_pkg_dir(
     view: &CargoPlanView,
     path: &Path,
 ) -> Option<PathBuf> {
-    let dir = facts.owner(path).map(Path::to_path_buf).or_else(|| {
-        path.ancestors()
-            .skip(1)
-            .find(|a| facts.workspace_deps.packages.contains_key(*a))
-            .map(Path::to_path_buf)
-    })?;
+    let dir = scope::crate_owner(facts, path)?;
     (view.configured_packages.is_empty() || view.configured_packages.contains(&dir)).then_some(dir)
 }
 
-pub(super) fn test_belongs_to_packages(
-    facts: &RustTestFacts,
-    view: &CargoPlanView,
-    path: &Path,
-    packages: &PathSet,
-) -> bool {
-    owner_pkg_dir(facts, view, path).is_some_and(|dir| packages.contains(&dir))
-        || facts
-            .test_module_targets
-            .get(path)
-            .is_some_and(|targets| targets.iter().any(|t| packages.contains(&t.package_dir)))
-}
-
-pub(super) fn tests_or_entries_in_packages(
-    facts: &RustTestFacts,
-    view: &CargoPlanView,
-    packages: &PathSet,
-) -> Vec<PathBuf> {
-    let mut seen = fx_set();
-    let mut out = Vec::new();
-    for path in &view.unfiltered_discovered.tests {
-        if test_belongs_to_packages(facts, view, path, packages) && seen.insert(path.clone()) {
-            out.push(path.clone());
-        }
-    }
-    for dir in packages {
-        if out.iter().any(|p| {
-            owner_pkg_dir(facts, view, p).as_ref() == Some(dir)
-                || facts
-                    .test_module_targets
-                    .get(p)
-                    .is_some_and(|targets| targets.iter().any(|t| &t.package_dir == dir))
-        }) {
-            continue;
-        }
-        if let Some(meta) = facts.workspace_deps.packages.get(dir) {
-            for target in &meta.targets {
-                if target.enabled
-                    && view.allowed_fallback_entries.contains(&target.entry)
-                    && seen.insert(target.entry.clone())
-                {
-                    out.push(target.entry.clone());
-                }
-            }
-        }
-    }
-    out
-}
+pub(super) use packages::{test_belongs_to_packages, tests_or_entries_in_packages};

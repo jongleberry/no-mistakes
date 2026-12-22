@@ -148,7 +148,7 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
   ],
   "warnings": [],
   "fallback_triggered": true,
-  "fallback_reason": "`macros/src/lib.rs` requires dependent crate rebuild; `src/lib.rs` contains unjudgeable Cargo syntax",
+  "fallback_reason": "`macros/src/lib.rs` defines a macro at line 2; `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 5; wider selection was retained because a changed file was not an owned Rust source",
   "execution_targets": [
     {
       "runner": "cargo",

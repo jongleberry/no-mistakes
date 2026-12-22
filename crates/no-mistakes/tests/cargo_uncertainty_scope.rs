@@ -1,0 +1,136 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
+use super::{cargo_workspace_fixture, plan_cargo_in, selected_files};
+
+#[test]
+fn uncertainty_widens_only_reachable_owned_crates() {
+    let root = cargo_workspace_fixture().with_file_name("uncertainty-owned");
+    for key in ["macro", "read", "include", "invoke", "parse"] {
+        let changed = match key {
+            "macro" => format!("upstream_{key}/src/macro_def.rs"),
+            "parse" => format!("upstream_{key}/src/parse_failure.rs"),
+            _ => format!("app_{key}/tests/a.rs"),
+        };
+        let plan = plan_cargo_in(&root, &["--changed-file", &changed]);
+        assert_eq!(plan["fallback_triggered"], true, "{key}: {plan:#}");
+        let selection = serde_json::json!({
+            "reason": plan["fallback_reason"],
+            "files": selected_files(&plan),
+        });
+        insta::assert_snapshot!(
+            format!("owned-{key}"),
+            serde_json::to_string_pretty(&selection).unwrap()
+        );
+    }
+}
+
+#[test]
+fn unchanged_uncertainty_in_an_unrelated_crate_does_not_widen_the_plan() {
+    let root = cargo_workspace_fixture().with_file_name("uncertainty-unrelated");
+    let plan = plan_cargo_in(
+        &root,
+        &["--changed-file", "app/tests/a.rs", "--config", "all.yml"],
+    );
+    assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
+    assert_eq!(selected_files(&plan), ["app/tests/a.rs"], "{plan:#}");
+}
+
+#[test]
+fn upstream_uncertainty_widens_only_configured_dependents() {
+    let root = cargo_workspace_fixture().with_file_name("reader-scope");
+    let plan = plan_cargo_in(
+        &root,
+        &[
+            "--changed-file",
+            "client/tests/a.rs",
+            "--config",
+            "dependent.yml",
+        ],
+    );
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    assert_eq!(selected_files(&plan), ["client/tests/a.rs"], "{plan:#}");
+    assert!(
+        plan["fallback_reason"]
+            .as_str()
+            .unwrap()
+            .contains("`tool/src/lib.rs` has an unresolved fixture read at line 1"),
+        "{plan:#}"
+    );
+}
+
+#[test]
+fn unchanged_unowned_uncertainty_does_not_widen_another_change() {
+    let root = cargo_workspace_fixture().with_file_name("uncertainty-unowned");
+    let plan = plan_cargo_in(&root, &["--changed-file", "app/tests/a.rs"]);
+    assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
+    assert_eq!(selected_files(&plan), ["app/tests/a.rs"], "{plan:#}");
+}
+
+#[test]
+fn changed_unowned_uncertainty_selects_the_configured_suite_with_lines() {
+    let root = cargo_workspace_fixture().with_file_name("uncertainty-unowned");
+    for (key, file) in [
+        ("macro", "loose/macro_def.rs"),
+        ("read", "loose/fixture_read.rs"),
+        ("include", "loose/include.rs"),
+        ("invoke", "loose/test_macro.rs"),
+        ("parse", "loose/parse_failure.rs"),
+    ] {
+        let plan = plan_cargo_in(&root, &["--changed-file", file]);
+        assert_eq!(plan["fallback_triggered"], true, "{key}: {plan:#}");
+        assert_eq!(
+            selected_files(&plan),
+            ["app/tests/a.rs", "app/tests/b.rs"],
+            "{key}: {plan:#}"
+        );
+        let reason = plan["fallback_reason"].as_str().unwrap();
+        assert!(reason.contains("at line 3"), "{key}: {reason}");
+        assert!(
+            reason.contains("no owning Cargo package is known"),
+            "{key}: {reason}"
+        );
+        insta::assert_snapshot!(format!("unowned-{key}"), reason);
+    }
+}
+
+
+
+#[test]
+fn judgeable_upstream_code_does_not_widen_the_plan() {
+    let root = cargo_workspace_fixture().with_file_name("uncertainty-clean");
+    let plan = plan_cargo_in(&root, &["--changed-file", "app/tests/a.rs"]);
+    assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
+    assert_eq!(selected_files(&plan), ["app/tests/a.rs"], "{plan:#}");
+}
+
+#[test]
+fn non_rust_changes_explain_unreachable_uncertainty_retained_for_safety() {
+    let root = cargo_workspace_fixture().with_file_name("patched-reader");
+    let plan = plan_cargo_in(&root, &["--changed-file", "input.txt"]);
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    let reason = plan["fallback_reason"].as_str().unwrap();
+    assert!(
+        reason.contains("has an unresolved fixture read at line 1"),
+        "{reason}"
+    );
+    assert!(
+        reason.contains("changed file was not an owned Rust source"),
+        "{reason}"
+    );
+}
+
+#[test]
+fn dependency_overrides_explain_unreachable_uncertainty_retained_for_safety() {
+    let root = cargo_workspace_fixture().with_file_name("member-config-patch");
+    let plan = plan_cargo_in(&root, &["--changed-file", "app/tests/a.rs"]);
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    assert_eq!(
+        selected_files(&plan),
+        ["app/tests/a.rs", "app/tests/b.rs"],
+        "{plan:#}"
+    );
+    let reason = plan["fallback_reason"].as_str().unwrap();
+    assert!(
+        reason.contains("Cargo dependency overrides make crate reachability uncertain"),
+        "{reason}"
+    );
+}

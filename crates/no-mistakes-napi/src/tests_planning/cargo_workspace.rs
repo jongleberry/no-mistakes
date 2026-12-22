@@ -53,18 +53,23 @@ fn tests_plan_json_plans_cargo_workspace_modules_and_fallbacks() {
         "{exec_targets:#?}"
     );
 
+    let fallback_input = json!({
+        "framework": "cargo",
+        "root": root,
+        "changedFiles": ["crates/core/src/exported_macros.rs"]
+    });
     let fallback_output = tests_plan_json_impl(crate::options::test_json_arg(
-        json!({
-            "framework": "cargo",
-            "root": root,
-            "changedFiles": ["crates/core/src/exported_macros.rs"]
-        })
-        .to_string(),
+        fallback_input.clone().to_string(),
     ))
     .unwrap();
     let fallback: serde_json::Value = serde_json::from_str(&fallback_output).unwrap();
     assert_eq!(fallback["fallback_triggered"], true, "{fallback:#}");
     assert!(fallback["fallback_reason"].as_str().is_some(), "{fallback:#}");
+    let cli_args = crate::cli_parity::build_plan_args(serde_json::from_value(fallback_input).unwrap())
+        .unwrap();
+    let cli_plan = serde_json::to_value(no_mistakes::tests::plan::generate_plan(&cli_args).unwrap())
+        .unwrap();
+    assert_eq!(fallback, cli_plan, "cargo plan Node API parity");
     assert!(
         !fallback["execution_targets"]
             .as_array()

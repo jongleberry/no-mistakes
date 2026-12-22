@@ -1,0 +1,11 @@
+---
+source: crates/no-mistakes/tests/cargo_uncertainty_scope.rs
+expression: "serde_json::to_string_pretty(&selection).unwrap()"
+---
+{
+  "reason": "`upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3",
+  "files": [
+    "app_invoke/tests/a.rs",
+    "upstream_invoke/tests/u.rs"
+  ]
+}

@@ -1,6 +1,7 @@
 use super::super::Parsed;
 use super::{expr_lit_str, is_manifest_env, normalize_fixture_literal, strip_dotdot_fixture};
 use std::path::PathBuf;
+use syn::spanned::Spanned;
 use syn::Expr;
 
 #[derive(Clone)]
@@ -8,6 +9,15 @@ pub(in super::super::super) struct IncludeDecl {
     pub(in super::super::super) scope: Vec<String>,
     pub(in super::super::super) path: PathBuf,
     pub(in super::super::super) manifest_relative: bool,
+    pub(in super::super::super) line: usize,
+}
+
+fn unresolved_read(parsed: &mut Parsed, line: usize) {
+    parsed.unresolved_fixture_read = true;
+    parsed.uncertain(
+        super::super::super::RustUncertaintyKind::UnresolvedFixtureRead,
+        line,
+    );
 }
 
 pub(in super::super) fn record_literal(parsed: &mut Parsed, raw: &str) {
@@ -20,6 +30,7 @@ pub(in super::super) fn record_method_chain(
     parsed: &mut Parsed,
     call: &syn::ExprMethodCall,
 ) -> bool {
+    let line = call.span().start().line;
     if call.method != "join" || call.args.len() != 1 {
         return false;
     }
@@ -29,7 +40,7 @@ pub(in super::super) fn record_method_chain(
     let base_call = match receiver {
         Expr::Call(base) if path_constructor(&base.func) && base.args.len() == 1 => base,
         _ => {
-            parsed.unresolved_fixture_read = true;
+            unresolved_read(parsed, line);
             return false;
         }
     };
@@ -37,13 +48,13 @@ pub(in super::super) fn record_method_chain(
     let manifest = is_manifest_env(root);
     if !manifest {
         let Some(base) = expr_lit_str(root) else {
-            parsed.unresolved_fixture_read = true;
+            unresolved_read(parsed, line);
             return false;
         };
         let path = super::portable_fixture_path(&base);
         let name = path.trim_start_matches("../");
         if !matches!(name, "fixtures" | "test-cases") && strip_dotdot_fixture(name).is_none() {
-            parsed.unresolved_fixture_read = true;
+            unresolved_read(parsed, line);
             return false;
         }
         args.push(root);
@@ -58,14 +69,14 @@ pub(in super::super) fn record_method_chain(
         .collect::<Option<Vec<_>>>()
     {
         if manifest {
-            push_manifest_fixture_ref(parsed, &parts);
+            push_manifest_fixture_ref(parsed, &parts, line);
         } else {
             record_literal(parsed, &super::portable_fixture_path(&parts.join("/")));
         }
     } else {
         // A computed component can replace or escape even a known prefix.
         // Keep prefix edges for explanations, never as proof of completeness.
-        parsed.unresolved_fixture_read = true;
+        unresolved_read(parsed, line);
         let prefix = args
             .iter()
             .map_while(|arg| expr_lit_str(arg))
@@ -108,7 +119,7 @@ fn join_chain(call: &syn::ExprMethodCall) -> (&Expr, Vec<&Expr>) {
     }
 }
 
-fn push_manifest_fixture_ref(parsed: &mut Parsed, parts: &[String]) {
+fn push_manifest_fixture_ref(parsed: &mut Parsed, parts: &[String], line: usize) {
     let combined = super::portable_fixture_path(&parts.join("/"));
     let stripped = combined.trim_start_matches("./");
     if let Some(repo_rel) = strip_dotdot_fixture(stripped) {
@@ -121,11 +132,12 @@ fn push_manifest_fixture_ref(parsed: &mut Parsed, parts: &[String]) {
     {
         parsed.fixture_refs.push(format!("manifest:{stripped}"));
     } else {
-        parsed.unresolved_fixture_read = true;
+        unresolved_read(parsed, line);
     }
 }
 
 pub(in super::super) fn record_helper_call(parsed: &mut Parsed, call: &syn::ExprCall) {
+    let line = call.span().start().line;
     let Expr::Path(path) = &*call.func else {
         return;
     };
@@ -149,10 +161,10 @@ pub(in super::super) fn record_helper_call(parsed: &mut Parsed, call: &syn::Expr
             if matches!(name, "fixtures" | "test-cases") {
                 parsed.fixture_refs.push(format!("repo:{name}"));
             } else if strip_dotdot_fixture(name).is_none() {
-                parsed.unresolved_fixture_read = true;
+                unresolved_read(parsed, line);
             }
         } else if !matches!(arg, Expr::MethodCall(method) if method.method == "join") {
-            parsed.unresolved_fixture_read = true;
+            unresolved_read(parsed, line);
         }
     }
     match segs.as_slice() {
@@ -162,7 +174,7 @@ pub(in super::super) fn record_helper_call(parsed: &mut Parsed, call: &syn::Expr
                     .fixture_refs
                     .push(format!("repo:test-cases/codebase-analysis/{name}/fixture"));
             } else {
-                parsed.unresolved_fixture_read = true;
+                unresolved_read(parsed, line);
             }
         }
         [.., m, f] if m == "saved_fixture" && f == "materialize" && call.args.len() == 2 => {
@@ -173,7 +185,7 @@ pub(in super::super) fn record_helper_call(parsed: &mut Parsed, call: &syn::Expr
                     .fixture_refs
                     .push(format!("repo:fixtures/{cat}/{name}"));
             } else {
-                parsed.unresolved_fixture_read = true;
+                unresolved_read(parsed, line);
             }
         }
         _ => {}

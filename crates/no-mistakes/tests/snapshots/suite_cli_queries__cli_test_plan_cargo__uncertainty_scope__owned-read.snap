@@ -1,0 +1,11 @@
+---
+source: crates/no-mistakes/tests/cargo_uncertainty_scope.rs
+expression: "serde_json::to_string_pretty(&selection).unwrap()"
+---
+{
+  "reason": "`upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3",
+  "files": [
+    "app_read/tests/a.rs",
+    "upstream_read/tests/u.rs"
+  ]
+}

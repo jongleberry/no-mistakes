@@ -1,0 +1,5 @@
+---
+source: crates/no-mistakes/tests/cargo_uncertainty_scope.rs
+expression: reason
+---
+`loose/include.rs` has an include Cargo cannot resolve at line 3; no owning Cargo package is known, so the configured Cargo suite is selected

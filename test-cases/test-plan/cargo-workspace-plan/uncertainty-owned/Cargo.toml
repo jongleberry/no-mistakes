@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = [
+    "upstream_macro",
+    "app_macro",
+    "upstream_read",
+    "app_read",
+    "upstream_include",
+    "app_include",
+    "upstream_invoke",
+    "app_invoke",
+    "upstream_parse",
+    "app_parse",
+]

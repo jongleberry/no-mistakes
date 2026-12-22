@@ -1,0 +1,8 @@
+[package]
+name = "app_include"
+version = "0.1.0"
+edition = "2021"
+
+
+[dependencies]
+upstream_include = { path = "../upstream_include" }

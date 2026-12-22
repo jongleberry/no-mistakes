@@ -1,12 +1,18 @@
+use super::super::RustUncertaintyKind;
 use super::macros::standard_name;
 use super::Parsed;
-use crate::codebase::ts_resolver::normalize_path;
-use std::path::Path;
-use syn::parse::Parser;
-use syn::{Expr, ItemMacro, Macro, Token};
+use syn::spanned::Spanned;
+use syn::{ItemMacro, Macro};
 
+#[path = "include_path.rs"]
+mod include_path;
 #[path = "includes_fixtures_refs.rs"]
 mod refs;
+use include_path::extract_include_path;
+pub(super) use include_path::{
+    expr_lit_str, is_manifest_env, normalize_fixture_literal, portable_fixture_path,
+    strip_dotdot_fixture,
+};
 pub(in super::super) use refs::IncludeDecl;
 pub(super) use refs::{record_helper_call, record_literal, record_method_chain};
 
@@ -27,35 +33,50 @@ pub(super) fn check_item_include(parsed: &mut Parsed) {
     {
         parsed.opaque_item = true;
         parsed.unjudgeable_test_macro = true;
+        if let Some(line) = parsed.item_include_line {
+            parsed.uncertain(RustUncertaintyKind::UnjudgeableTestMacro, line);
+        }
     }
 }
 
 // syn leaves macro_rules! bodies as token trees. An include in a nested
 // expansion reads relative to the invocation, not necessarily this file.
-fn contains_include(tokens: proc_macro2::TokenStream) -> bool {
+fn contains_include(tokens: proc_macro2::TokenStream) -> Option<usize> {
     use proc_macro2::TokenTree;
     use syn::ext::IdentExt;
-    tokens.into_iter().any(|token| match token {
+    tokens.into_iter().find_map(|token| match token {
         TokenTree::Group(group) => contains_include(group.stream()),
-        TokenTree::Ident(name) => matches!(
-            name.unraw().to_string().as_str(),
-            "include" | "include_str" | "include_bytes"
-        ),
-        _ => false,
+        TokenTree::Ident(name)
+            if matches!(
+                name.unraw().to_string().as_str(),
+                "include" | "include_str" | "include_bytes"
+            ) =>
+        {
+            Some(name.span().start().line)
+        }
+        _ => None,
     })
 }
 
 pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
+    let line = item.mac.span().start().line;
     if item.ident.is_some() && item.mac.path.is_ident("macro_rules") {
         parsed.has_macro_def = true;
-        parsed.unresolved_fixture_read |= contains_include(item.mac.tokens.clone());
+        parsed.uncertain(RustUncertaintyKind::MacroDefinition, line);
+        if let Some(include_line) = contains_include(item.mac.tokens.clone()) {
+            parsed.unresolved_fixture_read = true;
+            parsed.uncertain(RustUncertaintyKind::UnresolvedFixtureRead, include_line);
+        }
         if item.attrs.iter().any(|a| a.path().is_ident("macro_export")) {
             parsed.has_macro_export = true;
         }
         return;
     }
     if standard_name(&item.mac).is_some_and(|name| name == "include") {
-        parsed.item_include |= item.mac.path.is_ident("include");
+        if item.mac.path.is_ident("include") {
+            parsed.item_include = true;
+            parsed.item_include_line.get_or_insert(line);
+        }
         record_include(parsed, &item.mac);
         if !could_shadow_include(parsed, &item.mac) {
             return;
@@ -65,9 +86,11 @@ pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
     // Recognizing a macro name does not establish what its expansion reads.
     parsed.opaque_item = true;
     parsed.unjudgeable_test_macro = true;
+    parsed.uncertain(RustUncertaintyKind::UnjudgeableTestMacro, line);
 }
 
 pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
+    let line = mac.span().start().line;
     let last = standard_name(mac).map(ToString::to_string);
     let shadowed = could_shadow_include(parsed, mac);
     if shadowed
@@ -78,6 +101,8 @@ pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
     {
         parsed.unjudgeable_test_macro = true;
         parsed.unresolved_fixture_read = true;
+        parsed.uncertain(RustUncertaintyKind::UnresolvedFixtureRead, line);
+        parsed.uncertain(RustUncertaintyKind::UnjudgeableTestMacro, line);
     }
     match last.as_deref() {
         Some("include") => record_include(parsed, mac),
@@ -94,6 +119,7 @@ pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
                     .push(format!("{certainty}{prefix}{path}"));
             } else {
                 parsed.unresolved_fixture_read = true;
+                parsed.uncertain(RustUncertaintyKind::UnresolvedFixtureRead, line);
             }
         }
         _ => {}
@@ -114,74 +140,13 @@ fn record_include(parsed: &mut Parsed, mac: &Macro) {
             scope: parsed.scope.clone(),
             path: std::path::PathBuf::from(rel),
             manifest_relative,
+            line: mac.span().start().line,
         });
     } else {
         parsed.unjudgeable_include = true;
+        parsed.uncertain(
+            RustUncertaintyKind::UnjudgeableInclude,
+            mac.span().start().line,
+        );
     }
-}
-
-fn extract_include_path(tokens: &proc_macro2::TokenStream) -> Option<(String, bool)> {
-    let expr = syn::parse2::<Expr>(tokens.clone()).ok()?;
-    if let Some(s) = expr_lit_str(&expr) {
-        return Some((s, false));
-    }
-    if let Expr::Macro(concat) = expr {
-        if standard_name(&concat.mac)? == "concat" {
-            let parser = syn::punctuated::Punctuated::<Expr, Token![,]>::parse_terminated;
-            let args = parser.parse2(concat.mac.tokens).ok()?;
-            let mut iter = args.iter();
-            if is_manifest_env(iter.next()?) {
-                let mut rest = String::new();
-                for arg in iter {
-                    rest.push_str(&expr_lit_str(arg)?);
-                }
-                if !rest.is_empty() {
-                    return Some((rest.trim_start_matches('/').to_string(), true));
-                }
-            }
-        }
-    }
-    None
-}
-
-pub(super) fn is_manifest_env(expr: &Expr) -> bool {
-    let Expr::Macro(mac) = expr else { return false };
-    standard_name(&mac.mac).is_some_and(|name| name == "env")
-        && syn::parse2::<Expr>(mac.mac.tokens.clone())
-            .ok()
-            .and_then(|e| expr_lit_str(&e))
-            .as_deref()
-            == Some("CARGO_MANIFEST_DIR")
-}
-
-pub(super) fn expr_lit_str(expr: &Expr) -> Option<String> {
-    if let Expr::Lit(lit) = expr {
-        if let syn::Lit::Str(s) = &lit.lit {
-            return Some(s.value());
-        }
-    }
-    None
-}
-
-pub(super) fn strip_dotdot_fixture(raw: &str) -> Option<String> {
-    let mut rest = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(raw));
-    while let Some(r) = rest.strip_prefix("../") {
-        rest = r.to_string();
-    }
-    while let Some(r) = rest.strip_prefix("./") {
-        rest = r.to_string();
-    }
-    (rest.starts_with("test-cases/") || rest.starts_with("fixtures/")).then_some(rest)
-}
-
-fn portable_fixture_path(raw: &str) -> String {
-    let slash = no_mistakes_invocation::RepoPath::slash_portable_cow(Path::new(raw));
-    let normalized = normalize_path(Path::new(slash.as_ref()));
-    no_mistakes_invocation::RepoPath::slash_portable_display(&normalized)
-}
-
-pub(super) fn normalize_fixture_literal(raw: &str) -> Option<String> {
-    let norm = normalize_path(Path::new(raw));
-    let portable = no_mistakes_invocation::RepoPath::slash_portable_display(&norm);
-    strip_dotdot_fixture(&portable)
 }

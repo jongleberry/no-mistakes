@@ -1,0 +1,11 @@
+---
+source: crates/no-mistakes/tests/cargo_uncertainty_scope.rs
+expression: "serde_json::to_string_pretty(&selection).unwrap()"
+---
+{
+  "reason": "`upstream_macro/src/macro_def.rs` defines a macro at line 3",
+  "files": [
+    "app_macro/tests/a.rs",
+    "upstream_macro/tests/u.rs"
+  ]
+}

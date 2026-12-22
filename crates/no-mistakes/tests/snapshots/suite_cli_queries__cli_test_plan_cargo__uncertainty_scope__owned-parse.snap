@@ -1,0 +1,11 @@
+---
+source: crates/no-mistakes/tests/cargo_uncertainty_scope.rs
+expression: "serde_json::to_string_pretty(&selection).unwrap()"
+---
+{
+  "reason": "`upstream_parse/src/parse_failure.rs` could not be parsed statically at line 3",
+  "files": [
+    "app_parse/tests/a.rs",
+    "upstream_parse/tests/u.rs"
+  ]
+}

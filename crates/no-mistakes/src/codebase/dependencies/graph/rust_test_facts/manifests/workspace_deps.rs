@@ -52,7 +52,7 @@ impl WorkspaceDepGraph {
             // Overrides can redirect version-only dependencies to local crates
             // without adding a path edge to the workspace graph.
             graph.dependency_overrides |=
-                raw.get("patch").is_some() || raw.get("replace").is_some();
+                raw.get("replace").is_some() || parse::unresolved_patch(raw);
             if let Some(ws) = raw.get("workspace") {
                 if parse::empty_virtual(raw, ws) {
                     graph

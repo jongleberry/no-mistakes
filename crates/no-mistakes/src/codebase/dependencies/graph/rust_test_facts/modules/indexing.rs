@@ -70,7 +70,8 @@ impl<'a> Modules<'a> {
                     .get(&normalize_path(&base.join(&inc.path)))
                     .map(PathBuf::as_path)
                 else {
-                    self.unresolved_includes.insert(file.to_path_buf());
+                    self.unresolved_includes
+                        .insert(file.to_path_buf(), inc.line);
                     continue;
                 };
                 let parent = Module {

@@ -1,0 +1,3 @@
+<Project xmlns="https://example.invalid/not-msbuild">
+  <ItemGroup />
+</Project>

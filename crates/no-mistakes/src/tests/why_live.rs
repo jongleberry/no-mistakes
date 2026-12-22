@@ -1,8 +1,4 @@
-fn run_live_analysis(
-    args: &WhyArgs,
-    root: &Path,
-    test_rel: &str,
-) -> Result<BTreeMap<String, Vec<WhyStep>>> {
+fn run_live_analysis(args: &WhyArgs, root: &Path) -> Result<TestPlan> {
     // Generate plan live to find all connections and warn/fallback correctly
     let plan_args = PlanArgs {
         framework: args
@@ -44,7 +40,46 @@ fn run_live_analysis(
             serde_json::to_string(&(&plan.warnings, &plan.incomplete))?
         );
     }
-    Ok(steps_from_plan(&plan, test_rel, None))
+    Ok(plan)
+}
+
+/// A .NET project that failed to load cannot take back a path that was found,
+/// so found paths carry the failure. It could hold the missing path, so an
+/// empty result fails instead. Neither applies to a test no .NET project could
+/// own. File `.` is the SDK-absent note, not a project.
+fn with_dotnet_failures(
+    args: &WhyArgs,
+    context: &WhyContext,
+    plan: &TestPlan,
+    mut steps: WhyStepsByChangedFile,
+) -> Result<WhyStepsByChangedFile> {
+    let failed: Vec<_> = plan
+        .warnings
+        .iter()
+        .filter(|warning| warning.r#type == "dotnet-msbuild-fallback" && warning.file != ".")
+        .collect();
+    let files: Vec<&str> = failed.iter().map(|warning| warning.file.as_str()).collect();
+    if !no_mistakes::codebase::test_discovery::dotnet_failure_could_own(
+        &context.root,
+        args.config.as_deref(),
+        &context.test_rel,
+        &files,
+    )? {
+        return Ok(steps);
+    }
+    let failures = failed
+        .iter()
+        .map(|warning| format!("{}: {}", warning.file, warning.message))
+        .collect::<Vec<_>>()
+        .join("; ");
+    anyhow::ensure!(
+        !steps.is_empty(),
+        "cannot explain the test because configured .NET project(s) failed to load: {failures}"
+    );
+    for first in steps.values_mut().filter_map(|path| path.first_mut()) {
+        first.fallback_reason = Some(format!(".NET project(s) failed to load: {failures}"));
+    }
+    Ok(steps)
 }
 
 fn relative_path_str(root: &Path, path: &Path) -> String {

@@ -131,18 +131,16 @@ impl Items<'_> {
             self.note_skipped_import(&path, "it could not be read", phase);
             return;
         };
-        let recovered;
-        let mut incomplete = false;
-        let document = match Document::parse(xml.as_ref()) {
-            Ok(document) => Some(document),
-            Err(error) => {
-                incomplete = true;
-                self.metadata.error.get_or_insert(error.to_string());
-                self.fallback();
-                recovered = super::recovery::prefix(xml.as_ref(), error.pos());
-                Document::parse(&recovered).ok()
-            }
-        };
+        let mut recovered = String::new();
+        let (document, error) = super::recovery::parse_project_xml(xml.as_ref(), &mut recovered);
+        let incomplete = error.is_some();
+        if let Some(error) = error {
+            self.metadata
+                .import_errors
+                .entry(path.clone())
+                .or_insert(error);
+            self.fallback();
+        }
         if let Some(document) = document {
             self.walk(
                 &document,

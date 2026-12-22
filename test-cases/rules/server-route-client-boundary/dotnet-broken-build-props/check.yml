@@ -1,0 +1,16 @@
+projects:
+  api:
+    root: .
+    routes:
+      - "**/Routes/**"
+      - "**/CleanRoutes/**"
+tests:
+  dotnet:
+    projects:
+      billing:
+        project: billing/Billing.csproj
+      ledger:
+        project: ledger/Ledger.csproj
+rules:
+  - rule: server-route-client-boundary
+    scope: repository

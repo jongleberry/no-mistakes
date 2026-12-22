@@ -6,12 +6,48 @@ impl Collector<'_> {
         self.in_write_target = prev;
     }
 
+    fn reaching_ir_for_expr(&self, expr: &Expression<'_>) -> Option<(u32, ClientIr)> {
+        let Expression::Identifier(id) = unwrap_keep_non_null(expr) else {
+            return None;
+        };
+        let bid = *self.bindings.get(&id.span.start)?;
+        for scope in self.local_assign_ir.iter().rev() {
+            if let Some(ir) = scope.get(&bid) {
+                return Some((bid, ir.clone()));
+            }
+        }
+        None
+    }
+
+    fn invalidate_local_assign(&mut self, bid: u32) {
+        for scope in &mut self.local_assign_ir {
+            scope.remove(&bid);
+        }
+    }
+
     fn record_assignment_write(&mut self, assign: &AssignmentExpression<'_>) {
         let op = object_write_op(assign.operator);
-        let value = lower_expr(&assign.right, self.imports, self.bindings, &self.types);
+        let ctx = self.current_class_ctx();
+        let value =
+            super::ir::lower_expr_in_class(&assign.right, self.imports, self.bindings, &self.types, ctx);
+        let reaching = self.reaching_ir_for_expr(&assign.right);
         if let Some(id_start) = unwrapped_assign_id(&assign.left) {
             let bid = self.bid(id_start);
-            self.assigned_values.entry(bid).or_default().push(value);
+            if op != ObjectWriteOp::Unsafe {
+                self.safe_assign_target_spans.insert(id_start);
+            } else {
+                self.has_unsafe_write.insert(bid);
+            }
+            self.invalidate_local_assign(bid);
+            if op == ObjectWriteOp::Assign {
+                if let Some(scope) = self.local_assign_ir.last_mut() {
+                    scope.insert(bid, value.clone());
+                }
+            }
+            self.assigned_values
+                .entry(bid)
+                .or_default()
+                .push((value, reaching));
             let extra_returns = match unwrap_keep_non_null(&assign.right) {
                 Expression::ArrowFunctionExpression(f) => {
                     self.lower_factory_body(f.body.as_expression(), f.body.as_function_body()).1
@@ -29,29 +65,20 @@ impl Collector<'_> {
             }
             return;
         }
+        if self.record_class_field_write(&assign.left, &assign.right, op) {
+            return;
+        }
         match &assign.left {
             AssignmentTarget::StaticMemberExpression(m) => {
                 if let Expression::Identifier(id) = unwrap_keep_non_null(&m.object) {
-                    self.record_obj_write(
-                        id,
-                        ObjectWrite {
-                            prop: Some(m.property.name.as_str().to_owned()),
-                            value: Some(value),
-                            op,
-                        },
-                    );
+                    let prop = Some(m.property.name.as_str().to_owned());
+                    self.record_obj_write(id, ObjectWrite { prop, value: Some(value), reaching, op });
                 }
             }
             AssignmentTarget::ComputedMemberExpression(m) => {
                 if let Expression::Identifier(id) = unwrap_keep_non_null(&m.object) {
-                    self.record_obj_write(
-                        id,
-                        ObjectWrite {
-                            prop: static_member_key(&m.expression),
-                            value: Some(value),
-                            op,
-                        },
-                    );
+                    let prop = static_member_key(&m.expression);
+                    self.record_obj_write(id, ObjectWrite { prop, value: Some(value), reaching, op });
                 }
             }
             _ => {}
@@ -61,18 +88,21 @@ impl Collector<'_> {
     fn record_delete_write(&mut self, arg: &Expression<'_>) {
         match unwrap_keep_non_null(arg) {
             Expression::StaticMemberExpression(m) => {
+                self.invalidate_class_ts_private(&m.object);
                 if let Expression::Identifier(id) = unwrap_keep_non_null(&m.object) {
                     self.record_obj_write(
                         id,
                         ObjectWrite {
                             prop: Some(m.property.name.as_str().to_owned()),
                             value: None,
+                            reaching: None,
                             op: ObjectWriteOp::Unsafe,
                         },
                     );
                 }
             }
             Expression::ComputedMemberExpression(m) => {
+                self.invalidate_class_ts_private(&m.object);
                 if let Expression::Identifier(id) = unwrap_keep_non_null(&m.object) {
                     self.obj_safe_ref_spans.insert(id.span.start);
                     if let Some(&bid) = self.bindings.get(&id.span.start) {
@@ -110,7 +140,7 @@ impl Collector<'_> {
                     ConstInit {
                         is_const: false,
                         alias_target: None,
-                        value: ClientIr::Other,
+                        value: ClientIr::Absence,
                     },
                 );
             }

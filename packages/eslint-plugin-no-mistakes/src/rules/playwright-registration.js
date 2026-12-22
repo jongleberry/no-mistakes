@@ -25,6 +25,7 @@ const { createBrowserBindings } = require("./playwright-browser-bindings");
 const bindings = new WeakMap();
 
 function imported(node, name, context, configuredOnly = false) {
+  if (!node) return false;
   if (context.options[0]?.registrationPackages) {
     if (!bindings.has(context)) {
       bindings.set(
@@ -35,7 +36,7 @@ function imported(node, name, context, configuredOnly = false) {
     if (bindings.get(context).resolveRegistrar(node)?.kind === name) return true;
     if (name === "test" || configuredOnly) return false;
   }
-  if (node?.type !== "Identifier") return false;
+  if (node.type !== "Identifier") return false;
   const def = resolveVariable(node, context)?.defs[0];
   return (
     staticImportSource(def) === "@playwright/test" &&

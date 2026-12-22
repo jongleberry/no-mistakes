@@ -24,6 +24,13 @@ it("recognizes only configured fixture imports and their extensions", async () =
   );
 });
 
+const registrationRules = [
+  "assert-after-navigation",
+  "require-interaction",
+  "no-voided-locator",
+  "no-meta-chord",
+];
+
 it("tracks fixture assertions without widening default imports", async () => {
   const results = {};
   for (const name of [
@@ -46,12 +53,7 @@ it("tracks fixture assertions without widening default imports", async () => {
       registrationPackages:
         name === "only-expect" ? ["./fixture", "@playwright/test"] : ["./fixture"],
     };
-    for (const suffix of [
-      "assert-after-navigation",
-      "require-interaction",
-      "no-voided-locator",
-      "no-meta-chord",
-    ]) {
+    for (const suffix of registrationRules) {
       const rule = `playwright-${suffix}`;
       expect(pluginFindings(code, rule, undefined, file)).toEqual([]);
       const findings = pluginFindings(code, rule, options, file);
@@ -61,4 +63,17 @@ it("tracks fixture assertions without widening default imports", async () => {
   await expect(JSON.stringify(results, null, 2)).toMatchFileSnapshot(
     "snapshots/playwright-fixture-expect.snap",
   );
+});
+
+it("leaves local callees without initializers alone with or without fixture packages", () => {
+  const file = "playwright-registration/declarations.spec.ts";
+  const code = fixture(file);
+  for (const suffix of registrationRules) {
+    const rule = `playwright-${suffix}`;
+    const baseline = pluginFindings(code, rule, undefined, file);
+    expect(baseline, rule).toEqual([]);
+    expect(pluginFindings(code, rule, { registrationPackages: ["./fixture"] }, file), rule).toEqual(
+      baseline,
+    );
+  }
 });

@@ -11,6 +11,7 @@ async function assertNativeCheckParity({
   configName,
   tempPrefix,
   staticProjects = false,
+  prepare,
   verify,
 }) {
   const cjs = require("../../index.js");
@@ -29,6 +30,7 @@ async function assertNativeCheckParity({
       process.env.NO_MISTAKES_TEST_CLI_PATH ||
       join(dirname(addon), process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
     const options = { root, config: join(root, `${configName}.yml`) };
+    await prepare?.(root);
     const pending = cjs.check(options);
     assert.ok(pending instanceof Promise);
     const report = await pending;
@@ -37,13 +39,13 @@ async function assertNativeCheckParity({
       normalizeCheckFailurePaths((await esm.analyzeProject(request)).reports[0].result),
       normalizeCheckFailurePaths(report),
     );
-    const hasFailures = verify(report, root);
     const child = spawnSync(
       cli,
       ["check", "--root", root, "--config", options.config, "--format", "json"],
       { encoding: "utf8" },
     );
     assert.equal(child.error, undefined);
+    const hasFailures = await verify(report, root, cli);
     assert.equal(child.status, hasFailures ? 1 : 0, child.stderr);
     assert.deepEqual(
       normalizeCheckFailurePaths(JSON.parse(child.stdout)),

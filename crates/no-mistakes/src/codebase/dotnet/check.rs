@@ -27,7 +27,7 @@ pub fn msbuild_failures(
     let exports = production_exports_test_only::uses_csharp_projects(root, config, files);
     let blocking = exports
         || graph_plan.is_some_and(GraphBuildPlan::needs_dotnet_facts)
-        || config.rule_configured(server_route_client_boundary::RULE_ID);
+        || server_route_client_boundary::uses_csharp_projects(root, config, facts.files());
     let consumer = if blocking {
         "dotnet"
     } else {

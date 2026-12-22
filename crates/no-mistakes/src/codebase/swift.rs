@@ -181,6 +181,7 @@ fn collect_projected_swift_facts_inner(
     };
     index_parsed_swift_files(&mut facts, parsed);
     source::retain_shadowed_tests(&mut facts);
+    xcode::validate_target_filters(&mut facts);
     facts
 }
 

@@ -9,6 +9,7 @@ mod resolve_schemes;
 mod test_plan;
 mod test_plan_filter;
 mod test_plan_match;
+mod test_plan_validate;
 mod types;
 mod workspace;
 
@@ -25,10 +26,11 @@ use resolve_plans::{apply_all_test_plans, PlanApplyCtx};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-pub(crate) use resolve::is_xcode_manifest_path;
+pub(crate) use resolve::{is_xcode_manifest_path, normalize_test_plan_name};
 pub(crate) use test_plan_match::{
     evaluate_file_against_binding, XcodeFileTestPlanMatch, XcodeTestSelector,
 };
+pub(crate) use test_plan_validate::validate_target_filters;
 pub(crate) use types::{SwiftXcodeDiagnostic, SwiftXcodeOrigin};
 
 pub(crate) struct XcodeCollectionResult {
@@ -179,6 +181,8 @@ mod duplicate_container_tests;
 mod edge_cases_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod malformed_scheme_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod plan_guards_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod plan_no_container_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

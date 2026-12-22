@@ -42,7 +42,7 @@ pub(super) fn resolve_container(root: &Path, container: &XcodeContainerConfig) -
     normalize_path(&RepoPath::resolve_os_path(root, trimmed))
 }
 
-pub(super) fn normalize_test_plan_name(raw: &str) -> String {
+pub(crate) fn normalize_test_plan_name(raw: &str) -> String {
     let trimmed = raw.trim();
     Path::new(trimmed)
         .file_stem()

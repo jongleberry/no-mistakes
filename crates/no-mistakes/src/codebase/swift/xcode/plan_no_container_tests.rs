@@ -104,4 +104,35 @@ fn plan_without_container_path_infers_when_unambiguous_and_warns_otherwise() {
     );
     let binding = &unmatched.packages[0].xcode.as_ref().unwrap().bindings[0];
     assert!(!binding.has_test_plan);
+
+    // Counterexample 3: inferred plan with an Unresolved containerPath entry alongside an Absent entry
+    // must be treated as unknown (never inferred), keeping both FastTests and SlowTests selected.
+    let mixed = collect_xcode_packages(
+        &root,
+        &all_files,
+        &XcodeConfig {
+            projects: vec![XcodeContainerConfig {
+                path: "ios/App.xcodeproj".into(),
+                scheme: Some("App".into()),
+                test_plan: None,
+            }],
+            workspaces: Vec::new(),
+            test_plans: vec!["ios/MixedUnresolved.xctestplan".into()],
+        },
+        None,
+    );
+    assert!(
+        mixed
+            .diagnostics
+            .iter()
+            .any(|d| d.message.contains("developer:App.xcodeproj")),
+        "expected unresolved containerPath diagnostic: {:?}",
+        mixed.diagnostics
+    );
+    let mixed_binding = &mixed.packages[0].xcode.as_ref().unwrap().bindings[0];
+    assert!(
+        !mixed_binding.has_test_plan,
+        "plan with unresolved entry must not be inferred through its absent entry"
+    );
+    assert!(!mixed_binding.is_test_target_disabled("SlowTests"));
 }

@@ -133,4 +133,51 @@ fn test_plan_selected_and_skipped_tests_filter_classes_and_methods() {
             .is_none_or(|f| f.selected.is_none()),
         "malformed selectedTests must not exclude any tests"
     );
+
+    // Counterexample: unmatched selectedTests/skippedTests entries report swift-xcode-incomplete
+    // and keep all target tests selected.
+    let facts = crate::codebase::swift::collect_swift_facts_with_config(
+        &root,
+        &all_files,
+        &[],
+        None,
+        &XcodeConfig {
+            projects: vec![XcodeContainerConfig {
+                path: "ios/App.xcodeproj".into(),
+                scheme: Some("App".into()),
+                test_plan: Some("ios/UnmatchedFilter.xctestplan".into()),
+            }],
+            workspaces: Vec::new(),
+            test_plans: vec!["ios/UnmatchedFilter.xctestplan".into()],
+        },
+        None,
+    );
+    assert!(
+        facts
+            .xcode_diagnostics
+            .iter()
+            .any(|d| d.message.contains("selectedTests") && d.message.contains("GhostTests")),
+        "expected unmatched selectedTests diagnostic: {:?}",
+        facts.xcode_diagnostics
+    );
+    assert!(
+        facts
+            .xcode_diagnostics
+            .iter()
+            .any(|d| d.message.contains("skippedTests")
+                && d.message.contains("BillingTests/testGhost()")),
+        "expected unmatched skippedTests diagnostic: {:?}",
+        facts.xcode_diagnostics
+    );
+    let unmatched_binding = &facts.packages[0].xcode.as_ref().unwrap().bindings[0];
+    let profile_path = root.join("ios/Tests/ProfileTests.swift");
+    assert_ne!(
+        super::evaluate_file_against_binding(
+            unmatched_binding,
+            "AppTests",
+            facts.files.get(&profile_path),
+        ),
+        super::XcodeFileTestPlanMatch::AllExcluded,
+        "unmatched selectedTests must keep ProfileTests selected"
+    );
 }

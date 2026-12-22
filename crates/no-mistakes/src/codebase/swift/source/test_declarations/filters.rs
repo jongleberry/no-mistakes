@@ -80,10 +80,11 @@ pub(super) fn record(file: &mut SwiftFileFacts, node: Node<'_>, source: &str, ru
 
 fn record_xctest_method(file: &mut SwiftFileFacts, owner: &str, node: Node<'_>, source: &str) {
     let Some(name_node) = node.child_by_field_name("name") else {
+        file.filter_blocker = Some("Unsupported XCTest method identifier");
         return;
     };
     let name = source[name_node.byte_range()].trim_matches('`');
-    if !name.starts_with("test") || !name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+    if !name.starts_with("test") {
         return;
     }
     let mut cursor = node.walk();
@@ -100,6 +101,10 @@ fn record_xctest_method(file: &mut SwiftFileFacts, owner: &str, node: Node<'_>, 
                 return;
             }
         }
+    }
+    if !name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+        file.filter_blocker = Some("Unsupported XCTest method identifier");
+        return;
     }
     file.test_methods.insert(SwiftTestMethod {
         owner: owner.to_owned(),
@@ -152,6 +157,7 @@ fn record_testing(file: &mut SwiftFileFacts, node: Node<'_>, source: &str) {
             .map(|n| source[n.byte_range()].trim_matches('`'))
             .filter(|n| !n.is_empty() && n.chars().all(|c| c.is_alphanumeric() || c == '_'))
         else {
+            file.filter_blocker = Some("Unsupported Swift Testing function identifier");
             return;
         };
         let owner = if depth == 0 {

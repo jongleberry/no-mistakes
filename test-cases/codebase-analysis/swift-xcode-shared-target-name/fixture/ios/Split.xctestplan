@@ -1,0 +1,25 @@
+{
+  "testTargets": [
+    {
+      "enabled": true,
+      "selectedTests": [
+        "CaseTests/testFast()"
+      ],
+      "target": {
+        "containerPath": "container:Alpha.xcodeproj",
+        "name": "SharedTests"
+      }
+    },
+    {
+      "enabled": true,
+      "selectedTests": [
+        "CaseTests/testSlow()"
+      ],
+      "target": {
+        "containerPath": "container:Beta.xcodeproj",
+        "name": "SharedTests"
+      }
+    }
+  ],
+  "version": 1
+}

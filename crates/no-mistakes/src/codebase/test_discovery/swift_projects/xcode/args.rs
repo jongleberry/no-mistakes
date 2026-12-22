@@ -1,7 +1,9 @@
 use super::super::super::targets::{self, TestExecutionTarget};
 use super::super::super::types::TestRunner;
 use super::super::super::DiscoveryRequest;
-use crate::codebase::swift::xcode::{evaluate_file_against_binding, XcodeFileTestPlanMatch};
+use crate::codebase::swift::xcode::{
+    evaluate_file_against_binding, normalize_test_plan_name, XcodeFileTestPlanMatch,
+};
 use crate::codebase::swift::SwiftFactMap;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
@@ -107,7 +109,7 @@ pub(in crate::codebase::test_discovery) fn resolve_xcode_target_args(
                 .as_deref()
                 .map(|s| s.trim().to_string())
                 .or_else(|| fallback_scheme.clone()),
-            test_plan: entry.test_plan.as_deref().map(normalize_plan_name),
+            test_plan: entry.test_plan.as_deref().map(normalize_test_plan_name),
         })
         .collect();
     if results.is_empty() {
@@ -126,15 +128,21 @@ fn find_xcode_bindings(
     target_name: Option<&str>,
     test_file: Option<&str>,
 ) -> Vec<XcodeTargetArgs> {
-    let file_facts = test_file.and_then(|rel| {
-        let path = normalize_path(&RepoPath::resolve_os_path(root, rel));
-        facts.files.get(&path)
-    });
+    let file_path = test_file.map(|rel| normalize_path(&RepoPath::resolve_os_path(root, rel)));
+    let file_facts = file_path.as_ref().and_then(|path| facts.files.get(path));
     let mut results = Vec::new();
     for pkg in &facts.packages {
         let Some(origin) = &pkg.xcode else { continue };
-        if target_name.is_some_and(|name| !pkg.targets.contains_key(name)) {
-            continue;
+        if let Some(name) = target_name {
+            let Some(target) = pkg.targets.get(name) else {
+                continue;
+            };
+            if file_path
+                .as_ref()
+                .is_some_and(|p| !target.members.contains(p))
+            {
+                continue;
+            }
         }
         for binding in &origin.bindings {
             let rel = SwiftConfig::normalize_package_key(&relative_slash_path(
@@ -183,16 +191,6 @@ fn single_shared_scheme(root: &Path, container_rel: &str, files: &[PathBuf]) -> 
     found.sort();
     found.dedup();
     (found.len() == 1).then(|| found.remove(0))
-}
-
-fn normalize_plan_name(raw: &str) -> String {
-    let trimmed = raw.trim();
-    Path::new(trimmed)
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .filter(|_| trimmed.ends_with(".xctestplan"))
-        .unwrap_or(trimmed)
-        .to_string()
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

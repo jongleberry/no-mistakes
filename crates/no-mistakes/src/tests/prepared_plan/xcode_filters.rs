@@ -40,8 +40,8 @@ pub(super) fn narrow_target(
         )
 }
 
-/// Narrows `-only-testing:<Target>` using the bound `.xctestplan`'s
-/// `selectedTests` / `skippedTests` when active. Returns `true` if handled.
+/// Narrows `-only-testing:<Target>` per file using the owning project's bound
+/// `.xctestplan` `selectedTests` / `skippedTests`. Returns `true` if handled.
 fn narrow_xcode_only_testing(
     req: &PreparedTestPlanRequest,
     config: Option<&str>,
@@ -54,10 +54,7 @@ fn narrow_xcode_only_testing(
     let Some(facts) = req.swift_facts() else {
         return false;
     };
-    let Some(container) = config else {
-        return false;
-    };
-    let Some(module) = project else {
+    let (Some(container), Some(module)) = (config, project) else {
         return false;
     };
     if !runner_args
@@ -69,41 +66,55 @@ fn narrow_xcode_only_testing(
     let normalized = SwiftConfig::normalize_package_key(container);
     let scheme = flag_value(runner_args, "-scheme");
     let test_plan = flag_value(runner_args, "-testPlan");
-    let Some(binding) = facts.packages.iter().find_map(|pkg| {
-        let origin = pkg.xcode.as_ref()?;
-        if !pkg.targets.contains_key(module) {
-            return None;
-        }
-        origin.bindings.iter().find(|b| {
-            SwiftConfig::normalize_package_key(&relative_slash_path(root, &b.container_path))
-                == normalized
-                && b.scheme.as_deref() == scheme
-                && b.test_plan.as_deref() == test_plan
-        })
-    }) else {
-        return false;
-    };
-    let Some(filter) = binding.target_filters.get(module) else {
-        return false;
-    };
-    if !filter.is_active() {
-        return false;
-    }
 
+    let mut any_active = false;
     let mut narrowed = BTreeSet::new();
     for file in test_files {
         let abs = crate::config::resolve(root, Path::new(file));
+        let matching_bindings: Vec<_> = facts
+            .packages
+            .iter()
+            .filter_map(|pkg| {
+                let origin = pkg.xcode.as_ref()?;
+                if !pkg
+                    .targets
+                    .get(module)
+                    .is_some_and(|t| t.members.contains(&abs))
+                {
+                    return None;
+                }
+                origin.bindings.iter().find(|b| {
+                    SwiftConfig::normalize_package_key(&relative_slash_path(
+                        root,
+                        &b.container_path,
+                    )) == normalized
+                        && b.scheme.as_deref() == scheme
+                        && b.test_plan.as_deref() == test_plan
+                })
+            })
+            .collect();
+        let binding = match matching_bindings.as_slice() {
+            [single] => *single,
+            [] => {
+                if !collect_unfiltered_classes(file, module, mapped, &mut narrowed) {
+                    return any_active;
+                }
+                continue;
+            }
+            _ => return true, // Ambiguous project ownership: retain target selector.
+        };
+        if binding
+            .target_filters
+            .get(module)
+            .is_some_and(|f| f.is_active())
+        {
+            any_active = true;
+        }
         match evaluate_file_against_binding(binding, module, facts.files.get(&abs)) {
             XcodeFileTestPlanMatch::AllExcluded => {}
             XcodeFileTestPlanMatch::NoRestriction => {
-                let Some(classes) = mapped.get(file.as_str()) else {
-                    return true;
-                };
-                if classes.iter().any(|name| name.ends_with('(')) {
-                    return true;
-                }
-                for class in *classes {
-                    narrowed.insert(format!("-only-testing:{module}/{class}"));
+                if !collect_unfiltered_classes(file, module, mapped, &mut narrowed) {
+                    return any_active;
                 }
             }
             XcodeFileTestPlanMatch::Narrowed(selectors) => {
@@ -127,9 +138,30 @@ fn narrow_xcode_only_testing(
             }
         }
     }
+    if !any_active {
+        return false;
+    }
     if !narrowed.is_empty() {
         runner_args.pop();
         runner_args.extend(narrowed);
+    }
+    true
+}
+
+fn collect_unfiltered_classes(
+    file: &str,
+    module: &str,
+    mapped: &HashMap<String, &BTreeSet<String>>,
+    narrowed: &mut BTreeSet<String>,
+) -> bool {
+    let Some(classes) = mapped.get(file) else {
+        return false;
+    };
+    if classes.iter().any(|name| name.ends_with('(')) {
+        return false;
+    }
+    for class in *classes {
+        narrowed.insert(format!("-only-testing:{module}/{class}"));
     }
     true
 }

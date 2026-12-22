@@ -68,10 +68,12 @@ fn filter_parser_and_merge_handle_valid_and_invalid_identifiers() {
             TestPlanFilterEntry::Class("X".into()),
             TestPlanFilterEntry::Class("Y".into()),
         ]),
+        ..Default::default()
     };
     let b = XcodeTargetTestFilter {
         selected: Some(BTreeSet::from([TestPlanFilterEntry::Class("B".into())])),
         skipped: BTreeSet::from([TestPlanFilterEntry::Class("Y".into())]),
+        ..Default::default()
     };
     a.merge_with(b);
     assert_eq!(
@@ -92,6 +94,7 @@ fn filter_parser_and_merge_handle_valid_and_invalid_identifiers() {
     let empty_sel = XcodeTargetTestFilter {
         selected: Some(BTreeSet::new()),
         skipped: BTreeSet::new(),
+        ..Default::default()
     };
     assert!(empty_sel.is_empty_selection());
 
@@ -118,6 +121,7 @@ fn evaluate_file_covers_skip_only_top_level_and_nested_suites() {
             parse_filter_entry("PartialTests/testMissing()").unwrap(),
             parse_filter_entry("topSkipped()").unwrap(),
         ]),
+        ..Default::default()
     };
     binding.target_filters = BTreeMap::from([("AppTests".into(), filter)]);
 

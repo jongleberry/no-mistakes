@@ -1,6 +1,6 @@
 use super::types::SwiftXcodeDiagnostic;
 use std::collections::BTreeSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum TestPlanFilterEntry {
@@ -18,7 +18,9 @@ pub(crate) enum TestPlanFilterEntry {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct XcodeTargetTestFilter {
-    /// `None` when `selectedTests` is absent (automatic inclusion) or had an unparseable entry.
+    /// Source `.xctestplan` path for diagnostics when an entry cannot be matched.
+    pub plan_path: PathBuf,
+    /// `None` when `selectedTests` is absent (automatic inclusion) or had an unparseable/unmatched entry.
     pub selected: Option<BTreeSet<TestPlanFilterEntry>>,
     pub skipped: BTreeSet<TestPlanFilterEntry>,
 }
@@ -116,7 +118,11 @@ pub(super) fn parse_target_filter(
         }
     }
 
-    XcodeTargetTestFilter { selected, skipped }
+    XcodeTargetTestFilter {
+        plan_path: plan_path.to_path_buf(),
+        selected,
+        skipped,
+    }
 }
 
 pub(super) fn parse_filter_entry(raw: &str) -> Option<TestPlanFilterEntry> {

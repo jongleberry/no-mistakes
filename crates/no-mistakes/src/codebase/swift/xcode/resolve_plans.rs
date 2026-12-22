@@ -88,7 +88,10 @@ fn apply_inferred_groups(
 ) {
     let inferred_count = groups.len();
     for plan in ctx.configured_plans {
-        if explicitly_bound.contains(&plan.path) || plan_has_container_ref(plan) {
+        if explicitly_bound.contains(&plan.path)
+            || plan_has_container_ref(plan)
+            || plan_has_unresolved_container(plan)
+        {
             continue;
         }
         let has_absent = plan
@@ -154,12 +157,21 @@ fn plan_matches_absent(plan: &ParsedXcodeTestPlan, group: &InferredGroup) -> boo
     })
 }
 
+fn plan_has_unresolved_container(plan: &ParsedXcodeTestPlan) -> bool {
+    plan.targets
+        .iter()
+        .any(|t| matches!(t.container_path, TestPlanContainer::Unresolved))
+}
+
 fn plan_matches_group(
     plan: &ParsedXcodeTestPlan,
     group: &InferredGroup,
     inferred_count: usize,
     explicitly_bound: &BTreeSet<PathBuf>,
 ) -> bool {
+    if plan_has_unresolved_container(plan) {
+        return false;
+    }
     if plan_has_container_ref(plan) {
         return plan.targets.iter().any(|t| {
             group.member_projects.iter().any(|proj| {

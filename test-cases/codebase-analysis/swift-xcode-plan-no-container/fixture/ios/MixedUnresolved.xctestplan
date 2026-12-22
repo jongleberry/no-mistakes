@@ -1,0 +1,18 @@
+{
+  "testTargets": [
+    {
+      "enabled": true,
+      "target": {
+        "name": "FastTests"
+      }
+    },
+    {
+      "enabled": true,
+      "target": {
+        "containerPath": "developer:App.xcodeproj",
+        "name": "SlowTests"
+      }
+    }
+  ],
+  "version": 1
+}

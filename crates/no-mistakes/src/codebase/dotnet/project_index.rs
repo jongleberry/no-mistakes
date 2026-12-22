@@ -16,6 +16,9 @@ pub(crate) fn configured_source_files(
     for project in projects {
         if let (Some(project), _) = parse_project(root, all_files, &inventory_set, project, sources)
         {
+            if let Some(store) = sources {
+                store.use_msbuild_project(&project.project_path);
+            }
             parsed.insert(project.project_path.clone(), project);
         }
     }

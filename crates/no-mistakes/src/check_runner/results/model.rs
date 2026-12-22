@@ -56,3 +56,11 @@ pub struct CheckResults {
     pub accepted_bounds: Vec<no_mistakes::codebase::check_facts::AcceptedStatementBound>,
     pub skipped_rules: Vec<no_mistakes::codebase::rules::rule_selectors::SkippedRule>,
 }
+
+impl CheckResults {
+    pub fn has_blocking_incomplete(&self) -> bool {
+        self.incomplete
+            .iter()
+            .any(|failure| failure.consumer != "dotnet-test-filter")
+    }
+}

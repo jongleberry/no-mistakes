@@ -18,6 +18,7 @@ pub(super) fn check(ctx: &NativeContext<'_>) -> Result<AnalysisDiagnostics> {
 
     let mut uncertain_csproj = BTreeSet::new();
     for (proj_path, proj) in &facts.projects {
+        ctx.sources.use_msbuild_project(proj_path);
         if let Some(err) = &proj.xml_error {
             diagnostics.unanalyzable(
                 ctx.policy,

@@ -30,13 +30,16 @@ pub(super) fn run<'a>(
     facts: Option<&no_mistakes::codebase::check_facts::CheckFactMap>,
     defer_suppression: bool,
 ) -> Result<(Cow<'a, NoMistakesConfig>, AnalysisDiagnostics)> {
-    if !MANAGED.iter().any(|(rule, _)| config.rule_configured(rule)) {
+    if !MANAGED
+        .iter()
+        .any(|(rule, _)| rules::rule_enabled(config, rule))
+    {
         return Ok((Cow::Borrowed(config), AnalysisDiagnostics::default()));
     }
     let mut remaining = config.clone();
     let mut diagnostics = AnalysisDiagnostics::default();
     for &(rule_id, runner) in MANAGED {
-        if config.rule_configured(rule_id) {
+        if rules::rule_enabled(config, rule_id) {
             diagnostics.append(no_mistakes::perf_trace::filesystem_rule(rule_id, || {
                 runner(root, config, files, sources, facts, defer_suppression)
             })?);

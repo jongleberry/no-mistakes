@@ -21,6 +21,7 @@ use program::Shared;
 use std::path::{Path, PathBuf};
 
 mod constants;
+mod inventory_helpers;
 mod locate;
 mod lock_helpers;
 mod members;
@@ -43,13 +44,12 @@ mod tests;
 
 pub(super) fn has_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {
     files.into_iter().any(|(_, file)| {
-        !file
-            .postgres()
-            .sql_identifier_syntax
-            .member_imports
-            .is_empty()
-            || file.postgres().embedded_sql.iter().any(|(_, embedded)| {
-                !embedded.pending_imported.is_empty() || !embedded.imported_lock_helpers.is_empty()
+        let pg = file.postgres();
+        !pg.sql_identifier_syntax.member_imports.is_empty()
+            || pg.embedded_sql.iter().any(|(_, e)| {
+                !e.pending_imported.is_empty()
+                    || !e.imported_lock_helpers.is_empty()
+                    || !e.inventory_helper_invocations.is_empty()
             })
     })
 }
@@ -70,7 +70,8 @@ pub(super) fn project(
     mut resolve: impl FnMut(&str, &Path) -> Option<PathBuf>,
 ) {
     members::project(files, &mut resolve);
-    let (completed, prerequisites, locks, definitions, invalidations) = complete(files, resolve);
+    let (completed, prerequisites, locks, definitions, invalidations) =
+        complete(files, &mut resolve);
     for ((path, profile), spans) in definitions {
         let embedded = &mut files.get_mut(&path).unwrap().postgres_mut().embedded_sql[profile].1;
         for (call, span) in embedded.calls.iter_mut().zip(&embedded.call_spans) {
@@ -109,6 +110,7 @@ pub(super) fn project(
             }
         }
     }
+    inventory_helpers::project(files, resolve);
 }
 
 fn complete(

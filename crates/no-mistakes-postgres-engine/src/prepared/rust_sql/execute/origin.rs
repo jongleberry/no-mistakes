@@ -1,16 +1,23 @@
 use syn::ext::IdentExt;
 use syn::visit::Visit;
-use syn::{Expr, Ident, Macro, Path};
+use syn::{spanned::Spanned, Expr, Ident, Macro, Path};
 
 pub(super) enum Root<'a> {
     Sql {
         start: u32,
         path: &'a Path,
+        invocation: &'a Macro,
     },
     Call {
         start: u32,
         path: &'a Path,
         args: &'a syn::punctuated::Punctuated<Expr, syn::Token![,]>,
+    },
+    Builder {
+        start: u32,
+        end: u32,
+        line: u32,
+        receiver: &'a Expr,
     },
     Local(&'a Ident),
 }
@@ -25,6 +32,20 @@ pub(super) struct Built<'a> {
 pub(super) fn built(expr: &Expr) -> Option<Built<'_>> {
     match expr {
         Expr::Paren(inner) => built(&inner.expr),
+        Expr::MethodCall(call) if call.method == "build" && call.args.is_empty() => {
+            let range = call.span().byte_range();
+            Some(Built {
+                root: Root::Builder {
+                    start: byte_start(call),
+                    end: range.end as u32,
+                    line: call.span().start().line as u32,
+                    receiver: &call.receiver,
+                },
+                binds: Vec::new(),
+                cloned: false,
+                mutations: Default::default(),
+            })
+        }
         Expr::MethodCall(call) => {
             let method = call.method.unraw();
             if (method == "bind" || method == "persistent") && call.args.len() == 1 {
@@ -69,6 +90,7 @@ pub(super) fn built(expr: &Expr) -> Option<Built<'_>> {
             root: Root::Sql {
                 start: byte_start(&invocation.mac),
                 path: &invocation.mac.path,
+                invocation: &invocation.mac,
             },
             binds: Vec::new(),
             cloned: false,

@@ -1,7 +1,11 @@
-use super::{scan_nested_body, unanalyzable, Hit};
+use super::{env::EnvState, scan_nested_body, unanalyzable, Hit};
 use crate::download_integrity::words::{Command, Word};
 use crate::run_command_policy::{matcher, options::CompiledOptions};
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "internal scan helper threading shared scan state"
+)]
 pub(super) fn try_scan_shell_c(
     name: &str,
     command: &Command,
@@ -9,6 +13,7 @@ pub(super) fn try_scan_shell_c(
     line_offset: usize,
     depth: usize,
     compiled: &CompiledOptions,
+    env: &EnvState,
     hits: &mut Vec<Hit>,
 ) -> bool {
     if !matches!(name, "bash" | "sh" | "zsh") {
@@ -30,6 +35,7 @@ pub(super) fn try_scan_shell_c(
             "a literal shell script",
             depth,
             compiled,
+            &env.with_assignments(&command.words, at),
             hits,
         );
     }

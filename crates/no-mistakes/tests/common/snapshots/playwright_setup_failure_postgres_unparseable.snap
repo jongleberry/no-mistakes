@@ -1,0 +1,88 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "playwright-config-missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-coverage",
+          "file": "missing.config.ts",
+          "message": "<io-error>"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 2,
+          "message": "migrations/001.sql:2: SQL statement `FROBULATE accounts` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "FROBULATE accounts;",
+          "target": "FROBULATE accounts"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 2,
+          "message": "migrations/001.sql:2: SQL statement `FROBULATE accounts` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "FROBULATE accounts;",
+          "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert",
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "without-playwright": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 2,
+          "message": "migrations/001.sql:2: SQL statement `FROBULATE accounts` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "FROBULATE accounts;",
+          "target": "FROBULATE accounts"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 2,
+          "message": "migrations/001.sql:2: SQL statement `FROBULATE accounts` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "FROBULATE accounts;",
+          "target": "FROBULATE accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert",
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

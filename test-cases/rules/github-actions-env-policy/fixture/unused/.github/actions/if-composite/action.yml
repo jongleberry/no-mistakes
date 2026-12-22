@@ -1,0 +1,6 @@
+runs:
+  using: composite
+  steps:
+    - if: env.IF_COMPOSITE_USED == 'value'
+      run: echo ok
+      shell: bash

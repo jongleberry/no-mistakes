@@ -1,0 +1,46 @@
+#[derive(Debug)]
+pub(in crate::run_command_policy) struct Hit {
+    pub(in crate::run_command_policy) line: usize,
+    pub(in crate::run_command_policy) kind: HitKind,
+}
+
+#[derive(Debug)]
+pub(in crate::run_command_policy) enum HitKind {
+    MissingRequired {
+        command: String,
+        required: String,
+        policy_message: Option<String>,
+    },
+    MissingAnyRequired {
+        command: String,
+        alternatives: Vec<String>,
+        policy_message: Option<String>,
+    },
+    MissingEnv {
+        command: String,
+        name: String,
+        policy_message: Option<String>,
+    },
+    ForbiddenArg {
+        command: String,
+        argument: String,
+        pattern: String,
+        policy_message: Option<String>,
+    },
+    Unanalyzable {
+        token: String,
+        detail: String,
+    },
+}
+
+impl Hit {
+    pub(in crate::run_command_policy) fn token(&self) -> Option<&str> {
+        match &self.kind {
+            HitKind::MissingRequired { command, .. }
+            | HitKind::MissingAnyRequired { command, .. }
+            | HitKind::MissingEnv { command, .. } => command.split_whitespace().next(),
+            HitKind::ForbiddenArg { argument, .. } => Some(argument.as_str()),
+            HitKind::Unanalyzable { token, .. } => (!token.is_empty()).then_some(token.as_str()),
+        }
+    }
+}

@@ -12,7 +12,7 @@ pub(super) fn run(
     facts: Option<&no_mistakes::codebase::check_facts::CheckFactMap>,
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
-    if !enabled || !config.rule_configured(rules::vitest_project_policy::RULE_ID) {
+    if !enabled || !rules::rule_enabled(config, rules::vitest_project_policy::RULE_ID) {
         return super::run_remaining_filesystem_rules(
             root,
             config,

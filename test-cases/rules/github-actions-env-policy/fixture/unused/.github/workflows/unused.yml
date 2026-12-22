@@ -1,0 +1,44 @@
+on: push
+env:
+  W_UNUSED: value
+  W_USED: value
+jobs:
+  workflow-clean:
+    steps:
+      - run: echo "$W_USED"
+  job-scope:
+    env:
+      J_UNUSED: value
+      J_USED: value
+    steps:
+      - run: echo "$J_USED"
+  step-scope:
+    steps:
+      - env:
+          S_UNUSED: value
+          S_USED: value
+        run: echo "$S_USED"
+      - env:
+          ALLOWED_UNUSED: value
+        run: echo ok
+  export-only:
+    env:
+      J_EXPORT_ONLY: value
+    steps:
+      - run: export J_EXPORT_ONLY
+  powershell-write-only:
+    env:
+      J_POWER_WRITE_ONLY: value
+    steps:
+      - run: $env:J_POWER_WRITE_ONLY = "written"
+        shell: pwsh
+  write-only:
+    env:
+      J_WRITE_ONLY: value
+    steps:
+      - run: node scripts/write.js
+  shadowed-process:
+    env:
+      J_SHADOWED_PROCESS: value
+    steps:
+      - run: node scripts/shadowed.js

@@ -181,3 +181,17 @@ pub fn visit_mapping(
     }
     visit(ScopeEvent::Mapping { owner, path, scope });
 }
+
+pub fn enclosing_job<'a>(root: &'a Value, path: &[Seg]) -> Option<&'a Mapping> {
+    let [Seg::Key(first), Seg::Key(id), ..] = path else {
+        return None;
+    };
+    if first != "jobs" {
+        return None;
+    }
+    root.as_mapping()?
+        .get("jobs")?
+        .as_mapping()?
+        .get(id)?
+        .as_mapping()
+}

@@ -2,14 +2,14 @@ mod boundary;
 pub(in crate::embedded::walk) use boundary::callable;
 pub(in crate::embedded::walk::transaction) use boundary::end_alias;
 
-use super::{receiver, value_receiver, EmbeddedSqlCall, ScopeVisitor};
+use super::{receiver_with_property, value_receiver, EmbeddedSqlCall, ScopeVisitor};
 use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, Expression, IdentifierReference, VariableDeclarator};
 use std::{cell::RefCell, num::NonZeroU32};
 
 #[derive(Clone)]
-struct Captured {
+pub(super) struct Captured {
     name: String,
     callable: bool,
     identity: NonZeroU32,
@@ -24,9 +24,10 @@ pub(in crate::embedded::walk) struct State {
     pub(in crate::embedded::walk) if_depth: usize,
     pub(in crate::embedded::walk) suspended: usize,
     pub(super) candidates: super::candidates::State,
-    objects: FxHashMap<NonZeroU32, Captured>,
+    pub(super) objects: FxHashMap<NonZeroU32, Captured>,
+    pub(super) inventory_objects: FxHashMap<NonZeroU32, (Captured, String)>,
     aliases: FxHashMap<NonZeroU32, Captured>,
-    reads: RefCell<FxHashSet<u32>>,
+    pub(super) reads: RefCell<FxHashSet<u32>>,
     pub(super) option_receiver_reads: RefCell<FxHashSet<u32>>,
     pub(in crate::embedded::walk) caller_transaction_reads: RefCell<FxHashSet<u32>>,
     pub(in crate::embedded::walk) mutated: FxHashSet<NonZeroU32>,
@@ -38,15 +39,18 @@ fn owner(visitor: &ScopeVisitor<'_>) -> Option<u32> {
 }
 
 impl Captured {
-    fn apply(&self, fact: &mut EmbeddedSqlCall) {
+    pub(super) fn apply(&self, fact: &mut EmbeddedSqlCall) {
         fact.transaction_id = Some(self.transaction_id);
         fact.transaction_line = self.transaction_line;
         fact.executor_transaction_known = true;
     }
 
-    fn valid(&self, visitor: &ScopeVisitor<'_>) -> bool {
-        !visitor.transaction_options.mutated.contains(&self.identity)
-            && self.owner == owner(visitor)
+    pub(super) fn valid(&self, visitor: &ScopeVisitor<'_>) -> bool {
+        !visitor.transaction_options.mutated.contains(&self.identity) && self.in_scope(visitor)
+    }
+
+    pub(super) fn in_scope(&self, visitor: &ScopeVisitor<'_>) -> bool {
+        self.owner == owner(visitor)
             && visitor.scopes.iter().any(|scope| {
                 scope
                     .get(&self.name)
@@ -55,31 +59,30 @@ impl Captured {
             })
     }
 }
-pub(super) fn copy(source: &EmbeddedSqlCall, target: &mut EmbeddedSqlCall) {
-    target.transaction_id = source.transaction_id;
-    target.transaction_line = source.transaction_line;
-    target.executor_transaction_known = source.executor_transaction_known;
-}
 
-fn captured(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>) -> Option<Captured> {
+fn captured(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>) -> Option<(Captured, bool)> {
     let Expression::Identifier(id) = unwrap_ts_wrappers(expression) else {
         return None;
     };
     let identity = visitor.lookup(id.name.as_str())?.value_identity?;
     if let Some(captured) = visitor.transaction_options.aliases.get(&identity) {
-        return captured.valid(visitor).then(|| captured.clone());
+        return captured.valid(visitor).then(|| (captured.clone(), true));
     }
     let mut fact = EmbeddedSqlCall::default();
     super::super::annotate_receiver(visitor, expression, id.span.start, &mut fact);
     super::super::annotate_pending_receiver(visitor, expression, &mut fact);
-    (fact.executor_transaction_known && fact.transaction_id.is_some()).then(|| Captured {
-        name: id.name.to_string(),
-        callable: false,
-        identity,
-        owner: owner(visitor),
-        transaction_id: fact.transaction_id.unwrap(),
-        transaction_line: fact.transaction_line,
-    })
+    let tx_id = fact.transaction_id?;
+    Some((
+        Captured {
+            name: id.name.to_string(),
+            callable: false,
+            identity,
+            owner: owner(visitor),
+            transaction_id: tx_id,
+            transaction_line: fact.transaction_line,
+        },
+        fact.executor_transaction_known,
+    ))
 }
 
 pub(super) fn alias(
@@ -106,27 +109,6 @@ pub(super) fn alias(
         captured.apply(fact);
     }
     true
-}
-
-pub(super) fn option(
-    visitor: &ScopeVisitor<'_>,
-    id: &IdentifierReference<'_>,
-) -> Option<EmbeddedSqlCall> {
-    if !visitor.executor_options.track_transaction_helpers {
-        return None;
-    }
-    let identity = visitor.lookup(id.name.as_str())?.value_identity?;
-    let captured = visitor.transaction_options.objects.get(&identity)?;
-    visitor
-        .transaction_options
-        .reads
-        .borrow_mut()
-        .insert(id.span.start);
-    captured.valid(visitor).then(|| {
-        let mut fact = EmbeddedSqlCall::default();
-        captured.apply(&mut fact);
-        fact
-    })
 }
 
 impl ScopeVisitor<'_> {
@@ -156,18 +138,23 @@ impl ScopeVisitor<'_> {
             return;
         };
         if matches!(unwrap_ts_wrappers(init), Expression::ObjectExpression(_)) {
-            let Some(Some(value)) = receiver(
+            let Some(Some((prop, value))) = receiver_with_property(
                 self,
                 init,
                 &self.executor_options.executor_option_properties,
             ) else {
                 return;
             };
-            if let Some(captured) = captured(self, value) {
-                self.transaction_options.objects.insert(identity, captured);
+            if let Some((captured, known)) = captured(self, value) {
+                self.transaction_options
+                    .inventory_objects
+                    .insert(identity, (captured.clone(), prop));
+                if known {
+                    self.transaction_options.objects.insert(identity, captured);
+                }
             }
         } else if let Some(value) = value_receiver(self, init) {
-            if let Some(mut captured) = captured(self, value) {
+            if let Some((mut captured, true)) = captured(self, value) {
                 captured.callable |= matches!(
                     unwrap_ts_wrappers(init),
                     Expression::StaticMemberExpression(_)
@@ -190,10 +177,7 @@ impl ScopeVisitor<'_> {
         {
             return;
         }
-        if let Some(identity) = self
-            .lookup(id.name.as_str())
-            .and_then(|binding| binding.value_identity)
-        {
+        if let Some(identity) = self.lookup(id.name.as_str()).and_then(|b| b.value_identity) {
             self.transaction_options.objects.remove(&identity);
         }
     }

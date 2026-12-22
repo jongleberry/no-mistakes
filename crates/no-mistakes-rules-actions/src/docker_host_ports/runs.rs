@@ -1,4 +1,5 @@
 use super::publish::publish_hits;
+use super::workspace::{workspace_hits, WorkspaceHitKind};
 use super::RULE_ID;
 use crate::run_scripts::run_scripts;
 use crate::script_expressions::{step_run_lines, StepRun};
@@ -11,11 +12,23 @@ struct Body {
     script: String,
     composite: bool,
     target: String,
+    custom_working_dir: bool,
 }
 
 pub fn check_parsed(rel: &str, source: &str, value: &Value, action: bool) -> Vec<RuleFinding> {
+    check_parsed_with_workspace(rel, source, value, action, false).0
+}
+
+pub fn check_parsed_with_workspace(
+    rel: &str,
+    source: &str,
+    value: &Value,
+    action: bool,
+    workspace_user: bool,
+) -> (Vec<RuleFinding>, Vec<RuleFinding>) {
     let located = step_run_lines(source, action);
     let mut findings = Vec::new();
+    let mut undecidable = Vec::new();
     if !action {
         if let Some(jobs) = value.get("jobs").and_then(Value::as_mapping) {
             findings.extend(super::ports::service_findings(rel, source, jobs));
@@ -26,8 +39,13 @@ pub fn check_parsed(rel: &str, source: &str, value: &Value, action: bool) -> Vec
             .iter()
             .find(|item| item.job == body.job && item.step == body.step);
         findings.extend(judge(rel, &body, lines));
+        if workspace_user {
+            let (mut definite, mut unknown) = judge_workspace(rel, &body, lines);
+            findings.append(&mut definite);
+            undecidable.append(&mut unknown);
+        }
     }
-    findings
+    (findings, undecidable)
 }
 
 fn bodies(action: bool, value: &Value) -> Vec<Body> {
@@ -43,6 +61,7 @@ fn bodies(action: bool, value: &Value) -> Vec<Body> {
             step: script.step,
             script: script.script,
             composite: script.composite,
+            custom_working_dir: script.custom_working_dir,
         })
         .collect()
 }
@@ -69,6 +88,55 @@ fn judge(rel: &str, body: &Body, located: Option<&StepRun>) -> Vec<RuleFinding> 
             }
         })
         .collect()
+}
+
+fn judge_workspace(
+    rel: &str,
+    body: &Body,
+    located: Option<&StepRun>,
+) -> (Vec<RuleFinding>, Vec<RuleFinding>) {
+    let place = if body.composite {
+        format!("composite step {}", body.step)
+    } else {
+        format!("job `{}` step {}", body.target, body.step)
+    };
+    let mut findings = Vec::new();
+    let mut undecidable = Vec::new();
+    for hit in workspace_hits(&body.script, body.custom_working_dir) {
+        let (token, message, unknown) = match hit.kind {
+            WorkspaceHitKind::MissingUser { source } => {
+                let line = source_line(located, &body.script, hit.line, &source);
+                (
+                    source.clone(),
+                    format!(
+                        "{rel}:{line}: {place} bind-mounts the workspace with `{source}` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files."
+                    ),
+                    false,
+                )
+            }
+            WorkspaceHitKind::Unanalyzable { token, detail } => {
+                let line = source_line(located, &body.script, hit.line, &token);
+                (token, format!("{rel}:{line}: {place} {detail}"), true)
+            }
+        };
+        let line = source_line(located, &body.script, hit.line, &token);
+        let finding = RuleFinding {
+            causes: Vec::new(),
+            uncovered_lines: Vec::new(),
+            rule: RULE_ID.to_string(),
+            file: rel.to_string(),
+            line,
+            message,
+            import: None,
+            target: Some(body.target.clone()),
+        };
+        if unknown {
+            undecidable.push(finding);
+        } else {
+            findings.push(finding);
+        }
+    }
+    (findings, undecidable)
 }
 
 pub(super) fn pin_message(rel: &str, line: usize, place: &str, host: &str, spec: &str) -> String {

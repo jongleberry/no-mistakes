@@ -67,6 +67,10 @@ pub use prefix_end::CallSqlPrefixEnd;
 pub struct EmbeddedSqlFileFacts {
     pub lock_helper_summaries: crate::fx::FxHashMap<String, super::walk::lock_helpers::Summary>,
     pub imported_lock_helpers: Vec<super::walk::lock_helpers::Invocation>,
+    pub inventory_helpers: super::walk::inventory_helpers::InventoryHelpers,
+    pub inventory_helper_invocations:
+        Vec<super::walk::inventory_helpers::InventoryHelperInvocation>,
+    pub inventory_helper_calls: Vec<super::walk::inventory_helpers::InventoryHelperCall>,
     #[doc(hidden)]
     pub transaction_callbacks: super::scoped_bindings::TransactionCallbacks,
     pub path: PathBuf,
@@ -95,6 +99,11 @@ pub struct EmbeddedSqlFileFacts {
     pub source_comment_spans: Vec<(u32, u32)>,
     /// Helper call sites and statement ends from a Rust parse; `None` for other languages.
     pub rust: Option<crate::prepared::rust_sql::call_sites::RustSourceFacts>,
+    /// Every rendered execution of a Rust SQLx query site, with identifier origins.
+    /// Read only by postgres-no-unbounded-sql-identifier; other rules must not
+    /// inspect these, and nothing here changes the shared call records.
+    #[doc(hidden)]
+    pub rust_sql_executions: Vec<crate::RustSqlExecution>,
     pub fragments: Vec<EmbeddedSqlFragment>,
     /// Private complete alternatives, parallel to the legacy fragment records.
     pub fragment_sites: Vec<Option<u32>>,
@@ -157,6 +166,9 @@ impl EmbeddedSqlFileFacts {
             .iter()
             .position(|candidate| *candidate == span)
         else {
+            if let Some(query) = self.inventory_helpers.queries.get_mut(&span) {
+                *query = completed;
+            }
             return;
         };
         let call = &self.calls[index];

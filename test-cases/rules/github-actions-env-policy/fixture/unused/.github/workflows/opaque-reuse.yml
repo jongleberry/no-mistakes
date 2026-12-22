@@ -1,0 +1,9 @@
+on: push
+env:
+  W_REUSE_REMOTE: value
+  W_REUSE_MISSING: value
+jobs:
+  remote-call:
+    uses: octo/example/.github/workflows/deploy.yml@main
+  missing-call:
+    uses: ./.github/workflows/missing-called.yml

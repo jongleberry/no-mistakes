@@ -114,7 +114,9 @@ one selector kind. Imported targets set
 `sourceSpecifierPatterns: string[]` and `calleeNamePatterns: string[]`. Global
 targets set `globalNamePatterns: string[]`. Local targets set
 `localNamePatterns: string[]` (matches parameter bindings and names
-destructured from a parameter, never imports or globals). Receiver-shaped
+destructured from a parameter, never imports or globals). Spelling targets set
+`identifierNamePatterns: string[]` (matches any direct call by that name,
+whatever it is bound to). Receiver-shaped
 targets set `calleeNamePatterns` and `receiverPatterns: string[]` (`*` is one
 dotted segment, `**` is any prefix; a `**` glob with a named suffix such as
 `**.responses` also matches when rooted at a call result, an awaited call,
@@ -603,7 +605,8 @@ Opt-in with no rule-local options. Reports Vitest and Jest assertions on
 Opt-in. `singleExportPattern?: string` matches the imported export name (or
 literal indexed access key) with a regular expression. `moduleGlobs?: string[]`
 selects import specifiers and narrows the export pattern when both are
-configured; for indexed access types it follows same-file declarations and falls
+configured (an unbound `typeof` name has no module and matches the pattern
+alone); for indexed access types it follows same-file declarations and falls
 back to key matching when the property cannot be followed to one module in this
 file. The rule reports Vitest and Jest mock constructors and mock wrapper types
 (`Mock<...>` and `MockedFunction<...>`) that copy the type of a matching
@@ -862,6 +865,9 @@ directions (`child_process` and `node:child_process`), while packages and `node:
 distinct. `message` supplies a local reason and safe rewrite. `includeTypeImports: true` (default
 `false`) extends `importedNamePattern` and `source` checks to declaration-level and inline
 type-only imports, type-only re-exports, and namespace uses in TypeScript type positions.
+On a `source` target, `allImportDeclarations` reports every static import and
+`export ... from` declaration of it, and `includeSubpaths` also matches its
+subpaths.
 `discardedResultOnly: true` limits `callNamePattern` to calls whose result is
 discarded (expression statement, `void`, non-final comma operand, awaited or not).
 Imported aliases, namespace calls, and sequence callees (`(0, fn)()`) use lexical

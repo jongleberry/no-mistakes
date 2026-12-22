@@ -49,3 +49,33 @@ fn plan_backed_why_preserves_resource_edge_detail() {
     ));
     assert_eq!(steps[1].detail, None);
 }
+
+#[test]
+fn live_why_evaluates_each_dotnet_project_once() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/server-route-client-boundary/dotnet-mixed-why");
+    // One worker, so the thread-scoped observer sees every MSBuild launch.
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(1)
+        .build()
+        .unwrap();
+    let (error, work) = pool.install(|| {
+        let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
+        let _guard = no_mistakes::diagnostics::InvocationGuard::install(observer.clone());
+        let error = why_steps(&crate::tests::WhyArgs {
+            test: "broken/widget.test.ts".into(),
+            framework: None,
+            root,
+            config: None,
+            tsconfig: None,
+            changed: Some("web/bar.ts".into()),
+            plan: None,
+            format: crate::tests::WhyFormat::Json,
+        })
+        .unwrap_err();
+        (error.to_string(), observer.snapshot().work)
+    });
+    assert!(error.contains("broken/Broken.csproj"), "{error}");
+    // Three configured projects: broken, healthy and linked.
+    assert_eq!(work.get("msbuild.launches"), Some(&3), "{work:?}");
+}

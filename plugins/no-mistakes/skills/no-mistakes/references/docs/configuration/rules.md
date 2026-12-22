@@ -593,10 +593,12 @@ ceiling (`none`, `read`, `write` per scope, with omitted scopes capped at
 per scope.
 
 For [`github-actions-secret-allowlist`](../../rules/github-actions-secret-allowlist.md),
-`options.allowed` defaults to `{}` (reports nothing when empty) and maps
-workflow paths or `workflow#job` selectors to allowed secret names (`[]` allows
-none). `options.builtInExemptions` defaults to `["GITHUB_TOKEN"]`. Unlisted
-workflows stay unchecked; dynamic selectors and merges follow
+`options.allowed` defaults to `{}` and maps workflow paths or `workflow#job`
+selectors to allowed secret names (`[]` allows none).
+`options.unlistedWorkflows` defaults to `ignore`, which leaves workflows without
+an entry unchecked, so an empty `allowed` map reports nothing. Set it to `deny`
+to treat a missing workflow entry as `[]`. `options.builtInExemptions` defaults
+to `["GITHUB_TOKEN"]`. Dynamic selectors and merges follow
 `options.unanalyzable`.
 
 For [`github-actions-consistent-action-pins`](../../rules/github-actions-consistent-action-pins.md),
@@ -1102,7 +1104,7 @@ name and a required `reason`.
 Rust SQLx is supported by `postgres-bounded-statements`, `postgres-explicit-columns`,
 `postgres-no-offset`, and `postgres-no-transformed-uuid-predicates`.
 The same SQLx configuration enables `postgres-sql-statement-policy`,
-`postgres-required-predicates`, `postgres-sql-shape-policy`, `postgres-grouping-not-aggregation`, `postgres-no-duplicate-keyed-lookups`, `postgres-no-test-state-mutation`, `postgres-conflict-ordering`, `postgres-idempotent-insert`, `postgres-no-generated-column-writes`, `postgres-json-relation-ids`.
+`postgres-required-predicates`, `postgres-sql-shape-policy`, `postgres-grouping-not-aggregation`, `postgres-no-duplicate-keyed-lookups`, `postgres-no-test-state-mutation`, `postgres-conflict-ordering`, `postgres-idempotent-insert`, `postgres-no-generated-column-writes`, `postgres-json-relation-ids`, `postgres-no-unbounded-sql-identifier`.
 `postgres-lock-inventory`, `postgres-lock-reason`, and `postgres-lock-ordering`
 also analyze selected Rust files. A `lock-reason` comment above, or trailing the
 last line of, a wrapped statement covers its lock, but never a sibling `match`
@@ -1156,6 +1158,10 @@ still count as an execution and do not prove the row. A second await of the same
 the single transaction proof and still counts as an execution, so a missing
 leading `/* name */` on awaited literal SQL stays an annotation finding.
 Unresolved SQL follows `unanalyzableSql`.
+`postgres-no-unbounded-sql-identifier` tracks visible Rust string composition
+separately from `.bind` and `QueryBuilder::push_bind` values. A parameter or
+`std::env::var` fragment is reported only when it occupies a SQL identifier
+position; opaque SQL cannot establish that origin.
 
 The extractor skips relative names when an import or a same-name binding
 in the containing function or module makes attribution ambiguous. A glob

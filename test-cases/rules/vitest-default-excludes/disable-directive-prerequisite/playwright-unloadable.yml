@@ -1,0 +1,18 @@
+# The Playwright config named here does not exist (#8574).
+rules:
+  - rule: playwright-coverage
+    scope: repository
+  - rule: vitest-default-excludes
+    scope: repository
+    options:
+      config: vitest.config.mjs
+  - rule: lint-rule-enforcement
+    scope: repository
+    include: ["vitest.config.mjs"]
+    options:
+      linter: oxlint
+      configFile: .oxlintrc.json
+      requiredRules: [no-var]
+tests:
+  playwright:
+    configs: [missing.config.ts]

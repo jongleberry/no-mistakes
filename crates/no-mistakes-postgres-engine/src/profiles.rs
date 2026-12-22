@@ -133,7 +133,8 @@ pub fn supports_non_ts(rule_id: &str) -> bool {
 pub fn admits_sqlx_rule(rule_id: &str, profile: &EmbeddedSqlOptions) -> bool {
     matches!(
         rule_id,
-        "postgres-sql-statement-policy"
+        "postgres-no-unbounded-sql-identifier"
+            | "postgres-sql-statement-policy"
             | "postgres-required-predicates"
             | "postgres-grouping-not-aggregation"
             | "postgres-no-duplicate-keyed-lookups"

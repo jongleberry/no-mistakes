@@ -24,7 +24,7 @@ fn empty_and_unlisted_workflows_report_nothing() {
 
     let listed = compile_options(&Options {
         allowed: BTreeMap::from([(".github/workflows/other.yml".to_owned(), vec![])]),
-        built_in_exemptions: None,
+        ..Options::default()
     })
     .unwrap();
     let out = check_source(
@@ -47,7 +47,7 @@ fn reports_disallowed_secrets_across_env_with_run_if_and_exempts_github_token() 
                 vec!["CF_TOKEN".to_owned()],
             ),
         ]),
-        built_in_exemptions: None,
+        ..Options::default()
     })
     .unwrap();
     let wf = "\
@@ -108,6 +108,7 @@ fn reusable_calls_composite_actions_and_uncertain_shapes() {
     let compiled = compile_options(&Options {
         allowed: BTreeMap::from([(".github/workflows/ci.yml".to_owned(), vec!["OK".to_owned()])]),
         built_in_exemptions: Some(vec![]),
+        ..Options::default()
     })
     .unwrap();
     let wf = "\
@@ -196,7 +197,7 @@ jobs:
 fn edge_yaml_shapes_and_option_validation() {
     let compiled = compile_options(&Options {
         allowed: BTreeMap::from([(".github/workflows/ci.yml".to_owned(), vec![])]),
-        built_in_exemptions: None,
+        ..Options::default()
     })
     .unwrap();
     for bad_wf in [
@@ -218,7 +219,7 @@ fn edge_yaml_shapes_and_option_validation() {
 
     let job_only = compile_options(&Options {
         allowed: BTreeMap::from([(".github/workflows/ci.yml#only".to_owned(), vec![])]),
-        built_in_exemptions: None,
+        ..Options::default()
     })
     .unwrap();
     let job_only_out = check_source(
@@ -238,7 +239,7 @@ fn edge_yaml_shapes_and_option_validation() {
             ".github/workflows/ci.yml".to_owned(),
             vec!["BAD-NAME".to_owned()]
         )]),
-        built_in_exemptions: None,
+        ..Options::default()
     })
     .is_err());
     assert!(validate_options(&Options {
@@ -246,7 +247,7 @@ fn edge_yaml_shapes_and_option_validation() {
             ".github/workflows/ci.yml".to_owned(),
             vec!["DUP".to_owned(), "dup".to_owned()]
         )]),
-        built_in_exemptions: None,
+        ..Options::default()
     })
     .is_err());
     for bad_key in [
@@ -259,7 +260,7 @@ fn edge_yaml_shapes_and_option_validation() {
         assert!(
             validate_options(&Options {
                 allowed: BTreeMap::from([(bad_key.to_owned(), vec![])]),
-                built_in_exemptions: None,
+                ..Options::default()
             })
             .is_err(),
             "{bad_key:?}"
@@ -267,7 +268,7 @@ fn edge_yaml_shapes_and_option_validation() {
     }
     assert!(validate_options(&Options {
         allowed: BTreeMap::from([(".github/workflows/build#linux.yml".to_owned(), vec![])]),
-        built_in_exemptions: None,
+        ..Options::default()
     })
     .is_ok());
 }
@@ -279,7 +280,7 @@ fn folded_scalars_escapes_and_mixed_case_composite() {
             ".github/workflows/ci.yml".to_owned(),
             vec!["ALLOWED".to_owned()],
         )]),
-        built_in_exemptions: None,
+        ..Options::default()
     })
     .unwrap();
     let wf = "\
@@ -357,7 +358,7 @@ fn inherited_workflow_env_follows_job_policies_and_tightened_overrides() {
                 .iter()
                 .map(|(k, v)| ((*k).to_owned(), v.iter().map(|s| (*s).to_owned()).collect()))
                 .collect(),
-            built_in_exemptions: None,
+            ..Options::default()
         })
         .unwrap()
     };
@@ -450,7 +451,7 @@ jobs:
 fn composite_nesting_beyond_max_depth_reports_unanalyzable() {
     let compiled = compile_options(&Options {
         allowed: BTreeMap::from([(".github/workflows/ci.yml".to_owned(), vec![])]),
-        built_in_exemptions: None,
+        ..Options::default()
     })
     .unwrap();
     let wf = "\

@@ -3,6 +3,7 @@ use sqlparser::ast::{Expr, Query, Select, SelectItem, SetExpr};
 pub(super) fn is_valid_postgres_query(query: &Query) -> bool {
     match query.body.as_ref() {
         SetExpr::Select(select) => !is_fromless_identifier_select(query, select),
+        SetExpr::Query(inner) => is_valid_postgres_query(inner),
         _ => true,
     }
 }

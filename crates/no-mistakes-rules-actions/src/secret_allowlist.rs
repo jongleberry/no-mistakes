@@ -11,7 +11,7 @@ mod visit;
 pub const RULE_ID: &str = "github-actions-secret-allowlist";
 
 pub use findings::unresolved;
-pub use options::{compile_options, validate_options, CompiledOptions, Options};
+pub use options::{compile_options, validate_options, CompiledOptions, Options, UnlistedWorkflows};
 pub use scan::{check_source, LocalAction};
 
 #[cfg(test)]

@@ -37,20 +37,22 @@ pub(super) fn run(
     let chunks = consumers
         .par_iter()
         .map(|consumer| {
-            let mut selected = config.clone();
-            for rule in &mut selected.rules {
-                rule.enabled &= rule.rule == *consumer;
-                if *consumer == rules::TEST_NO_LIVE_REPOSITORY_SCAN
-                    && rule.rule == *consumer
-                    && rule
-                        .options
-                        .get("language")
-                        .and_then(serde_yaml::Value::as_str)
-                        != Some("rust")
-                {
-                    rule.enabled = false;
-                }
-            }
+            let application_ordinals =
+                (*consumer == rules::TEST_NO_LIVE_REPOSITORY_SCAN).then(|| {
+                    config
+                        .rule_applications(consumer)
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, rule)| {
+                            rule.options
+                                .get("language")
+                                .and_then(serde_yaml::Value::as_str)
+                                == Some("rust")
+                        })
+                        .map(|(index, _)| index + 1)
+                        .collect()
+                });
+            let selected = config.scoped_for_rule_execution(consumer, application_ordinals);
             let inputs = rules::filesystem_dispatch::PreparedFilesystemRuleInputs {
                 session: Some(session),
                 next_config_resolver: prepared.next_config_resolver,

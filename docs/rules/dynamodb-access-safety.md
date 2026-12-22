@@ -40,12 +40,38 @@ are nonempty, surface a failure (raise, panic or return an error), return
 the leftovers or retry them. When a bounded retry sits inside an outer
 chunking loop, reaching the next iteration or executing `continue` with
 leftovers still drops them when the next iteration unconditionally replaces
-the pending variable; store, append, or merge the leftover values themselves
-into a variable declared outside the outer loop (logging or counting
+the pending variable; combine the request lists per table into the next
+chunk, or append or extend the leftover values themselves into a list declared
+outside the outer loop (logging or counting
 `len(pending)` does not save them), return them, fail, or `break` into a
-continuation that returns or fails. Merging carried leftovers into the next
-chunk or conditionally assigning the next chunk preserves them across
-iterations as long as they are handled after the loop. A break, continue, bare return or return of
+continuation that returns or fails. A plain `=` to a variable declared outside
+the chunk loop loses the earlier leftovers only when all four hold: the value
+is only the leftovers (the pending value, a field of it, or a plain copy); the
+variable is mentioned nowhere else in the outer loop, header or body; the path
+goes on to the next chunk; and no condition tests the variable after the loop.
+Every other assignment counts as saving them. One known limit follows from
+this: `if first is None: first = pending` with an `else` branch that only logs
+is not reported as an overwrite. Leftovers rebuilt through temporary variables
+still count as carried. Carrying leftovers into the next chunk preserves them
+across iterations as long as they are handled after the loop.
+
+Request maps are keyed by table name, so a map or dict merge such as
+`{**pending, **chunk}` replaces the old requests of a table that both hold.
+Combine the lists per table instead:
+
+<!-- cspell:ignore setdefault -->
+
+```python
+for table, requests in chunk.items():
+    pending.setdefault(table, []).extend(requests)
+```
+
+A batch holds at most 25 writes (`BatchWriteItem`) or 100 keys
+(`BatchGetItem`), so split a combined request that is larger. The rule counts a
+merge as carried only because it cannot compare table names. It is a known
+limit that a merge which overwrites the same table is not reported.
+
+A break, continue, bare return or return of
 nil or None alone drops the work. When the pending set is empty, breaking
 or returning safely ends the retry loop. An unused result is a
 discard. Passing the result to an opaque helper leaves its handling unproven.

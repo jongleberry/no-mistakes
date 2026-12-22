@@ -17,6 +17,12 @@ copied from a configured import:
   or `Parameters<...>` of any of those (including inside a function type
   parameter such as
   `vi.fn<(...args: Parameters<typeof enqueueEmail>) => Promise<void>>()`).
+- With `singleExportPattern`, a `typeof enqueueEmail` or
+  `typeof queue.enqueueEmail` query whose first name the file never binds (an
+  ambient declaration) and whose last name matches, in any of the positions
+  above. There is no module to check, so this also applies when `moduleGlobs` is
+  set. A name the file binds, such as a parameter, a local function or an
+  import, is judged by that binding.
 - Indexed access types whose literal key matches `singleExportPattern`, directly
   or inside `NonNullable<...>` or `Parameters<...>`, on `type` aliases and
   `interface`s (optional or required properties). When `moduleGlobs` is set, the
@@ -99,10 +105,10 @@ test files with your linter's `files` globs and use a TypeScript parser in ESLin
   an indexed access type.
 - `moduleGlobs` selects literal import specifiers, such as `./queue` or
   `./queues/**`. When both selectors are supplied, the module and export must
-  both match (for an indexed access whose module cannot be followed in the same
-  file, the rule falls back to matching `singleExportPattern` on the key alone;
-  with only `moduleGlobs`, unfollowable indexed access stays quiet). With
-  neither selector, the rule reports nothing.
+  both match. An unbound `typeof` name, or an indexed access whose module
+  cannot be followed in the same file, matches on `singleExportPattern` alone;
+  with only `moduleGlobs`, both stay quiet. With neither selector, the rule
+  reports nothing.
 - `unanalyzable` is `"finding"` or `"ignore"` and defaults to `"finding"`. A
   behavior-installing `vi.mocked` call or a `vi.fn` whose target comes from a
   non-static `require` reports `unanalyzable`. Indexed access and inline import

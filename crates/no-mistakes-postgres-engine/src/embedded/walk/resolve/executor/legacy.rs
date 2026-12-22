@@ -32,6 +32,19 @@ pub(super) fn legacy_executor_call(
     match unwrap_ts_wrappers(argument) {
         Expression::Identifier(ident) => {
             let mut binding = visitor.lookup(ident.name.as_str());
+            if binding.is_none() && visitor.executor_options.track_transaction_helpers {
+                if let Some(sql) =
+                    super::super::super::imported::constants::appended_identifier(visitor, ident)
+                {
+                    return EmbeddedSqlCall {
+                        line,
+                        callee,
+                        sql_text: Some(sql),
+                        kind: EmbeddedSqlKind::ImmutableLocal,
+                        ..Default::default()
+                    };
+                }
+            }
             let (sql_text, recovered_placeholder_positions) = binding
                 .as_ref()
                 .and_then(|binding| binding.sql.clone())

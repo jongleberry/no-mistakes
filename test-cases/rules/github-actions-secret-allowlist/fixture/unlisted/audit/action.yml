@@ -1,0 +1,10 @@
+name: Audit
+description: Run audit
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: ./audit.sh
+      env:
+        KEY: ${{ secrets.AUDIT_KEY }}
+        TOKEN: ${{ secrets.GITHUB_TOKEN }}

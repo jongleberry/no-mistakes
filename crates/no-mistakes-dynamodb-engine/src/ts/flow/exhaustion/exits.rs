@@ -1,19 +1,22 @@
+mod flow;
 mod helpers;
+mod mutate;
+mod overwrite;
 use super::Tail;
 use crate::flow_index::FlowIndex;
 use crate::native_retry::{after, branches, Exit, Path};
 use crate::ts::literals::unwrap_ast;
-use helpers::{empty, nonempty, reject, replaces, scopes_pending, Targets};
+use helpers::{carried, empty, nonempty, reject, scopes_pending, Targets};
 use oxc_ast::ast::{Expression, Statement};
 use oxc_ast_visit::Visit;
 
-pub(super) fn finish(
+pub(super) fn finish<'b>(
     flow: &FlowIndex,
     pending: &str,
     pending_decl: Option<usize>,
     response: Option<&str>,
     retry_start: usize,
-    outer: &[Tail<'_, '_>],
+    outer: &'b [Tail<'b, 'b>],
 ) -> Path {
     let scoped = outer
         .iter()
@@ -25,6 +28,7 @@ pub(super) fn finish(
         in_scope: !scoped,
         found: false,
         labels: Vec::new(),
+        outer,
     };
     let mut targets = Targets {
         next: after(false, Exit::Success),
@@ -46,11 +50,8 @@ pub(super) fn finish(
             Tail::Loop { stmt, label } => {
                 let after_loop = targets.next;
                 targets.broken = after_loop;
-                targets.continued = if replaces(stmt, pending, pending_decl, retry_start) {
-                    after(false, Exit::Success)
-                } else {
-                    after_loop
-                };
+                targets.continued =
+                    carried(stmt, pending, pending_decl, retry_start).next_chunk(after_loop);
                 targets.next = targets.continued;
                 uses.in_scope |= scopes_pending(stmt, pending_decl);
                 if let Some(name) = label {
@@ -63,22 +64,23 @@ pub(super) fn finish(
     targets.next
 }
 
-struct Uses<'a> {
+struct Uses<'a, 'b> {
     flow: &'a FlowIndex,
     pending: &'a str,
     response: Option<&'a str>,
     in_scope: bool,
     found: bool,
     labels: Vec<(&'a str, Path, Option<Path>)>,
+    outer: &'b [Tail<'b, 'b>],
 }
 
-impl<'a> Visit<'a> for Uses<'_> {
+impl<'a> Visit<'a> for Uses<'_, '_> {
     fn visit_identifier_reference(&mut self, id: &oxc_ast::ast::IdentifierReference<'a>) {
         self.found |= id.name == self.pending || Some(id.name.as_str()) == self.response;
     }
 }
 
-impl Uses<'_> {
+impl Uses<'_, '_> {
     fn finally(&mut self, body: &[Statement<'_>], t: Targets) -> Targets {
         let mut run = |next| self.block(body, Targets { next, ..t });
         Targets {
@@ -184,6 +186,7 @@ impl Uses<'_> {
                 }
                 _ => Exit::Success,
             },
+            _ if self.overwrites(stmt) => return t.next,
             _ => Exit::Next(t.next),
         };
         if !self.in_scope {

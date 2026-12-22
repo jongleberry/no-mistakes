@@ -1,0 +1,114 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "executor-helper-args": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/app.ts",
+          "line": 28,
+          "message": "new PostgreSQL lock site (advisory-lock, e2816be2efc784f5ca2b19181d49f46a#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(\"SELECT pg_advisory_xact_lock($1)\", [lockKey]);",
+          "target": "advisory-lock"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 47,
+          "message": "new PostgreSQL lock site (for-update, c33080f8102d6beff7f8ff567fe9877c#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockOperation(key, query);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 49,
+          "message": "new PostgreSQL lock site (for-share, 03635ddfe7f4fab8809934ce626abef0#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await lockWithOptions(key, { tx: query });",
+          "target": "for-share"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 50,
+          "message": "new PostgreSQL lock site (for-update, c33080f8102d6beff7f8ff567fe9877c#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await forwardLockOptions(key, { tx: query });",
+          "target": "for-update"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 51,
+          "message": "new PostgreSQL lock site (for-update, c4ba0c4565365dee3ac9d30e35a35f70#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await rawHelpers.recursiveLock(2, key, query);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 55,
+          "message": "new PostgreSQL lock site (for-no-key-update, 7ed7b3a4d99c6f1c98183c1f5ad3871b#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "\"SELECT id FROM orders WHERE id = $1 FOR NO KEY UPDATE\",",
+          "target": "for-no-key-update"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 71,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await forward(query, sql);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 72,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await rawHelpers.dynamicHelper(sql, query);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 74,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await cb(query);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 75,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await readOperation(...(extra as [string, string]), query);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 76,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await readOperation?.(key, \"m\", query);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

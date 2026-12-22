@@ -197,6 +197,9 @@ test("forbidden dependency selectors and origin exceptions have public option ty
     localPolicy,
     /export interface RestrictedApiUsageOptions \{[\s\S]*?includeTypeImports\?: boolean;[\s\S]*?targets: RestrictedApiTarget\[\];/,
   );
+  assert.match(localPolicy, /allImportDeclarations\?: boolean;/);
+  assert.match(localPolicy, /includeSubpaths\?: boolean;/);
+  assert.match(localPolicy, /identifierNamePatterns\?: string\[\];/);
   const pluginIndex = readFileSync(join(pluginSrc, "index.d.ts"), "utf8");
   assert.match(pluginIndex, /export type RestrictedApiTarget = Policy\.RestrictedApiTarget;/);
   assert.match(
@@ -374,6 +377,7 @@ test("check rule options compile from the package root", () => {
       join(repositoryRoot, "fixtures/node-api/dynamodb-access-safety/public.mts"),
       join(repositoryRoot, "fixtures/node-api/finite-set-consistency/public.mts"),
       join(repositoryRoot, "fixtures/node-api/forbidden-lint-suppressions/public.mts"),
+      join(repositoryRoot, "fixtures/node-api/github-actions-docker-host-ports/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-env-policy/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-no-poll-wait-job/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-run-command-policy/public.mts"),
@@ -1063,12 +1067,18 @@ test("GitHub Actions env policy exports named option types", () => {
     join(packageRoot, "github-actions-env-policy-types.d.ts"),
     "utf8",
   );
-  for (const name of ["GithubActionsEnvPolicyValue", "GithubActionsEnvPolicyOptions"]) {
+  for (const name of [
+    "GithubActionsEnvPolicyValue",
+    "GithubActionsEnvPolicyUnusedOptions",
+    "GithubActionsEnvPolicyOptions",
+  ]) {
     assert.match(declarations, new RegExp(`export (?:type|interface) ${name}\\b`));
   }
   for (const field of [
     "required?: Record<string, GithubActionsEnvPolicyValue>;",
     "forbidden?: string[];",
+    "unused?: boolean | GithubActionsEnvPolicyUnusedOptions;",
+    "allow?: string[];",
     "include?: string[];",
     "unanalyzable?: Unanalyzable;",
   ]) {
@@ -1102,6 +1112,7 @@ test("GitHub Actions run command policy exports named option types", () => {
     "requireArgs?: GithubActionsRunCommandArg[];",
     "requireAnyArgs?: GithubActionsRunCommandArg[];",
     "forbidArgPatterns?: GithubActionsRunCommandForbiddenPattern[];",
+    "requireEnv?: string[];",
     "commands?: GithubActionsRunCommandPolicy[];",
     "shellFiles?: string[];",
     "unanalyzable?: Unanalyzable;",
@@ -1111,6 +1122,22 @@ test("GitHub Actions run command policy exports named option types", () => {
   assert.match(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
     /export type \* from "\.\/github-actions-run-command-policy-types";/,
+  );
+});
+
+test("GitHub Actions docker host ports exports named option types", () => {
+  const declarations = readFileSync(
+    join(packageRoot, "github-actions-docker-host-ports-types.d.ts"),
+    "utf8",
+  );
+  assert.match(declarations, /export interface GithubActionsDockerHostPortsOptions\b/);
+  assert.ok(
+    declarations.includes("requireWorkspaceUser?: boolean;"),
+    "missing requireWorkspaceUser?: boolean;",
+  );
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export type \* from "\.\/github-actions-docker-host-ports-types";/,
   );
 });
 

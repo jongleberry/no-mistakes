@@ -68,9 +68,10 @@ impl ScopeVisitor<'_> {
     }
 
     pub(super) fn record_tag(&mut self, tag: &TaggedTemplateExpression<'_>) {
-        if !self.executor_options.executor_syntax.tagged_templates
-            || !self.configured_receiver(&tag.tag)
-        {
+        let direct = self.executor_options.executor_syntax.tagged_templates
+            && self.configured_receiver(&tag.tag);
+        let range = (tag.span.start, tag.span.end);
+        if !direct && !self.inventory_helpers.queries.contains_key(&range) {
             return;
         }
         let mut sql = String::new();
@@ -81,6 +82,16 @@ impl ScopeVisitor<'_> {
             sql.push_str(&tags::quasi_text(quasi, false));
         }
         let span = tag.tag.span();
+        if !direct {
+            self.inventory_helpers.queries.insert(
+                range,
+                EmbeddedSqlCall {
+                    sql_text: Some(sql),
+                    ..Default::default()
+                },
+            );
+            return;
+        }
         if self.track_order {
             self.confirmed_order.push(self.next_seq);
         }

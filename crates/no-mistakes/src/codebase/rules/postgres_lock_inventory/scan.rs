@@ -3,12 +3,15 @@ use super::{CompiledOptions, LockInventoryReport};
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::compile_sql_include;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use crate::fx::FxHashSet;
 use anyhow::Result;
 use no_mistakes_postgres_engine::lock_inventory::{
     build_report, reasons, record_embedded_calls, record_sql_statement, FileInventory, Occurrence,
 };
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
+
+mod gaps;
 
 pub(super) fn collect(
     root: &Path,
@@ -18,12 +21,25 @@ pub(super) fn collect(
     facts: &dyn SqlFactContext,
 ) -> Result<LockInventoryReport> {
     let sql = compile_sql_include(&options.schema.sql_include)?;
+    let scanned_ts: FxHashSet<&Path> = files
+        .iter()
+        .filter(|path| {
+            matches!(
+                options.classify_file(root, path, &sql),
+                Some(LockScanTarget::TypeScript)
+            )
+        })
+        .map(PathBuf::as_path)
+        .collect();
+    let gaps = gaps::Gaps::collect(options, facts, &scanned_ts)?;
     let rows = files
         .par_iter()
         .filter_map(|path| {
             let row = match options.classify_file(root, path, &sql)? {
                 LockScanTarget::Sql => native(options, path, sources, facts),
-                LockScanTarget::TypeScript => typescript(options, path, sources, facts),
+                LockScanTarget::TypeScript => {
+                    typescript(options, path, sources, facts, &scanned_ts, &gaps)
+                }
                 LockScanTarget::Rust => super::rust::scan(options, path, sources, facts),
             };
             Some(row.map(|row| (relative_slash_path(root, path), row)))
@@ -76,6 +92,8 @@ fn typescript(
     path: &Path,
     sources: &SourceStore,
     facts: &dyn SqlFactContext,
+    scanned_ts: &FxHashSet<&Path>,
+    gaps: &gaps::Gaps,
 ) -> Result<FileInventory> {
     let mut row = FileInventory::default();
     let Some(file) = facts
@@ -111,14 +129,52 @@ fn typescript(
         let embedded = facts.embedded_sql(path, &options.embedded)?;
         let statements = facts.postgres_statements(path, Some(&options.embedded))?;
         let source = sources.read_source_path(path).ok();
+        let reason_marker = options.reason().map(|(marker, _)| marker);
         record_embedded_calls(
             &mut row,
             &embedded.calls,
             statements,
             &options.helpers,
-            options.reason().map(|(marker, _)| marker),
+            reason_marker,
             source.as_deref(),
+            Some(&embedded.inventory_helpers.covered_spans),
         );
+        let mut helper_calls: Vec<_> = embedded
+            .inventory_helper_calls
+            .iter()
+            .filter(|entry| {
+                entry
+                    .origin_file
+                    .as_deref()
+                    .is_none_or(|origin| !scanned_ts.contains(origin))
+            })
+            .map(|entry| entry.call.clone())
+            .collect();
+        gaps.append(
+            path,
+            embedded,
+            source.as_deref().unwrap_or_default(),
+            &mut helper_calls,
+        );
+        for call in &helper_calls {
+            let helper_calls = std::slice::from_ref(call);
+            let first_helper = row.sites.len();
+            let helper_statements = gaps::helper_call_statements(helper_calls);
+            record_embedded_calls(
+                &mut row,
+                helper_calls,
+                &helper_statements,
+                &options.helpers,
+                reason_marker,
+                source.as_deref(),
+                None,
+            );
+            // An earlier caller must not consume an existing SQL site's ordinal.
+            for site in &mut row.sites[first_helper..] {
+                site.line = call.line as usize;
+                site.fingerprint.insert_str(0, "executor-helper:");
+            }
+        }
     }
     if let Some((marker, _)) = options.reason() {
         if !row.sites.is_empty() {

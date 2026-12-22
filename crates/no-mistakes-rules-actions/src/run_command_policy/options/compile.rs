@@ -89,9 +89,23 @@ fn compile_policy(entry: CommandPolicyOption, index: usize) -> Result<CompiledPo
             message: normalize_message(item.message),
         });
     }
-    if require_args.is_empty() && require_any_args.is_empty() && forbid_arg_patterns.is_empty() {
+    let mut require_env = Vec::new();
+    for (pos, name) in entry.require_env.into_iter().enumerate() {
+        ensure!(
+            !name.is_empty() && !name.contains('=') && !name.chars().any(char::is_whitespace),
+            "{RULE_ID}: options.commands[{index}].requireEnv[{pos}] must be a literal environment variable name"
+        );
+        if !require_env.contains(&name) {
+            require_env.push(name);
+        }
+    }
+    if require_args.is_empty()
+        && require_any_args.is_empty()
+        && forbid_arg_patterns.is_empty()
+        && require_env.is_empty()
+    {
         bail!(
-            "{RULE_ID}: options.commands[{index}] must configure at least one of requireArgs, requireAnyArgs, or forbidArgPatterns"
+            "{RULE_ID}: options.commands[{index}] must configure at least one of requireArgs, requireAnyArgs, forbidArgPatterns, or requireEnv"
         );
     }
     let label = entry.command.join(" ");
@@ -104,6 +118,7 @@ fn compile_policy(entry: CommandPolicyOption, index: usize) -> Result<CompiledPo
         require_args,
         require_any_args,
         forbid_arg_patterns,
+        require_env,
         message: normalize_message(entry.message),
     })
 }

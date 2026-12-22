@@ -7,6 +7,12 @@ value imports before they become reachable, and optionally ban explicitly named
 calls anywhere in the configured files. This is an opt-in file-local rule with
 no built-in sources or API names. ESLint and Oxlint use the same implementation.
 
+Some modules must not be depended on at all. An opt-in target can report every
+static import declaration and `export ... from` of its source, including ones
+that bind or use nothing, and can cover the source's subpaths. Re-exports count
+because the rule already treats a re-export from a restricted source as a use of
+it.
+
 ## Disallowed
 
 ```ts
@@ -72,6 +78,20 @@ client.send(new ListEntriesCommand({ cursor }));
   and subpaths (`process/browser`, `punycode/`) and `node:`-only built-ins (`test`
   vs `node:test`, `test/reporters` vs `node:test/reporters`, `sqlite` vs
   `node:sqlite`) stay distinct.
+- `allImportDeclarations`: optional boolean, default `false`. Requires `source`.
+  Reports each static declaration that names the source, once, on the
+  declaration: side-effect (`import "pkg"`), empty (`import {} from "pkg"`),
+  namespace (used or not), default and named imports,
+  `import x = require("pkg")`, and re-exports (`export * from`,
+  `export * as ns from`, `export { a } from`, `export {} from`). A declaration
+  that is type-only (`import type`, `export type`, or every specifier marked
+  `type`) is reported only with `includeTypeImports: true`. Names restricted by
+  the same declaration are not reported separately. Later uses of an imported
+  binding, `require()` and `import()` report as they do without this option. The
+  target still needs `importedNamePattern`; use `".*"` to restrict every name.
+- `includeSubpaths`: optional boolean, default `false`. Requires `source`. The
+  target also matches `source/...` for every check: `"pkg"` covers
+  `"pkg/resource"` and not `"pkg-other"`.
 - `importedNamePattern`: JavaScript regular expression for the original exported
   name, including `default`. `source` is optional. With `source`, only imports
   from that module match. Without it, a named value import from any module

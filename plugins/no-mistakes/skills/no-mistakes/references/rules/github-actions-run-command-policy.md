@@ -127,7 +127,7 @@ code 2.
 
 | Option | Default | Behavior |
 | --- | --- | --- |
-| `commands` | `[]` | List of command policy entries. Each entry requires a non-empty `command` token array and at least one of `requireArgs`, `requireAnyArgs`, or `forbidArgPatterns`. |
+| `commands` | `[]` | List of command policy entries. Each entry requires a non-empty `command` token array and at least one of `requireArgs`, `requireAnyArgs`, `forbidArgPatterns`, or `requireEnv`. |
 | `commands[].command` | Required | Exact command tokens to match, such as `[gh, api]` or `[git, commit]`. |
 | `commands[].valueFlags` | `[]` | Flags known to consume the following token when written without `=`. Used to separate flag values from subcommands and positional arguments, and to require non-empty values when a flag is required. Two-token flag pairs in `whenAnyArgs`, `unlessAnyArgs`, `requireArgs`, and `requireAnyArgs` are added automatically. |
 | `commands[].whenAnyArgs` | `[]` | Optional guard list of arguments or adjacent token pairs; when non-empty, the policy applies only if at least one matches. |
@@ -135,6 +135,7 @@ code 2.
 | `commands[].requireArgs` | `[]` | Arguments or adjacent token pairs that must all be present on every matching command. |
 | `commands[].requireAnyArgs` | `[]` | Alternative arguments or adjacent token pairs; at least one must be present. |
 | `commands[].forbidArgPatterns` | `[]` | Regex checks with `{ pattern, scope?, message? }`, where `scope` is `any` (default) or `positional`. |
+| `commands[].requireEnv` | `[]` | Environment variable names required on every matched invocation. A literal name in step, job, or workflow `env` satisfies it, as does a leading `NAME=value` assignment on the command. Malformed or dynamic env mappings produce an uncertainty diagnostic rather than proof of absence, as does an earlier step in the job that uses an action or writes to `$GITHUB_ENV`. |
 | `commands[].message` | Omitted | Optional policy explanation appended to findings from this entry. |
 | `include` | `[]` | Optional repo-relative globs narrowing the checked workflow and action files. |
 | `shellFiles` | `[]` | Optional repo-relative globs selecting standalone shell scripts to check with the same command policies. |
@@ -165,6 +166,9 @@ rules:
           requireArgs:
             - [-c, core.hooksPath=/dev/null]
           message: "Run CI commits with -c core.hooksPath=/dev/null so repository hooks cannot execute."
+        - command: [deploy-tool]
+          requireEnv: [API_TOKEN, DEPLOY_TARGET]
+          message: "Deployment credentials must be explicit step, job, or workflow env."
 ```
 
 Bash comparisons such as `[[ "$code" == 204 || "$code" == 404 ]]` and arithmetic

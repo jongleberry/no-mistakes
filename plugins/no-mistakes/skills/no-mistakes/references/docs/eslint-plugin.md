@@ -475,8 +475,11 @@ quiet unless its module is external. See
 
 ### `postgres-no-pool-query-while-holding-client`
 
-Opt-in, and only for one straight-line statement list. A branch, loop,
-`try`/`finally`, or helper is skipped. `checkoutHelpers?: string[]` names helpers this file does not define
+Opt-in. For a plain `pool.connect()` checkout, checks one straight-line
+statement list only and skips a branch, loop, `try`/`finally`, or helper; in a
+`transactionHelpers` callback, `if` and `try` blocks are scanned and the hold
+carries past loops and `switch`, while loop and `switch` bodies are not scanned.
+`checkoutHelpers?: string[]` names helpers this file does not define
 that may check out a connection. `extraModules?: string[]` adds exact `Pool`
 module names to `pg`. `poolFactories?: string[]` names calls that return a
 pool, including an imported factory. `transactionHelpers?: string[]` names
@@ -854,7 +857,8 @@ call patterns intentionally also match unrelated bindings with those names. Stri
 (`referenceNamePattern`, `declarationNamePattern`, `propertyNamePattern`,
 `destructureNamePattern`, `constructNamePattern` with `constructArgumentCount`) are separate opt-ins for
 owners who intend the names themselves to be forbidden. `referenceNamePattern`
-matches value reads, not TypeScript declaration slots, type names, or assignment
+matches value reads, not calls or `new` (including sequence callees `(0, fn)()`),
+TypeScript declaration slots, type names, or assignment
 targets. Identical messages on one node collapse. Invalid expressions fail
 during initialization.
 See [the rule reference](eslint-rules/restricted-api-usage.md) for file scoping,

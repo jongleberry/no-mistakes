@@ -56,6 +56,23 @@ const NODE_BUILTIN_MODULES: &[&str] = &[
     "zlib",
 ];
 
+/// Exact bare-importable Node.js built-in subpaths (`require("node:module").builtinModules`
+/// entries containing `/` without a `node:` prefix). `node:test/reporters` is `node:`-only.
+const NODE_BUILTIN_SUBPATHS: &[&str] = &[
+    "assert/strict",
+    "dns/promises",
+    "fs/promises",
+    "inspector/promises",
+    "path/posix",
+    "path/win32",
+    "readline/promises",
+    "stream/consumers",
+    "stream/promises",
+    "stream/web",
+    "timers/promises",
+    "util/types",
+];
+
 pub fn is_bare_node_builtin(name: &str) -> bool {
     if name.is_empty() || name.starts_with('/') || name.ends_with('/') || name.contains("//") {
         return false;
@@ -64,13 +81,18 @@ pub fn is_bare_node_builtin(name: &str) -> bool {
     NODE_BUILTIN_MODULES.contains(&module)
 }
 
-/// Returns the alternate `node:` or bare spelling when `specifier` names a
-/// bare-importable Node.js built-in module, or `None` for packages and
-/// `node:`-only built-ins (`node:test`, `node:sqlite`).
+fn is_exact_bare_node_builtin(name: &str) -> bool {
+    NODE_BUILTIN_MODULES.contains(&name) || NODE_BUILTIN_SUBPATHS.contains(&name)
+}
+
+/// Returns the alternate `node:` or bare spelling when `specifier` names an exact
+/// bare-importable Node.js built-in module or subpath, or `None` for npm packages,
+/// userland subpaths (`process/browser`, `punycode/`), and `node:`-only built-ins
+/// (`node:test`, `node:test/reporters`, `node:sqlite`).
 pub fn alternate_node_builtin_specifier(specifier: &str) -> Option<String> {
     if let Some(bare) = specifier.strip_prefix("node:") {
-        is_bare_node_builtin(bare).then(|| bare.to_string())
+        is_exact_bare_node_builtin(bare).then(|| bare.to_string())
     } else {
-        is_bare_node_builtin(specifier).then(|| format!("node:{specifier}"))
+        is_exact_bare_node_builtin(specifier).then(|| format!("node:{specifier}"))
     }
 }

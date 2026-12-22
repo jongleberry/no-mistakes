@@ -28,6 +28,14 @@
               "source": "node:test"
             },
             {
+              "importedNamePattern": "^default$",
+              "source": "node:process"
+            },
+            {
+              "importedNamePattern": "^default$",
+              "source": "node:punycode"
+            },
+            {
               "callNamePattern": "^setInterval$"
             },
             {
@@ -323,6 +331,72 @@
           "endLine": 42,
           "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
           "line": 42,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 24,
+          "endColumn": 30,
+          "endLine": 43,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 43,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 27,
+          "endColumn": 33,
+          "endLine": 44,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 44,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 31,
+          "endColumn": 37,
+          "endLine": 46,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 46,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 7,
+          "endColumn": 21,
+          "endLine": 47,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 47,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 23,
+          "endColumn": 36,
+          "endLine": 47,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 47,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 38,
+          "endColumn": 61,
+          "endLine": 47,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 47,
           "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
           "messageId": "restrictedApi",
           "ruleId": "no-mistakes/restricted-api-usage",

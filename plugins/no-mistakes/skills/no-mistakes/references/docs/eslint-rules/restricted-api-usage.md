@@ -66,18 +66,22 @@ client.send(new ListEntriesCommand({ cursor }));
   `unanalyzable`.
 - `targets`: restrictions; omitted means no restrictions. An empty array is invalid.
 - `source`: exact module specifier for imports, re-exports, and dynamic loads.
-  Bare-importable Node.js built-ins match with or without the `node:` prefix in
-  both directions (`child_process` and `node:child_process`, `fs/promises` and
-  `node:fs/promises`), while npm packages and `node:`-only built-ins (`test` vs
-  `node:test`, `sqlite` vs `node:sqlite`) stay distinct.
+  Exact bare-importable Node.js built-ins and built-in subpaths match with or
+  without the `node:` prefix in both directions (`child_process` and
+  `node:child_process`, `fs/promises` and `node:fs/promises`), while npm packages
+  and subpaths (`process/browser`, `punycode/`) and `node:`-only built-ins (`test`
+  vs `node:test`, `test/reporters` vs `node:test/reporters`, `sqlite` vs
+  `node:sqlite`) stay distinct.
 - `importedNamePattern`: JavaScript regular expression for the original exported
   name, including `default`. `source` is optional. With `source`, only imports
   from that module match. Without it, a named value import from any module
   matches by its original name, so a rename still reports:
   `import { enqueueReviewAndWait as enqueueReview } from './enqueues.mts'`.
-- A source-less `importedNamePattern` does not match namespace member reads,
-  destructured namespace keys, or re-exports. Those need a `source`. It matches
-  the exported name. `referenceNamePattern` matches the local alias instead.
+- Without `source`, `importedNamePattern` also matches namespace member reads,
+  destructured namespace keys, and named re-exports from any module by the
+  original exported name (`referenceNamePattern` matches the local alias
+  instead); whole-module loads (`export * from`, `import()`, `require()`, and
+  passing a namespace on) still require `source`.
 - Named value imports are findings even when unused or renamed. Named value
   re-exports match the original name. Matching namespace member reads and
   destructured keys report the access itself; direct imported calls also report.
@@ -138,9 +142,11 @@ client.send(new ListEntriesCommand({ cursor }));
 - `referenceNamePattern`: optional regular expression for a bare identifier or
   static member property that is read without being called or constructed.
   `api.blockingWait`, `const f = blockingWait`, `blockingWait++`, and
-  `typeof blockingWait` report. Calls, `new`, bindings, parameters, destructure
-  keys, and labels do not (use `callNamePattern` or `constructNamePattern` for
-  invocations).
+  `typeof blockingWait` report. Calls and `new` — including sequence callees
+  such as `(0, blockingWait)()` and `(0, api.blockingWait)()` (whereas a
+  non-final sequence operand `(blockingWait, other)()` is still a value read) —
+  bindings, parameters, destructure keys, and labels do not (use
+  `callNamePattern` or `constructNamePattern` for invocations).
 - A write is not a reference. Assignment targets stay silent, including
   `blockingWait = 1`, `api.blockingWait += 1`, the left side of
   `for (blockingWait of items)` or `for (blockingWait in items)`, pattern

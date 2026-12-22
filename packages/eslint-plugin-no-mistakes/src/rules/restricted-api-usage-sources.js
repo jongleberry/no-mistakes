@@ -14,6 +14,7 @@ const BARE_NODE_BUILTINS = new Set([
   "_tls_common",
   "_tls_wrap",
   "assert",
+  "assert/strict",
   "async_hooks",
   "buffer",
   "child_process",
@@ -24,32 +25,43 @@ const BARE_NODE_BUILTINS = new Set([
   "dgram",
   "diagnostics_channel",
   "dns",
+  "dns/promises",
   "domain",
   "events",
   "fs",
+  "fs/promises",
   "http",
   "http2",
   "https",
   "inspector",
+  "inspector/promises",
   "module",
   "net",
   "os",
   "path",
+  "path/posix",
+  "path/win32",
   "perf_hooks",
   "process",
   "punycode",
   "querystring",
   "readline",
+  "readline/promises",
   "repl",
   "stream",
+  "stream/consumers",
+  "stream/promises",
+  "stream/web",
   "string_decoder",
   "sys",
   "timers",
+  "timers/promises",
   "tls",
   "trace_events",
   "tty",
   "url",
   "util",
+  "util/types",
   "v8",
   "vm",
   "wasi",
@@ -58,8 +70,7 @@ const BARE_NODE_BUILTINS = new Set([
 ]);
 
 function isBareNodeBuiltin(specifier) {
-  if (specifier.endsWith("/") || specifier.includes("//")) return false;
-  return BARE_NODE_BUILTINS.has(specifier.split("/")[0]);
+  return BARE_NODE_BUILTINS.has(specifier);
 }
 
 function sourcesMatch(targetSource, actualSource) {
@@ -101,6 +112,7 @@ function importEqualsBinding(node, includeTypeImports) {
 }
 
 module.exports = {
+  BARE_NODE_BUILTINS,
   importEqualsBinding,
   isBareNodeBuiltin,
   requireCallSource,

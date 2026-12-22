@@ -119,15 +119,43 @@ fn node_builtins_match_bidirectionally_on_js_imports_without_treating_packages_a
         None
     );
     assert_eq!(prefixed.matched_via("test", &[EdgeKind::Import]), None);
+    assert_eq!(
+        prefixed.matched_via("test/reporters", &[EdgeKind::Import]),
+        None
+    );
+    assert_eq!(
+        prefixed.matched_via("process/browser", &[EdgeKind::Import]),
+        None
+    );
+    assert_eq!(prefixed.matched_via("punycode/", &[EdgeKind::Import]), None);
+    assert_eq!(
+        prefixed.matched_via("util/types", &[EdgeKind::Import]),
+        Some(vec![EdgeKind::Import])
+    );
     assert_eq!(prefixed.matched_via("sharp", &[EdgeKind::Import]), None);
 
     let pkg_test = ModuleGlobMatcher::new_with_node_builtin_aliases(&[
         "test".to_string(),
+        "test/reporters".to_string(),
+        "process/browser".to_string(),
+        "punycode/".to_string(),
         "sharp".to_string(),
     ])
     .unwrap()
     .unwrap();
     assert_eq!(pkg_test.matched_via("node:test", &[EdgeKind::Import]), None);
+    assert_eq!(
+        pkg_test.matched_via("node:test/reporters", &[EdgeKind::Import]),
+        None
+    );
+    assert_eq!(
+        pkg_test.matched_via("node:process/browser", &[EdgeKind::Import]),
+        None
+    );
+    assert_eq!(
+        pkg_test.matched_via("node:punycode/", &[EdgeKind::Import]),
+        None
+    );
     assert_eq!(
         pkg_test.matched_via("node:sharp", &[EdgeKind::Import]),
         None

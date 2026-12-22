@@ -64,13 +64,15 @@ module nodes reached via `dotnet-project` match `forbiddenModules`
 case-insensitively to follow NuGet package identity (reporting the original
 `PackageReference` spelling in `target` and `Reproduce:` commands). On JS/TS
 import edges (`import`, `type-import`, `dynamic-import`,
-`conditional-dynamic-import`, `require`, `require-resolve`), bare-importable
-Node.js built-ins match in both directions (`child_process` and
-`node:child_process`, `fs/promises` and `node:fs/promises`, or `node:*` matching
-`child_process`), reporting the authored specifier spelling (`no-mistakes dependencies --target-module`
-continues to match graph module nodes without `node:` aliasing). Packages and
-`node:`-only built-ins (`test` vs `node:test`, `sqlite` vs `node:sqlite`, and
-`package.json` `package` edges) are never treated as built-in aliases. Other
+`conditional-dynamic-import`, `require`, `require-resolve`), exact
+bare-importable Node.js built-ins and built-in subpaths match in both directions
+(`child_process` and `node:child_process`, `fs/promises` and `node:fs/promises`,
+or `node:*` matching `child_process`), reporting the authored specifier spelling
+(`no-mistakes dependencies --target-module` continues to match graph module
+nodes without `node:` aliasing). Packages, npm subpaths (`process/browser`,
+`punycode/`), and `node:`-only built-ins (`test` vs `node:test`, `test/reporters`
+vs `node:test/reporters`, `sqlite` vs `node:sqlite`, and `package.json`
+`package` edges) are never treated as built-in aliases. Other
 module ecosystems and `forbiddenFiles` remain case-sensitive. Patterns do not
 resolve import specifiers for existing files: the shared resolver resolves
 imports first, and the rule matches their canonical graph file paths. When a

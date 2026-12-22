@@ -32,6 +32,14 @@
             "importedNamePattern": "^test$"
           },
           {
+            "source": "node:process",
+            "importedNamePattern": "^default$"
+          },
+          {
+            "source": "node:punycode",
+            "importedNamePattern": "^default$"
+          },
+          {
             "callNamePattern": "^setInterval$"
           },
           {

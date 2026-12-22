@@ -112,7 +112,6 @@ function namespaceVisitors({
     const binding = bindingOf(value);
     if (!binding) return;
     remember(destination, binding.source, null);
-    sourceLoad(value, binding.source);
   }
   function checkTypeQuery(query, binding) {
     let top = query;

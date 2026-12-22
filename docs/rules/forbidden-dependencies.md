@@ -19,10 +19,12 @@ reports a path that reaches a forbidden file or module:
   (`includeTypeImports: true`); set `includeTypeImports: false` to ignore
   type-only imports across graph edges, `node:*` built-in imports, and unresolved
   relative paths.
-- Bare-importable Node.js built-in modules in both spellings (`child_process`
-  and `node:child_process`, `fs/promises` and `node:fs/promises`) on JS/TS import
-  edges, without treating npm packages or `node:`-only built-ins (`test` vs
-  `node:test`, `package.json` dependencies) as built-in aliases.
+- Exact bare-importable Node.js built-in modules and subpaths in both spellings
+  (`child_process` and `node:child_process`, `fs/promises` and `node:fs/promises`)
+  on JS/TS import edges, without treating npm packages or subpaths
+  (`process/browser`, `punycode/`), `node:`-only built-ins (`test` vs `node:test`,
+  `test/reporters` vs `node:test/reporters`), or `package.json` dependencies as
+  built-in aliases.
 - Unresolved relative paths (such as `export * from "../missing/listener"`),
   matched against `forbiddenFiles` (and `exceptions[].allowedFiles`) using the
   normalized repository-relative path the import would have.

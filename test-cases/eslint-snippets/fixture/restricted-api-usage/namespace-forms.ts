@@ -40,3 +40,8 @@ let allowedOnly: unknown;
 forward(({ expect: allowedOnly } = runner));
 void [boxed, spread, list, returned, allowedOnly];
 (flag ? runner : fallback).expect(1);
+const wrappedAsAlias = runner as unknown;
+const sequenceAlias = (0, runner);
+let reassignedSequenceAlias: unknown;
+reassignedSequenceAlias = (0, runner);
+void [wrappedAsAlias, sequenceAlias, reassignedSequenceAlias];

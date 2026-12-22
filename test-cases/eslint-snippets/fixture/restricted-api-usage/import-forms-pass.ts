@@ -6,6 +6,8 @@ import { join as joinNode } from "node:path";
 import { resolve as resolveBare } from "path";
 import { test as pkgTest } from "test";
 import { open as pkgSqlite } from "sqlite";
+import processBrowser from "process/browser";
+import punycodeSlash from "punycode/";
 import type { paginateItems } from "@example/sdk";
 import { type paginateUsers, listSafeItems } from "@example/sdk";
 import type defaultSdk from "@example/sdk";
@@ -15,6 +17,8 @@ import type typedCjs = require("@example/sdk");
 
 export { join } from "node:path";
 export * from "path";
+export * from "process/browser";
+export * from "punycode/";
 export { test as reexportedPkgTest } from "test";
 export type { paginateItems as ReexportedType } from "@example/sdk";
 export { type paginateUsers as InlineReexportedType, fetchItem as safeFetch } from "@example/sdk";
@@ -48,21 +52,31 @@ export async function runAllowedForms(value: unknown, currentPage: runner.Page) 
   const pathMod = require("node:path");
   const barePathMod = (0, require)("path");
   const testPkgMod = require("test");
+  const processBrowserMod = require("process/browser");
+  const punycodeSlashMod = require("punycode/");
   const dynamicPath = await import("node:path");
   const dynamicTestPkg = await import("test");
+  const dynamicProcessBrowser = await import("process/browser");
+  const dynamicPunycodeSlash = await import("punycode/");
 
   return [
     joinNode("a", "b"),
     resolveBare("c"),
     pkgTest,
     pkgSqlite,
+    processBrowser,
+    punycodeSlash,
     currentPage,
     keptGoto,
     pathMod,
     barePathMod,
     testPkgMod,
+    processBrowserMod,
+    punycodeSlashMod,
     dynamicPath,
     dynamicTestPkg,
+    dynamicProcessBrowser,
+    dynamicPunycodeSlash,
   ];
 }
 
@@ -83,3 +97,14 @@ export type TypedRunnerTest = typeof typedRunner.test;
 export type TypedCjsMember = typedCjs.PaginateResult;
 export type DefaultSdkShape = typeof defaultSdk;
 export type ExecSyncType = typeof execSync;
+
+export abstract class AllowedAccessorAndAbstractMethod {
+  accessor runner = 1;
+  abstract unusedRunner(): void;
+}
+
+export abstract class AllowedAbstractAccessorAndProperty {
+  abstract accessor runner: number;
+  abstract unusedRunner: string;
+  abstract blockingWait: boolean;
+}

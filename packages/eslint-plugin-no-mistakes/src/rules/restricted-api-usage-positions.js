@@ -16,8 +16,15 @@ const NAME_SLOTS = {
   Property: "key",
   MethodDefinition: "key",
   PropertyDefinition: "key",
+  AccessorProperty: "key",
+  TSAbstractAccessorProperty: "key",
+  TSAbstractMethodDefinition: "key",
+  TSAbstractPropertyDefinition: "key",
+  ImportAttribute: "key",
   FunctionDeclaration: "id",
   FunctionExpression: "id",
+  TSDeclareFunction: "id",
+  TSEmptyBodyFunctionExpression: "id",
   ClassDeclaration: "id",
   ClassExpression: "id",
   VariableDeclarator: "id",
@@ -27,7 +34,9 @@ const NAME_SLOTS = {
   TSInterfaceDeclaration: "id",
   TSTypeAliasDeclaration: "id",
   TSEnumDeclaration: "id",
+  TSImportEqualsDeclaration: "id",
   TSModuleDeclaration: "id",
+  TSNamespaceExportDeclaration: "id",
   TSPropertySignature: "key",
   TSMethodSignature: "key",
   TSTypeParameter: "name",
@@ -35,7 +44,7 @@ const NAME_SLOTS = {
   TSNamedTupleMember: "label",
 };
 const BINDING_PARENTS =
-  /^(ArrayPattern|RestElement|Import.*Specifier|ExportSpecifier|CatchClause|TSDeclareFunction)$/;
+  /^(ArrayPattern|RestElement|Import.*Specifier|ExportSpecifier|CatchClause)$/;
 
 function invoked(node) {
   let current = node;
@@ -126,4 +135,4 @@ function isReference(node) {
   return true;
 }
 
-module.exports = { invoked, isReference, isTypePosition, isWriteTarget };
+module.exports = { NAME_SLOTS, invoked, isReference, isTypePosition, isWriteTarget };

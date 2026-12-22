@@ -33,7 +33,17 @@ rules:
         - src/clean/node-only-builtins.mts
       forbiddenModules:
         - test
+        - "test/*"
         - sqlite
+      relationships:
+        - import
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots:
+        - src/clean/npm-subpaths.mts
+      forbiddenModules:
+        - "node:*"
       relationships:
         - import
   - rule: forbidden-dependencies

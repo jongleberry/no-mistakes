@@ -396,3 +396,67 @@ test(
     );
   },
 );
+
+test(
+  "closed SQL expansion (#8455, #8456, #8467) preserves CLI and async check parity",
+  { skip: !compiled },
+  async () => {
+    const { spawnSync } = require("node:child_process");
+    const { mkdtempSync, rmSync } = require("node:fs");
+    const { tmpdir } = require("node:os");
+    const cjs = require("../index.js");
+    const esm = await import("../index.mjs");
+    const base = join(
+      __dirname,
+      "../../../test-cases/rules/postgres-sql-statement-policy/issues-8455-8456-8467/fixture",
+    );
+    const cli =
+      process.env.NO_MISTAKES_TEST_CLI_PATH ||
+      join(
+        dirname(process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH),
+        process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes",
+      );
+    const runtime = mkdtempSync(join(tmpdir(), "no-mistakes-closed-sql-"));
+    try {
+      for (const [sub, configFile, expectedStatus] of [
+        ["issue-8455", "config.yml", 0],
+        ["issue-8456", "config.yml", 0],
+        ["issue-8467", "config.yml", 0],
+        ["matrix", "config.yml", 0],
+        ["matrix", "violations.yml", 1],
+      ]) {
+        const root = join(base, sub);
+        const config = join(root, configFile);
+        const options = { root, config, includeSqlVerdicts: true };
+        const pending = cjs.check(options);
+        assert.ok(pending instanceof Promise);
+        const report = await pending;
+        assert.deepEqual(await esm.check(options), report, `${sub}/${configFile}`);
+        const batch = await cjs.analyzeProject({
+          root,
+          config,
+          reports: [{ type: "check", id: "check", includeSqlVerdicts: true }],
+        });
+        assert.deepEqual(batch.reports[0].result, report, `${sub}/${configFile}`);
+        const child = spawnSync(
+          cli,
+          [
+            "check",
+            "--root",
+            root,
+            "--config",
+            config,
+            "--format",
+            "json",
+            "--include-sql-verdicts",
+          ],
+          { env: { ...process.env, XDG_RUNTIME_DIR: runtime }, encoding: "utf8" },
+        );
+        assert.equal(child.status, expectedStatus, child.stderr);
+        assert.deepEqual(JSON.parse(child.stdout), report, `${sub}/${configFile}`);
+      }
+    } finally {
+      rmSync(runtime, { recursive: true, force: true });
+    }
+  },
+);

@@ -60,8 +60,9 @@ before the call preserves the independent string values.
 
 Inside a function, an exported list is expanded only when it is declared
 `export const NAME = [...] as const` with no type annotation and no spread, its
-elements are string literals or objects with string literal values, and no file
-in the checked tree can write it. An importer may read `NAME.length`, read
+elements are string literals or objects whose fields read into the SQL are
+string literals (unused `number`, `boolean`, and `null` fields are allowed),
+and no file in the checked tree can write it. An importer may read `NAME.length`, read
 `NAME[i].field` (or `NAME[0]` for a string list when not assigned, updated,
 deleted, or called), use a safe local non-exported `const row = NAME.find(...)`
 whose row is only read via `!row`, `row.field`, or plain destructuring (or any

@@ -65,9 +65,11 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
         self.walk_variable_declarator_bindings(declaration);
         self.bind_domain_local(declaration);
         self.bind_domain_destructure(declaration);
+        self.note_domain_taint(declaration);
     }
     fn visit_update_expression(&mut self, expression: &oxc_ast::ast::UpdateExpression<'a>) {
         self.walk_update_binding(expression);
+        self.note_update_domain_taint(expression);
     }
     fn visit_assignment_expression(&mut self, assign: &ast::AssignmentExpression<'a>) {
         self.walk_assignment_expression_bindings(assign);
@@ -138,14 +140,20 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
     }
 
     fn visit_while_statement(&mut self, statement: &oxc_ast::ast::WhileStatement<'a>) {
+        let tainted = self.expr_references_domain(&statement.test);
         self.with_append_loop(statement.span.start, |visitor| {
-            walk::walk_while_statement(visitor, statement);
+            visitor.with_domain_condition(tainted, |visitor| {
+                walk::walk_while_statement(visitor, statement);
+            });
         });
     }
 
     fn visit_do_while_statement(&mut self, statement: &oxc_ast::ast::DoWhileStatement<'a>) {
+        let tainted = self.expr_references_domain(&statement.test);
         self.with_append_loop(statement.span.start, |visitor| {
-            walk::walk_do_while_statement(visitor, statement);
+            visitor.with_domain_condition(tainted, |visitor| {
+                walk::walk_do_while_statement(visitor, statement);
+            });
         });
     }
 

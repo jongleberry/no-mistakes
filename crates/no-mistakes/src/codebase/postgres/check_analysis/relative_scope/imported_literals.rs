@@ -7,6 +7,7 @@ use super::CheckFileFacts;
 use crate::codebase::postgres::embedded::{
     EmbeddedSqlFileFacts, ExportedLiterals, ImportKind, ImportRequest, ImportedLiterals,
 };
+use crate::codebase::postgres_analysis::LiteralSupport;
 use crate::codebase::ts_source::{FileIdMap, SourceStore};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -35,7 +36,7 @@ pub(super) fn has_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {
 pub(super) fn project(
     files: &mut FileIdMap<CheckFileFacts>,
     sources: &SourceStore,
-    support: &FileIdMap<CheckFileFacts>,
+    mut support: LiteralSupport<'_>,
     resolve: impl Fn(&str, &Path) -> Option<PathBuf>,
 ) {
     let mut pending = Vec::new();
@@ -46,7 +47,7 @@ pub(super) fn project(
                     .requests
                     .iter()
                     .filter_map(|request| {
-                        let found = follow(files, support, path, request, &resolve)?;
+                        let found = follow(files, &mut support, path, request, &resolve)?;
                         Some((request.clone(), found))
                     })
                     .collect();
@@ -56,6 +57,7 @@ pub(super) fn project(
             }
         }
     }
+    let support = &support.facts;
     let mut string_lists = BTreeMap::<PathBuf, BTreeSet<String>>::new();
     let mut object_lists = BTreeMap::<PathBuf, BTreeSet<String>>::new();
     for (_, _, found) in &pending {
@@ -124,7 +126,7 @@ pub(super) fn project(
 /// Join what the fact pass read from each module along the re-export chain.
 fn follow(
     files: &FileIdMap<CheckFileFacts>,
-    support: &FileIdMap<CheckFileFacts>,
+    support: &mut LiteralSupport<'_>,
     from: &Path,
     request: &ImportRequest,
     resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
@@ -134,7 +136,13 @@ fn follow(
     for _ in 0..DEPTH {
         let evidence = files
             .get(&path)
-            .or_else(|| support.get(&path))?
+            .or_else(|| {
+                if !support.facts.contains_key(&path) {
+                    let facts = (support.load)(&path)?;
+                    support.facts.insert(path.clone(), facts);
+                }
+                support.facts.get(&path)
+            })?
             .postgres()
             .importer_evidence
             .as_ref()?;

@@ -1,0 +1,45 @@
+on: push
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - run: cd "$folder" && sh pack.sh
+      - run: |
+          folder=${{ inputs.path }}
+          cd "$folder" && sh pack.sh
+      - run: |
+          folder=$(pwd)
+          cd "$folder" && sh pack.sh
+      - run: |
+          for folder in kit; do cd "$folder" && sh pack.sh; done
+      - run: |
+          if test -d kit; then folder=kit; fi
+          cd "$folder" && sh pack.sh
+      - run: |
+          folder=kit
+          read -r folder
+          cd "$folder" && sh pack.sh
+      - run: |
+          folder=kit
+          folder=kit
+          cd "$folder" && sh pack.sh
+      - run: |
+          folder=kit &
+          cd "$folder" && sh pack.sh
+      - run: |
+          folder=kit
+          cd "${folder:-kit}" && sh pack.sh
+      - run: |
+          folder=kit
+          cd "$folder" && sh pack.sh
+          folder=other
+      - run: |
+          folder=kit
+          cd '$folder' && sh pack.sh
+      - run: |
+          folder=kit
+          eval "$setup"
+          cd "$folder" && sh pack.sh
+      - run: |
+          folder=kit
+          cd "$folder" "$extra" && sh pack.sh

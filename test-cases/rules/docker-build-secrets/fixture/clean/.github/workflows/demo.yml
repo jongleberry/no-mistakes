@@ -1,0 +1,15 @@
+on: push
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          folder=kit
+          cd "$folder" && sh pack.sh
+      - run: |
+          # The AND chain only reaches cd on success.
+          set -eu
+          folder='kit' && cd "${folder}" && sh pack.sh
+      - run: |
+          folder="kit"
+          cd -- "$folder" && sh pack.sh

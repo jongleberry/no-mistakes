@@ -194,7 +194,8 @@ jobs:
         uses: insightsengineering/disk-space-reclaimer@dae9fabcb8febe09f6585471948acf9dc9a57489 # v1.1.2
         with:
           android: true
-          dotnet: true
+          # Rust tests run `dotnet msbuild`; without it they get fallback warnings.
+          dotnet: false
           haskell: true
           docker-images: true
           large-packages: false

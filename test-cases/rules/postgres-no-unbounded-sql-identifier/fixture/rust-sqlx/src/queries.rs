@@ -92,7 +92,7 @@ async fn reference_year_partition(db: &::sqlx::PgPool, fixture_year: &u32) -> Re
 }
 
 async fn option_year_partition(db: &::sqlx::PgPool, fixture_year: Option<u32>) -> Result<(), ::sqlx::Error> {
-    ::sqlx::query(&format!("SELECT id FROM fixture_events_{}", fixture_year)).execute(db).await?;
+    ::sqlx::query(&format!("SELECT id FROM fixture_events_{:?}", fixture_year)).execute(db).await?;
     Ok(())
 }
 

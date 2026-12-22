@@ -1,123 +1,43 @@
-use super::argv::{inspect_argv, ArgToken};
-use super::options::{compile_options, Options, WrapperOption};
+use super::{validate_options, Options, RULE_ID};
 
 #[test]
-fn validates_wrapper_and_option_constraints() {
-    assert_eq!(super::RULE_ID, "gh-api-argument-safety");
-    let empty = crate::config::v2::NoMistakesConfig::default();
-    assert!(!super::demands_analysis(&empty));
-    assert!(super::graph_plan(&empty).is_none());
-    let valid_exec = Options {
-        wrappers: vec![WrapperOption {
-            module: "./src/exec.ts".to_owned(),
-            export: "run".to_owned(),
-            argument_position: None,
-            program_position: None,
-            includes_api: true,
-        }],
-        ..Default::default()
-    };
-    let compiled = compile_options(&valid_exec).unwrap();
-    assert_eq!(compiled.wrappers[0].program_index, Some(0));
-    assert_eq!(compiled.wrappers[0].argv_index, 1);
-
-    let gh_only = Options {
-        wrappers: vec![WrapperOption {
-            module: "./src/gh.ts".to_owned(),
-            export: "runGhApi".to_owned(),
-            argument_position: Some(1),
-            program_position: None,
-            includes_api: false,
-        }],
-        ..Default::default()
-    };
-    let compiled = compile_options(&gh_only).unwrap();
-    assert_eq!(compiled.wrappers[0].program_index, None);
-    assert_eq!(compiled.wrappers[0].argv_index, 0);
-    assert!(!compiled.wrappers[0].includes_api);
-
-    let missing_arg_pos = Options {
-        wrappers: vec![WrapperOption {
-            module: "./src/exec.ts".to_owned(),
-            export: "run".to_owned(),
-            argument_position: None,
-            program_position: Some(1),
-            includes_api: true,
-        }],
-        ..Default::default()
-    };
-    assert!(compile_options(&missing_arg_pos).is_err());
-
-    let same_pos = Options {
-        wrappers: vec![WrapperOption {
-            module: "./src/exec.ts".to_owned(),
-            export: "run".to_owned(),
-            argument_position: Some(2),
-            program_position: Some(2),
-            includes_api: true,
-        }],
-        ..Default::default()
-    };
-    assert!(compile_options(&same_pos).is_err());
+fn validates_gh_api_argument_safety_options() {
+    assert_eq!(RULE_ID, "gh-api-argument-safety");
+    assert!(validate_options(&Options::default()).is_ok());
+    assert!(validate_options(&Options {
+        method_message: Some("Pass -X GET explicitly.".to_owned()),
+        shell_quoting_message: Some("Quote the endpoint path.".to_owned()),
+    })
+    .is_ok());
+    assert!(validate_options(&Options {
+        method_message: Some("   ".to_owned()),
+        shell_quoting_message: None,
+    })
+    .is_err());
+    assert!(validate_options(&Options {
+        method_message: None,
+        shell_quoting_message: Some("".to_owned()),
+    })
+    .is_err());
 }
 
 #[test]
-fn inspects_argv_query_missing_method_clean_and_unanalyzable_cases() {
-    let s = |text: &str| ArgToken::Static(text.to_owned());
-    let query = inspect_argv(&[s("api"), s("repos/a/b/issues?page=2")], true);
-    assert!(query.endpoint_query && !query.missing_method && query.unanalyzable.is_none());
+fn recognizes_shell_extensions_and_custom_action_manifests() {
+    assert!(super::is_shell_extension(std::path::Path::new("scripts/a.sh")));
+    assert!(super::is_shell_extension(std::path::Path::new("scripts/a.bash")));
+    assert!(!super::is_shell_extension(std::path::Path::new("src/a.ts")));
+    assert!(super::is_custom_action_manifest("action.yml"));
+    assert!(super::is_custom_action_manifest("actions/foo/action.yaml"));
+    assert!(!super::is_custom_action_manifest("ci.yml"));
+    assert!(super::has_action_runs_using("runs:\n  using: composite\n"));
+    assert!(!super::has_action_runs_using("name: plain\n"));
 
-    let missing = inspect_argv(&[s("api"), s("repos/a/b/issues"), s("-F"), s("page=2")], true);
-    assert!(!missing.endpoint_query && missing.missing_method && missing.unanalyzable.is_none());
-
-    let clean_get = inspect_argv(
-        &[s("api"), s("-X"), s("GET"), s("repos/a/b/issues"), s("-F"), s("page=2")],
-        true,
-    );
-    assert!(!clean_get.endpoint_query && !clean_get.missing_method && clean_get.unanalyzable.is_none());
-
-    let clean_input = inspect_argv(
-        &[s("api"), s("--input"), s("body.json"), s("-X"), s("POST"), s("repos/a/b/issues")],
-        true,
-    );
-    assert!(!clean_input.endpoint_query && !clean_input.missing_method && clean_input.unanalyzable.is_none());
-
-    let non_api = inspect_argv(&[s("pr"), s("list")], true);
-    assert!(!non_api.is_gh_api);
-
-    let tpl_query = inspect_argv(
-        &[
-            s("api"),
-            ArgToken::Template {
-                quasis: vec!["repos/".to_owned(), "/issues?page=2".to_owned()],
-            },
-        ],
-        true,
-    );
-    assert!(tpl_query.endpoint_query);
-
-    let tpl_missing = inspect_argv(
-        &[
-            s("api"),
-            ArgToken::Template {
-                quasis: vec!["repos/".to_owned(), "/issues".to_owned()],
-            },
-            s("--field"),
-            s("page=2"),
-        ],
-        true,
-    );
-    assert!(tpl_missing.missing_method);
-
-    let dyn_endpoint = inspect_argv(&[s("api"), ArgToken::Dynamic], true);
-    assert!(dyn_endpoint.unanalyzable.is_some());
-
-    let dyn_method = inspect_argv(
-        &[s("api"), s("repos/a/b/issues"), s("-F"), s("page=2"), s("-X"), ArgToken::Dynamic],
-        true,
-    );
-    assert!(dyn_method.unanalyzable.is_some());
-
-    let spread = inspect_argv(&[s("api"), ArgToken::Spread, s("repos/a/b/issues")], true);
-    assert!(spread.unanalyzable.is_some());
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/gh-api-argument-safety/fixture/clean");
+    let cfg_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/gh-api-argument-safety/configs/default.yml");
+    let (config, _) = crate::config::v2::load_v2_config_with_path(&root, Some(&cfg_path)).unwrap();
+    let files = vec![root.join("scripts/ok.sh")];
+    let findings = super::check_with_files(&root, &config, &files).unwrap();
+    assert!(findings.is_empty(), "{findings:?}");
 }

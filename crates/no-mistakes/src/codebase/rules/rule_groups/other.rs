@@ -122,6 +122,7 @@ const GROUPS: &[(RuleGroup, &[&str])] = &[
         RuleGroup::Shell,
         &[
             "bash-empty-array-nounset",
+            "gh-api-argument-safety",
             "shellcheck-runner",
             "zsh-readonly-parameter",
         ],
@@ -175,7 +176,6 @@ const GROUPS: &[(RuleGroup, &[&str])] = &[
             "forbidden-calls",
             "forbidden-dependencies",
             "forbidden-lint-suppressions",
-            "gh-api-argument-safety",
             "lint-rule-enforcement",
             "no-placeholder-never-type-reexports",
             "query-reached-per-item",

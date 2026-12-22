@@ -10,12 +10,17 @@ jobs:
       - run: |
           gh api \
             "repos/a/b/issues?page=2"
-      - working-directory: scripts
-        run: ./bad-api.sh
-      - working-directory: scripts
-        run: ./clean-api.sh
-      - run: bash bin/run-gh-api
-      - run: bash bin/run-gh-api-clean
+      - run: gh api repos/${{ github.repository }}/issues?page=2
+      - run: gh api repos/${{ github.repository }}/issues
+      - run: gh api "repos/${{ github.repository }}/issues?page=2"
+      - run: gh api "repos/${{ github.repository }}/issues" -F page=2
+      - run: gh api -X GET "repos/${{ github.repository }}/issues" -F page=2
+      - run: echo $(gh api repos/a/b/issues?page=2)
+      - run: gh api repos/a/b/issues?page=2 | jq .
+      - run: |
+          cat <<'EOF'
+          gh api repos/a/b/issues?page=2
+          EOF
       - shell: pwsh
         run: gh api repos/a/b/issues?page=2
       - shell: pwsh
@@ -26,3 +31,17 @@ jobs:
       - run: gh api repos/a/b/issues?page=2
       - shell: bash
         run: gh api repos/a/b/issues?page=2
+  containerized:
+    runs-on: self-hosted
+    container: ubuntu:24.04
+    steps:
+      - run: gh api repos/a/b/issues?page=2
+      - run: gh api "repos/a/b/issues?page=2"
+  job-default:
+    runs-on: self-hosted
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: gh api repos/a/b/issues?page=2
+      - run: gh api "repos/a/b/issues?page=2"

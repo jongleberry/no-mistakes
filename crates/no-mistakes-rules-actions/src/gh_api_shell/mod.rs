@@ -1,4 +1,4 @@
-//! Shell and GitHub Actions workflow quoting checks for `gh api` paths.
+//! Shell and GitHub Actions workflow checks for `gh api` argument safety.
 
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -6,24 +6,18 @@ use regex::Regex;
 use std::sync::LazyLock;
 
 mod argv;
+mod argv_flags;
 mod argv_risk;
 mod shell;
-mod shell_dir;
 mod words;
 mod workflow;
 mod workflow_helpers;
-mod workflow_scripts;
 
 pub const RULE_ID: &str = "gh-api-argument-safety";
 
-pub enum ActionScriptRef {
-    Found(String),
-    Unreadable(String),
-    Missing,
-}
-
 #[derive(Clone, Copy, Default)]
 pub struct ShellMessageConfig<'a> {
+    pub method_message: Option<&'a str>,
     pub shell_quoting_message: Option<&'a str>,
     pub rule_message: Option<&'a str>,
 }
@@ -38,34 +32,21 @@ pub fn check_shell_source(
     let mut diagnostics = AnalysisDiagnostics::default();
     if let Some(interpreter) = non_posix_shebang(source) {
         if let Some(line) = find_gh_api_line(source) {
-            diagnostics.unanalyzable(
-                policy,
-                unanalyzable_finding(
-                    rel,
-                    line,
-                    &format!(
-                        "runs `gh api` in a `{interpreter}` script, which this shell parser cannot check for unquoted path metacharacters"
-                    ),
-                ),
+            let detail = format!(
+                "runs `gh api` in a `{interpreter}` script, which this shell parser cannot check for unquoted path characters"
             );
+            diagnostics.unanalyzable(policy, unanalyzable_finding(rel, line, &detail));
         }
         return diagnostics;
     }
-    let mut invoked = Vec::new();
-    shell::check_script(
-        &shell::ScanEnv {
-            rel,
-            base_line: 1,
-            place: None,
-            policy,
-            messages,
-        },
-        source,
-        shell::DirState::root(),
-        0,
-        &mut diagnostics,
-        &mut invoked,
-    );
+    let env = shell::ScanEnv {
+        rel,
+        base_line: 1,
+        place: None,
+        policy,
+        messages,
+    };
+    shell::check_script(&env, source, &mut diagnostics);
     diagnostics
 }
 
@@ -75,22 +56,19 @@ pub fn check_workflow_yaml(
     action: bool,
     policy: Unanalyzable,
     messages: ShellMessageConfig<'_>,
-    load_script: &dyn Fn(&str) -> ActionScriptRef,
 ) -> AnalysisDiagnostics {
-    workflow::check_workflow_yaml(rel, source, action, policy, messages, load_script)
+    workflow::check_workflow_yaml(rel, source, action, policy, messages)
 }
 
 pub(super) fn unanalyzable_finding(file: &str, line: usize, detail: &str) -> RuleFinding {
+    let line = line.max(1);
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
         rule: RULE_ID.to_owned(),
         file: file.to_owned(),
-        line: line.max(1),
-        message: format!(
-            "{file}:{}: cannot verify gh api shell quoting ({detail}).",
-            line.max(1)
-        ),
+        line,
+        message: format!("{file}:{line}: cannot verify gh api arguments ({detail})."),
         import: None,
         target: Some("unanalyzable".to_owned()),
     }
@@ -123,6 +101,35 @@ pub(super) fn quoting_finding(
         import: None,
         target: Some("gh api".to_owned()),
     }
+}
+
+pub(super) fn method_finding(
+    file: &str,
+    line: usize,
+    place: Option<&str>,
+    messages: ShellMessageConfig<'_>,
+) -> RuleFinding {
+    let head = match place {
+        Some(place) => format!("{file}:{line}: {place}"),
+        None => format!("{file}:{line}:"),
+    };
+    let tail = messages.method_message.or(messages.rule_message).unwrap_or(
+        "Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+    );
+    RuleFinding {
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+        rule: RULE_ID.to_owned(),
+        file: file.to_owned(),
+        line: line.max(1),
+        message: format!("{head} {tail}"),
+        import: None,
+        target: Some("missingMethod".to_owned()),
+    }
+}
+
+pub fn has_shebang(source: &str) -> bool {
+    source.trim_start_matches('\u{feff}').starts_with("#!")
 }
 
 fn non_posix_shebang(source: &str) -> Option<&str> {

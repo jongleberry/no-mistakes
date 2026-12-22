@@ -3,5 +3,4 @@ rules:
   - rule: gh-api-argument-safety
     scope: repository
     options:
-      shellFiles:
-        - "[unclosed"
+      methodMessage: "   "

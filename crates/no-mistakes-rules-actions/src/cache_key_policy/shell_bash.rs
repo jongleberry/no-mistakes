@@ -128,7 +128,7 @@ fn decode_double_quoted(script: &str, node: Node<'_>, out: &mut String) {
     }
 }
 
-fn push_unquoted(raw: &str, out: &mut String) {
+pub(crate) fn push_unquoted(raw: &str, out: &mut String) {
     let mut chars = raw.chars();
     while let Some(ch) = chars.next() {
         if ch == '\\' {

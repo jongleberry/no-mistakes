@@ -1070,18 +1070,8 @@ test("GitHub Actions run command policy exports named option types", () => {
 
 test("gh-api-argument-safety exports named option types", () => {
   const declarations = readFileSync(join(packageRoot, "gh-api-argument-safety-types.d.ts"), "utf8");
-  for (const name of ["GhApiWrapperTarget", "GhApiArgumentSafetyOptions"]) {
-    assert.match(declarations, new RegExp(`export (?:type|interface) ${name}\\b`));
-  }
+  assert.match(declarations, /export (?:type|interface) GhApiArgumentSafetyOptions\b/);
   for (const field of [
-    "module: string;",
-    "export: string;",
-    "argumentPosition?: number;",
-    "programPosition?: number;",
-    "includesApi?: boolean;",
-    "wrappers?: GhApiWrapperTarget[];",
-    "shellFiles?: string[];",
-    "endpointMessage?: string;",
     "methodMessage?: string;",
     "shellQuotingMessage?: string;",
     "unanalyzable?: Unanalyzable;",

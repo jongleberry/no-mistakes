@@ -123,7 +123,6 @@ fn graph_plan_with_forbidden(
         query_reached_per_item::graph_plan(config),
         entrypoint_effect_barrier::graph_plan(config),
         no_single_enqueue_in_loop::graph_plan(config),
-        super::super::gh_api_argument_safety::graph_plan(config),
         queue_rate_limit_error_delay::graph_plan(config),
         postgres_sql_cross_file::graph_plan(config),
     ]
@@ -159,7 +158,6 @@ pub fn canonical_graph_requires_full_file_universe(
         || config.rule_configured(UNCONSTRUCTED_ERROR_CLASS)
         || config.rule_configured(super::super::production_exports_test_only::RULE_ID)
         || no_single_enqueue_in_loop::demands_analysis(config)
-        || super::super::gh_api_argument_safety::demands_analysis(config)
         || queue_rate_limit_error_delay::demands_analysis(config)
 }
 

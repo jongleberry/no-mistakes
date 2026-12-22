@@ -6,17 +6,17 @@ use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 const MAX_INLINE_CMD_DEPTH: usize = 4;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum DirState {
+pub(super) enum DirState {
     Relative(String),
     Unknown,
 }
 
 impl DirState {
-    pub(crate) fn root() -> Self {
+    pub(super) fn root() -> Self {
         Self::Relative(String::new())
     }
 
-    pub(crate) fn join(self, other: Self) -> Self {
+    pub(super) fn join(self, other: Self) -> Self {
         if self == other {
             self
         } else {
@@ -24,7 +24,7 @@ impl DirState {
         }
     }
 
-    pub(crate) fn step(self, dir: &str) -> Self {
+    pub(super) fn step(self, dir: &str) -> Self {
         let Self::Relative(base) = self else {
             return Self::Unknown;
         };

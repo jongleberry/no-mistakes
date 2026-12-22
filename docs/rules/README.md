@@ -51,11 +51,11 @@ and `--skip group:<name>` selectors (see [`check`](../../plugins/no-mistakes/ski
 | `react` | `assert-no-fetch`, `react-no-nested-buttons-and-links`, `require-storybook-stories` |
 | `repository` | `ast-grep-ignore-freshness`, `banned-paths`, `banned-renamed-files`, `config-path-references`, `file-extension-policy`, `finite-set-consistency`, `no-empty-or-comments-only-files`, `no-git-identity-mutation`, `no-mistakes-config`, `no-raw-ephemeral-port`, `require-files-in-subdirs`, `structured-config-policy`, `version-pin-consistency` |
 | `rust` | `rust-max-lines-per-file`, `rust-no-inline-allows`, `rust-no-inline-tests` |
-| `shell` | `bash-empty-array-nounset`, `shellcheck-runner`, `zsh-readonly-parameter` |
+| `shell` | `bash-empty-array-nounset`, `gh-api-argument-safety`, `shellcheck-runner`, `zsh-readonly-parameter` |
 | `swift` | `swift-max-lines-per-file`, `swift-no-raw-print`, `swift-no-unguarded-darwin-import`, `swift-viewmodel-main-actor` |
 | `terraform` | `terraform-iam-no-undocumented-wildcards` |
 | `testing` | `coverage-producer-assertion-owner`, `integration-test-no-mocks`, `no-test-git-sha`, `production-exports-only-used-by-tests`, `require-test-per-subdir`, `test-correspondence`, `test-email-domain-policy`, `test-fixture-size-cap`, `test-no-dependency-pins`, `test-no-duplicate-bodies`, `test-no-live-repository-scan`, `test-no-retries`, `test-no-skips`, `test-no-unmocked-dynamic-imports`, `vitest-ci-path-coverage`, `vitest-default-excludes`, `vitest-project-mapping`, `vitest-project-policy`, `vitest-test-correspondence` |
-| `typescript` | `complexity`, `coverage-patch`, `crap`, `csp-allowed-origins`, `duplication`, `entrypoint-effect-barrier`, `forbidden-calls`, `forbidden-dependencies`, `forbidden-lint-suppressions`, `gh-api-argument-safety`, `lint-rule-enforcement`, `no-placeholder-never-type-reexports`, `query-reached-per-item`, `required-companion-imports`, `required-entrypoint-reachability`, `tsconfig-alias-folder-mapping`, `tsconfig-file-coverage`, `tsconfig-gate-coverage`, `unconstructed-error-class`, `unique-exports` |
+| `typescript` | `complexity`, `coverage-patch`, `crap`, `csp-allowed-origins`, `duplication`, `entrypoint-effect-barrier`, `forbidden-calls`, `forbidden-dependencies`, `forbidden-lint-suppressions`, `lint-rule-enforcement`, `no-placeholder-never-type-reexports`, `query-reached-per-item`, `required-companion-imports`, `required-entrypoint-reachability`, `tsconfig-alias-folder-mapping`, `tsconfig-file-coverage`, `tsconfig-gate-coverage`, `unconstructed-error-class`, `unique-exports` |
 
 ## Rule Index
 
@@ -90,7 +90,7 @@ and `--skip group:<name>` selectors (see [`check`](../../plugins/no-mistakes/ski
 | [`forbidden-lint-suppressions`](forbidden-lint-suppressions.md) | Prevent selected comment directives from disabling protected lint rules. |
 | [`lint-rule-enforcement`](lint-rule-enforcement.md) | Verify error-level lint prerequisites for each selected source file. |
 | [`forbidden-calls`](forbidden-calls.md)                                       | Prevent configured roots from invoking selected functions.                      |
-| [`gh-api-argument-safety`](gh-api-argument-safety.md)                         | Check `gh api` argument arrays across JS/TS wrappers and unquoted shell/workflow paths. |
+| [`gh-api-argument-safety`](gh-api-argument-safety.md)                         | Check `gh api` shell/workflow paths and explicit `--method` with field flags. |
 | [`coverage-producer-assertion-owner`](coverage-producer-assertion-owner.md) | Require configured coverage producers to reach assertion owners. |
 | [`github-actions-env-policy`](github-actions-env-policy.md) | Require or forbid `env:` values at workflow, job and step scope. |
 | [`github-actions-no-insta-snapshot-updates`](github-actions-no-insta-snapshot-updates.md) | Ban Insta modes that accept snapshots in GitHub Actions. |

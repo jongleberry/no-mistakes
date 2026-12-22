@@ -10,7 +10,7 @@ pub(crate) mod secret_expr;
 mod shell_args;
 pub mod shell_build;
 mod shell_docker;
-pub(crate) mod shell_invoke;
+mod shell_invoke;
 mod shell_walk;
 
 pub const RULE_ID: &str = "docker-build-secrets";

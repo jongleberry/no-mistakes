@@ -13,11 +13,11 @@ test("CLI check and async N-API checkJson agree on gh-api-argument-safety fixtur
   process.dlopen(nativeModule, addon);
 
   for (const [relativeRoot, configRel, expectedExit] of [
-    ["fixture/ts-wrappers", "configs/default.yml", 1],
     ["fixture/shell-and-workflows", "configs/default.yml", 1],
-    ["fixture/clean", "configs/default.yml", 0],
     ["fixture/shell-and-workflows", "configs/advise.yml", 1],
-    ["fixture/ts-wrappers", "configs/ignore.yml", 1],
+    ["fixture/shell-and-workflows", "configs/ignore.yml", 1],
+    ["fixture/shell-and-workflows", "configs/include-bin.yml", 1],
+    ["fixture/clean", "configs/default.yml", 0],
   ]) {
     const root = join(fixtures, relativeRoot);
     const configPath = join(fixtures, configRel);

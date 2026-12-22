@@ -25,7 +25,6 @@ pub(super) const GRAPH_CONSUMERS: &[&str] = &[
     "query-reached-per-item",
     "entrypoint-effect-barrier",
     "no-single-enqueue-in-loop",
-    "gh-api-argument-safety",
     "queue-rate-limit-error-delay",
     queue_no_enqueue_in_transaction::RULE_ID,
     crate::codebase::rules::postgres_held_client::RULE_ID,

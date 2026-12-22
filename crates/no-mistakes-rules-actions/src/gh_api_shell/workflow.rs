@@ -1,10 +1,12 @@
-//! GitHub Actions workflow and composite action walker for `gh api` quoting.
+//! GitHub Actions workflow and composite action walker for `gh api` checks.
 
-use super::shell::{check_script, DirState, ScanEnv};
-pub(super) use super::workflow_helpers::mapping_get;
-use super::workflow_helpers::{report_unparsed_shell, run_defaults, scalar_name, RunDefaults};
-use super::workflow_scripts::{resolve_shell, scan_invoked, EffectiveShell, ScriptState};
-use super::{find_gh_api_line, unanalyzable_finding, ActionScriptRef, ShellMessageConfig};
+use super::shell::{check_script, ScanEnv};
+use super::workflow_helpers::{
+    mapping_get, report_unparsed_shell, resolve_shell, run_defaults, scalar_name, EffectiveShell,
+    RunDefaults,
+};
+use super::{find_gh_api_line, unanalyzable_finding, ShellMessageConfig};
+use crate::docker_build_secrets::action_step::composite_steps;
 use crate::script_expressions::{step_run_lines, StepRun};
 use crate::yaml_document::Document;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
@@ -16,8 +18,6 @@ pub(super) struct WorkflowScan<'a> {
     pub(super) located: &'a [StepRun],
     pub(super) policy: Unanalyzable,
     pub(super) messages: ShellMessageConfig<'a>,
-    pub(super) load_script: &'a dyn Fn(&str) -> ActionScriptRef,
-    pub(super) script_state: ScriptState,
     pub(super) diagnostics: AnalysisDiagnostics,
 }
 
@@ -27,7 +27,6 @@ pub(super) fn check_workflow_yaml(
     action: bool,
     policy: Unanalyzable,
     messages: ShellMessageConfig<'_>,
-    load_script: &dyn Fn(&str) -> ActionScriptRef,
 ) -> AnalysisDiagnostics {
     let trimmed = source.trim_start_matches('\u{feff}');
     let value: Value = match serde_yaml::from_str(trimmed) {
@@ -54,29 +53,24 @@ pub(super) fn check_workflow_yaml(
         located: &located,
         policy,
         messages,
-        load_script,
-        script_state: ScriptState::default(),
         diagnostics: AnalysisDiagnostics::default(),
     };
     if action {
-        check_composite(&mut scan, root, root_id);
+        if let Some((steps, steps_seq)) = composite_steps(root, scan.document, root_id) {
+            check_steps(
+                &mut scan,
+                "",
+                steps,
+                steps_seq,
+                &RunDefaults { shell: None },
+                None,
+                true,
+            );
+        }
     } else {
         check_jobs(&mut scan, root, root_id);
     }
     scan.diagnostics
-}
-
-fn check_composite(scan: &mut WorkflowScan<'_>, root: &Mapping, root_id: Option<usize>) {
-    let Some((steps, steps_seq)) =
-        crate::docker_build_secrets::action_step::composite_steps(root, scan.document, root_id)
-    else {
-        return;
-    };
-    let defaults = RunDefaults {
-        shell: None,
-        workdir: None,
-    };
-    check_steps(scan, "", steps, steps_seq, &defaults, None, true);
 }
 
 fn check_jobs(scan: &mut WorkflowScan<'_>, root: &Mapping, root_id: Option<usize>) {
@@ -96,7 +90,6 @@ fn check_jobs(scan: &mut WorkflowScan<'_>, root: &Mapping, root_id: Option<usize
         let job_defaults = run_defaults(job);
         let defaults = RunDefaults {
             shell: job_defaults.shell.or(wf_defaults.shell),
-            workdir: job_defaults.workdir.or(wf_defaults.workdir),
         };
         let steps_seq = jobs_node
             .and_then(|id| scan.document.field(id, &job_id))
@@ -148,25 +141,14 @@ fn check_steps(
             .or(defaults.shell);
         match resolve_shell(shell, job, composite) {
             EffectiveShell::Posix => {
-                let mut invoked = Vec::new();
-                check_script(
-                    &ScanEnv {
-                        rel: scan.rel,
-                        base_line,
-                        place: Some(&place),
-                        policy: scan.policy,
-                        messages: scan.messages,
-                    },
-                    script,
-                    DirState::root(),
-                    0,
-                    &mut scan.diagnostics,
-                    &mut invoked,
-                );
-                let workdir = mapping_get(step, "working-directory")
-                    .and_then(Value::as_str)
-                    .or(defaults.workdir);
-                scan_invoked(scan, &invoked, workdir);
+                let env = ScanEnv {
+                    rel: scan.rel,
+                    base_line,
+                    place: Some(&place),
+                    policy: scan.policy,
+                    messages: scan.messages,
+                };
+                check_script(&env, script, &mut scan.diagnostics);
             }
             EffectiveShell::NonPosix(name) => report_unparsed_shell(scan, script, base_line, name),
             EffectiveShell::Unknown(name) => report_unparsed_shell(scan, script, base_line, &name),

@@ -217,7 +217,6 @@
   "FunctionComplexity",
   "GetSkillOptions",
   "GhApiArgumentSafetyOptions",
-  "GhApiWrapperTarget",
   "GitDiffRevisions",
   "GitHubActionsCacheKeyShape",
   "GitHubActionsCacheSetupPolicyOptions",

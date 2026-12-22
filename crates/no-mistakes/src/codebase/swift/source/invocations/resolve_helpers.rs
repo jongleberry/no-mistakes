@@ -2,7 +2,7 @@ use super::types::{SwiftFileInvocations, SwiftLocalBinding, SwiftLocalKind, Swif
 use crate::codebase::dependencies::extract::InvocationKind;
 use crate::codebase::dependencies::graph::ResolvedCallTarget;
 use crate::codebase::swift::{SwiftFactMap, SwiftFileFacts};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub(super) use super::types::{SwiftDeclIndex, SwiftLookup, SwiftTypeIndex, TargetPair};
 

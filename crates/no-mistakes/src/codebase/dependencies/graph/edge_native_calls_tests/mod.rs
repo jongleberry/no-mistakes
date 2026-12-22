@@ -7,6 +7,7 @@ mod call_parity;
 mod csharp;
 mod demand;
 mod rust;
+mod rust_targets;
 mod shadowing;
 mod swift;
 

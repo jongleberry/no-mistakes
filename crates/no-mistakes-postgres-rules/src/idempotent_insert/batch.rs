@@ -100,31 +100,28 @@ pub(super) fn collect_parse_diagnostics(
     statements: &SqlStatementFileFacts,
     out: &mut Vec<SqlParseDiagnostic>,
 ) {
-    let start_len = out.len();
+    let mut file_diags = Vec::new();
     for stmt in &schema.unanalyzable_statements {
-        if !(stmt.schema_unanalyzable || stmt.statement_unanalyzable) {
-            continue;
-        }
-        push_diagnostic(file_name, stmt, out);
-    }
-    if out.len() == start_len {
-        for stmt in statements
-            .parse_failures
-            .iter()
-            .chain(&statements.dynamic_execute_parse_failures)
-        {
-            if stmt.insert_keyword_count > stmt.recovered_insert_count {
-                push_diagnostic(file_name, stmt, out);
-            }
+        if stmt.schema_unanalyzable || stmt.statement_unanalyzable {
+            push_unique_diagnostic(file_name, stmt, &mut file_diags);
         }
     }
-    if out.len() == start_len
+    for stmt in statements
+        .parse_failures
+        .iter()
+        .chain(&statements.dynamic_execute_parse_failures)
+    {
+        if stmt.insert_keyword_count > stmt.recovered_insert_count {
+            push_unique_diagnostic(file_name, stmt, &mut file_diags);
+        }
+    }
+    if file_diags.is_empty()
         && statements.parse_failures.is_empty()
         && statements.parse_failed
         && statements.insert_keyword_count > statements.inserts.len()
     {
         let line = statements.origin_line.max(1);
-        out.push(SqlParseDiagnostic {
+        file_diags.push(SqlParseDiagnostic {
             file_name: file_name.to_string(),
             line,
             column: 1,
@@ -133,15 +130,25 @@ pub(super) fn collect_parse_diagnostics(
             message: format!("{file_name}:{line}: SQL could not be parsed for {RULE_ID}"),
         });
     }
+    file_diags.sort_by_key(|diag| (diag.line, diag.column));
+    out.extend(file_diags);
 }
 
-fn push_diagnostic(
+fn push_unique_diagnostic(
     file_name: &str,
     stmt: &no_mistakes_postgres_engine::SqlUnanalyzableStatement,
     out: &mut Vec<SqlParseDiagnostic>,
 ) {
     let line = stmt.line.max(1);
     let column = stmt.column.max(1);
+    let duplicate = out.iter().any(|existing| {
+        existing.line == line
+            && (existing.column == column
+                || (existing.procedural_body && stmt.procedural_body && existing.head == stmt.head))
+    });
+    if duplicate {
+        return;
+    }
     out.push(SqlParseDiagnostic {
         file_name: file_name.to_string(),
         line,

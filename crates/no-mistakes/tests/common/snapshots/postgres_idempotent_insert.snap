@@ -351,7 +351,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 2,
           "message": "sql/001.sql:2: BEFORE INSERT trigger fn_leaf_own fires before conflict checks",
           "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO events_2026 (id) VALUES (1) ON CONFLICT (id) DO NOTHING;",
+          "sourceLine": "INSERT INTO events_2026_q1 (id) VALUES (10) ON CONFLICT (id) DO NOTHING;",
           "target": "insert"
         }
       ],
@@ -462,7 +462,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "sql/001.sql:1: BEFORE INSERT trigger fn_stamp_event fires before conflict checks",
           "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO events_2026 (id) VALUES (1) ON CONFLICT (id) DO NOTHING;",
+          "sourceLine": "INSERT INTO events_2026_q1 (id) VALUES (10) ON CONFLICT (id) DO NOTHING;",
           "target": "insert"
         }
       ],
@@ -503,7 +503,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 2,
           "message": "sql/001.sql:2: BEFORE INSERT trigger fn_stamp_event fires before conflict checks",
           "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO events_2026 (id) VALUES (1) ON CONFLICT (id) DO NOTHING;",
+          "sourceLine": "INSERT INTO events_2026_q1 (id) VALUES (20) ON CONFLICT (id) DO NOTHING;",
           "target": "insert"
         }
       ],
@@ -519,6 +519,96 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "catalog_partition_parent_drop_before_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "catalog_partition_parent_drop_recreate_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001.sql",
+          "line": 4,
+          "message": "sql/001.sql:4: BEFORE INSERT trigger fn_recreated_unsafe fires before conflict checks",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO events_2026_q1 (id) VALUES (20) ON CONFLICT (id) DO NOTHING;",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "catalog_partition_parent_drop_recreate_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "catalog_partition_parent_replace_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001.sql",
+          "line": 2,
+          "message": "sql/001.sql:2: BEFORE INSERT trigger fn_stamp_event fires before conflict checks",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO events_2026 (id) VALUES (10) ON CONFLICT (id) DO NOTHING;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 3,
+          "message": "sql/001.sql:3: BEFORE INSERT trigger fn_stamp_event fires before conflict checks",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO events_2026_q1 (id) VALUES (20) ON CONFLICT (id) DO NOTHING;",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "catalog_partition_parent_replace_pass": {
     "exitCode": 0,
     "report": {
       "advisories": [],

@@ -1,3 +1,3 @@
 DROP TRIGGER events_row_guard ON events;
-DROP TRIGGER events_2026_own_guard ON events_2026;
-INSERT INTO events_2026 (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+DROP TRIGGER events_2026_q1_own_guard ON events_2026_q1;
+INSERT INTO events_2026_q1 (id) VALUES (10) ON CONFLICT (id) DO NOTHING;

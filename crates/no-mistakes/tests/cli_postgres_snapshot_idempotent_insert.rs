@@ -366,6 +366,26 @@ fn postgres_idempotent_insert_check_json_snapshot() {
             "catalog.yml",
         ),
         (
+            "catalog_partition_parent_replace_pass",
+            "catalog-partition-parent-replace-pass",
+            "catalog-replay-safe.yml",
+        ),
+        (
+            "catalog_partition_parent_replace_fail",
+            "catalog-partition-parent-replace-fail",
+            "catalog-replay-safe.yml",
+        ),
+        (
+            "catalog_partition_parent_drop_recreate_fail",
+            "catalog-partition-parent-drop-recreate-fail",
+            "catalog-replay-safe.yml",
+        ),
+        (
+            "catalog_partition_parent_drop_recreate_pass",
+            "catalog-partition-parent-drop-recreate-pass",
+            "catalog-replay-safe.yml",
+        ),
+        (
             "catalog_partition_two_level_fail",
             "catalog-partition-two-level-fail",
             "catalog.yml",

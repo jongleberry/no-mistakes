@@ -38,6 +38,33 @@ pub(super) fn same_target(
         .any(|(key, is_direct)| (is_direct || trigger.for_each_row) && key == trigger_key)
 }
 
+pub(super) fn matching_triggers<'a>(
+    triggers: impl Iterator<Item = &'a SqlTriggerFact>,
+    insert: &SqlInsertFact,
+    catalog: &Catalog<'_>,
+) -> Vec<&'a SqlTriggerFact> {
+    let exact_case = catalog.schema_catalog.is_some();
+    let mut seen_rows = crate::fx::FxHashSet::default();
+    let mut out = Vec::new();
+    for trigger in triggers {
+        if !same_target(trigger, insert, catalog) {
+            continue;
+        }
+        if trigger.for_each_row {
+            let key = if exact_case {
+                trigger.name.clone()
+            } else {
+                trigger.name.to_ascii_lowercase()
+            };
+            if !seen_rows.insert(key) {
+                continue;
+            }
+        }
+        out.push(trigger);
+    }
+    out
+}
+
 pub(super) fn written_columns(trigger: &SqlTriggerFact, catalog: &Catalog<'_>) -> Vec<String> {
     if let Some((_, columns)) = catalog
         .trigger_writes

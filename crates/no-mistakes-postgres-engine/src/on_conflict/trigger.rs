@@ -1,5 +1,6 @@
 pub(super) use super::trigger_writes::{
-    fires_insert, fires_update, has_update_event, same_target, verify_trigger_target,
+    fires_insert, fires_update, has_update_event, matching_triggers, same_target,
+    verify_trigger_target,
 };
 use super::Catalog;
 use no_mistakes_postgres_sql::statement_facts::{
@@ -94,20 +95,18 @@ pub(super) fn judge_with_triggers<'a>(
     {
         arbiter_sources.extend(columns.iter().cloned());
     }
-    let applicable = triggers.clone();
-    triggers
-        .filter(|trigger| same_target(trigger, insert, catalog))
-        .find_map(|trigger| {
-            unsafe_reason(
-                trigger,
-                insert,
-                conflict,
-                &assigned,
-                catalog,
-                (&arbiter_sources, unproven_generated_arbiter.as_deref()),
-                applicable.clone(),
-            )
-        })
+    let applicable = matching_triggers(triggers, insert, catalog);
+    applicable.iter().copied().find_map(|trigger| {
+        unsafe_reason(
+            trigger,
+            insert,
+            conflict,
+            &assigned,
+            catalog,
+            (&arbiter_sources, unproven_generated_arbiter.as_deref()),
+            applicable.iter().copied(),
+        )
+    })
 }
 
 fn unsafe_reason<'a>(

@@ -21,18 +21,6 @@ fn targets(found: &[crate::RustSqlExecution]) -> Vec<String> {
     out
 }
 
-fn wrap(body: &str) -> String {
-    format!(
-        r#"
-        async fn run(db: &sqlx::PgPool, user_table: &str, flag: bool) -> Result<(), sqlx::Error> {{
-            {body}
-            sqlx::query(&sql).execute(db).await?;
-            Ok(())
-        }}
-        "#
-    )
-}
-
 // Every way a parameter can reach a local keeps its origin: a direct copy, a
 // plain assignment, each copy method, String::from and a helper prelude all
 // compose the same parameter hole as a direct read.

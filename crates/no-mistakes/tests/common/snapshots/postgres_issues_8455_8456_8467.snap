@@ -498,208 +498,352 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 100,
-          "message": "src/abstain-optional-clause.mts:100: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "line": 106,
+          "message": "src/abstain-optional-clause.mts:106: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "return query(",
           "target": "row-lock-order"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 100,
-          "message": "src/abstain-optional-clause.mts:100: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "line": 106,
+          "message": "src/abstain-optional-clause.mts:106: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(",
           "target": "offset"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 113,
-          "message": "src/abstain-optional-clause.mts:113: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "line": 119,
+          "message": "src/abstain-optional-clause.mts:119: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "return query(",
           "target": "row-lock-order"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 113,
-          "message": "src/abstain-optional-clause.mts:113: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "line": 119,
+          "message": "src/abstain-optional-clause.mts:119: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(",
           "target": "offset"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 129,
-          "message": "src/abstain-optional-clause.mts:129: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "line": 135,
+          "message": "src/abstain-optional-clause.mts:135: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "return query(",
           "target": "row-lock-order"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 129,
-          "message": "src/abstain-optional-clause.mts:129: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "line": 135,
+          "message": "src/abstain-optional-clause.mts:135: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(",
           "target": "offset"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 143,
-          "message": "src/abstain-optional-clause.mts:143: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "line": 149,
+          "message": "src/abstain-optional-clause.mts:149: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "return query(",
           "target": "row-lock-order"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 143,
-          "message": "src/abstain-optional-clause.mts:143: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "line": 149,
+          "message": "src/abstain-optional-clause.mts:149: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(",
           "target": "offset"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 157,
-          "message": "src/abstain-optional-clause.mts:157: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "line": 163,
+          "message": "src/abstain-optional-clause.mts:163: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "return query(",
           "target": "row-lock-order"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 157,
-          "message": "src/abstain-optional-clause.mts:157: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "line": 163,
+          "message": "src/abstain-optional-clause.mts:163: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(",
           "target": "offset"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 173,
-          "message": "src/abstain-optional-clause.mts:173: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "line": 179,
+          "message": "src/abstain-optional-clause.mts:179: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "return query(",
           "target": "row-lock-order"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 173,
-          "message": "src/abstain-optional-clause.mts:173: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "line": 179,
+          "message": "src/abstain-optional-clause.mts:179: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(",
           "target": "offset"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 190,
-          "message": "src/abstain-optional-clause.mts:190: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "line": 196,
+          "message": "src/abstain-optional-clause.mts:196: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "return query(",
           "target": "row-lock-order"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 190,
-          "message": "src/abstain-optional-clause.mts:190: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "line": 196,
+          "message": "src/abstain-optional-clause.mts:196: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(",
           "target": "offset"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 205,
-          "message": "src/abstain-optional-clause.mts:205: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "line": 211,
+          "message": "src/abstain-optional-clause.mts:211: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "return query(",
           "target": "row-lock-order"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 205,
-          "message": "src/abstain-optional-clause.mts:205: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "line": 211,
+          "message": "src/abstain-optional-clause.mts:211: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(",
           "target": "offset"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 26,
-          "message": "src/abstain-optional-clause.mts:26: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail",
+          "line": 225,
+          "message": "src/abstain-optional-clause.mts:225: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "return query(",
           "target": "row-lock-order"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 26,
-          "message": "src/abstain-optional-clause.mts:26: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "line": 225,
+          "message": "src/abstain-optional-clause.mts:225: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(",
           "target": "offset"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 50,
-          "message": "src/abstain-optional-clause.mts:50: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail",
+          "line": 240,
+          "message": "src/abstain-optional-clause.mts:240: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "return query(",
           "target": "row-lock-order"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 50,
-          "message": "src/abstain-optional-clause.mts:50: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "line": 240,
+          "message": "src/abstain-optional-clause.mts:240: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(",
           "target": "offset"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 63,
-          "message": "src/abstain-optional-clause.mts:63: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "line": 255,
+          "message": "src/abstain-optional-clause.mts:255: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "return query(",
           "target": "row-lock-order"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 63,
-          "message": "src/abstain-optional-clause.mts:63: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "line": 255,
+          "message": "src/abstain-optional-clause.mts:255: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(",
           "target": "offset"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 76,
-          "message": "src/abstain-optional-clause.mts:76: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "line": 268,
+          "message": "src/abstain-optional-clause.mts:268: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "return query(",
           "target": "row-lock-order"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 76,
-          "message": "src/abstain-optional-clause.mts:76: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "line": 268,
+          "message": "src/abstain-optional-clause.mts:268: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(",
           "target": "offset"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 88,
-          "message": "src/abstain-optional-clause.mts:88: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "line": 283,
+          "message": "src/abstain-optional-clause.mts:283: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "return query(",
           "target": "row-lock-order"
         },
         {
           "file": "src/abstain-optional-clause.mts",
-          "line": 88,
-          "message": "src/abstain-optional-clause.mts:88: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "line": 283,
+          "message": "src/abstain-optional-clause.mts:283: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 298,
+          "message": "src/abstain-optional-clause.mts:298: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 298,
+          "message": "src/abstain-optional-clause.mts:298: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 316,
+          "message": "src/abstain-optional-clause.mts:316: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 316,
+          "message": "src/abstain-optional-clause.mts:316: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 32,
+          "message": "src/abstain-optional-clause.mts:32: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 32,
+          "message": "src/abstain-optional-clause.mts:32: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 334,
+          "message": "src/abstain-optional-clause.mts:334: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 334,
+          "message": "src/abstain-optional-clause.mts:334: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 354,
+          "message": "src/abstain-optional-clause.mts:354: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 354,
+          "message": "src/abstain-optional-clause.mts:354: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 56,
+          "message": "src/abstain-optional-clause.mts:56: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 56,
+          "message": "src/abstain-optional-clause.mts:56: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 69,
+          "message": "src/abstain-optional-clause.mts:69: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 69,
+          "message": "src/abstain-optional-clause.mts:69: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 82,
+          "message": "src/abstain-optional-clause.mts:82: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 82,
+          "message": "src/abstain-optional-clause.mts:82: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 94,
+          "message": "src/abstain-optional-clause.mts:94: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 94,
+          "message": "src/abstain-optional-clause.mts:94: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
           "rule": "postgres-no-offset",
           "sourceLine": "return query(",
           "target": "offset"
@@ -720,7 +864,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "sqlSkippedStatements": {
-        "postgres-no-offset": 36
+        "postgres-no-offset": 45
       },
       "sqlVerdicts": [
         {
@@ -1667,6 +1811,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "importSpecifier": "@example/db",
             "trustedSqlTags": []
           },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            4310,
+            4464
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-optional-clause.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
           "rule": "postgres-no-offset",
           "span": [
             1005,
@@ -1848,6 +2020,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "application": {
             "index": 0
           },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-optional-clause.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            4310,
+            4464
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
           "file": "src/abstain-metadata.mts",
           "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
           "profile": {
@@ -3275,6 +3475,378 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "index": 0
           },
           "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            10105,
+            10258
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            6424,
+            6577
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            6887,
+            7040
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            8178,
+            8331
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            8645,
+            8804
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            9587,
+            9740
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            10105,
+            10258
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            6424,
+            6577
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            6887,
+            7040
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            8178,
+            8331
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            8645,
+            8804
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            9587,
+            9740
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
           "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
           "profile": {
             "executorFactoryNames": [],
@@ -3294,8 +3866,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            1755,
-            1919
+            1984,
+            2148
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -3325,8 +3897,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            2117,
-            2281
+            2346,
+            2510
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -3356,8 +3928,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            2485,
-            2648
+            2714,
+            2877
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -3387,8 +3959,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            2797,
-            2987
+            3026,
+            3216
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -3418,8 +3990,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            3197,
-            3361
+            3426,
+            3590
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -3449,8 +4021,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            3582,
-            3746
+            3811,
+            3975
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -3480,8 +4052,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            4013,
-            4177
+            4242,
+            4406
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -3511,8 +4083,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            4433,
-            4597
+            4662,
+            4826
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -3542,8 +4114,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            4856,
-            5020
+            5085,
+            5249
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -3573,8 +4145,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            5297,
-            5461
+            5526,
+            5690
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -3604,8 +4176,101 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            5754,
-            5918
+            5983,
+            6147
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            7341,
+            7504
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            7719,
+            7882
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            9083,
+            9246
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -3635,8 +4300,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            1755,
-            1919
+            1984,
+            2148
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -3666,8 +4331,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            2117,
-            2281
+            2346,
+            2510
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -3697,8 +4362,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            2485,
-            2648
+            2714,
+            2877
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -3728,8 +4393,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            2797,
-            2987
+            3026,
+            3216
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -3759,8 +4424,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            3197,
-            3361
+            3426,
+            3590
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -3790,8 +4455,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            3582,
-            3746
+            3811,
+            3975
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -3821,8 +4486,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            4013,
-            4177
+            4242,
+            4406
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -3852,8 +4517,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            4433,
-            4597
+            4662,
+            4826
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -3883,8 +4548,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            4856,
-            5020
+            5085,
+            5249
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -3914,8 +4579,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            5297,
-            5461
+            5526,
+            5690
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -3945,8 +4610,101 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            5754,
-            5918
+            5983,
+            6147
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            7341,
+            7504
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            7719,
+            7882
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            9083,
+            9246
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -3976,8 +4734,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            1398,
-            1555
+            1016,
+            1180
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -4007,8 +4765,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            787,
-            951
+            1627,
+            1784
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -4037,8 +4795,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            1398,
-            1555
+            1016,
+            1180
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -4067,8 +4825,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            787,
-            951
+            1627,
+            1784
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"

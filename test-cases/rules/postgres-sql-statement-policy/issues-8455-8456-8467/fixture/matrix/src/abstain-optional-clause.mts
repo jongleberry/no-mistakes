@@ -5,6 +5,12 @@ declare function dynamicClause(): string
 const providers = ['alpha', 'beta', 'gamma'] as const
 type Provider = (typeof providers)[number]
 
+const metaProviders = [
+  { name: 'alpha', table: 'alpha_accounts', retentionDays: 30 },
+  { name: 'beta', table: 'beta_accounts', retentionDays: 60 },
+  { name: 'gamma', table: 'gamma_accounts', retentionDays: 90 },
+] as const
+
 const nonConstProviders = ['alpha', 'beta', 'gamma']
 type BadProvider = (typeof nonConstProviders)[number]
 
@@ -204,6 +210,149 @@ export async function abstainDestructuredAssignTaintedFilter(
   const filter = enabled ? 'AND id = $2::uuid' : ''
   return query(
     `SELECT id FROM ${provider}_accounts WHERE updated_at < $1::timestamptz ${filter} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+    [now],
+  )
+}
+
+export async function abstainFindLookupKeyCondition(
+  query: TransactionQuery,
+  name: string,
+  now: Date,
+) {
+  const p = metaProviders.find(c => c.name === name)
+  if (!p) throw new Error('missing')
+  const scope = name === 'gamma' ? 'AND tenant_id = $2' : ''
+  return query(
+    `SELECT id FROM ${p.table} WHERE updated_at < $1::timestamptz ${scope} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+    [now],
+  )
+}
+
+export async function abstainDerivedFromLookupKeyCondition(
+  query: TransactionQuery,
+  name: string,
+  now: Date,
+) {
+  const isGamma = name === 'gamma'
+  const p = metaProviders.find(c => c.name === name)
+  if (!p) throw new Error('missing')
+  const scope = isGamma ? 'AND tenant_id = $2' : ''
+  return query(
+    `SELECT id FROM ${p.table} WHERE updated_at < $1::timestamptz ${scope} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+    [now],
+  )
+}
+
+export async function abstainFilterSelectingOperandCondition(
+  query: TransactionQuery,
+  excluded: string,
+  provider: Provider,
+  now: Date,
+) {
+  const remaining = providers.filter(c => c !== excluded)
+  void remaining
+  const scope = excluded === 'gamma' ? 'AND tenant_id = $2' : ''
+  return query(
+    `SELECT id FROM ${provider}_accounts WHERE updated_at < $1::timestamptz ${scope} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+    [now],
+  )
+}
+
+export async function abstainParamDefaultReadsProvider(
+  query: TransactionQuery,
+  provider: Provider,
+  now: Date,
+  flag = provider === 'gamma',
+) {
+  const scope = flag ? 'AND tenant_id = $2' : ''
+  return query(
+    `SELECT id FROM ${provider}_accounts WHERE updated_at < $1::timestamptz ${scope} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+    [now],
+  )
+}
+
+export async function abstainParamDefaultReadsLookupKey(
+  query: TransactionQuery,
+  name: string,
+  now: Date,
+  flag = name === 'gamma',
+) {
+  const p = metaProviders.find(c => c.name === name)
+  if (!p) throw new Error('missing')
+  const scope = flag ? 'AND tenant_id = $2' : ''
+  return query(
+    `SELECT id FROM ${p.table} WHERE updated_at < $1::timestamptz ${scope} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+    [now],
+  )
+}
+
+export async function abstainParamDefaultReadsRow(
+  query: TransactionQuery,
+  name: string,
+  now: Date,
+) {
+  const p = metaProviders.find(c => c.name === name)
+  if (!p) throw new Error('missing')
+  const run = (flag = p.name === 'gamma') => {
+    const scope = flag ? 'AND tenant_id = $2' : ''
+    return query(
+      `SELECT id FROM ${p.table} WHERE updated_at < $1::timestamptz ${scope} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+      [now],
+    )
+  }
+  return run()
+}
+
+export async function abstainAssignedUnderProviderIf(
+  query: TransactionQuery,
+  provider: Provider,
+  now: Date,
+) {
+  let enabled = false
+  if (provider === 'gamma') {
+    enabled = true
+  }
+  const scope = enabled ? 'AND tenant_id = $2' : ''
+  return query(
+    `SELECT id FROM ${provider}_accounts WHERE updated_at < $1::timestamptz ${scope} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+    [now],
+  )
+}
+
+export async function abstainAssignedUnderLookupKeyIf(
+  query: TransactionQuery,
+  name: string,
+  now: Date,
+) {
+  let enabled = false
+  if (name === 'gamma') {
+    enabled = true
+  }
+  const p = metaProviders.find(c => c.name === name)
+  if (!p) throw new Error('missing')
+  const scope = enabled ? 'AND tenant_id = $2' : ''
+  return query(
+    `SELECT id FROM ${p.table} WHERE updated_at < $1::timestamptz ${scope} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+    [now],
+  )
+}
+
+export async function abstainAssignedUnderRowSwitch(
+  query: TransactionQuery,
+  name: string,
+  now: Date,
+) {
+  const p = metaProviders.find(c => c.name === name)
+  if (!p) throw new Error('missing')
+  let enabled = false
+  switch (p.name) {
+    case 'gamma':
+      enabled = true
+      break
+  }
+  const scope = enabled ? 'AND tenant_id = $2' : ''
+  return query(
+    `SELECT id FROM ${p.table} WHERE updated_at < $1::timestamptz ${scope} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
     [now],
   )
 }

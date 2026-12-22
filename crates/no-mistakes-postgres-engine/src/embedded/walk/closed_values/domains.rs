@@ -72,7 +72,7 @@ pub(in crate::embedded::walk) struct Domains {
     module_const_strings: FxHashMap<String, String>,
     reassigned: assigned::Assigned,
     missing: Vec<FxHashMap<String, String>>,
-    domain_tainted: Vec<FxHashSet<String>>,
+    pub(in crate::embedded::walk) taint: taint::Taint,
 }
 impl Domains {
     pub(super) fn push(&mut self) {
@@ -80,14 +80,14 @@ impl Domains {
         self.deferred.bindings.push(Default::default());
         self.frames.push(Default::default());
         self.missing.push(Default::default());
-        self.domain_tainted.push(Default::default());
+        self.taint.push();
     }
     pub(super) fn pop(&mut self) {
         self.deferred.aliases.pop();
         self.deferred.bindings.pop();
         self.frames.pop();
         self.missing.pop();
-        self.domain_tainted.pop();
+        self.taint.pop();
         let popped = self.frames.len();
         self.refinements.remove(&popped);
         self.refinement_conflicts.remove(&popped);

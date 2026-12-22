@@ -112,3 +112,23 @@ export async function lockAtCap64(
     accountId ? [now, accountId] : [now],
   )
 }
+
+export async function lockFindWithUnrelatedCondition(
+  query: TransactionQuery,
+  name: string,
+  now: Date,
+  accountId?: string,
+  includeArchived = false,
+) {
+  let hasAccount = false
+  if (accountId) {
+    hasAccount = true
+  }
+  const p = metaProviders.find(c => c.name === name)
+  if (!p) throw new Error('missing')
+  const filter = hasAccount || includeArchived ? 'AND id = $2::uuid' : ''
+  return query(
+    `SELECT id FROM ${p.table} WHERE updated_at < $1::timestamptz ${filter} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+    [now],
+  )
+}

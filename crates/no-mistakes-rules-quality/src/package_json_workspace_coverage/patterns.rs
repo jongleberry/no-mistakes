@@ -83,11 +83,34 @@ pub fn build_workspace_globset(patterns: &[String], excluded: bool) -> Result<Wo
     WorkspaceGlobSet::build(patterns, excluded)
 }
 
+pub fn package_root_matches(dir: &str, normalized_root: &str) -> bool {
+    !dir.is_empty()
+        && !normalized_root.is_empty()
+        && (dir == normalized_root
+            || dir
+                .strip_prefix(normalized_root)
+                .is_some_and(|rest| rest.starts_with('/')))
+}
+
 pub fn path_under_package_roots(path: &str, package_roots: &[String]) -> bool {
-    package_roots.iter().any(|root| {
-        let root = normalize_relative_path(root);
-        !root.is_empty() && (path == root || path.starts_with(&format!("{root}/")))
-    })
+    package_roots
+        .iter()
+        .any(|root| package_root_matches(path, &normalize_relative_path(root)))
+}
+
+pub fn unmatched_package_roots(package_roots: &[String], package_dirs: &[String]) -> Vec<String> {
+    let mut missing = Vec::new();
+    for configured in package_roots {
+        let normalized = normalize_relative_path(configured);
+        let matched = package_dirs
+            .iter()
+            .any(|dir| package_root_matches(dir, &normalized));
+        if !matched && !missing.contains(configured) {
+            missing.push(configured.clone());
+        }
+    }
+    missing.sort();
+    missing
 }
 
 pub fn normalize_relative_path(path: &str) -> String {

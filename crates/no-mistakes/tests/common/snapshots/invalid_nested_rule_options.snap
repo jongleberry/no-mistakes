@@ -88,7 +88,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   },
   "4551": {
     "exitCode": 2,
-    "stderr": "error: 4551.yml:11: invalid options for rule `structured-config-policy` at options.policies[0].when[0].auditUnexpectedField: unknown field `auditUnexpectedField`, expected `key`\n"
+    "stderr": "error: 4551.yml:11: invalid options for rule `structured-config-policy` at options.policies[0].when[0].auditUnexpectedField: unknown field `auditUnexpectedField`, expected one of `key`, `keyPath`, `kind`\n"
   },
   "4552": {
     "exitCode": 2,

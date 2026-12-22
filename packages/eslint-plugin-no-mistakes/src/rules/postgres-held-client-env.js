@@ -18,6 +18,29 @@ function stringSet(values) {
   return names;
 }
 
+const DEFAULT_TRANSACTION_FACTORY_END_METHODS = ["commit", "rollback"];
+
+function factoryList(values) {
+  const factories = [];
+  if (!Array.isArray(values)) return factories;
+  for (const entry of values) {
+    if (!entry || typeof entry !== "object") continue;
+    const mod = typeof entry.module === "string" ? entry.module.trim() : "";
+    const exp = typeof entry.export === "string" ? entry.export.trim() : "";
+    if (!mod || !exp) continue;
+    const endMethods = Array.isArray(entry.endMethods)
+      ? stringSet(entry.endMethods)
+      : new Set(DEFAULT_TRANSACTION_FACTORY_END_METHODS);
+    factories.push({
+      module: mod,
+      export: exp,
+      endMethods,
+      poolArgument: typeof entry.poolArgument === "number" ? entry.poolArgument : null,
+    });
+  }
+  return factories;
+}
+
 function heldClientEnv(options = {}, { external = false } = {}) {
   const pgModules = new Set(["pg", ...stringSet(options.extraModules)]);
   const allowModules = stringSet(options.allowModules);
@@ -35,6 +58,7 @@ function heldClientEnv(options = {}, { external = false } = {}) {
     held: new Map(),
     pgModules,
     poolFactories: stringSet(options.poolFactories),
+    transactionFactories: factoryList(options.transactionFactories),
     transactionHelpers: stringSet(options.transactionHelpers),
   };
 }

@@ -1,15 +1,31 @@
 use super::RULE_ID;
 use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
 use anyhow::Result;
-use no_mistakes_postgres_rules::held_client::options::{compile_options, Options};
+use no_mistakes_postgres_rules::held_client::options::{
+    compile_options, normalize_end_methods, Options,
+};
+use std::sync::Arc;
 
 /// Collect checkout candidates once for all configured held-client rule instances.
-pub fn checkout_methods(config: &NoMistakesConfig) -> std::sync::Arc<[String]> {
+pub fn checkout_methods(config: &NoMistakesConfig) -> Arc<[String]> {
     config
         .rule_applications(RULE_ID)
         .iter()
         .flat_map(|rule| rule.rule_options::<Options>().checkout_methods)
         .collect()
+}
+
+/// Collect distinct normalized transaction-factory ending method sets for this run.
+pub fn factory_end_groups(config: &NoMistakesConfig) -> Arc<[Arc<[String]>]> {
+    let mut groups: Vec<Vec<String>> = config
+        .rule_applications(RULE_ID)
+        .iter()
+        .flat_map(|rule| rule.rule_options::<Options>().transaction_factories)
+        .filter_map(|entry| normalize_end_methods(entry.end_methods.as_deref()).ok())
+        .collect();
+    groups.sort();
+    groups.dedup();
+    groups.into_iter().map(Arc::<[String]>::from).collect()
 }
 
 pub(crate) fn validate_options(rule: &RuleDef) -> Result<()> {

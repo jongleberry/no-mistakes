@@ -59,7 +59,7 @@ fn helper_opt(
     TransactionHelperOption {
         module: module.to_owned(),
         export: export.to_owned(),
-        pool_argument: pool_arg,
+        pool_argument: Some(pool_arg),
         callback_argument: cb_arg,
     }
 }
@@ -361,6 +361,7 @@ fn reports_connect_checkout_with_factory_and_external_fetch() {
             connect_offset: 130,
             hold_start: 145,
             hold_end: 250,
+            factory_end_methods: None,
         }],
         call_sites: vec![
             CallSite {

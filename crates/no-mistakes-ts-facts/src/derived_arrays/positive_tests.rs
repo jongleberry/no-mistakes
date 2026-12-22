@@ -162,3 +162,51 @@ fn inline_array_literal_elements_may_close_over_outer_elements() {
     let source = "const OUT = ['x'].flatMap((a) => [a, 'q'].map((p) => `${a}-${p}`));";
     assert_eq!(evaluate(source, &vals), Ok(vec![text("x-x"), text("x-q")]));
 }
+
+#[test]
+fn null_and_unary_numeric_metadata_evaluate_and_compare_cleanly() {
+    let vals = deps(&[]);
+    let source = "const OUT = [{ table: 'a', priority: -1, boost: +5, archivedAt: null }, { table: 'b', priority: 2, boost: 0, archivedAt: 'done' }] as const;";
+    assert_eq!(
+        evaluate(source, &vals),
+        Ok(vec![
+            object(&[
+                ("table", text("a")),
+                ("priority", Val::Num(-1.0)),
+                ("boost", Val::Num(5.0)),
+                ("archivedAt", Val::Null),
+            ]),
+            object(&[
+                ("table", text("b")),
+                ("priority", Val::Num(2.0)),
+                ("boost", Val::Num(0.0)),
+                ("archivedAt", text("done")),
+            ]),
+        ])
+    );
+
+    let vals = deps(&[(
+        "ROWS",
+        vec![
+            object(&[("table", text("a")), ("archivedAt", Val::Null)]),
+            object(&[("table", text("b")), ("archivedAt", text("yes"))]),
+        ],
+    )]);
+    assert_eq!(
+        evaluate(
+            "const OUT = ROWS.filter((row) => row.archivedAt === null).map((row) => row.table);",
+            &vals,
+        ),
+        Ok(vec![text("a")])
+    );
+    assert_eq!(
+        evaluate(
+            "const OUT = ROWS.filter((row) => row.archivedAt !== null).map((row) => row.table);",
+            &vals,
+        ),
+        Ok(vec![text("b")])
+    );
+    assert!(error("const OUT = [null];", &vals).contains("not a closed value"));
+    assert!(error("const OUT = [~1];", &vals).contains("not a closed value"));
+    assert!(error("const OUT = [-'a'];", &vals).contains("not a closed value"));
+}

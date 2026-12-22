@@ -29,8 +29,7 @@ impl Flow<'_> {
         receiver: &str,
         expression: &Expression<'_>,
     ) {
-        // The receiver was evaluated before the arguments. Keep it until
-        // close_name consumes it, but detach any other overwritten aliases.
+        // The receiver was evaluated before arguments; detach overwritten aliases.
         for name in written_identifiers(expression) {
             if name != receiver {
                 for hold in active.iter_mut().filter(|h| h.names.contains(&name)) {
@@ -49,6 +48,7 @@ impl Flow<'_> {
         active: &mut Vec<Hold>,
         exits: &mut Exits,
         end: u32,
+        scoped: bool,
     ) {
         let (value, captured) = if matches!(
             crate::syntax_helpers::unwrap_ts_wrappers(init),
@@ -56,8 +56,7 @@ impl Flow<'_> {
         ) {
             let (value, captured) = self.ordered_expression(init, active, exits);
             extend(active, end);
-            // A simple assignment returns the value just bound to its target.
-            // Reuse that identity instead of creating a second checkout.
+            // Reuse simple-assignment identity instead of creating a second checkout.
             if let (BindingPattern::BindingIdentifier(id), Some(target)) =
                 (pattern, assigned_name(value))
             {
@@ -75,6 +74,7 @@ impl Flow<'_> {
             binding_projections(pattern, value),
             end,
             captured.as_deref(),
+            scoped,
         );
     }
 
@@ -84,6 +84,7 @@ impl Flow<'_> {
         projections: Vec<ProjectedBinding<'_>>,
         start: u32,
         captured: Option<&[Hold]>,
+        scoped: bool,
     ) {
         let prior = (captured.is_none() && projections.len() > 1).then(|| active.clone());
         for projection in projections {
@@ -93,6 +94,7 @@ impl Flow<'_> {
                 projection.init,
                 start,
                 captured.or(prior.as_deref()),
+                scoped,
             );
         }
     }
@@ -104,7 +106,7 @@ impl Flow<'_> {
         init: Option<&Expression<'_>>,
         start: u32,
     ) {
-        self.bind_inner(active, name, init, start, None);
+        self.bind_inner(active, name, init, start, None, false);
     }
 
     fn bind_inner(
@@ -114,8 +116,8 @@ impl Flow<'_> {
         init: Option<&Expression<'_>>,
         start: u32,
         prior: Option<&[Hold]>,
+        scoped: bool,
     ) {
-        // Rebinding changes which names can release a checkout, never its lifetime.
         let source = init.map(crate::syntax_helpers::unwrap_ts_wrappers);
         let source_name = match source {
             Some(Expression::Identifier(id)) => Some(id.name.as_str()),
@@ -123,19 +125,13 @@ impl Flow<'_> {
         };
         self.rebind_name(active, name, source_name, prior);
         let Some(init) = init else { return };
-        if let Some((connect_call_start, connect_call_end)) =
-            awaited_connect_span(init, self.checkout_methods)
-        {
-            active.push(Hold {
-                names: vec![name.to_owned()],
-                hidden: Vec::new(),
-                conditional: Vec::new(),
-                connect_call_start,
-                connect_call_end,
-                start: connect_call_end,
-                end: start,
-            });
+        if self.apply_factory_end_expr(active, init) {
+            return;
         }
+        if let Some((start_at, end_at)) = awaited_connect_span(init, self.checkout_methods) {
+            active.push(Hold::pool(name, start_at, end_at, start));
+        }
+        self.push_factory_holds(active, name, init, start, scoped);
     }
     fn rebind_name(
         &mut self,
@@ -171,9 +167,7 @@ impl Flow<'_> {
 #[path = "extract_held_client_binding_tests.rs"]
 mod binding_tests;
 
-// Writes hide inside evaluated expressions beyond direct bindings: update
-// expressions, nested assignments, initializer subexpressions. Invalidate
-// every one so a stale predicate can never credit the wrong alias.
+// Writes inside evaluated expressions invalidate stale branch predicates.
 pub(super) fn invalidate_expression_writes(
     write_counts: &mut crate::fx::FxHashMap<String, u32>,
     active: &mut [Hold],

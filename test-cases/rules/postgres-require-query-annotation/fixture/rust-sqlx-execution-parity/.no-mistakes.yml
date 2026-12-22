@@ -1,0 +1,10 @@
+version: 2
+effort: max
+rules:
+  - rule: postgres-require-query-annotation
+    scope: repository
+    options:
+      importSpecifier: sqlx
+      include: ["src/**"]
+      executorNames: [query]
+      unanalyzableSql: report

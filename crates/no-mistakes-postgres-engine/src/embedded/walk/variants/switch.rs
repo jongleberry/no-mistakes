@@ -33,6 +33,12 @@ fn visit_switch<'a>(visitor: &mut ScopeVisitor<'a>, statement: &SwitchStatement<
     for case in &statement.cases {
         resolve::record_statements(&case.consequent, visitor);
     }
+    let tainted_switch = visitor.expr_references_domain(&statement.discriminant)
+        || statement.cases.iter().any(|case| {
+            case.test
+                .as_ref()
+                .is_some_and(|t| visitor.expr_references_domain(t))
+        });
     if effectful {
         // Failed labels execute cumulatively before the selected label. Their
         // SQL and scalar mutations cannot use independent branch-entry facts.
@@ -43,7 +49,9 @@ fn visit_switch<'a>(visitor: &mut ScopeVisitor<'a>, statement: &SwitchStatement<
             }
         }
         visitor.invalidate_execution_variants();
-        opaque::visit_cases(visitor, statement);
+        visitor.with_domain_condition(tainted_switch, |visitor| {
+            opaque::visit_cases(visitor, statement);
+        });
         visitor.pop_scope();
         visitor.invalidate_execution_variants();
         return;
@@ -80,8 +88,10 @@ fn visit_switch<'a>(visitor: &mut ScopeVisitor<'a>, statement: &SwitchStatement<
         let length = case.consequent.len() - usize::from(terminal_break);
         let guards = case_guards(discriminant.as_ref(), statement, index, &case.test);
         visitor.walk_with_guards(&guards, |visitor| {
-            visitor.with_control_flow(|visitor| {
-                visitor.walk_guarded_statements(&case.consequent[..length]);
+            visitor.with_domain_condition(tainted_switch, |visitor| {
+                visitor.with_control_flow(|visitor| {
+                    visitor.walk_guarded_statements(&case.consequent[..length]);
+                });
             });
         });
         let current = visitor.variant_snapshot();

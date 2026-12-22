@@ -43,7 +43,14 @@ export const callTarget: RequireOptionsOnImportedCallTarget = {
   optionsPosition: 1,
   forbiddenSiblingOptions: [siblingConflict],
 };
-export const callOptions: RequireOptionsOnImportedCallOptions = { targets: [callTarget] };
+export const localCallTarget: RequireOptionsOnImportedCallTarget = {
+  localNamePatterns: ["createSyntheticResponse"],
+  optionsPosition: 1,
+  requiredProperties: ["safety_identifier"],
+};
+export const callOptions: RequireOptionsOnImportedCallOptions = {
+  targets: [callTarget, localCallTarget],
+};
 
 export const reporter: CatchReporterSelector = {
   source: "@example/ui",

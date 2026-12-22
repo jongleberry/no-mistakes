@@ -5,6 +5,8 @@ pub mod options;
 
 mod analyze;
 mod external;
+mod factory_holds;
+mod factory_options;
 mod helpers;
 mod holds;
 mod local_sites;
@@ -42,6 +44,14 @@ mod pool_factory_tests;
 #[cfg(test)]
 #[path = "held_client/holds_tests.rs"]
 mod holds_tests;
+
+#[cfg(test)]
+#[path = "held_client/factory_options_tests.rs"]
+mod factory_options_tests;
+
+#[cfg(test)]
+#[path = "held_client/factory_holds_tests.rs"]
+mod factory_holds_tests;
 
 use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use no_mistakes_rule_kernel::finding::RuleFinding;

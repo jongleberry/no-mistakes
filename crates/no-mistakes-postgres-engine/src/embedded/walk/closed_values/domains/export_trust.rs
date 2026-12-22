@@ -11,7 +11,7 @@ use oxc_ast::ast::{
 };
 
 /// No annotation to widen it, no spread to share rows with a mutable source,
-/// and only string values, so every field read hands out a primitive.
+/// and only primitive literal values, so every field read hands out a primitive.
 pub(super) fn literal_as_const(item: &VariableDeclarator<'_>) -> bool {
     let Some(init) = item.init.as_ref() else {
         return false;
@@ -45,7 +45,8 @@ fn literal_element(element: &ArrayExpressionElement<'_>) -> bool {
         Some(Expression::StringLiteral(_)) => true,
         Some(Expression::ObjectExpression(object)) => object.properties.iter().all(|property| {
             matches!(property, ObjectPropertyKind::ObjectProperty(p) if !p.key.is_computed()
-                && matches!(unwrap_ts_wrappers(&p.value), Expression::StringLiteral(_)))
+                && (matches!(unwrap_ts_wrappers(&p.value), Expression::StringLiteral(_))
+                    || super::row::is_primitive_metadata(&p.value)))
         }),
         _ => false,
     }

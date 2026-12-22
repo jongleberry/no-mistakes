@@ -22,9 +22,11 @@ a single-file entry.
 `equals-file` compares a key to the same (or `fromKey`) value in another file
 relative to the repository root, using the same selectors as other assertions.
 The comparison file must stay inside the repository root after normalization;
-parse errors are reported on that referenced file. `when` skips the rest of a
-policy for a file unless each listed key is a non-empty array or non-empty
-string.
+parse errors are reported on that referenced file. `when` skips the rest of a policy for a file unless each listed condition
+matches. By default, a dotted `key` condition requires a non-empty array or
+non-empty string. A `when` condition can also name an explicit literal key path
+so keys containing `.` or wildcard characters such as `./*` are matched
+literally, and can require that the value is an object.
 
 `ancestor-override-subset` follows local `extends` chains (a string or an array
 of strings) relative to the declaring file, including dot-prefixed same-directory

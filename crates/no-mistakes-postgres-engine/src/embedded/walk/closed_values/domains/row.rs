@@ -28,6 +28,9 @@ impl Row {
     pub(super) fn insert(&mut self, key: String, value: String) {
         self.strings.insert(key, value);
     }
+    pub(super) fn remove(&mut self, key: &str) {
+        self.strings.remove(key);
+    }
     pub(super) fn len(&self) -> usize {
         self.strings.len()
     }
@@ -98,5 +101,32 @@ pub(super) fn survivors<T>(items: &[T], keep: impl Fn(&T) -> bool) -> Vec<&T> {
         items.iter().collect()
     } else {
         selected
+    }
+}
+
+/// A non-string primitive literal (`number`, unary `+/-` `number`, `boolean`,
+/// or `null`) that may sit on a closed-array record as unused metadata without
+/// handing out a mutable reference.
+pub(in crate::embedded::walk::closed_values::domains) fn is_primitive_metadata(
+    expr: &oxc_ast::ast::Expression<'_>,
+) -> bool {
+    use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+    use oxc_ast::ast::{Expression, UnaryOperator};
+    match unwrap_ts_wrappers(expr) {
+        Expression::BooleanLiteral(_)
+        | Expression::NullLiteral(_)
+        | Expression::NumericLiteral(_) => true,
+        Expression::UnaryExpression(unary)
+            if matches!(
+                unary.operator,
+                UnaryOperator::UnaryNegation | UnaryOperator::UnaryPlus
+            ) =>
+        {
+            matches!(
+                unwrap_ts_wrappers(&unary.argument),
+                Expression::NumericLiteral(_)
+            )
+        }
+        _ => false,
     }
 }

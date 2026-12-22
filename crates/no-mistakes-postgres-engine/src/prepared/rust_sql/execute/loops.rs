@@ -1,5 +1,39 @@
 //! Resolve loop-carried executor aliases before recording any awaits.
 use super::{control, scope::Handle, Flow};
+use syn::visit::Visit;
+use syn::{ExprForLoop, ExprWhile};
+
+pub(super) fn visit_while(flow: &mut Flow, expr: &ExprWhile) {
+    stabilize(flow, |flow| {
+        flow.visit_expr(&expr.cond);
+        if !flow.dead {
+            flow.visit_block(&expr.body);
+        }
+    });
+    flow.nested(|flow| flow.visit_expr(&expr.cond));
+    if flow.dead {
+        flow.may_exit = true;
+        return;
+    }
+    control::isolate(flow, |flow| flow.visit_block(&expr.body));
+}
+
+pub(super) fn visit_for(flow: &mut Flow, expr: &ExprForLoop) {
+    flow.nested(|flow| flow.visit_expr(&expr.expr));
+    if flow.dead {
+        flow.may_exit = true;
+        return;
+    }
+    let names = super::mutations::bindings(&expr.pat);
+    flow.scopes.push(
+        names
+            .into_iter()
+            .map(|name| (name, Handle::Unknown))
+            .collect(),
+    );
+    repeat(flow, |flow| flow.visit_block(&expr.body));
+    flow.scopes.pop();
+}
 
 pub(super) fn repeat(flow: &mut Flow, body: impl Fn(&mut Flow)) {
     stabilize(flow, &body);

@@ -83,6 +83,8 @@ pub(super) fn run_check(
         fact_plan.graph_context = graph_context;
         fact_plan.graph_context.checkout_methods =
             super::super::postgres_held_client::checkout_methods(&config);
+        fact_plan.graph_context.factory_end_groups =
+            super::super::postgres_held_client::factory_end_groups(&config);
     }
     fact_plan.graph.query_chunk_proofs |= config.rule_configured(super::QUERY_REACHED_PER_ITEM);
     fact_plan.graph.per_item_calls |=

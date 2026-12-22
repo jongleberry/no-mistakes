@@ -131,6 +131,16 @@ export interface ServerRequireNullableFetchWrapperOptions {
   unanalyzable?: "finding" | "ignore";
 }
 
+export interface TsNoConstAliasesOptions {
+  unanalyzable?: "finding" | "ignore";
+}
+
+export interface TsNoExportRenamingOptions {
+  allowDefaultReExports?: boolean;
+  includePathPatterns?: string[];
+  unanalyzable?: "finding" | "ignore";
+}
+
 export type ForbiddenMemberChainMode = "all" | "mutation";
 
 export interface ForbiddenMemberChain {
@@ -157,6 +167,7 @@ export interface ForbiddenSiblingOption {
 export interface RequireOptionsOnImportedCallTarget {
   sourceSpecifierPatterns?: string[];
   globalNamePatterns?: string[];
+  localNamePatterns?: string[];
   receiverPatterns?: string[];
   calleeNamePatterns?: string[];
   optionsPosition: number;

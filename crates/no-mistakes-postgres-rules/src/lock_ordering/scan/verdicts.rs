@@ -10,7 +10,7 @@ use no_mistakes_postgres_engine::{
 use no_mistakes_postgres_sql::LockingSelectMetadata;
 use std::borrow::Cow;
 pub fn evaluate_versions<'a>(
-    source: &str,
+    waived: bool,
     embedded: &EmbeddedSqlFileFacts,
     call_index: usize,
     opts: &CompiledOptions,
@@ -19,15 +19,7 @@ pub fn evaluate_versions<'a>(
     prepared: impl Fn(usize) -> Option<&'a SqlStatementFileFacts>,
 ) -> (bool, Vec<Vec<SqlBranchJudgment>>) {
     let original = &embedded.calls[call_index];
-    let safe = |sql: &str| {
-        has_safe_variant_directive(
-            source,
-            embedded.call_spans[call_index].0,
-            &embedded.source_comment_spans,
-            sql,
-            &opts.safe_directive,
-        )
-    };
+    let safe = |sql: &str| has_safe_variant_directive(waived, sql, &opts.safe_directive);
     let exempt = safe(original.sql_text.as_deref().unwrap_or_default());
     let versions = original
         .statement_calls()

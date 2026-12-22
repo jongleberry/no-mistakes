@@ -47,6 +47,7 @@ fn warning_text(plan: &serde_json::Value) -> String {
         .as_array()
         .unwrap()
         .iter()
+        .filter(|warning| warning["type"] != "dotnet-msbuild-fallback")
         .map(|warning| {
             format!(
                 "{} {}",

@@ -9,7 +9,7 @@ use no_mistakes_postgres_rules::conflict_ordering::verdicts::judge;
 
 pub(super) fn record(
     file: &str,
-    source: &str,
+    waivers: &[bool],
     embedded: &EmbeddedSqlFileFacts,
     opts: &CompiledOptions,
     catalog: &SchemaCatalog,
@@ -21,9 +21,7 @@ pub(super) fn record(
     }
     for (call_index, original) in embedded.calls.iter().enumerate() {
         let exempt = has_safe_variant_directive(
-            source,
-            embedded.call_spans[call_index].0,
-            &embedded.source_comment_spans,
+            waivers[call_index],
             original.sql_text.as_deref().unwrap_or_default(),
             &opts.safe_directive,
         );
@@ -32,9 +30,7 @@ pub(super) fn record(
         let mut positive_survives_unknown = false;
         for (version_index, version) in original.statement_calls().enumerate() {
             let safe = has_safe_variant_directive(
-                source,
-                embedded.call_spans[call_index].0,
-                &embedded.source_comment_spans,
+                waivers[call_index],
                 version.sql_text.as_deref().unwrap_or_default(),
                 &opts.safe_directive,
             );

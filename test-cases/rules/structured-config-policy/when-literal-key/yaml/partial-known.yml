@@ -1,0 +1,7 @@
+defaults: &defaults
+  owner: sample
+other:
+  # libyaml ends this comment at U+0085 (NEL).  <<: *defaults
+exports:
+  "./*":
+    types: "./*.ts"

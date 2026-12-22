@@ -5,14 +5,17 @@
 Some policies ban a member path no matter which receiver it hangs off, and
 whether or not the path is called. Call selectors only see invocations, and an
 exact callee spelling changes with every receiver. This rule matches the static
-chain itself. Names, receiver wildcards, and messages all come from
-configuration. The rule does not hardcode an API and does not read a call graph.
+chain itself, including a `*` wildcard for a leading receiver or a middle
+segment (such as `caches.*.delete`). Names, wildcards, and messages all come
+from configuration. The rule does not hardcode an API and does not read a call
+graph.
 
 ## Disallowed
 
 ```ts
 records.entry;
 records.entry();
+caches.bucket.delete(id);
 other.panel.open;
 other.panel['open']();
 new other.drawer.toggle();

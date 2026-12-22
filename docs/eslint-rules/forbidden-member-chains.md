@@ -6,9 +6,9 @@ Some policies ban a member path no matter which receiver it hangs off, and
 whether or not the path is called. Call selectors only see invocations, and an
 exact callee spelling changes with every receiver. This rule matches the static
 chain itself, including a `*` wildcard for a leading receiver or a middle
-segment (such as `caches.*.delete`). Names, wildcards, and messages all come
-from configuration. The rule does not hardcode an API and does not read a call
-graph.
+segment (such as `caches.*.delete`). Names, wildcards, mutation-only mode, and
+messages all come from configuration. The rule does not hardcode an API and
+does not read a call graph.
 
 ## Disallowed
 
@@ -30,6 +30,9 @@ other.panel[method];
 declare const unbound: string;
 other.panel[unbound];
 const { [unbound]: opened } = other.panel;
+process.env.MODE = "test";
+delete process.env.MODE;
+Object.assign(process.env, { MODE: "test" });
 ```
 
 ## Allowed
@@ -47,6 +50,8 @@ function f(records) {
   return records.entries;
 }
 <Panel.Open />;
+process.env.MODE;
+const { MODE } = process.env;
 ```
 
 ## Related rules

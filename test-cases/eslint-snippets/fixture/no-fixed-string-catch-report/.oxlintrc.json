@@ -1,0 +1,22 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": { "correctness": "off" },
+  "rules": {
+    "no-mistakes/no-fixed-string-catch-report": [
+      "error",
+      {
+        "reporters": [
+          "toast.error",
+          "*.reportError",
+          { "source": "@example/notify", "imported": "notifyError" },
+          { "source": "@example/ui", "imported": "toast", "member": "error" }
+        ]
+      }
+    ]
+  }
+}

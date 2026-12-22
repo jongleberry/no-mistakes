@@ -1,0 +1,44 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": { "correctness": "off" },
+  "rules": {
+    "no-mistakes/forbidden-member-chains": [
+      "error",
+      {
+        "chains": [
+          {
+            "receiver": "*",
+            "path": ["responses", "create"],
+            "message": "Use the shared client."
+          },
+          {
+            "path": "*.entry",
+            "message": "Use the entry helper."
+          },
+          {
+            "path": "records.entry",
+            "message": "Use the records helper."
+          },
+          {
+            "path": "caches.users.delete",
+            "message": "Use the cache helper."
+          },
+          {
+            "receiver": "*",
+            "path": ["stores", "*", "clear"],
+            "message": "Use the store reset helper."
+          },
+          {
+            "path": "caches.*.delete",
+            "message": "Use the cache invalidation helper."
+          }
+        ]
+      }
+    ]
+  }
+}

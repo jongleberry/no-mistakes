@@ -142,6 +142,11 @@ fn production_exports_native_check_json_snapshot() {
         "fixture/native/edge-cases/rust-glob-barrel-and-namespaces",
         ".",
     );
+    let edge_rust_glob_diamond_chain = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-glob-diamond-chain",
+        ".",
+    );
     assert_saved_fixture(
         "production_exports_native",
         &[
@@ -304,6 +309,11 @@ fn production_exports_native_check_json_snapshot() {
                 "edge_rust_glob_barrel_and_namespaces",
                 edge_rust_glob_barrel_and_namespaces.clone(),
                 edge_rust_glob_barrel_and_namespaces.join("default.yml"),
+            ),
+            (
+                "edge_rust_glob_diamond_chain",
+                edge_rust_glob_diamond_chain.clone(),
+                edge_rust_glob_diamond_chain.join("default.yml"),
             ),
         ],
     );

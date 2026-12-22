@@ -1,6 +1,7 @@
 #![allow(non_snake_case, dead_code)]
 
 use crate::*;
+use std::fmt::Result;
 
 mod ns_fn_vs_mod {}
 fn NsStructVsFn() {}
@@ -15,11 +16,22 @@ macro_rules! ns_fn_vs_macro {
 
 pub fn call_barrel_and_namespaces() -> i32 {
     // Barrel precedence through multi-level chain top -> mid -> leaf
+    // BarrelUnit() calls mid::BarrelUnit (VALUE), leaving leaf::BarrelUnit (TYPE) unused by prod
     let barrel_sum = {
         use crate::top::*;
-        assert_eq!(own_win(), 2);
-        assert_eq!(reexport_win(), 4);
-        own_win() + reexport_win()
+        let ow = own_win();
+        let rw = reexport_win();
+        let bu = BarrelUnit();
+        assert_eq!(ow, 2);
+        assert_eq!(rw, 4);
+        assert_eq!(bu, 99);
+        ow + rw + bu
+    };
+
+    // Platform cfg-alternative glob re-exports credit both unix and non-unix targets
+    let plat = {
+        use crate::plat_barrel::*;
+        plat_helper()
     };
 
     // Guarded match arms: shadowed in guard and in body
@@ -49,15 +61,33 @@ pub fn call_barrel_and_namespaces() -> i32 {
     let n4 = ns_fn_vs_macro();
     assert_eq!(n4, 14);
 
-    barrel_sum + g1 + g2 + g3 + n1 + n2.v + n3 + n4
+    // External type `use std::fmt::Result` does not shadow value `Result()` in rustc
+    let n5 = Result();
+    assert_eq!(n5, 15);
+    let _ok: Result = Ok(());
+
+    barrel_sum + plat + g1 + g2 + g3 + n1 + n2.v + n3 + n4 + n5
 }
 
 #[test]
-fn test_guarded_match_shadowed() {
+fn test_guarded_match_and_external_shadowed() {
     match Some(|| true) {
         Some(guard_test_shadowed) if guard_test_shadowed() => {
             assert!(guard_test_shadowed());
         }
         _ => unreachable!(),
+    }
+
+    // External `use` (plain, renamed, block-level, barrel) shadows glob in test context
+    let _ok: Result = Ok(());
+    use std::mem::drop as ext_helper;
+    ext_helper(1);
+    {
+        use core::mem::drop as ext_block;
+        ext_block(2);
+    }
+    {
+        use crate::ext_barrel_mod::*;
+        ext_barrel(3);
     }
 }

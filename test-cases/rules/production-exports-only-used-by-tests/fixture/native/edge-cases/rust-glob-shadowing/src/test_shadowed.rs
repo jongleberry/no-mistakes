@@ -30,7 +30,9 @@ fn test_shadowed_references() {
     }
 
     {
+        #[cfg(unix)]
         use crate::ambig_a::*;
+        #[cfg(not(unix))]
         use crate::ambig_b::*;
         let _ = ambig_test();
     }

@@ -1,10 +1,8 @@
 use super::parse::{ParsedRustFile, RustIdentRef};
 use super::parse_bindings::RustNs;
+use super::resolve_exports::{module_exports, ModuleExports};
 use super::resolve_index::{DeclKey, ModIndex, ModKey};
-use super::resolve_paths::{
-    collect_module_exports, extend_mod, is_local_or_ws_path, resolve_item_path, resolve_mod_path,
-    ScopedMap,
-};
+use super::resolve_paths::{extend_mod, is_local_or_ws_path, resolve_item_path, resolve_mod_path, ScopedMap};
 use super::resolve_vis::can_see;
 use crate::codebase::dependencies::graph::rust_test_facts::OrdinaryWorkspace;
 use std::collections::{HashMap, HashSet};
@@ -22,12 +20,13 @@ pub(super) enum IdentResolution {
 }
 
 type NsScopedMap = HashMap<(Vec<String>, Vec<usize>, String, RustNs), ExplicitBinding>;
-type GlobLevel = Vec<(bool, HashMap<String, Vec<DeclKey>>)>;
+type GlobLevel = Vec<(bool, ModuleExports)>;
 
 #[derive(Default)]
 pub(super) struct FileScopes {
     prod_explicit: NsScopedMap,
     test_explicit: NsScopedMap,
+    external_uses: HashSet<(Vec<String>, Vec<usize>, String)>,
     pub(super) prod_mod_aliases: ScopedMap<ModKey>,
     pub(super) test_mod_aliases: ScopedMap<ModKey>,
     globs: HashMap<(Vec<String>, Vec<usize>), GlobLevel>,
@@ -68,15 +67,8 @@ impl FileScopes {
             let cur_mod = extend_mod(base_mod, &u.mod_path);
             if u.is_glob {
                 if let Some(target_mod) = resolve_mod_path(&cur_mod, &u.segments, ws, idx) {
-                    let mut by_name: HashMap<String, Vec<DeclKey>> = HashMap::new();
-                    for (spelling, decl_key) in collect_module_exports(&target_mod, idx) {
-                        by_name.entry(spelling).or_default().push(decl_key);
-                    }
-                    scopes
-                        .globs
-                        .entry((u.mod_path.clone(), u.scope.clone()))
-                        .or_default()
-                        .push((is_test, by_name));
+                    let exports = module_exports(&target_mod, idx);
+                    scopes.globs.entry((u.mod_path.clone(), u.scope.clone())).or_default().push((is_test, exports));
                 } else if !u.is_reexport && !is_test && is_local_or_ws_path(&cur_mod, &u.segments, ws) {
                     idx.unanalyzable.push((
                         file.to_path_buf(),
@@ -96,17 +88,25 @@ impl FileScopes {
                 }
                 continue;
             }
-            let map = if is_test { &mut scopes.test_explicit } else { &mut scopes.prod_explicit };
+            let mut resolved_any = false;
             if let Some(decl_key) = resolve_item_path(&cur_mod, &u.segments, ws, idx) {
+                resolved_any = true;
                 if !u.is_reexport { on_use(&decl_key, &cur_mod, is_test, idx); }
                 let ns = idx.decls.get(&decl_key).map_or(RustNs::NONE, |(_, d)| d.ns);
+                let map = if is_test { &mut scopes.test_explicit } else { &mut scopes.prod_explicit };
                 insert_ns_binding(map, (&u.mod_path, &u.scope, &local), ns, ExplicitBinding::Decl(decl_key), true);
             }
             if let Some(target_mod) = resolve_mod_path(&cur_mod, &u.segments, ws, idx) {
+                resolved_any = true;
                 let mod_map = if is_test { &mut scopes.test_mod_aliases } else { &mut scopes.prod_mod_aliases };
                 mod_map.insert((u.mod_path.clone(), u.scope.clone(), local.clone()), target_mod);
                 let map = if is_test { &mut scopes.test_explicit } else { &mut scopes.prod_explicit };
                 insert_ns_binding(map, (&u.mod_path, &u.scope, &local), RustNs::TYPE, ExplicitBinding::ShadowOnly, false);
+            }
+            // External `use` (std/core/external crate): namespace is unknown, so shadow globs in
+            // test context (avoiding false test-only reports) without shadowing production refs.
+            if !resolved_any {
+                scopes.external_uses.insert((u.mod_path.clone(), u.scope.clone(), local));
             }
         }
         scopes
@@ -126,9 +126,7 @@ impl FileScopes {
         let mut out = Vec::new();
         for ns in [RustNs::TYPE, RustNs::VALUE] {
             if active_ns.contains(ns) {
-                if let Some(res) = self.resolve_ident_in_ns(iref, cur_mod, is_test, ns, idx) {
-                    out.push(res);
-                }
+                out.extend(self.resolve_ident_in_ns(iref, cur_mod, is_test, ns, idx));
             }
         }
         out
@@ -141,57 +139,57 @@ impl FileScopes {
         is_test: bool,
         ns: RustNs,
         idx: &ModIndex,
-    ) -> Option<IdentResolution> {
+    ) -> Vec<IdentResolution> {
         for len in (0..=iref.scope.len()).rev() {
             let scope_prefix = iref.scope[..len].to_vec();
             let key = (iref.mod_path.clone(), scope_prefix.clone(), iref.name.clone(), ns);
             if is_test {
                 if let Some(binding) = self.test_explicit.get(&key) {
                     return match binding {
-                        ExplicitBinding::Decl(dk) => Some(IdentResolution::ImportedDecl(dk.clone())),
-                        ExplicitBinding::ShadowOnly => None,
+                        ExplicitBinding::Decl(dk) => vec![IdentResolution::ImportedDecl(dk.clone())],
+                        ExplicitBinding::ShadowOnly => Vec::new(),
                     };
                 }
             }
             if len == 0 {
                 let same_mod_key = DeclKey { module: cur_mod.clone(), name: iref.name.clone() };
                 if idx.decls.get(&same_mod_key).is_some_and(|(_, d)| d.ns.intersects(ns)) {
-                    return Some(IdentResolution::SameModuleDecl(same_mod_key));
+                    return vec![IdentResolution::SameModuleDecl(same_mod_key)];
                 }
             }
             if let Some(binding) = self.prod_explicit.get(&key) {
                 return match binding {
-                    ExplicitBinding::Decl(dk) => Some(IdentResolution::ImportedDecl(dk.clone())),
-                    ExplicitBinding::ShadowOnly => None,
+                    ExplicitBinding::Decl(dk) => vec![IdentResolution::ImportedDecl(dk.clone())],
+                    ExplicitBinding::ShadowOnly => Vec::new(),
                 };
             }
+            if is_test && self.external_uses.contains(&(iref.mod_path.clone(), scope_prefix.clone(), iref.name.clone())) {
+                return Vec::new();
+            }
             if let Some(level_globs) = self.globs.get(&(iref.mod_path.clone(), scope_prefix)) {
-                let mut matched: HashSet<&DeclKey> = HashSet::new();
+                let ns_key = (iref.name.clone(), ns);
+                let mut matched = Vec::new();
+                let mut seen: HashSet<&DeclKey> = HashSet::new();
                 for (glob_is_test, exports) in level_globs {
                     if *glob_is_test && !is_test {
                         continue;
                     }
-                    if let Some(decls) = exports.get(&iref.name) {
-                        for dk in decls {
-                            if idx
-                                .decls
-                                .get(dk)
-                                .is_some_and(|(_, d)| d.ns.intersects(ns) && can_see(cur_mod, &dk.module, &d.vis))
-                            {
-                                matched.insert(dk);
-                            }
+                    if is_test && exports.external_names.contains(&iref.name) && !exports.direct_keys.contains(&ns_key) {
+                        continue;
+                    }
+                    for dk in exports.by_ns.get(&ns_key).into_iter().flatten() {
+                        if idx.decls.get(dk).is_some_and(|(_, d)| can_see(cur_mod, &dk.module, &d.vis))
+                            && seen.insert(dk)
+                        {
+                            matched.push(IdentResolution::ImportedDecl(dk.clone()));
                         }
                     }
                 }
-                if matched.len() == 1 {
-                    let dk = matched.into_iter().next().expect("single glob match");
-                    return Some(IdentResolution::ImportedDecl(dk.clone()));
-                }
-                if matched.len() > 1 {
-                    return None;
+                if !matched.is_empty() {
+                    return matched;
                 }
             }
         }
-        None
+        Vec::new()
     }
 }

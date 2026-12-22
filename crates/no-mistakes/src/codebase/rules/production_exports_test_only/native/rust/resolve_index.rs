@@ -1,4 +1,5 @@
 use super::parse::{ParsedRustFile, RustDecl};
+use super::resolve_exports::ModuleExports;
 use super::resolve_paths::extend_mod;
 use super::resolve_reexports::index_reexports;
 use crate::codebase::dependencies::graph::rust_test_facts::OrdinaryWorkspace;
@@ -26,8 +27,12 @@ pub(super) struct ModIndex {
     pub(super) file_mod: HashMap<PathBuf, Vec<(ModKey, bool)>>,
     pub(super) known_mods: HashSet<ModKey>,
     pub(super) decls: BTreeMap<DeclKey, (PathBuf, RustDecl)>,
+    pub(super) decls_by_mod: HashMap<ModKey, Vec<DeclKey>>,
     pub(super) reexports: HashMap<DeclKey, (ModKey, String)>,
+    pub(super) reexports_by_mod: HashMap<ModKey, Vec<DeclKey>>,
+    pub(super) external_reexports_by_mod: HashMap<ModKey, HashSet<String>>,
     pub(super) glob_reexports: HashMap<ModKey, Vec<ModKey>>,
+    pub(super) exports_cache: HashMap<ModKey, ModuleExports>,
     pub(super) unanalyzable: Vec<(PathBuf, usize, String)>,
     pub(super) broken_crates: BTreeSet<PathBuf>,
 }
@@ -42,8 +47,12 @@ pub(super) fn build_index(
         file_mod: HashMap::new(),
         known_mods: HashSet::new(),
         decls: BTreeMap::new(),
+        decls_by_mod: HashMap::new(),
         reexports: HashMap::new(),
+        reexports_by_mod: HashMap::new(),
+        external_reexports_by_mod: HashMap::new(),
         glob_reexports: HashMap::new(),
+        exports_cache: HashMap::new(),
         unanalyzable: Vec::new(),
         broken_crates: initial_broken.clone(),
     };
@@ -109,7 +118,12 @@ pub(super) fn build_index(
             for decl in &pf.decls {
                 let m = extend_mod(&base_mod, &decl.mod_path);
                 idx.known_mods.insert(m.clone());
-                idx.decls.insert(DeclKey { module: m, name: decl.name.clone() }, (file.clone(), decl.clone()));
+                let dk = DeclKey { module: m.clone(), name: decl.name.clone() };
+                idx.decls.insert(dk.clone(), (file.clone(), decl.clone()));
+                idx.decls_by_mod.entry(m).or_default().push(dk);
+            }
+            for u in &pf.uses {
+                idx.known_mods.insert(extend_mod(&base_mod, &u.mod_path));
             }
         }
     }

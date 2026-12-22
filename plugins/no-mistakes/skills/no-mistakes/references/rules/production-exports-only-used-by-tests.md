@@ -715,10 +715,19 @@ tracks resolved public declarations without falling back to raw name-only hits:
   Cargo target roots (`[[bin]]`/`[lib]` `path`, `src/bin/*`, `tests/*`), so `mod handlers;`
   beside a custom root finds its sibling file. A glob import matches the exported
   spelling (`pub use inner::original as renamed` is used as `renamed`) and follows Rust
-  name resolution: explicit `use` imports (including renamed ones), same-module items,
-  items and imports inside a function or block, local variables, parameters, closure
-  parameters, and pattern bindings all shadow a glob, and two globs in the same scope
-  that provide distinct declarations of the same name are ambiguous and credit neither.
+  name resolution by namespace (types/modules vs values; unit and tuple structs occupy
+  both, named-field structs and modules occupy types only, macros occupy neither):
+  explicit `use` imports (including renamed ones), same-module items, items and imports
+  inside a function or block, local variables, parameters, closure parameters, and
+  pattern bindings (including guarded `match` arms) shadow a glob only in their matching
+  namespace. A barrel's own declarations and explicit `pub use` re-exports win over its
+  glob re-exports in the same namespace at every level of a chain. When multiple globs in
+  the same scope match (such as `#[cfg(unix)]` and `#[cfg(windows)]` alternatives), every
+  matching declaration is credited. For an explicit `use` whose target is outside the
+  workspace (`std`, `core`, or an external crate — plain, renamed, block-level, or
+  `pub use` in a barrel), the target's namespace is unknown, so to avoid false test-only
+  reports it shadows globs in test references and does not shadow globs in production
+  references.
 - **C#**: namespace-scoped `public` and `internal` types (`class`, `struct`, `interface`,
   `enum`, `record`, `delegate`), scoped by `.csproj` `ProjectReference` and
   `InternalsVisibleTo` boundaries (`<InternalsVisibleTo>` or `[assembly: InternalsVisibleTo]`;

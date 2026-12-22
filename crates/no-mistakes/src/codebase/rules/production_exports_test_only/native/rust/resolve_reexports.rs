@@ -24,12 +24,19 @@ pub(super) fn index_reexports(
                 }
             } else if u.segments.len() >= 2 {
                 let (mod_segs, item) = (&u.segments[..u.segments.len() - 1], &u.segments[u.segments.len() - 1]);
+                let exported = u.alias.clone().unwrap_or_else(|| item.clone());
                 match resolve_mod_path(&cur_mod, mod_segs, ws, idx) {
                     Some(target_mod) => {
-                        let exported = u.alias.clone().unwrap_or_else(|| item.clone());
-                        idx.reexports.insert(DeclKey { module: cur_mod, name: exported }, (target_mod, item.clone()));
+                        let dk = DeclKey { module: cur_mod.clone(), name: exported };
+                        idx.reexports.insert(dk.clone(), (target_mod, item.clone()));
+                        idx.reexports_by_mod.entry(cur_mod).or_default().push(dk);
                     }
-                    None => unresolved_reexport(ctx, ws, idx, file, u, &cur_mod, mod_segs),
+                    None => {
+                        unresolved_reexport(ctx, ws, idx, file, u, &cur_mod, mod_segs);
+                        if exported != "_" {
+                            idx.external_reexports_by_mod.entry(cur_mod).or_default().insert(exported);
+                        }
+                    }
                 }
             }
         }

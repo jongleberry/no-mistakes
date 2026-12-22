@@ -47,10 +47,11 @@ pub fn call_all_shadowed(prod_param: fn() -> i32) -> i32 {
     }
 
     let ambig = {
+        #[cfg(unix)]
         use crate::ambig_a::*;
+        #[cfg(not(unix))]
         use crate::ambig_b::*;
-        let _ = ambig_prod();
-        0
+        ambig_prod()
     };
 
     // Unshadowed counterexamples (all credit root exports as production-used)

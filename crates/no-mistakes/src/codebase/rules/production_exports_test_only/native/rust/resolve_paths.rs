@@ -1,5 +1,4 @@
 use super::parse::RustVisibility;
-use super::parse_bindings::RustNs;
 use super::resolve_index::{DeclKey, ModIndex, ModKey};
 use crate::codebase::dependencies::graph::rust_test_facts::OrdinaryWorkspace;
 use crate::codebase::rules::production_exports_test_only::native::NativeContext;
@@ -95,54 +94,6 @@ fn follow_visited(mut key: DeclKey, idx: &ModIndex, visited: &mut HashSet<DeclKe
         return None;
     }
     None
-}
-
-/// Each export with the name a glob importer spells it by (a `pub use … as alias` renames it).
-/// A module's own declarations and explicit `pub use` re-exports win over its glob re-exports
-/// in the same namespace at every level of a re-export chain.
-pub(super) fn collect_module_exports(module: &ModKey, idx: &ModIndex) -> Vec<(String, DeclKey)> {
-    let mut active = HashSet::new();
-    let map = collect_module_exports_rec(module, idx, &mut active);
-    map.into_iter()
-        .flat_map(|((name, _ns), decls)| decls.into_iter().map(move |dk| (name.clone(), dk)))
-        .collect()
-}
-
-fn collect_module_exports_rec(
-    module: &ModKey,
-    idx: &ModIndex,
-    active: &mut HashSet<ModKey>,
-) -> HashMap<(String, RustNs), HashSet<DeclKey>> {
-    let mut out: HashMap<(String, RustNs), HashSet<DeclKey>> = HashMap::new();
-    if !active.insert(module.clone()) {
-        return out;
-    }
-    let mut insert_direct = |name: &str, dk: DeclKey| {
-        let ns = idx.decls.get(&dk).map_or(RustNs::BOTH, |(_, d)| d.ns);
-        for bit in [RustNs::TYPE, RustNs::VALUE] {
-            if ns.contains(bit) {
-                out.entry((name.to_owned(), bit)).or_default().insert(dk.clone());
-            }
-        }
-    };
-    for key in idx.decls.keys().filter(|k| &k.module == module) {
-        insert_direct(&key.name, key.clone());
-    }
-    for key in idx.reexports.keys().filter(|k| &k.module == module) {
-        if let Some(resolved) = follow_reexports(key.clone(), idx) {
-            insert_direct(&key.name, resolved);
-        }
-    }
-    let direct_keys: HashSet<(String, RustNs)> = out.keys().cloned().collect();
-    for target in idx.glob_reexports.get(module).into_iter().flatten() {
-        for (k, decls) in collect_module_exports_rec(target, idx, active) {
-            if !direct_keys.contains(&k) {
-                out.entry(k).or_default().extend(decls);
-            }
-        }
-    }
-    active.remove(module);
-    out
 }
 
 pub(super) fn resolve_platform_exports(ctx: &NativeContext<'_>, idx: &ModIndex) -> HashSet<DeclKey> {

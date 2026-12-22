@@ -1,6 +1,6 @@
 use super::{NavCount, NavFrame, NavPass, NavValue};
 use crate::test_flow::evaluate::calls::{is_keyboard_action, is_mouse_action};
-use crate::test_flow::evaluate::locator::{chain_location, Location, LocatorArg, LocatorChain};
+use crate::test_flow::evaluate::locator::{chain, impl_locator_value};
 use crate::test_flow::{ContainerFacts, ContainerReferences, Value, ACTIONS};
 
 impl<'a> NavPass<'a, '_, '_> {
@@ -135,31 +135,12 @@ pub(super) fn nav_user_action(receiver: &NavValue<'_>, method: &str) -> bool {
     }
 }
 
+impl_locator_value!(NavValue<'_>);
+
 pub(super) fn nav_locator_chain<'a>(
     receiver: &NavValue<'a>,
     method: &str,
     args: &[NavValue<'a>],
 ) -> Option<NavValue<'a>> {
-    let location = match receiver {
-        NavValue::Page(page) => Location::root(*page),
-        NavValue::Locator(location) | NavValue::FrameLocator(location) => location.clone(),
-        _ => return None,
-    };
-    let arg = match args {
-        [NavValue::Number(index)] => Some(LocatorArg::Number(*index)),
-        [NavValue::Text(text)] => Some(LocatorArg::Text(text.clone())),
-        _ => None,
-    };
-    let chained = chain_location(
-        location,
-        matches!(receiver, NavValue::Locator(_)),
-        matches!(receiver, NavValue::FrameLocator(_)),
-        method,
-        args.is_empty(),
-        arg,
-    )?;
-    Some(match chained {
-        LocatorChain::Locator(loc) => NavValue::Locator(loc),
-        LocatorChain::FrameLocator(loc) => NavValue::FrameLocator(loc),
-    })
+    chain(receiver, method, args)
 }

@@ -68,17 +68,27 @@ struct NavFrame<'a> {
     depth: u8,
 }
 
-#[allow(clippy::too_many_arguments)]
+pub(super) struct NavTarget<'r, 'a> {
+    pub root: &'r Path,
+    pub file: &'a Path,
+    pub module: &'a FileFacts,
+    pub test: &'a Test,
+    pub body: &'a [Statement],
+}
+
 pub(super) fn run_nav_pass<'a>(
-    root: &Path,
-    file: &'a Path,
-    module: &'a FileFacts,
-    test: &'a Test,
-    body: &'a [Statement],
+    target: NavTarget<'_, 'a>,
     modules: &dyn Modules<'a>,
     policy: &FlowPolicy,
     findings: &mut Vec<RuleFinding>,
 ) -> Result<(), (u32, &'static str)> {
+    let NavTarget {
+        root,
+        file,
+        module,
+        test,
+        body,
+    } = target;
     let mut pass = NavPass {
         policy,
         modules,

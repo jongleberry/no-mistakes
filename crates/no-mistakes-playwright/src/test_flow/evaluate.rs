@@ -174,16 +174,16 @@ pub fn check_tests<'a>(
             }
         }
         if !policy.is_default() {
-            if let Err((statement, reason)) = nav_pass::run_nav_pass(
+            let target = nav_pass::NavTarget {
                 root,
                 file,
                 module,
                 test,
                 body,
-                modules,
-                policy,
-                &mut findings,
-            ) {
+            };
+            if let Err((statement, reason)) =
+                nav_pass::run_nav_pass(target, modules, policy, &mut findings)
+            {
                 let full = format!("{reason} at the statement on line {statement}");
                 if reported_failure.as_deref() != Some(full.as_str()) {
                     report_failure(test.line, &full, &mut findings);

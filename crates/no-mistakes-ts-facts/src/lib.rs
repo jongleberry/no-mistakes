@@ -6,6 +6,7 @@ pub mod extract;
 pub mod fixture_reads;
 #[doc(hidden)]
 pub mod fx;
+pub mod glob_braces;
 pub mod hooks;
 pub mod jsx;
 pub mod module_facts;

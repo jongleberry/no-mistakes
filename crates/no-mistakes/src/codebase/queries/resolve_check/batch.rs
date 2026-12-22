@@ -1,8 +1,8 @@
 use super::{
-    classify, classify_resolution_operations, ImportRow, ResolveCheckArgs, ResolveCheckReport,
-    Status,
+    classify, classify_resolution_operations, unresolved_glob_alias_rows, ImportRow,
+    ResolveCheckArgs, ResolveCheckReport, Status,
 };
-use crate::codebase::dependencies::extract::{is_indexable, ExtractedImport};
+use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::queries::render::Report;
 use crate::codebase::ts_resolver::ImportResolver;
 use anyhow::Result;
@@ -23,16 +23,20 @@ pub struct BatchResolveCheckReport {
 
 fn compute_target(
     target: &super::super::shared::Target,
-    imports: &[ExtractedImport],
+    facts: &crate::codebase::ts_source::facts::TsFileFacts,
     resolver: &ImportResolver<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
 ) -> Result<ResolveCheckReport> {
     let mut rows = Vec::new();
-    for imp in imports {
+    for imp in &facts.imports {
         rows.extend(classify_resolution_operations(imp, |operation| {
             classify(operation, target, resolver, workspace)
         }));
     }
+    rows.extend(unresolved_glob_alias_rows(
+        &facts.namespaces.import_meta_globs,
+        resolver,
+    ));
     let imports: Vec<ImportRow> = rows;
     let unresolved: Vec<String> = imports
         .iter()
@@ -50,7 +54,7 @@ fn compute_target(
 fn target_imports<'a>(
     target: &super::super::shared::Target,
     facts: &'a crate::codebase::ts_source::facts::TsFactMap,
-) -> Result<&'a [ExtractedImport]> {
+) -> Result<&'a crate::codebase::ts_source::facts::TsFileFacts> {
     let facts = facts
         .get(&target.abs_file)
         .ok_or_else(|| anyhow::anyhow!("missing facts for {}", target.abs_file.display()))?;
@@ -67,7 +71,7 @@ fn target_imports<'a>(
                 .unwrap_or("parser panicked without a diagnostic")
         );
     }
-    Ok(&facts.imports)
+    Ok(facts)
 }
 
 /// Collect the union import demand once, then classify independent inputs in

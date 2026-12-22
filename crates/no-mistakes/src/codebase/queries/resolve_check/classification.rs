@@ -111,3 +111,35 @@ pub(super) fn classify_prepared(
 ) -> ImportRow {
     classify_for_importer(imp, importing_file, root, resolver, workspace, visible)
 }
+
+/// Rows for `import.meta.glob` alias patterns or bases that no tsconfig path
+/// names. A resolvable alias glob is an ordinary import and gets no row.
+pub(super) fn unresolved_glob_alias_rows(
+    globs: &[no_mistakes_ts_facts::extract::ImportMetaGlob],
+    resolver: &ImportResolver,
+) -> Vec<ImportRow> {
+    // The visitor reaches a call twice, so one call's inputs can repeat in
+    // order (`a, b, a, b`); deduplicate by `(line, input)` while keeping order.
+    let mut seen = crate::fx::fx_set();
+    globs
+        .iter()
+        .flat_map(|glob| {
+            glob.alias_inputs
+                .iter()
+                .map(move |input| (glob.line, input))
+        })
+        .filter(|(_, input)| !resolver.matches_alias(input.strip_prefix('!').unwrap_or(input)))
+        .filter(|(line, input)| seen.insert((*line, input.as_str())))
+        .map(|(_, input)| ImportRow {
+            specifier: input.clone(),
+            kind: kind_str(ImportKind::Dynamic),
+            status: Status::Unresolved,
+            resolved: None,
+            computed: true,
+        })
+        .collect()
+}
+
+#[cfg(test)]
+#[path = "classification_tests.rs"]
+mod classification_tests;

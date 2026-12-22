@@ -73,7 +73,9 @@ impl ResolveCheckReport {
 }
 
 mod classification;
-use classification::{classify, classify_prepared, classify_resolution_operations};
+use classification::{
+    classify, classify_prepared, classify_resolution_operations, unresolved_glob_alias_rows,
+};
 
 fn compute(args: &ResolveCheckArgs) -> Result<ResolveCheckReport> {
     let mut reports = compute_many(args)?;

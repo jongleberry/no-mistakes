@@ -104,6 +104,7 @@ fn swift_condition_clauses_else_and_ambiguous_lookups() {
         .all(|s| s.target == ResolvedCallTarget::Unknown));
 
     let ambig_init_sites = sites_in_caller(&graph, &cond, "callAmbiguousInitsAndScopedImports");
+    assert_eq!(ambig_init_sites.len(), 3);
     assert!(
         ambig_init_sites
             .iter()
@@ -191,6 +192,7 @@ fn csharp_using_static_and_type_ambiguity_stay_unknown() {
         &file,
         "App.StaticAmbiguityCaller.CallTypeAmbiguous",
     );
+    assert_eq!(type_sites.len(), 2);
     assert!(
         type_sites
             .iter()

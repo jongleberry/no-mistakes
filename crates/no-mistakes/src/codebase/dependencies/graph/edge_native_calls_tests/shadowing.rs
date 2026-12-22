@@ -25,6 +25,8 @@ fn swift_shadowing_table_prevents_edges_to_outer_members() {
         "SwiftShadowingTable.shadowFor",
         "SwiftShadowingTable.shadowSwitch",
         "SwiftShadowingTable.shadowLocalLet",
+        "SwiftShadowingTable.shadowTupleLet",
+        "SwiftShadowingTable.shadowMultiLet",
         "SwiftShadowingTable.shadowParam",
     ];
     for method in methods {
@@ -118,10 +120,69 @@ fn rust_shadowing_table_let_else_trait_defaults_and_macros() {
     assert!(has_call_edge(&graph, &review, "macro_calls", &safe, "run"));
     assert!(has_call_edge(&graph, &review, "macro_calls", &risky, "run"));
     let macro_sites = sites_in_caller(&graph, &review, "macro_calls");
+    assert_eq!(macro_sites.len(), 6);
+    assert!(
+        macro_sites.iter().any(|s| {
+            s.line == 76
+                && matches!(
+                    &s.target,
+                    ResolvedCallTarget::ModuleExport {
+                        repository_target: Some((f, sc)),
+                        ..
+                    } if f == &risky && sc == "run"
+                )
+        }),
+        "matches! guard call must resolve to risky_api::run on line 76: {macro_sites:?}"
+    );
     assert!(
         macro_sites
             .iter()
             .any(|s| s.source_callee == "custom_macro!" && s.target == ResolvedCallTarget::Unknown),
         "custom macro invocation must record an Unknown site"
     );
+
+    let ambig = rel(&root, "crates/app/src/ambiguity_and_patterns.rs");
+    let sibling_sites = sites_in_caller(&graph, &ambig, "sibling_block_local_fns");
+    assert_eq!(sibling_sites.len(), 2);
+    let scopes: Vec<&str> = sibling_sites
+        .iter()
+        .map(|s| match &s.target {
+            ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_str(),
+            other => panic!("expected local fn target, got {other:?}"),
+        })
+        .collect();
+    assert_ne!(scopes[0], scopes[1], "sibling block local fns must have distinct scopes");
+    assert!(has_call_edge(&graph, &ambig, scopes[0], &safe, "run"));
+    assert!(!has_call_edge(&graph, &ambig, scopes[0], &risky, "run"));
+    assert!(has_call_edge(&graph, &ambig, scopes[1], &risky, "run"));
+    assert!(!has_call_edge(&graph, &ambig, scopes[1], &safe, "run"));
+}
+
+#[test]
+fn swift_import_visibility_respects_imports_scoped_imports_and_reexports() {
+    let root = fixture_dir("swift");
+    let vis = rel(&root, "Packages/DemoPkg/Sources/App/ImportVisibility.swift");
+    let no_imp = rel(&root, "Packages/DemoPkg/Sources/App/NoImports.swift");
+    let safe = rel(&root, "Packages/DemoPkg/Sources/SafeKit/SafeApi.swift");
+    let risky = rel(&root, "Packages/DemoPkg/Sources/RiskyKit/RiskyApi.swift");
+    let graph = build_native_graph(
+        &root,
+        GraphBuildPlan {
+            native_calls: true,
+            ..Default::default()
+        },
+    );
+
+    let vis_sites = sites_in_caller(&graph, &vis, "importVisibilityCalls");
+    assert_eq!(vis_sites.len(), 4);
+    assert!(has_call_edge(&graph, &vis, "importVisibilityCalls", &safe, "SharedRecord"));
+    assert!(has_call_edge(&graph, &vis, "importVisibilityCalls", &risky, "run"));
+    assert!(!has_call_edge(&graph, &vis, "importVisibilityCalls", &risky, "Client.init"));
+    assert_eq!(vis_sites[3].target, ResolvedCallTarget::Unknown);
+
+    let no_imp_sites = sites_in_caller(&graph, &no_imp, "noImportsCalls");
+    assert_eq!(no_imp_sites.len(), 2);
+    assert!(no_imp_sites
+        .iter()
+        .all(|s| s.target == ResolvedCallTarget::Unknown));
 }

@@ -97,3 +97,95 @@ pub(super) fn swift_node_scope(node: Node<'_>, source: &str) -> (Option<String>,
     parts.reverse();
     (Some(parts.join(".")), !inside_body)
 }
+
+pub(super) fn record_property(
+    node: Node<'_>,
+    source: &str,
+    block_id: usize,
+    is_member: bool,
+    locals: &mut Vec<super::types::SwiftLocalBinding>,
+) {
+    let mut cur_pat: Option<Node<'_>> = None;
+    let mut cur_end = node.end_byte();
+    let (mut explicit_ty, mut init_ty): (Option<String>, Option<String>) = (None, None);
+    let mut cursor = node.walk();
+    for child in node.named_children(&mut cursor) {
+        match child.kind() {
+            "pattern" => {
+                if let Some(pat) = cur_pat.take() {
+                    let ty = explicit_ty.take().or(init_ty.take());
+                    flush_property(pat, source, block_id, is_member, cur_end, ty, locals);
+                }
+                cur_pat = Some(child);
+                cur_end = child.end_byte();
+                (explicit_ty, init_ty) = (None, None);
+            }
+            "type_annotation" => {
+                explicit_ty = super::parse_helpers::extract_type_name(child, source);
+                cur_end = child.end_byte();
+            }
+            "call_expression" => {
+                init_ty = super::parse_helpers::infer_call_constructed_type(child, source);
+                cur_end = child.end_byte();
+            }
+            _ if cur_pat.is_some() => cur_end = child.end_byte(),
+            _ => {}
+        }
+    }
+    if let Some(pat) = cur_pat {
+        flush_property(
+            pat,
+            source,
+            block_id,
+            is_member,
+            cur_end,
+            explicit_ty.or(init_ty),
+            locals,
+        );
+    }
+}
+
+fn flush_property(
+    pat: Node<'_>,
+    source: &str,
+    block_id: usize,
+    is_member: bool,
+    end_byte: usize,
+    ty: Option<String>,
+    locals: &mut Vec<super::types::SwiftLocalBinding>,
+) {
+    let declared_at = if is_member { 0 } else { end_byte };
+    let mut c = pat.walk();
+    let destructured = pat
+        .named_children(&mut c)
+        .any(|ch| matches!(ch.kind(), "tuple_pattern" | "pattern" | "pattern_item"));
+    if !destructured {
+        let name = pat
+            .child_by_field_name("bound_identifier")
+            .map(|b| clean_ident(&source[b.byte_range()]))
+            .unwrap_or_else(|| clean_ident(&source[pat.byte_range()]));
+        if !name.is_empty() && name != "_" {
+            locals.push(super::types::SwiftLocalBinding {
+                block_id,
+                name,
+                kind: super::types::SwiftLocalKind::Value { type_name: ty },
+                declared_at,
+                is_member,
+            });
+        }
+        return;
+    }
+    let mut names = Vec::new();
+    super::parse_patterns::collect_pattern_names(pat, source, &mut names);
+    for name in names {
+        if !name.is_empty() && name != "_" {
+            locals.push(super::types::SwiftLocalBinding {
+                block_id,
+                name,
+                kind: super::types::SwiftLocalKind::Value { type_name: None },
+                declared_at,
+                is_member,
+            });
+        }
+    }
+}

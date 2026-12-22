@@ -73,5 +73,6 @@ pub fn macro_calls() {
     assert_eq!(crate::safe_api::run(), ());
     println!("{:?}", crate::risky_api::run());
     let _ = matches!(crate::safe_api::run(), ());
+    let _ = matches!(Some(()), Some(v) if crate::risky_api::run() == v);
     custom_macro!(crate::risky_api::run());
 }

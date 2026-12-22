@@ -6,6 +6,7 @@ let package = Package(
     targets: [
         .target(name: "SafeKit"),
         .target(name: "RiskyKit"),
-        .target(name: "App", dependencies: ["SafeKit", "RiskyKit"]),
+        .target(name: "ReexportKit", dependencies: ["SafeKit"]),
+        .target(name: "App", dependencies: ["SafeKit", "RiskyKit", "ReexportKit"]),
     ]
 )

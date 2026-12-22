@@ -4,20 +4,7 @@ use crate::codebase::dependencies::graph::ResolvedCallTarget;
 use crate::codebase::swift::{SwiftFactMap, SwiftFileFacts};
 use std::path::{Path, PathBuf};
 
-pub(super) type TargetPair = (
-    ResolvedCallTarget,
-    Option<(PathBuf, String)>,
-    InvocationKind,
-);
-pub(super) enum SwiftLookup {
-    Found(TargetPair),
-    Ambiguous,
-    NotFound,
-}
-
-pub(super) type SwiftDeclIndex =
-    crate::fx::FxHashMap<(Option<String>, String), Vec<(PathBuf, String)>>;
-pub(super) type SwiftTypeIndex = crate::fx::FxHashMap<(Option<String>, String), Vec<PathBuf>>;
+pub(super) use super::types::{SwiftDeclIndex, SwiftLookup, SwiftTypeIndex, TargetPair};
 
 pub(super) fn repo_target(
     origin_file: &Path,
@@ -52,22 +39,30 @@ pub(super) fn repo_target(
 }
 
 pub(super) fn visible_swift_targets(facts: &SwiftFactMap, file: &SwiftFileFacts) -> Vec<String> {
-    let mut out = Vec::new();
-    if let Some(t) = &file.target {
-        out.push(t.clone());
-        for pkg in &facts.packages {
-            if let Some(meta) = pkg.targets.get(t) {
-                for dep in &meta.dependencies {
-                    if !out.contains(dep) {
-                        out.push(dep.clone());
-                    }
+    let mut out: Vec<String> = file.target.iter().cloned().collect();
+    let mut queue: Vec<String> = file
+        .invocations
+        .whole_module_imports
+        .iter()
+        .filter(|imp| facts.files_by_target.contains_key(*imp) && !out.contains(*imp))
+        .cloned()
+        .collect();
+    out.extend(queue.iter().cloned());
+    let mut idx = 0;
+    while let Some(current) = queue.get(idx).cloned() {
+        idx += 1;
+        for path in facts.files_by_target.get(&current).into_iter().flatten() {
+            for reexport in facts
+                .files
+                .get(path)
+                .into_iter()
+                .flat_map(|f| &f.invocations.exported_imports)
+            {
+                if facts.files_by_target.contains_key(reexport) && !out.contains(reexport) {
+                    out.push(reexport.clone());
+                    queue.push(reexport.clone());
                 }
             }
-        }
-    }
-    for imp in &file.imports {
-        if facts.files_by_target.contains_key(imp) && !out.contains(imp) {
-            out.push(imp.clone());
         }
     }
     out
@@ -127,7 +122,15 @@ impl super::resolve::FileResolveCtx<'_> {
         symbol: &str,
         kind: InvocationKind,
     ) -> TargetPair {
-        if self.visible_targets.iter().any(|t| t == module) {
+        let whole_visible = self.visible_targets.iter().any(|t| t == module);
+        let scoped_visible = self.file.invocations.scoped_imports.iter().any(|si| {
+            si.module == module
+                && (si.symbol == symbol
+                    || symbol
+                        .strip_prefix(&si.symbol)
+                        .is_some_and(|rest| rest.starts_with('.')))
+        });
+        if whole_visible || scoped_visible {
             if let Some(candidates) = self
                 .decls_by_target
                 .get(&(Some(module.to_string()), symbol.to_string()))
@@ -170,13 +173,13 @@ impl super::resolve::FileResolveCtx<'_> {
                 };
             }
         }
-        if self.file.imports.iter().any(|imp| imp == module)
-            || self
-                .file
-                .invocations
-                .scoped_imports
-                .iter()
-                .any(|si| si.module == module)
+        if self
+            .file
+            .invocations
+            .whole_module_imports
+            .iter()
+            .any(|imp| imp == module)
+            || scoped_visible
         {
             return (
                 ResolvedCallTarget::ModuleExport {

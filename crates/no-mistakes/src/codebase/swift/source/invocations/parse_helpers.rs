@@ -1,5 +1,7 @@
 use super::parse_scopes::{push_param, record_lambda_params};
-use super::types::{SwiftLocalBinding, SwiftLocalKind, SwiftScopedImport, SwiftTypeAlias};
+use super::types::{
+    SwiftFileInvocations, SwiftLocalBinding, SwiftLocalKind, SwiftScopedImport, SwiftTypeAlias,
+};
 use tree_sitter::Node;
 
 pub(super) fn clean_ident(raw: &str) -> String {
@@ -40,11 +42,16 @@ pub(super) fn extract_type_name(node: Node<'_>, source: &str) -> Option<String> 
     }
 }
 
-pub(super) fn record_import(node: Node<'_>, source: &str, out: &mut Vec<SwiftScopedImport>) {
+pub(super) fn record_import(node: Node<'_>, source: &str, out: &mut SwiftFileInvocations) {
     let mut parts = Vec::new();
+    let mut is_exported = false;
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
-        if child.kind() == "identifier" {
+        if child.kind() == "modifiers" {
+            if source[child.byte_range()].contains("@_exported") {
+                is_exported = true;
+            }
+        } else if child.kind() == "identifier" {
             let mut inner = child.walk();
             for seg in child.named_children(&mut inner) {
                 let s = clean_ident(&source[seg.byte_range()]);
@@ -54,8 +61,16 @@ pub(super) fn record_import(node: Node<'_>, source: &str, out: &mut Vec<SwiftSco
             }
         }
     }
-    if parts.len() >= 2 {
-        out.push(SwiftScopedImport {
+    if parts.len() == 1 {
+        let module = parts.remove(0);
+        if is_exported && !out.exported_imports.contains(&module) {
+            out.exported_imports.push(module.clone());
+        }
+        if !out.whole_module_imports.contains(&module) {
+            out.whole_module_imports.push(module);
+        }
+    } else if parts.len() >= 2 {
+        out.scoped_imports.push(SwiftScopedImport {
             module: parts[0].clone(),
             symbol: parts[1..].join("."),
         });
@@ -83,51 +98,6 @@ pub(super) fn record_typealias(
                 target,
             });
         }
-    }
-}
-
-pub(super) fn record_property(
-    node: Node<'_>,
-    source: &str,
-    block_id: usize,
-    is_member: bool,
-    locals: &mut Vec<SwiftLocalBinding>,
-) {
-    let mut name: Option<String> = None;
-    let mut explicit_ty: Option<String> = None;
-    let mut init_ty: Option<String> = None;
-    let mut cursor = node.walk();
-    for child in node.named_children(&mut cursor) {
-        match child.kind() {
-            "pattern" => {
-                if let Some(bound) = child.child_by_field_name("bound_identifier") {
-                    name = Some(clean_ident(&source[bound.byte_range()]));
-                } else {
-                    let raw = clean_ident(&source[child.byte_range()]);
-                    if !raw.is_empty() && raw != "_" {
-                        name = Some(raw);
-                    }
-                }
-            }
-            "type_annotation" => {
-                explicit_ty = extract_type_name(child, source);
-            }
-            "call_expression" => {
-                init_ty = infer_call_constructed_type(child, source);
-            }
-            _ => {}
-        }
-    }
-    if let Some(name) = name.filter(|n| !n.is_empty() && n != "_") {
-        locals.push(SwiftLocalBinding {
-            block_id,
-            name,
-            kind: SwiftLocalKind::Value {
-                type_name: explicit_ty.or(init_ty),
-            },
-            declared_at: if is_member { 0 } else { node.start_byte() },
-            is_member,
-        });
     }
 }
 

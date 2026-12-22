@@ -52,13 +52,16 @@ impl WalkCtx<'_> {
 
     pub(super) fn canonical_scope(&self, name: &str) -> String {
         if let Some(caller) = &self.caller_scope {
-            return format!("{caller}::{name}");
+            return format!("{caller}::{name}#b{}", self.block_id);
         }
         let mut parts = self.mod_path.clone();
-        if let Some(impl_ty) = &self.impl_type {
-            parts.push(impl_ty.clone());
-        }
-        parts.push(name.to_string());
+        parts.extend(self.impl_type.iter().cloned());
+        let leaf = if self.in_expr_block {
+            format!("{name}#b{}", self.block_id)
+        } else {
+            name.to_string()
+        };
+        parts.push(leaf);
         parts.join("::")
     }
 

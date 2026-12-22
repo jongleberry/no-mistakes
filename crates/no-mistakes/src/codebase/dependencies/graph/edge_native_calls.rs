@@ -10,7 +10,7 @@ struct NativeCallOutputs<'a> {
 
 /// Project scoped Rust, C#, and Swift invocation identities and syntax
 /// recovery gaps into `DepGraph`. Gated on `GraphBuildPlan::native_calls`,
-/// configured language roots (`rust_packages`, `dotnet_projects`, `swift_packages`),
+/// configured language roots (`rust_packages`, `dotnet_projects`, `swift_packages`, `swift_xcode`),
 /// and `GraphBuildPlan::native_call_traversal`.
 fn collect_native_call_edges(
     edge_inputs: &GraphEdgeBuildInputs<'_>,

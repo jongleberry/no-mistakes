@@ -170,7 +170,12 @@ impl FileResolveCtx<'_> {
 
     pub(super) fn is_module_name(&self, name: &str) -> bool {
         self.visible_targets.iter().any(|t| t == name)
-            || self.file.imports.iter().any(|imp| imp == name)
+            || self
+                .file
+                .invocations
+                .whole_module_imports
+                .iter()
+                .any(|imp| imp == name)
             || self
                 .file
                 .invocations

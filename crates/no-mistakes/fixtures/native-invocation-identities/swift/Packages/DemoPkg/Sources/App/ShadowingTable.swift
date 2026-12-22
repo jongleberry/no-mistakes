@@ -73,6 +73,18 @@ public struct SwiftShadowingTable {
         api.send()
     }
 
+    public func shadowTupleLet(pair: (AnyObject, AnyObject)) {
+        let (api, other) = pair
+        api.send()
+        other.send()
+    }
+
+    public func shadowMultiLet(a: AnyObject, b: AnyObject) {
+        let api = a, other = b
+        api.send()
+        other.send()
+    }
+
     public func shadowParam(api: AnyObject) {
         api.send()
     }

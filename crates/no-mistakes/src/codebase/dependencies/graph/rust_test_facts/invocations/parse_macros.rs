@@ -66,20 +66,25 @@ impl WalkCtx<'_> {
         }
         let inner = &raw[1..raw.len() - 1];
         let inner_start = tt.start_byte() + 1;
-        let expr_slice = if short_name == "matches" {
-            matches_scrutinee_slice(tt, self.source)
+        let (wrapped, remap): (String, OffsetMap) = if short_name == "matches" {
+            let Some(built) = build_matches_wrapper(tt, self.source) else {
+                return;
+            };
+            built
         } else {
-            inner
+            if inner.trim().is_empty() {
+                return;
+            }
+            let (prefix, suffix) = if short_name == "vec" {
+                ("fn __m() { [", "]; }")
+            } else {
+                ("fn __m() { (", "); }")
+            };
+            (
+                format!("{prefix}{inner}{suffix}"),
+                OffsetMap::single(prefix.len(), inner_start),
+            )
         };
-        if expr_slice.trim().is_empty() {
-            return;
-        }
-        let (prefix, suffix) = if short_name == "vec" {
-            ("fn __m() { [", "]; }")
-        } else {
-            ("fn __m() { (", "); }")
-        };
-        let wrapped = format!("{prefix}{expr_slice}{suffix}");
         let parsed = MACRO_PARSER.with(|p| p.borrow_mut().parse(&wrapped, None));
         let Some(tree) = parsed else {
             self.push_inv(node, format!("{macro_text}!"), RustCallKind::Unknown);
@@ -104,13 +109,41 @@ impl WalkCtx<'_> {
             sub.walk_children(body);
         }
         for inv in &mut self.out.invocations[before..] {
-            inv.start_byte = inv.start_byte.saturating_sub(prefix.len()) + inner_start;
-            inv.end_byte = inv.end_byte.saturating_sub(prefix.len()) + inner_start;
+            inv.start_byte = remap.map(inv.start_byte);
+            inv.end_byte = remap.map(inv.end_byte);
             inv.line = line_at_byte(self.source, inv.start_byte);
             inv.in_error_node = inv.in_error_node || parent_err;
         }
         if tree.root_node().has_error() && self.out.invocations.len() == before {
             self.push_inv(node, format!("{macro_text}!"), RustCallKind::Unknown);
+        }
+    }
+}
+
+struct OffsetMap {
+    a_len: usize,
+    split: usize,
+    a_origin: usize,
+    b_start: usize,
+    b_origin: usize,
+}
+
+impl OffsetMap {
+    fn single(prefix_len: usize, origin: usize) -> Self {
+        Self {
+            a_len: prefix_len,
+            split: usize::MAX,
+            a_origin: origin,
+            b_start: 0,
+            b_origin: 0,
+        }
+    }
+
+    fn map(&self, wrapped_byte: usize) -> usize {
+        if wrapped_byte <= self.split {
+            wrapped_byte.saturating_sub(self.a_len) + self.a_origin
+        } else {
+            wrapped_byte.saturating_sub(self.b_start) + self.b_origin
         }
     }
 }
@@ -124,12 +157,33 @@ fn line_at_byte(source: &str, byte: usize) -> u32 {
         + 1
 }
 
-fn matches_scrutinee_slice<'a>(tt: Node<'_>, source: &'a str) -> &'a str {
+fn build_matches_wrapper(tt: Node<'_>, source: &str) -> Option<(String, OffsetMap)> {
     let inner_start = tt.start_byte() + 1;
+    let inner_end = tt.end_byte().saturating_sub(1);
     let mut cursor = tt.walk();
-    let end = tt
-        .children(&mut cursor)
-        .find(|c| c.kind() == ",")
-        .map_or(tt.end_byte().saturating_sub(1), |c| c.start_byte());
-    source.get(inner_start..end).unwrap_or("")
+    let Some(comma) = tt.children(&mut cursor).find(|c| c.kind() == ",") else {
+        let slice = source.get(inner_start..inner_end)?;
+        return (!slice.trim().is_empty()).then(|| {
+            let prefix = "fn __m() { (";
+            (
+                format!("{prefix}{slice}); }}"),
+                OffsetMap::single(prefix.len(), inner_start),
+            )
+        });
+    };
+    let scrutinee = source.get(inner_start..comma.start_byte())?;
+    let rest_origin = comma.end_byte();
+    let rest = source.get(rest_origin..inner_end)?;
+    let (p1, p2) = ("fn __m() { match (", ") { ");
+    let split = p1.len() + scrutinee.len();
+    Some((
+        format!("{p1}{scrutinee}{p2}{rest} => () }} }}"),
+        OffsetMap {
+            a_len: p1.len(),
+            split,
+            a_origin: inner_start,
+            b_start: split + p2.len(),
+            b_origin: rest_origin,
+        },
+    ))
 }

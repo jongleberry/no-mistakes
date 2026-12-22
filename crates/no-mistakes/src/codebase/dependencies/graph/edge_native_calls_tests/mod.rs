@@ -3,6 +3,7 @@ use crate::codebase::ts_resolver::TsConfig;
 use std::path::{Path, PathBuf};
 
 mod ambiguity;
+mod call_parity;
 mod csharp;
 mod demand;
 mod rust;

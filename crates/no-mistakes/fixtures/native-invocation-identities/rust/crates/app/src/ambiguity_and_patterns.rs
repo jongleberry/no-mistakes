@@ -38,3 +38,17 @@ pub fn dup_fn() {}
 pub fn call_ambiguous_dup() {
     dup_fn();
 }
+
+pub fn sibling_block_local_fns(flag: bool) {
+    if flag {
+        fn helper() {
+            crate::safe_api::run();
+        }
+        helper();
+    } else {
+        fn helper() {
+            crate::risky_api::run();
+        }
+        helper();
+    }
+}

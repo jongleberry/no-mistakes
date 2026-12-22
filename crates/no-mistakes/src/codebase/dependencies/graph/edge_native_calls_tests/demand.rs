@@ -64,6 +64,7 @@ fn dotnet_and_swift_facts_collect_once_and_skip_invocations_when_off() {
         None,
     );
     assert!(!dotnet_default.invocations_collected);
+    assert!(!dotnet_default.files.is_empty());
     assert!(dotnet_default
         .files
         .values()
@@ -125,6 +126,7 @@ fn dotnet_and_swift_facts_collect_once_and_skip_invocations_when_off() {
         None,
     );
     assert!(!swift_default.invocations_collected);
+    assert!(!swift_default.files.is_empty());
     assert!(swift_default
         .files
         .values()

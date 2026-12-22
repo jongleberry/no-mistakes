@@ -1,7 +1,26 @@
+use crate::codebase::dependencies::extract::InvocationKind;
+use crate::codebase::dependencies::graph::ResolvedCallTarget;
 use crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap;
 pub(crate) use crate::codebase::lang_frontends::scoped_binding_index::{
     NativeLocalBinding as SwiftLocalBinding, NativeLocalKind as SwiftLocalKind,
 };
+use std::path::PathBuf;
+
+pub(super) type TargetPair = (
+    ResolvedCallTarget,
+    Option<(PathBuf, String)>,
+    InvocationKind,
+);
+
+pub(super) enum SwiftLookup {
+    Found(TargetPair),
+    Ambiguous,
+    NotFound,
+}
+
+pub(super) type SwiftDeclIndex =
+    crate::fx::FxHashMap<(Option<String>, String), Vec<(PathBuf, String)>>;
+pub(super) type SwiftTypeIndex = crate::fx::FxHashMap<(Option<String>, String), Vec<PathBuf>>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SwiftCallableDecl {
@@ -55,6 +74,8 @@ pub(crate) struct SwiftInvocation {
 pub(crate) struct SwiftFileInvocations {
     pub decls: Vec<SwiftCallableDecl>,
     pub type_decls: Vec<String>,
+    pub whole_module_imports: Vec<String>,
+    pub exported_imports: Vec<String>,
     pub scoped_imports: Vec<SwiftScopedImport>,
     pub typealiases: Vec<SwiftTypeAlias>,
     pub block_parents: Vec<Option<usize>>,

@@ -1,8 +1,7 @@
 use super::parse_helpers::{
-    clean_ident, extract_type_name, record_import, record_parameters, record_property,
-    record_typealias,
+    clean_ident, extract_type_name, record_import, record_parameters, record_typealias,
 };
-use super::parse_nav::{extract_call_kind, swift_node_scope};
+use super::parse_nav::{extract_call_kind, record_property, swift_node_scope};
 use super::types::{
     SwiftCallableDecl, SwiftFileInvocations, SwiftInvocation, SwiftLocalBinding, SwiftLocalKind,
 };
@@ -60,7 +59,7 @@ impl WalkCtx<'_> {
 
     pub(super) fn walk(&mut self, node: Node<'_>) {
         match node.kind() {
-            "import_declaration" => record_import(node, self.source, &mut self.out.scoped_imports),
+            "import_declaration" => record_import(node, self.source, self.out),
             "typealias_declaration" => {
                 record_typealias(node, self.source, self.block_id, &mut self.out.typealiases);
             }

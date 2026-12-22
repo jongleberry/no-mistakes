@@ -71,7 +71,7 @@ fn rust_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     assert!(matches!(
         &shadowed[1].target,
         ResolvedCallTarget::RepositoryFunction { file, scope }
-            if file == &lib && scope == "shadowed_call::local_helper"
+            if file == &lib && scope.starts_with("shadowed_call::local_helper#b")
     ));
 
     assert!(sites_in_caller(&graph, &lib, "non_call_references").is_empty());
@@ -161,12 +161,16 @@ fn rust_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
         },
     );
     assert!(!has_call_edge(&file_only, &lib, "same_name_and_aliases", &risky, "run"));
+    let local_helper_scope = match &shadowed[1].target {
+        ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_str(),
+        other => panic!("expected local_helper target, got {other:?}"),
+    };
     assert!(has_call_edge(
         &file_only,
         &lib,
         "shadowed_call",
         &lib,
-        "shadowed_call::local_helper"
+        local_helper_scope
     ));
 }
 
@@ -186,9 +190,19 @@ fn rust_nested_fn_pattern_shadowing_unrecognized_callees_and_cargo_targets() {
         },
     );
 
-    assert!(has_call_edge(&graph, &review, "outer_with_nested", &review, "outer_with_nested::run"));
+    let nested_run_sites = sites_in_caller(&graph, &review, "outer_with_nested");
+    assert_eq!(nested_run_sites.len(), 1);
+    let nested_run_scope = match &nested_run_sites[0].target {
+        ResolvedCallTarget::RepositoryFunction { scope, .. }
+            if scope.starts_with("outer_with_nested::run#b") =>
+        {
+            scope.as_str()
+        }
+        other => panic!("expected outer_with_nested::run#b* target, got {other:?}"),
+    };
+    assert!(has_call_edge(&graph, &review, "outer_with_nested", &review, nested_run_scope));
     assert!(has_call_edge(&graph, &review, "calls_module_run", &review, "run"));
-    assert!(!has_call_edge(&graph, &review, "calls_module_run", &review, "outer_with_nested::run"));
+    assert!(!has_call_edge(&graph, &review, "calls_module_run", &review, nested_run_scope));
 
     let pats = sites_in_caller(&graph, &review, "pattern_shadowing");
     // if-let Some(run) => Unknown; else => run; while-let => Unknown;

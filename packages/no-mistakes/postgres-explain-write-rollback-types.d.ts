@@ -4,7 +4,7 @@ import type { Unanalyzable } from "./traversal-types";
 export interface PostgresExplainWriteRollbackHelper {
   /** Module specifier or repository-relative path that exports the helper. */
   module: string;
-  /** Exported function name (or `"default"`). */
+  /** Exported function name (or `"default"` for default exports); matches named, default, and namespace imports. */
   export: string;
   /** Zero-based argument index of the inline callback (default: 0). */
   callbackArgument?: number;

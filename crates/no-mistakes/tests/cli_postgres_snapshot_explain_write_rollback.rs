@@ -220,6 +220,16 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
         .collect();
     helper_lines.sort_unstable();
     assert_eq!(helper_lines, [13, 21, 35, 45]);
+    let mut helper_import_lines: Vec<_> = embedded_rules
+        .iter()
+        .filter(|f| f["file"] == "src/helper-imports.ts")
+        .map(|f| f["line"].as_u64().unwrap())
+        .collect();
+    helper_import_lines.sort_unstable();
+    assert_eq!(
+        helper_import_lines,
+        [16, 29, 48, 73, 82, 91, 99, 110, 116, 122, 128, 135, 143, 154, 166]
+    );
     assert!(embedded_files.contains(&("src/variants.ts", "DELETE")));
     assert!(embedded_files.contains(&("src/nested/probe.ts", "DELETE")));
     assert!(embedded_files.contains(&("src/probe.js", "DELETE")));

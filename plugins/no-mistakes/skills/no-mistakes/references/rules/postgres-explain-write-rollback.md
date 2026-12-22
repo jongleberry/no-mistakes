@@ -22,7 +22,11 @@ The rule is disabled until configured. Provide at least one scope:
 - `rollbackHelpers`: optional list of `{ module, export, callbackArgument? }`
   entries (matching `transactionHelpers` in `postgres-held-client-imported-calls`,
   with `callbackArgument` defaulting to `0`) naming imported helpers whose
-  inline callback runs inside a transaction that always rolls back.
+  inline callback runs inside a transaction that always rolls back. `export`
+  accepts `"default"` (matching `import name from`, `import { default as name } from`,
+  and `import * as ns` with `ns.default(...)`) or a named export (matching named
+  imports and namespace member calls `ns.helper(...)`). Shadowed names and
+  imports from other modules do not match.
 
 `options.unanalyzable` (`report`, `advise`, or `ignore`; default `advise`)
 controls standalone scripts that cannot be parsed completely, `EXPLAIN` plans

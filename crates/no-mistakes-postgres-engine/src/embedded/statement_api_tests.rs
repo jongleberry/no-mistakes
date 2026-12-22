@@ -62,6 +62,7 @@ fn public_call_versions_are_readable_and_legacy_construction_is_explicit() {
         execution_range: (0, 0),
         result_type_range: None,
         callback_transport: false,
+        lock_helper_origin: false,
         execution_try: None,
         bound_value_origins: Vec::new(),
         bound_value_sql: None,

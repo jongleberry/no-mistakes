@@ -62,7 +62,6 @@ impl LockScanOptions {
                 .with_trusted_sql_tags(&input.trusted_sql_tags)
                 .with_exact_constant_origins();
         embedded.track_transaction_helpers = true;
-        embedded.inventory_executor_helpers = rule_id == RULE_ID;
         embedded.preserve_sql_receiver_identity = true;
         let schema = PostgresSchemaOptions {
             sql_include: effective_sql_include(&input.sql_include, input.sql_include_locked),

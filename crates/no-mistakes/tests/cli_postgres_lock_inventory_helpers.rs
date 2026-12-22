@@ -75,6 +75,36 @@ fn moving_unrelated_preflight_read_out_of_transaction_preserves_inventory_and_ke
     assert_eq!(before_keys, after_keys);
 }
 
+#[test]
+fn co_demand_with_lock_reason_and_written_rows_only_preserves_sibling_rule_findings() {
+    let root = rules_path("postgres-lock-inventory", "fixture", "executor-helper-args");
+    let run = |config: &str| {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["--lock-timeout", "0", "check", "--root"])
+            .arg(&root)
+            .args(["--config", config, "--format", "json"])
+            .output()
+            .unwrap();
+        assert_ne!(
+            output.status.code(),
+            Some(2),
+            "{config}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        report["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|finding| finding["rule"] != "postgres-lock-inventory")
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    let without = run("without-inventory.yml");
+    assert!(!without.is_empty());
+    assert_eq!(without, run("co-demand-all-lock-rules.yml"));
+}
+
 fn run_inventory(
     root: &std::path::Path,
 ) -> no_mistakes::postgres_lock_inventory::LockInventoryReport {

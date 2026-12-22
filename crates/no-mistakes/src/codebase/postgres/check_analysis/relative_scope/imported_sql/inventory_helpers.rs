@@ -12,7 +12,6 @@ mod resolve;
 struct Batch {
     path: PathBuf,
     profile: usize,
-    span: (u32, u32),
     calls: Vec<EmbeddedSqlCall>,
 }
 
@@ -31,10 +30,7 @@ pub(super) fn project(
             .postgres_mut()
             .embedded_sql[batch.profile]
             .1;
-        for call in batch.calls {
-            embedded.calls.push(call);
-            embedded.call_spans.push(batch.span);
-        }
+        embedded.inventory_helper_calls.extend(batch.calls);
         embedded.inventory_helper_invocations.clear();
     }
 }
@@ -56,7 +52,6 @@ fn collect_batches(
                 batches.push(Batch {
                     path: path.clone(),
                     profile,
-                    span: chunk[0].span,
                     calls,
                 });
             }

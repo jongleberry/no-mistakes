@@ -111,14 +111,26 @@ fn typescript(
         let embedded = facts.embedded_sql(path, &options.embedded)?;
         let statements = facts.postgres_statements(path, Some(&options.embedded))?;
         let source = sources.read_source_path(path).ok();
+        let reason_marker = options.reason().map(|(marker, _)| marker);
         record_embedded_calls(
             &mut row,
             &embedded.calls,
             statements,
             &options.helpers,
-            options.reason().map(|(marker, _)| marker),
+            reason_marker,
             source.as_deref(),
         );
+        if !embedded.inventory_helper_calls.is_empty() {
+            let helper_statements = helper_call_statements(&embedded.inventory_helper_calls);
+            record_embedded_calls(
+                &mut row,
+                &embedded.inventory_helper_calls,
+                &helper_statements,
+                &options.helpers,
+                reason_marker,
+                source.as_deref(),
+            );
+        }
     }
     if let Some((marker, _)) = options.reason() {
         if !row.sites.is_empty() {
@@ -133,4 +145,23 @@ fn typescript(
         }
     }
     Ok(row)
+}
+
+fn helper_call_statements(
+    calls: &[crate::codebase::postgres::EmbeddedSqlCall],
+) -> Vec<crate::codebase::postgres::statement_facts::SqlStatementFileFacts> {
+    let synthetic = crate::codebase::postgres::EmbeddedSqlFileFacts {
+        calls: calls.to_vec(),
+        ..Default::default()
+    };
+    no_mistakes_postgres_engine::embedded_dml::embedded_call_facts_with_policy(
+        &synthetic,
+        false,
+        false,
+        crate::codebase::postgres::statement_facts::SqlLocationDemand::Full,
+        crate::codebase::postgres::statements::StatementPolicySources {
+            collect_lock_inventory: true,
+            ..Default::default()
+        },
+    )
 }

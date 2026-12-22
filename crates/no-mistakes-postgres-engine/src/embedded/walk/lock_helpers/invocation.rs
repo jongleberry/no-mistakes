@@ -36,6 +36,7 @@ impl ScopeVisitor<'_> {
                 continue;
             }
             fact.lock_scope_analysis = true;
+            fact.lock_helper_origin = true;
             // Only the inventory excludes configured callback transport. Other
             // transaction checks still need the unknown receiver escape.
             fact.callback_transport = executor == 0

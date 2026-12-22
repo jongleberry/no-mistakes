@@ -87,7 +87,7 @@ pub(super) fn collect_helpers<'a>(
 ) {
     let inventory = super::super::inventory_helpers::collect(
         program,
-        options.inventory_executor_helpers,
+        options.track_transaction_helpers,
         source,
         &scoped.factories,
         constant_namespaces,
@@ -96,7 +96,7 @@ pub(super) fn collect_helpers<'a>(
     );
     let lock = super::super::lock_helpers::collect(
         program,
-        options.track_transaction_helpers && !options.inventory_executor_helpers,
+        options.track_transaction_helpers,
         source,
         bindings,
         options,

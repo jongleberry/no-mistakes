@@ -43,6 +43,7 @@ pub(super) fn assemble(
         imported_lock_helpers: collected.imported_lock_helpers,
         inventory_helpers: collected.inventory_helpers,
         inventory_helper_invocations: collected.inventory_helper_invocations,
+        inventory_helper_calls: Vec::new(),
         transaction_callbacks: collected.transaction_callbacks,
         matched_factory_names,
         matched_type_names,

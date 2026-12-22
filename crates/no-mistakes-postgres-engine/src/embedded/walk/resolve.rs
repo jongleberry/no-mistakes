@@ -94,7 +94,7 @@ fn record_function_declaration(function: &Function<'_>, visitor: &mut ScopeVisit
         visitor.source,
         id.span.start as usize,
     );
-    if visitor.executor_options.inventory_executor_helpers {
+    if visitor.executor_options.track_transaction_helpers {
         let scope_index = visitor.scopes.len() - 1;
         visitor
             .inventory_fn_starts

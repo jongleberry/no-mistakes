@@ -65,9 +65,6 @@ pub struct EmbeddedSqlOptions {
     pub track_transaction_helpers: bool,
     #[doc(hidden)]
     #[serde(skip)]
-    pub inventory_executor_helpers: bool,
-    #[doc(hidden)]
-    #[serde(skip)]
     pub preserve_sql_receiver_identity: bool,
     #[serde(skip)]
     pub track_share_lock_writes: bool,

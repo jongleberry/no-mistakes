@@ -27,7 +27,7 @@ pub fn record_embedded_calls(
         // Preparation emits one row per SQL-bearing version in call order.
         let (versions, remaining) = statements.split_at(version_count);
         statements = remaining;
-        if call.callback_transport {
+        if call.callback_transport || call.lock_helper_origin {
             continue;
         }
         let gap_fingerprint = embedded_gap_fingerprint(call, source, row);

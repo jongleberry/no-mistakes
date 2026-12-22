@@ -78,10 +78,7 @@ impl<'a> ScopeVisitor<'a> {
         if !self.executor_options.track_transaction_helpers {
             return ended_transactions;
         }
-        if self.executor_options.inventory_executor_helpers {
-            self.record_inventory_helper_call(call);
-            return ended_transactions;
-        }
+        self.record_inventory_helper_call(call);
         let Expression::Identifier(name) = unwrap_ts_wrappers(&call.callee) else {
             return ended_transactions;
         };
@@ -121,6 +118,7 @@ impl<'a> ScopeVisitor<'a> {
             fact.sql_text = Some(query.sql.clone());
             fact.kind = EmbeddedSqlKind::Inline;
             fact.lock_scope_analysis = true;
+            fact.lock_helper_origin = true;
             fact.track_share_lock_writes = self.executor_options.track_share_lock_writes;
             super::transaction::annotate_execution_location(
                 self,

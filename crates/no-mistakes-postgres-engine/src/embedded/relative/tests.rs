@@ -42,6 +42,7 @@ fn facts(calls: Vec<EmbeddedSqlCall>, pending: PendingRelativeScope) -> Embedded
         imported_lock_helpers: Vec::new(),
         inventory_helpers: Default::default(),
         inventory_helper_invocations: Vec::new(),
+        inventory_helper_calls: Vec::new(),
         transaction_callbacks: Default::default(),
         path: PathBuf::from("file.ts"),
         executor_bindings: Vec::new(),

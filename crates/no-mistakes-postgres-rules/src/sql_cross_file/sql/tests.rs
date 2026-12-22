@@ -38,6 +38,7 @@ fn embedded(
         imported_lock_helpers: Default::default(),
         inventory_helpers: Default::default(),
         inventory_helper_invocations: Default::default(),
+        inventory_helper_calls: Default::default(),
         transaction_callbacks: Default::default(),
         path,
         executor_bindings: Vec::new(),

@@ -42,10 +42,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries.rs",
           "import": "caller_table",
-          "line": 14,
+          "line": 18,
           "message": "Unbounded identifier source `caller_table` reaches a SQL identifier fragment in this Rust SQLx call without a visible runtime finite-domain validator in this analyzed construction. Match accepted values to literal identifiers and reject unknown values; type annotations are not validation. Bound `.bind` and `push_bind` values remain allowed.",
           "rule": "postgres-no-unbounded-sql-identifier",
-          "sourceLine": "::sqlx::query(&format!(\"SELECT id FROM {}\", fixture_table))",
+          "sourceLine": "fixture_query(caller_table).execute(db).await?;",
           "target": "caller_table"
         },
         {

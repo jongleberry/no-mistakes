@@ -83,6 +83,8 @@ fn evaluate_expr(
         Expr::While(whiling) => evaluate_loop(scopes, &whiling.body, bindings, locals),
         Expr::Loop(looping) => evaluate_loop(scopes, &looping.body, bindings, locals),
         Expr::ForLoop(looping) => evaluate_loop(scopes, &looping.body, bindings, locals),
+        Expr::MethodCall(call)
+            if super::text_mutation::mutate_string(scopes, bindings, locals, call) => {}
         _ => invalidate_expr(scopes, expr),
     }
 }
@@ -185,20 +187,35 @@ fn text_handle(
 fn invalidate(scopes: &mut [BTreeMap<String, super::scope::Handle>], statement: &Stmt) {
     let mut names = super::mutations::Names::default();
     names.preceding(statement);
-    invalidate_names(scopes, &names);
+    invalidate_names(scopes, &names, statement);
 }
 
 fn invalidate_expr(scopes: &mut [BTreeMap<String, super::scope::Handle>], expr: &Expr) {
     let mut names = super::mutations::Names::default();
     names.preceding_expr(expr);
-    invalidate_names(scopes, &names);
+    // An expression mutates names that already exist: the write belongs to the
+    // frame that owns the name, so it survives the branch's dropped frame.
+    for name in names.iter() {
+        super::scope::replace(scopes, &name.to_string(), super::scope::Handle::Unknown);
+    }
 }
 
 fn invalidate_names(
     scopes: &mut [BTreeMap<String, super::scope::Handle>],
     names: &super::mutations::Names,
+    statement: &Stmt,
 ) {
+    // A name the statement itself binds shadows in the current frame; any
+    // other mutated name writes through to the frame that owns it.
+    let bound: std::collections::BTreeSet<String> = match statement {
+        Stmt::Local(local) => super::mutations::bindings(&local.pat),
+        _ => std::collections::BTreeSet::new(),
+    };
     for name in names.iter() {
-        super::scope::insert(scopes, &name.to_string(), super::scope::Handle::Unknown);
+        if bound.contains(name.as_str()) {
+            super::scope::insert(scopes, &name.to_string(), super::scope::Handle::Unknown);
+        } else {
+            super::scope::replace(scopes, &name.to_string(), super::scope::Handle::Unknown);
+        }
     }
 }

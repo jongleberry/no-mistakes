@@ -9,6 +9,23 @@ pub(super) fn string_mutation(flow: &mut Flow, call: &syn::ExprMethodCall) {
     if flow.probing {
         return;
     }
+    mutate_string(
+        &mut flow.scopes,
+        &flow.bindings,
+        &flow.locals,
+        call,
+    );
+}
+
+/// The scope-level half of `string_mutation`, shared with the helper prelude
+/// evaluator: true when the call is a mutating string method on a tracked
+/// text, after writing the append or the opaque value through to its frame.
+pub(super) fn mutate_string(
+    scopes: &mut [std::collections::BTreeMap<String, Handle>],
+    bindings: &crate::prepared::rust_sql::bindings::Bindings,
+    locals: &[crate::prepared::rust_sql::bindings::Bindings],
+    call: &syn::ExprMethodCall,
+) -> bool {
     let method = call.method.to_string();
     let append = method == "push_str" && call.args.len() == 1;
     if !append
@@ -17,34 +34,30 @@ pub(super) fn string_mutation(flow: &mut Flow, call: &syn::ExprMethodCall) {
             "push" | "insert_str" | "insert" | "clear" | "truncate" | "replace_range"
         )
     {
-        return;
+        return false;
     }
     let super::place::Place::Name(name) = super::place::peel_place(&call.receiver) else {
-        return;
+        return false;
     };
     let name = name.to_string();
-    let Some(Handle::Text { id, text }) = scope::lookup(&flow.scopes, &name) else {
-        return;
+    let Some(Handle::Text { id, text }) = scope::lookup(scopes, &name) else {
+        return false;
     };
     if append {
         let mut text = text;
         let argument = call.args.first().expect("push_str has one argument");
-        text.append(super::text::expression(
-            &flow.scopes,
-            argument,
-            &flow.bindings,
-            &flow.locals,
-        ));
-        scope::replace(&mut flow.scopes, &name, Handle::Text { id, text });
+        text.append(super::text::expression(scopes, argument, bindings, locals));
+        scope::replace(scopes, &name, Handle::Text { id, text });
     } else {
         scope::replace(
-            &mut flow.scopes,
+            scopes,
             &name,
             Handle::Value {
                 id: super::origin::byte_start(call),
             },
         );
     }
+    true
 }
 
 /// A mutable borrow of a tracked text can change it out of sight, so the text

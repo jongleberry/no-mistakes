@@ -447,3 +447,11 @@ async fn pcopy_helper_branch_shadow_write(db: &::sqlx::PgPool, p: &str, flag: bo
     pcopy_helper_build_branch_shadow_write(p, flag).execute(db).await?;
     Ok(())
 }
+
+async fn pcopy_push_str_in_branch(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = String::from("items");
+    if flag { table.push_str(p); }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}

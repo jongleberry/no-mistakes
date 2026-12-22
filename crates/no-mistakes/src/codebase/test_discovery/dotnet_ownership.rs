@@ -1,4 +1,6 @@
-use crate::codebase::dotnet::{collect_dotnet_facts_with_sources, configured_projects};
+use crate::codebase::dotnet::{
+    collect_dotnet_facts_with_sources, configured_projects, DotnetFactMap,
+};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
 use crate::config::resolve;
@@ -14,6 +16,18 @@ pub fn dotnet_failure_could_own(
     test: &str,
     failed: &[&str],
 ) -> anyhow::Result<bool> {
+    could_own_with_facts(root, config_path, test, failed, None)
+}
+
+/// [`dotnet_failure_could_own`] over the facts of a live plan. Without them, as
+/// for a saved plan, they are collected here.
+pub(crate) fn could_own_with_facts(
+    root: &Path,
+    config_path: Option<&Path>,
+    test: &str,
+    failed: &[&str],
+    planned: Option<&DotnetFactMap>,
+) -> anyhow::Result<bool> {
     let is_csharp = Path::new(test)
         .extension()
         .is_some_and(|extension| extension.eq_ignore_ascii_case("cs"));
@@ -21,15 +35,23 @@ pub fn dotnet_failure_could_own(
         return Ok(!failed.is_empty());
     }
     let config = crate::config::v2::load_v2_config(root, config_path)?;
-    let snapshot = VisiblePathSnapshot::new(root);
-    let files = discover_files_from_visible(
-        root,
-        &config.filesystem.skip_directories,
-        &snapshot.paths_for(root),
-    );
     let configured = configured_projects(root, &config.tests.dotnet);
-    let sources = snapshot.source_store_for(root);
-    let facts = collect_dotnet_facts_with_sources(root, &files, &configured, Some(&sources));
+    let collected;
+    let facts = match planned {
+        Some(facts) => facts,
+        None => {
+            let snapshot = VisiblePathSnapshot::new(root);
+            let files = discover_files_from_visible(
+                root,
+                &config.filesystem.skip_directories,
+                &snapshot.paths_for(root),
+            );
+            let sources = snapshot.source_store_for(root);
+            collected =
+                collect_dotnet_facts_with_sources(root, &files, &configured, Some(&sources));
+            &collected
+        }
+    };
     let absolute = |file: &str| normalize_path(&resolve(root, Path::new(file)));
     let test = absolute(test);
     let known: Vec<PathBuf> = configured

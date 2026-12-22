@@ -10,6 +10,7 @@ for (const config of ["default", "opt-out", "broken"]) {
     async () => {
       await assertNativeCheckParity({
         addon,
+        staticProjects: true,
         fixtureRelativeDir: "../../../../test-cases/rules/server-route-client-boundary/native",
         configName: config,
         tempPrefix: "no-mistakes-native-boundary-parity-",

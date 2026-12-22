@@ -50,3 +50,33 @@ pub(super) fn expired_command_body() {
         "invocation deadline elapsed during lock acquisition"
     );
 }
+
+#[test]
+fn expired_probes_survive_child_cleanup_only_for_this_invocation() {
+    let _serial = crate::invocation::deadline_test_lock()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let guard = DeadlineGuard::install_for_invocation(
+        Some(Duration::from_secs(30)),
+        Some(std::thread::current().id()),
+    )
+    .unwrap();
+    track_probe(1, "finished");
+    finish_probe(1);
+    track_probe(2, "dotnet msbuild B.csproj");
+    track_probe(3, "dotnet msbuild A.csproj");
+    active_deadline()
+        .write()
+        .unwrap()
+        .as_mut()
+        .unwrap()
+        .expires_at = clock::now();
+    finish_probe(2);
+    let error = check_timeout().unwrap_err().to_string();
+    assert!(
+        error.ends_with("while running dotnet msbuild A.csproj, dotnet msbuild B.csproj"),
+        "{error}"
+    );
+    drop(guard);
+    assert!(!timeout_diagnostic(Duration::from_secs(1), "check").contains("msbuild"));
+}

@@ -304,3 +304,86 @@ fn millisecond_invocation_budget_stops_blocked_config_loading() {
         stderr(&output)
     );
 }
+
+#[cfg(unix)]
+fn msbuild_report(mode: &str) -> (i32, serde_json::Value) {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let project = root.join("test-cases/rules/forbidden-dependencies/fixture/dotnet-nuget");
+    let temp = tempfile::tempdir().unwrap();
+    let log = temp.path().join("launches");
+    let output = Command::new(bin())
+        .env("MSBUILD_TEST_LOG", &log)
+        .env("MSBUILD_TEST_MODE", mode)
+        .env("PATH", root.join("fixtures/invocation/msbuild-stall"))
+        .env("CARGO_BIN_EXE_no-mistakes", bin())
+        .args(["check", "--root"])
+        .arg(project)
+        .args(["--timeout", "4", "--jobs", "1", "--format", "json"])
+        .output()
+        .unwrap();
+    assert_eq!(std::fs::read_to_string(log).unwrap(), "msbuild\n");
+    let report = serde_json::from_slice(&output.stdout)
+        .unwrap_or_else(|error| panic!("{error}: {}", stderr(&output)));
+    (output.status.code().unwrap(), report)
+}
+
+#[cfg(unix)]
+#[test]
+fn exited_msbuild_keeps_evaluated_items_despite_inherited_output() {
+    let (code, report) = msbuild_report("exited");
+    assert_eq!(code, 0);
+    assert_eq!(report["rules"], serde_json::json!([]));
+    assert_eq!(report["warnings"], serde_json::json!([]));
+    assert!(report.get("incomplete").is_none());
+}
+
+#[cfg(unix)]
+#[test]
+fn stalled_msbuild_deadline_names_the_running_project() {
+    let (code, report) = msbuild_report("running");
+    assert_eq!(code, 124);
+    assert_eq!(report.as_object().unwrap().len(), 1);
+    assert_eq!(report["error"]["kind"], "deadline");
+    assert_eq!(report["error"]["exitCode"], 124);
+    let message = report["error"]["message"].as_str().unwrap();
+    assert!(
+        message.contains("dotnet msbuild src/App/App.csproj"),
+        "{message}"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn msbuild_launches_once_per_project_across_queues_tests_http_and_exports() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let project =
+        root.join("test-cases/rules/production-exports-only-used-by-tests/fixture/native/csharp");
+    let temp = tempfile::tempdir().unwrap();
+    let log = temp.path().join("launches");
+    let output = Command::new(bin())
+        .env("MSBUILD_TEST_LOG", &log)
+        .env("MSBUILD_TEST_MODE", "projects")
+        .env("PATH", root.join("fixtures/invocation/msbuild-stall"))
+        .env("CARGO_BIN_EXE_no-mistakes", bin())
+        .args(["check", "--root"])
+        .arg(&project)
+        .arg("--config")
+        .arg(project.join("shared-check.yml"))
+        .args(["--jobs", "1", "--format", "json"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["queues"][0]["kind"], "unmatched-producer");
+    assert_eq!(
+        report["rules"][0]["rule"],
+        "production-exports-only-used-by-tests"
+    );
+
+    // Count process starts directly. A call outside the store also bypasses
+    // the store's evaluation counter.
+    let launches = std::fs::read_to_string(log).unwrap();
+    let mut projects: Vec<_> = launches.lines().collect();
+    projects.sort_unstable();
+    assert_eq!(projects, ["AppLib.Tests.csproj", "AppLib.csproj"]);
+}

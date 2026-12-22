@@ -1,12 +1,12 @@
-use crate::{EmbeddedSqlCall, EmbeddedSqlOptions};
+use crate::{EmbeddedSqlCall, EmbeddedSqlOptions, EmbeddedSqlSyntaxNames};
 use std::path::Path;
-use tree_sitter::Parser;
 
 mod args;
 mod calls;
 mod exprs;
 mod literals;
 mod scope;
+mod syntax_names;
 mod types;
 mod walk;
 
@@ -24,25 +24,30 @@ pub(super) fn supports(path: &Path, profile: &EmbeddedSqlOptions) -> bool {
 }
 
 pub fn extract(source: &str) -> Result<Vec<EmbeddedSqlCall>, String> {
-    extract_with_tree(source).map(|(calls, _)| calls)
+    extract_with_tree(source).map(|(calls, _, _)| calls)
 }
 
 pub fn extract_with_tree(
     source: &str,
-) -> Result<(Vec<EmbeddedSqlCall>, tree_sitter::Tree), String> {
-    let mut parser = Parser::new();
-    parser
-        .set_language(&tree_sitter_swift::LANGUAGE.into())
-        .map_err(|error| format!("failed to load Swift grammar: {error}"))?;
-    let tree = parser
-        .parse(source, None)
-        .ok_or_else(|| "failed to parse Swift source".to_owned())?;
-    if tree.root_node().has_error() {
-        return Err("incomplete or invalid Swift syntax tree".to_owned());
-    }
-    let mut collector = walk::Collector::new(source);
-    collector.run(tree.root_node());
-    Ok((collector.into_calls(), tree))
+) -> Result<
+    (
+        Vec<EmbeddedSqlCall>,
+        tree_sitter::Tree,
+        EmbeddedSqlSyntaxNames,
+    ),
+    String,
+> {
+    super::parse_embedded(
+        source,
+        &tree_sitter_swift::LANGUAGE.into(),
+        "Swift",
+        |root, source| {
+            let mut collector = walk::Collector::new(source);
+            collector.run(root);
+            let syntax_names = syntax_names::collect_syntax_names(root, source);
+            (collector.into_calls(), syntax_names)
+        },
+    )
 }
 
 #[cfg(test)]

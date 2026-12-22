@@ -27,9 +27,9 @@ mod napi_options;
 #[path = "invocation/process_lock.rs"]
 mod process_lock;
 
-pub use child::command_output;
 #[doc(hidden)]
 pub use child::stream::{stream_command_lines, StreamOutcome};
+pub use child::{command_output, probe_output};
 pub use deadline::{check_timeout, commit_timeout, set_timeout_phase};
 pub use error::{
     error_report, exit_code, timeout_exit_code, InvocationError, InvocationErrorKind,

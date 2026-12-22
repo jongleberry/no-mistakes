@@ -84,7 +84,8 @@ pub(super) fn apply_command_property(
             );
         }
         "Transaction" => {
-            state.transaction_valid = super::exprs::unwrap_expr(right).kind() == "null_literal"
+            state.transaction_valid = super::exprs::unwrap_expr(right, source).kind()
+                == "null_literal"
                 || matches!(
                     resolve_binding(right, None, source, usings, scope),
                     Some(Binding::Transaction)

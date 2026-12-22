@@ -1,15 +1,32 @@
 use super::super::literal_sql::LiteralSql;
+use crate::EmbeddedSqlReceiverEvidence;
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
-pub(super) type Scope = BTreeMap<String, (Binding, u32)>;
+pub(super) type Scope = BTreeMap<String, ScopeEntry>;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct ScopeEntry {
+    pub(super) binding: Binding,
+    pub(super) stamp: u32,
+    pub(super) static_type: Option<String>,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Binding {
     Connection,
     DataSource,
     Transaction,
+    UnknownPostgres,
+    Declared,
     Command(CommandState),
+    Unproven(EmbeddedSqlReceiverEvidence),
+}
+
+impl Binding {
+    pub(super) fn resolved(&self) -> Option<Self> {
+        (!matches!(self, Self::Declared)).then(|| self.clone())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -24,6 +41,7 @@ pub(super) struct CommandState {
 pub(super) enum NpgsqlType {
     Connection,
     DataSource,
+    Builder,
     Command,
     Transaction,
 }
@@ -121,6 +139,25 @@ pub(super) fn clean_ident(raw: &str) -> &str {
     trimmed.strip_prefix('@').unwrap_or(trimmed)
 }
 
+pub(super) fn annotation_binding(raw: &str, usings: &UsingScope) -> Option<Binding> {
+    match usings.resolve_type(raw) {
+        Some(NpgsqlType::Connection) => Some(Binding::Connection),
+        Some(NpgsqlType::DataSource) => Some(Binding::DataSource),
+        Some(NpgsqlType::Builder) => Some(Binding::UnknownPostgres),
+        Some(NpgsqlType::Transaction) => Some(Binding::Transaction),
+        Some(NpgsqlType::Command) => Some(Binding::UnknownPostgres),
+        None => None,
+    }
+}
+
+pub(super) fn type_tail(raw: &str) -> String {
+    let normalized = normalize_type(raw);
+    let base = normalized.split('<').next().unwrap_or_default();
+    let base = base.strip_prefix("global::").unwrap_or(base);
+    let base = base.trim_end_matches(['?', '[', ']']);
+    clean_ident(base.rsplit('.').next().unwrap_or_default()).to_owned()
+}
+
 fn normalize_type(raw: &str) -> String {
     raw.chars().filter(|ch| !ch.is_whitespace()).collect()
 }
@@ -134,6 +171,9 @@ fn npgsql_type_by_name(name: &str) -> Option<NpgsqlType> {
     match name {
         "NpgsqlConnection" => Some(NpgsqlType::Connection),
         "NpgsqlDataSource" => Some(NpgsqlType::DataSource),
+        "NpgsqlDataSourceBuilder" | "NpgsqlSlimDataSourceBuilder" | "NpgsqlBatch" => {
+            Some(NpgsqlType::Builder)
+        }
         "NpgsqlCommand" => Some(NpgsqlType::Command),
         "NpgsqlTransaction" => Some(NpgsqlType::Transaction),
         _ => None,

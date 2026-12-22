@@ -123,35 +123,10 @@ pub fn project_filters_from_visible(
     visible_paths: &[PathBuf],
     tsconfig: &crate::codebase::ts_resolver::TsConfig,
 ) -> Vec<(TestRunner, ProjectTestFilter)> {
-    record_project_filters_call();
-    [
-        TestRunner::Dotnet,
-        TestRunner::Vitest,
-        TestRunner::Playwright,
-        TestRunner::Bun,
-        TestRunner::Node,
-        TestRunner::Jest,
-        TestRunner::Swift,
-        TestRunner::Python,
-        TestRunner::Go,
-        TestRunner::Cargo,
-        TestRunner::Rails,
-        TestRunner::Php,
-        TestRunner::Java,
-        TestRunner::Kotlin,
-        TestRunner::Elixir,
-        TestRunner::Dart,
-    ]
-        .into_iter()
-        .flat_map(|runner| {
-            projects::runner_projects_lossy_from_visible(root, config, runner, visible_paths, tsconfig)
-                .into_iter()
-                .filter(|project| project.directory_fallback.is_none())
-                .filter_map(|project| compile_project_filter(&project).ok())
-                .map(move |filter| (runner, filter))
-        })
-        .collect()
+    filters_with_sources(root, config, visible_paths, tsconfig, None)
 }
+
+include!("check_filter.rs");
 
 fn record_project_filters_call() {
     if let Some(observer) = crate::diagnostics::current() {

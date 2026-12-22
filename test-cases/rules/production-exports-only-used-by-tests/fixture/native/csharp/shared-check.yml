@@ -1,0 +1,36 @@
+version: 2
+projects:
+  api:
+    type: server
+    root: .
+    routes: ["src/AppLib/**/*.cs"]
+    queues:
+      enqueues: [dispatch.ts]
+      workers: [dispatch.ts]
+queues:
+  jobStateAsRecord: true
+tests:
+  dotnet:
+    projects:
+      library:
+        project: src/AppLib/AppLib.csproj
+      tests:
+        project: tests/AppLib.Tests/AppLib.Tests.csproj
+        test: true
+rules:
+  - rule: server-route-client-boundary
+    projects: [api]
+  - rule: production-exports-only-used-by-tests
+    scope: repository
+    options:
+      productionRoots: [src/AppLib]
+      testGlobs: ["tests/**/*.cs"]
+      platformConsumedExports:
+        - file: src/AppLib/Types.cs
+          exports: [PlatformEntry]
+      unanalyzable: report
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: [src/AppLib/Runner.cs]
+      forbiddenModules: [Legacy.Json]

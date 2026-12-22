@@ -91,7 +91,7 @@ impl ReferenceEmitter<'_> {
                 let reachable = self.visible[target] == source
                     || (package && same_lang_package(file, other))
                     || other.module.as_deref().is_some_and(|module| {
-                        exact || imports.qualified.contains(&(module, reference.as_str()))
+                        imports.matches_reference(module, reference, exact)
                     });
                 if self.allowed(file, other, reference, reachable) {
                     self.emitted[target] = source;

@@ -54,4 +54,4 @@ pub(crate) fn parse_embedded(
 }
 
 #[cfg(test)]
-mod executor_inventory;
+mod executor_inventory_tests;

@@ -28,6 +28,17 @@ impl OrderedTestMatch {
     }
 }
 
+fn expand_under_roots(root: &Path, roots: &[PathBuf], pat: &str) -> Vec<String> {
+    let mut out: Vec<String> = roots
+        .iter()
+        .flat_map(|dir| prefix_globs(root, dir, &[pat.to_string()]))
+        .collect();
+    if matches!(pat.strip_prefix("**/"), Some(a) if a.contains('/')) {
+        out.push(pat.to_string());
+    }
+    out
+}
+
 pub(super) fn expand_test_match_pattern(
     root: &Path,
     effective_root_dir: &Path,
@@ -35,34 +46,16 @@ pub(super) fn expand_test_match_pattern(
     raw: &str,
 ) -> Vec<String> {
     if raw == "<rootDir>" {
-        return effective_roots
-            .iter()
-            .flat_map(|dir| prefix_globs(root, dir, &[".".to_string()]))
-            .collect();
+        return expand_under_roots(root, effective_roots, ".");
     }
     if let Some(rest) = raw.strip_prefix("<rootDir>/") {
         let (base, tail) = resolve_root_dir_relative(effective_root_dir, rest);
         if tail.starts_with("**/") {
-            let mut out: Vec<String> = effective_roots
-                .iter()
-                .flat_map(|dir| prefix_globs(root, dir, &[tail.to_string()]))
-                .collect();
-            if tail[3..].contains('/') {
-                out.push(tail.to_string());
-            }
-            return out;
+            return expand_under_roots(root, effective_roots, tail);
         }
         return prefix_globs(root, &base, &[tail.to_string()]);
     }
-    let normalized = raw.strip_prefix("./").unwrap_or(raw).to_string();
-    let mut out: Vec<String> = effective_roots
-        .iter()
-        .flat_map(|dir| prefix_globs(root, dir, std::slice::from_ref(&normalized)))
-        .collect();
-    if normalized.starts_with("**/") && normalized[3..].contains('/') {
-        out.push(normalized);
-    }
-    out
+    expand_under_roots(root, effective_roots, raw.strip_prefix("./").unwrap_or(raw))
 }
 
 pub(super) fn build_test_match_include_globs(

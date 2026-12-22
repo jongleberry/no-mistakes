@@ -1,0 +1,8 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: ['src/**/*.swift']
+    options:
+      base: HEAD
+      lcovFiles: [coverage/tests.info]
+      min: 100

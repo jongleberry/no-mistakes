@@ -3,11 +3,61 @@ use crate::download_integrity::words::{self, Word};
 use std::collections::BTreeSet;
 
 const BUILTINS: &[&str] = &[
-    ".", ":", "[", "[[", "alias", "bg", "break", "builtin", "cd", "continue", "declare", "dirs",
-    "disown", "echo", "enable", "eval", "exit", "export", "fc", "fg", "getopts", "hash", "help",
-    "jobs", "kill", "let", "local", "logout", "mapfile", "popd", "printf", "pushd", "pwd", "read",
-    "readarray", "readonly", "return", "set", "shift", "shopt", "source", "test", "times", "trap", "type",
-    "typeset", "ulimit", "umask", "unalias", "unset", "wait", "true", "false", "select", "coproc",
+    ".",
+    ":",
+    "[",
+    "[[",
+    "alias",
+    "bg",
+    "break",
+    "builtin",
+    "cd",
+    "continue",
+    "declare",
+    "dirs",
+    "disown",
+    "echo",
+    "enable",
+    "eval",
+    "exit",
+    "export",
+    "fc",
+    "fg",
+    "getopts",
+    "hash",
+    "help",
+    "jobs",
+    "kill",
+    "let",
+    "local",
+    "logout",
+    "mapfile",
+    "popd",
+    "printf",
+    "pushd",
+    "pwd",
+    "read",
+    "readarray",
+    "readonly",
+    "return",
+    "set",
+    "shift",
+    "shopt",
+    "source",
+    "test",
+    "times",
+    "trap",
+    "type",
+    "typeset",
+    "ulimit",
+    "umask",
+    "unalias",
+    "unset",
+    "wait",
+    "true",
+    "false",
+    "select",
+    "coproc",
 ];
 
 const KEYWORDS: &[&str] = &[
@@ -79,7 +129,10 @@ pub(super) fn scan_visibility(
         scan.hide("uses a dynamic command name, so environment readers cannot be proven absent");
         return;
     }
-    if functions.contains(&name) || KEYWORDS.contains(&name.as_str()) || BUILTINS.contains(&name.as_str()) {
+    if functions.contains(&name)
+        || KEYWORDS.contains(&name.as_str())
+        || BUILTINS.contains(&name.as_str())
+    {
         return scan_shell_builtin(&name, command, at, scan);
     }
     if BASIC_TOOLS.contains(&name.as_str()) {

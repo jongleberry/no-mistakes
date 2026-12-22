@@ -24,6 +24,7 @@ words:
   - elif
   - esac
   - shopt
+  - SHELLOPTS
   - coproc
   - conftest
   - mapfile

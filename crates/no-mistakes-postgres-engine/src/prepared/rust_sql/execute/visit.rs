@@ -186,6 +186,35 @@ impl<'ast> Visit<'ast> for Flow<'_> {
         });
     }
 
+    fn visit_expr_reference(&mut self, expr: &'ast syn::ExprReference) {
+        syn::visit::visit_expr_reference(self, expr);
+        if expr.mutability.is_some() && self.in_fn && !self.dead {
+            super::control::mutable_borrow(self, &expr.expr);
+        }
+    }
+
+    fn visit_expr_macro(&mut self, expr: &'ast syn::ExprMacro) {
+        syn::visit::visit_expr_macro(self, expr);
+        if !self.in_fn || self.dead || self.probing {
+            return;
+        }
+        let write = expr.mac.path.segments.last().is_some_and(|segment| {
+            matches!(segment.ident.to_string().as_str(), "write" | "writeln")
+        });
+        if !write {
+            return;
+        }
+        // `write!`/`writeln!` borrow their first argument mutably.
+        use syn::parse::Parser as _;
+        let parsed = syn::punctuated::Punctuated::<Expr, syn::Token![,]>::parse_terminated
+            .parse2(expr.mac.tokens.clone());
+        if let Ok(args) = parsed {
+            if let Some(first) = args.first() {
+                super::control::mutable_borrow(self, first);
+            }
+        }
+    }
+
     fn visit_expr_binary(&mut self, expr: &'ast ExprBinary) {
         if matches!(expr.op, syn::BinOp::And(_) | syn::BinOp::Or(_)) {
             self.visit_expr(&expr.left);

@@ -50,3 +50,10 @@ async fn helper_table_then_limit(db: &::sqlx::PgPool, caller_table: &str, caller
     fixture_limited("fixture_items", caller_limit).execute(db).await?;
     Ok(())
 }
+
+async fn pushed_identifier(db: &::sqlx::PgPool, fixture_table: &str) -> Result<(), ::sqlx::Error> {
+    let mut fixture_sql = "SELECT id FROM ".to_owned();
+    fixture_sql.push_str(fixture_table);
+    ::sqlx::query(fixture_sql.as_str()).execute(db).await?;
+    Ok(())
+}

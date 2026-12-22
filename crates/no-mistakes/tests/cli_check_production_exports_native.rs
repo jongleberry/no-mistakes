@@ -137,6 +137,11 @@ fn production_exports_native_check_json_snapshot() {
         "fixture/native/edge-cases/rust-glob-shadowing",
         ".",
     );
+    let edge_rust_glob_barrel_and_namespaces = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-glob-barrel-and-namespaces",
+        ".",
+    );
     assert_saved_fixture(
         "production_exports_native",
         &[
@@ -294,6 +299,11 @@ fn production_exports_native_check_json_snapshot() {
                 "edge_rust_glob_shadowing",
                 edge_rust_glob_shadowing.clone(),
                 edge_rust_glob_shadowing.join("default.yml"),
+            ),
+            (
+                "edge_rust_glob_barrel_and_namespaces",
+                edge_rust_glob_barrel_and_namespaces.clone(),
+                edge_rust_glob_barrel_and_namespaces.join("default.yml"),
             ),
         ],
     );

@@ -750,6 +750,83 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "edge_rust_glob_barrel_and_namespaces": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/leaf.rs",
+          "line": 1,
+          "message": "production export `own_win` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn own_win() -> i32 { 1 }",
+          "target": "own_win"
+        },
+        {
+          "file": "src/leaf.rs",
+          "line": 2,
+          "message": "production export `reexport_win` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn reexport_win() -> i32 { 3 }",
+          "target": "reexport_win"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 10,
+          "message": "production export `guard_prod_in_guard` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn guard_prod_in_guard() -> bool { true }",
+          "target": "guard_prod_in_guard"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 11,
+          "message": "production export `guard_prod_in_body` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn guard_prod_in_body() -> i32 { 5 }",
+          "target": "guard_prod_in_body"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 18,
+          "message": "production export `NsUnitShadowed` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn NsUnitShadowed() -> i32 { 11 }",
+          "target": "NsUnitShadowed"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 19,
+          "message": "production export `NsTupleShadowed` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn NsTupleShadowed(x: i32) -> i32 { x }",
+          "target": "NsTupleShadowed"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 21,
+          "message": "production export `NsUseUnitShadowed` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn NsUseUnitShadowed() -> i32 { 13 }",
+          "target": "NsUseUnitShadowed"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "edge_rust_glob_shadowing": {
     "exitCode": 1,
     "report": {

@@ -1,4 +1,5 @@
 use super::parse::{ParsedRustFile, RustIdentRef};
+use super::parse_bindings::RustNs;
 use super::resolve_index::{DeclKey, ModIndex, ModKey};
 use super::resolve_paths::{
     collect_module_exports, extend_mod, is_local_or_ws_path, resolve_item_path, resolve_mod_path,
@@ -20,15 +21,31 @@ pub(super) enum IdentResolution {
     ImportedDecl(DeclKey),
 }
 
+type NsScopedMap = HashMap<(Vec<String>, Vec<usize>, String, RustNs), ExplicitBinding>;
 type GlobLevel = Vec<(bool, HashMap<String, Vec<DeclKey>>)>;
 
 #[derive(Default)]
 pub(super) struct FileScopes {
-    pub(super) prod_explicit: ScopedMap<ExplicitBinding>,
-    pub(super) test_explicit: ScopedMap<ExplicitBinding>,
+    prod_explicit: NsScopedMap,
+    test_explicit: NsScopedMap,
     pub(super) prod_mod_aliases: ScopedMap<ModKey>,
     pub(super) test_mod_aliases: ScopedMap<ModKey>,
     globs: HashMap<(Vec<String>, Vec<usize>), GlobLevel>,
+}
+
+fn insert_ns_binding(
+    map: &mut NsScopedMap,
+    loc: (&[String], &[usize], &str),
+    ns: RustNs,
+    binding: ExplicitBinding,
+    overwrite: bool,
+) {
+    for bit in [RustNs::TYPE, RustNs::VALUE] {
+        if ns.contains(bit) {
+            let key = (loc.0.to_vec(), loc.1.to_vec(), loc.2.to_owned(), bit);
+            if overwrite { map.insert(key, binding.clone()); } else { map.entry(key).or_insert_with(|| binding.clone()); }
+        }
+    }
 }
 
 impl FileScopes {
@@ -43,10 +60,8 @@ impl FileScopes {
     ) -> Self {
         let mut scopes = Self::default();
         for b in &pf.item_bindings {
-            let is_test = file_is_test || b.in_cfg_test;
-            let key = (b.mod_path.clone(), b.scope.clone(), b.name.clone());
-            let map = if is_test { &mut scopes.test_explicit } else { &mut scopes.prod_explicit };
-            map.entry(key).or_insert(ExplicitBinding::ShadowOnly);
+            let map = if file_is_test || b.in_cfg_test { &mut scopes.test_explicit } else { &mut scopes.prod_explicit };
+            insert_ns_binding(map, (&b.mod_path, &b.scope, &b.name), b.ns, ExplicitBinding::ShadowOnly, false);
         }
         for u in &pf.uses {
             let is_test = file_is_test || u.in_cfg_test;
@@ -72,11 +87,7 @@ impl FileScopes {
                 }
                 continue;
             }
-            let local = u
-                .alias
-                .clone()
-                .or_else(|| u.segments.last().cloned())
-                .unwrap_or_default();
+            let local = u.alias.clone().or_else(|| u.segments.last().cloned()).unwrap_or_default();
             if local == "_" {
                 if !u.is_reexport {
                     if let Some(decl_key) = resolve_item_path(&cur_mod, &u.segments, ws, idx) {
@@ -85,21 +96,17 @@ impl FileScopes {
                 }
                 continue;
             }
-            let scope_key = (u.mod_path.clone(), u.scope.clone(), local);
+            let map = if is_test { &mut scopes.test_explicit } else { &mut scopes.prod_explicit };
             if let Some(decl_key) = resolve_item_path(&cur_mod, &u.segments, ws, idx) {
-                if !u.is_reexport {
-                    on_use(&decl_key, &cur_mod, is_test, idx);
-                }
-                let map = if is_test { &mut scopes.test_explicit } else { &mut scopes.prod_explicit };
-                map.insert(scope_key, ExplicitBinding::Decl(decl_key));
-            } else if let Some(target_mod) = resolve_mod_path(&cur_mod, &u.segments, ws, idx) {
+                if !u.is_reexport { on_use(&decl_key, &cur_mod, is_test, idx); }
+                let ns = idx.decls.get(&decl_key).map_or(RustNs::NONE, |(_, d)| d.ns);
+                insert_ns_binding(map, (&u.mod_path, &u.scope, &local), ns, ExplicitBinding::Decl(decl_key), true);
+            }
+            if let Some(target_mod) = resolve_mod_path(&cur_mod, &u.segments, ws, idx) {
                 let mod_map = if is_test { &mut scopes.test_mod_aliases } else { &mut scopes.prod_mod_aliases };
-                mod_map.insert(scope_key.clone(), target_mod);
+                mod_map.insert((u.mod_path.clone(), u.scope.clone(), local.clone()), target_mod);
                 let map = if is_test { &mut scopes.test_explicit } else { &mut scopes.prod_explicit };
-                map.entry(scope_key).or_insert(ExplicitBinding::ShadowOnly);
-            } else {
-                let map = if is_test { &mut scopes.test_explicit } else { &mut scopes.prod_explicit };
-                map.entry(scope_key).or_insert(ExplicitBinding::ShadowOnly);
+                insert_ns_binding(map, (&u.mod_path, &u.scope, &local), RustNs::TYPE, ExplicitBinding::ShadowOnly, false);
             }
         }
         scopes
@@ -111,13 +118,33 @@ impl FileScopes {
         cur_mod: &ModKey,
         is_test: bool,
         idx: &ModIndex,
-    ) -> Option<IdentResolution> {
+    ) -> Vec<IdentResolution> {
+        let mut active_ns = iref.ns.unwrap_or(RustNs::BOTH);
         if iref.shadowed_by_local {
-            return None;
+            active_ns = active_ns.without(RustNs::VALUE);
         }
+        let mut out = Vec::new();
+        for ns in [RustNs::TYPE, RustNs::VALUE] {
+            if active_ns.contains(ns) {
+                if let Some(res) = self.resolve_ident_in_ns(iref, cur_mod, is_test, ns, idx) {
+                    out.push(res);
+                }
+            }
+        }
+        out
+    }
+
+    fn resolve_ident_in_ns(
+        &self,
+        iref: &RustIdentRef,
+        cur_mod: &ModKey,
+        is_test: bool,
+        ns: RustNs,
+        idx: &ModIndex,
+    ) -> Option<IdentResolution> {
         for len in (0..=iref.scope.len()).rev() {
             let scope_prefix = iref.scope[..len].to_vec();
-            let key = (iref.mod_path.clone(), scope_prefix.clone(), iref.name.clone());
+            let key = (iref.mod_path.clone(), scope_prefix.clone(), iref.name.clone(), ns);
             if is_test {
                 if let Some(binding) = self.test_explicit.get(&key) {
                     return match binding {
@@ -128,7 +155,7 @@ impl FileScopes {
             }
             if len == 0 {
                 let same_mod_key = DeclKey { module: cur_mod.clone(), name: iref.name.clone() };
-                if idx.decls.contains_key(&same_mod_key) {
+                if idx.decls.get(&same_mod_key).is_some_and(|(_, d)| d.ns.intersects(ns)) {
                     return Some(IdentResolution::SameModuleDecl(same_mod_key));
                 }
             }
@@ -146,7 +173,11 @@ impl FileScopes {
                     }
                     if let Some(decls) = exports.get(&iref.name) {
                         for dk in decls {
-                            if idx.decls.get(dk).is_some_and(|(_, d)| can_see(cur_mod, &dk.module, &d.vis)) {
+                            if idx
+                                .decls
+                                .get(dk)
+                                .is_some_and(|(_, d)| d.ns.intersects(ns) && can_see(cur_mod, &dk.module, &d.vis))
+                            {
                                 matched.insert(dk);
                             }
                         }

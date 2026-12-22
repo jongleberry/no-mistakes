@@ -1,12 +1,13 @@
 use super::parse::{ParsedRustFile, RustItemBinding};
 use super::parse_attrs::{collect_use_tree, has_cfg_test, is_test_item};
-use super::parse_bindings::{collect_pat_bindings, item_binding_names, item_is_test, scan_tokens};
+use super::parse_bindings::{collect_pat_bindings, item_binding_names, item_is_test, scan_tokens, RustNs};
 use syn::visit::{self, Visit};
 use syn::{
-    Arm, Block, ExprClosure, ExprForLoop, ExprIf, ExprWhile, ImplItemConst, ImplItemFn,
-    ImplItemType, Item, ItemConst, ItemEnum, ItemFn, ItemForeignMod, ItemImpl, ItemMacro, ItemMod,
-    ItemStatic, ItemStruct, ItemTrait, ItemType, ItemUnion, ItemUse, Local, Macro, Path,
-    TraitItemConst, TraitItemFn, TraitItemType, TypePath,
+    Arm, Attribute, Block, ExprClosure, ExprForLoop, ExprIf, ExprStruct, ExprWhile, ImplItemConst,
+    ImplItemFn, ImplItemType, Item, ItemConst, ItemEnum, ItemFn, ItemForeignMod, ItemImpl,
+    ItemMacro, ItemMod, ItemStatic, ItemStruct, ItemTrait, ItemType, ItemUnion, ItemUse, Local,
+    Macro, PatGuard, PatStruct, Path, TraitBound, TraitItemConst, TraitItemFn, TraitItemType,
+    TypePath,
 };
 
 pub(super) fn collect_refs(file: &syn::File, out: &mut ParsedRustFile) {
@@ -42,11 +43,13 @@ macro_rules! cfg_test_item_visitors {
 }
 
 impl<'ast> Visit<'ast> for RefVisitor<'_> {
+    fn visit_attribute(&mut self, _node: &'ast Attribute) {}
+
     fn visit_item(&mut self, node: &'ast Item) {
         let in_test = self.in_cfg_test || item_is_test(node);
-        for name in item_binding_names(node) {
+        for (name, ns) in item_binding_names(node) {
             self.out.item_bindings.push(RustItemBinding {
-                mod_path: self.mod_path.clone(), scope: self.scope.clone(), name, in_cfg_test: in_test,
+                mod_path: self.mod_path.clone(), scope: self.scope.clone(), name, in_cfg_test: in_test, ns,
             });
         }
         let saved_locals = std::mem::take(&mut self.locals);
@@ -64,7 +67,6 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
     }
 
     fn visit_local(&mut self, node: &'ast Local) {
-        for attr in &node.attrs { self.visit_attribute(attr); }
         if let Some(init) = &node.init {
             self.visit_expr(&init.expr);
             if let Some((_, diverge)) = &init.diverge { self.visit_expr(diverge); }
@@ -78,7 +80,6 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
     fn visit_trait_item_fn(&mut self, node: &'ast TraitItemFn) { self.visit_fn_like(&node.attrs, &node.sig, node.default.as_ref()); }
 
     fn visit_expr_closure(&mut self, node: &'ast ExprClosure) {
-        for attr in &node.attrs { self.visit_attribute(attr); }
         if let Some(lt) = &node.lifetimes { self.visit_bound_lifetimes(lt); }
         let mut params = Vec::new();
         for pat in &node.inputs { self.visit_pat(pat); collect_pat_bindings(pat, &mut params); }
@@ -88,30 +89,20 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
         self.locals.pop();
     }
 
+    fn visit_pat_guard(&mut self, node: &'ast PatGuard) {
+        self.visit_with_pat(&node.pat, |this| this.visit_expr(&node.guard));
+    }
+
     fn visit_arm(&mut self, node: &'ast Arm) {
-        for attr in &node.attrs { self.visit_attribute(attr); }
-        self.visit_pat(&node.pat);
-        let mut bindings = Vec::new();
-        collect_pat_bindings(&node.pat, &mut bindings);
-        self.locals.push(bindings);
-        self.visit_expr(&node.body);
-        self.locals.pop();
+        self.visit_with_pat(&node.pat, |this| this.visit_expr(&node.body));
     }
 
     fn visit_expr_for_loop(&mut self, node: &'ast ExprForLoop) {
-        for attr in &node.attrs { self.visit_attribute(attr); }
-        if let Some(label) = &node.label { self.visit_label(label); }
         self.visit_expr(&node.expr);
-        self.visit_pat(&node.pat);
-        let mut bindings = Vec::new();
-        collect_pat_bindings(&node.pat, &mut bindings);
-        self.locals.push(bindings);
-        self.visit_block(&node.body);
-        self.locals.pop();
+        self.visit_with_pat(&node.pat, |this| this.visit_block(&node.body));
     }
 
     fn visit_expr_if(&mut self, node: &'ast ExprIf) {
-        for attr in &node.attrs { self.visit_attribute(attr); }
         self.locals.push(Vec::new());
         self.visit_cond_expr(&node.cond);
         self.visit_block(&node.then_branch);
@@ -120,8 +111,6 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
     }
 
     fn visit_expr_while(&mut self, node: &'ast ExprWhile) {
-        for attr in &node.attrs { self.visit_attribute(attr); }
-        if let Some(label) = &node.label { self.visit_label(label); }
         self.locals.push(Vec::new());
         self.visit_cond_expr(&node.cond);
         self.visit_block(&node.body);
@@ -148,8 +137,18 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
         self.in_cfg_test = prev_test;
     }
 
+    fn visit_item_impl(&mut self, node: &'ast ItemImpl) {
+        let prev = self.in_cfg_test;
+        if is_test_item(&node.attrs) { self.in_cfg_test = true; }
+        self.visit_generics(&node.generics);
+        if let Some((path, _)) = &node.trait_ { self.visit_type_positioned_path(path); }
+        self.visit_type(&node.self_ty);
+        for item in &node.items { self.visit_impl_item(item); }
+        self.in_cfg_test = prev;
+    }
+
     cfg_test_item_visitors! {
-        visit_item_impl: ItemImpl, visit_item_const: ItemConst, visit_item_static: ItemStatic,
+        visit_item_const: ItemConst, visit_item_static: ItemStatic,
         visit_item_struct: ItemStruct, visit_item_enum: ItemEnum, visit_item_trait: ItemTrait,
         visit_item_type: ItemType, visit_item_macro: ItemMacro, visit_item_union: ItemUnion,
         visit_item_foreign_mod: ItemForeignMod, visit_impl_item_const: ImplItemConst,
@@ -159,12 +158,29 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
 
     fn visit_type_path(&mut self, node: &'ast TypePath) {
         if let Some(qself) = &node.qself { self.visit_qself(qself); }
-        self.record_path(&node.path, false);
-        for seg in &node.path.segments { self.visit_path_arguments(&seg.arguments); }
+        self.visit_type_positioned_path(&node.path);
+    }
+
+    fn visit_trait_bound(&mut self, node: &'ast TraitBound) {
+        if let Some(lt) = &node.lifetimes { self.visit_bound_lifetimes(lt); }
+        self.visit_type_positioned_path(&node.path);
+    }
+
+    fn visit_expr_struct(&mut self, node: &'ast ExprStruct) {
+        if let Some(qself) = &node.qself { self.visit_qself(qself); }
+        self.visit_type_positioned_path(&node.path);
+        for f in &node.fields { self.visit_field_value(f); }
+        if let Some(rest) = &node.rest { self.visit_expr(rest); }
+    }
+
+    fn visit_pat_struct(&mut self, node: &'ast PatStruct) {
+        if let Some(qself) = &node.qself { self.visit_qself(qself); }
+        self.visit_type_positioned_path(&node.path);
+        for f in &node.fields { self.visit_field_pat(f); }
     }
 
     fn visit_path(&mut self, node: &'ast Path) {
-        self.record_path(node, true);
+        self.record_path(node, Some(RustNs::VALUE));
         visit::visit_path(self, node);
     }
 
@@ -177,6 +193,5 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
             ));
         }
         scan_tokens(node.tokens.clone(), &self.mod_path, &self.scope, &self.locals, self.in_cfg_test, self.out);
-        visit::visit_macro(self, node);
     }
 }

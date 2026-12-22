@@ -78,14 +78,15 @@ impl ConsumerSets {
         for iref in &pf.ident_refs {
             let is_test = file_is_test || iref.in_cfg_test;
             let cur_mod = extend_mod(base_mod, &iref.mod_path);
-            match scopes.resolve_ident(iref, &cur_mod, is_test, idx) {
-                Some(IdentResolution::SameModuleDecl(key)) => {
-                    if is_test { self.test.insert(key); } else { self.same_file.insert(key); }
+            for resolved in scopes.resolve_ident(iref, &cur_mod, is_test, idx) {
+                match resolved {
+                    IdentResolution::SameModuleDecl(key) => {
+                        if is_test { self.test.insert(key); } else { self.same_file.insert(key); }
+                    }
+                    IdentResolution::ImportedDecl(decl_key) => {
+                        self.record(&decl_key, &cur_mod, file, is_test, idx);
+                    }
                 }
-                Some(IdentResolution::ImportedDecl(decl_key)) => {
-                    self.record(&decl_key, &cur_mod, file, is_test, idx);
-                }
-                None => {}
             }
         }
     }

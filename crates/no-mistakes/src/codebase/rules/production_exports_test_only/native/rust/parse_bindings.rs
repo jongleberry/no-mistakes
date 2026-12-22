@@ -3,10 +3,40 @@ use super::parse_attrs::is_test_item;
 use proc_macro2::{TokenStream, TokenTree};
 use syn::punctuated::Punctuated;
 use syn::token::Comma;
-use syn::{FnArg, ForeignItem, Item, Pat};
+use syn::{Fields, FnArg, ForeignItem, Item, Pat};
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub(super) struct RustNs(u8);
+
+impl RustNs {
+    pub(super) const NONE: Self = Self(0);
+    pub(super) const TYPE: Self = Self(1);
+    pub(super) const VALUE: Self = Self(2);
+    pub(super) const BOTH: Self = Self(3);
+
+    pub(super) const fn contains(self, other: Self) -> bool {
+        (self.0 & other.0) == other.0
+    }
+
+    pub(super) const fn intersects(self, other: Self) -> bool {
+        (self.0 & other.0) != 0
+    }
+
+    pub(super) const fn without(self, other: Self) -> Self {
+        Self(self.0 & !other.0)
+    }
+}
+
+pub(super) fn struct_ns(fields: &Fields) -> RustNs {
+    match fields {
+        Fields::Named(_) => RustNs::TYPE,
+        Fields::Unnamed(_) | Fields::Unit => RustNs::BOTH,
+    }
+}
 
 pub(super) fn collect_pat_bindings(pat: &Pat, out: &mut Vec<String>) {
     match pat {
+        Pat::Guard(p) => collect_pat_bindings(&p.pat, out),
         Pat::Ident(p) => {
             let name = p.ident.to_string();
             if name != "_" {
@@ -16,14 +46,24 @@ pub(super) fn collect_pat_bindings(pat: &Pat, out: &mut Vec<String>) {
                 collect_pat_bindings(sub, out);
             }
         }
+        Pat::Or(p) => p.cases.iter().for_each(|c| collect_pat_bindings(c, out)),
+        Pat::Paren(p) => collect_pat_bindings(&p.pat, out),
+        Pat::Reference(p) => collect_pat_bindings(&p.pat, out),
+        Pat::Slice(p) => p.elems.iter().for_each(|e| collect_pat_bindings(e, out)),
+        Pat::Struct(p) => p.fields.iter().for_each(|f| collect_pat_bindings(&f.pat, out)),
         Pat::Tuple(p) => p.elems.iter().for_each(|e| collect_pat_bindings(e, out)),
         Pat::TupleStruct(p) => p.elems.iter().for_each(|e| collect_pat_bindings(e, out)),
-        Pat::Struct(p) => p.fields.iter().for_each(|f| collect_pat_bindings(&f.pat, out)),
-        Pat::Slice(p) => p.elems.iter().for_each(|e| collect_pat_bindings(e, out)),
-        Pat::Reference(p) => collect_pat_bindings(&p.pat, out),
         Pat::Type(p) => collect_pat_bindings(&p.pat, out),
-        Pat::Paren(p) => collect_pat_bindings(&p.pat, out),
-        Pat::Or(p) => p.cases.iter().for_each(|c| collect_pat_bindings(c, out)),
+        // Variants that introduce no pattern bindings:
+        Pat::Const(_)
+        | Pat::Lit(_)
+        | Pat::Macro(_)
+        | Pat::Path(_)
+        | Pat::Range(_)
+        | Pat::Rest(_)
+        | Pat::Verbatim(_)
+        | Pat::Wild(_) => {}
+        // `syn::Pat` is `#[non_exhaustive]`; all syn 3 variants are listed explicitly above.
         _ => {}
     }
 }
@@ -36,24 +76,24 @@ pub(super) fn collect_fn_arg_bindings(inputs: &Punctuated<FnArg, Comma>, out: &m
     }
 }
 
-pub(super) fn item_binding_names(item: &Item) -> Vec<String> {
+pub(super) fn item_binding_names(item: &Item) -> Vec<(String, RustNs)> {
     match item {
-        Item::Fn(it) => vec![it.sig.ident.to_string()],
-        Item::Struct(it) => vec![it.ident.to_string()],
-        Item::Enum(it) => vec![it.ident.to_string()],
-        Item::Trait(it) => vec![it.ident.to_string()],
-        Item::Type(it) => vec![it.ident.to_string()],
-        Item::Const(it) => vec![it.ident.to_string()],
-        Item::Static(it) => vec![it.ident.to_string()],
-        Item::Union(it) => vec![it.ident.to_string()],
-        Item::Mod(it) => vec![it.ident.to_string()],
+        Item::Fn(it) => vec![(it.sig.ident.to_string(), RustNs::VALUE)],
+        Item::Struct(it) => vec![(it.ident.to_string(), struct_ns(&it.fields))],
+        Item::Enum(it) => vec![(it.ident.to_string(), RustNs::TYPE)],
+        Item::Trait(it) => vec![(it.ident.to_string(), RustNs::TYPE)],
+        Item::Type(it) => vec![(it.ident.to_string(), RustNs::TYPE)],
+        Item::Const(it) => vec![(it.ident.to_string(), RustNs::VALUE)],
+        Item::Static(it) => vec![(it.ident.to_string(), RustNs::VALUE)],
+        Item::Union(it) => vec![(it.ident.to_string(), RustNs::TYPE)],
+        Item::Mod(it) => vec![(it.ident.to_string(), RustNs::TYPE)],
         Item::ForeignMod(it) => it
             .items
             .iter()
             .filter_map(|fi| match fi {
-                ForeignItem::Fn(f) => Some(f.sig.ident.to_string()),
-                ForeignItem::Static(s) => Some(s.ident.to_string()),
-                ForeignItem::Type(t) => Some(t.ident.to_string()),
+                ForeignItem::Fn(f) => Some((f.sig.ident.to_string(), RustNs::VALUE)),
+                ForeignItem::Static(s) => Some((s.ident.to_string(), RustNs::VALUE)),
+                ForeignItem::Type(t) => Some((t.ident.to_string(), RustNs::TYPE)),
                 _ => None,
             })
             .collect(),
@@ -121,6 +161,7 @@ pub(super) fn scan_tokens(
                         name,
                         in_cfg_test,
                         shadowed_by_local: shadowed,
+                        ns: None,
                     });
                 }
                 i = j;

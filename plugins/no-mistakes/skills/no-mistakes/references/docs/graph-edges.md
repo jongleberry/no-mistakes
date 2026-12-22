@@ -14,8 +14,17 @@ loads modules under `routes`. Patterns can name dot-prefixed files and directori
 explicitly, as in `./.content/*.ts`. Wildcards cannot match a leading dot
 unless `exhaustive: true` is set. In a
 literal array, exclusions beginning with `!` override every inclusion.
-A computed pattern makes the entire call a computed dynamic import with no
-guessed targets.
+Brace alternatives such as `{.hidden,public}.ts` or `{a/b,c}.ts` are judged one
+at a time, so each keeps its own directories and its own leading dot. A negative
+`!**/name` pattern is evaluated from the common directory of the positive
+patterns, as Vite does, and never from an alias. Vite scans a positive pattern
+that starts with `**` from the filesystem root, so it is a computed import; the
+other patterns of the call keep their edges. Inline object spreads in the options
+apply in property order, as in JavaScript.
+A computed pattern, a brace group that cannot be expanded exactly (a range such
+as `{1..3}`, an unclosed brace, more than 256 alternatives), or an option, key or
+spread that cannot be read makes the entire call a computed dynamic import with
+no guessed targets.
 
 `DepGraph` is the canonical graph for `no-mistakes dependencies`,
 `dependents`, `related`, and test-impact traversal. Graph nodes are files,

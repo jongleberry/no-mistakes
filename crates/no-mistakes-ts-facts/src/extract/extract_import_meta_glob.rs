@@ -1,3 +1,5 @@
+use crate::glob_braces::expand_braces;
+
 fn record_import_meta_glob(collector: &mut ImportCollector, call: &CallExpression<'_>) {
     if !import_meta_member(&call.callee, "glob") {
         return;
@@ -13,48 +15,54 @@ fn record_import_meta_glob(collector: &mut ImportCollector, call: &CallExpressio
             .collect::<Option<Vec<_>>>(),
         other => static_import_specifier(other).map(|pattern| vec![pattern]),
     };
+    let offset = call.span.start as usize;
     let Some(patterns) = patterns else {
         // A computed exclusion can change every match, so never expand a partial array.
         collector.push_computed(
             &computed_import_specifier(first),
             ImportKind::Dynamic,
-            call.span.start as usize,
+            offset,
         );
         return;
     };
+    // Vite expands braces before it matches, so a form that cannot be expanded
+    // exactly is unknown, never a partial guess.
+    if let Some(pattern) = patterns
+        .iter()
+        .find(|pattern| expand_braces(pattern.strip_prefix('!').unwrap_or(pattern)).is_err())
+    {
+        collector.push_computed(pattern, ImportKind::Dynamic, offset);
+        return;
+    }
     let mut glob = ImportMetaGlob {
         patterns,
         ..Default::default()
     };
-    if let Some(Expression::ObjectExpression(options)) = call
-        .arguments
-        .get(1)
-        .and_then(|arg| arg.as_expression())
-        .map(|expr| expr.get_inner_expression())
-    {
-        for property in &options.properties {
-            let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(prop) = property else {
-                continue;
-            };
-            let value = prop.value.get_inner_expression();
-            let enabled = matches!(value, Expression::BooleanLiteral(flag) if flag.value);
-            match prop.key.static_name().as_ref().and_then(|key| key.as_str()) {
-                Some("eager") => glob.eager = enabled,
-                Some("exhaustive") => glob.exhaustive = enabled,
-                Some("base") => {
-                    let Some(base) = static_import_specifier(value) else {
-                        collector.push_computed(
-                            &computed_import_specifier(value),
-                            ImportKind::Dynamic,
-                            call.span.start as usize,
-                        );
-                        return;
-                    };
-                    glob.base = Some(base);
-                }
-                _ => {}
+    if let Some(argument) = call.arguments.get(1) {
+        let object = argument
+            .as_expression()
+            .map(|expr| expr.get_inner_expression());
+        let mut options = GlobOptions::default();
+        match object {
+            Some(Expression::ObjectExpression(object))
+                if apply_glob_options(object, &mut options).is_some() => {}
+            _ => {
+                collector.push_computed("<computed>", ImportKind::Dynamic, offset);
+                return;
             }
         }
+        glob.eager = options.eager;
+        glob.exhaustive = options.exhaustive;
+        glob.base = options.base;
+    }
+    // Vite scans a positive pattern that starts with `**` from the filesystem
+    // root, so no file of this project is provable. Other patterns still apply.
+    if let Some(pattern) = glob
+        .patterns
+        .iter()
+        .find(|pattern| pattern.starts_with("**"))
+    {
+        collector.push_computed(pattern, ImportKind::Dynamic, offset);
     }
     collector.namespace.facts.import_meta_globs.push(glob);
 }

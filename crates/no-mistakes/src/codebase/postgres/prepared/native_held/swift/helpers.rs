@@ -25,8 +25,8 @@ pub(crate) fn find_descendant<'a>(node: Node<'a>, kind: &str) -> Option<Node<'a>
     None
 }
 
-pub(super) fn find_call_closure<'a>(expr: Node<'a>) -> Option<Node<'a>> {
-    fn unwrap<'a>(n: Node<'a>) -> Option<Node<'a>> {
+pub(super) fn find_call_closure(expr: Node<'_>) -> Option<Node<'_>> {
+    fn unwrap(n: Node<'_>) -> Option<Node<'_>> {
         match n.kind() {
             "lambda_literal" => Some(n),
             "annotated_lambda" => find_child(n, "lambda_literal"),

@@ -1,0 +1,27 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	objectVersion = 56;
+	objects = {
+		R1 = { isa = PBXProject; mainGroup = G1; targets = (T_LIB, T_BOTH, T_SLOW, T_DIS); };
+		G1 = { isa = PBXGroup; children = (F_LIB, F_BOTH, F_SLOW, F_DIS); sourceTree = "<group>"; };
+		F_LIB = { isa = PBXFileReference; path = Sources/Core.swift; sourceTree = "<group>"; };
+		F_BOTH = { isa = PBXFileReference; path = Tests/BothTests.swift; sourceTree = "<group>"; };
+		F_SLOW = { isa = PBXFileReference; path = Tests/SlowOnlyTests.swift; sourceTree = "<group>"; };
+		F_DIS = { isa = PBXFileReference; path = Tests/DisabledTests.swift; sourceTree = "<group>"; };
+		B_LIB = { isa = PBXBuildFile; fileRef = F_LIB; };
+		B_BOTH = { isa = PBXBuildFile; fileRef = F_BOTH; };
+		B_SLOW = { isa = PBXBuildFile; fileRef = F_SLOW; };
+		B_DIS = { isa = PBXBuildFile; fileRef = F_DIS; };
+		P_LIB = { isa = PBXSourcesBuildPhase; files = (B_LIB); };
+		P_BOTH = { isa = PBXSourcesBuildPhase; files = (B_BOTH); };
+		P_SLOW = { isa = PBXSourcesBuildPhase; files = (B_SLOW); };
+		P_DIS = { isa = PBXSourcesBuildPhase; files = (B_DIS); };
+		D_LIB = { isa = PBXTargetDependency; target = T_LIB; };
+		T_LIB = { isa = PBXNativeTarget; name = AppLib; buildPhases = (P_LIB); productType = "com.apple.product-type.framework"; };
+		T_BOTH = { isa = PBXNativeTarget; name = BothTests; buildPhases = (P_BOTH); dependencies = (D_LIB); productType = "com.apple.product-type.bundle.unit-test"; };
+		T_SLOW = { isa = PBXNativeTarget; name = SlowOnlyTests; buildPhases = (P_SLOW); dependencies = (D_LIB); productType = "com.apple.product-type.bundle.unit-test"; };
+		T_DIS = { isa = PBXNativeTarget; name = DisabledTests; buildPhases = (P_DIS); dependencies = (D_LIB); productType = "com.apple.product-type.bundle.unit-test"; };
+	};
+	rootObject = R1;
+}

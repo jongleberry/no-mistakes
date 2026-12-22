@@ -1,0 +1,21 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	objectVersion = 56;
+	objects = {
+		R1 = { isa = PBXProject; mainGroup = G1; packageReferences = (PKG_CORE); targets = (T_APP, T_TESTS); };
+		G1 = { isa = PBXGroup; children = (F_APP, F_TEST); sourceTree = "<group>"; };
+		PKG_CORE = { isa = XCLocalSwiftPackageReference; relativePath = "../Packages/CoreKit"; };
+		PROD_CORE = { isa = XCSwiftPackageProductDependency; package = PKG_CORE; productName = CoreKit; };
+		F_APP = { isa = PBXFileReference; path = Sources/App.swift; sourceTree = "<group>"; };
+		F_TEST = { isa = PBXFileReference; path = Tests/AppTests.swift; sourceTree = "<group>"; };
+		B_APP = { isa = PBXBuildFile; fileRef = F_APP; };
+		B_TEST = { isa = PBXBuildFile; fileRef = F_TEST; };
+		P_APP = { isa = PBXSourcesBuildPhase; files = (B_APP); };
+		P_TEST = { isa = PBXSourcesBuildPhase; files = (B_TEST); };
+		D_APP = { isa = PBXTargetDependency; target = T_APP; };
+		T_APP = { isa = PBXNativeTarget; name = App; buildPhases = (P_APP); packageProductDependencies = (PROD_CORE); productType = "com.apple.product-type.application"; };
+		T_TESTS = { isa = PBXNativeTarget; name = AppTests; buildPhases = (P_TEST); dependencies = (D_APP); productType = "com.apple.product-type.bundle.unit-test"; };
+	};
+	rootObject = R1;
+}

@@ -8,6 +8,44 @@ where
     Node: Clone + Eq + Hash + Ord,
     Kind: Clone + Eq + Hash + Ord,
 {
+    /// The base adjacency already uses this key. Preserve its ordinals and
+    /// isolated nodes, and sort only lists touched by the lazy setup edges.
+    pub(crate) fn with_setup_edges<K: Ord>(
+        &self,
+        setup: Vec<CanonicalEdge<Node, Kind>>,
+        mut key: impl FnMut(&(Node, Kind)) -> K,
+    ) -> Self {
+        let mut index = Self {
+            edges: Vec::with_capacity(self.edges.len() + setup.len()),
+            forward: self.forward.clone(),
+            reverse: self.reverse.clone(),
+        };
+        index.edges.extend_from_slice(&self.edges);
+        let mut sources = crate::fx::fx_set();
+        let mut targets = crate::fx::fx_set();
+        for edge in &setup {
+            sources.insert(edge.from.clone());
+            targets.insert(edge.to.clone());
+        }
+        index.extend_edges_preserving_ordinals(setup);
+        for source in sources {
+            index
+                .forward
+                .entry(source)
+                .or_default()
+                .sort_by_cached_key(&mut key);
+        }
+        for target in targets {
+            index.forward.entry(target.clone()).or_default();
+            index
+                .reverse
+                .entry(target)
+                .or_default()
+                .sort_by_cached_key(&mut key);
+        }
+        index
+    }
+
     /// Append edges without renumbering existing canonical ordinals.
     ///
     /// Callers that need a domain-specific adjacency order can sort it after

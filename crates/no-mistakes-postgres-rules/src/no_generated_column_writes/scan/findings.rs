@@ -1,5 +1,5 @@
 use super::super::{finding, trigger_finding, unanalyzable_finding};
-use super::history::Catalogs;
+use super::history::{column_in_set, Catalogs};
 use super::positional::{UnprovenWrite, WriteScan};
 use no_mistakes_postgres_engine::{
     EmbeddedSqlFileFacts, SqlStatementFileFacts, SqlWriteColumns, SqlWriteFact,
@@ -46,18 +46,10 @@ pub fn extend_writes<'a>(
                 snapshot.metadata(&snapshot.pending_generated, &write.table)
             {
                 let writes_pending = match &write.columns {
-                    SqlWriteColumns::Named(columns) => {
-                        columns.iter().enumerate().any(|(i, col)| {
-                            write
-                                .column_keys
-                                .as_ref()
-                                .and_then(|keys| keys.get(i))
-                                .map_or_else(
-                                    || pending.generated.contains(&col.to_ascii_lowercase()),
-                                    |key| pending.generated.contains(key),
-                                )
-                        })
-                    }
+                    SqlWriteColumns::Named(columns) => columns
+                        .iter()
+                        .enumerate()
+                        .any(|(i, col)| column_in_set(write, i, col, &pending.generated)),
                     SqlWriteColumns::All => !pending.generated.is_empty(),
                     SqlWriteColumns::Positional(_) => false,
                 };
@@ -77,13 +69,7 @@ pub fn extend_writes<'a>(
                 SqlWriteColumns::Named(columns) => columns
                     .iter()
                     .enumerate()
-                    .filter(|(index, column)| {
-                        let key = write.column_keys.as_ref().and_then(|keys| keys.get(*index));
-                        key.map_or_else(
-                            || meta.generated.contains(&column.to_ascii_lowercase()),
-                            |key| meta.generated.contains(key),
-                        )
-                    })
+                    .filter(|(i, col)| column_in_set(write, *i, col, &meta.generated))
                     .map(|(_, column)| column.clone())
                     .collect(),
                 SqlWriteColumns::Positional(width) => {
@@ -133,21 +119,17 @@ pub fn extend_writes<'a>(
                 .metadata(&snapshot.catalog, &statement.writes[write_index].table)
                 .is_some_and(|meta| {
                     let write = &statement.writes[write_index];
-                    let key = match &write.columns {
+                    match &write.columns {
                         SqlWriteColumns::Named(columns) => {
-                            write.column_keys.as_ref().and_then(|keys| {
-                                columns
-                                    .iter()
-                                    .position(|name| name == &column)
-                                    .and_then(|index| keys.get(index))
-                            })
+                            columns.iter().position(|name| name == &column).map_or_else(
+                                || meta.generated.contains(&column.to_ascii_lowercase()),
+                                |i| column_in_set(write, i, &column, &meta.generated),
+                            )
                         }
-                        SqlWriteColumns::Positional(_) | SqlWriteColumns::All => Some(&column),
-                    };
-                    key.map_or_else(
-                        || meta.generated.contains(&column.to_ascii_lowercase()),
-                        |key| meta.generated.contains(key),
-                    )
+                        SqlWriteColumns::Positional(_) | SqlWriteColumns::All => {
+                            meta.generated.contains(&column)
+                        }
+                    }
                 }) {
                 finding
             } else {
@@ -175,10 +157,15 @@ fn unproven_target(snapshot: &Catalogs, write: &SqlWriteFact) -> Option<Unproven
     if snapshot.missing_baseline_for(write) {
         return Some(UnprovenWrite::MissingBaseline);
     }
-    (snapshot.uncertain_write_target(&snapshot.combined, write)
+    if snapshot.uncertain_write_target(&snapshot.combined, write)
         || snapshot.uncertain_write_target(&snapshot.pending_generated, write)
-        || snapshot.has_unresolved_add_for(write))
-    .then_some(UnprovenWrite::SearchPath)
+        || snapshot.has_unresolved_add_for(write)
+    {
+        return Some(UnprovenWrite::SearchPath);
+    }
+    (snapshot.unqualified_ddl_candidate(&snapshot.combined, write)
+        || snapshot.unqualified_ddl_candidate(&snapshot.pending_generated, write))
+    .then_some(UnprovenWrite::UnqualifiedSchema)
 }
 
 fn write_site(

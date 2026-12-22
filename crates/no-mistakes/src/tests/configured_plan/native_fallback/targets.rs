@@ -12,6 +12,8 @@ pub(super) fn swift_manifest_fallback_tests(
     let rel = slash_path(&relative_path(root, trigger_file));
     let package = match rel.rsplit_once('/') {
         Some((dir, name)) if no_mistakes::codebase::swift::is_swift_manifest_name(name) => dir,
+        Some((dir, "project.pbxproj")) if dir.ends_with(".xcodeproj") => dir,
+        Some((dir, "contents.xcworkspacedata")) if dir.ends_with(".xcworkspace") => dir,
         None if no_mistakes::codebase::swift::is_swift_manifest_name(&rel) => "",
         _ => return Vec::new(),
     };

@@ -14,7 +14,7 @@ pub(crate) use manifest_files::{
     select_primary_manifest, select_primary_manifest_on_disk, visible_package_manifests,
     SwiftToolchainVersion,
 };
-use target_membership::target_index;
+use target_membership::{collect_swift_source_files, index_parsed_swift_files, target_index};
 pub(crate) use types::{SwiftFactMap, SwiftFileFacts, SwiftPackageFacts, SwiftTargetFacts};
 pub(crate) use xcode::is_xcode_manifest_path;
 
@@ -23,7 +23,7 @@ use crate::config::v2::schema::XcodeConfig;
 use crate::invocation::check_timeout;
 use package_loader::collect_all_packages;
 use rayon::prelude::*;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 pub(crate) use manifest::{
@@ -150,28 +150,7 @@ fn collect_projected_swift_facts_inner(
             ..Default::default()
         };
     }
-    let explicit_members: BTreeSet<&PathBuf> = package_facts
-        .iter()
-        .flat_map(|pkg| pkg.targets.values())
-        .flat_map(|t| t.members.iter())
-        .collect();
-    let swift_files: Vec<PathBuf> = all_files
-        .iter()
-        .take_while(|_| check_timeout().is_ok())
-        .filter(|path| {
-            path.extension().and_then(|ext| ext.to_str()) == Some("swift")
-                && !is_swift_manifest_file(path)
-                && (explicit_members.contains(path)
-                    || package_facts.iter().any(|pkg| {
-                        path.starts_with(&pkg.package_root)
-                            || pkg
-                                .targets
-                                .values()
-                                .any(|target| target.membership(path).is_some())
-                    }))
-        })
-        .cloned()
-        .collect();
+    let swift_files = collect_swift_source_files(all_files, &package_facts);
 
     let mut target_by_file = target_index(&mut package_facts, &swift_files);
     project(&mut package_facts, &swift_files, &mut target_by_file);
@@ -198,40 +177,7 @@ fn collect_projected_swift_facts_inner(
         xcode_diagnostics,
         ..Default::default()
     };
-    for (path, file) in parsed.into_iter().take_while(|_| check_timeout().is_ok()) {
-        let Some(file) = file else {
-            facts.unread_files.insert(path);
-            continue;
-        };
-        if let Some(target) = &file.target {
-            facts
-                .files_by_target
-                .entry(target.clone())
-                .or_default()
-                .insert(file.path.clone());
-        }
-        for declaration in &file.declarations {
-            facts
-                .declarations
-                .entry(declaration.clone())
-                .or_default()
-                .insert(file.path.clone());
-        }
-        facts.files.insert(file.path.clone(), file);
-    }
-    for package in &facts.packages {
-        for target in package.targets.values() {
-            for member in &target.members {
-                if facts.files.contains_key(member) {
-                    facts
-                        .files_by_target
-                        .entry(target.name.clone())
-                        .or_default()
-                        .insert(member.clone());
-                }
-            }
-        }
-    }
+    index_parsed_swift_files(&mut facts, parsed);
     source::retain_shadowed_tests(&mut facts);
     facts
 }

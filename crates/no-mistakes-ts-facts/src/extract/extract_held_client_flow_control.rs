@@ -151,7 +151,7 @@ impl Flow<'_> {
         if self.replaying_loop
             || !back_edge.iter().any(|hold| {
                 entry.iter().all(|prior| {
-                    prior.connect_call_start != hold.connect_call_start
+                    !super::extract_held_client_hold::factory::same_hold(prior, hold)
                         || prior.names != hold.names
                         || prior.conditional != hold.conditional
                 })

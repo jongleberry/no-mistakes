@@ -137,3 +137,31 @@ fn ordinary_report_diagnostics(
         .filter_map(|(diagnostic, keep)| keep.then_some(diagnostic))
         .collect()
 }
+
+fn dotnet_traversal_diagnostics(
+    shared: &SharedTraversalContext,
+) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
+    use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+
+    let projects = shared.prepared_graph.dotnet_projects();
+    if projects.is_empty() {
+        return Vec::new();
+    }
+    let sources = shared.dataset.sources_for(&shared.root);
+    crate::codebase::dotnet::project_failures(
+        &shared.root,
+        sources.msbuild_errors(),
+        projects,
+        &[],
+        "dotnet",
+    )
+    .into_iter()
+    .map(|failure| TsConfigDiagnostic {
+        kind: TsConfigDiagnosticKind::DotnetMsbuildFallback,
+        config: None,
+        file: failure.file,
+        detail: failure.message,
+        candidates: Vec::new(),
+    })
+    .collect()
+}

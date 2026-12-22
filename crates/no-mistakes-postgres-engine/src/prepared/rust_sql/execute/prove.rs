@@ -13,7 +13,7 @@ pub(super) use record::{record, Shape};
 pub(super) struct Query {
     pub starts: Vec<u32>,
     pub binds: Vec<Option<String>>,
-    pub texts: BTreeMap<u32, super::text::Text>,
+    pub texts: BTreeMap<u32, Vec<super::text::Text>>,
     pub generated: BTreeMap<u32, Generated>,
     // A single known start can still compete with an unrecognized builder.
     pub unknown_alternative: bool,
@@ -29,7 +29,7 @@ fn single(start: u32, binds: Vec<Option<String>>, text: Option<super::text::Text
     Query {
         starts: vec![start],
         binds,
-        texts: text.into_iter().map(|text| (start, text)).collect(),
+        texts: text.into_iter().map(|text| (start, vec![text])).collect(),
         generated: BTreeMap::new(),
         unknown_alternative: false,
     }

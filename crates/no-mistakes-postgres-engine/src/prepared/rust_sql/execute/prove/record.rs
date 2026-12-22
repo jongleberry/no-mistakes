@@ -7,7 +7,7 @@ use syn::ExprAwait;
 
 pub(crate) struct Shape<'a> {
     pub(crate) binds: Vec<Option<String>>,
-    pub(crate) text: Option<&'a super::super::text::Text>,
+    pub(crate) text: Option<&'a [super::super::text::Text]>,
     pub(crate) generated: Option<Generated>,
 }
 
@@ -22,12 +22,15 @@ pub(crate) fn record(
 ) {
     // Every execution keeps its own rendering and origins; nothing here overwrites
     // an earlier execution, and the shared call record stays exactly as collected.
-    if let Some(rendered) = shape.text.and_then(super::super::text::render) {
-        let range = waited.span().byte_range();
-        let end = shape
-            .generated
-            .map(|generated| generated.end)
-            .unwrap_or(range.end as u32);
+    let range = waited.span().byte_range();
+    let end = shape
+        .generated
+        .map(|generated| generated.end)
+        .unwrap_or(range.end as u32);
+    for text in shape.text.unwrap_or(&[]) {
+        let Some(rendered) = super::super::text::render(text) else {
+            continue;
+        };
         calls.executions.push(RustSqlExecution {
             line: waited.span().start().line as u32,
             execution_range: (range.start as u32, end),

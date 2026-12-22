@@ -59,7 +59,7 @@ pub(super) fn note_await(
             *start,
             super::prove::Shape {
                 binds: found.binds.clone(),
-                text: found.texts.get(start),
+                text: found.texts.get(start).map(Vec::as_slice),
                 generated: found.generated.get(start).copied(),
             },
             waited,

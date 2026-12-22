@@ -1,14 +1,12 @@
-use super::calls;
+use super::parsed_file;
 
-fn only(source: &str) -> crate::EmbeddedSqlCall {
-    let parsed = calls(source).unwrap();
-    assert_eq!(parsed.len(), 1, "{parsed:#?}");
-    parsed.into_iter().next().unwrap()
+fn executions(source: &str) -> Vec<crate::RustSqlExecution> {
+    parsed_file(&syn::parse_file(source).unwrap()).unwrap().executions
 }
 
 #[test]
-fn helper_composition_instantiates_the_callers_origin() {
-    let parsed = calls(
+fn helper_composition_keeps_every_callers_own_origins() {
+    let found = executions(
         r#"
         fn load(table: &str) -> impl Sized {
             sqlx::query(format!("SELECT * FROM {}", table))
@@ -18,14 +16,15 @@ fn helper_composition_instantiates_the_callers_origin() {
             Ok(())
         }
         "#,
-    )
-    .unwrap();
-    assert_eq!(parsed.len(), 1);
-    assert_eq!(parsed[0].identifier_origins[0].target, "outer");
+    );
+    assert_eq!(found.len(), 2, "{found:#?}");
+    assert_eq!(found[0].identifier_origins[0].target, "outer");
+    assert!(found[1].identifier_origins.is_empty(), "{found:#?}");
 }
+
 #[test]
 fn helper_parameter_positions_include_non_ident_patterns() {
-    let parsed = calls(
+    let found = executions(
         r#"
         fn load((_first,): (&str,), table: &str) -> impl Sized {
             sqlx::query(format!("SELECT * FROM {}", table))
@@ -35,15 +34,14 @@ fn helper_parameter_positions_include_non_ident_patterns() {
             Ok(())
         }
         "#,
-    )
-    .unwrap();
-    assert_eq!(parsed.len(), 1);
-    assert_eq!(parsed[0].identifier_origins[0].target, "outer");
+    );
+    assert_eq!(found.len(), 1, "{found:#?}");
+    assert_eq!(found[0].identifier_origins[0].target, "outer");
 }
 
 #[test]
 fn branch_text_merge_preserves_an_unbounded_hole() {
-    let call = only(
+    let found = executions(
         r#"
         async fn run(db: &sqlx::PgPool, table: &str, other: &str, choose: bool) -> Result<(), sqlx::Error> {
             let sql;
@@ -57,16 +55,14 @@ fn branch_text_merge_preserves_an_unbounded_hole() {
         }
         "#,
     );
-    assert_eq!(
-        call.sql_text.as_deref(),
-        Some("SELECT * FROM sql_placeholder_1")
-    );
-    assert_eq!(call.identifier_origins[0].target, "table");
+    assert_eq!(found.len(), 1, "{found:#?}");
+    assert_eq!(found[0].sql_text, "SELECT * FROM sql_placeholder_1");
+    assert_eq!(found[0].identifier_origins[0].target, "table");
 }
 
 #[test]
 fn branch_text_merge_makes_mismatched_shapes_opaque() {
-    let call = only(
+    let found = executions(
         r#"
         async fn run(db: &sqlx::PgPool, table: &str, choose: bool) -> Result<(), sqlx::Error> {
             let sql;
@@ -80,13 +76,12 @@ fn branch_text_merge_makes_mismatched_shapes_opaque() {
         }
         "#,
     );
-    assert!(call.sql_text.is_none());
-    assert!(call.identifier_origins.is_empty());
+    assert!(found.is_empty(), "{found:#?}");
 }
 
 #[test]
-fn branch_helper_queries_merge_their_instantiated_text() {
-    let parsed = calls(
+fn branch_helper_queries_keep_each_branchs_own_text() {
+    let found = executions(
         r#"
         fn load(table: &str) -> impl Sized {
             sqlx::query(format!("SELECT * FROM {}", table))
@@ -96,20 +91,24 @@ fn branch_helper_queries_merge_their_instantiated_text() {
             if choose {
                 query = load(outer);
             } else {
-                query = load(other);
+                query = load("fixture_table");
             }
             query.execute(db).await?;
             Ok(())
         }
         "#,
-    )
-    .unwrap();
-    assert_eq!(parsed.len(), 1);
-    assert_eq!(parsed[0].identifier_origins[0].target, "outer");
+    );
+    assert_eq!(found.len(), 2, "{found:#?}");
+    assert_eq!(found[0].identifier_origins[0].target, "outer");
+    assert!(
+        found.iter().any(|execution| execution.identifier_origins.is_empty()),
+        "{found:#?}"
+    );
 }
+
 #[test]
 fn copied_text_and_peeled_expressions_keep_their_provenance() {
-    let parsed = calls(
+    let found = executions(
         r#"
         async fn run(db: &sqlx::PgPool, table: &str, fallible: Result<String, sqlx::Error>) -> Result<(), sqlx::Error> {
             let original = format!("SELECT * FROM {}", table);
@@ -121,17 +120,16 @@ fn copied_text_and_peeled_expressions_keep_their_provenance() {
             Ok(())
         }
         "#,
-    )
-    .unwrap();
-    assert_eq!(parsed.len(), 4);
-    assert!(parsed[..3]
+    );
+    assert_eq!(found.len(), 3, "{found:#?}");
+    assert!(found
         .iter()
-        .all(|call| call.identifier_origins[0].target == "table"));
-    assert!(parsed[3].sql_text.is_none());
+        .all(|execution| execution.identifier_origins[0].target == "table"));
 }
+
 #[test]
 fn environment_origins_include_static_and_dynamic_keys() {
-    let helper = calls(
+    let helper = executions(
         r#"
         fn load() -> impl Sized {
             sqlx::query(format!("SELECT * FROM {}", std::env::var("FIXTURE_SCHEMA").unwrap()))
@@ -141,13 +139,12 @@ fn environment_origins_include_static_and_dynamic_keys() {
             Ok(())
         }
         "#,
-    )
-    .unwrap();
+    );
     assert_eq!(
         helper[0].identifier_origins[0].target,
         "std::env::var(\"FIXTURE_SCHEMA\")"
     );
-    let dynamic = only(
+    let dynamic = executions(
         r#"
         async fn run(db: &sqlx::PgPool, key: &str) -> Result<(), sqlx::Error> {
             sqlx::query(format!("SELECT * FROM {}", std::env::var(key).unwrap())).execute(db).await?;
@@ -156,7 +153,42 @@ fn environment_origins_include_static_and_dynamic_keys() {
         "#,
     );
     assert_eq!(
-        dynamic.identifier_origins[0].target,
+        dynamic[0].identifier_origins[0].target,
         "std::env::var(<dynamic>)"
     );
+}
+
+#[test]
+fn a_match_over_literals_validates_the_rebound_parameter() {
+    let found = executions(
+        r#"
+        async fn run(db: &sqlx::PgPool, table: &str) -> Result<(), sqlx::Error> {
+            let table = match table {
+                "fixture_items" => "fixture_items",
+                "fixture_orders" => "fixture_orders",
+                _ => panic!("unknown table"),
+            };
+            sqlx::query(format!("SELECT id FROM {}", table)).execute(db).await?;
+            Ok(())
+        }
+        "#,
+    );
+    assert_eq!(found.len(), 1, "{found:#?}");
+    assert!(found[0].identifier_origins.is_empty(), "{found:#?}");
+}
+
+#[test]
+fn a_plain_reassignment_takes_its_new_value() {
+    let found = executions(
+        r#"
+        async fn run(db: &sqlx::PgPool, table: &str) -> Result<(), sqlx::Error> {
+            let mut table = table;
+            table = "fixture_items";
+            sqlx::query(format!("SELECT id FROM {}", table)).execute(db).await?;
+            Ok(())
+        }
+        "#,
+    );
+    assert_eq!(found.len(), 1, "{found:#?}");
+    assert!(found[0].identifier_origins.is_empty(), "{found:#?}");
 }

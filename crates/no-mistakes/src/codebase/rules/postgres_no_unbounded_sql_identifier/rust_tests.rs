@@ -3,8 +3,8 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::test_support::from_raw_maps;
 use crate::codebase::postgres::check_analysis::map::PostgresMapFacts;
 use crate::codebase::postgres::prepared::PreparedPostgresFacts;
-use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlFileFacts};
-use crate::codebase::rules::postgres_sql_cross_file::{compile, Options, SqlCall};
+use crate::codebase::postgres::EmbeddedSqlFileFacts;
+use crate::codebase::rules::postgres_sql_cross_file::{compile, Options};
 use crate::config::v2::schema::{RuleDef, RuleScope};
 use no_mistakes_postgres_engine::{
     EmbeddedSqlIdentifierOrigin, EmbeddedSqlIdentifierOriginKind,
@@ -21,10 +21,10 @@ fn origin(placeholder: u32, target: &str) -> EmbeddedSqlIdentifierOrigin {
     }
 }
 
-fn call_with_origin(sql: &str, placeholder: u32, target: &str) -> EmbeddedSqlCall {
-    EmbeddedSqlCall {
+fn execution_with_origin(sql: &str, placeholder: u32, target: &str) -> no_mistakes_postgres_engine::RustSqlExecution {
+    no_mistakes_postgres_engine::RustSqlExecution {
         line: 7,
-        sql_text: Some(sql.into()),
+        sql_text: sql.into(),
         identifier_origins: vec![origin(placeholder, target)],
         ..Default::default()
     }
@@ -34,13 +34,8 @@ fn call_with_origin(sql: &str, placeholder: u32, target: &str) -> EmbeddedSqlCal
 fn rust_identifier_origin_findings_are_aligned_to_sql_identifier_positions() {
     let file = PathBuf::from("/repo/src/queries.rs");
     for (placeholder, expected) in [(1, 1), (2, 0)] {
-        let owned = call_with_origin("SELECT id FROM sql_placeholder_1", placeholder, "table");
-        let call = SqlCall {
-            file: file.clone(),
-            span: (10, 20),
-            call: &owned,
-        };
-        let findings = rust::findings(Path::new("/repo"), &call);
+        let execution = execution_with_origin("SELECT id FROM sql_placeholder_1", placeholder, "table");
+        let findings = rust::findings(Path::new("/repo"), &file, &[execution]);
         assert_eq!(findings.len(), expected);
         if expected == 1 {
             assert_eq!(findings[0].file, "src/queries.rs");
@@ -49,20 +44,19 @@ fn rust_identifier_origin_findings_are_aligned_to_sql_identifier_positions() {
             assert!(findings[0].message.contains("Bound `.bind`"));
         }
     }
-    let owned = call_with_origin("SELECT * FROM sql_placeholder_1 JOIN", 1, "table");
-    let call = SqlCall {
-        file,
-        span: (10, 20),
-        call: &owned,
-    };
-    assert!(rust::findings(Path::new("/repo"), &call).is_empty());
-    let empty = EmbeddedSqlCall::default();
-    let call = SqlCall {
-        file: PathBuf::from("/repo/src/queries.rs"),
-        span: (10, 20),
-        call: &empty,
-    };
-    assert!(rust::findings(Path::new("/repo"), &call).is_empty());
+    let execution = execution_with_origin("SELECT * FROM sql_placeholder_1 JOIN", 1, "table");
+    assert!(rust::findings(Path::new("/repo"), &file, &[execution]).is_empty());
+    assert!(rust::findings(Path::new("/repo"), &file, &[]).is_empty());
+}
+
+#[test]
+fn repeated_identical_executions_report_one_finding() {
+    let file = PathBuf::from("/repo/src/queries.rs");
+    let executions = vec![
+        execution_with_origin("SELECT id FROM sql_placeholder_1", 1, "table"),
+        execution_with_origin("SELECT id FROM sql_placeholder_1", 1, "table"),
+    ];
+    assert_eq!(rust::findings(Path::new("/repo"), &file, &executions).len(), 1);
 }
 
 #[test]
@@ -76,11 +70,13 @@ fn application_scan_reports_rust_identifier_origins() {
         ..Default::default()
     };
     let compiled = compile(RULE_ID, &options).unwrap();
-    let call = call_with_origin("SELECT id FROM sql_placeholder_1", 1, "table");
     let embedded = EmbeddedSqlFileFacts {
         path: file.clone(),
-        calls: vec![call],
-        call_spans: vec![(10, 20)],
+        rust_sql_executions: vec![execution_with_origin(
+            "SELECT id FROM sql_placeholder_1",
+            1,
+            "table",
+        )],
         ..Default::default()
     };
     let prepared = PreparedPostgresFacts {

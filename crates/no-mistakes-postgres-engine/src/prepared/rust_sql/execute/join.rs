@@ -98,20 +98,18 @@ fn merge_binds(left: &[Option<String>], right: &[Option<String>]) -> Vec<Option<
         .collect()
 }
 
+/// Two branches each keep their own text and origins: a violation in either is
+/// reported. Identical renderings dedup so loops still reach a fixpoint.
 fn merge_texts(
-    left: &BTreeMap<u32, super::text::Text>,
-    right: &BTreeMap<u32, super::text::Text>,
-) -> BTreeMap<u32, super::text::Text> {
+    left: &BTreeMap<u32, Vec<super::text::Text>>,
+    right: &BTreeMap<u32, Vec<super::text::Text>>,
+) -> BTreeMap<u32, Vec<super::text::Text>> {
     let mut merged = left.clone();
-    for (start, text) in right {
-        match merged.get(start) {
-            Some(existing) if existing == text => {}
-            Some(existing) => {
-                let merged_text = super::text::merge(existing, text);
-                merged.insert(*start, merged_text);
-            }
-            None => {
-                merged.insert(*start, text.clone());
+    for (start, texts) in right {
+        let alternatives = merged.entry(*start).or_default();
+        for text in texts {
+            if !alternatives.contains(text) {
+                alternatives.push(text.clone());
             }
         }
     }

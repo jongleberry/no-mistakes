@@ -1,9 +1,31 @@
-use super::calls;
+use super::parsed_file;
 
-fn only(source: &str) -> crate::EmbeddedSqlCall {
-    let parsed = calls(source).unwrap();
-    assert_eq!(parsed.len(), 1, "{parsed:#?}");
-    parsed.into_iter().next().unwrap()
+pub(crate) struct Seen {
+    pub sql_text: Option<String>,
+    pub identifier_origins: Vec<crate::EmbeddedSqlIdentifierOrigin>,
+}
+
+pub(crate) fn executions(source: &str) -> Vec<crate::RustSqlExecution> {
+    parsed_file(&syn::parse_file(source).unwrap()).unwrap().executions
+}
+
+fn only(source: &str) -> Seen {
+    let found = executions(source);
+    assert_eq!(found.len(), 1, "{found:#?}");
+    let execution = found.into_iter().next().unwrap();
+    Seen {
+        sql_text: Some(execution.sql_text),
+        identifier_origins: execution.identifier_origins,
+    }
+}
+
+fn none(source: &str) -> Seen {
+    let found = executions(source);
+    assert!(found.is_empty(), "{found:#?}");
+    Seen {
+        sql_text: None,
+        identifier_origins: Vec::new(),
+    }
 }
 
 #[test]
@@ -76,7 +98,7 @@ fn concatenation_tracks_environment_through_a_local() {
 
 #[test]
 fn opaque_strings_and_bind_values_have_no_identifier_origin() {
-    let opaque = only(
+    let opaque = none(
         r#"
         async fn run(db: &sqlx::PgPool, sql: &str, table: &str) -> Result<(), sqlx::Error> {
             sqlx::query(sql).bind(table).execute(db).await?;
@@ -148,7 +170,7 @@ fn format_edges_track_numeric_arguments_escaped_braces_and_opaque_specs() {
 
 #[test]
 fn opaque_format_inputs_do_not_manufacture_sql() {
-    let variable_format = only(
+    let variable_format = none(
         r#"
         async fn run(db: &sqlx::PgPool, template: &str, table: &str) -> Result<(), sqlx::Error> {
             sqlx::query(format!(template, table)).execute(db).await?;
@@ -157,7 +179,7 @@ fn opaque_format_inputs_do_not_manufacture_sql() {
         "#,
     );
     assert!(variable_format.sql_text.is_none());
-    let unparsable = only(
+    let unparsable = none(
         r#"
         async fn run(db: &sqlx::PgPool) -> Result<(), sqlx::Error> {
             sqlx::query(format!(=>)).execute(db).await?;
@@ -178,7 +200,7 @@ fn opaque_format_inputs_do_not_manufacture_sql() {
 }
 #[test]
 fn copied_opaque_values_do_not_become_text() {
-    let call = only(
+    let call = none(
         r#"
         async fn run(db: &sqlx::PgPool, table: &str) -> Result<(), sqlx::Error> {
             let copied = table;

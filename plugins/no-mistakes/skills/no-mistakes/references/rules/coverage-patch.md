@@ -62,7 +62,19 @@ observers, `#if`/`#endif` directives, and comments — as well as comment-only a
 blank lines inside multiline executable constructs (such as a multiline Rust,
 C#, or Swift signature or body, or a multiline TypeScript runtime import) pass
 without an LCOV record. Unreadable files, unparseable sources, and unsupported
-extensions still report as unanalyzable. Configure `options.unanalyzable` using
+extensions still report as unanalyzable.
+
+llvm-cov maps nothing for the lazy initializer of a Swift global or `static`
+stored property, so a file whose only code is such initializers can never have
+a record, and it passes. A file still reports, as above, when it holds anything
+llvm-cov may map: a function body, an instance property initializer, a closure,
+`??`, `&&` or `||` (each compiles to an autoclosure), or an accessor or
+observer. An enum associated-value default also still counts, and `main.swift`
+always reports, because its globals run as top-level code. A call whose
+parameter is `@autoclosure` cannot be seen from the calling file, so such an
+initializer alone passes.
+
+Configure `options.unanalyzable` using
 the analysis policy; it defaults to `report`.
 
 ### Branch records
@@ -182,7 +194,11 @@ exceptions default to no allowances.
   hidden and gitignored paths). Existing exact file paths take precedence over
   glob expansion, overlapping matches are deduplicated before merging, and
   missing literal reports or globs matching zero or only empty files fail the
-  check. Malformed entries report as unanalyzable.
+  check. An entry also fails when its reports together contain no `SF:` record,
+  even if the diff changes none of its files: check that the coverage run
+  succeeded and wrote to these paths. One empty report among reports that do
+  hold records is fine. A disabled entry, or one that selects no file, reads no
+  report. Malformed entries report as unanalyzable.
 - `min` is an integer percentage between 0 and 100 inclusive.
 - `aggregate` defaults to `diff` (one pool per entry). Use `file` for a
   separate threshold check on each file.

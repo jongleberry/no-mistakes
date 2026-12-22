@@ -34,7 +34,10 @@ pub fn first_executable_changed_line<S: RuleSources>(
         Language::Rust => rust::first_executable_line(&source, added),
         Language::TypeScriptOrJs => typescript::first_executable_line(&path, source, added),
         Language::CSharp => csharp::first_executable_line(&source, added),
-        Language::Swift => swift::first_executable_line(&source, added),
+        Language::Swift => {
+            let top_level_code = path.file_name().is_some_and(|name| name == "main.swift");
+            swift::first_executable_line(&source, added, top_level_code)
+        }
     };
     found.unwrap_or(Some(fallback_line))
 }

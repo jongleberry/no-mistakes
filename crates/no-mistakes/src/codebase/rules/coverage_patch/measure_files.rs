@@ -72,6 +72,30 @@ pub(super) fn measure_changed<'a>(
     }
 }
 
+/// Fail an entry whose reports together hold no `SF:` record, whatever the
+/// diff: a broken coverage producer must not pass until covered code changes.
+pub(super) fn require_records(
+    resolved_lcovs: &[(String, std::path::PathBuf)],
+    sources: &SourceStore,
+) -> anyhow::Result<()> {
+    use anyhow::Context;
+
+    for (file, path) in resolved_lcovs {
+        let input = sources
+            .read_path(path)
+            .with_context(|| format!("{}: read {file}", super::RULE_ID))?;
+        if input.lines().any(|line| line.starts_with("SF:")) {
+            return Ok(());
+        }
+    }
+    let names: Vec<&str> = resolved_lcovs.iter().map(|(file, _)| file.as_str()).collect();
+    anyhow::bail!(
+        "{}: no SF: records in LCOV report(s) {}; check that the coverage run succeeded and wrote its results there",
+        super::RULE_ID,
+        names.join(", ")
+    )
+}
+
 /// Load every configured LCOV file through the shared source store and feed
 /// it to the coverage accumulator, reporting invalid reports through the
 /// unanalyzable policy. Returns true when any report was incomplete.

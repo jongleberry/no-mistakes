@@ -21,6 +21,10 @@ one-line change fails even at 80%.
 The rule merges LCOV shards first, so a line covered in
 any shard counts as covered once.
 
+An entry whose reports hold no `SF:` record at all fails whatever the diff, so
+a broken coverage producer shows up on the next run, not on the next change to
+covered code.
+
 Run `no-mistakes check --format json` from the repository root after collecting
 coverage for the same checkout. The merge base of `options.base` and `options.head`
 (defaulting to `HEAD`) defines the older tree. When `options.head` is omitted,
@@ -51,7 +55,19 @@ observers, `#if`/`#endif` directives, and comments — as well as comment-only a
 blank lines inside multiline executable constructs (such as a multiline Rust,
 C#, or Swift signature or body, or a multiline TypeScript runtime import) pass
 without an LCOV record. Unreadable files, unparseable sources, and unsupported
-extensions still report as unanalyzable. Configure `options.unanalyzable` using
+extensions still report as unanalyzable.
+
+llvm-cov maps nothing for the lazy initializer of a Swift global or `static`
+stored property, so a file whose only code is such initializers can never have
+a record, and it passes. A file still reports, as above, when it holds anything
+llvm-cov may map: a function body, an instance property initializer, a closure,
+`??`, `&&` or `||` (each compiles to an autoclosure), or an accessor or
+observer. An enum associated-value default also still counts, and `main.swift`
+always reports, because its globals run as top-level code. A call whose
+parameter is `@autoclosure` cannot be seen from the calling file, so such an
+initializer alone passes.
+
+Configure `options.unanalyzable` using
 the [analysis policy](../configuration/rules.md); it defaults to `report`.
 
 ### Upgrading to pooled coverage
@@ -167,3 +183,5 @@ the checked scope proves that an entry suppressed no finding. Partial or
 unanalyzable evidence defers that audit instead of guessing.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/coverage-patch.md).
+
+<!-- cspell:ignore autoclosure -->

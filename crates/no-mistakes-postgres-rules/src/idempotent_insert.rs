@@ -132,9 +132,12 @@ impl<'a> Evaluation<'a> {
         file: &SqlStatementFileFacts,
         mut emit: impl FnMut(SqlFactSite, RuleFinding),
     ) {
-        let judged = if file.parse_failed && !self.fail_unanalyzable {
+        let judged = if !self.fail_unanalyzable
+            && (file.parse_failed || !file.dynamic_execute_parse_failures.is_empty())
+        {
             let mut recoverable = file.clone();
             recoverable.parse_failed = false;
+            recoverable.dynamic_execute_parse_failures.clear();
             judge_file_with_prepared_triggers(&recoverable, &self.catalog, self.installed.as_ref())
         } else {
             judge_file_with_prepared_triggers(file, &self.catalog, self.installed.as_ref())

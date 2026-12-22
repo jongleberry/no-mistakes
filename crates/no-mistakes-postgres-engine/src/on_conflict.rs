@@ -75,49 +75,29 @@ pub fn judge_file_with_prepared_triggers(
     installed: Option<&InstalledTriggers>,
 ) -> Vec<(SqlFactSite, usize, String)> {
     let mut findings = Vec::new();
-    if file.parse_failed && !file.parse_failures.is_empty() {
-        findings.extend(
-            file.parse_failures
-                .iter()
-                .enumerate()
-                .filter(|(_, f)| {
-                    f.insert_keyword_count > f.recovered_insert_count
-                        && (f.insert_keyword_count > 1 || !f.has_top_level_not_exists)
-                })
-                .map(|(index, f)| {
-                    let msg = if f.insert_keyword_count > 1 {
-                        "unparseable fragment carries more than one INSERT; hoist each statement"
-                    } else {
-                        "INSERT could not be proven replay-safe"
-                    };
-                    (SqlFactSite::ParseFailure(index), f.line.max(1), msg.into())
-                }),
-        );
-    } else if file.parse_failed && file.insert_keyword_count > file.inserts.len() {
-        if file.insert_keyword_count > 1 {
-            findings.push((
-                SqlFactSite::Origin,
-                file.origin_line.max(1),
-                "unparseable fragment carries more than one INSERT; hoist each statement".into(),
-            ));
-            return findings;
-        }
-        if !file.has_top_level_not_exists {
-            findings.push((
-                SqlFactSite::Origin,
-                file.origin_line.max(1),
-                "INSERT could not be proven replay-safe".into(),
-            ));
-        }
+    if verdicts::collect_unparsed_findings(file, &mut findings) {
         return findings;
     }
-    for (index, insert) in file.inserts.iter().enumerate() {
-        if !insert.executed {
-            continue;
+    for (site, insert) in file
+        .inserts
+        .iter()
+        .enumerate()
+        .map(|(i, ins)| (SqlFactSite::Insert(i), ins))
+        .chain(
+            file.dynamic_execute_inserts
+                .iter()
+                .enumerate()
+                .map(|(i, ins)| (SqlFactSite::DynamicExecuteInsert(i), ins)),
+        )
+    {
+        if insert.executed {
+            if let Some(message) = judge_insert(insert, catalog, installed, &file.path) {
+                findings.push((site, insert.line.max(1), message));
+            }
         }
-        if let Some(message) = judge_insert(insert, catalog, installed, &file.path) {
-            findings.push((SqlFactSite::Insert(index), insert.line.max(1), message));
-        }
+    }
+    if !file.dynamic_execute_inserts.is_empty() || !file.dynamic_execute_parse_failures.is_empty() {
+        findings.sort_by_key(|(_, line, _)| *line);
     }
     findings
 }

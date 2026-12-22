@@ -1,45 +1,62 @@
+use super::catalog_schema::{relation_key, strip_database_prefix};
 use crate::catalog::{decoded_parts, CatalogTrigger, SchemaCatalog, TriggerEvent, TriggerTiming};
+use no_mistakes_postgres_sql::sql_names::normalize_table_name;
 use no_mistakes_postgres_sql::statement_facts::{
     SqlTriggerEvent, SqlTriggerFact, SqlTriggerPeriod,
 };
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-/// Project active baseline triggers from a complete `SchemaCatalog`, including
-/// row-level triggers inherited along declarative `partition_of` chains.
+/// Project active baseline triggers from a complete `SchemaCatalog` on the
+/// exact relations that declare them; partition inheritance is walked at query time.
 pub fn catalog_triggers(catalog: &SchemaCatalog) -> Vec<SqlTriggerFact> {
     let mut facts = Vec::new();
     for table in catalog.tables() {
-        let mut seen_names = BTreeSet::new();
         for trigger in &table.triggers {
-            let fact = to_trigger_fact(&table.name, trigger);
-            seen_names.insert(fact.name.clone());
-            facts.push(fact);
-        }
-        let mut visited = BTreeSet::new();
-        visited.insert(table.name.clone());
-        let mut current = table;
-        while let Some(parent_ref) = current.partition_of.as_deref() {
-            let Some(parent) = catalog.proven_relation(parent_ref) else {
-                break;
-            };
-            if !visited.insert(parent.name.clone()) {
-                break;
-            }
-            for trigger in parent
-                .triggers
-                .iter()
-                .filter(|trigger| trigger.for_each_row)
-            {
-                let fact = to_trigger_fact(&table.name, trigger);
-                if seen_names.insert(fact.name.clone()) {
-                    facts.push(fact);
-                }
-            }
-            current = parent;
+            facts.push(to_trigger_fact(&table.name, trigger));
         }
     }
     facts
+}
+
+pub(super) fn target_and_ancestor_keys(
+    catalog_table: &str,
+    fallback_table: &str,
+    schema_catalog: Option<&SchemaCatalog>,
+) -> Vec<(String, bool)> {
+    if fallback_table.is_empty() {
+        return Vec::new();
+    }
+    let first = relation_key(catalog_table, fallback_table, schema_catalog);
+    let mut keys = vec![(first, true)];
+    let Some(catalog) = schema_catalog else {
+        return keys;
+    };
+    let raw = if catalog_table.is_empty() {
+        fallback_table
+    } else {
+        catalog_table
+    };
+    let Some(effective) = strip_database_prefix(raw, catalog) else {
+        return keys;
+    };
+    let Some(start) = catalog.proven_relation(&effective) else {
+        return keys;
+    };
+    let mut visited = BTreeSet::new();
+    visited.insert(start.name.clone());
+    let mut current = start;
+    while let Some(parent_ref) = current.partition_of.as_deref() {
+        let Some(parent) = catalog.proven_relation(parent_ref) else {
+            break;
+        };
+        if !visited.insert(parent.name.clone()) {
+            break;
+        }
+        keys.push((normalize_table_name(&parent.name), false));
+        current = parent;
+    }
+    keys
 }
 
 fn to_trigger_fact(table_name: &str, trigger: &CatalogTrigger) -> SqlTriggerFact {

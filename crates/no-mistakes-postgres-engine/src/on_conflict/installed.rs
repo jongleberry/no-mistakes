@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use super::catalog_schema::relation_key;
+use super::catalog_triggers::target_and_ancestor_keys;
 use crate::catalog::SchemaCatalog;
 use no_mistakes_postgres_sql::statement_facts::SqlTriggerFact;
 
@@ -135,12 +136,18 @@ impl<'a> InstalledTriggers<'a> {
                         || (event_path == path && *event_location < location)
                 })
         };
-        let key = relation_key(catalog_table, table, self.schema_catalog);
-        self.tables
-            .get(&key)
-            .into_iter()
-            .flatten()
-            .filter(move |interval| interval.start <= position && position < interval.end)
-            .map(|interval| interval.fact)
+        let keys = target_and_ancestor_keys(catalog_table, table, self.schema_catalog);
+        keys.into_iter().flat_map(move |(key, is_direct)| {
+            self.tables
+                .get(&key)
+                .into_iter()
+                .flatten()
+                .filter(move |interval| {
+                    (is_direct || interval.fact.for_each_row)
+                        && interval.start <= position
+                        && position < interval.end
+                })
+                .map(|interval| interval.fact)
+        })
     }
 }

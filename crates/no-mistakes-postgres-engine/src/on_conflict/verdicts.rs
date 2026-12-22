@@ -2,9 +2,64 @@ use super::catalog_schema::{resolve_target, TargetSchema};
 use super::{arbiter, convergence, generated, trigger, Catalog};
 use crate::{SqlBranchJudgment, SqlVerdictStatus};
 use no_mistakes_postgres_sql::statement_facts::{
-    SqlInsertFact, SqlOnConflictAction, SqlStatementFileFacts,
+    SqlFactSite, SqlInsertFact, SqlOnConflictAction, SqlStatementFileFacts,
 };
 use std::path::Path;
+
+pub(super) fn collect_unparsed_findings(
+    file: &SqlStatementFileFacts,
+    out: &mut Vec<(SqlFactSite, usize, String)>,
+) -> bool {
+    let mut stop = false;
+    if file.parse_failed && !file.parse_failures.is_empty() {
+        collect_parse_failure_findings(&file.parse_failures, SqlFactSite::ParseFailure, out);
+    } else if file.parse_failed && file.insert_keyword_count > file.inserts.len() {
+        if file.insert_keyword_count > 1 {
+            out.push((
+                SqlFactSite::Origin,
+                file.origin_line.max(1),
+                "unparseable fragment carries more than one INSERT; hoist each statement".into(),
+            ));
+        } else if !file.has_top_level_not_exists {
+            out.push((
+                SqlFactSite::Origin,
+                file.origin_line.max(1),
+                "INSERT could not be proven replay-safe".into(),
+            ));
+        }
+        stop = true;
+    }
+    collect_parse_failure_findings(
+        &file.dynamic_execute_parse_failures,
+        SqlFactSite::DynamicExecuteParseFailure,
+        out,
+    );
+    stop
+}
+
+fn collect_parse_failure_findings(
+    failures: &[crate::types::SqlUnanalyzableStatement],
+    mk_site: fn(usize) -> SqlFactSite,
+    out: &mut Vec<(SqlFactSite, usize, String)>,
+) {
+    out.extend(
+        failures
+            .iter()
+            .enumerate()
+            .filter(|(_, f)| {
+                f.insert_keyword_count > f.recovered_insert_count
+                    && (f.insert_keyword_count > 1 || !f.has_top_level_not_exists)
+            })
+            .map(|(index, f)| {
+                let msg = if f.insert_keyword_count > 1 {
+                    "unparseable fragment carries more than one INSERT; hoist each statement"
+                } else {
+                    "INSERT could not be proven replay-safe"
+                };
+                (mk_site(index), f.line.max(1), msg.into())
+            }),
+    );
+}
 
 /// Judge an enabled replay-safety obligation independently of finding priority.
 pub fn judge_subcheck(
@@ -13,7 +68,12 @@ pub fn judge_subcheck(
     catalog: &Catalog<'_>,
 ) -> SqlBranchJudgment {
     let mut unresolved = None;
-    for insert in file.inserts.iter().filter(|insert| insert.executed) {
+    for insert in file
+        .inserts
+        .iter()
+        .chain(&file.dynamic_execute_inserts)
+        .filter(|insert| insert.executed)
+    {
         let judgment = judge_insert(check, insert, &file.path, catalog);
         if judgment.status == SqlVerdictStatus::Violation {
             return judgment;

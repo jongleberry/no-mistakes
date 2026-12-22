@@ -152,3 +152,37 @@ test(
     assert.ok(Array.isArray(orderingCheck.incomplete) && orderingCheck.incomplete.length > 0);
   },
 );
+
+test(
+  "partitionOf parent/leaf trigger timeline parity across repository check and postgresIdempotentInsert()",
+  { skip: !compiled },
+  async () => {
+    const cjs = require("../../index.js");
+    const cases = [
+      ["catalog-partition-parent-drop-before-pass", 0],
+      ["catalog-partition-parent-drop-before-fail", 1],
+      ["catalog-partition-parent-drop-after-fail", 1],
+      ["catalog-partition-parent-drop-after-pass", 0],
+      ["catalog-partition-parent-create-fail", 1],
+      ["catalog-partition-parent-create-pass", 0],
+      ["catalog-partition-two-level-fail", 2],
+      ["catalog-partition-two-level-pass", 0],
+      ["catalog-partition-leaf-own-fail", 1],
+      ["catalog-partition-leaf-own-pass", 0],
+    ];
+    for (const [fixture, expectedCount] of cases) {
+      const root = fixturePath(fixture);
+      const repoReport = await cjs.check({ root, config: join(configsRoot, "catalog.yml") });
+      const catalog = JSON.parse(readFileSync(join(root, "schema.json"), "utf8"));
+      const sql = readFileSync(join(root, "sql/001.sql"), "utf8");
+      const napiReport = await cjs.postgresIdempotentInsert({
+        inputs: [{ fileName: "sql/001.sql", sql }],
+        catalog,
+      });
+      const expected = normalizeFindings(repoReport.rules);
+      assert.equal(expected.length, expectedCount, `${fixture}: ${JSON.stringify(expected)}`);
+      assert.deepEqual(normalizeFindings(napiReport.findings), expected, fixture);
+      assert.deepEqual(napiReport.diagnostics, [], fixture);
+    }
+  },
+);

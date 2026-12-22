@@ -1,11 +1,14 @@
 use super::*;
-use crate::on_conflict::{judge_file, judge_subcheck, Catalog};
+use crate::on_conflict::{
+    judge_file, judge_file_with_prepared_triggers, judge_subcheck, Catalog, InstalledTriggers,
+};
 use crate::statements::extract_sql_statement_facts;
 use crate::SqlVerdictStatus;
 use serde_json::json;
+use std::path::PathBuf;
 
 #[test]
-fn catalog_triggers_inherit_row_triggers_and_cover_all_events() {
+fn catalog_triggers_walk_partition_chain_without_copying_and_honor_parent_drops() {
     let sc = SchemaCatalog::from_json_value(
         "<test>",
         json!({
@@ -30,12 +33,25 @@ fn catalog_triggers_inherit_row_triggers_and_cover_all_events() {
                     "omittedPartitionLeaves": 0
                 },
                 "events_2026": {
-                    "relationKind": "table",
+                    "relationKind": "partitioned table",
                     "partitionOf": "events",
                     "columns": {
                         "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1, "defaultExpression": null, "generated": null, "generatedExpression": null }
                     },
                     "primaryKey": { "name": "events_2026_pkey", "columns": ["id"], "deferrable": false },
+                    "foreignKeys": {},
+                    "checkConstraints": {},
+                    "uniqueConstraints": {},
+                    "indexes": {},
+                    "triggers": {}
+                },
+                "events_2026_q1": {
+                    "relationKind": "table",
+                    "partitionOf": "events_2026",
+                    "columns": {
+                        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1, "defaultExpression": null, "generated": null, "generatedExpression": null }
+                    },
+                    "primaryKey": { "name": "events_2026_q1_pkey", "columns": ["id"], "deferrable": false },
                     "foreignKeys": {},
                     "checkConstraints": {},
                     "uniqueConstraints": {},
@@ -69,13 +85,20 @@ fn catalog_triggers_inherit_row_triggers_and_cover_all_events() {
         }),
     )
     .unwrap();
-    let triggers = catalog_triggers(&sc);
-    assert!(triggers
-        .iter()
-        .any(|t| t.table == "events_2026" && t.name == "parent_row"));
-    assert!(!triggers
-        .iter()
-        .any(|t| t.table == "events_2026" && t.name == "parent_stmt"));
+    let mut triggers = catalog_triggers(&sc);
+    assert_eq!(triggers.len(), 2);
+    assert!(triggers.iter().all(|t| t.table == "events"));
+
+    let mut sql_file = extract_sql_statement_facts(
+        "INSERT INTO events_2026_q1 (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+         DROP TRIGGER parent_row ON events;
+         INSERT INTO events_2026_q1 (id) VALUES (2) ON CONFLICT (id) DO NOTHING;",
+    );
+    sql_file.path = PathBuf::from("001.sql");
+    for mut tr in sql_file.triggers.clone() {
+        tr.source_path = PathBuf::from("001.sql");
+        triggers.push(tr);
+    }
 
     let cat = Catalog {
         schema: &[],
@@ -89,10 +112,11 @@ fn catalog_triggers_inherit_row_triggers_and_cover_all_events() {
         check_generated: true,
         trigger_writes: &[],
     };
-    let child_insert = extract_sql_statement_facts(
-        "INSERT INTO events_2026 (id) VALUES (1) ON CONFLICT (id) DO NOTHING;",
-    );
-    assert!(judge_file(&child_insert, &cat)[0].1.contains("fn_row"));
+    let installed = InstalledTriggers::with_schema_catalog(&triggers, Some(&sc));
+    let findings = judge_file_with_prepared_triggers(&sql_file, &cat, Some(&installed));
+    assert_eq!(findings.len(), 1, "{findings:#?}");
+    assert_eq!(findings[0].1, 1);
+    assert!(findings[0].2.contains("fn_row"));
 
     let orphan_insert = extract_sql_statement_facts(
         "INSERT INTO orphan_leaf (id) VALUES (1) ON CONFLICT (id) DO NOTHING;",

@@ -335,13 +335,90 @@ fn postgres_idempotent_insert_check_json_snapshot() {
             "project-inherited-complete",
             "project-catalog.yml",
         ),
+        (
+            "catalog_partition_parent_drop_before_pass",
+            "catalog-partition-parent-drop-before-pass",
+            "catalog.yml",
+        ),
+        (
+            "catalog_partition_parent_drop_before_fail",
+            "catalog-partition-parent-drop-before-fail",
+            "catalog.yml",
+        ),
+        (
+            "catalog_partition_parent_drop_after_fail",
+            "catalog-partition-parent-drop-after-fail",
+            "catalog.yml",
+        ),
+        (
+            "catalog_partition_parent_drop_after_pass",
+            "catalog-partition-parent-drop-after-pass",
+            "catalog.yml",
+        ),
+        (
+            "catalog_partition_parent_create_fail",
+            "catalog-partition-parent-create-fail",
+            "catalog.yml",
+        ),
+        (
+            "catalog_partition_parent_create_pass",
+            "catalog-partition-parent-create-pass",
+            "catalog.yml",
+        ),
+        (
+            "catalog_partition_two_level_fail",
+            "catalog-partition-two-level-fail",
+            "catalog.yml",
+        ),
+        (
+            "catalog_partition_two_level_pass",
+            "catalog-partition-two-level-pass",
+            "catalog.yml",
+        ),
+        (
+            "catalog_partition_leaf_own_fail",
+            "catalog-partition-leaf-own-fail",
+            "catalog.yml",
+        ),
+        (
+            "catalog_partition_leaf_own_pass",
+            "catalog-partition-leaf-own-pass",
+            "catalog.yml",
+        ),
+        (
+            "do_execute_rule_isolation_all_postgres_rules",
+            "do-execute-rule-isolation",
+            "",
+        ),
     ]
     .map(|(label, fixture, config)| {
-        (
-            label,
-            rules_path(rule, "fixture", fixture),
-            rules_path(rule, "configs", config),
-        )
+        let root = rules_path(rule, "fixture", fixture);
+        let cfg = if config.is_empty() {
+            root.join(".no-mistakes.yml")
+        } else {
+            rules_path(rule, "configs", config)
+        };
+        (label, root, cfg)
     });
+    let isolation_root = rules_path(rule, "fixture", "do-execute-rule-isolation");
+    let all_pg_cfg = no_mistakes::config::v2::load_v2_config(
+        &isolation_root,
+        Some(&isolation_root.join(".no-mistakes.yml")),
+    )
+    .unwrap();
+    let configured_pg: std::collections::BTreeSet<_> = all_pg_cfg
+        .rules
+        .iter()
+        .filter(|entry| entry.enabled)
+        .map(|entry| entry.rule.as_str())
+        .collect();
+    let expected_pg: std::collections::BTreeSet<_> =
+        no_mistakes::codebase::rules::rule_groups::rules_in_group(
+            no_mistakes::codebase::rules::rule_groups::RuleGroup::Postgres,
+        )
+        .iter()
+        .copied()
+        .collect();
+    assert_eq!(configured_pg, expected_pg);
     assert_saved_fixture("postgres_idempotent_insert", &cases);
 }

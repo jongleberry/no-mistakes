@@ -173,14 +173,7 @@ fn unsafe_reason<'a>(
         return None;
     }
     if trigger.period == SqlTriggerPeriod::After
-        && super::where_noop::where_proves_noop(
-            conflict,
-            assigned,
-            (&trigger.catalog_table, &trigger.table),
-            catalog,
-            &insert.assignments,
-            triggers,
-        )
+        && super::where_noop::where_proves_noop(conflict, assigned, insert, catalog, triggers)
     {
         return None;
     }

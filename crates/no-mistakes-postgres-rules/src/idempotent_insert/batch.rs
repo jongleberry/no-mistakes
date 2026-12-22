@@ -108,7 +108,11 @@ pub(super) fn collect_parse_diagnostics(
         push_diagnostic(file_name, stmt, out);
     }
     if out.len() == start_len {
-        for stmt in &statements.parse_failures {
+        for stmt in statements
+            .parse_failures
+            .iter()
+            .chain(&statements.dynamic_execute_parse_failures)
+        {
             if stmt.insert_keyword_count > stmt.recovered_insert_count {
                 push_diagnostic(file_name, stmt, out);
             }

@@ -20,8 +20,7 @@ pub(super) fn project(sql: &str, prepared_sql: &PreparedSql<'_>, out: &mut SqlSt
     }
     let depth = DYNAMIC_EXECUTE_DEPTH.with(Cell::get);
     if depth >= MAX_DYNAMIC_EXECUTE_DEPTH {
-        out.parse_failed = true;
-        out.parse_failures
+        out.dynamic_execute_parse_failures
             .push(unrecovered_execute(1, 1, 1, 0, false));
         return;
     }
@@ -35,11 +34,11 @@ pub(super) fn project(sql: &str, prepared_sql: &PreparedSql<'_>, out: &mut SqlSt
         let inner = super::super::extract_sql_statement_facts(&dynamic.sql);
         DYNAMIC_EXECUTE_DEPTH.with(|cell| cell.set(depth));
 
+        let total_inner_inserts = inner.inserts.len() + inner.dynamic_execute_inserts.len();
         if !dynamic.concrete {
-            let insert_count = inner.insert_keyword_count.max(inner.inserts.len());
+            let insert_count = inner.insert_keyword_count.max(total_inner_inserts);
             if insert_count > 0 {
-                out.parse_failed = true;
-                out.parse_failures.push(unrecovered_execute(
+                out.dynamic_execute_parse_failures.push(unrecovered_execute(
                     dynamic.source_line(1).max(1),
                     col,
                     insert_count,
@@ -51,30 +50,42 @@ pub(super) fn project(sql: &str, prepared_sql: &PreparedSql<'_>, out: &mut SqlSt
         }
 
         let recovered_inserts = inner.inserts.len();
-        for mut insert in inner.inserts {
+        for mut insert in inner
+            .inserts
+            .into_iter()
+            .chain(inner.dynamic_execute_inserts)
+        {
             insert.line = dynamic.source_line(insert.line).max(1);
             insert.column = col;
-            out.inserts.push(insert);
+            out.dynamic_execute_inserts.push(insert);
         }
-        for mut trigger in inner.triggers {
+        for mut trigger in inner
+            .triggers
+            .into_iter()
+            .chain(inner.dynamic_execute_triggers)
+        {
             if dynamic.executed || !trigger.removed {
                 trigger.line = dynamic.source_line(trigger.line).max(1);
                 trigger.column = col;
-                out.triggers.push(trigger);
+                out.dynamic_execute_triggers.push(trigger);
             }
+        }
+        for mut failure in inner.dynamic_execute_parse_failures {
+            failure.line = dynamic.source_line(failure.line).max(1);
+            failure.column = col;
+            failure.procedural_body = true;
+            out.dynamic_execute_parse_failures.push(failure);
         }
         if inner.parse_failed {
             if !inner.parse_failures.is_empty() {
-                out.parse_failed = true;
                 for mut failure in inner.parse_failures {
                     failure.line = dynamic.source_line(failure.line).max(1);
                     failure.column = col;
                     failure.procedural_body = true;
-                    out.parse_failures.push(failure);
+                    out.dynamic_execute_parse_failures.push(failure);
                 }
             } else if inner.insert_keyword_count > recovered_inserts {
-                out.parse_failed = true;
-                out.parse_failures.push(unrecovered_execute(
+                out.dynamic_execute_parse_failures.push(unrecovered_execute(
                     dynamic.source_line(inner.origin_line.max(1)).max(1),
                     col,
                     inner.insert_keyword_count,

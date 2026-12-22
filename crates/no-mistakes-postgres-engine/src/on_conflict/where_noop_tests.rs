@@ -100,9 +100,8 @@ fn empty_assigned_list_does_not_prove_a_noop() {
     assert!(!super::where_noop::where_proves_noop(
         conflict,
         &[],
-        ("items", "items"),
+        &file.inserts[0],
         &catalog(&[], &[], &[]),
-        &[],
         [].iter(),
     ));
 }

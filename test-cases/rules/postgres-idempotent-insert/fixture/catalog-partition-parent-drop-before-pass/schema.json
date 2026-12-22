@@ -1,0 +1,64 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "events": {
+      "relationKind": "partitioned table",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 1,
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null
+        }
+      },
+      "primaryKey": {
+        "columns": ["id"],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "foreignKeys": {},
+      "checkConstraints": {},
+      "uniqueConstraints": {},
+      "indexes": {},
+      "triggers": {
+        "events_row_guard": {
+          "definition": "CREATE TRIGGER events_row_guard BEFORE INSERT ON public.events FOR EACH ROW EXECUTE FUNCTION fn_stamp_event()"
+        },
+        "events_stmt_guard": {
+          "definition": "CREATE TRIGGER events_stmt_guard BEFORE INSERT ON public.events FOR EACH STATEMENT EXECUTE FUNCTION fn_parent_stmt()"
+        }
+      },
+      "omittedPartitionLeaves": 0
+    },
+    "events_2026": {
+      "relationKind": "table",
+      "partitionOf": "events",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 1,
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null
+        }
+      },
+      "primaryKey": {
+        "columns": ["id"],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "foreignKeys": {},
+      "checkConstraints": {},
+      "uniqueConstraints": {},
+      "indexes": {},
+      "triggers": {}
+    }
+  },
+  "functions": {},
+  "enums": {},
+  "views": {},
+  "extensions": {}
+}

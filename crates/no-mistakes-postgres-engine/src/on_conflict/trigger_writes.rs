@@ -1,4 +1,5 @@
 use super::catalog_schema::{relation_key, resolve_target, TargetSchema};
+use super::catalog_triggers::target_and_ancestor_keys;
 use super::Catalog;
 use no_mistakes_postgres_sql::statement_facts::{SqlInsertFact, SqlTriggerEvent, SqlTriggerFact};
 use std::path::Path;
@@ -28,14 +29,13 @@ pub(super) fn same_target(
     insert: &SqlInsertFact,
     catalog: &Catalog<'_>,
 ) -> bool {
-    if catalog.schema_catalog.is_none() {
+    let Some(sc) = catalog.schema_catalog else {
         return trigger.table.eq_ignore_ascii_case(&insert.table);
-    }
-    relation_key(
-        &trigger.catalog_table,
-        &trigger.table,
-        catalog.schema_catalog,
-    ) == relation_key(&insert.catalog_table, &insert.table, catalog.schema_catalog)
+    };
+    let trigger_key = relation_key(&trigger.catalog_table, &trigger.table, Some(sc));
+    target_and_ancestor_keys(&insert.catalog_table, &insert.table, Some(sc))
+        .into_iter()
+        .any(|(key, is_direct)| (is_direct || trigger.for_each_row) && key == trigger_key)
 }
 
 pub(super) fn written_columns(trigger: &SqlTriggerFact, catalog: &Catalog<'_>) -> Vec<String> {

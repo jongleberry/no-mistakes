@@ -108,7 +108,7 @@ pub(super) fn resolve_target(
     TargetSchema::MissingTable(display.to_string())
 }
 
-fn strip_database_prefix(raw: &str, catalog: &SchemaCatalog) -> Option<String> {
+pub(super) fn strip_database_prefix(raw: &str, catalog: &SchemaCatalog) -> Option<String> {
     let raw_parts = parts(raw);
     if raw_parts.len() > 3 {
         return None;

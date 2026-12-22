@@ -1,0 +1,9 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: ./check.sh
+        env:
+          KEY: ${{ secrets.API_KEY }}
+          OTHER: ${{ secrets.OTHER }} # no-mistakes-disable-line github-actions-secret-allowlist

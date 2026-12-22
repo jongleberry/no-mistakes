@@ -148,168 +148,31 @@ fn a_conditional_compound_assign_keeps_both_outcomes() {
 }
 
 #[test]
-fn a_dynamic_sort_direction_beside_a_dynamic_table_keeps_both_origins() {
+fn branch_helper_queries_keep_each_branchs_own_text() {
     let found = executions(
         r#"
-        async fn run(db: &sqlx::PgPool, table: &str, direction: &str) -> Result<(), sqlx::Error> {
-            let sql = format!("SELECT id FROM {} ORDER BY id {}", table, direction);
-            sqlx::query(&sql).fetch_all(db).await?;
+        fn load<'q>(sql: &'q str) -> sqlx::query::Query<'q, sqlx::Postgres, sqlx::postgres::PgArguments> {
+            sqlx::query(sql)
+        }
+        async fn run(db: &sqlx::PgPool, outer: &str, other: &str, choose: bool) -> Result<(), sqlx::Error> {
+            let outer_sql = format!("SELECT * FROM {}", outer);
+            let query;
+            if choose {
+                query = load(outer_sql.as_str());
+            } else {
+                query = load("SELECT * FROM fixture_table");
+            }
+            query.execute(db).await?;
             Ok(())
         }
         "#,
     );
-    assert_eq!(targets(&found), ["direction", "table"], "{found:#?}");
-    let bounded = executions(
-        r#"
-        async fn run(db: &sqlx::PgPool) -> Result<(), sqlx::Error> {
-            let sql = format!("SELECT id FROM {} ORDER BY id {}", "fixture_table", "ASC");
-            sqlx::query(&sql).fetch_all(db).await?;
-            Ok(())
-        }
-        "#,
-    );
-    assert!(
-        bounded
-            .iter()
-            .all(|execution| execution.identifier_origins.is_empty()),
-        "{bounded:#?}"
-    );
-}
-
-#[test]
-fn unparseable_text_with_an_unbounded_origin_records_an_incomplete_entry() {
-    let found = executions(
-        r#"
-        async fn run(db: &sqlx::PgPool, table: &str) -> Result<(), sqlx::Error> {
-            let sql = format!("SELECT id FROM {} ORDER BY", table);
-            sqlx::query(&sql).fetch_all(db).await?;
-            Ok(())
-        }
-        "#,
-    );
-    assert_eq!(found.len(), 1, "{found:#?}");
-    assert_eq!(targets(&found), ["table"]);
-    assert!(
-        found[0].incomplete.is_some(),
-        "an unparseable composition with a proven origin is never silent: {found:#?}"
-    );
-}
-
-#[test]
-fn parseable_text_records_no_incomplete_entry() {
-    let found = executions(
-        r#"
-        async fn run(db: &sqlx::PgPool, table: &str) -> Result<(), sqlx::Error> {
-            let sql = format!("SELECT id FROM {}", table);
-            sqlx::query(&sql).fetch_all(db).await?;
-            Ok(())
-        }
-        "#,
-    );
-    assert_eq!(found.len(), 1, "{found:#?}");
-    assert!(found[0].incomplete.is_none(), "{found:#?}");
-}
-
-#[test]
-fn more_than_eight_alternatives_record_an_incomplete_entry() {
-    let found = executions(
-        r#"
-        async fn run(db: &sqlx::PgPool, table: &str, a: bool, b: bool, c: bool, d: bool) -> Result<(), sqlx::Error> {
-            let mut sql = format!("SELECT id FROM {}", table);
-            if a { sql.push_str(" WHERE a = 1"); }
-            if b { sql.push_str(" AND b = 2"); }
-            if c { sql.push_str(" AND c = 3"); }
-            if d { sql.push_str(" AND d = 4"); }
-            sqlx::query(&sql).fetch_all(db).await?;
-            Ok(())
-        }
-        "#,
-    );
-    assert!(!found.is_empty(), "{found:#?}");
-    assert!(
-        found.iter().any(|execution| execution.incomplete.is_some()),
-        "16 branch combinations overflow the alternative limit: {found:#?}"
-    );
-    assert!(
-        found.iter().any(|execution| !execution.identifier_origins.is_empty()),
-        "the kept alternatives are still checked: {found:#?}"
-    );
-}
-
-#[test]
-fn assert_sql_safe_unwraps_directly_and_through_a_local() {
-    let direct = executions(
-        r#"
-        async fn run(db: &sqlx::PgPool, table: &str) -> Result<(), sqlx::Error> {
-            sqlx::query(sqlx::AssertSqlSafe(format!("SELECT id FROM {}", table)))
-                .fetch_all(db)
-                .await?;
-            Ok(())
-        }
-        "#,
-    );
-    assert_eq!(targets(&direct), ["table"], "{direct:#?}");
-    let local = executions(
-        r#"
-        async fn run(db: &sqlx::PgPool, table: &str) -> Result<(), sqlx::Error> {
-            let sql = sqlx::AssertSqlSafe(format!("SELECT id FROM {}", table));
-            sqlx::query(sql).fetch_all(db).await?;
-            Ok(())
-        }
-        "#,
-    );
-    assert_eq!(targets(&local), ["table"], "{local:#?}");
-    let imported = executions(
-        r#"
-        use sqlx::AssertSqlSafe;
-        async fn run(db: &sqlx::PgPool, table: &str) -> Result<(), sqlx::Error> {
-            sqlx::query(AssertSqlSafe(format!("SELECT id FROM {}", table)))
-                .fetch_all(db)
-                .await?;
-            Ok(())
-        }
-        "#,
-    );
-    assert_eq!(targets(&imported), ["table"], "{imported:#?}");
-}
-
-#[test]
-fn a_user_defined_assert_sql_safe_does_not_unwrap() {
-    let found = executions(
-        r#"
-        fn AssertSqlSafe(input: String) -> String {
-            input
-        }
-        async fn run(db: &sqlx::PgPool, table: &str) -> Result<(), sqlx::Error> {
-            sqlx::query(AssertSqlSafe(format!("SELECT id FROM {}", table)))
-                .fetch_all(db)
-                .await?;
-            Ok(())
-        }
-        "#,
-    );
-    // The user's own function is not sqlx's transparent wrapper, so the text
-    // does not compose and no origin is proven through it.
+    assert_eq!(found.len(), 2, "{found:#?}");
+    assert_eq!(found[0].identifier_origins[0].target, "outer");
     assert!(
         found
             .iter()
-            .all(|execution| execution.identifier_origins.is_empty()),
+            .any(|execution| execution.identifier_origins.is_empty()),
         "{found:#?}"
     );
-}
-
-#[test]
-fn expect_with_its_message_still_composes() {
-    // The analyzer is type-blind; the mechanic under test is that `expect`
-    // peels with its one message argument exactly like `unwrap` does.
-    let found = executions(
-        r#"
-        async fn run(db: &sqlx::PgPool, table: &str) -> Result<(), sqlx::Error> {
-            let sql = format!("SELECT id FROM {}", table);
-            sqlx::query(sql.expect("present").as_str()).fetch_all(db).await?;
-            Ok(())
-        }
-        "#,
-    );
-    assert_eq!(targets(&found), ["table"], "{found:#?}");
 }

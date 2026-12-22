@@ -7,6 +7,7 @@ use std::cell::OnceCell;
 use std::path::Path;
 use std::sync::Arc;
 
+mod executions;
 mod rust_lex;
 
 pub(super) type NonTsCallCache = OnceCell<Result<Result<NonTsCalls, String>, Arc<std::io::Error>>>;
@@ -72,40 +73,8 @@ pub(super) fn prepare_file(
     out: &mut PreparedPostgresFacts,
 ) -> anyhow::Result<Arc<EmbeddedSqlFileFacts>> {
     let calls = input.cache.get_or_init(|| extract(input, out));
-    // Executor selection applies to executions exactly as it does to the
-    // ordinary calls in `select`. A QueryBuilder execution has no SQLx function
-    // name (`callee` is `None`): nothing in `executorNames` could ever name it,
-    // so it stays selected for every profile rather than vanishing silently.
-    let executions = match calls.as_ref() {
-        Ok(Ok(NonTsCalls::Embedded(_, _, executions))) => executions
-            .iter()
-            .filter(|execution| {
-                execution
-                    .callee
-                    .as_ref()
-                    .is_none_or(|callee| profile.executor_names.contains(callee))
-            })
-            .cloned()
-            .collect(),
-        _ => Vec::new(),
-    };
-    // A proven unbounded origin never ends as silence: when the composition
-    // overflowed or the rendered text does not parse, the execution carries an
-    // incomplete reason, recorded here as a could-not-analyze entry with the
-    // file and line. Executor filtering above already applied.
-    let mut incomplete_seen = std::collections::BTreeSet::new();
-    for execution in &executions {
-        let Some(reason) = &execution.incomplete else { continue };
-        if incomplete_seen.insert((execution.line, reason.clone())) {
-            record_parse_failure(
-                out,
-                input.path,
-                input.rel,
-                scans,
-                format!("line {}: {reason}", execution.line),
-            );
-        }
-    }
+    let executions = executions::select(calls.as_ref(), profile);
+    executions::record_incomplete(&executions, input, scans, out);
     let (calls, parsed_ok, syntax_names) = match calls.as_ref() {
         Ok(Ok(calls)) => (calls.select(profile), true, calls.syntax_names()),
         Ok(Err(error)) => {

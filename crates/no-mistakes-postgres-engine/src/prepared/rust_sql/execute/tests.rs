@@ -39,7 +39,11 @@ fn helper_calls_carry_the_callers_transaction_and_binding() {
     assert_ne!(other_lock.transaction_id, other_write.transaction_id);
 }
 
-fn call<'a>(source: &str, needle: &str, calls: &'a [EmbeddedSqlCall]) -> &'a EmbeddedSqlCall {
+pub(super) fn call<'a>(
+    source: &str,
+    needle: &str,
+    calls: &'a [EmbeddedSqlCall],
+) -> &'a EmbeddedSqlCall {
     calls
         .iter()
         .find(|call| {
@@ -425,42 +429,6 @@ fn uncertain_control_flow_does_not_clear_a_lock_or_hide_an_execution() {
     assert!(inner_lock.bound_parameters.first().unwrap().is_some());
     assert!(inner_write.bound_parameters.first().unwrap().is_some());
     assert_ne!(inner_lock.bound_parameters, inner_write.bound_parameters);
-}
-
-
-#[test]
-fn the_same_local_bound_twice_has_equal_bound_parameters_for_each_initializer_kind() {
-    // Handle::Text keeps the binding identity main's Handle::Value had, so a
-    // local composed any of these ways binds with one identity per binding.
-    for (name, initializer) in [
-        ("format", r#"let local = format!("{}", value);"#),
-        ("vec", r#"let local = vec![value];"#),
-        ("literal", r#"let local = "lit".to_owned();"#),
-        ("concat", r#"let local = value.to_owned() + "!";"#),
-        ("match", r#"let local = match flag { true => "a", false => "b" };"#),
-    ] {
-        let source = format!(
-            r#"
-            async fn run(pool: sqlx::PgPool, value: &str, flag: bool) -> Result<(), sqlx::Error> {{
-                {initializer}
-                sqlx::query("SELECT id FROM items WHERE a = $1 AND b = $2")
-                    .bind(&local)
-                    .bind(&local)
-                    .fetch_one(&pool)
-                    .await?;
-                Ok(())
-            }}
-            "#
-        );
-        let parsed = calls(&source).unwrap();
-        let found = call(&source, "FROM items", &parsed);
-        let parameters = &found.bound_parameters;
-        assert_eq!(parameters.len(), 2, "{name}: {parameters:?}");
-        assert!(
-            parameters[0].is_some() && parameters[0] == parameters[1],
-            "{name}: the same local binds with equal identities: {parameters:?}"
-        );
-    }
 }
 
 #[test]

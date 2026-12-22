@@ -156,7 +156,7 @@ async fn format_local_lock_then_write(pool: sqlx::PgPool, id: i64) -> Result<(),
         .bind(&key)
         .fetch_one(&mut *tx)
         .await?;
-    sqlx::query("UPDATE format_items SET value = 1 WHERE key = $1")
+    sqlx::query("/* format_write */ UPDATE format_items SET value = 1 WHERE key = $1")
         .bind(&key)
         .execute(&mut *tx)
         .await?;
@@ -166,11 +166,11 @@ async fn format_local_lock_then_write(pool: sqlx::PgPool, id: i64) -> Result<(),
 async fn vec_local_lock_then_write(pool: sqlx::PgPool, id: i64) -> Result<(), sqlx::Error> {
     let tx = pool.begin().await?;
     let keys = vec![id];
-    sqlx::query("/* vec_lock */ SELECT id FROM vec_items WHERE id = ANY($1) FOR UPDATE")
+    sqlx::query("/* vec_lock */ SELECT id FROM vec_items WHERE id = $1 FOR UPDATE")
         .bind(&keys)
         .fetch_one(&mut *tx)
         .await?;
-    sqlx::query("UPDATE vec_items SET value = 1 WHERE id = ANY($1)")
+    sqlx::query("/* vec_write */ UPDATE vec_items SET value = 1 WHERE id = $1")
         .bind(&keys)
         .execute(&mut *tx)
         .await?;

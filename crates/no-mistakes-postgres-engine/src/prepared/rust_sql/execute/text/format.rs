@@ -44,7 +44,14 @@ pub(super) fn compose(
                     out.append(Text::unknown());
                     return out;
                 };
-                out.append(argument(scopes, &arguments, &rest[..end], &mut positional, bindings, locals));
+                out.append(argument(
+                    scopes,
+                    &arguments,
+                    &rest[..end],
+                    &mut positional,
+                    bindings,
+                    locals,
+                ));
                 rest = &rest[end + 1..];
             }
             (_, Some(0)) => {

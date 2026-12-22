@@ -24,9 +24,13 @@ mod text_format_opaque_tests;
 #[cfg(test)]
 mod text_format_tests;
 #[cfg(test)]
+mod text_incomplete_tests;
+#[cfg(test)]
 mod text_input_type_tests;
 #[cfg(test)]
 mod text_mutation_tests;
+#[cfg(test)]
+mod text_origin_tests;
 
 pub fn supports(path: &Path, profile: &EmbeddedSqlOptions) -> bool {
     path.extension().is_some_and(|extension| extension == "rs")

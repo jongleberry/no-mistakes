@@ -5,6 +5,7 @@ use syn::Expr;
 
 mod analyze;
 mod format;
+mod literals;
 mod render;
 
 pub(super) use analyze::{composition, expression};
@@ -24,14 +25,14 @@ pub(super) struct Text {
 }
 
 #[derive(Clone, PartialEq, Eq)]
-enum Part {
+pub(super) enum Part {
     Literal(String),
     Hole(Source),
     Bind(Option<String>),
 }
 
 #[derive(Clone, PartialEq, Eq)]
-enum Source {
+pub(super) enum Source {
     Unknown,
     Parameter {
         index: usize,
@@ -195,4 +196,3 @@ impl Text {
         out
     }
 }
-

@@ -1,5 +1,5 @@
 use super::super::scope::{self, Handle};
-use super::{format, Part, Source, Text};
+use super::{format, literals, Part, Source, Text};
 use std::collections::BTreeMap;
 use syn::{BinOp, Expr, ExprLit, Lit};
 
@@ -32,14 +32,14 @@ pub(crate) fn expression(
         Expr::Macro(invocation) if format::is_format(&invocation.mac) => {
             format::compose(scopes, invocation, bindings, locals)
         }
-        Expr::Match(matched) => match_literals(matched),
+        Expr::Match(matched) => literals::match_literals(matched),
         Expr::If(if_expr) => {
-            let mut out = block_tail(&if_expr.then_branch)
+            let mut out = literals::block_tail(&if_expr.then_branch)
                 .map(|tail| expression(scopes, tail, bindings, locals))
                 .unwrap_or_else(Text::unknown);
             let other = match &if_expr.else_branch {
                 Some((_, else_expr)) => match else_expr.as_ref() {
-                    Expr::Block(block) => block_tail(&block.block)
+                    Expr::Block(block) => literals::block_tail(&block.block)
                         .map(|tail| expression(scopes, tail, bindings, locals))
                         .unwrap_or_else(Text::unknown),
                     expr => expression(scopes, expr, bindings, locals),
@@ -55,57 +55,6 @@ pub(crate) fn expression(
             .map(|ident| named(scopes, &ident.to_string()))
             .unwrap_or_else(Text::unknown),
         _ => Text::unknown(),
-    }
-}
-
-/// An if/else block composes only when it is a single tail expression; any
-/// statement series is opaque.
-fn block_tail(block: &syn::Block) -> Option<&Expr> {
-    if block.stmts.len() != 1 {
-        return None;
-    }
-    match block.stmts.last()? {
-        syn::Stmt::Expr(expr, None) => Some(expr),
-        _ => None,
-    }
-}
-
-/// A match whose non-diverging arms all produce string literals is bounded:
-/// one literal inline when every arm agrees, otherwise a single opaque hole.
-/// Any other arm body makes the whole value opaque.
-fn match_literals(matched: &syn::ExprMatch) -> Text {
-    let mut values = Vec::new();
-    for arm in &matched.arms {
-        if diverges(&arm.body) {
-            continue;
-        }
-        match peel(&arm.body) {
-            Expr::Lit(ExprLit {
-                lit: Lit::Str(literal),
-                ..
-            }) => values.push(literal.value()),
-            _ => return Text::unknown(),
-        }
-    }
-    if values.is_empty() {
-        return Text::unknown();
-    }
-    if values.iter().all(|value| value == &values[0]) {
-        return Text::literal(&values[0]);
-    }
-    Text::from_parts(vec![Part::Hole(Source::Unknown)])
-}
-
-fn diverges(expr: &Expr) -> bool {
-    match peel(expr) {
-        Expr::Macro(invocation) => invocation.mac.path.segments.last().is_some_and(|segment| {
-            matches!(
-                segment.ident.to_string().as_str(),
-                "panic" | "unreachable" | "todo" | "unimplemented"
-            )
-        }),
-        Expr::Return(_) | Expr::Break(_) | Expr::Continue(_) => true,
-        _ => false,
     }
 }
 
@@ -178,7 +127,7 @@ pub(crate) fn named(scopes: &[BTreeMap<String, Handle>], name: &str) -> Text {
     }
 }
 
-fn peel(expr: &Expr) -> &Expr {
+pub(super) fn peel(expr: &Expr) -> &Expr {
     match expr {
         Expr::Paren(inner) => peel(&inner.expr),
         Expr::Reference(inner) => peel(&inner.expr),

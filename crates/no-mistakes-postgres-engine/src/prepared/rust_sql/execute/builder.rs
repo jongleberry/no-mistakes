@@ -97,7 +97,9 @@ pub(super) fn apply_push_chain(
     for call in &chain.actions {
         let argument = call.args.first().expect("push methods have one argument");
         if call.method == "push" {
-            builder.text.append(text::expression(scopes, argument, bindings, locals));
+            builder
+                .text
+                .append(text::expression(scopes, argument, bindings, locals));
         } else {
             let identity = super::apply::identity(scopes, argument);
             builder.text.push_bind(identity);

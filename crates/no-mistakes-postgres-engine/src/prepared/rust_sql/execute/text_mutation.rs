@@ -29,7 +29,12 @@ pub(super) fn string_mutation(flow: &mut Flow, call: &syn::ExprMethodCall) {
     if append {
         let mut text = text;
         let argument = call.args.first().expect("push_str has one argument");
-        text.append(super::text::expression(&flow.scopes, argument, &flow.bindings, &flow.locals));
+        text.append(super::text::expression(
+            &flow.scopes,
+            argument,
+            &flow.bindings,
+            &flow.locals,
+        ));
         scope::replace(&mut flow.scopes, &name, Handle::Text { id, text });
     } else {
         scope::replace(
@@ -51,7 +56,10 @@ pub(super) fn mutable_borrow(flow: &mut Flow, expr: &Expr) {
     match super::place::peel_place(expr) {
         super::place::Place::Name(name) => {
             let name = name.to_string();
-            if matches!(scope::lookup(&flow.scopes, &name), Some(Handle::Text { .. })) {
+            if matches!(
+                scope::lookup(&flow.scopes, &name),
+                Some(Handle::Text { .. })
+            ) {
                 scope::replace(
                     &mut flow.scopes,
                     &name,

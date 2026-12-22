@@ -69,7 +69,8 @@ fn branch_text_merge_preserves_an_unbounded_hole() {
     targets.sort();
     assert_eq!(targets, ["other", "table"]);
     assert!(
-        found.iter()
+        found
+            .iter()
             .all(|execution| execution.sql_text == "SELECT * FROM sql_placeholder_1"),
         "{found:#?}"
     );
@@ -99,39 +100,10 @@ fn branch_text_merge_keeps_each_mismatched_shape_as_its_own_alternative() {
         .expect("the format! branch keeps its origin");
     assert_eq!(unbounded.identifier_origins[0].target, "table");
     assert!(
-        found.iter().any(|execution| execution.sql_text
-            == "SELECT * FROM fixture_table"
-            && execution.identifier_origins.is_empty()),
-        "{found:#?}"
-    );
-}
-
-#[test]
-fn branch_helper_queries_keep_each_branchs_own_text() {
-    let found = executions(
-        r#"
-        fn load<'q>(sql: &'q str) -> sqlx::query::Query<'q, sqlx::Postgres, sqlx::postgres::PgArguments> {
-            sqlx::query(sql)
-        }
-        async fn run(db: &sqlx::PgPool, outer: &str, other: &str, choose: bool) -> Result<(), sqlx::Error> {
-            let outer_sql = format!("SELECT * FROM {}", outer);
-            let query;
-            if choose {
-                query = load(outer_sql.as_str());
-            } else {
-                query = load("SELECT * FROM fixture_table");
-            }
-            query.execute(db).await?;
-            Ok(())
-        }
-        "#,
-    );
-    assert_eq!(found.len(), 2, "{found:#?}");
-    assert_eq!(found[0].identifier_origins[0].target, "outer");
-    assert!(
-        found
-            .iter()
-            .any(|execution| execution.identifier_origins.is_empty()),
+        found.iter().any(
+            |execution| execution.sql_text == "SELECT * FROM fixture_table"
+                && execution.identifier_origins.is_empty()
+        ),
         "{found:#?}"
     );
 }

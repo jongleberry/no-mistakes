@@ -22,7 +22,11 @@ pub(super) fn evaluate(
                 return invalidate(scopes, statement);
             };
             let name = name.to_string();
-            super::scope::insert(scopes, &name, text_handle(scopes, &init.expr, bindings, locals));
+            super::scope::insert(
+                scopes,
+                &name,
+                text_handle(scopes, &init.expr, bindings, locals),
+            );
         }
         Stmt::Expr(Expr::Assign(assign), _) => {
             let Some(name) = path_ident(&assign.left) else {

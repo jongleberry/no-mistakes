@@ -1,4 +1,6 @@
 mod apply;
+#[cfg(test)]
+mod binding_identity_tests;
 mod builder;
 mod control;
 mod deferred;

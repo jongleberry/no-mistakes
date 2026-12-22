@@ -136,7 +136,12 @@ pub(super) fn compound_assign(flow: &mut Flow, expr: &ExprBinary) {
     if matches!(expr.op, BinOp::AddAssign(_)) {
         if let Some(Handle::Text { id, text }) = scope::lookup(&flow.scopes, &name) {
             let mut text = text;
-            text.append(super::text::expression(&flow.scopes, &expr.right, &flow.bindings, &flow.locals));
+            text.append(super::text::expression(
+                &flow.scopes,
+                &expr.right,
+                &flow.bindings,
+                &flow.locals,
+            ));
             scope::replace(&mut flow.scopes, &name, Handle::Text { id, text });
             return;
         }

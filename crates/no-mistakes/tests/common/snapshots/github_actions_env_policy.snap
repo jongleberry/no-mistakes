@@ -443,6 +443,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/unseen-imports.yml",
+          "line": 102,
+          "message": ".github/workflows/unseen-imports.yml: job \"del-os\" env `DEL_REGION` may be read by opaque or unanalyzable code in scope (rebinds a Python `os` environment import or parameter, so environment readers cannot be proven), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "DEL_REGION: value",
+          "target": "DEL_REGION"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 107,
+          "message": ".github/workflows/unseen-imports.yml: job \"param-environ\" env `PARAM_REGION` may be read by opaque or unanalyzable code in scope (rebinds a Python `os` environment import or parameter, so environment readers cannot be proven), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "PARAM_REGION: value",
+          "target": "PARAM_REGION"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
           "line": 15,
           "message": ".github/workflows/unseen-imports.yml: job \"local-import\" env `LOCAL_REGION` may be read by opaque or unanalyzable code in scope (tracked file `scripts/deploy-local.mjs` imports `./deploy-helper.mjs`, which is not a Node.js built-in module, so it may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
           "rule": "github-actions-env-policy",
@@ -544,6 +560,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-env-policy",
           "sourceLine": "PTY_REGION: value",
           "target": "PTY_REGION"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 92,
+          "message": ".github/workflows/unseen-imports.yml: job \"relative-import\" env `RELATIVE_REGION` may be read by opaque or unanalyzable code in scope (imports the local module `helper` through a relative import, which this check does not follow, so it may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "RELATIVE_REGION: value",
+          "target": "RELATIVE_REGION"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 97,
+          "message": ".github/workflows/unseen-imports.yml: job \"rebind-for\" env `REBIND_FOR_REGION` may be read by opaque or unanalyzable code in scope (rebinds a Python `os` environment import or parameter, so environment readers cannot be proven), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "REBIND_FOR_REGION: value",
+          "target": "REBIND_FOR_REGION"
         },
         {
           "file": ".github/workflows/unseen-pwsh.yml",

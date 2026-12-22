@@ -87,3 +87,23 @@ jobs:
       PTY_REGION: value
     steps:
       - run: python scripts/spawn_pty.py
+  relative-import:
+    env:
+      RELATIVE_REGION: value
+    steps:
+      - run: python scripts/relative_import.py
+  rebind-for:
+    env:
+      REBIND_FOR_REGION: value
+    steps:
+      - run: python scripts/rebind_for.py
+  del-os:
+    env:
+      DEL_REGION: value
+    steps:
+      - run: python scripts/del_os.py
+  param-environ:
+    env:
+      PARAM_REGION: value
+    steps:
+      - run: python scripts/param_environ.py

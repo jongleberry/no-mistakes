@@ -1,5 +1,7 @@
 use super::lines::{locate, parse, Seg};
-use super::scopes::{shape_detail, visit_action_scopes, visit_workflow_scopes, ScopeEvent};
+use super::scopes::{
+    enclosing_job, shape_detail, visit_action_scopes, visit_workflow_scopes, ScopeEvent,
+};
 use super::unused::{scan_scope, TrackedFiles};
 use super::{scalar_text, Policy, RULE_ID};
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -110,7 +112,7 @@ fn judge(ctx: &Ctx<'_>, owner: &Mapping, path: &[Seg], scope: &str, out: &mut Ou
         .unused
         .as_ref()
         .and(ctx.tracked)
-        .map(|tracked| scan_scope(owner, ctx.root, tracked));
+        .map(|tracked| scan_scope(owner, ctx.root, tracked, enclosing_job(ctx.root, path)));
     let shadowed = shadowed::nested_env_names(owner);
     for (key, value) in env {
         let Some(name) = key.as_str() else {

@@ -443,6 +443,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/review-round.yml",
+          "line": 160,
+          "message": ".github/workflows/review-round.yml: job \"step-scope-job-dir-finding\" step 1 sets env `STEP_DIR_UNREAD`, but no step, action input, or tracked script in its scope reads it. Remove `STEP_DIR_UNREAD` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "STEP_DIR_UNREAD: value",
+          "target": "STEP_DIR_UNREAD"
+        },
+        {
+          "file": ".github/workflows/review-round.yml",
           "line": 20,
           "message": ".github/workflows/review-round.yml: job \"composite-if\" sets env `IF_COMPOSITE_UNREAD`, but no step, action input, or tracked script in its scope reads it. Remove `IF_COMPOSITE_UNREAD` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
           "rule": "github-actions-env-policy",

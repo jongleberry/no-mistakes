@@ -10,10 +10,15 @@ mod runtime;
 use runner::scan_default_shell;
 use runtime::{run_shell, working_dir, RunShell};
 
-pub(crate) fn scan_scope(owner: &Mapping, root: &Value, host: &dyn TrackedFiles) -> ScopeScan {
+pub(crate) fn scan_scope(
+    owner: &Mapping,
+    root: &Value,
+    host: &dyn TrackedFiles,
+    job: Option<&Mapping>,
+) -> ScopeScan {
     let mut scan = ScopeScan::default();
     expressions::scan_mapping(owner, &mut scan);
-    scan_runs(owner, root, host, &mut scan, 0);
+    scan_runs(owner, root, host, &mut scan, 0, job);
     scan
 }
 
@@ -23,13 +28,15 @@ fn scan_runs(
     host: &dyn TrackedFiles,
     scan: &mut ScopeScan,
     depth: usize,
+    job_fallback: Option<&Mapping>,
 ) {
     if depth >= 5 {
         scan.hide("nested actions or reusable workflows exceed the analysis depth limit");
         return;
     }
+    let fallback = if depth == 0 { job_fallback } else { None };
     for (job, step) in steps_in(owner) {
-        scan_step(step, job, root, host, scan, depth);
+        scan_step(step, job.or(fallback), root, host, scan, depth);
     }
     for value in owner.values() {
         scan_nested_uses(value, host, scan, depth);

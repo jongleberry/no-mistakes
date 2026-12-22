@@ -143,3 +143,19 @@ jobs:
         run: |
           import os
           print(os.environ["INLINE_PY_USED"])
+  step-scope-job-dir-clean:
+    defaults:
+      run:
+        working-directory: scripts
+    steps:
+      - env:
+          STEP_DIR_USED: value
+        run: ./read-step-dir.sh
+  step-scope-job-dir-finding:
+    defaults:
+      run:
+        working-directory: scripts
+    steps:
+      - env:
+          STEP_DIR_UNREAD: value
+        run: ./read-step-dir.sh

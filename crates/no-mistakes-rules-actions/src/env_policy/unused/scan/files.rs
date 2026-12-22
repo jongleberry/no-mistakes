@@ -106,7 +106,7 @@ fn scan_yaml_value(
     };
     if let Some(runs) = mapping.get("runs").and_then(Value::as_mapping) {
         match runs.get("using").and_then(Value::as_str) {
-            Some("composite") => scan_runs(mapping, value, host, scan, depth + 1),
+            Some("composite") => scan_runs(mapping, value, host, scan, depth + 1, None),
             Some(using) if using.starts_with("node") => {
                 let base = path
                     .rsplit_once('/')
@@ -123,7 +123,7 @@ fn scan_yaml_value(
         }
         return;
     }
-    scan_runs(mapping, value, host, scan, depth + 1);
+    scan_runs(mapping, value, host, scan, depth + 1, None);
 }
 
 fn scan_js_entry(

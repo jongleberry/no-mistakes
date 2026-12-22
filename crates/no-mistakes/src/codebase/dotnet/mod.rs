@@ -81,20 +81,31 @@ pub(crate) fn collect_dotnet_facts_with_options(
         };
     }
 
+    let normalized_root = normalize_path(root);
     let inventory_set = project::build_inventory_set(root, all_files);
-    let project_facts: Vec<(Option<DotnetProjectFacts>, Vec<String>)> = projects
+    let project_facts: Vec<(PathBuf, Option<DotnetProjectFacts>, Vec<String>)> = projects
         .par_iter()
-        .map(|project| parse_project(root, all_files, &inventory_set, project, sources))
+        .map(|project| {
+            let path = normalize_path(&crate::config::resolve(
+                &normalized_root,
+                Path::new(&project.project),
+            ));
+            let (parsed, warnings) =
+                parse_project(root, all_files, &inventory_set, project, sources);
+            (path, parsed, warnings)
+        })
         .collect();
 
     let mut facts = DotnetFactMap {
         invocations_collected: include_invocations,
         ..Default::default()
     };
-    for (project, warnings) in project_facts {
+    for (path, project, warnings) in project_facts {
         facts.warnings.extend(warnings);
         if let Some(project) = project {
             facts.projects.insert(project.project_path.clone(), project);
+        } else {
+            facts.failed_projects.insert(path);
         }
     }
     let mut uncertain_resolution_projects: FxHashMap<PathBuf, BTreeSet<PathBuf>> = fx_map();

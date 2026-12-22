@@ -2,6 +2,23 @@
 
 Live Cargo explanations preserve the dependency and fallback paths recorded by Cargo planning.
 Cargo fallback steps carry the plan reason in `fallbackReason`, including files that could not be parsed.
+`testsWhy()` follows `tests why`, live and with `planJson`. A .NET project that
+failed to load affects only a test it could own (a C# test, or a file under its
+folder or in its compile items): a path carries the failure in `fallbackReason`,
+and the call rejects when there is no path. Other tests are explained as if no
+project had failed.
+
+For `dotnet`, `testsTargets()` and `{ type: "testsTargets" }` in
+`analyzeProject()` include `dotnet-msbuild-fallback` entries in `warnings` for
+any configured project or imported MSBuild file that failed to load. When every
+requested file belongs to a loaded project, the call resolves with `targets` and
+`warnings`; when any requested file has no owner and a configured project failed
+to load, the call rejects naming the unowned files and failed projects rather
+than classifying the file as unowned. `testsPlan()`, `testsImpact()`, and
+`impactedChecks()` likewise include `dotnet-msbuild-fallback` entries in
+`warnings`, attributing malformed imported MSBuild files (such as
+`Directory.Build.props` without the SDK) once to the imported file with the
+affected projects.
 
 `testsPlan(options)`, `testsTargets(options)`, and `impactedChecks(options)` copy
 `tests.swift.baseCommands` into each Swift target's `baseCommand`. The map is

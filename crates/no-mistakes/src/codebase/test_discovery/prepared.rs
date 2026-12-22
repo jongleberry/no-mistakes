@@ -75,13 +75,12 @@ fn prepare_projects(
     let discovery_files = discovery_files.to_vec();
     let prepared_dotnet = preparation_plan.contains(TestRunner::Dotnet)
         .then(|| {
-            let (projects, facts) = dotnet_projects::dotnet_projects_and_facts_from_visible_with_sources(
+            dotnet_projects::dotnet_projects_and_facts_from_visible_with_sources(
                 root,
                 config,
                 visible_paths,
                 Some(&sources),
-            );
-            (projects.map_err(|error| format!("{error:#}")), facts)
+            )
         });
     let prepared_swift = preparation_plan.contains(TestRunner::Swift)
         .then(|| match swift {
@@ -126,11 +125,11 @@ fn prepare_projects(
                 .runners()
                 .map(|runner| {
                     let projects = if runner == TestRunner::Dotnet {
-                        prepared_dotnet
+                        Ok(prepared_dotnet
                             .as_ref()
                             .expect("requested Dotnet projects are prepared")
                             .0
-                            .clone()
+                            .clone())
                     } else if runner == TestRunner::Cargo {
                         Ok(cargo_targets.as_ref().expect("requested Cargo projects are prepared").projects(root))
                     } else if runner == TestRunner::Swift {

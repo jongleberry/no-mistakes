@@ -108,34 +108,24 @@ fn why_context(args: &WhyArgs) -> Result<WhyContext> {
 }
 
 fn why_steps_with_context(args: &WhyArgs, context: &WhyContext) -> Result<WhyStepsByChangedFile> {
-    // 1. If plan JSON is provided, read from it
-    let path_steps = if let Some(ref plan_path) = args.plan {
-        read_from_plan(
-            plan_path,
-            &context.test_rel,
+    // Read the given plan, or otherwise run live analysis.
+    let (plan, changed) = match args.plan {
+        Some(ref plan_path) => (
+            read_plan(plan_path)?,
             args.changed
                 .as_ref()
-                .map(|p| relative_path_str(&context.root, p))
-                .as_deref(),
-        )?
-    } else {
-        // 2. Otherwise run live analysis
-        run_live_analysis(args, &context.root, &context.test_rel)?
+                .map(|p| relative_path_str(&context.root, p)),
+        ),
+        None => (run_live_analysis(args, &context.root)?, None),
     };
-
-    Ok(path_steps)
+    let steps = steps_from_plan(&plan, &context.test_rel, changed.as_deref());
+    with_dotnet_failures(args, context, &plan, steps)
 }
 
-fn read_from_plan(
-    plan_path: &Path,
-    test_rel: &str,
-    changed_rel: Option<&str>,
-) -> Result<BTreeMap<String, Vec<WhyStep>>> {
+fn read_plan(plan_path: &Path) -> Result<TestPlan> {
     let content = fs::read_to_string(plan_path)
         .with_context(|| format!("Failed to read plan from {}", plan_path.display()))?;
-    let plan: TestPlan = serde_json::from_str(&content)?;
-
-    Ok(steps_from_plan(&plan, test_rel, changed_rel))
+    Ok(serde_json::from_str(&content)?)
 }
 
 /// Convert a decoded plan into `tests why` steps. Keeping this pure lets

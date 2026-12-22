@@ -247,7 +247,11 @@ export interface TestPlanWarning {
    * project list, uses destructuring or lacks an initializer,
    * or no known test matches.
    * `dotnet-msbuild-fallback` identifies a project evaluated statically after
-   * MSBuild failed. An unavailable SDK uses file `.` and lists the projects.
+   * MSBuild failed, or a configured .NET project that is missing, unreadable or
+   * invalid. Without the SDK, a malformed imported MSBuild file (such as
+   * `Directory.Build.props`) is reported once under its own `file` with the
+   * configured projects it affects, and an unavailable SDK uses file `.` and
+   * lists the valid projects evaluated statically.
    * For `test-plan-group-truncated`, file identifies the capped group (e.g. `vitest.groups[0]`).
    * Includes `cargo-target-unresolved` for ambiguous Rust targets and
    * `json-asset-key-fallback` when a configured JSON asset uses the same
@@ -271,6 +275,12 @@ export interface TestPlanWarning {
 export interface TestsTargetsReport {
   framework: TestPlanFramework;
   tests: TestTargetRow[];
+  /**
+   * Non-fatal target resolution diagnostics. For `dotnet`, projects or imported
+   * MSBuild files that failed to load appear as `dotnet-msbuild-fallback` when
+   * every requested file is owned by a loaded project; if any requested file has
+   * no owner while a configured .NET project failed to load, `testsTargets()` rejects.
+   */
   warnings: TestTargetWarning[];
 }
 
@@ -280,7 +290,7 @@ export interface TestTargetRow {
 }
 
 export interface TestTargetWarning {
-  /** Includes cargo-target-unresolved; such files retain an empty targets array. */
+  /** Includes `cargo-target-unresolved` (which retains an empty `targets` array) and `dotnet-msbuild-fallback`. */
   type: string;
   message: string;
   file: string;

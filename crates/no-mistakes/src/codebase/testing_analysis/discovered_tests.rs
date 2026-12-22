@@ -14,11 +14,23 @@ pub struct TestExecutionTarget {
     pub runner_args: Vec<String>,
 }
 
+#[doc(hidden)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DiscoveryProjectWarning {
+    pub r#type: String,
+    pub file: String,
+    pub message: String,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct DiscoveredTests {
     pub tests: Vec<PathBuf>,
     pub targets_by_path: BTreeMap<PathBuf, Vec<TestExecutionTarget>>,
     pub used_fallback: bool,
+    #[doc(hidden)]
+    pub warnings: Vec<DiscoveryProjectWarning>,
+    #[doc(hidden)]
+    pub failed_projects: Vec<(String, String)>,
     // Indices refer to the prepared runner catalog, independent of execution targets.
     pub(crate) matcher_fallback_projects_by_path: BTreeMap<PathBuf, Vec<usize>>,
 }

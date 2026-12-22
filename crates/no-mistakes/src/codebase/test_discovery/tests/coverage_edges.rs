@@ -67,18 +67,15 @@ fn discovered_globs_report_broken_tsconfig_and_missing_dotnet_projects() {
             test: true,
         },
     );
-    let error = discovered_test_globs_from_visible(
+    let globs = discovered_test_globs_from_visible(
         &root,
         &dotnet,
         TestRunner::Dotnet,
         &[],
         &TsConfig::default(),
     )
-    .unwrap_err();
-    assert!(
-        error.to_string().contains("could not be resolved"),
-        "{error}"
-    );
+    .unwrap();
+    assert!(globs.is_none());
     assert_eq!(TestRunner::from_name("dotnet"), Some(TestRunner::Dotnet));
 }
 

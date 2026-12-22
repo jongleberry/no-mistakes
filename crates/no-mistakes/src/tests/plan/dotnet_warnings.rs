@@ -12,7 +12,7 @@ pub(crate) fn evaluation(
         root,
         sources.msbuild_errors(),
         &[],
-        |path| facts.projects.contains_key(path),
+        |path| facts.projects.contains_key(path) || facts.failed_projects.contains(path),
         "dotnet",
     )
     .into_iter()
@@ -33,6 +33,10 @@ pub(crate) fn extend(warnings: &mut Vec<Warning>, root: &Path, facts: &DotnetFac
         let mut details = Vec::new();
         if let Some(error) = &project.xml_error {
             details.push(format!("Fix the malformed MSBuild XML: {error}"));
+        }
+        for (import_path, error) in &project.import_xml_errors {
+            let rel = relative_slash_path(root, import_path);
+            details.push(format!("Fix the malformed MSBuild XML in `{rel}`: {error}"));
         }
         for skipped in &project.skipped_imports {
             details.push(skipped.clone());

@@ -10,6 +10,12 @@ reports its own `test-plan-group-truncated` warning. The warning's `file`
 identifies the framework and zero-based group, such as `vitest.groups[0]`.
 Equal counts across frameworks remain separate.
 
+When MSBuild cannot evaluate a configured .NET project, or a configured .NET
+project or imported MSBuild file is missing, unreadable or invalid,
+`impacted-checks` preserves checks from readable projects and includes the
+`dotnet-msbuild-fallback` entries in `warnings` (and prints them on `stderr` for
+`--format paths`).
+
 Generic checks are explicit: the command does not infer lint or formatting
 commands from `package.json`, linter configuration, or CI workflows. A selected
 test command does not imply that lint has been covered. Configure each local

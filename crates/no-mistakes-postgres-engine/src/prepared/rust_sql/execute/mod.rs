@@ -15,6 +15,7 @@ mod targets;
 #[cfg(test)]
 mod tests;
 mod text;
+mod text_mutation;
 mod visit;
 
 use crate::prepared::rust_sql::bindings::Bindings;

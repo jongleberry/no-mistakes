@@ -140,69 +140,6 @@ pub(super) fn compound_assign(flow: &mut Flow, expr: &ExprBinary) {
     );
 }
 
-/// In-place string changes on a tracked text either append known text
-/// (`push_str`) or make the value opaque, mirroring `compound_assign`.
-pub(super) fn string_mutation(flow: &mut Flow, call: &syn::ExprMethodCall) {
-    if flow.probing {
-        return;
-    }
-    let method = call.method.to_string();
-    let append = method == "push_str" && call.args.len() == 1;
-    if !append
-        && !matches!(
-            method.as_str(),
-            "push" | "insert_str" | "insert" | "clear" | "truncate" | "replace_range"
-        )
-    {
-        return;
-    }
-    let super::place::Place::Name(name) = super::place::peel_place(&call.receiver) else {
-        return;
-    };
-    let name = name.to_string();
-    let Some(Handle::Text(text)) = scope::lookup(&flow.scopes, &name) else {
-        return;
-    };
-    if append {
-        let mut text = text;
-        let argument = call.args.first().expect("push_str has one argument");
-        text.append(super::text::expression(&flow.scopes, argument));
-        scope::replace(&mut flow.scopes, &name, Handle::Text(text));
-    } else {
-        scope::replace(
-            &mut flow.scopes,
-            &name,
-            Handle::Value {
-                id: super::origin::byte_start(call),
-            },
-        );
-    }
-}
-
-/// A mutable borrow of a tracked text can change it out of sight, so the text
-/// goes opaque rather than rules checking a stale prefix.
-pub(super) fn mutable_borrow(flow: &mut Flow, expr: &Expr) {
-    if flow.probing {
-        return;
-    }
-    match super::place::peel_place(expr) {
-        super::place::Place::Name(name) => {
-            let name = name.to_string();
-            if matches!(scope::lookup(&flow.scopes, &name), Some(Handle::Text(_))) {
-                scope::replace(
-                    &mut flow.scopes,
-                    &name,
-                    Handle::Value {
-                        id: super::origin::byte_start(expr),
-                    },
-                );
-            }
-        }
-        super::place::Place::Reborrow(inner) => mutable_borrow(flow, inner),
-        super::place::Place::Other => {}
-    }
-}
-
 fn checkpoint(flow: &Flow) -> Checkpoint {
     Checkpoint {
         scopes: flow.scopes.clone(),

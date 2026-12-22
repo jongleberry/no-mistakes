@@ -119,6 +119,6 @@ pub(super) fn visit_method_call(flow: &mut super::Flow<'_>, call: &syn::ExprMeth
     }
     syn::visit::visit_expr_method_call(flow, call);
     if flow.in_fn && !flow.dead {
-        super::control::string_mutation(flow, call);
+        super::text_mutation::string_mutation(flow, call);
     }
 }

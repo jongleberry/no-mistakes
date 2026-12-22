@@ -1,0 +1,13 @@
+version: 2
+projects:
+  app:
+    root: packages/app
+  other:
+    root: packages/other
+rules:
+  - rule: csp-allowed-origins
+    projects:
+      - app
+    options:
+      cspFiles:
+        - src/issue-8528-headers.ts

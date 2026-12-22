@@ -165,28 +165,6 @@ pub(super) fn eval_csp_array_elements(
         .collect()
 }
 
-pub(super) fn unwrap_join_array_target<'a>(
-    expr: &'a Expression<'a>,
-) -> Option<(&'a ArrayExpression<'a>, bool)> {
-    match unwrap_ts_wrappers(expr) {
-        Expression::ArrayExpression(array) => Some((array, true)),
-        Expression::CallExpression(call) => {
-            let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee)
-            else {
-                return None;
-            };
-            if member.optional || member.property.name.as_str() != "filter" {
-                return None;
-            }
-            match unwrap_ts_wrappers(&member.object) {
-                Expression::ArrayExpression(array) => Some((array, false)),
-                _ => None,
-            }
-        }
-        _ => None,
-    }
-}
-
 fn finite_to_csp_eval(expr: FiniteExpr) -> CspEval {
     match expr {
         FiniteExpr::Values(values) => CspEval::Resolved(values),

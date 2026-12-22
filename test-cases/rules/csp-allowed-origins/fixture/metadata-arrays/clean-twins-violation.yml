@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: csp-allowed-origins
+    scope: repository
+    include:
+      - src/browser-violation.tsx
+      - src/shared-meta.ts
+    options:
+      cspFiles:
+        - src/clean-twins.ts

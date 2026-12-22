@@ -31,7 +31,7 @@ pub(crate) fn project_relative_executor_scopes(
     sources: &SourceStore,
     catalog: Option<&TsConfigCatalog>,
     files: &mut FileIdMap<CheckFileFacts>,
-    support: &FileIdMap<CheckFileFacts>,
+    support: crate::codebase::postgres_analysis::LiteralSupport<'_>,
 ) -> u32 {
     let aliases = files
         .into_iter()

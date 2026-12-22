@@ -43,9 +43,9 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         mut warnings,
         analysis_warning_count,
     } = warnings::collect(root, facts, config, react_warning, &mut completed);
-    let timeouts = sources.msbuild_timeout_warnings();
+    let timeouts = sources.msbuild_failures(root);
     let analysis_warning_count = analysis_warning_count + timeouts.len();
-    warnings.extend(timeouts);
+    warnings.extend(timeouts.iter().map(|failure| failure.message.clone()));
     let CompletedDomainChecks {
         mut react,
         mut queues,
@@ -140,7 +140,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
     );
     no_mistakes::codebase::rules::lint_rule_enforcement::coalesce(&mut rules.findings);
     let codebase_findings = codebase.findings.into_iter().map(|p| p.finding).collect();
-    let (baseline_sites, incomplete) =
+    let (baseline_sites, mut incomplete) =
         config
             .baseline_ratchet
             .as_ref()
@@ -159,6 +159,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
                 ratchet::append_advisory_failures(&mut warnings, &mut failures, advisory_failures);
                 (sites, failures)
             });
+    incomplete.extend(timeouts);
     let suppressed = accounting.into_public(include_suppressed);
     Ok(CheckResults {
         baseline_ratchet: None,

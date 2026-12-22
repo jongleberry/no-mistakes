@@ -108,11 +108,18 @@ fn evaluated_usings_and_import_flags_match_msbuild_semantics() {
     );
 
     let cmd = super::super::msbuild_command(&project_dir.join("App.csproj"), "dotnet");
+    assert!(cmd
+        .get_envs()
+        .any(|(key, setting)| key == "MSBUILDNOINPROCNODE" && setting.is_none()));
     for flag in ["-nodeReuse:false", "-maxCpuCount:1", "-noLogo"] {
         assert!(cmd.get_args().any(|arg| arg == flag));
     }
     for (name, value) in [
+        ("MSBUILDDISABLENODEREUSE", "1"),
         ("DOTNET_CLI_USE_MSBUILD_SERVER", "0"),
+        ("MSBUILDUSESERVER", "0"),
+        ("DOTNET_CLI_RUN_MSBUILD_OUTOFPROC", "0"),
+        ("DOTNET_CLI_USE_MSBUILDNOINPROCNODE", "0"),
         ("DOTNET_NOLOGO", "1"),
         ("DOTNET_CLI_TELEMETRY_OPTOUT", "1"),
         ("DOTNET_GENERATE_ASPNET_CERTIFICATE", "false"),

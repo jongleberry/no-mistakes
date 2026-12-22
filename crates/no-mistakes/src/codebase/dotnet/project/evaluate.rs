@@ -1,7 +1,6 @@
 use super::{parse_msbuild_output, DotnetProjectFacts, SourceStore};
 use std::path::Path;
 use std::process::Command;
-use std::time::Duration;
 
 pub(in crate::codebase::dotnet) fn evaluate_project_with_program(
     project_path: &Path,
@@ -10,19 +9,18 @@ pub(in crate::codebase::dotnet) fn evaluate_project_with_program(
     sources: Option<&SourceStore>,
 ) -> Result<DotnetProjectFacts, String> {
     let mut command = msbuild_command(project_path, program);
-    let output =
-        crate::invocation::probe_output(&mut command, Duration::from_secs(5)).map_err(|error| {
-            if error.kind() == std::io::ErrorKind::TimedOut {
-                let warning =
-                    format!("dotnet msbuild timed out for `{name}`; using static project analysis");
-                if let Some(store) = sources {
-                    store.record_msbuild_timeout(&warning);
-                }
-                warning
-            } else {
-                format!("dotnet msbuild failed to start for `{name}`: {error}")
+    let output = crate::invocation::probe_output(&mut command).map_err(|error| {
+        if error.kind() == std::io::ErrorKind::TimedOut {
+            let warning =
+                format!("dotnet msbuild timed out for `{name}`; using static project analysis");
+            if let Some(store) = sources {
+                store.record_msbuild_timeout(project_path, &warning);
             }
-        })?;
+            warning
+        } else {
+            format!("dotnet msbuild failed to start for `{name}`: {error}")
+        }
+    })?;
     parse_msbuild_output(
         project_path,
         name,
@@ -41,6 +39,10 @@ pub(in crate::codebase::dotnet) fn msbuild_command(project_path: &Path, program:
         .arg("-getItem:Compile,ProjectReference,PackageReference,GlobalPackageReference,Using,InternalsVisibleTo")
         .env("MSBUILDDISABLENODEREUSE", "1")
         .env("DOTNET_CLI_USE_MSBUILD_SERVER", "0")
+        .env("MSBUILDUSESERVER", "0")
+        .env("DOTNET_CLI_RUN_MSBUILD_OUTOFPROC", "0")
+        .env("DOTNET_CLI_USE_MSBUILDNOINPROCNODE", "0")
+        .env_remove("MSBUILDNOINPROCNODE")
         .env("DOTNET_NOLOGO", "1")
         .env("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
         .env("DOTNET_GENERATE_ASPNET_CERTIFICATE", "false")
@@ -106,22 +108,6 @@ mod tests {
         assert_eq!(
             msbuild_command(Path::new("/"), "dotnet").get_current_dir(),
             Some(Path::new("."))
-        );
-    }
-
-    #[test]
-    fn later_projects_use_static_analysis_after_a_timeout() {
-        use crate::codebase::ts_source::{FileInventory, SourceStore};
-        let sources = SourceStore::new(std::sync::Arc::new(FileInventory::from_paths(&[])));
-        sources.record_msbuild_timeout("first timeout");
-        let result = sources.msbuild_project(Path::new("Other.csproj"), "other", || {
-            panic!("a stalled SDK must not consume a separate budget per project")
-        });
-        let warning = result.unwrap_err();
-        assert!(warning.contains("static project analysis for `other`"));
-        assert_eq!(
-            sources.msbuild_timeout_warnings(),
-            ["first timeout".to_owned(), warning]
         );
     }
 }

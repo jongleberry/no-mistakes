@@ -306,14 +306,14 @@ fn millisecond_invocation_budget_stops_blocked_config_loading() {
 }
 
 #[cfg(unix)]
-#[test]
-fn stalled_msbuild_keeps_the_static_finding_and_warns_before_the_deadline() {
+fn msbuild_report(mode: &str) -> serde_json::Value {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let project = root.join("test-cases/rules/forbidden-dependencies/fixture/dotnet-nuget");
     let temp = tempfile::tempdir().unwrap();
     let log = temp.path().join("launches");
     let output = Command::new(bin())
         .env("MSBUILD_TEST_LOG", &log)
+        .env("MSBUILD_TEST_MODE", mode)
         .env("PATH", root.join("fixtures/invocation/msbuild-stall"))
         .env("CARGO_BIN_EXE_no-mistakes", bin())
         .args(["check", "--root"])
@@ -321,12 +321,35 @@ fn stalled_msbuild_keeps_the_static_finding_and_warns_before_the_deadline() {
         .args(["--timeout", "4", "--jobs", "1", "--format", "json"])
         .output()
         .unwrap();
-    assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let expected = i32::from(mode == "running");
+    assert_eq!(output.status.code(), Some(expected), "{}", stderr(&output));
     assert_eq!(std::fs::read_to_string(log).unwrap(), "msbuild\n");
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[cfg(unix)]
+#[test]
+fn exited_msbuild_keeps_evaluated_items_despite_inherited_output() {
+    let report = msbuild_report("exited");
+    assert_eq!(report["rules"], serde_json::json!([]));
+    assert_eq!(report["warnings"], serde_json::json!([]));
+    assert!(report.get("incomplete").is_none());
+}
+
+#[cfg(unix)]
+#[test]
+fn stalled_msbuild_keeps_the_static_finding_and_reports_incomplete_analysis() {
+    let report = msbuild_report("running");
     assert_eq!(report["rules"][0]["target"], "Legacy.Json");
+    let warning =
+        "dotnet msbuild timed out for `src/App/App.csproj`; using static project analysis";
+    assert_eq!(report["warnings"], serde_json::json!([warning]));
     assert_eq!(
-        report["warnings"],
-        serde_json::json!(["dotnet msbuild timed out for `app`; using static project analysis"])
+        report["incomplete"],
+        serde_json::json!([{
+            "consumer": "dotnet-project",
+            "file": "src/App/App.csproj",
+            "message": warning,
+        }])
     );
 }

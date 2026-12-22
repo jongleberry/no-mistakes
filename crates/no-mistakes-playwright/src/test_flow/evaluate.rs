@@ -21,7 +21,10 @@ pub trait Modules<'a> {
     fn expect(&self, importer: &'a Path, import: &ImportRef) -> bool;
     fn class(&self, importer: &'a Path, import: &ImportRef) -> Option<(&'a Path, &'a Class)>;
     fn registrar(&self, importer: &Path, import: &'a ImportRef) -> Result<bool, &'static str>;
-    fn const_strings(&self, _file: &'a Path) -> Option<&'a FxHashMap<SymbolId, std::sync::Arc<str>>> {
+    fn const_strings(
+        &self,
+        _file: &'a Path,
+    ) -> Option<&'a FxHashMap<SymbolId, std::sync::Arc<str>>> {
         None
     }
 }

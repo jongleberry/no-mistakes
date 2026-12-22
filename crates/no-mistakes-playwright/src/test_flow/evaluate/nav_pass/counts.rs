@@ -101,7 +101,7 @@ pub(super) enum ReturnValue<'a> {
     Ambiguous,
 }
 
-impl<'a> ReturnValue<'a> {
+impl ReturnValue<'_> {
     pub(super) fn join(self, other: Self) -> Self {
         match (self, other) {
             (Self::None, x) | (x, Self::None) => x,

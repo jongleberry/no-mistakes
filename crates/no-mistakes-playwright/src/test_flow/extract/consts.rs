@@ -1,3 +1,4 @@
+use super::FileFacts;
 use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_ast::ast::{
     BindingPattern, Declaration, Expression, Program, Statement, VariableDeclaration,
@@ -5,7 +6,17 @@ use oxc_ast::ast::{
 use oxc_semantic::{Semantic, SymbolId};
 use std::sync::Arc;
 
-pub(super) fn collect_const_strings<'ast>(
+pub(super) fn initial_facts<'ast>(
+    program: &'ast Program<'ast>,
+    semantic: &Semantic<'ast>,
+) -> FileFacts {
+    FileFacts {
+        const_strings: collect_const_strings(program, semantic),
+        ..FileFacts::default()
+    }
+}
+
+fn collect_const_strings<'ast>(
     program: &'ast Program<'ast>,
     semantic: &Semantic<'ast>,
 ) -> FxHashMap<SymbolId, Arc<str>> {

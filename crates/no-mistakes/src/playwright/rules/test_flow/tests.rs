@@ -233,7 +233,10 @@ fn disallowed_navigation_target_patterns_validate_and_merge() {
 fn run_flow_fixture(
     root: &Path,
     config: &NoMistakesConfig,
-) -> (Vec<crate::codebase::rules::RuleFinding>, Vec<(Option<String>, String)>) {
+) -> (
+    Vec<crate::codebase::rules::RuleFinding>,
+    Vec<(Option<String>, String)>,
+) {
     use crate::codebase::check_facts::{
         collect_check_facts_with_graph_files_playwright_sources_and_session, CheckFactPlan,
     };
@@ -289,12 +292,32 @@ fn run_flow_fixture(
 #[test]
 fn nav_pass_matches_main_evaluator_across_existing_fixtures() {
     let cases = [
-        ("registration", "playwright-test-flow/registration", ".no-mistakes.yml"),
+        (
+            "registration",
+            "playwright-test-flow/registration",
+            ".no-mistakes.yml",
+        ),
         ("guards", "playwright-test-flow/guards", ".no-mistakes.yml"),
-        ("batch_input", "playwright-test-flow/batch", ".no-mistakes.yml"),
-        ("cross_file", "playwright-test-flow/fixture", ".no-mistakes.yml"),
-        ("locator_options", "playwright-test-flow/locator-options", ".no-mistakes.yml"),
-        ("registrar_proofs", "playwright-test-flow/registrar-proofs", ".no-mistakes.yml"),
+        (
+            "batch_input",
+            "playwright-test-flow/batch",
+            ".no-mistakes.yml",
+        ),
+        (
+            "cross_file",
+            "playwright-test-flow/fixture",
+            ".no-mistakes.yml",
+        ),
+        (
+            "locator_options",
+            "playwright-test-flow/locator-options",
+            ".no-mistakes.yml",
+        ),
+        (
+            "registrar_proofs",
+            "playwright-test-flow/registrar-proofs",
+            ".no-mistakes.yml",
+        ),
         (
             "registrar_type_import",
             "playwright-test-flow/registrar-type-import",
@@ -353,8 +376,7 @@ fn nav_pass_matches_main_evaluator_across_existing_fixtures() {
                 rule.options = serde_yaml::Value::Mapping(map);
             }
         }
-        let (with_opts_findings, with_opts_incomplete) =
-            run_flow_fixture(&root, &with_opts_config);
+        let (with_opts_findings, with_opts_incomplete) = run_flow_fixture(&root, &with_opts_config);
 
         assert_eq!(
             with_opts_findings, baseline_findings,

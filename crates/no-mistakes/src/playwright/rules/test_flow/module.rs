@@ -86,14 +86,13 @@ impl<'a> Modules<'a> {
         ))
     }
 
-    pub fn const_strings(
+    fn import(
         &self,
-        file: &'a Path,
-    ) -> Option<&'a crate::fx::FxHashMap<oxc_semantic::SymbolId, std::sync::Arc<str>>> {
-        Some(&self.facts.ts.get(file)?.playwright_test_flow.as_ref()?.const_strings)
-    }
-
-    fn import(&self, importer: &'a Path, specifier: &str, name: &str, search: &mut ExportSearch<'a>) -> Resolution<'a> {
+        importer: &'a Path,
+        specifier: &str,
+        name: &str,
+        search: &mut ExportSearch<'a>,
+    ) -> Resolution<'a> {
         match self.imported_export(importer, specifier, name)? {
             ImportedExport::Runner(export) => Ok(export),
             ImportedExport::File(file) => self.search_file(file, name, search),

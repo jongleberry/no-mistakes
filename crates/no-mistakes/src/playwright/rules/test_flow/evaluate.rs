@@ -63,6 +63,14 @@ impl<'a> no_mistakes_playwright::test_flow::evaluate::Modules<'a> for Modules<'a
         &self,
         file: &'a Path,
     ) -> Option<&'a crate::fx::FxHashMap<oxc_semantic::SymbolId, std::sync::Arc<str>>> {
-        self.const_strings(file)
+        Some(
+            &self
+                .facts
+                .ts
+                .get(file)?
+                .playwright_test_flow
+                .as_ref()?
+                .const_strings,
+        )
     }
 }

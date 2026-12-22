@@ -33,9 +33,12 @@ pub fn collect<'ast>(
             .collect(),
         newlines: source.match_indices('\n').map(|(index, _)| index).collect(),
     };
-    let mut facts = FileFacts::default();
-    facts.const_strings = consts::collect_const_strings(program, semantic);
-    let mut visitor = Collector { syntax, tests, facts, smoke_suites: Vec::new() };
+    let mut visitor = Collector {
+        syntax,
+        tests,
+        facts: consts::initial_facts(program, semantic),
+        smoke_suites: Vec::new(),
+    };
     if tests {
         visitor.visit_program(program);
     } else {

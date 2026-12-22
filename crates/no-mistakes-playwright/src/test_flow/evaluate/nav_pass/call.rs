@@ -49,7 +49,11 @@ impl<'a> NavPass<'a, '_, '_> {
             NavValue::Locator(location) if matches!(method, "and" | "or") => {
                 if matches!(args, [NavValue::Locator(other)] if location.same_frame(other)) {
                     Ok((
-                        NavValue::Locator(location.select_arg("composition", args.is_empty(), None)),
+                        NavValue::Locator(location.select_arg(
+                            "composition",
+                            args.is_empty(),
+                            None,
+                        )),
                         NavCount::Exact(0),
                     ))
                 } else {

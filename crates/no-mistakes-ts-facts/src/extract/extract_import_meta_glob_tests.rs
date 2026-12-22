@@ -200,5 +200,5 @@ fn an_alias_glob_adds_no_computed_import_for_any_reader() {
         assert_eq!(glob.alias_inputs.is_empty(), clean, "{path:?}");
         checked += 1;
     }
-    assert_eq!(checked, 7);
+    assert_eq!(checked, 8);
 }

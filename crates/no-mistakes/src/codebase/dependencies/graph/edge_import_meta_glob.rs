@@ -8,8 +8,13 @@ fn append_glob_edges(
         .map(|(path, facts, _)| {
             let mut edges = Vec::new();
             let mut unresolved = Vec::new();
+            let mut seen_unresolved = crate::fx::fx_set();
             for glob in &facts.namespaces.import_meta_globs {
-                unresolved.extend(unresolved_alias_inputs(inputs, path, glob));
+                for (input, line) in unresolved_alias_inputs(inputs, path, glob) {
+                    if seen_unresolved.insert((line, input.clone())) {
+                        unresolved.push((input, line));
+                    }
+                }
                 let Some(rules) = glob_rules(inputs, path, &glob.patterns, glob.base.as_deref())
                 else {
                     continue;
@@ -29,7 +34,6 @@ fn append_glob_edges(
                     }
                 }
             }
-            unresolved.dedup();
             (path.to_path_buf(), edges, unresolved)
         })
         .collect::<Vec<_>>();

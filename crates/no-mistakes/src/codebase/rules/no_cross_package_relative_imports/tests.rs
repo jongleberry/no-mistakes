@@ -421,17 +421,19 @@ fn import_meta_glob_aliases_are_unknown_only_when_no_tsconfig_path_names_them() 
     let findings = crate::codebase::rules::run_check(&root, None, None).unwrap();
     let mut reported: Vec<_> = findings
         .iter()
-        .map(|finding| (finding.file.as_str(), finding.line))
+        .map(|finding| (finding.file.as_str(), finding.line, finding.import.as_deref()))
         .collect();
     reported.sort_unstable();
     // Resolvable aliases, an alias exclusion and an alias base stay quiet; the
-    // ones no `paths` entry names are unknown, at the line of their call.
+    // ones no `paths` entry names are unknown, once each at the line of their call.
     assert_eq!(
         reported,
         [
-            ("packages/app/src/unresolvable-base.ts", 1),
-            ("packages/app/src/unresolvable-exclusion.ts", 1),
-            ("packages/app/src/unresolvable.ts", 1),
+            ("packages/app/src/unresolvable-base.ts", 1, Some("~missing/routes")),
+            ("packages/app/src/unresolvable-exclusion.ts", 1, Some("!~missing/private.ts")),
+            ("packages/app/src/unresolvable-pair.ts", 1, Some("~missing-a/*.ts")),
+            ("packages/app/src/unresolvable-pair.ts", 1, Some("~missing-b/*.ts")),
+            ("packages/app/src/unresolvable.ts", 1, Some("~missing/*.ts")),
         ]
     );
 }

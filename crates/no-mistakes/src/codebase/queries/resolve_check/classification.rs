@@ -118,16 +118,19 @@ pub(super) fn unresolved_glob_alias_rows(
     globs: &[no_mistakes_ts_facts::extract::ImportMetaGlob],
     resolver: &ImportResolver,
 ) -> Vec<ImportRow> {
-    // The visitor reaches a call twice, so the same input can appear twice.
-    let mut inputs: Vec<&String> = globs
+    // The visitor reaches a call twice, so one call's inputs can repeat in
+    // order (`a, b, a, b`); deduplicate by `(line, input)` while keeping order.
+    let mut seen = crate::fx::fx_set();
+    globs
         .iter()
-        .flat_map(|glob| glob.alias_inputs.iter())
-        .filter(|input| !resolver.matches_alias(input.strip_prefix('!').unwrap_or(input)))
-        .collect();
-    inputs.dedup();
-    inputs
-        .into_iter()
-        .map(|input| ImportRow {
+        .flat_map(|glob| {
+            glob.alias_inputs
+                .iter()
+                .map(move |input| (glob.line, input))
+        })
+        .filter(|(_, input)| !resolver.matches_alias(input.strip_prefix('!').unwrap_or(input)))
+        .filter(|(line, input)| seen.insert((*line, input.as_str())))
+        .map(|(_, input)| ImportRow {
             specifier: input.clone(),
             kind: kind_str(ImportKind::Dynamic),
             status: Status::Unresolved,

@@ -8,75 +8,50 @@ fn build_graph(root: &Path, tsconfig: &TsConfig) -> DepGraph {
     DepGraph::build_with_plan(root, tsconfig, GraphBuildPlan::all()).unwrap()
 }
 
-/// Importers whose files differ from Vite on purpose: Vite rejects the call,
-/// scans from the filesystem root, or the call has a form the analyzer cannot
-/// read. The analyzer keeps what it can prove; an unknown is recorded as a
-/// computed import (asserted by the extraction tests).
+/// Importers whose analyzer result is empty on purpose: Vite rejects the call,
+/// scans from the filesystem root, or the call has an unreadable form.
+const ANALYZER_EMPTY: &[&str] = &[
+    "app/argument-spread.ts", "app/bare-base-positive.ts", "app/bare-positive.ts",
+    "app/bare-unresolved-negative.ts", "app/bare-unresolved-negative-eager.ts",
+    "app/brace-leading.ts", "app/brace-range.ts", "app/extglob-at.ts", "app/extglob-not.ts",
+    "app/extglob-plus.ts", "app/extglob-question.ts", "app/extglob-star.ts",
+    "app/option-case-insensitive.ts", "app/option-getter.ts", "app/option-identifier.ts",
+    "app/option-import-identifier.ts", "app/option-method-other.ts",
+    "app/option-object-identifier.ts", "app/option-query-identifier.ts",
+    "app/option-query-object-identifier.ts", "app/option-unknown-identifier.ts",
+    "app/spread-call.ts", "app/spread-identifier.ts", "app/star-bare-positive.ts"
+];
+
+/// Importers with non-empty analyzer overrides (unknowns are also computed).
 const ANALYZER_FILES: &[(&str, &[&str])] = &[
-    ("app/argument-spread.ts", &[]),
-    ("app/bare-base-positive.ts", &[]),
-    ("app/bare-positive.ts", &[]),
     ("app/bare-positive-negative.ts", &["routes/public.ts"]),
-    (
-        "app/bare-positive-with-pattern.ts",
-        &["routes/private.ts", "routes/public.ts"],
-    ),
-    ("app/bare-unresolved-negative.ts", &[]),
-    ("app/bare-unresolved-negative-eager.ts", &[]),
-    (
-        "app/bare-unresolved-positive.ts",
-        &["routes/private.ts", "routes/public.ts"],
-    ),
-    ("app/brace-leading.ts", &[]),
-    ("app/brace-range.ts", &[]),
-    ("app/extglob-at.ts", &[]),
-    ("app/extglob-not.ts", &[]),
-    ("app/extglob-plus.ts", &[]),
-    ("app/extglob-question.ts", &[]),
-    ("app/extglob-star.ts", &[]),
-    ("app/option-case-insensitive.ts", &[]),
+    ("app/bare-positive-with-pattern.ts", &["routes/private.ts", "routes/public.ts"]),
+    ("app/bare-unresolved-positive.ts", &["routes/private.ts", "routes/public.ts"]),
     ("app/option-computed-key.ts", &["routes/public.ts"]),
-    ("app/option-getter.ts", &[]),
-    ("app/option-identifier.ts", &[]),
-    ("app/option-import-identifier.ts", &[]),
-    ("app/option-method-other.ts", &[]),
-    ("app/option-object-identifier.ts", &[]),
-    ("app/option-query-identifier.ts", &[]),
-    ("app/option-query-object-identifier.ts", &[]),
-    ("app/option-unknown-identifier.ts", &[]),
     ("app/option-unknown-literal.ts", &["routes/public.ts"]),
     ("app/route-group.ts", &["(marketing)/page.ts"]),
-    ("app/spread-call.ts", &[]),
-    ("app/spread-identifier.ts", &[]),
-    ("app/star-bare-positive.ts", &[]),
 ];
 
 /// A key that could be `base` keeps the files the patterns match from the
 /// importer's directory, and the call is also computed.
 const UNREADABLE_KEY: &str = "app/spread-computed-key.ts";
 
+fn fixture_dir(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures").join(name)
+}
+
 fn glob_targets(graph: &DepGraph, root: &Path, importer: &str) -> BTreeSet<String> {
     graph
         .deps_of(&[NodeId::file(root.join(importer))], Some(1), None)
         .iter()
-        .filter(|entry| {
-            entry.via.contains(&EdgeKind::Import)
-                || entry.via.contains(&EdgeKind::ConditionalDynamicImport)
-        })
-        .filter_map(|entry| entry.node.as_file())
-        .map(|file| {
-            file.strip_prefix(root)
-                .unwrap()
-                .to_string_lossy()
-                .into_owned()
-        })
+        .filter(|e| e.via.contains(&EdgeKind::Import) || e.via.contains(&EdgeKind::ConditionalDynamicImport))
+        .filter_map(|e| e.node.as_file())
+        .map(|f| f.strip_prefix(root).unwrap().to_string_lossy().into_owned())
         .collect()
 }
 
 fn mismatches(fixture_name: &str, with_tsconfig: bool) -> Vec<String> {
-    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures")
-        .join(fixture_name);
+    let source = fixture_dir(fixture_name);
     let fixture = crate::test_support::materialize_saved_fixture(&source);
     compare_with_vite(&source, fixture.path(), with_tsconfig)
 }
@@ -85,12 +60,7 @@ fn compare_with_vite(source: &Path, root: &Path, with_tsconfig: bool) -> Vec<Str
     let tsconfig = if with_tsconfig {
         crate::codebase::ts_resolver::load_tsconfig(&root.join("tsconfig.json")).unwrap()
     } else {
-        TsConfig {
-            dir: root.to_owned(),
-            paths: vec![],
-            paths_dir: root.to_owned(),
-            base_url: None,
-        }
+        TsConfig { dir: root.to_owned(), paths_dir: root.to_owned(), ..Default::default() }
     };
     let graph = build_graph(root, &tsconfig);
     let recorded: serde_json::Value =
@@ -99,35 +69,27 @@ fn compare_with_vite(source: &Path, root: &Path, with_tsconfig: bool) -> Vec<Str
     let cases = recorded["cases"].as_object().unwrap();
     let mut wrong = Vec::new();
     for (importer, case) in cases {
-        let overridden = ANALYZER_FILES.iter().find(|(name, _)| name == importer);
+        let overridden = ANALYZER_FILES
+            .iter()
+            .find(|(name, _)| name == importer)
+            .map(|(_, files)| *files)
+            .or_else(|| ANALYZER_EMPTY.contains(&importer.as_str()).then_some(&[][..]));
         let expected: BTreeSet<String> = match (overridden, case.get("files")) {
-            (Some((_, files)), _) => files.iter().map(|file| file.to_string()).collect(),
-            (None, _) if importer == UNREADABLE_KEY => cases
-                .keys()
-                .filter(|name| *name != importer)
-                .cloned()
-                .collect(),
-            (None, Some(files)) => files
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|file| file.as_str().unwrap().to_owned())
-                .collect(),
+            (Some(files), _) => files.iter().map(|file| file.to_string()).collect(),
+            (None, _) if importer == UNREADABLE_KEY => {
+                cases.keys().filter(|name| *name != importer).cloned().collect()
+            }
+            (None, Some(files)) => files.as_array().unwrap().iter().map(|f| f.as_str().unwrap().to_owned()).collect(),
             (None, None) => {
-                wrong.push(format!(
-                    "{importer}: add an analyzer expectation for {case}"
-                ));
+                wrong.push(format!("{importer}: add an analyzer expectation for {case}"));
                 continue;
             }
         };
         let actual = glob_targets(&graph, root, importer);
         if actual != expected {
-            wrong.push(format!(
-                "{importer}: vite/expected {expected:?}, analyzer {actual:?}"
-            ));
+            wrong.push(format!("{importer}: vite/expected {expected:?}, analyzer {actual:?}"));
         }
-        let kind = case.get("eager").and_then(serde_json::Value::as_bool);
-        let wanted = if kind == Some(true) {
+        let wanted = if case.get("eager").and_then(serde_json::Value::as_bool) == Some(true) {
             EdgeKind::Import
         } else {
             EdgeKind::ConditionalDynamicImport
@@ -135,10 +97,7 @@ fn compare_with_vite(source: &Path, root: &Path, with_tsconfig: bool) -> Vec<Str
         let deps = graph.deps_of(&[NodeId::file(root.join(importer))], Some(1), None);
         if overridden.is_none()
             && importer != UNREADABLE_KEY
-            && !deps
-                .iter()
-                .filter(|entry| entry.node.as_file().is_some())
-                .all(|entry| entry.via.contains(&wanted))
+            && !deps.iter().filter(|e| e.node.as_file().is_some()).all(|e| e.via.contains(&wanted))
         {
             wrong.push(format!("{importer}: load kind is not {wanted:?}"));
         }
@@ -215,4 +174,21 @@ fn negative_double_star_rules_do_not_depend_on_a_dot_directory_above_the_root() 
     let fixture = crate::test_support::materialize_saved_fixture_into(&source, destination);
     let wrong = compare_with_vite(&source, fixture.path(), false);
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn graph_deduplicates_two_unresolved_aliases_in_one_glob_call() {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/import-meta-glob-alias-workspace");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = crate::codebase::ts_resolver::normalize_path(fixture.path());
+    let tsconfig =
+        crate::codebase::ts_resolver::load_tsconfig(&root.join("packages/app/tsconfig.json"))
+            .unwrap();
+    let graph = build_graph(&root, &tsconfig);
+    let file = root.join("packages/app/src/unresolvable-pair.ts");
+    assert_eq!(
+        graph.unresolved_glob_aliases(&file),
+        [("~missing-a/*.ts".to_owned(), 1), ("~missing-b/*.ts".to_owned(), 1)]
+    );
 }

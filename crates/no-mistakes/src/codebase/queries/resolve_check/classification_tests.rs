@@ -46,6 +46,15 @@ fn a_glob_alias_no_tsconfig_path_names_is_an_unknown_import() {
 }
 
 #[test]
+fn a_glob_call_with_two_unresolved_aliases_lists_each_once() {
+    let report = report("unresolvable-pair");
+    assert!(!report.all_resolve);
+    assert_eq!(report.unresolved, ["~missing-a/*.ts", "~missing-b/*.ts"]);
+    assert_eq!(report.imports.len(), 2);
+    assert!(report.imports.iter().all(|row| row.computed));
+}
+
+#[test]
 fn only_globs_with_alias_inputs_are_checked() {
     let tsconfig = crate::codebase::ts_resolver::TsConfig::default();
     let resolver = crate::codebase::ts_resolver::ImportResolver::new(&tsconfig);

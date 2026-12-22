@@ -67,8 +67,7 @@ impl Collector<'_> {
             "invocation_expression" => {
                 self.uncertain.invalidate(scope);
                 if let Some(call) = executed_call(node, self.state.source, usings, scope) {
-                    #[cfg(test)]
-                    assert!(
+                    debug_assert!(
                         self.state.calls.iter().all(|prior| prior.execution_range
                             != (node.start_byte() as u32, node.end_byte() as u32)),
                         "duplicate executor visit at {:?}",

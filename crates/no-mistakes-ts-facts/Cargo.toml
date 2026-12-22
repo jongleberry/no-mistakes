@@ -34,6 +34,7 @@ test-instrumentation = ["parse-count"]
 
 [dependencies]
 anyhow = "1"
+globset = "0.4"
 no-mistakes-invocation.workspace = true
 oxc_allocator = "0.163.0"
 oxc_ast = "0.163.0"

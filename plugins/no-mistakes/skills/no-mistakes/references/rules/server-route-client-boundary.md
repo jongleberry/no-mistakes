@@ -41,7 +41,11 @@ route needs a path and handler or closure. A possible client needs both
 client type evidence in the file and a request shape. Rust looks for a
 request chain reaching `.send()`. Swift checks `data`, `upload` or
 `download` with a `URL` or `URLRequest`. C# checks HTTP-specific methods
-such as `GetStringAsync` and `GetFromJsonAsync`. Ordinary map lookups,
+such as `GetStringAsync` and `GetFromJsonAsync`. A `CreateClient()` result is
+client evidence even for a shared name such as `GetAsync`. This applies to
+chained calls and locals. A declared factory method returning an unrelated
+type stays quiet. An untyped peer accessing a member that the enclosing
+type declares as `HttpClient` can also produce a diagnostic. Ordinary map lookups,
 `req.parameters.get("id")` and a mediator's `Send` stay quiet.
 
 ## Options and defaults
@@ -134,6 +138,10 @@ request into a service outside the route folder.
 - **Unresolved Rust, Swift or C# HTTP client.** Bind the receiver before
   the request. For example, use `let client: reqwest::Client = pool();`,
   `let session: URLSession = pool()` or `HttpClient client = Pool;`.
+  For an inherited factory, replace `Factory.CreateClient().GetAsync(url)`
+  with `HttpClient client = Factory.CreateClient();` and call
+  `client.GetAsync(url)` in the service. If the factory returns a store,
+  use `UnrelatedStore client = Factory.CreateClient();` with its actual type.
   If the receiver is a cache, use its concrete type instead. For an
   untyped closure, annotate the parameter or bind its member to a typed local.
 - **Unresolved Rust, Swift or C# route receiver.** Split the chain at

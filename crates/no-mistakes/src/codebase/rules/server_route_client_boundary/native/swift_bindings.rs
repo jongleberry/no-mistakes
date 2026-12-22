@@ -1,15 +1,20 @@
 use super::super::Declarations;
-use super::{helpers::{prop_name, property_type_and_init, text, unwrap_type_name}, values::resolve, Node};
+use super::{
+    helpers::{prop_name, property_type_and_init, text, unwrap_type_name},
+    values::resolve,
+    Node,
+};
 use std::{collections::HashMap, sync::Arc};
 
 #[derive(Default, Clone)]
 pub(super) struct Bindings {
     pub(super) owner: Option<String>,
     pub(super) types: Arc<Declarations>,
+    pub(super) wrapped_sessions: std::collections::HashSet<String>,
     pub(super) visible: HashMap<String, Option<String>>,
 }
 
-pub(super) fn index(node: Node<'_>, source: &str, table: &mut Declarations) {
+pub(super) fn index(node: Node<'_>, source: &str, table: &mut Declarations, prefix: &str) {
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
         if !matches!(child.kind(), "class_declaration" | "protocol_declaration") {
@@ -18,12 +23,12 @@ pub(super) fn index(node: Node<'_>, source: &str, table: &mut Declarations) {
         let Some(owner) = text(child.child_by_field_name("name"), source) else {
             continue;
         };
-        table.declare(owner);
+        let owner = table.declare(child.id(), prefix, owner);
         let mut c = child.walk();
         for part in child.named_children(&mut c) {
             if part.kind() == "inheritance_specifier" {
                 if let Some(base) = text(part.child_by_field_name("inherits_from"), source) {
-                    table.inherit(owner, base);
+                    table.inherit(&owner, base);
                 }
             }
         }
@@ -36,17 +41,21 @@ pub(super) fn index(node: Node<'_>, source: &str, table: &mut Declarations) {
                 let (ty, init) = property_type_and_init(prop, source);
                 let ty = ty.or_else(|| init.and_then(|expr| super::values::constructor(expr, source)));
                 if let (Some(name), Some(ty)) = (prop_name(prop, source), ty) {
-                    table.add(owner, name, ty);
+                    table.add(&owner, name, ty);
                 }
             }
         }
-        index(body, source, table);
+        index(body, source, table, &owner);
     }
 }
 
 pub(super) fn collect_scope_bindings(node: Node<'_>, source: &str, env: &mut Bindings) {
     if matches!(node.kind(), "class_declaration" | "protocol_declaration") {
-        env.owner = text(node.child_by_field_name("name"), source).map(str::to_owned);
+        if env.owner.is_some() {
+            env.visible.clear();
+            env.wrapped_sessions.clear();
+        }
+        env.owner = env.types.owner(node.id());
     }
     let mut bc = node.walk();
     for bound in node.children_by_field_name("bound_identifier", &mut bc) {
@@ -56,7 +65,7 @@ pub(super) fn collect_scope_bindings(node: Node<'_>, source: &str, env: &mut Bin
                 .filter(|s| s.kind() == "=")
                 .and_then(|eq| eq.next_named_sibling())
                 .and_then(|expr| resolve(expr, source, env));
-            env.visible.insert(name.to_owned(), ty.map(str::to_owned));
+            env.bind(name, ty.map(str::to_owned));
         }
     }
     let mut cursor = node.walk();
@@ -73,7 +82,7 @@ pub(super) fn collect_scope_bindings(node: Node<'_>, source: &str, env: &mut Bin
                     }
                 }
                 if let Some(name) = name {
-                    env.visible.insert(name.to_owned(), ty.map(str::to_owned));
+                    env.bind(name, ty.map(str::to_owned));
                 }
             }
             "lambda_function_type" | "lambda_function_type_parameters" => {
@@ -99,5 +108,29 @@ pub(super) fn record_property_binding(node: Node<'_>, source: &str, env: &mut Bi
     let ty = ty
         .or_else(|| init.and_then(|expr| resolve(expr, source, env)))
         .map(str::to_owned);
-    env.visible.insert(name.to_owned(), ty);
+    let wrapped = ty.is_none()
+        && init.is_some_and(|expr| {
+            expr.kind() == "call_expression"
+                && crate::codebase::swift::labeled_args(expr, source)
+                    .into_iter()
+                    .any(|(_, arg)| {
+                        resolve(arg, source, env).is_some_and(super::helpers::is_url_session_type_name)
+                    })
+        });
+    env.bind(name, ty);
+    if wrapped {
+        env.wrapped_sessions.insert(name.to_owned());
+    }
+}
+
+impl Bindings {
+    fn bind(&mut self, name: &str, ty: Option<String>) {
+        let ty = ty.map(|name| {
+            self.types
+                .lookup(self.owner.as_deref(), &name)
+                .map_or(name, str::to_owned)
+        });
+        self.wrapped_sessions.remove(name);
+        self.visible.insert(name.to_owned(), ty);
+    }
 }

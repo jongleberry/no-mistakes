@@ -103,3 +103,33 @@ pub(super) const ROUTE_VERBS: &[&str] = &["get", "post", "put", "patch", "delete
 pub(super) fn text<'a>(node: Option<Node<'_>>, source: &'a str) -> Option<&'a str> {
     source.get(node?.byte_range()).map(str::trim)
 }
+
+// Only result expressions supply the bound value. A ternary condition or a
+// closure's setup statements can use a session without returning it.
+pub(super) fn any_result(node: Node<'_>, mut matches: impl FnMut(Node<'_>) -> bool) -> bool {
+    let fields = match node.kind() {
+        "nil_coalescing_expression" => ["value", "if_nil"],
+        "ternary_expression" => ["if_true", "if_false"],
+        "call_expression" => {
+            let Some(lambda) = node.named_child(0).filter(|c| c.kind() == "lambda_literal") else {
+                return false;
+            };
+            let mut cursor = lambda.walk();
+            let Some(body) = lambda.named_children(&mut cursor).find(|c| c.kind() == "statements") else {
+                return false;
+            };
+            let mut cursor = body.walk();
+            return body.named_children(&mut cursor).any(|statement| {
+                if statement.kind() == "control_transfer_statement" {
+                    statement.child_by_field_name("result").is_some_and(&mut matches)
+                } else {
+                    body.named_child_count() == 1 && matches(statement)
+                }
+            });
+        }
+        _ => return false,
+    };
+    fields
+        .into_iter()
+        .any(|field| node.child_by_field_name(field).is_some_and(&mut matches))
+}

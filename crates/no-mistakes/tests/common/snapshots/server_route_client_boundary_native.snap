@@ -194,6 +194,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "server-route-client-boundary",
+          "file": "Api/Peers.cs",
+          "message": "unresolved C# HTTP client at line 11"
+        },
+        {
+          "consumer": "server-route-client-boundary",
           "file": "Api/Routes.cs",
           "message": "unresolved C# route receiver 'App' at line 4"
         },
@@ -207,6 +212,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "Api/Peers.cs",
+          "line": 11,
+          "message": "cannot verify server-route-client-boundary: unresolved C# HTTP client at line 11. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "other.client.GetAsync(url);",
+          "target": "unanalyzable"
+        },
         {
           "file": "Api/Peers.cs",
           "line": 4,
@@ -265,6 +278,238 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "server-route-client-boundary",
           "sourceLine": "app.MapGet(\"/items\", handler);",
           "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "factory_owners": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Api/External.cs",
+          "message": "unresolved C# HTTP client at line 12"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Api/External.cs",
+          "message": "unresolved C# HTTP client at line 14"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Api/External.cs",
+          "message": "unresolved C# HTTP client at line 20"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Api/External.cs",
+          "message": "unresolved C# HTTP client at line 22"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Api/External.cs",
+          "message": "unresolved C# HTTP client at line 4"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Api/External.cs",
+          "message": "unresolved C# HTTP client at line 6"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Api/Factories.cs",
+          "message": "unresolved C# HTTP client at line 4"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Api/Factories.cs",
+          "message": "unresolved C# HTTP client at line 6"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Api/External.cs",
+          "line": 12,
+          "message": "cannot verify server-route-client-boundary: unresolved C# HTTP client at line 12. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "this.factory.CreateClient().GetAsync(url);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Api/External.cs",
+          "line": 14,
+          "message": "cannot verify server-route-client-boundary: unresolved C# HTTP client at line 14. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "client.GetAsync(url);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Api/External.cs",
+          "line": 20,
+          "message": "cannot verify server-route-client-boundary: unresolved C# HTTP client at line 20. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "factory.CreateClient().GetAsync(url);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Api/External.cs",
+          "line": 22,
+          "message": "cannot verify server-route-client-boundary: unresolved C# HTTP client at line 22. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "return client.GetAsync(url);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Api/External.cs",
+          "line": 4,
+          "message": "cannot verify server-route-client-boundary: unresolved C# HTTP client at line 4. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "factory.CreateClient().GetAsync(url);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Api/External.cs",
+          "line": 6,
+          "message": "cannot verify server-route-client-boundary: unresolved C# HTTP client at line 6. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "client.GetAsync(url);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Api/Factories.cs",
+          "line": 11,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "factory.CreateClient().GetAsync(url);"
+        },
+        {
+          "file": "Api/Factories.cs",
+          "line": 13,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "client.GetAsync(url);"
+        },
+        {
+          "file": "Api/Factories.cs",
+          "line": 19,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "this.factory.CreateClient().GetAsync(url);"
+        },
+        {
+          "file": "Api/Factories.cs",
+          "line": 21,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "client.GetAsync(url);"
+        },
+        {
+          "file": "Api/Factories.cs",
+          "line": 27,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "factory.CreateClient().GetAsync(url);"
+        },
+        {
+          "file": "Api/Factories.cs",
+          "line": 29,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "return client.GetAsync(url);"
+        },
+        {
+          "file": "Api/Factories.cs",
+          "line": 4,
+          "message": "cannot verify server-route-client-boundary: unresolved C# HTTP client at line 4. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "Factory.CreateClient().GetAsync(url);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Api/Factories.cs",
+          "line": 6,
+          "message": "cannot verify server-route-client-boundary: unresolved C# HTTP client at line 6. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "client.GetAsync(url);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Api/Owners.cs",
+          "line": 10,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "Api.Handler.shared.GetAsync(url);"
+        },
+        {
+          "file": "Api/Owners.cs",
+          "line": 19,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "other.client.GetAsync(url);"
+        },
+        {
+          "file": "Api/Owners.cs",
+          "line": 20,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "base.inherited.GetAsync(url);"
+        },
+        {
+          "file": "Api/Owners.cs",
+          "line": 7,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "client.GetAsync(url);"
+        },
+        {
+          "file": "Api/Owners.cs",
+          "line": 8,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "other.client.GetAsync(url);"
+        },
+        {
+          "file": "Api/Owners.cs",
+          "line": 9,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "inherited.GetAsync(url);"
+        },
+        {
+          "file": "Swift/Sources/Api/Owners.swift",
+          "line": 10,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "_ = try await other.client.data(from: url)"
+        },
+        {
+          "file": "Swift/Sources/Api/Owners.swift",
+          "line": 11,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "_ = try await self.inherited.data(from: url)"
+        },
+        {
+          "file": "Swift/Sources/Api/Owners.swift",
+          "line": 12,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "_ = try await Network.Handler.shared.data(from: url)"
         }
       ],
       "skills": [
@@ -436,6 +681,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "server-route-client-boundary",
+          "file": "Api/Chains.cs",
+          "message": "unresolved C# HTTP client at line 12"
+        },
+        {
+          "consumer": "server-route-client-boundary",
           "file": "Api/Inline.cs",
           "message": "unresolved C# route receiver 'GetRouter()' at line 3"
         },
@@ -497,6 +747,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
           "rule": "server-route-client-boundary",
           "sourceLine": "Api.Handler.shared.GetAsync(url);"
+        },
+        {
+          "file": "Api/Chains.cs",
+          "line": 12,
+          "message": "cannot verify server-route-client-boundary: unresolved C# HTTP client at line 12. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "handlers.ForEach(h => h.client.GetAsync(url));",
+          "target": "unanalyzable"
         },
         {
           "file": "Api/Chains.cs",

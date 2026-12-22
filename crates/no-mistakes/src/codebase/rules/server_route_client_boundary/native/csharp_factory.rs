@@ -44,16 +44,18 @@ fn target_type<'a>(target: Node<'_>, source: &'a str, bindings: &'a Bindings) ->
     if raw == "base" {
         return bindings.types.base(bindings.owner.as_deref()?);
     }
-    resolve(target, source, bindings).or_else(|| {
+    if let Some(value) = resolve(target, source, bindings) {
+        return Some(bindings.types.lookup(bindings.owner.as_deref(), value).unwrap_or(value));
+    }
+    {
         // Static access must name a type in this file. A shadowing local wins.
         if !matches!(target.kind(), "identifier" | "member_access_expression")
             || bindings.visible.contains_key(raw.split('.').next()?)
         {
             return None;
         }
-        let name = type_name(raw)?;
-        bindings.types.has_type(name).then_some(name)
-    })
+        bindings.types.lookup(bindings.owner.as_deref(), type_name(raw)?)
+    }
 }
 
 fn call_type<'a>(func: Node<'_>, source: &'a str, bindings: &'a Bindings) -> Option<&'a str> {
@@ -100,4 +102,32 @@ fn convention(method: &str) -> bool {
         ]
         .iter()
         .any(|prefix| method.starts_with(prefix))
+}
+
+// A factory that we cannot type still supplies client evidence. A resolved
+// return type takes precedence, including an unrelated custom CreateClient.
+pub(super) fn possible_client(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
+    match node.kind() {
+        "invocation_expression" => node.child_by_field_name("function").is_some_and(|func| {
+            text(func.child_by_field_name("name").or(Some(func)), source) == Some("CreateClient")
+        }),
+        "identifier" => text(Some(node), source).is_some_and(|name| bindings.possible_clients.contains(name)),
+        "parenthesized_expression" | "equals_value_clause" => node
+            .named_child(0)
+            .is_some_and(|inner| possible_client(inner, source, bindings)),
+        "member_access_expression" => {
+            let Some(target) = node.child_by_field_name("expression") else {
+                return false;
+            };
+            // Only an unknown owner can be a peer. A typed non-peer with a
+            // similarly named member must not inherit this type's client.
+            target_type(target, source, bindings).is_none()
+                && bindings
+                    .owner
+                    .as_deref()
+                    .zip(text(node.child_by_field_name("name"), source))
+                    .is_some_and(|(owner, name)| bindings.types.member(owner, name) == Some("HttpClient"))
+        }
+        _ => false,
+    }
 }

@@ -82,7 +82,7 @@ public class OrdersController {
     assert_eq!(facts.client_call_lines, vec![10, 11, 12]);
 }
 #[test]
-fn csharp_rejects_unrelated_factory_shadowed_client_and_unverified_routes() {
+fn csharp_unknown_factory_return_does_not_hide_behind_shadowing() {
     let source = r#"
 using System.Net.Http;
 public class CustomService {
@@ -100,7 +100,7 @@ public class CustomService {
 }
 "#;
     let (facts, error) = extract_native(Path::new("Routes/Custom.cs"), source);
-    assert!(error.is_none());
+    assert_eq!(error.as_deref(), Some("unresolved C# HTTP client at line 11"));
     assert!(!facts.has_server_route_shape);
     assert!(facts.client_call_lines.is_empty());
 }
@@ -342,7 +342,6 @@ fn explicit_route_members_survive_parameter_shadowing() {
         assert!(facts.has_server_route_shape, "{path}");
     }
 }
-
 #[test]
 fn swift_branch_and_global_sessions() {
     let source = fixture!("Branches.swift");
@@ -351,25 +350,22 @@ fn swift_branch_and_global_sessions() {
     assert!(!facts.has_server_route_shape);
     assert_eq!(facts.client_call_lines, vec![7, 13, 15]);
 }
-
 #[test]
 fn csharp_endpoint_and_static_clients() {
     let source = fixture!("Endpoints.cs");
     let (facts, error) = extract_native(Path::new("Endpoints.cs"), source);
-    assert!(error.is_none());
+    assert_eq!(error.as_deref(), Some("unresolved C# HTTP client at line 10"));
     assert!(facts.has_server_route_shape);
     assert_eq!(facts.client_call_lines, vec![5, 6, 9]);
 }
-
 #[test]
 fn shared_methods_without_client_evidence_stay_quiet() {
-    for source in [fixture!("Unknown.cs"), fixture!("Direct.cs")] {
+    for (source, expected) in [(fixture!("Unknown.cs"), true), (fixture!("Direct.cs"), false)] {
         let (facts, error) = extract_native(Path::new("Call.cs"), source);
-        assert!(error.is_none());
+        assert_eq!(error.is_some(), expected);
         assert!(facts.client_call_lines.is_empty());
     }
 }
-
 #[test]
 fn csharp_parenthesized_endpoint_callback() {
     let source = fixture!("Callback.cs");
@@ -377,7 +373,6 @@ fn csharp_parenthesized_endpoint_callback() {
     assert!(error.is_none());
     assert!(facts.has_server_route_shape);
 }
-
 #[test]
 fn application_builder_endpoint_callback() {
     let source = fixture!("Startup.cs");
@@ -434,9 +429,10 @@ fn external_receivers_and_project_imports() {
     let mut files: Vec<_> = findings.iter().map(|f| f.file.as_str()).collect();
     files.sort_unstable();
     assert_eq!(files, [
-        "Api/Router.cs", "Other/Controller.cs", "Other/Controller.cs", "Project/Controller.cs", "Props/Controller.cs",
+        "Api/Chained.cs", "Api/Custom.cs", "Api/Inherited.cs", "Api/Nested.cs", "Api/Partial.cs",
+        "Api/Property.cs", "Api/Router.cs", "Other/Controller.cs", "Other/Controller.cs", "Project/Controller.cs", "Props/Controller.cs",
         "Swift/Sources/Api/Choice.swift", "Swift/Sources/Api/Closure.swift",
-        "Swift/Sources/Api/Fallback.swift", "Swift/Sources/Api/Init.swift",
+        "Swift/Sources/Api/Fallback.swift", "Swift/Sources/Api/Init.swift", "Swift/Sources/Api/Unknown.swift",
     ]);
     for name in ["Choice", "Closure", "Fallback", "Init", "Unknown"] {
         let file = root.join(format!("Swift/Sources/Api/{name}.swift"));
@@ -445,7 +441,7 @@ fn external_receivers_and_project_imports() {
         assert!(facts.has_server_route_shape, "{name}: {error:?}");
         if name == "Unknown" {
             assert!(facts.client_call_lines.is_empty());
-            assert!(error.is_none());
+            assert_eq!(error.as_deref(), Some("unresolved Swift HTTP client at line 7"));
         } else {
             assert_eq!(error, None, "{name}");
             assert_eq!(facts.client_call_lines, [7], "{name}");
@@ -481,12 +477,22 @@ fn boundary_reuses_msbuild_between_scope_and_diagnostics() {
 #[test]
 fn common_method_names_need_request_evidence() {
     let (_, findings) = check_fixture("receiver-types");
-    for (path, count) in [("Api/Owners.cs", 7), ("Api/Chains.cs", 5), ("Api/Inline.cs", 3),
+    for (path, count) in [("Api/Owners.cs", 7), ("Api/Chains.cs", 6), ("Api/Inline.cs", 3),
         ("Swift/Sources/Api/Chains.swift", 7), ("Rust/src/routes.rs", 4)] {
         assert_eq!(findings.iter().filter(|f| f.file == path).count(), count, "{path}");
     }
-    assert_eq!(findings.len(), 26, "{findings:?}");
+    assert_eq!(findings.len(), 27, "{findings:?}");
     let (_, findings) = check_fixture("ordinary");
     assert_eq!(findings.len(), 8, "{findings:?}");
     assert!(findings.iter().all(|f| f.file.to_lowercase().contains("/client.")));
+}
+
+#[test]
+fn qualified_owners_and_factory_results() {
+    let (_, findings) = check_fixture("factory-owners");
+    for (file, count) in [("Api/Factories.cs", 8), ("Api/External.cs", 6), ("Api/Owners.cs", 6),
+                          ("Swift/Sources/Api/Owners.swift", 3)] {
+        assert_eq!(findings.iter().filter(|f| f.file == file).count(), count, "{file}: {findings:?}");
+    }
+    assert_eq!(findings.len(), 23, "{findings:?}");
 }

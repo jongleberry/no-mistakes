@@ -20,6 +20,7 @@ use std::collections::{HashMap, HashSet};
 
 #[derive(Clone, Default)]
 pub(super) struct Declarations {
+    owners: HashMap<usize, String>,
     members: HashMap<String, HashMap<String, Option<String>>>,
     bases: HashMap<String, String>,
 }
@@ -37,16 +38,37 @@ impl Declarations {
             .or_insert_with(|| Some(ty.to_owned()));
     }
 
-    pub(super) fn declare(&mut self, name: &str) {
-        self.members.entry(name.to_owned()).or_default();
+    pub(super) fn declare(&mut self, id: usize, parent: &str, name: &str) -> String {
+        let owner = if parent.is_empty() {
+            name.to_owned()
+        } else {
+            format!("{parent}.{name}")
+        };
+        self.members.entry(owner.clone()).or_default();
+        self.owners.insert(id, owner.clone());
+        owner
     }
 
-    pub(super) fn has_type(&self, name: &str) -> bool {
-        self.members.contains_key(name)
+    pub(super) fn owner(&self, id: usize) -> Option<String> {
+        self.owners.get(&id).cloned()
     }
 
-    pub(super) fn base(&self, name: &str) -> Option<&str> {
-        self.bases.get(name).map(String::as_str)
+    // Resolve in the declaring scope, even when the member is read through a
+    // different type. An absolute reference or a forward declaration is valid.
+    pub(super) fn lookup(&self, mut scope: Option<&str>, name: &str) -> Option<&str> {
+        while let Some(parent) = scope {
+            if let Some((key, _)) = self.members.get_key_value(&format!("{parent}.{name}")) {
+                return Some(key);
+            }
+            scope = parent.rsplit_once('.').map(|(outer, _)| outer);
+        }
+        self.members.get_key_value(name).map(|(key, _)| key.as_str())
+    }
+
+    pub(super) fn base(&self, owner: &str) -> Option<&str> {
+        let base = self.bases.get(owner)?;
+        let parent = owner.rsplit_once('.').map(|(scope, _)| scope);
+        Some(self.lookup(parent, base).unwrap_or(base))
     }
 
     pub(super) fn inherit(&mut self, owner: &str, base: &str) {
@@ -57,9 +79,10 @@ impl Declarations {
         let mut seen = HashSet::new();
         while seen.insert(owner) {
             if let Some(ty) = self.members.get(owner).and_then(|fields| fields.get(name)) {
-                return ty.as_deref();
+                let ty = ty.as_deref()?;
+                return Some(self.lookup(Some(owner), ty).unwrap_or(ty));
             }
-            owner = self.bases.get(owner)?;
+            owner = self.base(owner)?;
         }
         None
     }

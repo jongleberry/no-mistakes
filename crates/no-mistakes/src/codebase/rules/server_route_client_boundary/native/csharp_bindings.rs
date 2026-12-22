@@ -1,6 +1,9 @@
 use super::super::Declarations;
 use super::{text, Node};
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::{HashMap, HashSet},
+    sync::Arc,
+};
 
 #[derive(Default, Clone)]
 pub(super) struct Bindings {
@@ -8,6 +11,7 @@ pub(super) struct Bindings {
     pub(super) types: Arc<Declarations>,
     // A binding with no type still shadows a field or outer variable.
     pub(super) visible: HashMap<String, Option<String>>,
+    pub(super) possible_clients: HashSet<String>,
     pub(super) in_aspnet_controller: bool,
 }
 
@@ -23,7 +27,12 @@ pub(super) fn is_owner(node: Node<'_>) -> bool {
 }
 
 pub(super) fn type_name(raw: &str) -> Option<&str> {
-    match raw.trim_end_matches('?').rsplit(['.', ':']).next()? {
+    let raw = raw.trim_end_matches('?').trim_start_matches("global::");
+    let short = raw.rsplit('.').next()?;
+    if raw.starts_with("System.Net.Http.") || raw.starts_with("Microsoft.AspNetCore.") {
+        return Some(short);
+    }
+    match raw {
         "var" | "dynamic" | "" => None,
         name => Some(name),
     }
@@ -65,35 +74,50 @@ fn variables<'a>(
 
 // Collect signatures before visiting bodies so partials and forward references
 // in this syntax tree have the same meaning regardless of source order.
-pub(super) fn index(node: Node<'_>, source: &str, table: &mut Declarations) {
+pub(super) fn index(node: Node<'_>, source: &str, table: &mut Declarations, prefix: &str) {
+    let mut scope = prefix.to_owned();
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
-        if is_owner(child) {
-            if let Some(owner) = text(child.child_by_field_name("name"), source) {
+        if matches!(
+            child.kind(),
+            "namespace_declaration" | "file_scoped_namespace_declaration"
+        ) {
+            if let Some(name) = text(child.child_by_field_name("name"), source) {
+                let namespace = if prefix.is_empty() {
+                    name.to_owned()
+                } else {
+                    format!("{prefix}.{name}")
+                };
+                index(child, source, table, &namespace);
+                if child.kind() == "file_scoped_namespace_declaration" {
+                    scope = namespace;
+                }
+            }
+        } else if is_owner(child) {
+            if let Some(name) = text(child.child_by_field_name("name"), source) {
+                let owner = table.declare(child.id(), &scope, name);
                 let mut c = child.walk();
                 for part in child.named_children(&mut c) {
                     if part.kind() == "base_list" {
                         if let Some(base) = text(part.named_child(0), source).and_then(type_name) {
-                            table.inherit(owner, base);
+                            table.inherit(&owner, base);
                         }
                     } else if part.kind() == "declaration_list" {
-                        index_members(part, owner, source, table);
-                        index(part, source, table);
+                        index_members(part, &owner, source, table);
+                        index(part, source, table, &owner);
                     }
                 }
             }
-        } else if matches!(
-            child.kind(),
-            "namespace_declaration" | "file_scoped_namespace_declaration" | "declaration_list"
-        ) {
-            index(child, source, table);
+        } else if child.kind() == "declaration_list" {
+            index(child, source, table, &scope);
         }
     }
 }
 
 pub(super) fn collect_declared_bindings(node: Node<'_>, source: &str, bindings: &mut Bindings) {
     if is_owner(node) {
-        bindings.owner = text(node.child_by_field_name("name"), source).map(str::to_owned);
+        bindings.owner = bindings.types.owner(node.id());
+        bindings.possible_clients.clear();
         bindings.visible.clear();
     }
     let mut cursor = node.walk();
@@ -112,7 +136,9 @@ pub(super) fn collect_declared_bindings(node: Node<'_>, source: &str, bindings: 
 
 impl Bindings {
     pub(super) fn bind(&mut self, name: &str, ty: Option<&str>) {
-        self.visible.insert(name.to_owned(), ty.map(str::to_owned));
+        self.possible_clients.remove(name);
+        let ty = ty.map(|t| self.types.lookup(self.owner.as_deref(), t).unwrap_or(t).to_owned());
+        self.visible.insert(name.to_owned(), ty);
     }
 }
 
@@ -121,7 +147,12 @@ pub(super) fn collect_var_decl_bindings(node: Node<'_>, source: &str, bindings: 
         let inferred = ty
             .or_else(|| init.and_then(|expr| super::factory::resolve(expr, source, bindings)))
             .map(str::to_owned);
-        bindings.visible.insert(name.to_owned(), inferred);
+        let possible =
+            inferred.is_none() && init.is_some_and(|expr| super::factory::possible_client(expr, source, bindings));
+        bindings.bind(name, inferred.as_deref());
+        if possible {
+            bindings.possible_clients.insert(name.to_owned());
+        }
     });
 }
 

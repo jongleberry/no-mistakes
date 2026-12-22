@@ -36,7 +36,7 @@ pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String
         ..State::default()
     };
     let mut env = Bindings::default();
-    bindings::index(tree.root_node(), source, std::sync::Arc::make_mut(&mut env.types));
+    bindings::index(tree.root_node(), source, std::sync::Arc::make_mut(&mut env.types), "");
     walk(tree.root_node(), source, &mut env, &mut state);
     state.client_lines.sort_unstable();
     state.client_lines.dedup();

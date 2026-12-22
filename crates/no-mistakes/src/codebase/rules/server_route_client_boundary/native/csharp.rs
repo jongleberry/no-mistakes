@@ -18,11 +18,22 @@ use factory::receiver;
 
 const MINIMAL_ROUTES: &[&str] = &["MapGet", "MapPost", "MapPut", "MapPatch", "MapDelete", "MapMethods"];
 const SHARED_METHODS: &[&str] = &[
-    "GetAsync", "PostAsync", "PutAsync", "PatchAsync", "DeleteAsync", "SendAsync", "Send",
+    "GetAsync",
+    "PostAsync",
+    "PutAsync",
+    "PatchAsync",
+    "DeleteAsync",
+    "SendAsync",
+    "Send",
 ];
 const HTTP_METHODS: &[&str] = &[
-    "GetFromJsonAsync", "PostAsJsonAsync", "PutAsJsonAsync", "PatchAsJsonAsync",
-    "GetStringAsync", "GetByteArrayAsync", "GetStreamAsync",
+    "GetFromJsonAsync",
+    "PostAsJsonAsync",
+    "PutAsJsonAsync",
+    "PatchAsJsonAsync",
+    "GetStringAsync",
+    "GetByteArrayAsync",
+    "GetStreamAsync",
 ];
 
 pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String>) {
@@ -50,7 +61,7 @@ pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String
         ..State::default()
     };
     let mut env = Bindings::default();
-    bindings::index(tree.root_node(), source, std::sync::Arc::make_mut(&mut env.types));
+    bindings::index(tree.root_node(), source, std::sync::Arc::make_mut(&mut env.types), "");
     walk(tree.root_node(), source, &ctx, &mut env, &mut state);
     state.client_lines.sort_unstable();
     state.client_lines.dedup();
@@ -146,7 +157,9 @@ fn is_http_client_call(node: Node<'_>, source: &str, bindings: &Bindings, state:
     (specific || SHARED_METHODS.contains(&method))
         && func.child_by_field_name("expression").is_some_and(|r| {
             let result = receiver(r, source, bindings, false);
-            if result == super::Receiver::Unresolved && !(specific && state.client_evidence) {
+            if result == super::Receiver::Unresolved
+                && !(specific && state.client_evidence || factory::possible_client(r, source, bindings))
+            {
                 return false;
             }
             result.report(&mut state.unresolved, r.start_position().row + 1, || {

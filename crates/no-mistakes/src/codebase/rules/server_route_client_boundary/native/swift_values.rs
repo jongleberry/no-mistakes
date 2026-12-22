@@ -3,35 +3,7 @@ use super::{
     helpers::{is_server_router_type_name, is_url_session_type_name, nav_parts, text, ROUTE_VERBS},
     Bindings, Node, State,
 };
-// Only result expressions supply the bound value. A ternary condition or a
-// closure's setup statements can use a session without returning it.
-pub(super) fn any_result(node: Node<'_>, mut matches: impl FnMut(Node<'_>) -> bool) -> bool {
-    let fields = match node.kind() {
-        "nil_coalescing_expression" => ["value", "if_nil"],
-        "ternary_expression" => ["if_true", "if_false"],
-        "call_expression" => {
-            let Some(lambda) = node.named_child(0).filter(|c| c.kind() == "lambda_literal") else {
-                return false;
-            };
-            let mut cursor = lambda.walk();
-            let Some(body) = lambda.named_children(&mut cursor).find(|c| c.kind() == "statements") else {
-                return false;
-            };
-            let mut cursor = body.walk();
-            return body.named_children(&mut cursor).any(|statement| {
-                if statement.kind() == "control_transfer_statement" {
-                    statement.child_by_field_name("result").is_some_and(&mut matches)
-                } else {
-                    body.named_child_count() == 1 && matches(statement)
-                }
-            });
-        }
-        _ => return false,
-    };
-    fields
-        .into_iter()
-        .any(|field| node.child_by_field_name(field).is_some_and(&mut matches))
-}
+use super::helpers::any_result;
 
 const URL_SESSION_METHODS: &[&str] = &[
     "data",
@@ -75,14 +47,19 @@ pub(super) fn resolve<'a>(node: Node<'_>, source: &'a str, env: &'a Bindings) ->
                 "self" | "Self" => env.owner.as_deref()?,
                 "super" => env.types.base(env.owner.as_deref()?)?,
                 _ => resolve(target, source, env).or_else(|| {
-                    let short = raw.rsplit('.').next()?;
-                    (env.types.has_type(short) && !env.visible.contains_key(raw.split('.').next()?))
-                        .then_some(short)
+                    if env.visible.contains_key(raw.split('.').next()?) {
+                        return None;
+                    }
+                    env.types
+                        .lookup(env.owner.as_deref(), raw)
+                        .or_else(|| env.types.lookup(None, raw.split_once('.')?.1))
                 })?,
             };
             env.types.member(owner, member)
         }
-        "tuple_expression" | "try_expression" | "await_expression" | "postfix_expression" => resolve(node.named_child(0)?, source, env),
+        "tuple_expression" | "try_expression" | "await_expression" | "postfix_expression" => {
+            resolve(node.named_child(0)?, source, env)
+        }
         "as_expression" => text(node.named_child(1), source),
         "line_string_literal" | "multi_line_string_literal" => Some("String"),
         "call_expression" | "nil_coalescing_expression" | "ternary_expression" => result_type(node, source, env),
@@ -121,7 +98,9 @@ pub(super) fn call(node: Node<'_>, source: &str, env: &Bindings, state: &mut Sta
         ty.is_some_and(is_url_session_type_name)
     };
     let receiver = Receiver::classify(known, ty.is_some());
-    if receiver == Receiver::Unresolved && !plausible(node, member, router, env, source, state.client_evidence) {
+    if receiver == Receiver::Unresolved
+        && !plausible(node, member, router, env, source, state.client_evidence, raw)
+    {
         return;
     }
     if router {
@@ -138,7 +117,10 @@ fn result_type<'a>(node: Node<'_>, source: &'a str, env: &'a Bindings) -> Option
         let name = text(Some(callee), source)?.trim_end_matches(".init");
         // A direct nominal initializer such as Cache() can come from another module.
         let initializer = callee.kind() == "simple_identifier" && name.starts_with(char::is_uppercase);
-        if env.types.has_type(name) || initializer {
+        if let Some(owner) = env.types.lookup(env.owner.as_deref(), name) {
+            return Some(owner);
+        }
+        if initializer {
             return Some(name);
         }
         if callee.kind() == "navigation_expression"
@@ -161,7 +143,15 @@ fn result_type<'a>(node: Node<'_>, source: &'a str, env: &'a Bindings) -> Option
     }
 }
 
-fn plausible(node: Node<'_>, member: &str, router: bool, env: &Bindings, source: &str, client: bool) -> bool {
+fn plausible(
+    node: Node<'_>,
+    member: &str,
+    router: bool,
+    env: &Bindings,
+    source: &str,
+    client: bool,
+    raw: &str,
+) -> bool {
     use crate::codebase::swift::{labeled_args, trailing_closure};
     let args = labeled_args(node, source);
     let Some((label, value)) = args.first() else {
@@ -181,8 +171,8 @@ fn plausible(node: Node<'_>, member: &str, router: bool, env: &Bindings, source:
     client
         && matches!(member, "data" | "upload" | "download")
         && matches!(label.as_deref(), Some("from" | "for" | "with"))
-        && matches!(
-            resolve(*value, source, env),
-            Some("URL" | "URLRequest" | "Foundation.URL" | "Foundation.URLRequest")
-        )
+        && match resolve(*value, source, env) {
+            Some(ty) => matches!(ty, "URL" | "URLRequest" | "Foundation.URL" | "Foundation.URLRequest"),
+            None => env.wrapped_sessions.contains(raw),
+        }
 }

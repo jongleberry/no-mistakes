@@ -94,3 +94,35 @@ fn followup_files_are_parsed_once_across_profiles() {
         assert_eq!(parsed.get(exporter), Some(&1), "{exporter}: {parsed:?}");
     }
 }
+
+#[test]
+fn type_requests_share_the_declaring_parse_without_scanning_unrelated_files() {
+    let root = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/postgres-catalog-counts/type-selection"),
+    );
+    let plan = CheckFactPlan {
+        embedded_sql: true,
+        embedded_sql_options: vec![
+            EmbeddedSqlOptions::configured("@example/db", &[]),
+            EmbeddedSqlOptions::configured("@example/db", &["query".into()]),
+        ],
+        ..CheckFactPlan::default()
+    };
+    let sources = Arc::new(SourceStore::new(Arc::new(FileInventory::from_paths(
+        &discover_visible_paths(&root),
+    ))));
+    crate::ast::begin_parse_count(&root);
+    collect_check_facts_with_graph_files_playwright_and_sources(
+        &root,
+        vec![root.join("src/run.ts")],
+        Vec::new(),
+        plan,
+        None,
+        sources,
+    );
+    let parsed = crate::ast::finish_parse_count(&root);
+    assert_eq!(parsed.get(&root.join("omitted/shelves.ts")), Some(&1));
+    assert_eq!(parsed.get(&root.join("src/run.ts")), Some(&1));
+    assert_eq!(parsed.len(), 2, "{parsed:?}");
+}

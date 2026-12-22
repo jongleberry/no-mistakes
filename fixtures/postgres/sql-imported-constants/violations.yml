@@ -1,0 +1,9 @@
+rules:
+  - name: imported-violations
+    rule: postgres-sql-statement-policy
+    scope: repository
+    include: ['violations/*.mts']
+    options:
+      importSpecifier: 'db'
+      executorTypeNames: [TransactionQuery]
+      bannedStatements: [TRUNCATE]

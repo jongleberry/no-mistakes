@@ -81,6 +81,15 @@ pub(super) fn written_exporters(
             .iter()
             .filter(|h| !strings || h.strings_too)
         {
+            // A re-export on the way to a list writes nothing: the module is an
+            // exporter too, so its own importers are checked.
+            if hazard.forwards_as.as_ref().is_some_and(|name| {
+                exporters
+                    .get(path)
+                    .is_some_and(|names| names.contains(name))
+            }) {
+                continue;
+            }
             let Some(target) = resolve(&hazard.specifier, path) else {
                 continue;
             };

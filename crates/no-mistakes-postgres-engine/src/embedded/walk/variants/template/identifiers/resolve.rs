@@ -28,12 +28,16 @@ impl DomainColumn {
             };
             self.values = resolved;
         }
-        !self.values.iter().any(|v| {
-            (reject_empty && !self.allow_empty && v.is_empty())
-                || v.contains('\0')
-                || crate::embedded::helpers::sentinel::contains(v)
-        })
+        self.values
+            .iter()
+            .all(|v| plain_value(v) && !(reject_empty && !self.allow_empty && v.is_empty()))
     }
+}
+
+/// Whether a member can be pasted into SQL text without clashing with the
+/// walk's own markers.
+pub(super) fn plain_value(value: &str) -> bool {
+    !value.contains('\0') && !crate::embedded::helpers::sentinel::contains(value)
 }
 
 fn resolve_parts(parts: &[StrPart], imports: &ImportedLiterals) -> Option<String> {
@@ -127,7 +131,7 @@ pub(super) fn resolve_holes(
                 }
                 register_dimension(&mut dimensions, &mut domain_count, *id, count?)?
             }
-            Input::Clause(_) => 0,
+            Input::Clause(_) | Input::Join(_) => 0,
         };
         holes.push((input, stride));
     }

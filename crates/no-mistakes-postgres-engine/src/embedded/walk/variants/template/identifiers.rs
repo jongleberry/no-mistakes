@@ -1,15 +1,19 @@
 //! Count independent decisions before materializing any SQL. A projection
 //! and a conditional over the same row both use the same mixed-radix digit,
 //! while independent optional SQL clauses multiply cleanly within the cap.
-use super::clauses::recover_optional_hole;
 use super::{piece, unwrap_ts_wrappers, Expression, GetSpan, Recovered, ScopeVisitor};
 use crate::embedded::walk::closed_values::domains::deferred::List;
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind, ImportKind};
 use no_mistakes_ts_facts::derived_arrays::StrPart;
+use oxc_ast::ast::TemplateLiteral;
 mod branch;
+mod choice;
+mod holes;
+mod join;
 mod render;
 mod resolve;
 use branch::{parse_branch, Branch};
+use holes::classify_holes;
 use resolve::record_failure;
 
 const LIMIT: usize = 64;
@@ -18,6 +22,8 @@ const LIMIT: usize = 64;
 pub struct Template {
     pieces: Vec<Recovered>,
     inputs: Vec<Input>,
+    /// The other arm of `flag ? `..` : `..``, when one arm waits for an import.
+    alternate: Option<Box<Template>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -48,6 +54,7 @@ enum Input {
         branch: Box<Branch>,
     },
     Clause(Vec<Recovered>),
+    Join(Box<join::Join>),
 }
 
 impl Input {
@@ -55,11 +62,17 @@ impl Input {
         matches!(self, Self::Domain(_) | Self::DomainBranch { .. })
     }
 
+    /// Whether the hole alone is reason to rebuild the statement.
+    fn expands(&self) -> bool {
+        self.is_domain() || matches!(self, Self::Join(_))
+    }
+
     fn is_deferred(&self) -> bool {
         match self {
             Self::Domain(hole) => hole.column.is_deferred(),
             Self::DomainBranch { columns, .. } => columns.iter().any(DomainColumn::is_deferred),
             Self::Clause(_) => false,
+            Self::Join(_) => true,
         }
     }
 }
@@ -122,76 +135,61 @@ pub(in crate::embedded::walk) fn expand(
     call: &mut EmbeddedSqlCall,
 ) -> bool {
     let Expression::TemplateLiteral(template) = unwrap_ts_wrappers(arg) else {
+        choice::defer(visitor, arg, call);
         return false;
     };
-    let mut inputs = Vec::new();
     let mut deferred_failure = None;
-    for expr in &template.expressions {
-        let Some(input) = classify_hole(visitor, expr, &mut deferred_failure) else {
+    let inputs = match classify_holes(visitor, template, &mut deferred_failure) {
+        Ok(inputs) => inputs,
+        Err(expr) => {
             record_failure(visitor, expr, call);
             return false;
-        };
-        inputs.push(input);
-    }
-    if !inputs.iter().any(Input::is_domain) {
+        }
+    };
+    if !inputs.iter().any(Input::expands) {
         return false;
     }
     if let Some(reason) = deferred_failure {
         call.identifier_failure = Some(reason);
     }
-    let pieces = template
-        .quasis
-        .iter()
-        .map(|q| piece::quasi(visitor, q))
-        .collect();
-    let template = Template { pieces, inputs };
-    if template.inputs.iter().any(Input::is_deferred) {
+    let template = Template::new(visitor, template, inputs);
+    if template.is_deferred() {
         call.deferred_template = Some(Box::new(template));
         return false;
     }
     template.render(call, &Default::default())
 }
 
-fn classify_hole(
-    visitor: &ScopeVisitor<'_>,
-    expr: &Expression<'_>,
-    deferred_failure: &mut Option<String>,
-) -> Option<Input> {
-    if let Expression::ConditionalExpression(cond) = unwrap_ts_wrappers(expr) {
-        if let Some((id, columns, branch)) = parse_branch(visitor, cond) {
-            if columns.iter().any(|c| c.list.is_some()) && deferred_failure.is_none() {
-                *deferred_failure = visitor.missing_identifier(&cond.test);
-            }
-            return Some(Input::DomainBranch {
-                id,
-                columns,
-                branch: Box::new(branch),
-            });
-        }
-    } else if let Some((id, column)) = resolve_domain_column(visitor, expr) {
-        if column.list.is_some() && deferred_failure.is_none() {
-            *deferred_failure = visitor.missing_identifier(expr);
-        }
-        let start = expr.span().start;
-        let base = piece::member(visitor, None, start, "");
-        return Some(Input::Domain(Box::new(DomainHole {
-            id,
-            start,
-            base,
-            column,
-        })));
-    }
-    recover_optional_hole(visitor, expr).map(Input::Clause)
-}
-
 impl Template {
+    fn new(visitor: &ScopeVisitor<'_>, literal: &TemplateLiteral<'_>, inputs: Vec<Input>) -> Self {
+        let pieces = literal
+            .quasis
+            .iter()
+            .map(|q| piece::quasi(visitor, q))
+            .collect();
+        Self {
+            pieces,
+            inputs,
+            alternate: None,
+        }
+    }
+
+    fn is_deferred(&self) -> bool {
+        self.inputs.iter().any(Input::is_deferred)
+            || self.alternate.as_ref().is_some_and(|arm| arm.is_deferred())
+    }
+
     pub(in crate::embedded::walk) fn requests(&self, uses: &mut Vec<(String, ImportKind)>) {
+        if let Some(alternate) = &self.alternate {
+            alternate.requests(uses);
+        }
         for input in &self.inputs {
             match input {
                 Input::Domain(hole) => hole.column.collect_requests(uses),
                 Input::DomainBranch { columns, .. } => {
                     columns.iter().for_each(|c| c.collect_requests(uses));
                 }
+                Input::Join(join) => uses.push((join.list.name.clone(), join.list.kind)),
                 Input::Clause(_) => {}
             }
         }

@@ -34,7 +34,13 @@ pub(super) fn safe_found_row_binding(semantic: &Semantic<'_>, member: NodeId) ->
     let (call, AstKind::CallExpression(_)) = parent(semantic, member) else {
         return false;
     };
-    let (decl_id, AstKind::VariableDeclarator(decl)) = parent(semantic, call) else {
+    safe_row_binding(semantic, call)
+}
+
+/// Whether the value at `node` is bound to a local `const` whose uses only
+/// read fields.
+pub(super) fn safe_row_binding(semantic: &Semantic<'_>, node: NodeId) -> bool {
+    let (decl_id, AstKind::VariableDeclarator(decl)) = parent(semantic, node) else {
         return false;
     };
     if !is_non_exported_const(semantic, decl_id) {
@@ -49,7 +55,7 @@ pub(super) fn safe_found_row_binding(semantic: &Semantic<'_>, member: NodeId) ->
     let Some(init) = decl.init.as_ref() else {
         return false;
     };
-    if unwrap_transparent(init).span() != semantic.nodes().kind(call).span() {
+    if unwrap_transparent(init).span() != semantic.nodes().kind(node).span() {
         return false;
     }
     references(semantic, symbol).all(|ref_node| is_safe_row_use(semantic, ref_node))

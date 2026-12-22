@@ -37,6 +37,8 @@ pub struct LocalFunctions {
     tag_shadows: TagShadows,
     programs: FxHashMap<String, std::sync::Arc<super::super::super::helpers::program::Program>>,
     declared_elsewhere: crate::fx::FxHashSet<String>,
+    /// Constant `.join()` calls the walk proved, for `programs`.
+    pub(in crate::embedded::walk) joins: FxHashMap<u32, String>,
 }
 pub(super) struct Resolvable<'a> {
     params: &'a FormalParameters<'a>,
@@ -65,6 +67,7 @@ impl LocalFunctions {
             ),
             programs: Default::default(),
             declared_elsewhere: bodies::collect(program),
+            joins: Default::default(),
         }
     }
     pub fn has_static_helper(&self, name: &str) -> bool {

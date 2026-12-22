@@ -3,7 +3,7 @@
 use super::imported::{ImportKind, ImportedLiterals};
 use super::{BindingIdentifier, Domains, ScopeVisitor, TSType, TSTypeQueryExprName};
 use crate::fx::FxHashMap;
-use oxc_ast::ast::TSTypeName;
+use oxc_ast::ast::{TSTypeName, TSTypeOperatorOperator};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(in crate::embedded::walk) struct List {
@@ -63,6 +63,24 @@ impl ScopeVisitor<'_> {
                     .rev()
                     .find_map(|f| f.get(id.name.as_str()))?
                     .clone()
+            }
+            TSType::TSTypeOperatorType(op) if op.operator == TSTypeOperatorOperator::Keyof => {
+                let TSType::TSTypeQuery(q) = &op.type_annotation else {
+                    return None;
+                };
+                let TSTypeQueryExprName::IdentifierReference(id) = &q.expr_name else {
+                    return None;
+                };
+                let name = id.name.as_str();
+                (self.domain_scope(name).is_none_or(|s| s == 0)
+                    && self.domains().import_names.contains(name))
+                .then(|| List {
+                    name: name.to_owned(),
+                    kind: ImportKind::Key,
+                    find: None,
+                    guards: Vec::new(),
+                    predicates: vec![],
+                })
             }
             TSType::TSIndexedAccessType(i)
                 if matches!(i.index_type, TSType::TSNumberKeyword(_)) =>

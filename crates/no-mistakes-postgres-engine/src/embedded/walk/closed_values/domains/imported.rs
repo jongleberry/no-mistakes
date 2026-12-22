@@ -23,6 +23,10 @@ pub enum ImportKind {
     Find,
     /// An exported `const` string interpolated into a derived const-array template.
     Const,
+    /// An object of rows read by a key typed `keyof typeof catalog`.
+    Catalog,
+    /// Such a key. It is never requested: the catalog it names is.
+    Key,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -58,6 +62,7 @@ impl ImportedLiterals {
             ImportKind::Const => {
                 self.consts.insert(request.local.clone(), values);
             }
+            ImportKind::Catalog | ImportKind::Key => {}
             ImportKind::Find => {
                 let rows = values
                     .into_iter()
@@ -90,7 +95,7 @@ impl ImportedLiterals {
             ImportKind::Query => &self.queries,
             ImportKind::Filter => &self.lists,
             ImportKind::Const => &self.consts,
-            ImportKind::Find => return None,
+            ImportKind::Find | ImportKind::Catalog | ImportKind::Key => return None,
         }
         .get(name)
     }

@@ -4,7 +4,7 @@ use super::Module;
 use crate::embedded::walk::closed_values::domains::export_trust::declared_literal_tuple;
 use no_mistakes_ts_facts::syntax_helpers::{cooked_property_key_name, unwrap_ts_wrappers};
 use oxc_ast::ast::{Expression, ObjectPropertyKind, TSLiteral, TSType, TSTypeQueryExprName};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Identifier expansion allows 64 string-union members (see `domains/types.rs`).
 const IDENTIFIER_LIMIT: usize = 64;
@@ -79,39 +79,62 @@ impl Module<'_, '_> {
         let Expression::ArrayExpression(array) = unwrap_ts_wrappers(item.init.as_ref()?) else {
             return None;
         };
+        let rows = array
+            .elements
+            .iter()
+            .map(|element| row(element.as_expression()?))
+            .collect::<Option<Vec<_>>>()?;
+        (!rows.is_empty() && rows.len() <= IDENTIFIER_LIMIT).then_some(rows)
+    }
+
+    /// The rows of a top-level `{ key: { .. }, .. }`, one per distinct key.
+    pub(super) fn catalog_rows(&self, name: &str) -> Option<Vec<BTreeMap<String, String>>> {
+        let item = self.consts.get(name)?;
+        let Expression::ObjectExpression(object) = unwrap_ts_wrappers(item.init.as_ref()?) else {
+            return None;
+        };
+        let mut keys = BTreeSet::new();
         let mut rows = Vec::new();
-        for element in &array.elements {
-            let Expression::ObjectExpression(object) = unwrap_ts_wrappers(element.as_expression()?)
-            else {
+        for property in &object.properties {
+            let ObjectPropertyKind::ObjectProperty(prop) = property else {
                 return None;
             };
-            let mut row = BTreeMap::new();
-            for property in &object.properties {
-                let ObjectPropertyKind::ObjectProperty(prop) = property else {
-                    return None;
-                };
-                if prop.key.is_computed() {
-                    return None;
-                }
-                let key = cooked_property_key_name(&prop.key)?;
-                if key == "__proto__" || key.is_empty() {
-                    return None;
-                }
-                if let Expression::StringLiteral(value) = unwrap_ts_wrappers(&prop.value) {
-                    row.insert(key.into_owned(), value.value.as_str()?.to_owned());
-                } else if crate::embedded::walk::closed_values::domains::row::is_primitive_metadata(
-                    &prop.value,
-                ) {
-                    row.remove(key.as_ref());
-                } else {
-                    return None;
-                }
-            }
-            if row.is_empty() {
+            let key = cooked_property_key_name(&prop.key)?;
+            if prop.key.is_computed() || key == "__proto__" || !keys.insert(key.into_owned()) {
                 return None;
             }
-            rows.push(row);
+            rows.push(row(&prop.value)?);
         }
         (!rows.is_empty() && rows.len() <= IDENTIFIER_LIMIT).then_some(rows)
     }
+}
+
+/// The string fields of one object literal whose other fields are primitives.
+fn row(value: &Expression<'_>) -> Option<BTreeMap<String, String>> {
+    let Expression::ObjectExpression(object) = unwrap_ts_wrappers(value) else {
+        return None;
+    };
+    let mut row = BTreeMap::new();
+    for property in &object.properties {
+        let ObjectPropertyKind::ObjectProperty(prop) = property else {
+            return None;
+        };
+        if prop.key.is_computed() {
+            return None;
+        }
+        let key = cooked_property_key_name(&prop.key)?;
+        if key == "__proto__" || key.is_empty() {
+            return None;
+        }
+        if let Expression::StringLiteral(value) = unwrap_ts_wrappers(&prop.value) {
+            row.insert(key.into_owned(), value.value.as_str()?.to_owned());
+        } else if crate::embedded::walk::closed_values::domains::row::is_primitive_metadata(
+            &prop.value,
+        ) {
+            row.remove(key.as_ref());
+        } else {
+            return None;
+        }
+    }
+    (!row.is_empty()).then_some(row)
 }

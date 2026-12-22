@@ -1,4 +1,4 @@
-//! Keep one decision per binding, even when several projected fields are read.
+//! Keep one decision per binding, even across several projected fields.
 use super::{unwrap_ts_wrappers, ScopeVisitor};
 use crate::embedded::walk::domain_guards::DomainGuard;
 use crate::fx::{FxHashMap, FxHashSet};
@@ -24,6 +24,7 @@ mod filters;
 mod find;
 pub mod imported;
 mod key_guards;
+mod keyed;
 mod loop_join;
 mod missing;
 mod pending_find;
@@ -103,7 +104,6 @@ pub(in crate::embedded::walk) struct Column {
     pub allow_empty: bool,
     pub typed: bool,
 }
-
 impl ScopeVisitor<'_> {
     fn domains(&self) -> &Domains {
         &self.literal_objects.closed.domains

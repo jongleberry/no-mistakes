@@ -249,6 +249,29 @@ Use `no-mistakes-disable-next-line postgres-sql-statement-policy` or
 `no-mistakes-disable-line` for a one-off, or `no-mistakes-disable-file`
 when a whole file is an intentional exception.
 
+## SQL built from imported constants
+
+Executed SQL stays readable when its parts come from another module, by name,
+alias or one `export … from` re-export:
+
+- `list.map((item) => `…${item}…`).join(sep)` directly in the template, over an
+  exported `as const` string tuple. The callback may only paste its one item.
+- `const target = catalog[key]` then `${target.table}`, over an exported
+  `{ key: { … } } as const` catalog, with a parameter typed
+  `key: keyof typeof catalog`. Fields of one row stay paired.
+- `flag ? `…${name}…` : `…`` where `name` has a type made from an imported
+  `as const` tuple. Both arms must be templates and the test a plain flag or
+  its negation.
+- A builder that returns `{ text, values }` with a constant `.map().join()`.
+
+The statement stays unanalyzable when the value is `let`, written by any module,
+spread or computed, has no `as const` (for lists and catalogs), is missing, sits
+behind a cycle or `export *`, or is used in a form not listed here. One write to
+any export of a module keeps all of that module's lists and catalogs unproven,
+so move a list that code writes into its own module. Rows derived from an
+imported list with `filter` on a boolean field stay unproven: declare them in
+the module that runs the SQL.
+
 ## Clause policy example
 
 A development database may already have an extension version that a fresh

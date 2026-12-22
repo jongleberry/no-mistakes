@@ -80,6 +80,13 @@ fn call_expression(scope: &mut Scope<'_, '_>, call: &CallExpression<'_>) -> Expr
                 mark,
             )
         }
+        Expression::StaticMemberExpression(member)
+            if member.property.name == "join"
+                && !member.optional
+                && matches!(call.arguments.as_slice(), [Argument::StringLiteral(_)]) =>
+        {
+            Expr::Join(scope.mark(call.span))
+        }
         Expression::Identifier(callee) => {
             let args = call
                 .arguments

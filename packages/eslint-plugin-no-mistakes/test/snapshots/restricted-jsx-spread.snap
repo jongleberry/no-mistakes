@@ -1,0 +1,64 @@
+{
+  "spreads-and-undefined.tsx": [
+    [
+      16,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      17,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      18,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      19,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      20,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      21,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      22,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      23,
+      7,
+      "spreadProp",
+      "Write the required 'lang' prop explicitly after any spread: Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      24,
+      7,
+      "spreadProp",
+      "Write the required 'lang' prop explicitly after any spread: Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      25,
+      7,
+      "spreadProp",
+      "Write the required 'lang' prop explicitly after any spread: Pass lang on <Markdown> from @acme/ui."
+    ]
+  ]
+}

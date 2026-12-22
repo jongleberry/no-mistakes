@@ -57,4 +57,31 @@ export const memberPolicy: pluginRequire.RestrictedMemberReadsOptions = {
 export const ownerPolicy: pluginRequire.RestrictedFactoryUsageOptions = {
   targets: [{ source: "weaving", factories: ["loom"], owners: ["studio.ts"] }],
 };
+export const jsxPolicy: pluginRequire.RestrictedJsxOptions = {
+  targets: [
+    { element: "main", message: "The layout owns <main>." },
+    {
+      element: "script",
+      attribute: "type",
+      value: "application/ld+json",
+      message: "Use JsonLd.",
+    },
+    {
+      source: "@acme/ui",
+      imported: "Markdown",
+      requiredProp: "lang",
+      reportSpread: true,
+      message: "Pass lang.",
+    },
+    { source: "@acme/legacy", imported: "OldField", message: "Use Field." },
+  ],
+};
+export const invalidJsxBothSelectors: pluginRequire.RestrictedJsxOptions = {
+  // @ts-expect-error Cannot specify both element and source/imported.
+  targets: [{ element: "main", source: "@acme/ui", imported: "Main", message: "No." }],
+};
+export const invalidJsxReportSpread: pluginRequire.RestrictedJsxOptions = {
+  // @ts-expect-error reportSpread requires requiredProp.
+  targets: [{ element: "main", reportSpread: true, message: "No." }],
+};
 export const serialPolicy: pluginRequire.NoEagerPromiseFanoutOptions = { functions: ["glaze"] };

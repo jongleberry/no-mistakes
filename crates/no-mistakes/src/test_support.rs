@@ -10,7 +10,9 @@ mod workflow_topology_impact;
 pub use check_json::{check_json, CheckJsonArg};
 pub use git::{git_add_all, git_init};
 pub use git_extended::{git_add_force, git_commit_all, git_config, git_skip_worktree};
-pub use gitignore_fixture::{materialize_gitignore_fixture, materialize_saved_fixture};
+pub use gitignore_fixture::{
+    materialize_gitignore_fixture, materialize_saved_fixture, materialize_saved_fixture_into,
+};
 pub use js_string::{
     js_string_literal, materialize_quote_containing_fixture, replace_quoted_placeholder,
 };

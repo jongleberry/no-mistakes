@@ -2096,6 +2096,7 @@ name = "no-mistakes-ts-facts"
 version = "0.115.0"
 dependencies = [
  "anyhow",
+ "globset",
  "ignore",
  "no-mistakes-invocation",
  "oxc_allocator",

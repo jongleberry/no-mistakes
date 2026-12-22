@@ -22,8 +22,7 @@ pub(super) fn empty(i: &StmtIf, pending: &str, out: &str, key: &str) -> bool {
     }
 }
 
-// Whether `pending` still carries the leftovers when the next chunk reaches
-// the retry loop at `start`.
+// What `pending` still holds when the next chunk reaches its retry loop.
 pub(super) fn carried(target: Option<&Expr>, body: &[Stmt], start: u32, pending: &str) -> Carry {
     let binds_target = target.is_some_and(|t| {
         let mut names = Vec::new();
@@ -33,7 +32,7 @@ pub(super) fn carried(target: Option<&Expr>, body: &[Stmt], start: u32, pending:
     if binds_target {
         return Carry::No;
     }
-    flow(body, start, pending).of(pending)
+    flow(body, start, pending)
 }
 
 #[derive(Clone, Copy)]

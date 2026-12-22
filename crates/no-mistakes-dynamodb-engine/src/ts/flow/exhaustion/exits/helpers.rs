@@ -117,8 +117,7 @@ impl<'a> Visit<'a> for BlockDeclFinder {
     }
 }
 
-// Whether `pending` still carries the leftovers when the next chunk reaches
-// the retry loop at `retry_start`.
+// What `pending` still holds when the next chunk reaches its retry loop.
 pub(super) fn carried(
     stmt: &Statement<'_>,
     pending: &str,
@@ -130,31 +129,24 @@ pub(super) fn carried(
     {
         return Carry::No;
     }
-    let header = match stmt {
-        Statement::ForOfStatement(f) => {
-            left_assigns(&f.left, pending) && !mentions_id(&f.right, pending)
-        }
-        Statement::ForInStatement(f) => {
-            left_assigns(&f.left, pending) && !mentions_id(&f.right, pending)
-        }
-        _ => false,
+    let (header, body) = match stmt {
+        Statement::ForOfStatement(f) => (
+            left_assigns(&f.left, pending) && !mentions_id(&f.right, pending),
+            &f.body,
+        ),
+        Statement::ForInStatement(f) => (
+            left_assigns(&f.left, pending) && !mentions_id(&f.right, pending),
+            &f.body,
+        ),
+        Statement::ForStatement(f) => (false, &f.body),
+        Statement::WhileStatement(w) => (false, &w.body),
+        Statement::DoWhileStatement(w) => (false, &w.body),
+        _ => return Carry::Yes,
     };
-    match loop_body(stmt) {
-        _ if header => Carry::No,
-        Some(body) => flow(body, retry_start, pending).of(pending),
-        None => Carry::Yes,
+    if header {
+        return Carry::No;
     }
-}
-
-pub(super) fn loop_body<'s, 'a>(stmt: &'s Statement<'a>) -> Option<&'s Statement<'a>> {
-    match stmt {
-        Statement::ForOfStatement(f) => Some(&f.body),
-        Statement::ForInStatement(f) => Some(&f.body),
-        Statement::ForStatement(f) => Some(&f.body),
-        Statement::WhileStatement(w) => Some(&w.body),
-        Statement::DoWhileStatement(w) => Some(&w.body),
-        _ => None,
-    }
+    flow(body, retry_start, pending)
 }
 
 fn left_assigns(left: &ForStatementLeft<'_>, pending: &str) -> bool {

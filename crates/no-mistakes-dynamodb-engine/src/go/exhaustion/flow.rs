@@ -1,54 +1,42 @@
-use super::super::syntax::{arg, call, children, selector, text};
+use super::super::{
+    response::mentions,
+    syntax::{arg, call, children, selector, text},
+};
 use super::collect::transfers;
 use super::helpers::{has_token, root_ident};
 use crate::carriers::{Carriers, Carry};
-use crate::go::response::mentions;
 use tree_sitter::Node;
 
-// What carries `seed` when `body` reaches the byte `until`.
-pub(super) fn flow(body: Node<'_>, until: usize, s: &str, seed: &str) -> Carriers {
+// What `seed` still holds when `body` reaches the byte `until`.
+pub(super) fn carried(body: Node<'_>, until: usize, s: &str, seed: &str) -> Carry {
     let mut flow = Flow {
         s,
         until,
-        skip: None,
         carriers: Carriers::new(seed),
     };
     flow.step(body, true);
-    flow.carriers
-}
-
-// Whether `value`, read at `until`, holds what `seed` held because of a write
-// after the retry loop.
-pub(super) fn holds(
-    body: Node<'_>,
-    retry: Node<'_>,
-    until: usize,
-    s: &str,
-    seed: &str,
-    value: Node<'_>,
-) -> bool {
-    let mut flow = Flow {
-        s,
-        until,
-        skip: Some(retry.start_byte()),
-        carriers: Carriers::new(seed),
-    };
-    flow.step(body, true);
-    flow.value(value) != Carry::No
+    flow.carriers.of(seed)
 }
 
 struct Flow<'a> {
     s: &'a str,
     until: usize,
-    // Writes up to and including the statement here are ignored.
-    skip: Option<usize>,
     carriers: Carriers,
 }
 
 impl Flow<'_> {
     fn value(&self, node: Node<'_>) -> Carry {
         let yes = |id: &str| self.carriers.of(id) == Carry::Yes;
-        if transfers(node, self.s, &yes) {
+        let builtin = node.kind() == "call_expression"
+            && (node
+                .child_by_field_name("function")
+                .is_some_and(|f| text(f, self.s) == "append")
+                || matches!(selector(node, self.s), Some(("maps" | "slices", "Clone"))));
+        let cloned = builtin
+            && node
+                .child_by_field_name("arguments")
+                .is_some_and(|a| children(a).any(|v| transfers(v, self.s, &yes)));
+        if cloned || transfers(node, self.s, &yes) {
             Carry::Yes
         } else if self.reads(node) {
             Carry::Maybe
@@ -83,11 +71,7 @@ impl Flow<'_> {
         if node.start_byte() >= self.until {
             return;
         }
-        if self.skip == Some(node.start_byte()) && node.kind() == "for_statement" {
-            return;
-        }
-        let finished =
-            node.end_byte() < self.until && self.skip.is_none_or(|skip| node.start_byte() > skip);
+        let finished = node.end_byte() < self.until;
         match node.kind() {
             "short_var_declaration" | "assignment_statement" if finished => {
                 let sides = ["left", "right"].map(|k| node.child_by_field_name(k));
@@ -116,13 +100,8 @@ impl Flow<'_> {
     fn write(&mut self, left: Vec<Node<'_>>, right: Vec<Node<'_>>, compound: bool, sure: bool) {
         let values: Vec<_> = right.iter().map(|r| self.value(*r)).collect();
         for (i, target) in left.iter().enumerate() {
-            let paired = left.len() == right.len();
-            let value = if paired {
-                values.get(i).copied()
-            } else {
-                values.first().copied()
-            }
-            .unwrap_or(Carry::No);
+            let index = if left.len() == right.len() { i } else { 0 };
+            let value = values.get(index).copied().unwrap_or(Carry::No);
             let Some(root) = root_ident(*target, self.s) else {
                 continue;
             };

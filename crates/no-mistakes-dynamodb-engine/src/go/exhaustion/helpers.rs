@@ -3,7 +3,7 @@ use super::super::{
     retry::compact,
     syntax::{children, executable, text},
 };
-use super::flow::flow;
+use super::flow::carried;
 use crate::carriers::Carry;
 use tree_sitter::Node;
 
@@ -68,8 +68,7 @@ pub(super) fn is_outer_binding(
         .any(|n| declares_node(n, s, id))
 }
 
-// Whether `id` still carries the leftovers when the next chunk reaches `retry`.
-pub(super) fn carried(outer: Node<'_>, retry: Node<'_>, s: &str, id: &str) -> Carry {
+pub(super) fn carried_to_next(outer: Node<'_>, retry: Node<'_>, s: &str, id: &str) -> Carry {
     let header = children(outer).any(|c| match c.kind() {
         "range_clause" => {
             c.child_by_field_name("left")
@@ -79,17 +78,14 @@ pub(super) fn carried(outer: Node<'_>, retry: Node<'_>, s: &str, id: &str) -> Ca
         }
         "for_clause" => c
             .child_by_field_name("initializer")
-            .is_some_and(|v| flow(v, v.end_byte() + 1, s, id).of(id) == Carry::No),
+            .is_some_and(|v| carried(v, v.end_byte() + 1, s, id) == Carry::No),
         _ => false,
     });
-    if header {
-        return Carry::No;
+    match outer.child_by_field_name("body") {
+        _ if header => Carry::No,
+        Some(body) => carried(body, retry.start_byte(), s, id),
+        None => Carry::Yes,
     }
-    outer
-        .child_by_field_name("body")
-        .map_or(Carry::Yes, |body| {
-            flow(body, retry.start_byte(), s, id).of(id)
-        })
 }
 
 pub(super) fn declared_in(outer: Node<'_>, retry: Node<'_>, s: &str, id: &str) -> bool {

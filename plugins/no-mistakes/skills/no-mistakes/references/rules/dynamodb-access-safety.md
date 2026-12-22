@@ -73,13 +73,16 @@ or function end can lose items even after a valid wait.
   after the outer loop that returns them or fails. Carrying leftovers into
   the next chunk (merging or conditional refill) stays clean when the final
   leftovers are handled after the outer loop.
-- A plain `=` to an outer variable (`lastFailed = pending`) is overwritten by
-  the next failing chunk and is reported. Accumulate instead
-  (`failed = failed + pending`, `append`, `extend`, spread, a map or dict
-  merge, or a keyed write), or `break`, return or throw right after. A later
-  `if lastFailed:` that fails is enough when the write itself only happens
-  while entries remain. A field or pointer target is not checked, and a
-  variable read in another way is `unproven-batch-handling`.
+- A plain `=` to a variable declared outside the chunk loop
+  (`lastFailed = pending`) is reported only when all four hold: the value is
+  only the leftovers (pending, a field of it, or a plain copy); the variable is
+  mentioned nowhere else in the outer loop, header or body; the path goes on to
+  the next chunk (no `break`, `return` or raise); and no condition tests the
+  variable after the loop. To fix, accumulate instead (`append`, `extend`,
+  spread, a map or dict merge, or a keyed write). Every other assignment counts
+  as saving them, including field and pointer targets. Known limit: an `else`
+  branch that only logs does not make `if first is None: first = pending` an
+  overwrite.
 - Temporaries built from the leftovers (`merged = {**pending, **chunk}`,
   `pending = merged`) keep them. A temporary built by another function is
   unproven, so merge inline to have it proven.
@@ -100,23 +103,23 @@ reads on Global Secondary Indexes, and verifies `KeyConditionExpression` keys.
 
 ## Options and defaults
 
-| Option               | Default                  | Meaning                                                                                                                                          |
-| -------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `schemaPath`         | unset                    | Path to a JSON/YAML DynamoDB schema declaration (`tables.<name>.partitionKey`, `sortKey`, `gsis`, `lsis`, `ttlAttribute`, `tenantKeyAttribute`). |
-| `schema`             | unset                    | Inline schema object matching the `schemaPath` format.                                                                                           |
-| `languages`          | `["rust", "typescript"]` | Subset of languages to scan (`"rust"`, `"typescript"`, `"go"`, `"python"`, `"csharp"`, `"swift"`).                                               |
-| `include`            | `[]`                     | Restrict analysis to matching repository-relative globs.                                                                                         |
-| `exclude`            | `[]`                     | Skip matching repository-relative globs.                                                                                                         |
-| `allowScans`         | `[]`                     | Scoped `{ file, glob, table, reason }` exceptions for deliberate admin/backfill scans. Unused entries fail under `reportUnusedAllowEntries`.     |
-| `tenantKey`          | unset                    | Enforce required `attribute` (and optional `requiredPrefix` on static literals) across selected `tables` / `excludeTables`.                      |
-| `ttl`                | unset                    | Enforce configured `attribute` presence on `PutItem` writes for selected `tables` / `excludeTables`.                                             |
-| `warnings`           | `"advise"`               | Policy for efficiency advisories (`"advise"`, `"report"` to fail check, or `"ignore"`).                                                          |
-| `maxBatchGetItems`   | `100`                    | Static upper bound for `BatchGetItem`.                                                                                                           |
-| `maxBatchWriteItems` | `25`                     | Static upper bound for `BatchWriteItem`.                                                                                                         |
-| `maxTransactItems`   | `100`                    | Static upper bound for `TransactWriteItems` / `TransactGetItems`.                                                                                |
-| `hotKeyLiterals`     | `[]`                     | Additional constant partition-key literals flagged on reads and writes.                                                                          |
-| `customWrappers`     | `[]`                     | Wrapper function/method callees (for example `dynamoHelper.exec`) that forward AWS SDK commands.                                                 |
-| `unanalyzable`       | inherited                | Policy (`report`, `advise`, `ignore`) for parse failures, untraceable sends and dynamic inputs needed by configured policies.                    |
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `schemaPath` | unset | Path to a JSON/YAML DynamoDB schema declaration (`tables.<name>.partitionKey`, `sortKey`, `gsis`, `lsis`, `ttlAttribute`, `tenantKeyAttribute`). |
+| `schema` | unset | Inline schema object matching the `schemaPath` format. |
+| `languages` | `["rust", "typescript"]` | Subset of languages to scan (`"rust"`, `"typescript"`, `"go"`, `"python"`, `"csharp"`, `"swift"`). |
+| `include` | `[]` | Restrict analysis to matching repository-relative globs. |
+| `exclude` | `[]` | Skip matching repository-relative globs. |
+| `allowScans` | `[]` | Scoped `{ file, glob, table, reason }` exceptions for deliberate admin/backfill scans. Unused entries fail under `reportUnusedAllowEntries`. |
+| `tenantKey` | unset | Enforce required `attribute` (and optional `requiredPrefix` on static literals) across selected `tables` / `excludeTables`. |
+| `ttl` | unset | Enforce configured `attribute` presence on `PutItem` writes for selected `tables` / `excludeTables`. |
+| `warnings` | `"advise"` | Policy for efficiency advisories (`"advise"`, `"report"` to fail check, or `"ignore"`). |
+| `maxBatchGetItems` | `100` | Static upper bound for `BatchGetItem`. |
+| `maxBatchWriteItems` | `25` | Static upper bound for `BatchWriteItem`. |
+| `maxTransactItems` | `100` | Static upper bound for `TransactWriteItems` / `TransactGetItems`. |
+| `hotKeyLiterals` | `[]` | Additional constant partition-key literals flagged on reads and writes. |
+| `customWrappers` | `[]` | Wrapper function/method callees (for example `dynamoHelper.exec`) that forward AWS SDK commands. |
+| `unanalyzable` | inherited | Policy (`report`, `advise`, `ignore`) for parse failures, untraceable sends and dynamic inputs needed by configured policies. |
 
 Full configuration with schema, tenant isolation, TTL, and scoped scan allowances:
 

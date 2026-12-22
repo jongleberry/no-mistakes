@@ -17,35 +17,6 @@ export async function loseLast(chunks) {
   }
 }
 
-export async function loseLastUnguarded(chunks) {
-  let last;
-  for (const chunk of chunks) {
-    let pending = chunk;
-    for (let attempt = 0; attempt < 4; attempt++) {
-      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
-      pending = out.UnprocessedItems;
-      if (!pending || Object.keys(pending).length === 0) break;
-      await pause(2 ** attempt);
-    }
-    last = pending;
-  }
-}
-
-export async function loseLastReturned(chunks) {
-  let last;
-  for (const chunk of chunks) {
-    let pending = chunk;
-    for (let attempt = 0; attempt < 4; attempt++) {
-      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
-      pending = out.UnprocessedItems;
-      if (!pending || Object.keys(pending).length === 0) break;
-      await pause(2 ** attempt);
-    }
-    if (pending && Object.keys(pending).length > 0) last = pending;
-  }
-  return last;
-}
-
 export async function loseLastCopy(chunks) {
   let last;
   for (const chunk of chunks) {
@@ -76,39 +47,6 @@ export async function loseLastAfterContinue(chunks) {
   }
 }
 
-export async function loseLastConditionalBreak(chunks) {
-  let last;
-  for (const chunk of chunks) {
-    let pending = chunk;
-    for (let attempt = 0; attempt < 4; attempt++) {
-      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
-      pending = out.UnprocessedItems;
-      if (!pending || Object.keys(pending).length === 0) break;
-      await pause(2 ** attempt);
-    }
-    if (pending && Object.keys(pending).length > 0) {
-      last = pending;
-      if (full()) break;
-    }
-  }
-  return last;
-}
-
-export async function loseLastUnguardedCheck(chunks) {
-  let last;
-  for (const chunk of chunks) {
-    let pending = chunk;
-    for (let attempt = 0; attempt < 4; attempt++) {
-      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
-      pending = out.UnprocessedItems;
-      if (!pending || Object.keys(pending).length === 0) break;
-      await pause(2 ** attempt);
-    }
-    last = pending;
-  }
-  if (last) throw new Error("exhausted");
-}
-
 export async function keepConcat(chunks) {
   let failed = [];
   for (const chunk of chunks) {
@@ -135,24 +73,6 @@ export async function keepSpread(chunks) {
       await pause(2 ** attempt);
     }
     if (pending && Object.keys(pending).length > 0) failed = [...failed, ...pending.orders];
-  }
-  return failed;
-}
-
-export async function keepThroughTemp(chunks) {
-  let failed = [];
-  for (const chunk of chunks) {
-    let pending = chunk;
-    for (let attempt = 0; attempt < 4; attempt++) {
-      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
-      pending = out.UnprocessedItems;
-      if (!pending || Object.keys(pending).length === 0) break;
-      await pause(2 ** attempt);
-    }
-    if (pending && Object.keys(pending).length > 0) {
-      const merged = failed.concat(pending.orders);
-      failed = merged;
-    }
   }
   return failed;
 }
@@ -207,21 +127,6 @@ export async function keepLastCheckedAfter(chunks) {
   if (last !== undefined) throw new Error("exhausted");
 }
 
-export async function keepLastTruthyAfter(chunks) {
-  let last;
-  for (const chunk of chunks) {
-    let pending = chunk;
-    for (let attempt = 0; attempt < 4; attempt++) {
-      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
-      pending = out.UnprocessedItems;
-      if (!pending || Object.keys(pending).length === 0) break;
-      await pause(2 ** attempt);
-    }
-    if (pending && Object.keys(pending).length > 0) last = pending;
-  }
-  if (last) throw new Error(JSON.stringify(last));
-}
-
 export async function keepLastPushed(chunks) {
   let last;
   const saved = [];
@@ -256,20 +161,6 @@ export async function keepSlotIntoNextChunk(chunks) {
   return carry;
 }
 
-export async function loseSlotIntoNextChunk(chunks) {
-  let carry = {};
-  for (const chunk of chunks) {
-    let pending = { ...carry, ...chunk };
-    for (let attempt = 0; attempt < 4; attempt++) {
-      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
-      pending = out.UnprocessedItems;
-      if (!pending || Object.keys(pending).length === 0) break;
-      await pause(2 ** attempt);
-    }
-    carry = pending;
-  }
-}
-
 export async function keepFirstOrPush(chunks) {
   let first;
   for (const chunk of chunks) {
@@ -301,23 +192,6 @@ export async function keepFirstOnly(chunks) {
     if (pending && Object.keys(pending).length > 0 && !first) first = pending;
   }
   return first;
-}
-
-export async function keepLastLogged(chunks) {
-  let last;
-  for (const chunk of chunks) {
-    let pending = chunk;
-    for (let attempt = 0; attempt < 4; attempt++) {
-      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
-      pending = out.UnprocessedItems;
-      if (!pending || Object.keys(pending).length === 0) break;
-      await pause(2 ** attempt);
-    }
-    if (pending && Object.keys(pending).length > 0) {
-      last = pending;
-      audit(last);
-    }
-  }
 }
 
 export async function keepKeyed(chunks) {
@@ -364,7 +238,25 @@ export async function opaqueLastWrapped(chunks) {
   }
 }
 
-export async function keepLastNullish(chunks) {
+export async function keepFirstOrLog(chunks) {
+  let first;
+  for (const chunk of chunks) {
+    let pending = chunk;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
+      pending = out.UnprocessedItems;
+      if (!pending || Object.keys(pending).length === 0) break;
+      await pause(2 ** attempt);
+    }
+    if (pending && Object.keys(pending).length > 0) {
+      if (!first) first = pending;
+      else audit(pending);
+    }
+  }
+  return first;
+}
+
+export async function loseLastComputed(chunks) {
   let last;
   for (const chunk of chunks) {
     let pending = chunk;
@@ -374,25 +266,84 @@ export async function keepLastNullish(chunks) {
       if (!pending || Object.keys(pending).length === 0) break;
       await pause(2 ** attempt);
     }
-    if (pending && Object.keys(pending).length > 0) last ??= pending;
+    if (pending && Object.keys(pending).length > 0) last = pending["t"];
   }
   return last;
 }
 
-export async function keepSnapshotOfCarried(chunks) {
-  let pending = {};
+export async function loseLastSpreadArray(chunks) {
   let last;
   for (const chunk of chunks) {
-    pending = { ...pending, ...chunk };
+    let pending = chunk;
     for (let attempt = 0; attempt < 4; attempt++) {
       const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
       pending = out.UnprocessedItems;
       if (!pending || Object.keys(pending).length === 0) break;
       await pause(2 ** attempt);
     }
-    last = pending;
+    if (pending && Object.keys(pending).length > 0) last = [...pending.t];
   }
-  return pending;
+  return last;
+}
+
+export async function loseLastClone(chunks) {
+  let last;
+  for (const chunk of chunks) {
+    let pending = chunk;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
+      pending = out.UnprocessedItems;
+      if (!pending || Object.keys(pending).length === 0) break;
+      await pause(2 ** attempt);
+    }
+    if (pending && Object.keys(pending).length > 0) last = structuredClone(pending);
+  }
+  return last;
+}
+
+export async function loseLastSlice(chunks) {
+  let last;
+  for (const chunk of chunks) {
+    let pending = chunk;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
+      pending = out.UnprocessedItems;
+      if (!pending || Object.keys(pending).length === 0) break;
+      await pause(2 ** attempt);
+    }
+    if (pending && Object.keys(pending).length > 0) last = pending.t.slice();
+  }
+  return last;
+}
+
+export async function keepLastWhileAfter(chunks) {
+  let last;
+  for (const chunk of chunks) {
+    let pending = chunk;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
+      pending = out.UnprocessedItems;
+      if (!pending || Object.keys(pending).length === 0) break;
+      await pause(2 ** attempt);
+    }
+    if (pending && Object.keys(pending).length > 0) last = pending;
+  }
+  while (last) last = drain(last);
+}
+
+export async function keepLastTernaryAfter(chunks) {
+  let last;
+  for (const chunk of chunks) {
+    let pending = chunk;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
+      pending = out.UnprocessedItems;
+      if (!pending || Object.keys(pending).length === 0) break;
+      await pause(2 ** attempt);
+    }
+    if (pending && Object.keys(pending).length > 0) last = pending;
+  }
+  return last ? "failed" : "ok";
 }
 
 export async function keepMergedTemp(chunks) {
@@ -625,4 +576,96 @@ export async function loseTempOverwritten(chunks) {
     }
   }
   return pending;
+}
+
+export async function keepMemberMerge(chunks) {
+  let pending = {};
+  for (const chunk of chunks) {
+    const merged = {};
+    merged.t = pending;
+    pending = merged;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
+      pending = out.UnprocessedItems;
+      if (!pending || Object.keys(pending).length === 0) break;
+      await pause(2 ** attempt);
+    }
+  }
+  return pending;
+}
+
+export async function keepSpreadPush(chunks) {
+  let pending = {};
+  for (const chunk of chunks) {
+    const merged = [];
+    merged.push(...pending);
+    pending = merged;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
+      pending = out.UnprocessedItems;
+      if (!pending || Object.keys(pending).length === 0) break;
+      await pause(2 ** attempt);
+    }
+  }
+  return pending;
+}
+
+export async function keepUnshiftLoop(chunks) {
+  let pending = {};
+  for (const chunk of chunks) {
+    const merged = [...chunk];
+    for (const index in pending) merged.unshift(pending[index]);
+    pending = merged;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
+      pending = out.UnprocessedItems;
+      if (!pending || Object.keys(pending).length === 0) break;
+      await pause(2 ** attempt);
+    }
+  }
+  return pending;
+}
+
+export async function keepClassicLoop(chunks) {
+  let pending = {};
+  for (const chunk of chunks) {
+    const merged = [...chunk];
+    for (let i = 0; i < pending.length; i++) merged.push(pending[i]);
+    pending = merged;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
+      pending = out.UnprocessedItems;
+      if (!pending || Object.keys(pending).length === 0) break;
+      await pause(2 ** attempt);
+    }
+  }
+  return pending;
+}
+
+export async function keepQueue(queue) {
+  while (queue.length) {
+    const rest = queue.slice(25);
+    let pending = { t: queue.slice(0, 25) };
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
+      pending = out.UnprocessedItems;
+      if (!pending || Object.keys(pending).length === 0) break;
+      await pause(2 ** attempt);
+    }
+    queue = [...rest, ...(pending.t ?? [])];
+  }
+}
+
+export async function keepQueueLength(queue) {
+  while (queue.length > 0) {
+    const rest = queue.slice(25);
+    let pending = { t: queue.slice(0, 25) };
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
+      pending = out.UnprocessedItems;
+      if (!pending || Object.keys(pending).length === 0) break;
+      await pause(2 ** attempt);
+    }
+    queue = pending.t ?? [];
+  }
 }

@@ -7,9 +7,9 @@ import (
 	"slices"
 	"time"
 
+	"github.com/aws/aws-sdk-go-v2/aws"
 	db "github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
-	"github.com/aws/aws-sdk-go-v2/aws"
 )
 
 type Batch = map[string][]types.WriteRequest
@@ -40,52 +40,6 @@ func loseLast(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error
 		}
 	}
 	return nil, nil
-}
-
-func loseLastUnguarded(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
-	client := db.NewFromConfig(cfg)
-	var last Batch
-	for i, chunk := range chunks {
-		_ = i
-		pending := chunk
-		for attempt := 0; attempt < 4; attempt++ {
-			out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
-			if err != nil {
-				return nil, err
-			}
-			pending = out.UnprocessedItems
-			if len(pending) == 0 {
-				break
-			}
-			time.Sleep(time.Duration(1<<attempt) * time.Millisecond)
-		}
-		last = pending
-	}
-	return nil, nil
-}
-
-func loseLastReturned(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
-	client := db.NewFromConfig(cfg)
-	var last Batch
-	for i, chunk := range chunks {
-		_ = i
-		pending := chunk
-		for attempt := 0; attempt < 4; attempt++ {
-			out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
-			if err != nil {
-				return nil, err
-			}
-			pending = out.UnprocessedItems
-			if len(pending) == 0 {
-				break
-			}
-			time.Sleep(time.Duration(1<<attempt) * time.Millisecond)
-		}
-		if len(pending) > 0 {
-			last = pending
-		}
-	}
-	return last, nil
 }
 
 func loseLastCopy(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
@@ -137,84 +91,6 @@ func loseLastAfterContinue(ctx context.Context, cfg aws.Config, chunks []Batch) 
 	return nil, nil
 }
 
-func loseLastConditionalBreak(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
-	client := db.NewFromConfig(cfg)
-	var last Batch
-	for i, chunk := range chunks {
-		_ = i
-		pending := chunk
-		for attempt := 0; attempt < 4; attempt++ {
-			out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
-			if err != nil {
-				return nil, err
-			}
-			pending = out.UnprocessedItems
-			if len(pending) == 0 {
-				break
-			}
-			time.Sleep(time.Duration(1<<attempt) * time.Millisecond)
-		}
-		if len(pending) > 0 {
-			last = pending
-			if full() {
-				break
-			}
-		}
-	}
-	return last, nil
-}
-
-func loseLastUnguardedCheck(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
-	client := db.NewFromConfig(cfg)
-	var last Batch
-	for i, chunk := range chunks {
-		_ = i
-		pending := chunk
-		for attempt := 0; attempt < 4; attempt++ {
-			out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
-			if err != nil {
-				return nil, err
-			}
-			pending = out.UnprocessedItems
-			if len(pending) == 0 {
-				break
-			}
-			time.Sleep(time.Duration(1<<attempt) * time.Millisecond)
-		}
-		last = pending
-	}
-	if len(last) > 0 {
-		return nil, errExhausted
-	}
-	return nil, nil
-}
-
-func opaqueLastLength(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
-	client := db.NewFromConfig(cfg)
-	var last Batch
-	count := 0
-	for i, chunk := range chunks {
-		_ = i
-		pending := chunk
-		for attempt := 0; attempt < 4; attempt++ {
-			out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
-			if err != nil {
-				return nil, err
-			}
-			pending = out.UnprocessedItems
-			if len(pending) == 0 {
-				break
-			}
-			time.Sleep(time.Duration(1<<attempt) * time.Millisecond)
-		}
-		if len(pending) > 0 {
-			last = pending
-		}
-		count += len(last)
-	}
-	return nil, nil
-}
-
 func keepConcat(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
 	client := db.NewFromConfig(cfg)
 	var failed []types.WriteRequest
@@ -234,31 +110,6 @@ func keepConcat(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, err
 		}
 		if len(pending) > 0 {
 			failed = slices.Concat(failed, pending["orders"])
-		}
-	}
-	return Batch{"orders": failed}, nil
-}
-
-func opaqueThroughTemp(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
-	client := db.NewFromConfig(cfg)
-	var failed []types.WriteRequest
-	for i, chunk := range chunks {
-		_ = i
-		pending := chunk
-		for attempt := 0; attempt < 4; attempt++ {
-			out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
-			if err != nil {
-				return nil, err
-			}
-			pending = out.UnprocessedItems
-			if len(pending) == 0 {
-				break
-			}
-			time.Sleep(time.Duration(1<<attempt) * time.Millisecond)
-		}
-		if len(pending) > 0 {
-			merged := append(failed, pending["orders"]...)
-			failed = merged
 		}
 	}
 	return Batch{"orders": failed}, nil
@@ -341,33 +192,6 @@ func keepLastCheckedAfter(ctx context.Context, cfg aws.Config, chunks []Batch) (
 	return nil, nil
 }
 
-func keepLastLengthAfter(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
-	client := db.NewFromConfig(cfg)
-	var last Batch
-	for i, chunk := range chunks {
-		_ = i
-		pending := chunk
-		for attempt := 0; attempt < 4; attempt++ {
-			out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
-			if err != nil {
-				return nil, err
-			}
-			pending = out.UnprocessedItems
-			if len(pending) == 0 {
-				break
-			}
-			time.Sleep(time.Duration(1<<attempt) * time.Millisecond)
-		}
-		if len(pending) > 0 {
-			last = pending
-		}
-	}
-	if len(last) > 0 {
-		return last, errExhausted
-	}
-	return nil, nil
-}
-
 func keepLastAppended(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
 	client := db.NewFromConfig(cfg)
 	var last Batch
@@ -417,54 +241,6 @@ func keepSlotIntoNextChunk(ctx context.Context, cfg aws.Config, chunks []Batch) 
 	return carry, nil
 }
 
-func loseSlotIntoNextChunk(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
-	client := db.NewFromConfig(cfg)
-	var carry Batch
-	for i, chunk := range chunks {
-		_ = i
-		pending := maps.Clone(chunk)
-		maps.Copy(pending, carry)
-		for attempt := 0; attempt < 4; attempt++ {
-			out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
-			if err != nil {
-				return nil, err
-			}
-			pending = out.UnprocessedItems
-			if len(pending) == 0 {
-				break
-			}
-			time.Sleep(time.Duration(1<<attempt) * time.Millisecond)
-		}
-		carry = pending
-	}
-	return nil, nil
-}
-
-func opaqueSlotReadFirst(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
-	client := db.NewFromConfig(cfg)
-	var last Batch
-	for i, chunk := range chunks {
-		_ = i
-		audit(last)
-		pending := chunk
-		for attempt := 0; attempt < 4; attempt++ {
-			out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
-			if err != nil {
-				return nil, err
-			}
-			pending = out.UnprocessedItems
-			if len(pending) == 0 {
-				break
-			}
-			time.Sleep(time.Duration(1<<attempt) * time.Millisecond)
-		}
-		if len(pending) > 0 {
-			last = pending
-		}
-	}
-	return nil, nil
-}
-
 func keepFirstOrAppend(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
 	client := db.NewFromConfig(cfg)
 	var first Batch
@@ -491,79 +267,6 @@ func keepFirstOrAppend(ctx context.Context, cfg aws.Config, chunks []Batch) (Bat
 		}
 	}
 	return first, nil
-}
-
-func opaqueFirstOnly(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
-	client := db.NewFromConfig(cfg)
-	var first Batch
-	for i, chunk := range chunks {
-		_ = i
-		pending := chunk
-		for attempt := 0; attempt < 4; attempt++ {
-			out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
-			if err != nil {
-				return nil, err
-			}
-			pending = out.UnprocessedItems
-			if len(pending) == 0 {
-				break
-			}
-			time.Sleep(time.Duration(1<<attempt) * time.Millisecond)
-		}
-		if len(pending) > 0 && first == nil {
-			first = pending
-		}
-	}
-	return first, nil
-}
-
-func opaqueLastLogged(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
-	client := db.NewFromConfig(cfg)
-	var last Batch
-	for i, chunk := range chunks {
-		_ = i
-		pending := chunk
-		for attempt := 0; attempt < 4; attempt++ {
-			out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
-			if err != nil {
-				return nil, err
-			}
-			pending = out.UnprocessedItems
-			if len(pending) == 0 {
-				break
-			}
-			time.Sleep(time.Duration(1<<attempt) * time.Millisecond)
-		}
-		if len(pending) > 0 {
-			last = pending
-			audit(last)
-		}
-	}
-	return nil, nil
-}
-
-func opaqueElementOnly(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
-	client := db.NewFromConfig(cfg)
-	var lastItems []types.WriteRequest
-	for i, chunk := range chunks {
-		_ = i
-		pending := chunk
-		for attempt := 0; attempt < 4; attempt++ {
-			out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
-			if err != nil {
-				return nil, err
-			}
-			pending = out.UnprocessedItems
-			if len(pending) == 0 {
-				break
-			}
-			time.Sleep(time.Duration(1<<attempt) * time.Millisecond)
-		}
-		for _, items := range pending {
-			lastItems = items
-		}
-	}
-	return Batch{"orders": lastItems}, nil
 }
 
 func keepKeyed(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
@@ -614,56 +317,6 @@ func keepFieldUntracked(ctx context.Context, cfg aws.Config, chunks []Batch) (Ba
 	return result.last, nil
 }
 
-func loseLastMultiAssign(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
-	client := db.NewFromConfig(cfg)
-	var last Batch
-	count := 0
-	for i, chunk := range chunks {
-		_ = i
-		pending := chunk
-		for attempt := 0; attempt < 4; attempt++ {
-			out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
-			if err != nil {
-				return nil, err
-			}
-			pending = out.UnprocessedItems
-			if len(pending) == 0 {
-				break
-			}
-			time.Sleep(time.Duration(1<<attempt) * time.Millisecond)
-		}
-		if len(pending) > 0 {
-			last, count = pending, count+1
-		}
-	}
-	return last, nil
-}
-
-func opaqueInSwitch(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
-	client := db.NewFromConfig(cfg)
-	var last Batch
-	for i, chunk := range chunks {
-		_ = i
-		pending := chunk
-		for attempt := 0; attempt < 4; attempt++ {
-			out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
-			if err != nil {
-				return nil, err
-			}
-			pending = out.UnprocessedItems
-			if len(pending) == 0 {
-				break
-			}
-			time.Sleep(time.Duration(1<<attempt) * time.Millisecond)
-		}
-		switch {
-		case len(pending) > 0:
-			last = pending
-		}
-	}
-	return nil, nil
-}
-
 func opaqueLastWrapped(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
 	client := db.NewFromConfig(cfg)
 	var last Batch
@@ -688,8 +341,9 @@ func opaqueLastWrapped(ctx context.Context, cfg aws.Config, chunks []Batch) (Bat
 	return nil, nil
 }
 
-func opaquePackageVar(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
+func loseFirstOnly(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
 	client := db.NewFromConfig(cfg)
+	var first Batch
 	for i, chunk := range chunks {
 		_ = i
 		pending := chunk
@@ -705,19 +359,20 @@ func opaquePackageVar(ctx context.Context, cfg aws.Config, chunks []Batch) (Batc
 			time.Sleep(time.Duration(1<<attempt) * time.Millisecond)
 		}
 		if len(pending) > 0 {
-			packageLast = pending
+			if first == nil {
+				first = pending
+			}
 		}
 	}
-	return nil, nil
+	return first, nil
 }
 
-func keepSnapshotOfCarried(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
+func opaqueFirstOrLog(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
 	client := db.NewFromConfig(cfg)
-	pending := Batch{}
-	var last Batch
+	var first Batch
 	for i, chunk := range chunks {
 		_ = i
-		maps.Copy(pending, chunk)
+		pending := chunk
 		for attempt := 0; attempt < 4; attempt++ {
 			out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
 			if err != nil {
@@ -729,10 +384,92 @@ func keepSnapshotOfCarried(ctx context.Context, cfg aws.Config, chunks []Batch) 
 			}
 			time.Sleep(time.Duration(1<<attempt) * time.Millisecond)
 		}
-		last = pending
+		if len(pending) > 0 {
+			if first == nil {
+				first = pending
+			} else {
+				audit(pending)
+			}
+		}
 	}
-	audit(last)
-	return pending, nil
+	return first, nil
+}
+
+func loseLastParen(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
+	client := db.NewFromConfig(cfg)
+	var last Batch
+	for i, chunk := range chunks {
+		_ = i
+		pending := chunk
+		for attempt := 0; attempt < 4; attempt++ {
+			out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
+			if err != nil {
+				return nil, err
+			}
+			pending = out.UnprocessedItems
+			if len(pending) == 0 {
+				break
+			}
+			time.Sleep(time.Duration(1<<attempt) * time.Millisecond)
+		}
+		if len(pending) > 0 {
+			last = (pending)
+		}
+	}
+	return nil, nil
+}
+
+func keepLastSwitched(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
+	client := db.NewFromConfig(cfg)
+	var last Batch
+	for i, chunk := range chunks {
+		_ = i
+		pending := chunk
+		for attempt := 0; attempt < 4; attempt++ {
+			out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
+			if err != nil {
+				return nil, err
+			}
+			pending = out.UnprocessedItems
+			if len(pending) == 0 {
+				break
+			}
+			time.Sleep(time.Duration(1<<attempt) * time.Millisecond)
+		}
+		if len(pending) > 0 {
+			last = pending
+		}
+	}
+	switch {
+	case last != nil:
+		return nil, errExhausted
+	}
+	return nil, nil
+}
+
+func keepLastThenPanic(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
+	client := db.NewFromConfig(cfg)
+	var last Batch
+	for i, chunk := range chunks {
+		_ = i
+		pending := chunk
+		for attempt := 0; attempt < 4; attempt++ {
+			out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
+			if err != nil {
+				return nil, err
+			}
+			pending = out.UnprocessedItems
+			if len(pending) == 0 {
+				break
+			}
+			time.Sleep(time.Duration(1<<attempt) * time.Millisecond)
+		}
+		if len(pending) > 0 {
+			last = pending
+			panic("exhausted")
+		}
+	}
+	return nil, nil
 }
 
 func keepMergedTemp(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
@@ -1026,4 +763,50 @@ func loseTempOverwritten(ctx context.Context, cfg aws.Config, chunks []Batch) (B
 		}
 	}
 	return pending, nil
+}
+
+func keepQueue(ctx context.Context, cfg aws.Config, queue []types.WriteRequest) (Batch, error) {
+	client := db.NewFromConfig(cfg)
+	for len(queue) > 0 {
+		size := min(25, len(queue))
+		rest := queue[size:]
+		_ = rest
+		pending := Batch{"orders": queue[:size]}
+		for attempt := 0; attempt < 4; attempt++ {
+			out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
+			if err != nil {
+				return nil, err
+			}
+			pending = out.UnprocessedItems
+			if len(pending) == 0 {
+				break
+			}
+			time.Sleep(time.Duration(1<<attempt) * time.Millisecond)
+		}
+		queue = append(rest, pending["orders"]...)
+	}
+	return nil, nil
+}
+
+func keepQueueOnly(ctx context.Context, cfg aws.Config, queue []types.WriteRequest) (Batch, error) {
+	client := db.NewFromConfig(cfg)
+	for len(queue) > 0 {
+		size := min(25, len(queue))
+		rest := queue[size:]
+		_ = rest
+		pending := Batch{"orders": queue[:size]}
+		for attempt := 0; attempt < 4; attempt++ {
+			out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
+			if err != nil {
+				return nil, err
+			}
+			pending = out.UnprocessedItems
+			if len(pending) == 0 {
+				break
+			}
+			time.Sleep(time.Duration(1<<attempt) * time.Millisecond)
+		}
+		queue = pending["orders"]
+	}
+	return nil, nil
 }

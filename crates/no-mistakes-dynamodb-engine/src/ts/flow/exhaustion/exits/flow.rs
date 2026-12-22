@@ -1,4 +1,3 @@
-use super::transfers::transfers;
 use crate::carriers::{Carriers, Carry};
 use crate::ts::literals::unwrap_ast;
 use oxc_ast::ast::{
@@ -9,41 +8,19 @@ use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
 use oxc_syntax::operator::{AssignmentOperator, BinaryOperator, UnaryOperator};
 
-// What carries `seed` when `body` reaches the offset `until`.
-pub(super) fn flow(body: &Statement<'_>, until: usize, seed: &str) -> Carriers {
+// What `seed` still holds when `body` reaches the offset `until`.
+pub(super) fn flow(body: &Statement<'_>, until: usize, seed: &str) -> Carry {
     let mut flow = Flow {
         until,
-        skip: None,
         sure: true,
         carriers: Carriers::new(seed),
     };
     flow.visit_statement(body);
-    flow.carriers
-}
-
-// Whether `value`, read at `until`, holds what `seed` held because of a write
-// after the retry loop at `retry`.
-pub(super) fn holds(
-    body: &Statement<'_>,
-    retry: usize,
-    until: usize,
-    seed: &str,
-    value: &Expression<'_>,
-) -> bool {
-    let mut flow = Flow {
-        until,
-        skip: Some(retry),
-        sure: true,
-        carriers: Carriers::new(seed),
-    };
-    flow.visit_statement(body);
-    flow.value(value) != Carry::No
+    flow.carriers.of(seed)
 }
 
 pub(super) struct Flow {
     until: usize,
-    // The retry loop, whose writes do not count.
-    skip: Option<usize>,
     sure: bool,
     pub(super) carriers: Carriers,
 }
@@ -71,15 +48,12 @@ impl<'a> Visit<'a> for Reads<'_> {
 }
 
 impl Flow {
+    // A wait counts as proven in TypeScript, so there is no unproven level.
     pub(super) fn value(&self, expr: &Expression<'_>) -> Carry {
-        let yes = |id: &str| self.carriers.of(id) == Carry::Yes;
-        if transfers(expr, &yes) {
-            return Carry::Yes;
-        }
         let mut reads = Reads(&self.carriers, false);
         reads.visit_expression(expr);
         if reads.1 {
-            Carry::Maybe
+            Carry::Yes
         } else {
             Carry::No
         }
@@ -117,8 +91,7 @@ pub(super) fn root<'s>(expr: &'s Expression<'_>) -> Option<&'s str> {
 impl<'a> Visit<'a> for Flow {
     fn visit_statement(&mut self, stmt: &Statement<'a>) {
         let start = stmt.span().start as usize;
-        let before = |skip| start == skip || stmt.span().end as usize <= skip;
-        if start >= self.until || self.skip.is_some_and(before) {
+        if start >= self.until {
             return;
         }
         match stmt {
@@ -179,12 +152,12 @@ impl<'a> Visit<'a> for Flow {
                 self.carriers.assign(id, value, itself, self.sure);
             }
             Some(id) => self.carriers.add(id, value),
-            None => {
-                let target = a.left.as_member_expression().map(|m| m.object());
-                if let Some(root) = target.and_then(root) {
-                    self.carriers.add(root, value);
-                }
-            }
+            None => {}
+        }
+        // `merged.items = pending` puts them into `merged`.
+        let target = a.left.as_member_expression().map(|m| m.object());
+        if let Some(root) = target.and_then(root) {
+            self.carriers.add(root, value);
         }
         walk::walk_assignment_expression(self, a);
     }

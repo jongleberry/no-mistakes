@@ -1,5 +1,7 @@
 import boto3
+import copy
 import itertools
+import sys
 import threading
 import time
 
@@ -19,34 +21,6 @@ def lose_last(chunks):
             time.sleep(2 ** attempt)
         if pending:
             last = pending
-
-
-def lose_last_unguarded(chunks):
-    last = None
-    for chunk in chunks:
-        pending = chunk
-        for attempt in range(4):
-            out = client.batch_write_item(RequestItems=pending)
-            pending = out["UnprocessedItems"]
-            if not pending:
-                break
-            time.sleep(2 ** attempt)
-        last = pending
-
-
-def lose_last_returned(chunks):
-    last = None
-    for chunk in chunks:
-        pending = chunk
-        for attempt in range(4):
-            out = client.batch_write_item(RequestItems=pending)
-            pending = out["UnprocessedItems"]
-            if not pending:
-                break
-            time.sleep(2 ** attempt)
-        if pending:
-            last = pending
-    return last
 
 
 def lose_last_copy(chunks):
@@ -79,89 +53,6 @@ def lose_last_after_continue(chunks):
         last = pending
 
 
-def lose_last_conditional_break(chunks):
-    last = None
-    for chunk in chunks:
-        pending = chunk
-        for attempt in range(4):
-            out = client.batch_write_item(RequestItems=pending)
-            pending = out["UnprocessedItems"]
-            if not pending:
-                break
-            time.sleep(2 ** attempt)
-        if pending:
-            last = pending
-            if full():
-                break
-    return last
-
-
-def lose_last_unguarded_check(chunks):
-    last = None
-    for chunk in chunks:
-        pending = chunk
-        for attempt in range(4):
-            out = client.batch_write_item(RequestItems=pending)
-            pending = out["UnprocessedItems"]
-            if not pending:
-                break
-            time.sleep(2 ** attempt)
-        last = pending
-    if last:
-        raise RuntimeError("exhausted")
-
-
-def opaque_last_length(chunks):
-    last = None
-    count = 0
-    for chunk in chunks:
-        pending = chunk
-        for attempt in range(4):
-            out = client.batch_write_item(RequestItems=pending)
-            pending = out["UnprocessedItems"]
-            if not pending:
-                break
-            time.sleep(2 ** attempt)
-        if pending:
-            last = pending
-        count += len(last)
-    return count
-
-
-def lose_last_in_try(chunks):
-    last = None
-    for chunk in chunks:
-        pending = chunk
-        for attempt in range(4):
-            out = client.batch_write_item(RequestItems=pending)
-            pending = out["UnprocessedItems"]
-            if not pending:
-                break
-            time.sleep(2 ** attempt)
-        if pending:
-            try:
-                last = pending
-            finally:
-                audit()
-
-
-def lose_last_return_wrapped_check(chunks):
-    last = None
-    for chunk in chunks:
-        pending = chunk
-        for attempt in range(4):
-            out = client.batch_write_item(RequestItems=pending)
-            pending = out["UnprocessedItems"]
-            if not pending:
-                break
-            time.sleep(2 ** attempt)
-        if pending:
-            last = pending
-    if last:
-        return last
-    return None
-
-
 def keep_concat(chunks):
     failed = []
     for chunk in chunks:
@@ -189,37 +80,6 @@ def keep_spread(chunks):
             time.sleep(2 ** attempt)
         if pending:
             failed = {**failed, **pending}
-    return failed
-
-
-def keep_chain(chunks):
-    failed = []
-    for chunk in chunks:
-        pending = chunk
-        for attempt in range(4):
-            out = client.batch_write_item(RequestItems=pending)
-            pending = out["UnprocessedItems"]
-            if not pending:
-                break
-            time.sleep(2 ** attempt)
-        if pending:
-            failed = list(itertools.chain(failed, pending.values()))
-    return failed
-
-
-def opaque_through_temp(chunks):
-    failed = []
-    for chunk in chunks:
-        pending = chunk
-        for attempt in range(4):
-            out = client.batch_write_item(RequestItems=pending)
-            pending = out["UnprocessedItems"]
-            if not pending:
-                break
-            time.sleep(2 ** attempt)
-        if pending:
-            merged = failed + [pending]
-            failed = merged
     return failed
 
 
@@ -285,22 +145,6 @@ def keep_last_checked_after(chunks):
         raise RuntimeError("exhausted")
 
 
-def keep_last_truthy_after(chunks):
-    last = None
-    for chunk in chunks:
-        pending = chunk
-        for attempt in range(4):
-            out = client.batch_write_item(RequestItems=pending)
-            pending = out["UnprocessedItems"]
-            if not pending:
-                break
-            time.sleep(2 ** attempt)
-        if pending:
-            last = pending
-    if last:
-        raise RuntimeError(last)
-
-
 def keep_last_appended(chunks):
     last = None
     saved = []
@@ -332,34 +176,6 @@ def keep_slot_into_next_chunk(chunks):
     return carry
 
 
-def lose_slot_into_next_chunk(chunks):
-    carry = {}
-    for chunk in chunks:
-        pending = {**carry, **chunk}
-        for attempt in range(4):
-            out = client.batch_write_item(RequestItems=pending)
-            pending = out["UnprocessedItems"]
-            if not pending:
-                break
-            time.sleep(2 ** attempt)
-        carry = pending
-
-
-def opaque_slot_read_first(chunks):
-    last = None
-    for chunk in chunks:
-        audit(last)
-        pending = chunk
-        for attempt in range(4):
-            out = client.batch_write_item(RequestItems=pending)
-            pending = out["UnprocessedItems"]
-            if not pending:
-                break
-            time.sleep(2 ** attempt)
-        if pending:
-            last = pending
-
-
 def keep_first_or_update(chunks):
     first = None
     for chunk in chunks:
@@ -376,51 +192,6 @@ def keep_first_or_update(chunks):
             else:
                 first.update(pending)
     return first
-
-
-def opaque_first_only(chunks):
-    first = None
-    for chunk in chunks:
-        pending = chunk
-        for attempt in range(4):
-            out = client.batch_write_item(RequestItems=pending)
-            pending = out["UnprocessedItems"]
-            if not pending:
-                break
-            time.sleep(2 ** attempt)
-        if pending and first is None:
-            first = pending
-    return first
-
-
-def opaque_last_logged(chunks):
-    last = None
-    for chunk in chunks:
-        pending = chunk
-        for attempt in range(4):
-            out = client.batch_write_item(RequestItems=pending)
-            pending = out["UnprocessedItems"]
-            if not pending:
-                break
-            time.sleep(2 ** attempt)
-        if pending:
-            last = pending
-            audit(last)
-
-
-def opaque_element_only(chunks):
-    newest = None
-    for chunk in chunks:
-        pending = chunk
-        for attempt in range(4):
-            out = client.batch_write_item(RequestItems=pending)
-            pending = out["UnprocessedItems"]
-            if not pending:
-                break
-            time.sleep(2 ** attempt)
-        for item in pending:
-            newest = item
-    return newest
 
 
 def keep_keyed(chunks):
@@ -453,20 +224,6 @@ def keep_field_untracked(chunks):
     return result.last
 
 
-def lose_last_chained(chunks):
-    last = None
-    for chunk in chunks:
-        pending = chunk
-        for attempt in range(4):
-            out = client.batch_write_item(RequestItems=pending)
-            pending = out["UnprocessedItems"]
-            if not pending:
-                break
-            time.sleep(2 ** attempt)
-        if pending:
-            last = newest = pending
-
-
 def lose_last_from_response(chunks):
     last = None
     for chunk in chunks:
@@ -479,20 +236,6 @@ def lose_last_from_response(chunks):
             time.sleep(2 ** attempt)
         if pending:
             last = out["UnprocessedItems"]
-
-
-def opaque_last_annotated(chunks):
-    last = None
-    for chunk in chunks:
-        pending = chunk
-        for attempt in range(4):
-            out = client.batch_write_item(RequestItems=pending)
-            pending = out["UnprocessedItems"]
-            if not pending:
-                break
-            time.sleep(2 ** attempt)
-        if pending:
-            last: dict = pending
 
 
 def opaque_last_wrapped(chunks):
@@ -509,7 +252,41 @@ def opaque_last_wrapped(chunks):
             last = wrap(pending)
 
 
-def opaque_last_tuple_target(chunks):
+def lose_first_only(chunks):
+    first = None
+    for chunk in chunks:
+        pending = chunk
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+        if pending:
+            if first is None:
+                first = pending
+    return first
+
+
+def opaque_first_or_log(chunks):
+    first = None
+    for chunk in chunks:
+        pending = chunk
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+        if pending:
+            if first is None:
+                first = pending
+            else:
+                audit(pending)
+    return first
+
+
+def lose_last_field(chunks):
     last = None
     for chunk in chunks:
         pending = chunk
@@ -520,22 +297,99 @@ def opaque_last_tuple_target(chunks):
                 break
             time.sleep(2 ** attempt)
         if pending:
-            last, flag = pending, True
+            last = pending["t"]
 
 
-def keep_snapshot_of_carried(chunks):
-    pending = {}
+def lose_last_get(chunks):
     last = None
     for chunk in chunks:
-        pending = {**pending, **chunk}
+        pending = chunk
         for attempt in range(4):
             out = client.batch_write_item(RequestItems=pending)
             pending = out["UnprocessedItems"]
             if not pending:
                 break
             time.sleep(2 ** attempt)
-        last = pending
-    return pending
+        if pending:
+            last = pending.get("t", {})
+
+
+def lose_last_copy_module(chunks):
+    last = None
+    for chunk in chunks:
+        pending = chunk
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+        if pending:
+            last = copy.copy(pending)
+
+
+def keep_last_while_after(chunks):
+    last = None
+    for chunk in chunks:
+        pending = chunk
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+        if pending:
+            last = pending
+    while last:
+        last = drain(last)
+
+
+def keep_last_elif_after(chunks):
+    last = None
+    for chunk in chunks:
+        pending = chunk
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+        if pending:
+            last = pending
+    if not chunks:
+        pass
+    elif last:
+        raise RuntimeError(last)
+
+
+def keep_last_conditional_after(chunks):
+    last = None
+    for chunk in chunks:
+        pending = chunk
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+        if pending:
+            last = pending
+    return "failed" if last else "ok"
+
+
+def keep_last_then_exit(chunks):
+    last = None
+    for chunk in chunks:
+        pending = chunk
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+        if pending:
+            last = pending
+            sys.exit(1)
 
 
 def keep_merged_temp(chunks):
@@ -731,7 +585,7 @@ def keep_annotated_temp(chunks):
     return pending
 
 
-def keep_while_merge(chunks):
+def opaque_while_merge(chunks):
     pending = {}
     for chunk in chunks:
         merged = list(chunk)
@@ -833,3 +687,62 @@ def lose_temp_overwritten(chunks):
                 break
             time.sleep(2 ** attempt)
     return pending
+
+
+def keep_keyed_merge(chunks):
+    pending = {}
+    for chunk in chunks:
+        merged = {}
+        merged["t"] = pending
+        pending = merged
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+    return pending
+
+
+def keep_loop_else(chunks):
+    pending = {}
+    for chunk in chunks:
+        merged = list(chunk)
+        for item in pending:
+            merged.append(item)
+        else:
+            audit()
+        pending = merged
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+    return pending
+
+
+def keep_queue(queue):
+    while queue:
+        rest = queue[25:]
+        pending = {"t": queue[:25]}
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+        queue = rest + pending.get("t", [])
+
+
+def keep_queue_only(queue):
+    while queue:
+        rest = queue[25:]
+        pending = {"t": queue[:25]}
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+        queue = pending.get("t", [])

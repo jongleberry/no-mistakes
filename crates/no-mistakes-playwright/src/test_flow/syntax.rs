@@ -8,10 +8,12 @@ use oxc_ast::ast::{
 use oxc_semantic::{Semantic, SymbolId};
 use oxc_span::GetSpan;
 
+mod control_flow;
 mod registrar;
 pub(super) use registrar::fixture;
 
 pub(super) struct Syntax<'a, 'ast> {
+    pub source: &'a str,
     pub packages: Option<&'a std::collections::BTreeSet<String>>,
     pub semantic: &'a Semantic<'ast>,
     pub imports: FxHashMap<SymbolId, ImportRef>,
@@ -30,7 +32,6 @@ impl Syntax<'_, '_> {
             .newlines
             .partition_point(|&newline| newline < offset as usize) as u32
     }
-
     pub fn statements(&self, statements: &[Statement<'_>]) -> Option<Vec<Event>> {
         let mut output = Vec::new();
         for statement in statements {
@@ -59,6 +60,7 @@ impl Syntax<'_, '_> {
                 }
                 Statement::ReturnStatement(statement) => {
                     let Some(expression) = &statement.argument else {
+                        output.push(Event::ReturnVoid);
                         break;
                     };
                     output.push(Event::Return(
@@ -67,7 +69,7 @@ impl Syntax<'_, '_> {
                     ));
                     break;
                 }
-                _ => return None,
+                _ => output.push(self.control_flow_statement(statement)?),
             }
         }
         Some(output)
@@ -79,11 +81,9 @@ impl Syntax<'_, '_> {
             self.expression(expression.get_inner_expression(), true)?,
         )])
     }
-
     pub fn value(&self, expression: &Expression<'_>) -> Option<Value> {
         self.expression(expression.get_inner_expression(), false)
     }
-
     fn expression(&self, expression: &Expression<'_>, awaited: bool) -> Option<Value> {
         Some(match expression {
             Expression::Identifier(id) => self.symbol(id).map_or(Value::Other, |symbol| {
@@ -124,8 +124,9 @@ impl Syntax<'_, '_> {
             Expression::TemplateLiteral(template) if template.expressions.is_empty() => {
                 Value::Text(template.quasis.first()?.value.cooked?.as_str()?.into())
             }
-            Expression::TemplateLiteral(_) => Value::Template(
+            Expression::TemplateLiteral(template) => Value::Template(
                 super::containers::collect(self, expression, Trial::Absent).operations,
+                self.template_parts(template),
             ),
             _ => return literal(expression),
         })

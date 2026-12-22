@@ -2,6 +2,770 @@
   "eslint": [
     {
       "file": "fixture.test.ts",
+      "findings": [
+        {
+          "column": 19,
+          "endColumn": 28,
+          "endLine": 6,
+          "file": "fixture.test.ts",
+          "line": 6,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 12,
+          "endLine": 7,
+          "file": "fixture.test.ts",
+          "line": 7,
+          "message": "Playwright slow effective timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 25,
+          "endColumn": 40,
+          "endLine": 8,
+          "file": "fixture.test.ts",
+          "line": 8,
+          "message": "Playwright setTimeout reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 24,
+          "endLine": 9,
+          "file": "fixture.test.ts",
+          "line": 9,
+          "message": "Playwright runtime timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 17,
+          "endColumn": 23,
+          "endLine": 9,
+          "file": "fixture.test.ts",
+          "line": 9,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 15,
+          "endColumn": 31,
+          "endLine": 10,
+          "file": "fixture.test.ts",
+          "line": 10,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 45,
+          "endColumn": 67,
+          "endLine": 10,
+          "file": "fixture.test.ts",
+          "line": 10,
+          "message": "Playwright setTimeout reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 19,
+          "endLine": 11,
+          "file": "fixture.test.ts",
+          "line": 11,
+          "message": "Playwright slow effective timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 31,
+          "endLine": 12,
+          "file": "fixture.test.ts",
+          "line": 12,
+          "message": "Playwright runtime timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 24,
+          "endColumn": 30,
+          "endLine": 12,
+          "file": "fixture.test.ts",
+          "line": 12,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 20,
+          "endColumn": 32,
+          "endLine": 15,
+          "file": "fixture.test.ts",
+          "line": 15,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 44,
+          "endColumn": 62,
+          "endLine": 15,
+          "file": "fixture.test.ts",
+          "line": 15,
+          "message": "Playwright setTimeout reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 15,
+          "endLine": 16,
+          "file": "fixture.test.ts",
+          "line": 16,
+          "message": "Playwright slow effective timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 27,
+          "endLine": 17,
+          "file": "fixture.test.ts",
+          "line": 17,
+          "message": "Playwright runtime timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 20,
+          "endColumn": 26,
+          "endLine": 17,
+          "file": "fixture.test.ts",
+          "line": 17,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 21,
+          "endColumn": 37,
+          "endLine": 20,
+          "file": "fixture.test.ts",
+          "line": 20,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 14,
+          "endLine": 21,
+          "file": "fixture.test.ts",
+          "line": 21,
+          "message": "Playwright slow effective timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 21,
+          "endColumn": 38,
+          "endLine": 22,
+          "file": "fixture.test.ts",
+          "line": 22,
+          "message": "Playwright setTimeout reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 26,
+          "endLine": 23,
+          "file": "fixture.test.ts",
+          "line": 23,
+          "message": "Playwright runtime timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 19,
+          "endColumn": 25,
+          "endLine": 23,
+          "file": "fixture.test.ts",
+          "line": 23,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 22,
+          "endColumn": 39,
+          "endLine": 27,
+          "file": "fixture.test.ts",
+          "line": 27,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 15,
+          "endLine": 28,
+          "file": "fixture.test.ts",
+          "line": 28,
+          "message": "Playwright slow effective timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 15,
+          "endColumn": 39,
+          "endLine": 29,
+          "file": "fixture.test.ts",
+          "line": 29,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 53,
+          "endColumn": 71,
+          "endLine": 29,
+          "file": "fixture.test.ts",
+          "line": 29,
+          "message": "Playwright setTimeout reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 27,
+          "endLine": 30,
+          "file": "fixture.test.ts",
+          "line": 30,
+          "message": "Playwright slow effective timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 27,
+          "endLine": 31,
+          "file": "fixture.test.ts",
+          "line": 31,
+          "message": "Playwright runtime timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 20,
+          "endColumn": 26,
+          "endLine": 31,
+          "file": "fixture.test.ts",
+          "line": 31,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 17,
+          "endColumn": 23,
+          "endLine": 35,
+          "file": "fixture.test.ts",
+          "line": 35,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 37,
+          "endColumn": 49,
+          "endLine": 35,
+          "file": "fixture.test.ts",
+          "line": 35,
+          "message": "Playwright setTimeout reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 9,
+          "endLine": 37,
+          "file": "fixture.test.ts",
+          "line": 37,
+          "message": "Playwright slow effective timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 21,
+          "endLine": 38,
+          "file": "fixture.test.ts",
+          "line": 38,
+          "message": "Playwright runtime timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 14,
+          "endColumn": 20,
+          "endLine": 38,
+          "file": "fixture.test.ts",
+          "line": 38,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 21,
+          "endColumn": 37,
+          "endLine": 41,
+          "file": "fixture.test.ts",
+          "line": 41,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 14,
+          "endLine": 42,
+          "file": "fixture.test.ts",
+          "line": 42,
+          "message": "Playwright slow effective timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 15,
+          "endColumn": 38,
+          "endLine": 43,
+          "file": "fixture.test.ts",
+          "line": 43,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 52,
+          "endColumn": 69,
+          "endLine": 43,
+          "file": "fixture.test.ts",
+          "line": 43,
+          "message": "Playwright setTimeout reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 26,
+          "endLine": 44,
+          "file": "fixture.test.ts",
+          "line": 44,
+          "message": "Playwright slow effective timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 26,
+          "endLine": 45,
+          "file": "fixture.test.ts",
+          "line": 45,
+          "message": "Playwright runtime timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 19,
+          "endColumn": 25,
+          "endLine": 45,
+          "file": "fixture.test.ts",
+          "line": 45,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 22,
+          "endColumn": 31,
+          "endLine": 61,
+          "file": "fixture.test.ts",
+          "line": 61,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 19,
+          "endColumn": 34,
+          "endLine": 65,
+          "file": "fixture.test.ts",
+          "line": 65,
+          "message": "Playwright setTimeout reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 18,
+          "endLine": 66,
+          "file": "fixture.test.ts",
+          "line": 66,
+          "message": "Playwright runtime timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 19,
+          "endColumn": 28,
+          "endLine": 67,
+          "file": "fixture.test.ts",
+          "line": 67,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        }
+      ],
+      "name": "aliases and destructuring ban overrides",
+      "options": {
+        "banOverrides": true,
+        "registrationPackages": [
+          "./approved-test"
+        ]
+      },
+      "rule": "playwright-test-timeout-cap"
+    },
+    {
+      "file": "fixture.test.ts",
+      "findings": [
+        {
+          "column": 17,
+          "endColumn": 23,
+          "endLine": 9,
+          "file": "fixture.test.ts",
+          "line": 9,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 24,
+          "endColumn": 30,
+          "endLine": 12,
+          "file": "fixture.test.ts",
+          "line": 12,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 20,
+          "endColumn": 26,
+          "endLine": 17,
+          "file": "fixture.test.ts",
+          "line": 17,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 19,
+          "endColumn": 25,
+          "endLine": 23,
+          "file": "fixture.test.ts",
+          "line": 23,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 20,
+          "endColumn": 26,
+          "endLine": 31,
+          "file": "fixture.test.ts",
+          "line": 31,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 14,
+          "endColumn": 20,
+          "endLine": 38,
+          "file": "fixture.test.ts",
+          "line": 38,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 19,
+          "endColumn": 25,
+          "endLine": 45,
+          "file": "fixture.test.ts",
+          "line": 45,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        }
+      ],
+      "name": "aliases and destructuring default",
+      "options": {
+        "registrationPackages": [
+          "./approved-test"
+        ]
+      },
+      "rule": "playwright-test-timeout-cap"
+    },
+    {
+      "file": "fixture.test.ts",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 12,
+          "endLine": 7,
+          "file": "fixture.test.ts",
+          "line": 7,
+          "message": "Playwright slow effective timeout cannot be resolved against 30000 ms; keep admitted timeout carriers explicit.",
+          "messageId": "unknown",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 17,
+          "endColumn": 23,
+          "endLine": 9,
+          "file": "fixture.test.ts",
+          "line": 9,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 19,
+          "endLine": 11,
+          "file": "fixture.test.ts",
+          "line": 11,
+          "message": "Playwright slow effective timeout cannot be resolved against 30000 ms; keep admitted timeout carriers explicit.",
+          "messageId": "unknown",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 24,
+          "endColumn": 30,
+          "endLine": 12,
+          "file": "fixture.test.ts",
+          "line": 12,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 15,
+          "endLine": 16,
+          "file": "fixture.test.ts",
+          "line": 16,
+          "message": "Playwright slow effective timeout cannot be resolved against 30000 ms; keep admitted timeout carriers explicit.",
+          "messageId": "unknown",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 20,
+          "endColumn": 26,
+          "endLine": 17,
+          "file": "fixture.test.ts",
+          "line": 17,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 14,
+          "endLine": 21,
+          "file": "fixture.test.ts",
+          "line": 21,
+          "message": "Playwright slow effective timeout cannot be resolved against 30000 ms; keep admitted timeout carriers explicit.",
+          "messageId": "unknown",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 19,
+          "endColumn": 25,
+          "endLine": 23,
+          "file": "fixture.test.ts",
+          "line": 23,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 15,
+          "endLine": 28,
+          "file": "fixture.test.ts",
+          "line": 28,
+          "message": "Playwright slow effective timeout cannot be resolved against 30000 ms; keep admitted timeout carriers explicit.",
+          "messageId": "unknown",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 27,
+          "endLine": 30,
+          "file": "fixture.test.ts",
+          "line": 30,
+          "message": "Playwright slow effective timeout cannot be resolved against 30000 ms; keep admitted timeout carriers explicit.",
+          "messageId": "unknown",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 20,
+          "endColumn": 26,
+          "endLine": 31,
+          "file": "fixture.test.ts",
+          "line": 31,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 9,
+          "endLine": 37,
+          "file": "fixture.test.ts",
+          "line": 37,
+          "message": "Playwright slow effective timeout cannot be resolved against 30000 ms; keep admitted timeout carriers explicit.",
+          "messageId": "unknown",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 14,
+          "endColumn": 20,
+          "endLine": 38,
+          "file": "fixture.test.ts",
+          "line": 38,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 14,
+          "endLine": 42,
+          "file": "fixture.test.ts",
+          "line": 42,
+          "message": "Playwright slow effective timeout cannot be resolved against 30000 ms; keep admitted timeout carriers explicit.",
+          "messageId": "unknown",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 26,
+          "endLine": 44,
+          "file": "fixture.test.ts",
+          "line": 44,
+          "message": "Playwright slow effective timeout cannot be resolved against 30000 ms; keep admitted timeout carriers explicit.",
+          "messageId": "unknown",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 19,
+          "endColumn": 25,
+          "endLine": 45,
+          "file": "fixture.test.ts",
+          "line": 45,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline.",
+          "messageId": "timeout",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        }
+      ],
+      "name": "aliases and destructuring finding",
+      "options": {
+        "registrationPackages": [
+          "./approved-test"
+        ],
+        "unknownValues": "finding"
+      },
+      "rule": "playwright-test-timeout-cap"
+    },
+    {
+      "file": "fixture.test.ts",
       "findings": [],
       "name": "approved-helper",
       "options": {
@@ -1828,6 +2592,315 @@
     }
   ],
   "oxlint": [
+    {
+      "file": "aliases-and-destructuring.ts",
+      "findings": [
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 19,
+          "file": "aliases-and-destructuring.ts",
+          "line": 6,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 1,
+          "file": "aliases-and-destructuring.ts",
+          "line": 7,
+          "message": "Playwright slow effective timeout overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 25,
+          "file": "aliases-and-destructuring.ts",
+          "line": 8,
+          "message": "Playwright setTimeout reference overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 1,
+          "file": "aliases-and-destructuring.ts",
+          "line": 9,
+          "message": "Playwright runtime timeout overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 17,
+          "file": "aliases-and-destructuring.ts",
+          "line": 9,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 15,
+          "file": "aliases-and-destructuring.ts",
+          "line": 10,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 45,
+          "file": "aliases-and-destructuring.ts",
+          "line": 10,
+          "message": "Playwright setTimeout reference overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 1,
+          "file": "aliases-and-destructuring.ts",
+          "line": 11,
+          "message": "Playwright slow effective timeout overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 1,
+          "file": "aliases-and-destructuring.ts",
+          "line": 12,
+          "message": "Playwright runtime timeout overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 24,
+          "file": "aliases-and-destructuring.ts",
+          "line": 12,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 20,
+          "file": "aliases-and-destructuring.ts",
+          "line": 15,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 44,
+          "file": "aliases-and-destructuring.ts",
+          "line": 15,
+          "message": "Playwright setTimeout reference overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 1,
+          "file": "aliases-and-destructuring.ts",
+          "line": 16,
+          "message": "Playwright slow effective timeout overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 1,
+          "file": "aliases-and-destructuring.ts",
+          "line": 17,
+          "message": "Playwright runtime timeout overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 20,
+          "file": "aliases-and-destructuring.ts",
+          "line": 17,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 21,
+          "file": "aliases-and-destructuring.ts",
+          "line": 20,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 1,
+          "file": "aliases-and-destructuring.ts",
+          "line": 21,
+          "message": "Playwright slow effective timeout overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 21,
+          "file": "aliases-and-destructuring.ts",
+          "line": 22,
+          "message": "Playwright setTimeout reference overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 1,
+          "file": "aliases-and-destructuring.ts",
+          "line": 23,
+          "message": "Playwright runtime timeout overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 19,
+          "file": "aliases-and-destructuring.ts",
+          "line": 23,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 22,
+          "file": "aliases-and-destructuring.ts",
+          "line": 27,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 1,
+          "file": "aliases-and-destructuring.ts",
+          "line": 28,
+          "message": "Playwright slow effective timeout overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 15,
+          "file": "aliases-and-destructuring.ts",
+          "line": 29,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 53,
+          "file": "aliases-and-destructuring.ts",
+          "line": 29,
+          "message": "Playwright setTimeout reference overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 1,
+          "file": "aliases-and-destructuring.ts",
+          "line": 30,
+          "message": "Playwright slow effective timeout overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 1,
+          "file": "aliases-and-destructuring.ts",
+          "line": 31,
+          "message": "Playwright runtime timeout overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 20,
+          "file": "aliases-and-destructuring.ts",
+          "line": 31,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 17,
+          "file": "aliases-and-destructuring.ts",
+          "line": 35,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 37,
+          "file": "aliases-and-destructuring.ts",
+          "line": 35,
+          "message": "Playwright setTimeout reference overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 1,
+          "file": "aliases-and-destructuring.ts",
+          "line": 37,
+          "message": "Playwright slow effective timeout overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 1,
+          "file": "aliases-and-destructuring.ts",
+          "line": 38,
+          "message": "Playwright runtime timeout overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 14,
+          "file": "aliases-and-destructuring.ts",
+          "line": 38,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 21,
+          "file": "aliases-and-destructuring.ts",
+          "line": 41,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 1,
+          "file": "aliases-and-destructuring.ts",
+          "line": 42,
+          "message": "Playwright slow effective timeout overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 15,
+          "file": "aliases-and-destructuring.ts",
+          "line": 43,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 52,
+          "file": "aliases-and-destructuring.ts",
+          "line": 43,
+          "message": "Playwright setTimeout reference overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 1,
+          "file": "aliases-and-destructuring.ts",
+          "line": 44,
+          "message": "Playwright slow effective timeout overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 1,
+          "file": "aliases-and-destructuring.ts",
+          "line": 45,
+          "message": "Playwright runtime timeout overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 19,
+          "file": "aliases-and-destructuring.ts",
+          "line": 45,
+          "message": "Playwright runtime timeout exceeds 30000 ms. Fix the stalled work rather than increasing the deadline."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 22,
+          "file": "aliases-and-destructuring.ts",
+          "line": 61,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 19,
+          "file": "aliases-and-destructuring.ts",
+          "line": 65,
+          "message": "Playwright setTimeout reference overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 1,
+          "file": "aliases-and-destructuring.ts",
+          "line": 66,
+          "message": "Playwright runtime timeout overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 19,
+          "file": "aliases-and-destructuring.ts",
+          "line": 67,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        }
+      ],
+      "name": "aliases-and-destructuring",
+      "options": null,
+      "rule": "playwright-test-timeout-cap"
+    },
     {
       "file": "null-computed-key.ts",
       "findings": [

@@ -46,6 +46,26 @@ pub enum Statement {
     Bind(SymbolId, u32, Value),
     Call(u32, Value),
     Return(u32, Value),
+    ReturnVoid,
+    If {
+        line: u32,
+        condition: ContainerReferences,
+        consequent: Vec<Statement>,
+        alternate: Option<Vec<Statement>>,
+    },
+    Loop {
+        line: u32,
+        header: ContainerReferences,
+        body: Vec<Statement>,
+    },
+}
+
+pub enum TemplatePart {
+    Text(std::sync::Arc<str>),
+    Substitution {
+        binding: Option<SymbolId>,
+        raw: String,
+    },
 }
 
 pub enum Value {
@@ -58,7 +78,7 @@ pub enum Value {
     Member(Box<Value>, String),
     Call(Box<Value>, Vec<Value>, bool),
     New(Option<ImportRef>, Vec<Value>),
-    Template(ContainerReferences),
+    Template(ContainerReferences, Vec<TemplatePart>),
     Container(containers::ContainerFacts),
     Other,
 }

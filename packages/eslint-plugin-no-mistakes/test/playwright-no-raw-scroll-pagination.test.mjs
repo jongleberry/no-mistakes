@@ -1,7 +1,9 @@
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
 import tsParser from "@typescript-eslint/parser";
 import { expect, it } from "vitest";
-import { fixture } from "./helpers.mjs";
-import { snapshotDocument, snapshotSuite } from "./diagnostic-snapshot.mjs";
+import { __dirname, fixture } from "./helpers.mjs";
+import { oxlintFindings, snapshotDocument, snapshotSuite } from "./diagnostic-snapshot.mjs";
 
 const ruleName = "playwright-no-raw-scroll-pagination";
 const languageOptions = { ecmaVersion: 2024, sourceType: "module" };
@@ -202,6 +204,21 @@ const suite = {
       filename: "specs/sentinels.spec.js",
       options: [{ ...sentinelOptions, scrollHelper: "scrollToLoadMore" }],
     },
+    {
+      code: fixture("playwright-no-raw-scroll-pagination/sentinel-patterns.spec.js"),
+      filename: "e2e/sentinel-patterns.spec.js",
+      options: [
+        {
+          sentinelTestIds: [
+            "exact-sentinel",
+            "/marker/",
+            "/^feed-.*-end$/i",
+            "/repeat/g",
+            "/[invalid/",
+          ],
+        },
+      ],
+    },
     // The exact pre-fix reviews.spec.mts shape: waitForRequest predicate mentions `after=`,
     // scrolling is a raw window.scrollTo inside page.evaluate.
     {
@@ -331,9 +348,28 @@ const suite = {
 };
 
 it("snapshots playwright-no-raw-scroll-pagination diagnostics", async () => {
+  const root = resolve(__dirname, `../../../test-cases/eslint-snippets/fixture/${ruleName}`);
+  const oxlint = spawnSync(
+    process.execPath,
+    [
+      resolve(__dirname, "../../../node_modules/oxlint/bin/oxlint"),
+      "--config",
+      resolve(root, ".oxlintrc-sentinel-patterns.json"),
+      "--format",
+      "json",
+      resolve(root, "sentinel-patterns.spec.js"),
+    ],
+    { encoding: "utf8" },
+  );
+  expect(oxlint.status, oxlint.stderr).toBe(1);
+  const oxlintSentinelPatterns = oxlintFindings(
+    JSON.parse(oxlint.stdout).diagnostics.filter((item) => item.code?.includes(ruleName)),
+    "sentinel-patterns.spec.js",
+  );
   await expect(
     snapshotDocument({
       ruleTester: snapshotSuite(ruleName, languageOptions, suite),
+      oxlintSentinelPatterns,
     }),
   ).toMatchFileSnapshot("snapshots/playwright-no-raw-scroll-pagination.snap");
 });

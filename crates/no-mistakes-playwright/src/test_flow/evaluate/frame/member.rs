@@ -1,4 +1,6 @@
 use super::{Effects, Frame, Modules, Runtime};
+use crate::test_flow::TemplatePart;
+use std::sync::Arc;
 
 impl<'a> Frame<'a> {
     pub(super) fn member(
@@ -7,7 +9,7 @@ impl<'a> Frame<'a> {
         name: &str,
         line: Option<u32>,
         modules: &dyn Modules<'a>,
-        effects: &mut Effects,
+        effects: &mut Effects<'_>,
     ) -> Result<Runtime<'a>, &'static str> {
         Ok(match receiver {
             Runtime::Object(object) => {
@@ -43,5 +45,24 @@ impl<'a> Frame<'a> {
             assertion @ Runtime::Assertion(_) if name == "not" => assertion,
             _ => Runtime::Other,
         })
+    }
+
+    pub(super) fn eval_template(&self, parts: &[TemplatePart]) -> Runtime<'a> {
+        let mut out = String::new();
+        for part in parts {
+            match part {
+                TemplatePart::Text(text) => out.push_str(text),
+                TemplatePart::Substitution { binding, raw } => {
+                    if let Some(Runtime::Text(text) | Runtime::TemplateText(text)) =
+                        binding.and_then(|id| self.bindings.get(&id))
+                    {
+                        out.push_str(text);
+                    } else {
+                        out.push_str(raw);
+                    }
+                }
+            }
+        }
+        Runtime::TemplateText(Arc::from(out))
     }
 }

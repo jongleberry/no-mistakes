@@ -1,0 +1,9 @@
+{
+  "jsPlugins": [{ "name": "no-mistakes", "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js" }],
+  "rules": {
+    "no-mistakes/playwright-no-raw-scroll-pagination": [
+      "error",
+      { "sentinelTestIds": ["exact-sentinel", "/marker/", "/^feed-.*-end$/i", "/repeat/g", "/[invalid/"] }
+    ]
+  }
+}

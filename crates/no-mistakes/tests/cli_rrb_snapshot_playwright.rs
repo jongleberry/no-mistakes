@@ -113,6 +113,26 @@ fn playwright_test_flow_json_matches_snapshot() {
                 "playwright-test-flow/registration",
                 ".no-mistakes.yml",
             ),
+            c(
+                "navigation_options_default",
+                "playwright-test-flow/navigation-options",
+                ".no-mistakes-default.yml",
+            ),
+            c(
+                "navigation_options_limit",
+                "playwright-test-flow/navigation-options",
+                ".no-mistakes-limit.yml",
+            ),
+            c(
+                "navigation_options_patterns",
+                "playwright-test-flow/navigation-options",
+                ".no-mistakes-patterns.yml",
+            ),
+            c(
+                "navigation_options_both",
+                "playwright-test-flow/navigation-options",
+                ".no-mistakes-both.yml",
+            ),
             c("guards", "playwright-test-flow/guards", ".no-mistakes.yml"),
             c(
                 "partial_flow_with_coverage",

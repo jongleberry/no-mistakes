@@ -6,11 +6,17 @@ use oxc_semantic::SymbolId;
 use std::{path::Path, rc::Rc};
 
 mod calls;
+mod effects;
 mod failures;
 pub use failures::finding;
 mod frame;
 mod locator;
+mod policy;
+pub use policy::{DisallowedTargetPattern, FlowPolicy};
 mod trial;
+
+use effects::Effects;
+use policy::{contains_control_flow, NavCount};
 
 pub const RULE_ID: &str = "playwright-test-flow";
 
@@ -36,6 +42,7 @@ enum Runtime<'a> {
     Assertion(Option<(u32, bool)>),
     Boolean(bool),
     Text(std::sync::Arc<str>),
+    TemplateText(std::sync::Arc<str>),
     Number(f64),
     UnknownEvent,
     Options(Option<bool>),
@@ -47,18 +54,6 @@ struct Object<'a> {
     class: &'a Class,
     properties: std::cell::RefCell<FxHashMap<&'a str, Runtime<'a>>>,
     params: FxHashMap<SymbolId, Runtime<'a>>,
-}
-
-#[derive(Default)]
-struct Effects {
-    cross_file: bool,
-    navigates: bool,
-    acts: bool,
-    uncertain_action: Option<u32>,
-    next_page: u32,
-    object_expansions: usize,
-    pending: FxHashMap<u32, u32>,
-    unchecked: Vec<u32>,
 }
 
 struct Frame<'a> {
@@ -74,6 +69,7 @@ pub fn check_tests<'a>(
     file: &'a Path,
     modules: &dyn Modules<'a>,
     module: &'a FileFacts,
+    policy: &FlowPolicy,
     report_failure: impl Fn(u32, &str, &mut Vec<RuleFinding>),
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
@@ -109,11 +105,15 @@ pub fn check_tests<'a>(
             }
             continue;
         };
-        let mut effects = Effects {
-            cross_file: !test.registrar.is_playwright_test(),
-            next_page: 1,
-            ..Effects::default()
-        };
+        if policy.is_default() && contains_control_flow(body) {
+            report_failure(
+                test.line,
+                "could not lower the test callback to supported statements",
+                &mut findings,
+            );
+            continue;
+        }
+        let mut effects = Effects::new(policy, !test.registrar.is_playwright_test());
         let mut frame = Frame {
             file,
             bindings: test
@@ -129,6 +129,23 @@ pub fn check_tests<'a>(
             frame.bindings.insert(context, Runtime::Context);
         }
         let result = frame.run(body, modules, &mut effects);
+        findings.extend(effects.disallowed_targets.iter().map(|entry| {
+            failures::disallowed_navigation_target(
+                root,
+                file,
+                entry.line,
+                &entry.target,
+                &entry.pattern,
+            )
+        }));
+        if let Some(limit) = policy.max_navigations_per_test {
+            let count = effects.total_nav_count();
+            if count.exceeds(limit) {
+                findings.push(failures::too_many_navigations(
+                    root, file, test.line, count, limit,
+                ));
+            }
+        }
         if effects.cross_file {
             let settled = effects
                 .unchecked

@@ -20,6 +20,7 @@ pub fn collect<'ast>(
 ) -> FileFacts {
     let scope = semantic.scoping();
     let syntax = Syntax {
+        source,
         semantic,
         packages,
         imports: imports
@@ -72,13 +73,11 @@ impl<'ast> Visit<'ast> for Collector<'_, 'ast> {
             walk::walk_function(visitor, function, flags);
         });
     }
-
     fn visit_arrow_function_expression(&mut self, function: &ArrowFunctionExpression<'ast>) {
         self.in_named_suite(function.node_id(), |visitor| {
             walk::walk_arrow_function_expression(visitor, function);
         });
     }
-
     fn visit_class(&mut self, class: &Class<'ast>) {
         if let Some(id) = &class.id {
             let scope = self.syntax.semantic.scoping();

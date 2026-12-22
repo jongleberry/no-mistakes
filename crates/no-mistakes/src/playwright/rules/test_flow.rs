@@ -18,18 +18,48 @@ mod module;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 
-use no_mistakes_playwright::test_flow::evaluate::finding;
 pub use no_mistakes_playwright::test_flow::evaluate::RULE_ID;
+use no_mistakes_playwright::test_flow::evaluate::{finding, DisallowedTargetPattern, FlowPolicy};
 
 #[derive(Default, serde::Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
 pub(crate) struct Options {
     registration_packages: Vec<String>,
+    max_navigations_per_test: Option<usize>,
+    disallowed_navigation_target_patterns: Vec<String>,
+}
+
+impl Options {
+    pub(crate) fn compile_policy(&self) -> Result<FlowPolicy> {
+        let mut disallowed_navigation_targets =
+            Vec::with_capacity(self.disallowed_navigation_target_patterns.len());
+        for pattern in &self.disallowed_navigation_target_patterns {
+            if pattern.is_empty() {
+                anyhow::bail!(
+                    "{RULE_ID} options.disallowedNavigationTargetPatterns entries must be non-empty"
+                );
+            }
+            let regex = regex::Regex::new(pattern).map_err(|error| {
+                anyhow::anyhow!(
+                    "{RULE_ID} options.disallowedNavigationTargetPatterns regex `{pattern}`: {error}"
+                )
+            })?;
+            disallowed_navigation_targets.push(DisallowedTargetPattern {
+                source: pattern.clone(),
+                regex,
+            });
+        }
+        Ok(FlowPolicy {
+            max_navigations_per_test: self.max_navigations_per_test,
+            disallowed_navigation_targets,
+        })
+    }
 }
 
 pub(super) struct Scope {
     pub filter: RulePathFilter,
     options: Options,
+    policy: FlowPolicy,
 }
 
 pub(super) type Filters = [Arc<Scope>];
@@ -41,9 +71,12 @@ pub(super) fn path_filters(root: &Path, config: &NoMistakesConfig) -> Result<Sco
         let projects = projects_for_rule(config, rule);
         let mut effective_rule = rule.clone();
         effective_rule.tests.playwright = projects.iter().flatten().cloned().collect();
+        let options = rule.strict_rule_options::<Options>()?;
+        let policy = options.compile_policy()?;
         let filter = Arc::new(Scope {
             filter: RulePathFilter::with_directory_scope(root, config, &effective_rule)?,
-            options: rule.strict_rule_options::<Options>()?,
+            options,
+            policy,
         });
         for project in projects {
             scopes.entry(project).or_default().push(Arc::clone(&filter));
@@ -70,6 +103,12 @@ pub(super) fn scope_tests(
                         .entry(file.path.clone())
                         .or_default()
                         .extend(scope.options.registration_packages.iter().cloned());
+                }
+                if !scope.policy.is_default() {
+                    plan.flow_policies
+                        .entry(file.path.clone())
+                        .or_default()
+                        .merge_from(&scope.policy);
                 }
             }
         }

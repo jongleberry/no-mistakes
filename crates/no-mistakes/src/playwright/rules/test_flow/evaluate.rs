@@ -31,11 +31,18 @@ pub(super) fn check_file<'a>(
         }
         return Vec::new();
     };
+    let default_policy = no_mistakes_playwright::test_flow::evaluate::FlowPolicy::default();
+    let policy = modules
+        .plan
+        .flow_policies
+        .get(file)
+        .unwrap_or(&default_policy);
     no_mistakes_playwright::test_flow::evaluate::check_tests(
         root,
         file,
         modules,
         module,
+        policy,
         |line, reason, findings| {
             report_failure(root, session, sources, file, line, reason, findings);
         },

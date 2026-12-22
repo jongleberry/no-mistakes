@@ -13,6 +13,12 @@ impl PlaywrightFactPlan {
         for (path, packages) in other.flow_packages {
             self.flow_packages.entry(path).or_default().extend(packages);
         }
+        for (path, policy) in other.flow_policies {
+            self.flow_policies
+                .entry(path)
+                .or_default()
+                .merge_from(&policy);
+        }
         for (path, other_file) in other.files {
             let file = self
                 .files

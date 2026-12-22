@@ -54,14 +54,16 @@ scrollTo(0, document.body.scrollHeight);
 await waitForNextPage;
 ```
 
-With `sentinelLocatorNames: ["sentinel"]` and `sentinelTestIds: ["load-more"]`,
-both of these calls are reported.
+With `sentinelLocatorNames: ["sentinel"]` and `sentinelTestIds: ["load-more", "/marker/"]`,
+all of these calls are reported. Plain strings in `sentinelTestIds` match
+exactly; `/pattern/flags` strings match as regular expressions.
 
 ```ts
 // e2e/feed.spec.ts
 const sentinel = page.locator(".load-more");
 await sentinel.scrollIntoViewIfNeeded();
 await page.getByTestId("load-more").scrollIntoViewIfNeeded();
+await page.getByTestId("x-marker").scrollIntoViewIfNeeded();
 ```
 
 ## Allowed

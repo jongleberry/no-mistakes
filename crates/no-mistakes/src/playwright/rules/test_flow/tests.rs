@@ -197,3 +197,35 @@ fn one_flow_application_shares_its_filter_across_projects() {
         &scopes[&Some("other".to_owned())][0],
     ));
 }
+
+#[test]
+fn disallowed_navigation_target_patterns_validate_and_merge() {
+    let empty: super::Options =
+        serde_yaml::from_str("disallowedNavigationTargetPatterns: [\"\"]\n").unwrap();
+    assert!(empty
+        .compile_policy()
+        .unwrap_err()
+        .to_string()
+        .contains("must be non-empty"));
+
+    let invalid: super::Options =
+        serde_yaml::from_str("disallowedNavigationTargetPatterns: [\"[unclosed\"]\n").unwrap();
+    assert!(invalid
+        .compile_policy()
+        .unwrap_err()
+        .to_string()
+        .contains("disallowedNavigationTargetPatterns regex"));
+
+    let a: super::Options = serde_yaml::from_str(
+        "maxNavigationsPerTest: 3\ndisallowedNavigationTargetPatterns: [\"\\\\.json$\"]\n",
+    )
+    .unwrap();
+    let b: super::Options = serde_yaml::from_str(
+        "maxNavigationsPerTest: 1\ndisallowedNavigationTargetPatterns: [\"\\\\.json$\", \"[?&]q=\"]\n",
+    )
+    .unwrap();
+    let mut merged = a.compile_policy().unwrap();
+    merged.merge_from(&b.compile_policy().unwrap());
+    assert_eq!(merged.max_navigations_per_test, Some(1));
+    assert_eq!(merged.disallowed_navigation_targets.len(), 2);
+}

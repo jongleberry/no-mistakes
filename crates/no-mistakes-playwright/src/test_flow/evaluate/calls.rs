@@ -10,7 +10,7 @@ impl<'a> Frame<'a> {
         awaited: bool,
         line: Option<u32>,
         modules: &dyn Modules<'a>,
-        effects: &mut Effects,
+        effects: &mut Effects<'_>,
     ) -> Result<Runtime<'a>, &'static str> {
         let Value::Member(owner, method) = callee else {
             let callee = self.value(callee, line, modules, effects)?;
@@ -32,7 +32,7 @@ impl<'a> Frame<'a> {
         invocation: (&[Runtime<'a>], bool),
         line: Option<u32>,
         modules: &dyn Modules<'a>,
-        effects: &mut Effects,
+        effects: &mut Effects<'_>,
     ) -> Result<Runtime<'a>, &'static str> {
         let (args, awaited) = invocation;
         if awaited && user_action(&receiver, method) {
@@ -67,6 +67,22 @@ impl<'a> Frame<'a> {
                 }
                 let line = line.ok_or("the navigation location is unavailable")?;
                 effects.navigates = true;
+                effects.nav_count.increment();
+                if method == "goto" && !effects.policy.disallowed_navigation_targets.is_empty() {
+                    let Some(Runtime::Text(target) | Runtime::TemplateText(target)) = args.first()
+                    else {
+                        return Err("could not read the Playwright navigation target");
+                    };
+                    if let Some(pattern) = effects.policy.match_disallowed_target(target) {
+                        effects
+                            .disallowed_targets
+                            .push(super::policy::DisallowedTarget {
+                                line,
+                                target: target.clone(),
+                                pattern: pattern.to_string(),
+                            });
+                    }
+                }
                 if let Some(previous) = effects.pending.insert(page, line) {
                     effects.unchecked.push(previous);
                 }

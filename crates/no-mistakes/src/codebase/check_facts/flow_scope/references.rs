@@ -106,6 +106,18 @@ fn statements(body: &[Statement], emit: &mut Emit<'_>) {
                 value(v, emit);
                 break;
             }
+            Statement::ReturnVoid => break,
+            Statement::If {
+                consequent,
+                alternate,
+                ..
+            } => {
+                statements(consequent, emit);
+                if let Some(alternate) = alternate {
+                    statements(alternate, emit);
+                }
+            }
+            Statement::Loop { body, .. } => statements(body, emit),
         }
     }
 }

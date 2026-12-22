@@ -5,7 +5,9 @@ const { tmpdir } = require("node:os");
 const { dirname, join } = require("node:path");
 const test = globalThis.test || require("node:test").test;
 const addon = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH;
-const rulesRoot = join(__dirname, "../../../test-cases/rules");
+const envBase = join(__dirname, "../../../test-cases/rules/github-actions-env-policy");
+const commandBase = join(__dirname, "../../../test-cases/rules/github-actions-run-command-policy");
+const dockerBase = join(__dirname, "../../../test-cases/rules/github-actions-docker-host-ports");
 
 async function assertParity(root, config, rule, needle, expected, cleanFile) {
   const cjs = require("../index.js");
@@ -50,33 +52,33 @@ test(
     const temp = await mkdtemp(join(tmpdir(), "no-mistakes-actions-opt-in-"));
     try {
       const envRoot = join(temp, "env");
-      await cp(join(rulesRoot, "github-actions-env-policy/fixture/unused"), envRoot, {
+      await cp(join(envBase, "fixture/unused"), envRoot, {
         recursive: true,
       });
       gitize(envRoot);
       await assertParity(
         envRoot,
-        join(rulesRoot, "github-actions-env-policy/configs/unused.yml"),
+        join(envBase, "configs/unused.yml"),
         "github-actions-env-policy",
         "no step, action input, or tracked script",
         29,
         ".github/workflows/readers.yml",
       );
 
-      const commandRoot = join(rulesRoot, "github-actions-run-command-policy/fixture/require-env");
+      const commandRoot = join(commandBase, "fixture/require-env");
       await assertParity(
         commandRoot,
-        join(rulesRoot, "github-actions-run-command-policy/configs/require-env.yml"),
+        join(commandBase, "configs/require-env.yml"),
         "github-actions-run-command-policy",
         "without required env",
         15,
         ".github/workflows/step-clean.yml",
       );
 
-      const dockerRoot = join(rulesRoot, "github-actions-docker-host-ports/fixture/workspace-user");
+      const dockerRoot = join(dockerBase, "fixture/workspace-user");
       await assertParity(
         dockerRoot,
-        join(rulesRoot, "github-actions-docker-host-ports/configs/workspace-user.yml"),
+        join(dockerBase, "configs/workspace-user.yml"),
         "github-actions-docker-host-ports",
         "bind-mounts the workspace",
         37,

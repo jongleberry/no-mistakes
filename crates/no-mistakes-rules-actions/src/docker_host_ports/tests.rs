@@ -3,6 +3,7 @@ pub(super) use super::flags::{basename, is_assign, long_arg, short_kind};
 pub(super) use super::mapping::{classify, Verdict};
 pub(super) use super::publish::publish_hits;
 pub(super) use super::shell::commands;
+pub(super) use super::RULE_ID;
 pub(super) use crate::download_integrity::gha_kind;
 pub(super) use no_mistakes_rule_kernel::finding::RuleFinding;
 

@@ -5,7 +5,7 @@ use tests::*;
 fn saved_workflow_covers_optional_wrapper_arguments_and_port_variables() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules")
-        .join(RULE_ID)
+        .join(tests::RULE_ID)
         .join("fixture/3304-wrappers");
     let mut findings = Vec::new();
     for file in [".github/workflows/ci.yml", ".github/workflows/matrix.yml"] {

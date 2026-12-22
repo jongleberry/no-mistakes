@@ -1,53 +1,81 @@
 use super::body::BodyWalker;
 use super::body_alias::resolve_tracked_expr;
-use super::body_options::{walk_configured_executor_options, walk_options_object};
+use super::body_options::walk_options_object;
 use super::model::{ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
-use super::sql_literal::resolve_sql_arg;
+
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Argument, CallExpression, Expression};
-use oxc_ast_visit::{walk, Visit};
+use oxc_ast_visit::Visit;
 
 pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<'a>) {
     if let Some(tracked) = resolve_tracked_expr(walker, &call.callee) {
-        let fallback_sql = call
-            .arguments
-            .first()
-            .and_then(|arg| arg.as_expression())
-            .and_then(|arg| resolve_sql_arg(walker, arg));
+        let span = (call.span.start, call.span.end);
+        if let Some(first) = repeated_statement(walker, call, &tracked.origin) {
+            walker.out.repeated.insert(span, first);
+        }
         walker.helper.effects.push(InventoryEffect::DirectSql {
             origin: tracked.origin,
-            call_span: (call.span.start, call.span.end),
-            fallback_sql,
+            call_span: span,
         });
-        walk::walk_arguments(walker, &call.arguments);
-        return;
-    }
-    if walk_configured_executor_options(walker, call) {
-        return;
     }
     if is_builtin_boolean_test(walker, call) {
         return;
     }
-    if is_callback_transport(walker, call) {
-        if let Some(cb) = call.arguments.get(1).and_then(|arg| arg.as_expression()) {
-            walker.visit_expression(cb);
-        }
+    let callee = resolve_helper_callee(walker, &call.callee);
+    if let Some(import @ HelperCallee::Imported(..)) = &callee {
+        walker.out.imports.insert(call.span.start, import.clone());
+    }
+    if callee.as_ref().is_some_and(|c| {
+        c.library(walker.ctx.library)
+            && !matches!(c, HelperCallee::Name(name) if walker.ctx.executor_bindings.contains(name))
+    }) {
+        super::body_options::library_call(walker, call);
         return;
     }
-    let callee = resolve_helper_callee(walker, &call.callee);
     let mut saw_spread = false;
     for (index, arg) in call.arguments.iter().enumerate() {
         let Some(expr) = arg.as_expression() else {
             saw_spread = true;
             if let Argument::SpreadElement(spread) = arg {
+                if let Expression::Identifier(id) = unwrap_ts_wrappers(&spread.argument) {
+                    if walker.is_rest_name(id.name.as_str()) {
+                        walker
+                            .helper
+                            .rest_uses
+                            .push((call.span.start, call.span.end));
+                    }
+                }
                 walker.visit_expression(&spread.argument);
             }
             continue;
         };
+        if let Expression::Identifier(id) = unwrap_ts_wrappers(expr) {
+            if matches!(
+                walker.lookup_binding(id.name.as_str()),
+                Some(super::body::ScopeBinding::Statement(Some((_, span))))
+                    if *span == (call.span.start, call.span.end)
+            ) {
+                continue;
+            }
+            if let Some(super::body::ScopeBinding::Options(key, binding)) =
+                walker.lookup_binding(id.name.as_str()).cloned()
+            {
+                walker.helper.effects.push(InventoryEffect::ForwardCall {
+                    origin: binding.origin,
+                    call_span: (call.span.start, call.span.end),
+                    callee: callee.clone(),
+                    target_slot: ExecutorSlot::OptionProperty(index, key),
+                    passthrough_options: false,
+                });
+                continue;
+            }
+        }
         if let Some(tracked) = resolve_tracked_expr(walker, expr) {
             if !saw_spread && !call.optional {
-                let passthrough_options =
-                    matches!(tracked.origin, ExecutorOrigin::Param(_)) && !tracked.callable_only;
+                let passthrough_options = matches!(
+                    tracked.origin,
+                    ExecutorOrigin::Param(_) | ExecutorOrigin::Rest(..)
+                ) && !tracked.callable_only;
                 walker.helper.effects.push(InventoryEffect::ForwardCall {
                     origin: tracked.origin,
                     call_span: (call.span.start, call.span.end),
@@ -89,6 +117,11 @@ fn resolve_helper_callee(
 ) -> Option<HelperCallee> {
     match unwrap_ts_wrappers(callee) {
         Expression::Identifier(id) => {
+            if let Some(super::body::ScopeBinding::Imported(callee)) =
+                walker.lookup_binding(id.name.as_str())
+            {
+                return Some(callee.clone());
+            }
             if let Some(start) = walker.lookup_local_fn(id.name.as_str()) {
                 return Some(HelperCallee::LocalFn(start));
             }
@@ -107,21 +140,33 @@ fn resolve_helper_callee(
     }
 }
 
-fn is_callback_transport(walker: &BodyWalker<'_, '_>, call: &CallExpression<'_>) -> bool {
-    let Expression::Identifier(name) = unwrap_ts_wrappers(&call.callee) else {
-        return false;
+// A first call through an untyped parameter conservatively invalidates a
+// builder in the ordinary walk. Reuse its reading only for the same proven
+// executor and a fresh const with no intervening reference.
+fn repeated_statement(
+    walker: &mut BodyWalker<'_, '_>,
+    call: &CallExpression<'_>,
+    origin: &ExecutorOrigin,
+) -> Option<(u32, u32)> {
+    use super::body::ScopeBinding;
+    let [arg] = call.arguments.as_slice() else {
+        return None;
     };
-    call.arguments.len() == 2
-        && walker.ctx.scoped_factories.contains(name.name.as_str())
-        && walker.lookup_binding(name.name.as_str()).is_none()
-        && call
-            .arguments
-            .first()
-            .and_then(|arg| arg.as_expression())
-            .and_then(|expr| resolve_tracked_expr(walker, expr))
-            .is_some()
-        && matches!(
-            call.arguments[1].as_expression().map(unwrap_ts_wrappers),
-            Some(Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_))
-        )
+    let Expression::Identifier(id) = arg.as_expression()? else {
+        return None;
+    };
+    let binding = walker
+        .scopes
+        .iter_mut()
+        .rev()
+        .find_map(|s| s.get_mut(id.name.as_str()))?;
+    match binding {
+        ScopeBinding::Statement(Some((prev, span))) if prev == origin => Some(*span),
+        ScopeBinding::Statement(None) => {
+            *binding =
+                ScopeBinding::Statement(Some((origin.clone(), (call.span.start, call.span.end))));
+            None
+        }
+        _ => None,
+    }
 }

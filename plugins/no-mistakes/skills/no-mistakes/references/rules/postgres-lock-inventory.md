@@ -6,11 +6,9 @@ Enable `postgres-lock-inventory` only for explicitly selected executors, helper
 names, and SQL files. `baselineFile` defaults to
 `.no-mistakes/postgres-locks.json`; `helpers` defaults to an empty list.
 
-For a trusted registration wrapper imported from the configured module, include
-its export in `executorFactoryNames` alongside the transaction factory. For
-example, `[beginTransaction, registerAfterCommit]` excludes the registration
-`registerAfterCommit(query, () => refresh())` from unresolved SQL. Only use this
-for wrappers that transport the executor. Calls inside the callback still count.
+Set `importSpecifier` to the transaction library. Passing a handle to its
+registration hooks needs no extra factory entry. Configure the functions
+that supply transaction handles in `executorFactoryNames`.
 
 Result type arguments on unresolved calls no longer contribute to their keys.
 For a version 2 catalog written before #8062, run the following on the
@@ -83,13 +81,21 @@ When a TypeScript helper runs SQL through a recognized executor in scope,
 passing a transaction to it adds no duplicate lock or dynamic SQL gap.
 If the query has no direct inventory entry (for example, an untyped parameter
 or an excluded helper file), each resolved call can contribute a lock.
-Fixed reads and writes without locks add nothing. When a transaction reaches
-an in-scope helper, unreadable SQL or an unknown method receiving the executor
-produces one gap at that use, even across multiple callers. This includes
-options properties, destructured defaults and parameters with unfamiliar types.
-For example, two calls to a helper that runs `query(statement)` share one gap
-at that statement. If the helper is missing or excluded and its SQL cannot be
-resolved, each call reports a gap at the nearest in-scope call site.
+Helper queries use the ordinary executor SQL reader, including for tagged
+templates, local statement variables, imported constants and appended SQL.
+Fixed reads and writes without locks add nothing. A transaction reaching
+`query(buildStatement())` produces one gap at the query if the builder cannot
+be resolved. Passing it to an opaque method such as `adapter.lock(query)`
+also produces one gap. Missing or excluded helpers with unknown effects
+report at the nearest in-scope call.
+
+Testing an option, reading a sibling field, returning a handle or calling
+transaction controls such as `commit()` does not execute SQL. The inventory
+follows a transaction through options objects, object spreads and a fallback
+such as `options.query ?? write`. Passing it to a function imported from
+`importSpecifier` does not by itself add a gap. The rule trusts that library
+boundary and does not inspect the library's implementation. Queries in a
+visible transaction callback still count.
 
 ## What it catches
 

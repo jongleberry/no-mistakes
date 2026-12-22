@@ -1,7 +1,3 @@
-use crate::embedded::EmbeddedSqlCall;
-use crate::fx::{FxHashMap, FxHashSet};
-use std::path::PathBuf;
-
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ExecutorSlot {
     Positional(usize),
@@ -22,25 +18,30 @@ pub enum ExecutorOrigin {
     ParamProp(usize, String),
     /// Name bound from parameter `usize` through an unmodeled pattern (nested
     /// destructuring, array pattern, rest, or computed key).
-    ParamUnmodeled(usize),
+    ParamUnmodeled(usize, Option<String>),
+    Rest(usize, Vec<String>),
 }
 
 impl ExecutorOrigin {
     pub fn param_index(&self) -> usize {
         match self {
-            Self::Param(p) | Self::ParamProp(p, _) | Self::ParamUnmodeled(p) => *p,
+            Self::Param(p)
+            | Self::ParamProp(p, _)
+            | Self::ParamUnmodeled(p, _)
+            | Self::Rest(p, _) => *p,
         }
     }
 
     pub fn member(&self, prop: &str, callable_only: bool) -> Option<(Self, bool)> {
         match self {
-            Self::Param(idx) if !callable_only => {
+            Self::Rest(_, keys) if keys.iter().any(|k| k == prop) => None,
+            Self::Param(idx) | Self::Rest(idx, _) if !callable_only => {
                 Some((Self::ParamProp(*idx, prop.to_owned()), prop == "query"))
             }
             Self::ParamProp(_, _) if prop == "query" && !callable_only => {
                 Some((self.clone(), true))
             }
-            Self::ParamUnmodeled(idx) => Some((Self::ParamUnmodeled(*idx), false)),
+            Self::ParamUnmodeled(..) => Some((self.clone(), false)),
             _ => None,
         }
     }
@@ -49,6 +50,7 @@ impl ExecutorOrigin {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HelperCallee {
     LocalFn(u32),
+    Imported(String, String),
     Name(String),
     Member(String, String),
 }
@@ -58,7 +60,6 @@ pub enum InventoryEffect {
     DirectSql {
         origin: ExecutorOrigin,
         call_span: (u32, u32),
-        fallback_sql: Option<String>,
     },
     ForwardCall {
         origin: ExecutorOrigin,
@@ -80,7 +81,6 @@ pub enum EffectResolution<'a> {
     Unrelated,
     DirectSql {
         call_span: (u32, u32),
-        fallback_sql: Option<&'a str>,
     },
     ForwardCall {
         callee: &'a HelperCallee,
@@ -90,7 +90,12 @@ pub enum EffectResolution<'a> {
 }
 
 impl InventoryEffect {
-    pub fn resolve_for_slot(&self, slot: &ExecutorSlot, recorded: bool) -> EffectResolution<'_> {
+    pub fn resolve_for_slot(
+        &self,
+        slot: &ExecutorSlot,
+        recorded: bool,
+        queries: &super::InventoryHelpers,
+    ) -> EffectResolution<'_> {
         let origin = match self {
             Self::DirectSql { origin, .. }
             | Self::ForwardCall { origin, .. }
@@ -99,32 +104,52 @@ impl InventoryEffect {
         if origin.param_index() != slot.arg_index() {
             return EffectResolution::Unrelated;
         }
-        if let (ExecutorOrigin::ParamProp(_, prop), ExecutorSlot::OptionProperty(_, slot_prop)) =
+        if let (ExecutorOrigin::Rest(_, excluded), ExecutorSlot::OptionProperty(_, key)) =
             (origin, slot)
+        {
+            if excluded.contains(key) {
+                return EffectResolution::Unrelated;
+            }
+        }
+        if let (
+            ExecutorOrigin::ParamProp(_, prop) | ExecutorOrigin::ParamUnmodeled(_, Some(prop)),
+            ExecutorSlot::OptionProperty(_, slot_prop),
+        ) = (origin, slot)
         {
             if prop != slot_prop {
                 return EffectResolution::Unrelated;
             }
         }
         match self {
+            Self::DirectSql {
+                origin: ExecutorOrigin::ParamProp(_, name),
+                call_span,
+            } if matches!(slot, ExecutorSlot::Positional(_)) && name != "query" => {
+                // An opaque method receiving SQL is still an unknown sink.
+                if queries
+                    .queries
+                    .get(call_span)
+                    .and_then(|q| q.sql_text.as_deref())
+                    .is_some_and(crate::embedded::has_diagnostic_leading_statement)
+                {
+                    return EffectResolution::Unresolved;
+                }
+                EffectResolution::Unrelated
+            }
             Self::ForwardCall { call_span, .. } if recorded => EffectResolution::DirectSql {
                 call_span: *call_span,
-                fallback_sql: None,
             },
-            Self::DirectSql {
-                call_span,
-                fallback_sql,
-                ..
-            } if origin_matches_slot(origin, slot) => EffectResolution::DirectSql {
-                call_span: *call_span,
-                fallback_sql: fallback_sql.as_deref(),
-            },
+            Self::DirectSql { call_span, .. } if origin_matches_slot(origin, slot) => {
+                EffectResolution::DirectSql {
+                    call_span: *call_span,
+                }
+            }
             Self::ForwardCall {
                 callee: Some(callee),
                 target_slot: ExecutorSlot::Positional(target_idx),
                 passthrough_options: true,
                 ..
-            } if matches!(origin, ExecutorOrigin::Param(_)) => {
+            } if matches!(origin, ExecutorOrigin::Param(_) | ExecutorOrigin::Rest(..)) => {
                 let next_slot = match slot {
                     ExecutorSlot::Positional(_) => ExecutorSlot::Positional(*target_idx),
                     ExecutorSlot::OptionProperty(_, slot_prop) => {
@@ -158,41 +183,4 @@ fn origin_matches_slot(origin: &ExecutorOrigin, slot: &ExecutorSlot) -> bool {
         }
         _ => false,
     }
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct InventoryHelper {
-    pub effects: Vec<InventoryEffect>,
-    pub rest_param: Option<usize>,
-    pub rest_uses: Vec<(u32, u32)>,
-    pub alias: Option<HelperCallee>,
-}
-
-pub type GapPath = Vec<(PathBuf, (u32, u32))>;
-
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct InventoryHelpers {
-    pub top_level: FxHashMap<String, InventoryHelper>,
-    pub scoped: FxHashMap<u32, InventoryHelper>,
-    pub gap_paths: Vec<GapPath>,
-    pub result_types: FxHashMap<(u32, u32), (u32, u32)>,
-    pub covered_spans: FxHashSet<(u32, u32)>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct InventoryHelperInvocation {
-    pub callee: Option<HelperCallee>,
-    pub slot: Option<ExecutorSlot>,
-    pub relative_owners: Vec<u32>,
-    pub call: EmbeddedSqlCall,
-    pub span: (u32, u32),
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct InventoryHelperCall {
-    pub call: EmbeddedSqlCall,
-    /// Target file whose own `embedded.calls` already contains this SQL call.
-    /// When that file is scanned by `postgres-lock-inventory`, the helper call
-    /// site adds nothing so the lock or gap is listed only once.
-    pub origin_file: Option<PathBuf>,
 }

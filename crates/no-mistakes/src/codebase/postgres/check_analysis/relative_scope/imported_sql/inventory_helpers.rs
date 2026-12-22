@@ -79,7 +79,12 @@ fn collect_batches(
                     path: path.clone(),
                     profile,
                     span,
-                    calls: if proven {
+                    calls: if proven
+                        || chunk[0]
+                            .callee
+                            .as_ref()
+                            .is_some_and(|c| c.library(&embedded.inventory_helpers.library))
+                    {
                         Vec::new()
                     } else {
                         resolve_chunk(shared, path, options, chunk, &mut gaps)

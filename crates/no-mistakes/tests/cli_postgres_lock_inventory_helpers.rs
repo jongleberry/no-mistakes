@@ -34,7 +34,6 @@ fn executor_helper_args_check_json_snapshot() {
             ("src/app.ts", 55, "for-no-key-update"),
             ("src/app.ts", 71, "unanalyzable"),
             ("src/app.ts", 72, "unanalyzable"),
-            ("src/app.ts", 73, "unanalyzable"),
             ("src/app.ts", 74, "unanalyzable"),
             ("src/app.ts", 75, "unanalyzable"),
             ("src/app.ts", 76, "unanalyzable"),
@@ -104,27 +103,45 @@ fn co_demand_with_lock_reason_and_written_rows_only_preserves_sibling_rule_findi
 }
 
 #[test]
-fn unmodeled_syntax_in_helpers_reports_unresolved() {
+fn references_that_do_not_execute_or_pass_a_handle_are_quiet() {
     let root = rules_path(
         "postgres-lock-inventory",
         "fixture",
         "executor-helper-unmodeled-syntax",
     );
     let report = run_inventory(&root);
-    assert!(report.sites.is_empty(), "{:?}", report.sites);
-    let lines: Vec<_> = report
-        .unanalyzed
-        .iter()
-        .map(|entry| (entry.file.as_str(), entry.line))
-        .collect();
+    assert!(report.sites.is_empty());
+    assert!(report.unanalyzed.is_empty());
+}
+
+#[test]
+fn helper_queries_use_the_ordinary_reader_and_keep_opaque_gaps() {
+    let root = rules_path(
+        "postgres-lock-inventory",
+        "fixture",
+        "executor-helper-reader",
+    );
+    let report = run_inventory(&root);
     assert_eq!(
-        lines,
+        report
+            .sites
+            .iter()
+            .map(|s| (s.line, s.category.as_str()))
+            .collect::<Vec<_>>(),
         [
-            ("src/app.ts", 9),
-            ("src/app.ts", 17),
-            ("src/app.ts", 25),
-            ("src/app.ts", 34),
+            (63, "for-update"),
+            (64, "for-share"),
+            (88, "for-update"),
+            (89, "for-update"),
+            (106, "for-update"),
+            (106, "nowait"),
+            (109, "for-update"),
+            (109, "nowait"),
         ]
+    );
+    assert_eq!(
+        report.unanalyzed.iter().map(|g| g.line).collect::<Vec<_>>(),
+        [48, 49, 101]
     );
 }
 
@@ -367,11 +384,7 @@ fn options_keep_the_executor_through_forwarding_fallbacks_and_captures() {
             .collect();
         assert_eq!(
             gaps,
-            [
-                ("src/app.ts", 12),
-                ("src/helpers.ts", 31),
-                ("src/helpers.ts", 40),
-            ],
+            [("src/app.ts", 12), ("src/helpers.ts", 31),],
             "{config}"
         );
     }

@@ -161,6 +161,9 @@ impl EmbeddedSqlFileFacts {
             .iter()
             .position(|candidate| *candidate == span)
         else {
+            if let Some(query) = self.inventory_helpers.queries.get_mut(&span) {
+                *query = completed;
+            }
             return;
         };
         let call = &self.calls[index];

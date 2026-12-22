@@ -1,100 +1,9 @@
 use super::body::BodyWalker;
 use super::body_alias::resolve_tracked_expr;
 use super::model::{ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
-use super::sql_literal::resolve_sql_arg;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression, ObjectExpression, ObjectPropertyKind};
 use oxc_ast_visit::{walk, Visit};
-
-pub(super) fn walk_configured_executor_options<'a>(
-    walker: &mut BodyWalker<'a, '_>,
-    call: &CallExpression<'a>,
-) -> bool {
-    if call.optional || walker.ctx.options.executor_option_properties.is_empty() {
-        return false;
-    }
-    let Expression::Identifier(callee) = unwrap_ts_wrappers(&call.callee) else {
-        return false;
-    };
-    if !walker.ctx.executor_bindings.contains(callee.name.as_str())
-        || walker.lookup_binding(callee.name.as_str()).is_some()
-    {
-        return false;
-    }
-    let call_span = (call.span.start, call.span.end);
-    let fallback_sql = call
-        .arguments
-        .first()
-        .and_then(|arg| arg.as_expression())
-        .and_then(|arg| resolve_sql_arg(walker, arg));
-    for (index, arg) in call.arguments.iter().enumerate() {
-        let Some(expr) = arg.as_expression() else {
-            walk::walk_argument(walker, arg);
-            continue;
-        };
-        if index == 0 {
-            walker.visit_expression(expr);
-            continue;
-        }
-        if let Some(tracked) = resolve_tracked_expr(walker, expr) {
-            if let ExecutorOrigin::Param(param_idx) = tracked.origin {
-                if !tracked.callable_only {
-                    let props = walker.ctx.options.executor_option_properties.clone();
-                    for prop in props {
-                        walker.helper.effects.push(InventoryEffect::DirectSql {
-                            origin: ExecutorOrigin::ParamProp(param_idx, prop),
-                            call_span,
-                            fallback_sql: fallback_sql.clone(),
-                        });
-                    }
-                    continue;
-                }
-            }
-        }
-        if let Expression::ObjectExpression(obj) = unwrap_ts_wrappers(expr) {
-            walk_executor_option_literal(walker, obj, call_span, fallback_sql.as_deref());
-            continue;
-        }
-        walker.visit_expression(expr);
-    }
-    true
-}
-
-fn walk_executor_option_literal<'a>(
-    walker: &mut BodyWalker<'a, '_>,
-    obj: &ObjectExpression<'a>,
-    call_span: (u32, u32),
-    fallback_sql: Option<&str>,
-) {
-    for prop in &obj.properties {
-        if let ObjectPropertyKind::ObjectProperty(prop) = prop {
-            let static_key = prop
-                .key
-                .static_name()
-                .filter(|_| !prop.key.is_computed())
-                .and_then(|name| name.as_str().map(str::to_owned));
-            if let (Some(key), Some(tracked)) =
-                (static_key, resolve_tracked_expr(walker, &prop.value))
-            {
-                if walker
-                    .ctx
-                    .options
-                    .executor_option_properties
-                    .iter()
-                    .any(|configured| configured == &key)
-                {
-                    walker.helper.effects.push(InventoryEffect::DirectSql {
-                        origin: tracked.origin,
-                        call_span,
-                        fallback_sql: fallback_sql.map(str::to_owned),
-                    });
-                    continue;
-                }
-            }
-        }
-        walk::walk_object_property_kind(walker, prop);
-    }
-}
 
 pub(super) fn walk_options_object<'a>(
     walker: &mut BodyWalker<'a, '_>,
@@ -105,6 +14,18 @@ pub(super) fn walk_options_object<'a>(
     callee: &Option<HelperCallee>,
 ) {
     for prop in &obj.properties {
+        if let ObjectPropertyKind::SpreadProperty(spread) = prop {
+            if let Some(tracked) = resolve_tracked_expr(walker, &spread.argument) {
+                walker.helper.effects.push(InventoryEffect::ForwardCall {
+                    origin: tracked.origin,
+                    call_span: (call.span.start, call.span.end),
+                    callee: callee.clone(),
+                    target_slot: ExecutorSlot::Positional(arg_index),
+                    passthrough_options: true,
+                });
+                continue;
+            }
+        }
         if let ObjectPropertyKind::ObjectProperty(prop) = prop {
             if let Some(tracked) = resolve_tracked_expr(walker, &prop.value) {
                 let static_key = prop
@@ -133,4 +54,90 @@ pub(super) fn walk_options_object<'a>(
         }
         walk::walk_object_property_kind(walker, prop);
     }
+}
+
+pub(super) fn property(
+    walker: &BodyWalker<'_, '_>,
+    object: &ObjectExpression<'_>,
+) -> Option<(String, super::body::TrackedBinding)> {
+    let [ObjectPropertyKind::ObjectProperty(prop)] = object.properties.as_slice() else {
+        return None;
+    };
+    let key = prop.key.static_name().filter(|_| !prop.key.is_computed())?;
+    Some((
+        key.as_str()?.to_owned(),
+        resolve_tracked_expr(walker, &prop.value)?,
+    ))
+}
+
+pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<'a>) {
+    use super::body::ScopeBinding;
+    use oxc_ast::ast::{ArrowFunctionBody, BindingPattern};
+    if let [first, second] = call.arguments.as_slice() {
+        if let (Some(arg), Some(Expression::ArrowFunctionExpression(callback))) =
+            (first.as_expression(), second.as_expression())
+        {
+            let binding = match unwrap_ts_wrappers(arg) {
+                Expression::ObjectExpression(obj) => property(walker, obj).map(|(_, b)| b),
+                _ => resolve_tracked_expr(walker, arg).map(|mut b| {
+                    if let ExecutorOrigin::Param(i) | ExecutorOrigin::Rest(i, _) = b.origin {
+                        b.origin = ExecutorOrigin::ParamProp(i, "query".into());
+                    }
+                    b
+                }),
+            };
+            if let (Some(binding), [param]) = (binding, callback.params.items.as_slice()) {
+                if let BindingPattern::BindingIdentifier(id) = &param.pattern {
+                    walker.push_scope();
+                    walker.bind_in_scope(id.name.to_string(), ScopeBinding::Tracked(binding));
+                    if let Some(expr) = callback.body.as_expression() {
+                        walker.visit_expression(expr);
+                    } else if let ArrowFunctionBody::FunctionBody(block) = &callback.body {
+                        walker.walk_statements(&block.statements);
+                    }
+                    walker.pop_scope();
+                    return;
+                }
+            }
+        }
+    }
+    walk::walk_arguments(walker, &call.arguments);
+}
+
+pub(super) fn bind_import(
+    walker: &mut BodyWalker<'_, '_>,
+    pattern: &oxc_ast::ast::BindingPattern<'_>,
+    init: &Expression<'_>,
+) -> bool {
+    use oxc_ast::ast::BindingPattern;
+    let (BindingPattern::ObjectPattern(obj), Expression::AwaitExpression(awaited)) =
+        (pattern, unwrap_ts_wrappers(init))
+    else {
+        return false;
+    };
+    let Expression::ImportExpression(import) = unwrap_ts_wrappers(&awaited.argument) else {
+        return false;
+    };
+    let Expression::StringLiteral(source) = unwrap_ts_wrappers(&import.source) else {
+        return false;
+    };
+    walker.record_shadowed_pattern(pattern);
+    for prop in &obj.properties {
+        let BindingPattern::BindingIdentifier(id) = &prop.value else {
+            continue;
+        };
+        let Some(key) = prop.key.static_name().filter(|_| !prop.key.is_computed()) else {
+            continue;
+        };
+        if let Some(name) = key.as_str() {
+            walker.bind_in_scope(
+                id.name.to_string(),
+                super::body::ScopeBinding::Imported(HelperCallee::Imported(
+                    no_mistakes_ts_facts::ast::js_literal(source).into_owned(),
+                    name.to_owned(),
+                )),
+            );
+        }
+    }
+    true
 }

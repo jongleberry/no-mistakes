@@ -77,8 +77,8 @@ pub(super) fn collect_helpers<'a>(
     program: &'a oxc_ast::ast::Program<'a>,
     source: &'a str,
     bindings: &'a std::collections::HashSet<String>,
-    scoped: &'a crate::embedded::scoped_bindings::ScopedExecutors,
     constant_namespaces: &'a crate::fx::FxHashSet<String>,
+    library: crate::fx::FxHashSet<String>,
     options: &'a crate::embedded::EmbeddedSqlOptions,
     functions: &'a super::super::resolve::LocalFunctions,
 ) -> (
@@ -88,10 +88,9 @@ pub(super) fn collect_helpers<'a>(
     let inventory = super::super::inventory_helpers::collect(
         program,
         bindings,
-        &scoped.factories,
         constant_namespaces,
+        library,
         options,
-        functions,
     );
     let lock = super::super::lock_helpers::collect(
         program,
@@ -109,7 +108,7 @@ pub(super) fn finalize_pending(
 ) -> Vec<helpers::PendingImportedSql> {
     let sites = std::mem::take(&mut *visitor.imported_sites.borrow_mut()).into_list();
     let site_groups = visitor.site_groups.borrow().clone();
-    helpers::finalize::finalize(
+    let mut pending = helpers::finalize::finalize(
         helpers::finalize::Walked {
             calls: &mut visitor.calls,
             call_spans: &visitor.call_spans,
@@ -120,7 +119,16 @@ pub(super) fn finalize_pending(
         },
         &sites,
         &site_groups,
-    )
+    );
+    for (&span, call) in &mut visitor.inventory_helpers.queries {
+        pending.extend(helpers::finalize::take_pending(
+            call,
+            span,
+            &sites,
+            &site_groups,
+        ));
+    }
+    pending
 }
 
 // Project only helpers returning a factory imported from this profile.

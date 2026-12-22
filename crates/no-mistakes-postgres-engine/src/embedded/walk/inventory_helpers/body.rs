@@ -1,5 +1,5 @@
 use super::body_alias::bind_parameter;
-use super::model::{ExecutorOrigin, InventoryEffect, InventoryHelper, InventoryHelpers};
+use super::{ExecutorOrigin, InventoryEffect, InventoryHelper, InventoryHelpers};
 use crate::fx::FxHashMap;
 use oxc_ast::ast::{BindingPattern, Expression, FormalParameters, Statement};
 use oxc_ast_visit::Visit;
@@ -12,11 +12,9 @@ pub(super) enum BodySource<'b, 'a> {
 
 pub(super) struct ModuleContext<'a> {
     pub executor_bindings: &'a HashSet<String>,
-    pub scoped_factories: &'a HashSet<String>,
+
     pub imported_namespaces: &'a crate::fx::FxHashSet<String>,
-    pub options: &'a crate::EmbeddedSqlOptions,
-    pub functions: &'a super::super::resolve::LocalFunctions,
-    pub module_sql: &'a FxHashMap<String, String>,
+    pub library: &'a crate::fx::FxHashSet<String>,
 }
 
 #[derive(Clone)]
@@ -29,7 +27,9 @@ pub(super) struct TrackedBinding {
 pub(super) enum ScopeBinding {
     Tracked(TrackedBinding),
     LocalFn(u32),
-    Sql(String),
+    Imported(super::HelperCallee),
+    Options(String, TrackedBinding),
+    Statement(Option<(ExecutorOrigin, (u32, u32))>),
     Unknown,
 }
 
@@ -116,7 +116,9 @@ impl BodyWalker<'_, '_> {
                     .iter()
                     .map(|(name, binding)| {
                         let mapped = match binding {
-                            ScopeBinding::Tracked(_) => ScopeBinding::Unknown,
+                            ScopeBinding::Tracked(_) | ScopeBinding::Options(..) => {
+                                ScopeBinding::Unknown
+                            }
                             other => other.clone(),
                         };
                         (name.clone(), mapped)
@@ -158,14 +160,6 @@ impl BodyWalker<'_, '_> {
                 .iter()
                 .skip(self.own_scope_index + 1)
                 .any(|scope| scope.contains_key(name))
-    }
-
-    pub(super) fn lookup_sql(&self, name: &str) -> Option<String> {
-        match self.lookup_binding(name) {
-            Some(ScopeBinding::Sql(sql)) => Some(sql.clone()),
-            Some(_) => None,
-            None => self.ctx.module_sql.get(name).cloned(),
-        }
     }
 
     pub(super) fn mark_unresolved(&mut self, origin: ExecutorOrigin, span: oxc_span::Span) {

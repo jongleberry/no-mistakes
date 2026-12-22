@@ -6,6 +6,15 @@
 //! argument (by position or via an options-object property), and the path
 //! to each use whose SQL cannot be resolved.
 
+impl HelperCallee {
+    pub fn library(&self, names: &crate::fx::FxHashSet<String>) -> bool {
+        match self {
+            Self::Name(name) | Self::Member(name, _) => names.contains(name),
+            Self::LocalFn(_) | Self::Imported(..) => false,
+        }
+    }
+}
+
 mod body;
 mod body_alias;
 mod body_calls;
@@ -15,10 +24,51 @@ mod body_stmts;
 mod collect;
 mod invocation;
 mod model;
-mod sql_literal;
 
 pub(in crate::embedded::walk) use collect::collect;
-pub use model::{
-    EffectResolution, ExecutorOrigin, ExecutorSlot, GapPath, HelperCallee, InventoryEffect,
-    InventoryHelper, InventoryHelperCall, InventoryHelperInvocation, InventoryHelpers,
-};
+pub use model::{EffectResolution, ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
+
+use crate::embedded::EmbeddedSqlCall;
+use crate::fx::{FxHashMap, FxHashSet};
+use std::path::PathBuf;
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct InventoryHelper {
+    pub effects: Vec<InventoryEffect>,
+    pub rest_param: Option<usize>,
+    pub rest_uses: Vec<(u32, u32)>,
+    pub alias: Option<HelperCallee>,
+}
+
+pub type GapPath = Vec<(PathBuf, (u32, u32))>;
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct InventoryHelpers {
+    pub top_level: FxHashMap<String, InventoryHelper>,
+    pub scoped: FxHashMap<u32, InventoryHelper>,
+    pub imports: FxHashMap<u32, HelperCallee>,
+    pub library: FxHashSet<String>,
+    pub queries: std::collections::BTreeMap<(u32, u32), EmbeddedSqlCall>,
+    pub repeated: FxHashMap<(u32, u32), (u32, u32)>,
+    pub gap_paths: Vec<GapPath>,
+    pub result_types: FxHashMap<(u32, u32), (u32, u32)>,
+    pub covered_spans: FxHashSet<(u32, u32)>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InventoryHelperInvocation {
+    pub callee: Option<HelperCallee>,
+    pub slot: Option<ExecutorSlot>,
+    pub relative_owners: Vec<u32>,
+    pub call: EmbeddedSqlCall,
+    pub span: (u32, u32),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InventoryHelperCall {
+    pub call: EmbeddedSqlCall,
+    /// Target file whose own `embedded.calls` already contains this SQL call.
+    /// When that file is scanned by `postgres-lock-inventory`, the helper call
+    /// site adds nothing so the lock or gap is listed only once.
+    pub origin_file: Option<PathBuf>,
+}

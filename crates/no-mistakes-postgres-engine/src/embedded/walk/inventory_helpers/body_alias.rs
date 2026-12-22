@@ -4,6 +4,13 @@ use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, ChainElement, Expression, LogicalOperator};
 
+fn tracked(origin: ExecutorOrigin) -> ScopeBinding {
+    ScopeBinding::Tracked(TrackedBinding {
+        origin,
+        callable_only: false,
+    })
+}
+
 pub(super) fn bind_parameter(
     pattern: &BindingPattern<'_>,
     index: usize,
@@ -11,15 +18,10 @@ pub(super) fn bind_parameter(
 ) {
     match pattern {
         BindingPattern::BindingIdentifier(id) => {
-            scope.insert(
-                id.name.to_string(),
-                ScopeBinding::Tracked(TrackedBinding {
-                    origin: ExecutorOrigin::Param(index),
-                    callable_only: false,
-                }),
-            );
+            scope.insert(id.name.to_string(), tracked(ExecutorOrigin::Param(index)));
         }
         BindingPattern::ObjectPattern(obj) => {
+            let mut excluded = Vec::new();
             for prop in &obj.properties {
                 let Some(key) = prop
                     .key
@@ -29,6 +31,7 @@ pub(super) fn bind_parameter(
                 else {
                     continue;
                 };
+                excluded.push(key.clone());
                 let value = match &prop.value {
                     BindingPattern::AssignmentPattern(default) => &default.left,
                     other => other,
@@ -36,30 +39,36 @@ pub(super) fn bind_parameter(
                 if let BindingPattern::BindingIdentifier(id) = value {
                     scope.insert(
                         id.name.to_string(),
-                        ScopeBinding::Tracked(TrackedBinding {
-                            origin: ExecutorOrigin::ParamProp(index, key),
-                            callable_only: false,
-                        }),
+                        tracked(ExecutorOrigin::ParamProp(index, key)),
+                    );
+                } else {
+                    super::super::resolve::for_each_bound_name(value, &mut |name| {
+                        scope.insert(
+                            name.to_owned(),
+                            tracked(ExecutorOrigin::ParamUnmodeled(index, Some(key.clone()))),
+                        );
+                    });
+                }
+            }
+            if let Some(rest) = &obj.rest {
+                if let BindingPattern::BindingIdentifier(id) = &rest.argument {
+                    scope.insert(
+                        id.name.to_string(),
+                        tracked(ExecutorOrigin::Rest(index, excluded)),
                     );
                 }
             }
             super::super::resolve::for_each_bound_name(pattern, &mut |name| {
-                scope.entry(name.to_owned()).or_insert_with(|| {
-                    ScopeBinding::Tracked(TrackedBinding {
-                        origin: ExecutorOrigin::ParamUnmodeled(index),
-                        callable_only: false,
-                    })
-                });
+                scope
+                    .entry(name.to_owned())
+                    .or_insert_with(|| tracked(ExecutorOrigin::ParamUnmodeled(index, None)));
             });
         }
         BindingPattern::AssignmentPattern(_) | BindingPattern::ArrayPattern(_) => {
             super::super::resolve::for_each_bound_name(pattern, &mut |name| {
                 scope.insert(
                     name.to_owned(),
-                    ScopeBinding::Tracked(TrackedBinding {
-                        origin: ExecutorOrigin::ParamUnmodeled(index),
-                        callable_only: false,
-                    }),
+                    tracked(ExecutorOrigin::ParamUnmodeled(index, None)),
                 );
             });
         }
@@ -94,6 +103,9 @@ pub(super) fn resolve_tracked_expr(
             {
                 return None;
             }
+            if let Some(binding) = resolve_tracked_expr(walker, &choice.left) {
+                return Some(binding);
+            }
             let Expression::ChainExpression(chain) = unwrap_ts_wrappers(&choice.left) else {
                 return None;
             };
@@ -101,7 +113,8 @@ pub(super) fn resolve_tracked_expr(
                 return None;
             };
             let base = resolve_tracked_expr(walker, &member.object)?;
-            let ExecutorOrigin::Param(index) = base.origin else {
+            let (ExecutorOrigin::Param(index) | ExecutorOrigin::Rest(index, _)) = base.origin
+            else {
                 return None;
             };
             Some(TrackedBinding {
@@ -141,6 +154,17 @@ impl<'a> BodyWalker<'a, '_> {
         let init = unwrap_ts_wrappers(init);
         match pattern {
             BindingPattern::BindingIdentifier(id) => {
+                if let Expression::ObjectExpression(obj) = init {
+                    if let Some((key, binding)) = super::body_options::property(self, obj) {
+                        self.bind_in_scope(
+                            id.name.to_string(),
+                            ScopeBinding::Options(key, binding),
+                        );
+                    } else {
+                        return false;
+                    }
+                    return true;
+                }
                 let Some(tracked) = resolve_tracked_expr(self, init) else {
                     return false;
                 };

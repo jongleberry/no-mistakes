@@ -1,6 +1,6 @@
 use super::body::{summarize_function, BodySource, BodyWalker, ModuleContext, ScopeBinding};
-use super::model::{HelperCallee, InventoryHelper, InventoryHelpers};
-use super::sql_literal::{decl_start, static_sql_literal};
+use super::{HelperCallee, InventoryHelper, InventoryHelpers};
+
 use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
@@ -66,7 +66,7 @@ impl<'a> BodyWalker<'a, '_> {
                     if let (Some(id), Some(_)) = (func.id.as_ref(), func.body.as_ref()) {
                         self.bind_in_scope(
                             id.name.to_string(),
-                            ScopeBinding::LocalFn(decl_start(func)),
+                            ScopeBinding::LocalFn(id.span.start),
                         );
                     }
                 }
@@ -75,8 +75,8 @@ impl<'a> BodyWalker<'a, '_> {
         for stmt in stmts {
             if let Statement::FunctionDeclaration(func) = stmt {
                 if !func.generator {
-                    if let (Some(_), Some(body)) = (func.id.as_ref(), func.body.as_ref()) {
-                        let start = decl_start(func);
+                    if let (Some(id), Some(body)) = (func.id.as_ref(), func.body.as_ref()) {
+                        let start = id.span.start;
                         let enclosing = self.enclosing_scopes();
                         let nested = summarize_function(
                             self.ctx,
@@ -138,8 +138,19 @@ impl<'a> BodyWalker<'a, '_> {
                     self.visit_binding_pattern(&declarator.id);
                     continue;
                 }
+                if is_const && super::body_options::bind_import(self, &declarator.id, init) {
+                    continue;
+                }
                 if is_const {
                     if let BindingPattern::BindingIdentifier(id) = &declarator.id {
+                        if matches!(
+                            unwrap_ts_wrappers(init),
+                            Expression::TaggedTemplateExpression(_)
+                        ) {
+                            self.visit_expression(init);
+                            self.bind_in_scope(id.name.to_string(), ScopeBinding::Statement(None));
+                            continue;
+                        }
                         let enclosing = self.enclosing_scopes();
                         if let Some(nested) =
                             summarize_expr_helper(self.ctx, init, &enclosing, self.out)
@@ -147,13 +158,6 @@ impl<'a> BodyWalker<'a, '_> {
                             let start = id.span.start;
                             self.out.scoped.insert(start, nested);
                             self.bind_in_scope(id.name.to_string(), ScopeBinding::LocalFn(start));
-                            self.visit_expression(init);
-                            continue;
-                        }
-                        if let Some(sql) =
-                            static_sql_literal(init, self.ctx.options, self.ctx.functions)
-                        {
-                            self.bind_in_scope(id.name.to_string(), ScopeBinding::Sql(sql));
                             self.visit_expression(init);
                             continue;
                         }

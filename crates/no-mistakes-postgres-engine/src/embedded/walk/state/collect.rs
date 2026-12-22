@@ -27,8 +27,13 @@ pub(crate) fn collect_calls<'a>(
         program,
         source,
         bindings,
-        scoped,
         &constant_namespaces,
+        imported_value_origins
+            .keys()
+            .chain(imported_namespace_names.keys())
+            .filter(|_| !options.import_specifier.is_empty() && options.track_transaction_helpers)
+            .cloned()
+            .collect(),
         options,
         &functions,
     );

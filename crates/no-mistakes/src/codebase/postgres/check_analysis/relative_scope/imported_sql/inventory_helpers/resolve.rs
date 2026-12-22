@@ -3,7 +3,7 @@ use crate::codebase::postgres::embedded::walk::inventory_helpers::{
     EffectResolution, ExecutorSlot, HelperCallee, InventoryEffect, InventoryHelper,
     InventoryHelperCall,
 };
-use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlOptions};
+use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlFileFacts, EmbeddedSqlOptions};
 use crate::fx::FxHashSet;
 use std::path::{Path, PathBuf};
 
@@ -37,7 +37,9 @@ pub(super) fn walk_helper(
         ctx.gaps.push(ctx.route.clone());
         return;
     }
-    let Some((target_path, key, helper)) = lookup_helper(shared, from, callee, ctx.options) else {
+    let Some((target_path, key, helper, embedded)) =
+        lookup_helper(shared, from, callee, ctx.options)
+    else {
         ctx.gaps.push(ctx.route.clone());
         return;
     };
@@ -52,7 +54,7 @@ pub(super) fn walk_helper(
         .rest_param
         .is_some_and(|rest| slot.arg_index() >= rest)
     {
-        for span in helper.rest_uses {
+        for &span in &helper.rest_uses {
             ctx.route.push((target_path.clone(), span));
             ctx.gaps.push(ctx.route.clone());
             ctx.route.pop();
@@ -62,9 +64,9 @@ pub(super) fn walk_helper(
         // Passing the whole options object to an executor is not invoking it.
         // Reuse the recorded query or gap before attempting helper resolution.
         let recorded = matches!(effect, InventoryEffect::ForwardCall { call_span, .. }
-            if helper_query(shared, &target_path, ctx.options, *call_span)
+            if super::recorded_call(embedded,*call_span)
                 .is_some_and(|call| !call.lock_helper_origin));
-        let resolution = effect.resolve_for_slot(slot, recorded);
+        let resolution = effect.resolve_for_slot(slot, recorded, &embedded.inventory_helpers);
         let span = match effect {
             InventoryEffect::ForwardCall { call_span, .. }
             | InventoryEffect::DirectSql { call_span, .. }
@@ -73,10 +75,9 @@ pub(super) fn walk_helper(
         ctx.route.push((target_path.clone(), span));
         match resolution {
             EffectResolution::Unrelated => {}
-            EffectResolution::DirectSql {
-                call_span,
-                fallback_sql,
-            } => record_direct_sql(shared, &target_path, call_span, fallback_sql, ctx),
+            EffectResolution::DirectSql { call_span } => {
+                record_direct_sql(embedded, &target_path, call_span, ctx)
+            }
             EffectResolution::ForwardCall {
                 callee: next_callee,
                 target_slot,
@@ -94,13 +95,27 @@ pub(super) fn walk_helper(
     }
 }
 
-fn lookup_helper(
-    shared: &mut Shared<'_, impl FnMut(&str, &Path) -> Option<PathBuf>>,
+fn lookup_helper<'a>(
+    shared: &mut Shared<'a, impl FnMut(&str, &Path) -> Option<PathBuf>>,
     from: &Path,
     callee: &HelperCallee,
     options: &EmbeddedSqlOptions,
-) -> Option<(PathBuf, HelperKey, InventoryHelper)> {
+) -> Option<(
+    PathBuf,
+    HelperKey,
+    &'a InventoryHelper,
+    &'a EmbeddedSqlFileFacts,
+)> {
     let (target_path, key) = match callee {
+        HelperCallee::Imported(module, name) => {
+            let target = shared.locator.target(module, from)?;
+            let super::super::locate::Located::Found(path, local) =
+                shared.locator.locate(&target, name)
+            else {
+                return None;
+            };
+            (path, HelperKey::Top(local))
+        }
         HelperCallee::LocalFn(start) => (from.to_path_buf(), HelperKey::Scoped(*start)),
         HelperCallee::Name(name) => {
             let (origin, local) = shared.find(from, name, None)?;
@@ -124,58 +139,32 @@ fn lookup_helper(
         HelperKey::Top(name) => embedded.inventory_helpers.top_level.get(name)?,
         HelperKey::Scoped(start) => embedded.inventory_helpers.scoped.get(start)?,
     };
-    Some((target_path, key, helper.clone()))
-}
-
-fn helper_query<'a>(
-    shared: &'a Shared<'_, impl FnMut(&str, &Path) -> Option<PathBuf>>,
-    target_path: &Path,
-    options: &EmbeddedSqlOptions,
-    span: (u32, u32),
-) -> Option<&'a EmbeddedSqlCall> {
-    let (_, embedded) = shared
-        .files
-        .get(target_path)?
-        .postgres()
-        .embedded_sql
-        .iter()
-        .find(|(profile, _)| profile == options)?;
-    super::recorded_call(embedded, span)
+    Some((target_path, key, helper, embedded))
 }
 
 fn record_direct_sql(
-    shared: &Shared<'_, impl FnMut(&str, &Path) -> Option<PathBuf>>,
+    embedded: &EmbeddedSqlFileFacts,
     target_path: &Path,
     call_span: (u32, u32),
-    fallback_sql: Option<&str>,
     ctx: &mut ResolveCtx<'_>,
 ) {
     if !ctx.seen_sql.insert((target_path.to_path_buf(), call_span)) {
         return;
     }
-    let existing = helper_query(shared, target_path, ctx.options, call_span);
-    if let Some(call) = existing {
+    let direct = super::recorded_call(embedded, call_span);
+    let query_span = embedded
+        .inventory_helpers
+        .repeated
+        .get(&call_span)
+        .unwrap_or(&call_span);
+    if let Some(call) = direct.or_else(|| embedded.inventory_helpers.queries.get(query_span)) {
         if call.is_unanalyzable() && call.variants.is_empty() {
             ctx.gaps.push(ctx.route.clone());
             return;
         }
         ctx.out.push(InventoryHelperCall {
             call: super::anchor_call(call, ctx.template),
-            origin_file: Some(target_path.to_path_buf()),
-        });
-        return;
-    }
-    if let Some(sql) = fallback_sql {
-        let mut call = ctx.template.clone();
-        call.sql_text = Some(sql.to_owned());
-        call.kind = EmbeddedSqlKind::Inline;
-        call.variants.clear();
-        call.declaration_line = None;
-        call.sql_source_positions.clear();
-        call.sql_source_offsets = Default::default();
-        ctx.out.push(InventoryHelperCall {
-            call,
-            origin_file: None,
+            origin_file: direct.map(|_| target_path.to_path_buf()),
         });
     } else {
         ctx.gaps.push(ctx.route.clone());

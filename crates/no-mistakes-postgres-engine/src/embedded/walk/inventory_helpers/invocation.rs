@@ -1,8 +1,9 @@
 use super::super::ScopeVisitor;
-use super::model::{ExecutorSlot, HelperCallee, InventoryHelperInvocation};
+use super::{ExecutorSlot, HelperCallee, InventoryHelperInvocation};
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind};
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{CallExpression, Expression, ObjectPropertyKind};
+use oxc_span::GetSpan;
 
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn record_inventory_helper_call(
@@ -12,16 +13,21 @@ impl ScopeVisitor<'_> {
         if self.proven_executor(&call.callee) {
             return;
         }
-        let callee = self.resolve_inventory_callee(&call.callee);
-        let callee_name = inventory_callee_name(&call.callee);
+        let callee = self
+            .inventory_helpers
+            .imports
+            .get(&call.span.start)
+            .cloned()
+            .or_else(|| self.resolve_inventory_callee(&call.callee));
+        let callee_name =
+            &self.source[call.callee.span().start as usize..call.callee.span().end as usize];
         let mut saw_spread = false;
         for (index, argument) in call.arguments.iter().enumerate() {
             let Some(expression) = argument.as_expression() else {
                 saw_spread = true;
                 continue;
             };
-            if let Some(fact) =
-                self.transaction_argument_fact(call, expression, &callee_name, index)
+            if let Some(fact) = self.transaction_argument_fact(call, expression, callee_name, index)
             {
                 let slot =
                     (!saw_spread && !call.optional).then_some(ExecutorSlot::Positional(index));
@@ -32,7 +38,7 @@ impl ScopeVisitor<'_> {
                 if let Some((mut fact, prop)) =
                     super::super::transaction::options::option_var(self, id)
                 {
-                    self.finish_inventory_fact(call, &callee_name, &mut fact);
+                    self.finish_inventory_fact(call, callee_name, &mut fact);
                     let slot = (!saw_spread && !call.optional)
                         .then_some(ExecutorSlot::OptionProperty(index, prop));
                     self.push_inventory_invocation(call, callee.clone(), slot, fact);
@@ -46,7 +52,7 @@ impl ScopeVisitor<'_> {
                             let Some(fact) = self.transaction_argument_fact(
                                 call,
                                 &prop.value,
-                                &callee_name,
+                                callee_name,
                                 index,
                             ) else {
                                 continue;
@@ -62,7 +68,7 @@ impl ScopeVisitor<'_> {
                             if let Some(fact) = self.transaction_argument_fact(
                                 call,
                                 &spread.argument,
-                                &callee_name,
+                                callee_name,
                                 index,
                             ) {
                                 self.push_inventory_invocation(call, None, None, fact);
@@ -88,7 +94,6 @@ impl ScopeVisitor<'_> {
         super::super::transaction::annotate_receiver(self, receiver, call.span.start, &mut fact);
         super::super::transaction::annotate_pending_receiver(self, receiver, &mut fact);
         fact.transaction_id?;
-        fact.lock_scope_analysis = true;
         fact.callback_transport = arg_index == 0
             && call.arguments.len() == 2
             && matches!(unwrap_ts_wrappers(&call.callee), Expression::Identifier(id) if self.scoped.factories.contains(id.name.as_str()) && self.binding(id.name.as_str()).is_none())
@@ -184,15 +189,5 @@ impl ScopeVisitor<'_> {
             }
             _ => None,
         }
-    }
-}
-
-fn inventory_callee_name(callee: &Expression<'_>) -> String {
-    match unwrap_ts_wrappers(callee) {
-        Expression::Identifier(id) => id.name.to_string(),
-        Expression::StaticMemberExpression(m) => {
-            format!("{}.{}", inventory_callee_name(&m.object), m.property.name)
-        }
-        _ => "<call>".to_owned(),
     }
 }

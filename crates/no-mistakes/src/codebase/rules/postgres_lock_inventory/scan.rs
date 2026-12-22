@@ -156,12 +156,13 @@ fn typescript(
             source.as_deref().unwrap_or_default(),
             &mut helper_calls,
         );
-        if !helper_calls.is_empty() {
+        for call in &helper_calls {
+            let helper_calls = std::slice::from_ref(call);
             let first_helper = row.sites.len();
-            let helper_statements = gaps::helper_call_statements(&helper_calls);
+            let helper_statements = gaps::helper_call_statements(helper_calls);
             record_embedded_calls(
                 &mut row,
-                &helper_calls,
+                helper_calls,
                 &helper_statements,
                 &options.helpers,
                 reason_marker,
@@ -170,6 +171,7 @@ fn typescript(
             );
             // An earlier caller must not consume an existing SQL site's ordinal.
             for site in &mut row.sites[first_helper..] {
+                site.line = call.line as usize;
                 site.fingerprint.insert_str(0, "executor-helper:");
             }
         }

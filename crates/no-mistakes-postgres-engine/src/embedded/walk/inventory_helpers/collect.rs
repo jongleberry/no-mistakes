@@ -1,8 +1,7 @@
 use super::body::{summarize_function, BodySource, ModuleContext};
 use super::body_stmts::summarize_expr_helper;
-use super::model::{InventoryHelper, InventoryHelpers};
-use super::sql_literal::collect_const_sql;
-use crate::fx::FxHashMap;
+use super::{InventoryHelper, InventoryHelpers};
+
 use oxc_ast::ast::{
     BindingPattern, Declaration, ExportDefaultDeclarationKind, Function, Program, Statement,
     VariableDeclaration, VariableDeclarationKind,
@@ -12,10 +11,10 @@ use std::collections::HashSet;
 pub(in crate::embedded::walk) fn collect<'a>(
     program: &'a Program<'a>,
     executor_bindings: &'a HashSet<String>,
-    scoped_factories: &'a HashSet<String>,
+
     imported_namespaces: &'a crate::fx::FxHashSet<String>,
+    library: crate::fx::FxHashSet<String>,
     options: &'a crate::EmbeddedSqlOptions,
-    functions: &'a super::super::resolve::LocalFunctions,
 ) -> InventoryHelpers {
     let mut out = InventoryHelpers::default();
     if !options.track_transaction_helpers {
@@ -23,27 +22,11 @@ pub(in crate::embedded::walk) fn collect<'a>(
     }
     let reassigned =
         super::super::resolve::functions::reassigned::ReassignedNames::collect(program);
-    let mut module_sql = FxHashMap::default();
-    for statement in &program.body {
-        match statement {
-            Statement::VariableDeclaration(decl) => {
-                collect_const_sql(decl, options, functions, &mut module_sql);
-            }
-            Statement::ExportDeclaration(export) => {
-                if let Declaration::VariableDeclaration(decl) = &export.declaration {
-                    collect_const_sql(decl, options, functions, &mut module_sql);
-                }
-            }
-            _ => {}
-        }
-    }
     let ctx = ModuleContext {
         executor_bindings,
-        scoped_factories,
+
         imported_namespaces,
-        options,
-        functions,
-        module_sql: &module_sql,
+        library: &library,
     };
     for statement in &program.body {
         match statement {
@@ -66,6 +49,14 @@ pub(in crate::embedded::walk) fn collect<'a>(
                 record_default_export(&export.declaration, &reassigned, &ctx, &mut out);
             }
             _ => {}
+        }
+    }
+    out.library = library;
+    for helper in out.top_level.values().chain(out.scoped.values()) {
+        for effect in &helper.effects {
+            if let super::InventoryEffect::DirectSql { call_span, .. } = effect {
+                out.queries.entry(*call_span).or_default();
+            }
         }
     }
     out

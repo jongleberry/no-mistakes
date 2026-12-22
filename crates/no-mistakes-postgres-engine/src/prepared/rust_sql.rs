@@ -64,6 +64,7 @@ impl Collector {
             .map(|literal| (Some(literal.text), literal.positions))
             .unwrap_or_default();
         self.calls.push(EmbeddedSqlCall {
+            origin_range: (range.start as u32, range.end as u32),
             execution_range: (range.start as u32, range.end as u32),
             line: span.start().line as u32,
             callee,

@@ -12,7 +12,7 @@ pub struct VerdictPolicy {
 }
 
 pub fn record<'a>(
-    (file, source): (&str, &str),
+    (file, waivers): (&str, &[bool]),
     embedded: &EmbeddedSqlFileFacts,
     opts: &CompiledOptions,
     catalog: Option<&SchemaCatalog>,
@@ -27,7 +27,7 @@ pub fn record<'a>(
     };
     for (call_index, original) in embedded.calls.iter().enumerate() {
         let (exempt, versions) = evaluate_versions(
-            source,
+            waivers[call_index],
             embedded,
             call_index,
             opts,

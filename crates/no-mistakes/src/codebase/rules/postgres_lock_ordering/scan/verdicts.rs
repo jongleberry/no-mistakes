@@ -7,7 +7,7 @@ use no_mistakes_postgres_rules::lock_ordering::CompiledOptions;
 
 pub(super) fn record(
     file: &str,
-    source: &str,
+    waivers: &[bool],
     embedded: &EmbeddedSqlFileFacts,
     opts: &CompiledOptions,
     catalog: Option<&SchemaCatalog>,
@@ -18,7 +18,7 @@ pub(super) fn record(
         .map(crate::codebase::rules::index_sql_variants)
         .unwrap_or_default();
     no_mistakes_postgres_rules::lock_ordering::verdicts::record(
-        (file, source),
+        (file, waivers),
         embedded,
         opts,
         catalog,

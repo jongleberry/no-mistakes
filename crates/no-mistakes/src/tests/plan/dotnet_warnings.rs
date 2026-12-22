@@ -3,6 +3,31 @@ use crate::codebase::dotnet::DotnetFactMap;
 use crate::codebase::ts_source::relative_slash_path;
 use std::path::Path;
 
+pub(crate) fn evaluation(
+    root: &Path,
+    sources: &crate::codebase::ts_source::SourceStore,
+    facts: &DotnetFactMap,
+) -> Vec<Warning> {
+    crate::codebase::dotnet::project_failures(
+        root,
+        sources.msbuild_errors(),
+        &[],
+        |path| facts.projects.contains_key(path),
+        "dotnet",
+    )
+    .into_iter()
+    .map(|failure| Warning {
+        r#type: "dotnet-msbuild-fallback".into(),
+        file: failure
+            .file
+            .as_deref()
+            .map_or_else(|| ".".into(), crate::invocation::RepoPath::slash_os_display),
+        line: None,
+        message: failure.message,
+    })
+    .collect()
+}
+
 pub(crate) fn extend(warnings: &mut Vec<Warning>, root: &Path, facts: &DotnetFactMap) {
     for project in facts.projects.values() {
         let mut details = Vec::new();

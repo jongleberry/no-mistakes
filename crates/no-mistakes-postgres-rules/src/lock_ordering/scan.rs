@@ -1,5 +1,5 @@
 use super::catalog_check::{catalog_order, locks_single_row, orders_by_catalog_key, CatalogOrder};
-use super::directive::{contains_for_update, has_safe_directive, has_safe_variant_directive};
+use super::directive::{contains_for_update, has_safe_variant_directive};
 use super::{CompiledOptions, RULE_ID};
 use no_mistakes_postgres_engine::{EmbeddedSqlKind, SchemaCatalog, SqlStatementFileFacts};
 use no_mistakes_postgres_sql::LockingSelectMetadata;
@@ -22,19 +22,14 @@ pub use versions::prepared_findings;
 
 pub fn findings_for_prepared_call(
     file: &str,
-    source: &str,
+    waived: bool,
     call: &no_mistakes_postgres_engine::EmbeddedSqlCall,
     opts: &CompiledOptions,
     catalog: Option<&SchemaCatalog>,
     prepared: Option<&SqlStatementFileFacts>,
-    source_comments: Option<(u32, &[(u32, u32)])>,
 ) -> Vec<RuleFinding> {
     let sql = call.sql_text.as_deref().unwrap_or_default();
-    let safe = if let Some((start, spans)) = source_comments {
-        has_safe_variant_directive(source, start, spans, sql, &opts.safe_directive)
-    } else {
-        has_safe_directive(source, call.line, sql, &opts.safe_directive)
-    };
+    let safe = has_safe_variant_directive(waived, sql, &opts.safe_directive);
     let Some(sql) = call.sql_text.as_deref() else {
         // Opaque executor text could take a FOR UPDATE lock. A recovered prefix
         // without a lock clause is treated as non-locking to keep reads quiet.

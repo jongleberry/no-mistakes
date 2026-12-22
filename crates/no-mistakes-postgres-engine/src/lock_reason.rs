@@ -1,22 +1,25 @@
 use oxc_allocator::Vec as ArenaVec;
 use oxc_ast::ast::{
-    Argument, ArrowFunctionExpression, CallExpression, Comment, Expression, Function, FunctionBody,
-    Program, Statement, VariableDeclaration,
+    Argument, ArrowFunctionExpression, BlockStatement, CallExpression, CatchClause, Comment,
+    Expression, Function, FunctionBody, Program, PropertyDefinition, Statement, SwitchCase,
+    VariableDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
-use oxc_span::{GetSpan, Span};
-use oxc_syntax::identifier::is_white_space;
+use oxc_span::Span;
 use oxc_syntax::scope::ScopeFlags;
+
+mod ordering;
+pub use ordering::OrderingStatement;
 
 #[derive(Default)]
 pub struct LockReasonSyntax {
     pub semicolons: Vec<u32>,
     pub declarations: crate::fx::FxHashMap<u32, u32>,
     pub call_ends: crate::fx::FxHashMap<u32, u32>,
-    /// Statement byte ranges sorted by start, for languages (Rust) whose
-    /// lock offsets are not keyed in `declarations` and `call_ends`.
+    /// Statement and control-flow body ranges for ordering only.
+    pub ordering_statements: Vec<OrderingStatement>,
     pub statements: Vec<(u32, u32)>,
-    /// Offsets of nested block `{` (Rust), sorted; they end a lock's comment window.
+    /// Rust block openings truncate header comment windows.
     pub block_opens: Vec<u32>,
     /// Non-last sibling expressions (Rust): a lock's comment window ends at its own sibling.
     pub siblings: Vec<crate::prepared::rust_sql::call_sites::Sibling>,
@@ -37,6 +40,10 @@ impl LockReasonSyntax {
         visitor.visit_program(program);
         visitor.syntax.semicolons.sort_unstable();
         visitor.syntax.semicolons.dedup();
+        visitor
+            .syntax
+            .ordering_statements
+            .sort_by_key(OrderingStatement::sort_key);
         visitor
             .syntax
             .function_scope_changes
@@ -71,56 +78,32 @@ impl Collector<'_> {
         self.function_scope = parent;
         self.syntax.function_scope_changes.push((span.end, parent));
     }
-
-    fn leading_comment_start(&self, mut start: u32) -> u32 {
-        // Only trivia may separate a reason from the arrow it introduces.
-        // In particular a return expression or another array item stops us.
-        let end = self
-            .comments
-            .partition_point(|comment| comment.span.end <= start);
-        let mut leading = start;
-        let mut inline = true;
-        for comment in self.comments[..end].iter().rev() {
-            let gap = &self.source[comment.span.end as usize..start as usize];
-            if !gap.trim().is_empty() {
-                break;
-            }
-            // Oxc marks only the first comment after a newline. Keep walking
-            // across adjacent comments, but leave earlier trailing groups alone.
-            inline &= !gap.contains('\n');
-            start = comment.span.start;
-            if inline || comment.preceded_by_newline() {
-                leading = start;
-            }
-        }
-        leading
-    }
-
-    fn trailing_comment_end(&self, mut end: u32) -> u32 {
-        // A concise body ends before its trailing trivia. A delimiter in the gap
-        // ends the search so that a comment on a later argument stays outside.
-        let first = self
-            .comments
-            .partition_point(|comment| comment.span.start < end);
-        for comment in &self.comments[first..] {
-            let gap = &self.source[end as usize..comment.span.start as usize];
-            if !gap.chars().all(is_white_space) {
-                break;
-            }
-            end = comment.span.end;
-        }
-        end
-    }
 }
 
 impl<'a> Visit<'a> for Collector<'_> {
     fn visit_statement(&mut self, statement: &Statement<'a>) {
-        if let Some(end) = statement.span().end.checked_sub(1) {
-            if self.source.as_bytes().get(end as usize) == Some(&b';') {
-                self.syntax.semicolons.push(end);
-            }
-        }
+        self.record_statement(statement);
         walk::walk_statement(self, statement);
+    }
+
+    fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {
+        self.record_block(block);
+        walk::walk_block_statement(self, block);
+    }
+
+    fn visit_switch_case(&mut self, case: &SwitchCase<'a>) {
+        self.record_switch_case(case);
+        walk::walk_switch_case(self, case);
+    }
+
+    fn visit_catch_clause(&mut self, clause: &CatchClause<'a>) {
+        self.record_catch_clause(clause);
+        walk::walk_catch_clause(self, clause);
+    }
+
+    fn visit_property_definition(&mut self, field: &PropertyDefinition<'a>) {
+        self.record_property(field);
+        walk::walk_property_definition(self, field);
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {

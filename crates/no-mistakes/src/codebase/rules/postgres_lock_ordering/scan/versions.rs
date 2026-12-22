@@ -3,7 +3,7 @@ use no_mistakes_postgres_rules::lock_ordering::{
     findings_for_prepared_call, prepared_findings, CompiledOptions, UNPARSEABLE_TARGET,
 };
 pub(super) fn findings_for_file(
-    (file, source): (&str, &str),
+    (file, source, waivers): (&str, &str, &[bool]),
     embedded: &crate::codebase::postgres::EmbeddedSqlFileFacts,
     opts: &CompiledOptions,
     catalog: Option<&SchemaCatalog>,
@@ -23,15 +23,11 @@ pub(super) fn findings_for_file(
             }
             output.extend(findings_for_prepared_call(
                 file,
-                source,
+                waivers[call_index],
                 original,
                 opts,
                 catalog,
                 prepared,
-                Some((
-                    embedded.call_spans[call_index].0,
-                    &embedded.source_comment_spans,
-                )),
             ));
         } else {
             for (variant_index, call) in original.statement_calls().enumerate() {
@@ -40,12 +36,8 @@ pub(super) fn findings_for_file(
                     .copied()
                     .ok_or(anyhow::anyhow!("prepared SQL variant facts are missing"))?;
                 prepared_findings(
-                    (file, source),
-                    (
-                        &call,
-                        embedded.call_spans[call_index].0,
-                        &embedded.source_comment_spans,
-                    ),
+                    file,
+                    (&call, waivers[call_index]),
                     statement,
                     opts,
                     catalog,

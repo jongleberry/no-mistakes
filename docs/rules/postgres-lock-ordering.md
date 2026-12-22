@@ -5,6 +5,9 @@
 Use this rule for worker or request code that locks several rows by ID, where
 concurrent transactions can visit the same set in different orders.
 
+A `deadlock-safe` comment explains one executor call. Nearby calls still
+need their own ordering proof, even on the same line or in a nested function.
+
 ## What it catches/requires
 
 See [details](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-lock-ordering-proof.md).

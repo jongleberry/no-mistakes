@@ -6,8 +6,8 @@ use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 pub use no_mistakes_rules_testing::test_no_skips::{
-    is_native_source, scan_rust_facts, scan_source, Options, RustModuleLoadError,
-    RustModuleRootKind, RULE_ID,
+    is_native_source, scan_rust_facts, scan_source, Options, RustModuleContexts,
+    RustModuleLoadError, RustModuleRootKind, RULE_ID,
 };
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
@@ -55,6 +55,30 @@ pub(super) fn check_prepared(
         } else {
             None
         };
+        let loader = || {
+            |candidate: &Path| {
+                if !candidate.starts_with(&normalized_root) {
+                    return None;
+                }
+                sources.optional_rust_test_skip_facts(candidate)
+            }
+        };
+        let mut contexts = RustModuleContexts::default();
+        if let Some(targets) = targets {
+            // Only packages with a selected skip candidate need ancestor scopes.
+            let candidates = selected.iter().filter(|path| {
+                path.extension().is_some_and(|ext| ext == "rs")
+                    && sources
+                        .rust_test_skip_facts(path)
+                        .is_ok_and(|facts| facts.has_skip_candidates())
+            });
+            let mut load = loader();
+            for target in targets.enclosing_targets(candidates, files) {
+                if let Some(Ok(facts)) = load(target) {
+                    contexts.add_target(target, &facts, &mut load);
+                }
+            }
+        }
         let per_file: Vec<Result<Vec<RuleFinding>>> = selected
             .par_iter()
             .map(|path| {
@@ -62,12 +86,6 @@ pub(super) fn check_prepared(
                 let result = if path.extension().and_then(|ext| ext.to_str()) == Some("rs") {
                     let root_kind =
                         targets.map_or(RustModuleRootKind::Standalone, |t| t.classify(path));
-                    let mut load_module = |candidate: &Path| {
-                        if !candidate.starts_with(&normalized_root) {
-                            return None;
-                        }
-                        sources.optional_rust_test_skip_facts(candidate)
-                    };
                     sources
                         .rust_test_skip_facts(path)
                         .map_err(|err| match err {
@@ -77,14 +95,10 @@ pub(super) fn check_prepared(
                             }
                         })
                         .and_then(|facts| {
-                            scan_rust_facts(
-                                &file,
-                                path,
-                                &facts,
-                                &options,
-                                root_kind,
-                                &mut load_module,
-                            )
+                            if let Some(result) = contexts.scan(&file, path, &facts, &options) {
+                                return result;
+                            }
+                            scan_rust_facts(&file, path, &facts, &options, root_kind, &mut loader())
                         })
                 } else {
                     sources

@@ -9,12 +9,15 @@ const {
 const { requireResolution } = require("./async-target-sources");
 const { hasTopLevelRestBinding } = require("./ast-property-name");
 const { memberPropertyName } = require("./logical-call");
+const { isUnresolved, moduleLoad } = require("./module-load");
 const {
   frameworkModules,
   patternExportName,
   referenceBinding,
   scopeContext,
+  typeArgParams,
 } = require("./test-no-typed-enqueue-fake-helpers");
+const { unwrapNonNullable } = require("./test-no-typed-enqueue-fake-types");
 
 function stableLetLoad(node, context) {
   const seen = new Set();
@@ -113,4 +116,64 @@ function opaqueFrameworkReceiver(receiver, sourceCode) {
   );
 }
 
-module.exports = { isNestedTarget, isUnsupportedMember, opaqueFrameworkReceiver, stableLetLoad };
+function knownExportName(expr) {
+  if (expr?.type === "TSQualifiedName") {
+    return expr.right?.type === "Identifier" ? expr.right.name : null;
+  }
+  return memberPropertyName(expr);
+}
+
+function excludedExport(expr, exportMatcher) {
+  if (isUnsupportedMember(expr)) return true;
+  if (expr?.type === "TSQualifiedName" && expr.left?.type !== "Identifier") return true;
+  const name = knownExportName(expr);
+  return Boolean(exportMatcher && name && !exportMatcher.test(name));
+}
+
+function typeQueryUnresolved(typeNode, lintContext, exportMatcher) {
+  const inner = unwrapNonNullable(typeNode, lintContext.sourceCode);
+  if (inner?.type === "TSFunctionType") {
+    return inner.params.some((arg) => {
+      const annotation = arg.typeAnnotation?.typeAnnotation;
+      return (
+        annotation?.type === "TSTypeReference" &&
+        typeQueryUnresolved(annotation, lintContext, exportMatcher)
+      );
+    });
+  }
+  if (inner?.type === "TSTypeQuery") {
+    if (inner.exprName?.type === "TSImportType") return false;
+    if (excludedExport(inner.exprName, exportMatcher)) return false;
+    const { left } = inner.exprName;
+    const target = left ?? inner.exprName;
+    const destructured = isNestedTarget(target, lintContext);
+    if (left && destructured) return false;
+    return (
+      isUnresolved(moduleLoad(target, lintContext)) ||
+      (!destructured && stableLetLoad(target, lintContext))
+    );
+  }
+  if (inner?.type !== "TSTypeReference") return false;
+  const { typeName } = inner;
+  if (
+    typeName?.type !== "Identifier" ||
+    typeName.name !== "Parameters" ||
+    referenceBinding(typeName, lintContext.sourceCode)?.defs.length
+  ) {
+    return false;
+  }
+  return unresolvedTypedTarget(typeArgParams(inner), lintContext, exportMatcher);
+}
+
+function unresolvedTypedTarget(params, lintContext, exportMatcher) {
+  return Boolean(params?.some((param) => typeQueryUnresolved(param, lintContext, exportMatcher)));
+}
+
+module.exports = {
+  excludedExport,
+  isNestedTarget,
+  isUnsupportedMember,
+  opaqueFrameworkReceiver,
+  stableLetLoad,
+  unresolvedTypedTarget,
+};

@@ -1,7 +1,21 @@
+use super::Uses;
 use crate::python::retry::{name, subset};
 use ruff_python_ast::{Expr, ExprCall, Operator, Stmt};
 
-pub(super) fn collects(
+impl Uses<'_> {
+    pub(super) fn is_outer(&self, id: &str) -> bool {
+        id != self.pending
+            && id != self.out
+            && self.outer.is_some_and(|bindings| bindings.contains(&id))
+    }
+
+    pub(super) fn collects(&self, stmt: &Stmt) -> bool {
+        let is_outer = |id: &str| self.is_outer(id);
+        collects(stmt, self.pending, self.out, self.key, &is_outer)
+    }
+}
+
+fn collects(
     stmt: &Stmt,
     pending: &str,
     out: &str,
@@ -76,7 +90,7 @@ fn any_transfers(elts: &[Expr], is_val: &dyn Fn(&Expr) -> bool) -> bool {
     elts.iter().any(|e| transfers(e, is_val))
 }
 
-fn transfers(expr: &Expr, is_val: &dyn Fn(&Expr) -> bool) -> bool {
+pub(super) fn transfers(expr: &Expr, is_val: &dyn Fn(&Expr) -> bool) -> bool {
     if is_val(expr) {
         return true;
     }
@@ -142,7 +156,7 @@ fn comp_transfers(
     transfers(elt, &in_comp)
 }
 
-fn root_name(mut expr: &Expr) -> Option<&str> {
+pub(super) fn root_name(mut expr: &Expr) -> Option<&str> {
     loop {
         match expr {
             Expr::Name(n) => return Some(n.id.as_str()),

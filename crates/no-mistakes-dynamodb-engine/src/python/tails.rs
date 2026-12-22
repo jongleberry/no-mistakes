@@ -13,6 +13,7 @@ enum Tail<'a> {
     Finally(&'a [Stmt]),
     Handlers(&'a [ExceptHandler]),
     Loop {
+        stmt: &'a Stmt,
         target: Option<&'a Expr>,
         body: &'a [Stmt],
         outer_bindings: Vec<&'a str>,
@@ -21,7 +22,7 @@ enum Tail<'a> {
 
 // Scope analysis remains in the walker. Index only the lexical continuations
 // of nested retries, keyed by the loop position within this parsed module.
-pub(super) fn record(body: &[Stmt], bindings: &Scope, paths: &mut HashMap<u32, Path>) {
+pub(super) fn record<'a>(body: &'a [Stmt], bindings: &'a Scope, paths: &mut HashMap<u32, Path>) {
     let mut tails = Vec::new();
     let mut declared: Vec<&str> = bindings
         .iter()
@@ -35,7 +36,7 @@ fn walk<'a>(
     body: &'a [Stmt],
     tails: &mut Vec<Tail<'a>>,
     paths: &mut HashMap<u32, Path>,
-    scope: &[Stmt],
+    scope: &'a [Stmt],
     declared: &mut Vec<&'a str>,
 ) {
     let base = declared.len();
@@ -93,7 +94,7 @@ fn walk<'a>(
                         if !captured {
                             paths.insert(
                                 f.start().to_u32(),
-                                exits::finish(tails, f.start().to_u32(), pending, out, key),
+                                exits::finish(scope, tails, f.start().to_u32(), pending, out, key),
                             );
                         }
                         tails.pop();
@@ -102,6 +103,7 @@ fn walk<'a>(
                 }
                 walk(&f.orelse, tails, paths, scope, declared);
                 tails.push(Tail::Loop {
+                    stmt,
                     target: Some(&f.target),
                     body: &f.body,
                     outer_bindings: declared.clone(),
@@ -112,6 +114,7 @@ fn walk<'a>(
             Stmt::While(w) => {
                 walk(&w.orelse, tails, paths, scope, declared);
                 tails.push(Tail::Loop {
+                    stmt,
                     target: None,
                     body: &w.body,
                     outer_bindings: declared.clone(),

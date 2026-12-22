@@ -66,13 +66,35 @@ or function end can lose items even after a valid wait.
   there still loses the items.
 - When the retry loop sits inside an outer chunking loop, reaching the next
   iteration (falling through or executing `continue`) with leftovers still
-  drops them when the outer loop unconditionally replaces `pending`. Store,
-  append, or merge the leftover values themselves into a variable declared
-  outside the outer loop (logging, formatting, or counting `len(pending)`
+  drops them when the outer loop unconditionally replaces `pending`. Combine
+  the request lists per table into the next chunk, or append or extend the
+  leftover values themselves into a list declared outside the outer loop
+  (logging, formatting, or counting `len(pending)`
   leaves handling unproven), return them, fail, or `break` to a continuation
   after the outer loop that returns them or fails. Carrying leftovers into
-  the next chunk (merging or conditional refill) stays clean when the final
-  leftovers are handled after the outer loop.
+  the next chunk stays clean when the final leftovers are handled after the
+  outer loop.
+- To carry leftovers into the next chunk, combine the request lists per table
+  (`for table, requests in chunk.items():
+  pending.setdefault(table, []).extend(requests)`). Do not merge the maps:
+  requests are keyed by table name, so `{**pending, **chunk}` replaces the old
+  requests of a table that both hold. A batch holds at most 25 writes
+  (`BatchWriteItem`) or 100 keys (`BatchGetItem`), so split a larger one.
+- A plain `=` to a variable declared outside the chunk loop
+  (`lastFailed = pending`) is reported only when all four hold: the value is
+  only the leftovers (pending, a field of it, or a plain copy); the variable is
+  mentioned nowhere else in the outer loop, header or body; the path goes on to
+  the next chunk (no `break`, `return` or raise); and no condition tests the
+  variable after the loop. To fix, `append` or `extend` the leftovers to an
+  outer list, or combine the request lists per table. Every other assignment
+  counts as saving them, including field and pointer targets. Known limit: an `else`
+  branch that only logs does not make `if first is None: first = pending` an
+  overwrite.
+- A temporary built from the leftovers counts as carrying them, including a
+  map merge (`merged = {**pending, **chunk}; pending = merged`), only because
+  the rule cannot compare table names. Known limit: a merge which overwrites
+  the same table is not reported. A temporary built by another function is
+  unproven, so combine inline to have it proven.
 
 ## Setup
 

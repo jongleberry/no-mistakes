@@ -33,3 +33,22 @@ fn mutations_only_invalidate_unconsumed_response_fields() {
     assert_eq!(ops[18].pagination, Page::SinglePageExplicit);
     assert_eq!(ops[19].pagination, Page::ContinuationTokenDropped);
 }
+
+#[test]
+fn python_branch_merges_preserve_uncertainty_about_jitter_and_clients() {
+    use no_mistakes_dynamodb_engine::facts::DynamoRetryState;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture");
+    let extract = |file: &str| {
+        let path = root.join(file);
+        let source = std::fs::read_to_string(&path).unwrap();
+        extract_file_facts(&path, file, &source, &[]).unwrap()
+    };
+    let facts = extract("retry-exhaustion/batch.py");
+    let mut ops = facts.operations.iter().rev();
+    let proven = DynamoRetryState::BoundedWithBackoff;
+    assert_eq!(ops.next().unwrap().retry, proven);
+    assert_ne!(ops.next().unwrap().retry, proven);
+    let uncertain = extract("python-uncertain-bindings/dynamo_reported.py");
+    assert!(!uncertain.unresolved_send_lines.is_empty());
+}

@@ -154,3 +154,27 @@ def loopElse(pending, delay):
         time.sleep(2 ** attempt)
     else:
         deliver(pending)
+
+
+def mixedJitter(pending, custom):
+    import random as jitter
+    if custom:
+        jitter = custom
+    for attempt in range(4):
+        response = client.batch_write_item(RequestItems=pending)
+        pending = response["UnprocessedItems"]
+        if not pending:
+            break
+        time.sleep(2 ** attempt + jitter.random())
+    return pending
+
+
+def importedJitter(pending, custom):
+    import random as jitter
+    for attempt in range(4):
+        response = client.batch_write_item(RequestItems=pending)
+        pending = response["UnprocessedItems"]
+        if not pending:
+            break
+        time.sleep(2 ** attempt + jitter.random())
+    return pending

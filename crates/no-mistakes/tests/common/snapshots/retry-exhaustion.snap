@@ -93,6 +93,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "batch.py",
+          "line": 164,
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "response = client.batch_write_item(RequestItems=pending)",
+          "target": "unproven-batch-handling"
+        },
+        {
+          "file": "batch.py",
           "line": 27,
           "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
           "rule": "dynamodb-access-safety",

@@ -114,10 +114,21 @@ pub(super) fn warn_unconfigured_scheme_test_plans(
                     continue;
                 }
                 let Some(src) = SourceStore::read_optional(sources, &scheme_path) else {
+                    diagnostics.push(SwiftXcodeDiagnostic {
+                        path: scheme_path,
+                        message: format!("Cannot read shared scheme `{scheme}`"),
+                    });
                     continue;
                 };
-                let Ok(doc) = roxmltree::Document::parse(&src) else {
-                    continue;
+                let doc = match roxmltree::Document::parse(&src) {
+                    Ok(doc) => doc,
+                    Err(error) => {
+                        diagnostics.push(SwiftXcodeDiagnostic {
+                            path: scheme_path,
+                            message: format!("Malformed shared scheme `{scheme}` XML: {error}"),
+                        });
+                        continue;
+                    }
                 };
                 let refs: Vec<&str> = doc
                     .descendants()

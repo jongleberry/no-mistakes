@@ -1,3 +1,4 @@
+use super::test_plan_filter::XcodeTargetTestFilter;
 use crate::codebase::ts_resolver::normalize_path;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -60,6 +61,8 @@ pub(crate) struct SwiftXcodeBinding {
     pub plan_enabled_test_targets: BTreeSet<String>,
     /// Whether a bound `.xctestplan` was loaded for this container.
     pub has_test_plan: bool,
+    /// Per-target `selectedTests` / `skippedTests` filters from the bound `.xctestplan`.
+    pub target_filters: BTreeMap<String, XcodeTargetTestFilter>,
 }
 
 impl SwiftXcodeBinding {
@@ -67,6 +70,10 @@ impl SwiftXcodeBinding {
     pub(crate) fn is_test_target_disabled(&self, name: &str) -> bool {
         self.disabled_test_targets.contains(name)
             || (self.has_test_plan && !self.plan_enabled_test_targets.contains(name))
+            || self
+                .target_filters
+                .get(name)
+                .is_some_and(XcodeTargetTestFilter::is_empty_selection)
     }
 }
 
@@ -120,8 +127,7 @@ pub(crate) struct XcodeTestPlanTarget {
     pub name: String,
     pub identifier: Option<String>,
     pub enabled: bool,
-    pub skipped_tests: Vec<String>,
-    pub selected_tests: Vec<String>,
+    pub filter: XcodeTargetTestFilter,
 }
 
 /// Cross-project target dependencies discovered inside a `project.pbxproj`.

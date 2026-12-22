@@ -40,6 +40,24 @@ pub(crate) struct SwiftTargetFacts {
     pub members: Vec<PathBuf>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct SwiftTestMethod {
+    pub owner: String,
+    pub name: String,
+    pub params: Option<String>,
+    pub is_swift_testing: bool,
+}
+
+impl SwiftTestMethod {
+    pub(crate) fn xcodebuild_arg(&self) -> String {
+        if self.is_swift_testing {
+            format!("{}({})", self.name, self.params.as_deref().unwrap_or(""))
+        } else {
+            self.name.clone()
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 pub(crate) struct SwiftFileFacts {
     pub path: PathBuf,
@@ -47,6 +65,8 @@ pub(crate) struct SwiftFileFacts {
     pub is_support: bool,
     pub possible_bases: BTreeSet<String>,
     pub test_classes: BTreeSet<String>,
+    pub test_methods: BTreeSet<SwiftTestMethod>,
+    pub has_nested_test_suites: bool,
     pub filter_blocker: Option<&'static str>,
     pub result_names: Vec<String>,
     pub aliases: Vec<String>,

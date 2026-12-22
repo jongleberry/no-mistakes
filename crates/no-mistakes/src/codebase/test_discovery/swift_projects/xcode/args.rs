@@ -1,6 +1,7 @@
 use super::super::super::targets::{self, TestExecutionTarget};
 use super::super::super::types::TestRunner;
 use super::super::super::DiscoveryRequest;
+use crate::codebase::swift::xcode::{evaluate_file_against_binding, XcodeFileTestPlanMatch};
 use crate::codebase::swift::SwiftFactMap;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
@@ -39,6 +40,7 @@ pub(in crate::codebase::test_discovery) fn insert_project_targets(
             request.swift_facts,
             project.config.as_deref(),
             project.runner_project_arg.as_deref(),
+            Some(rel),
         )
     } else {
         Vec::new()
@@ -75,6 +77,7 @@ pub(in crate::codebase::test_discovery) fn resolve_xcode_target_args(
     swift_facts: Option<&SwiftFactMap>,
     container: Option<&str>,
     target_name: Option<&str>,
+    test_file: Option<&str>,
 ) -> Vec<XcodeTargetArgs> {
     let Some(container) = container else {
         return Vec::new();
@@ -84,7 +87,7 @@ pub(in crate::codebase::test_discovery) fn resolve_xcode_target_args(
     }
     let normalized = SwiftConfig::normalize_package_key(container);
     if let Some(facts) = swift_facts {
-        let found = find_xcode_bindings(root, facts, &normalized, target_name);
+        let found = find_xcode_bindings(root, facts, &normalized, target_name, test_file);
         if !found.is_empty() {
             return found;
         }
@@ -121,7 +124,12 @@ fn find_xcode_bindings(
     facts: &SwiftFactMap,
     normalized_container: &str,
     target_name: Option<&str>,
+    test_file: Option<&str>,
 ) -> Vec<XcodeTargetArgs> {
+    let file_facts = test_file.and_then(|rel| {
+        let path = normalize_path(&RepoPath::resolve_os_path(root, rel));
+        facts.files.get(&path)
+    });
     let mut results = Vec::new();
     for pkg in &facts.packages {
         let Some(origin) = &pkg.xcode else { continue };
@@ -134,7 +142,10 @@ fn find_xcode_bindings(
                 &binding.container_path,
             ));
             if rel != normalized_container
-                || target_name.is_some_and(|name| binding.is_test_target_disabled(name))
+                || target_name.is_some_and(|name| {
+                    evaluate_file_against_binding(binding, name, file_facts)
+                        == XcodeFileTestPlanMatch::AllExcluded
+                })
             {
                 continue;
             }

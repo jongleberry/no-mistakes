@@ -1,3 +1,4 @@
+use super::test_plan_filter::parse_target_filter;
 use super::types::{
     ParsedXcodeTestPlan, SwiftXcodeDiagnostic, TestPlanContainer, XcodeTestPlanTarget,
 };
@@ -21,7 +22,7 @@ struct RawTestTarget {
     #[serde(default)]
     skipped_tests: Vec<String>,
     #[serde(default)]
-    selected_tests: Vec<String>,
+    selected_tests: Option<Vec<String>>,
     target: RawTargetRef,
 }
 
@@ -93,13 +94,19 @@ pub(super) fn parse_test_plan_source(
                     resolve_container_path(plan_dir, raw_path, plan_path, diagnostics)
                 }
             };
+            let filter = parse_target_filter(
+                plan_path,
+                &entry.target.name,
+                entry.selected_tests.as_deref(),
+                &entry.skipped_tests,
+                diagnostics,
+            );
             Some(XcodeTestPlanTarget {
                 container_path,
                 name: entry.target.name,
                 identifier: entry.target.identifier,
                 enabled: entry.enabled,
-                skipped_tests: entry.skipped_tests,
-                selected_tests: entry.selected_tests,
+                filter,
             })
         })
         .collect();

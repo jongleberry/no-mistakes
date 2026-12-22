@@ -3,6 +3,25 @@ use crate::config::v2::schema::XcodeContainerConfig;
 use no_mistakes_invocation::RepoPath;
 use std::path::{Path, PathBuf};
 
+pub(super) struct XcodeContainerMeta {
+    pub container_path: PathBuf,
+    pub is_workspace: bool,
+    pub scheme: Option<String>,
+    pub test_plan: Option<String>,
+    pub extra_manifests: Vec<PathBuf>,
+}
+
+pub(super) fn binding_from_meta(meta: &XcodeContainerMeta) -> super::types::SwiftXcodeBinding {
+    super::types::SwiftXcodeBinding {
+        container_path: meta.container_path.clone(),
+        is_workspace: meta.is_workspace,
+        scheme: meta.scheme.clone(),
+        test_plan: meta.test_plan.as_deref().map(normalize_test_plan_name),
+        raw_test_plan: meta.test_plan.clone(),
+        ..Default::default()
+    }
+}
+
 pub(super) use super::resolve_schemes::{resolve_scheme, warn_unconfigured_scheme_test_plans};
 
 pub(crate) fn is_xcode_manifest_path(path: &Path) -> bool {

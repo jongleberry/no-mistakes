@@ -8,14 +8,16 @@ pub(crate) mod scanner;
 mod source;
 mod target_membership;
 mod types;
-mod xcode;
+pub(crate) mod xcode;
 pub(crate) use manifest_files::{
     is_swift_manifest_file, is_swift_manifest_name, is_versioned_swift_manifest,
     select_primary_manifest, select_primary_manifest_on_disk, visible_package_manifests,
     SwiftToolchainVersion,
 };
 use target_membership::{collect_swift_source_files, index_parsed_swift_files, target_index};
-pub(crate) use types::{SwiftFactMap, SwiftFileFacts, SwiftPackageFacts, SwiftTargetFacts};
+pub(crate) use types::{
+    SwiftFactMap, SwiftFileFacts, SwiftPackageFacts, SwiftTargetFacts, SwiftTestMethod,
+};
 pub(crate) use xcode::is_xcode_manifest_path;
 
 use crate::codebase::ts_source::SourceStore;

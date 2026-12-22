@@ -5,6 +5,8 @@ mod args;
 mod calls;
 mod exprs;
 mod literals;
+mod mutations;
+mod properties;
 mod scope;
 mod syntax_names;
 mod types;
@@ -45,7 +47,7 @@ pub fn extract_with_tree(
             let mut collector = walk::Collector::new(source);
             collector.run(root);
             let syntax_names = syntax_names::collect_syntax_names(root, source);
-            (collector.into_calls(), syntax_names)
+            (collector.state.into_calls(), syntax_names)
         },
     )
 }

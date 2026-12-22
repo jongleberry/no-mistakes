@@ -64,6 +64,7 @@ impl ScopeBinding for Binding {
     fn to_uncertain(&self) -> Self {
         let mut u = CeleryUncertain::default();
         match self {
+            Self::Local => {}
             Self::CeleryModule => u.celery_module = true,
             Self::CeleryCls => u.celery_cls = true,
             Self::SharedTask => u.shared_task = true,
@@ -163,9 +164,9 @@ pub(super) fn tx_boundary_state(
 }
 
 pub(super) fn assign(target: &Expr, bound: Option<Binding>, scope: &mut Scope) {
-    match (target, bound) {
-        (Expr::Name(name), Some(binding)) => {
-            scope.insert(name.id.to_string(), binding);
+    match target {
+        Expr::Name(name) => {
+            scope.insert(name.id.to_string(), bound.unwrap_or(Binding::Local));
         }
         _ => hide_target(target, scope),
     }

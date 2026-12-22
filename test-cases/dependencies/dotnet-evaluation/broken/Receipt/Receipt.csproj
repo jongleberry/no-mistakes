@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <Import Project="Receipt.props" />
+  <ItemGroup>
+    <Compile Include="Receipt.cs" />
+  </ItemGroup>
+</Project>

@@ -120,3 +120,28 @@ fn foreign_receiver_budget_failure_preserves_file_and_programmatic_parity() {
         .iter()
         .any(|failure| failure["consumer"] == "forbidden-lint-suppressions"));
 }
+
+#[test]
+fn msbuild_fallback_preserves_route_findings() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/server-route-client-boundary/native")
+        .canonicalize()
+        .unwrap();
+    let report: serde_json::Value = serde_json::from_str(
+        &check_json_impl(json!({"root": root, "config": root.join("static-evaluation.yml")}))
+            .unwrap(),
+    )
+    .unwrap();
+    let failures = report["incomplete"].as_array().unwrap();
+    assert_eq!(failures.len(), 1, "{report}");
+    assert!(failures[0].to_string().contains("Static.csproj"));
+    assert!(failures[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("static project analysis"));
+    assert!(report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|row| { row["file"] == "dotnet-api/Routes/OrdersClient.cs" }));
+}

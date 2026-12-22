@@ -6,7 +6,7 @@ use no_mistakes_dynamodb_engine::python::scope_flow::{
 };
 use no_mistakes_dynamodb_engine::python::syntax::{line_number, pos_or_kwarg, str_literal};
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options::Targets;
-use ruff_python_ast::visitor::{self, Visitor};
+
 use ruff_python_ast::{Comprehension, Expr, ExprCall};
 use ruff_text_size::Ranged;
 
@@ -18,14 +18,34 @@ pub(super) fn find_calls(
     in_tx: TxState,
     out: &mut Vec<Violation>,
 ) {
-    let mut visitor = CallFinder {
-        source,
-        targets,
+    inspect_calls(source, targets, expr, &mut scope.clone(), in_tx, out, false);
+}
+
+pub(super) fn inspect_calls(
+    source: &str,
+    targets: &Targets<'_>,
+    expr: &Expr,
+    scope: &mut Scope,
+    in_tx: TxState,
+    out: &mut Vec<Violation>,
+    conditional: bool,
+) {
+    no_mistakes_dynamodb_engine::python::scope_flow::evaluate(
+        expr,
         scope,
-        in_tx,
-        out,
-    };
-    visitor.visit_expr(expr);
+        conditional,
+        resolve_expr,
+        |e, current| {
+            CallFinder {
+                source,
+                targets,
+                scope: current,
+                in_tx,
+                out,
+            }
+            .inspect(e);
+        },
+    );
 }
 
 struct CallFinder<'a, 'b, 'c> {
@@ -36,14 +56,23 @@ struct CallFinder<'a, 'b, 'c> {
     out: &'c mut Vec<Violation>,
 }
 
-impl<'ast> Visitor<'ast> for CallFinder<'_, '_, '_> {
-    fn visit_expr(&mut self, expr: &'ast Expr) {
+impl CallFinder<'_, '_, '_> {
+    fn inspect(&mut self, expr: &Expr) {
         match classify_expr(expr) {
             ExprKind::Lambda => {
                 // Parameter defaults evaluate immediately inside the transaction;
                 // deliberately skip `lam.body` because it runs only when called.
                 if let Expr::Lambda(lam) = expr {
-                    visit_defaults(lam.parameters.as_deref(), |d| self.visit_expr(d));
+                    visit_defaults(lam.parameters.as_deref(), |d| {
+                        find_calls(
+                            self.source,
+                            self.targets,
+                            d,
+                            self.scope,
+                            self.in_tx,
+                            self.out,
+                        );
+                    });
                 }
             }
             ExprKind::Comprehension => {
@@ -55,15 +84,12 @@ impl<'ast> Visitor<'ast> for CallFinder<'_, '_, '_> {
                 if let Expr::Call(call) = expr {
                     self.check_call(call);
                 }
-                visitor::walk_expr(self, expr);
             }
             ExprKind::Name
             | ExprKind::Named
             | ExprKind::BoolOp
             | ExprKind::If
-            | ExprKind::Container => {
-                visitor::walk_expr(self, expr);
-            }
+            | ExprKind::Container => {}
             ExprKind::Leaf => {}
         }
     }

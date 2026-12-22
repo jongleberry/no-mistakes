@@ -87,6 +87,7 @@ fn project_route_only_swift_http_edges_reuse_prepared_server_facts_once() {
             prepared_facts: Some(&swift_facts),
             sources: None,
             session: &session,
+            reverse_seeds: None,
         },
         &crate::codebase::analysis_session::PathInterner::new(),
     );

@@ -56,6 +56,7 @@ pub(super) fn with_fixture(
         config_path: None,
         dotnet_facts: None,
         swift_facts: None,
+        swift_reverse_seeds: None,
         import_resolution_cache: None,
         visible_paths: None,
         workflow_documents: None,

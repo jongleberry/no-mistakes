@@ -1,0 +1,3 @@
+func makeSampleScreen() -> String {
+    "sample"
+}

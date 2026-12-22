@@ -1,0 +1,19 @@
+version: 2
+projects:
+  api:
+    type: server
+    root: .
+    routes:
+      - swift-packages/server/Sources/ServerApi/Routes/**
+      - dotnet-service/Routes/**
+tests:
+  swift:
+    packages:
+      - swift-packages/core
+      - swift-packages/app
+      - swift-packages/server
+  dotnet:
+    projects:
+      api:
+        project: dotnet-service/Api.csproj
+        test: false

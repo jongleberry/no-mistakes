@@ -1,0 +1,68 @@
+use super::{PreparedTestPlanRequest, TestFramework};
+use no_mistakes::codebase::swift::{is_swift_manifest_file, is_xcode_manifest_path, SwiftFactMap};
+use no_mistakes::codebase::ts_resolver::normalize_path;
+use std::path::{Path, PathBuf};
+
+/// Traversal starts for a Swift plan that cannot leave Swift: every input is a
+/// Swift file or manifest, and no queue or Swift server route connects a Swift
+/// consumer to another language. Such a plan needs only the Swift edges its
+/// starts can reach, and no .NET graph. `None` keeps the whole graph.
+pub(super) fn swift_only_seeds(request: &PreparedTestPlanRequest) -> Option<Vec<PathBuf>> {
+    if request.args.framework != Some(TestFramework::Swift)
+        || request.changes_input.is_some()
+        || request.prepared_graph_config.has_kafka_queues()
+    {
+        return None;
+    }
+    let facts = request.prepared_test_projects.swift_facts()?;
+    let entrypoints = request
+        .args
+        .entrypoints
+        .iter()
+        .map(|entry| normalize_path(&crate::config::resolve(&request.root, Path::new(entry))));
+    let mut seeds: Vec<PathBuf> = request
+        .changed_files
+        .iter()
+        .chain(&request.collected.deleted)
+        .cloned()
+        .chain(entrypoints)
+        .collect();
+    if !seeds.iter().all(|path| is_swift_input(path, facts)) {
+        return None;
+    }
+    let http_clients = || {
+        facts
+            .files
+            .values()
+            .filter(|file| !file.http_call_facts.is_empty() || !file.endpoint_paths.is_empty())
+    };
+    // A Swift server route lets another language depend on Swift over HTTP.
+    if request.prepared_graph_config.has_project_routes()
+        && http_clients().next().is_some()
+        && facts.files.values().any(|file| !file.routes.is_empty())
+    {
+        return None;
+    }
+    seeds.extend(request.swift_manifest_analysis.seeds.iter().cloned());
+    for (resolved, manifest) in &request.swift_resolved_analysis.seeds {
+        seeds.extend([resolved.clone(), manifest.clone()]);
+    }
+    // A non-Swift file that reads a Swift input can itself serve a Swift client.
+    seeds.extend(http_clients().map(|file| file.path.clone()));
+    Some(seeds)
+}
+
+fn is_swift_input(path: &Path, facts: &SwiftFactMap) -> bool {
+    if facts.files.contains_key(path) || is_xcode_manifest_path(path) {
+        return true;
+    }
+    let is_resolved = path.file_name().and_then(|name| name.to_str()) == Some("Package.resolved");
+    (is_swift_manifest_file(path) || is_resolved)
+        && facts.packages.iter().any(|package| {
+            path.parent() == Some(package.package_root.as_path())
+                || package
+                    .manifest_paths
+                    .iter()
+                    .any(|manifest| manifest == path)
+        })
+}

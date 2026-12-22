@@ -93,6 +93,7 @@ impl DepGraph {
             import_resolution_cache,
             dotnet_facts,
             swift_facts,
+            swift_reverse_seeds,
             visible_paths,
         } = input;
         Self::build_with_plan_files_options_and_facts(
@@ -108,6 +109,7 @@ impl DepGraph {
                 config_path,
                 dotnet_facts,
                 swift_facts,
+                swift_reverse_seeds,
                 import_resolution_cache,
                 visible_paths,
                 workflow_documents: prepared.workflow_documents(),
@@ -143,6 +145,7 @@ impl DepGraph {
                 config_path,
                 dotnet_facts: None,
                 swift_facts: Some(swift_facts),
+                swift_reverse_seeds: None,
                 import_resolution_cache: None,
                 visible_paths: None,
                 workflow_documents: prepared.workflow_documents(),
@@ -187,6 +190,7 @@ impl DepGraph {
                 config_path,
                 dotnet_facts: None,
                 swift_facts: None,
+                swift_reverse_seeds: None,
                 import_resolution_cache: None,
                 visible_paths: None,
                 workflow_documents: None,

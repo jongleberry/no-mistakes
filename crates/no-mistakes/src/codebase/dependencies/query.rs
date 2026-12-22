@@ -137,6 +137,7 @@ where
             import_resolution_cache: None,
             dotnet_facts: None,
             swift_facts: None,
+            swift_reverse_seeds: None,
             visible_paths: Some(&visible_paths),
         },
         session,

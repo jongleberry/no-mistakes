@@ -1,3 +1,17 @@
+impl PreparedGraphConfig {
+    pub(crate) fn has_project_routes(&self) -> bool {
+        self.options
+            .as_ref()
+            .is_some_and(|options| options.project_route_globset.is_some())
+    }
+
+    pub(crate) fn has_kafka_queues(&self) -> bool {
+        self.options
+            .as_ref()
+            .is_some_and(|options| !options.queue_enqueues.is_empty() || !options.queue_workers.is_empty())
+    }
+}
+
 #[doc(hidden)]
 pub fn prepare_graph_config_with_test_filter_and_shared_workspace(
     root: &Path,

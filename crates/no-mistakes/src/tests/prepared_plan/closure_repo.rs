@@ -6,6 +6,7 @@ use crate::codebase::check_facts::{
 use crate::codebase::dependencies::graph::{
     DepGraph, GraphFiles, PreparedGraphBuild, TsFactLookup,
 };
+use crate::codebase::dotnet::DotnetFactMap;
 use crate::codebase::ts_resolver::ImportResolutionCache;
 use crate::codebase::ts_source::facts::{
     collect_ts_facts_with_context_and_sources, TsFactContext, TsFactPlan,
@@ -110,19 +111,29 @@ pub(super) fn build_dep_graph(
     import_resolution_cache: Option<&ImportResolutionCache>,
 ) -> Result<DepGraph, String> {
     crate::perf_trace::trace("tests_plan.graph_build", || {
+        let swift_seeds = super::swift_graph_scope::swift_only_seeds(request);
+        let no_dotnet = DotnetFactMap::default();
+        let mut plan = request.graph_plan;
+        let mut dotnet_facts = request.prepared_test_projects.dotnet_facts();
+        if swift_seeds.is_some() {
+            plan.dotnet = false;
+            // HTTP and route edges would otherwise collect .NET facts again.
+            dotnet_facts = Some(&no_dotnet);
+        }
         let mut graph =
             DepGraph::build_with_plan_files_prepared_config_and_all_facts(PreparedGraphBuild {
                 root: &request.root,
                 tsconfig: &request.tsconfig,
                 tsconfig_catalog: Some(&request.tsconfig_catalog),
-                plan: request.graph_plan,
+                plan,
                 graph_files,
                 config_path: request.args.config.as_deref(),
                 prepared: &request.prepared_graph_config,
                 facts: Some(facts),
                 import_resolution_cache,
-                dotnet_facts: request.prepared_test_projects.dotnet_facts(),
+                dotnet_facts,
                 swift_facts: request.prepared_test_projects.swift_facts(),
+                swift_reverse_seeds: swift_seeds.as_deref(),
                 visible_paths: Some(graph_visible_paths),
             })
             .map_err(|error| format!("{error:#}"))?;

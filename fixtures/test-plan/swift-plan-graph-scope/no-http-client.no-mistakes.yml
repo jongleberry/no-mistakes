@@ -1,0 +1,10 @@
+version: 2
+tests:
+  swift:
+    packages:
+      - swift-packages/plain
+  dotnet:
+    projects:
+      api:
+        project: dotnet-service/Api.csproj
+        test: false

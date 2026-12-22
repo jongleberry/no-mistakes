@@ -18,6 +18,7 @@ struct SwiftEdgeInputs<'a> {
     prepared_facts: Option<&'a crate::codebase::swift::SwiftFactMap>,
     sources: Option<&'a crate::codebase::ts_source::SourceStore>,
     session: &'a crate::codebase::analysis_session::AnalysisSession,
+    reverse_seeds: Option<&'a [PathBuf]>,
 }
 
 fn collect_swift_edges_with_facts(
@@ -49,11 +50,23 @@ fn collect_swift_edges_with_facts(
     }
 
     let mut edges = Vec::new();
-    collect_swift_import_edges(facts, &mut edges, interner);
-    collect_swift_reference_edges(facts, &mut edges, interner);
-    collect_swift_package_edges(facts, &mut edges, interner);
-    collect_swift_manifest_edges(facts, inputs.all_files, &mut edges, interner);
-    collect_swift_route_edges(inputs.root, facts, config_options, &mut edges, interner);
+    if let Some(seeds) = inputs.reverse_seeds {
+        collect_swift_seeded_edges(
+            inputs.root,
+            facts,
+            inputs.all_files,
+            config_options,
+            seeds,
+            &mut edges,
+            interner,
+        );
+    } else {
+        collect_swift_import_edges(facts, &mut edges, interner);
+        collect_swift_reference_edges(facts, &mut edges, interner);
+        collect_swift_package_edges(facts, &mut edges, interner);
+        collect_swift_manifest_edges(facts, inputs.all_files, &mut edges, interner);
+        collect_swift_route_edges(inputs.root, facts, config_options, &mut edges, interner);
+    }
     collect_swift_http_edges(
         SwiftRouteDefInputs {
             root: inputs.root,
@@ -70,3 +83,9 @@ fn collect_swift_edges_with_facts(
     );
     edges
 }
+
+include!("edge_swift_seeded_index.rs");
+include!("edge_swift_seeded_roots.rs");
+include!("edge_swift_seeded_maps.rs");
+include!("edge_swift_seeded_helpers.rs");
+include!("edge_swift_seeded.rs");

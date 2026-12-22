@@ -408,6 +408,7 @@ fn build_test_impact_graph_for_request(
             import_resolution_cache: None,
             dotnet_facts: projects.dotnet_facts(),
             swift_facts: projects.swift_facts(),
+            swift_reverse_seeds: None,
             visible_paths: Some(visible),
         },
         Arc::clone(session),

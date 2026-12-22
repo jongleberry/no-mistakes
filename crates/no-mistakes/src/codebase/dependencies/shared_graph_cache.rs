@@ -136,6 +136,7 @@ fn build_canonical_graph(input: CanonicalGraphBuild<'_>) -> Result<graph::DepGra
             import_resolution_cache: Some(input.import_resolution_cache),
             dotnet_facts: input.dotnet_facts,
             swift_facts: input.swift_facts,
+            swift_reverse_seeds: None,
             visible_paths: Some(input.visible_paths),
         },
         input.session,

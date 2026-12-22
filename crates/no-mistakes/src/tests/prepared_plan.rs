@@ -40,6 +40,7 @@ mod scope_playwright;
 mod scope_projects;
 mod scope_server_routes;
 mod scope_test_inventory;
+mod swift_graph_scope;
 mod xcode_filters;
 pub(super) use helpers::test_runner;
 pub(crate) mod revisions;

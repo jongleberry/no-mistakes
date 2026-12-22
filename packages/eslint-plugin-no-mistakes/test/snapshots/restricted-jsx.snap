@@ -233,6 +233,44 @@
       "Use Icon from @acme/ui instead of raw <svg:path>."
     ]
   ],
+  "children.tsx": [
+    [
+      6,
+      7,
+      "restricted",
+      "Pass content to <Button> from @acme/ui."
+    ],
+    [
+      7,
+      7,
+      "restricted",
+      "Pass content to <Button> from @acme/ui."
+    ],
+    [
+      8,
+      7,
+      "restricted",
+      "Pass content to <Button> from @acme/ui."
+    ],
+    [
+      9,
+      7,
+      "restricted",
+      "Pass content to <Button> from @acme/ui."
+    ],
+    [
+      12,
+      7,
+      "restricted",
+      "Pass content to <Button> from @acme/ui."
+    ],
+    [
+      13,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ]
+  ],
   "spreads-and-undefined.tsx": [
     [
       16,

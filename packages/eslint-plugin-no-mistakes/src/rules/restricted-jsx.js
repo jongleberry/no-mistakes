@@ -8,6 +8,29 @@ const { intrinsicName, resolveJsxImport } = require("./restricted-jsx-imports");
 const { schema, validateOptions } = require("./restricted-jsx-schema");
 
 const UNREADABLE = Symbol("unreadable");
+const NON_EMPTY_CHILD_TYPES = new Set(["JSXElement", "JSXFragment", "JSXSpreadChild"]);
+
+function hasJsxChildren(openingElement) {
+  const element = openingElement.parent;
+  if (element?.type !== "JSXElement" || !Array.isArray(element.children)) return false;
+  for (const child of element.children) {
+    if (child.type === "JSXText") {
+      if (
+        child.value.length > 0 &&
+        (!/[\r\n]/.test(child.value) || child.value.trim().length > 0)
+      ) {
+        return true;
+      }
+      continue;
+    }
+    if (child.type === "JSXExpressionContainer") {
+      if (child.expression?.type !== "JSXEmptyExpression") return true;
+      continue;
+    }
+    if (NON_EMPTY_CHILD_TYPES.has(child.type)) return true;
+  }
+  return false;
+}
 
 function attributeLiteralValue(attribute) {
   if (attribute.value === null) return true;
@@ -89,6 +112,7 @@ module.exports = {
 
     function checkTarget(node, target) {
       if (target.requiredProp !== undefined) {
+        if (target.requiredProp === "children" && hasJsxChildren(node)) return;
         const { state, last } = effectiveAttribute(node.attributes, target.requiredProp);
         if (
           state === "absent" ||

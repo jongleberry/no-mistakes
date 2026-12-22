@@ -13,6 +13,7 @@ const defaultFiles = [
   "issue-examples.tsx",
   "imports.tsx",
   "attributes.tsx",
+  "children.tsx",
   "spreads-and-undefined.tsx",
   "suppressed.tsx",
   "file-suppressed.tsx",

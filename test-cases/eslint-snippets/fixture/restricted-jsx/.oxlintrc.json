@@ -72,6 +72,12 @@
             "attribute": "tone",
             "value": "raw",
             "message": "Use an explicit Alert tone instead of raw."
+          },
+          {
+            "source": "@acme/ui",
+            "imported": "Button",
+            "requiredProp": "children",
+            "message": "Pass content to <Button> from @acme/ui."
           }
         ]
       }

@@ -95,9 +95,12 @@ Each entry performs one of three checks:
   count as no match.
 - **Require a prop**: set `requiredProp` (prop name). Reports when the prop is
   omitted or set to `undefined`, `void 0`, or an immutable `const` initialized
-  to `undefined`. A spread that might supply or overwrite the prop is quiet by
-  default; set `reportSpread: true` on the entry to report it and require the
-  prop to be written explicitly after any spread.
+  to `undefined`. When `requiredProp` is `"children"`, non-empty nested JSX
+  content (text other than whitespace that spans lines, an element, a fragment,
+  a spread child, or an expression) also satisfies the prop. A spread that might
+  supply or overwrite the prop is quiet by default; set `reportSpread: true` on
+  the entry to report it and require the prop to be written explicitly after any
+  spread.
 
 ```json
 {

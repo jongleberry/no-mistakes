@@ -36,7 +36,8 @@ pub(super) fn swift_exclusions(
         .roots
         .iter()
         .flat_map(|dir| {
-            target.exclude.iter().flat_map(move |path| {
+            let scoped = target.root_excludes.get(dir).into_iter().flatten();
+            target.exclude.iter().chain(scoped).flat_map(move |path| {
                 let rel = crate::codebase::ts_source::relative_slash_path(root, &dir.join(path));
                 let literal = super::literal_path_glob(&rel);
                 [format!("{literal}/**"), literal]

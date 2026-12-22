@@ -1,7 +1,9 @@
 use anyhow::{Context, Result};
 use clap::{Args, Subcommand};
 use no_mistakes::cli::{resolve_root, Format};
-use no_mistakes::swift_api::{analyze_project, ImporterRow, TestTargetRow};
+use no_mistakes::swift_api::{
+    analyze_project, SwiftImportersReport, SwiftTestTargetsReport, SwiftWarning,
+};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -36,7 +38,7 @@ enum SwiftCommand {
         /// The Swift source file, relative to the root.
         file: String,
     },
-    /// SwiftPM test targets that transitively cover the given Swift file.
+    /// SwiftPM and Xcode test targets that transitively cover the given Swift file.
     TestTargets {
         /// The Swift source file, relative to the root.
         file: String,
@@ -51,59 +53,96 @@ pub(crate) fn run(args: SwiftArgs) -> Result<ExitCode> {
 
     match &args.command {
         SwiftCommand::Importers { file } => {
-            print_importers(&report.importers(file), format)?;
+            print_importers(&report.importers_report(file), format)?;
         }
         SwiftCommand::TestTargets { file } => {
-            print_test_targets(&report.test_targets(file), format)?;
+            print_test_targets(&report.test_targets_report(file), format)?;
         }
     }
     Ok(ExitCode::SUCCESS)
 }
 
-fn print_importers(rows: &[ImporterRow], format: Format) -> Result<()> {
+fn print_importers(report: &SwiftImportersReport, format: Format) -> Result<()> {
     match format {
-        Format::Json => println!("{}", serde_json::to_string(rows)?),
-        Format::Yml => println!("{}", serde_yaml::to_string(rows)?),
+        Format::Json => println!("{}", serde_json::to_string(report)?),
+        Format::Yml => println!("{}", serde_yaml::to_string(report)?),
         Format::Md => {
             println!("# Importers");
-            for row in rows {
+            for row in &report.importers {
                 println!("- `{}` (depth {})", row.file, row.depth);
             }
+            print_md_warnings(&report.warnings);
         }
         Format::Paths => {
-            for row in rows {
+            for row in &report.importers {
                 println!("{}", row.file);
             }
+            print_stderr_warnings(&report.warnings);
         }
         Format::Human => {
-            for row in rows {
+            for row in &report.importers {
                 println!("{} (depth {})", row.file, row.depth);
             }
+            print_human_warnings(&report.warnings);
         }
     }
     Ok(())
 }
 
-fn print_test_targets(rows: &[TestTargetRow], format: Format) -> Result<()> {
+fn print_test_targets(report: &SwiftTestTargetsReport, format: Format) -> Result<()> {
     match format {
-        Format::Json => println!("{}", serde_json::to_string(rows)?),
-        Format::Yml => println!("{}", serde_yaml::to_string(rows)?),
+        Format::Json => println!("{}", serde_json::to_string(report)?),
+        Format::Yml => println!("{}", serde_yaml::to_string(report)?),
         Format::Md => {
             println!("# Covering test targets");
-            for row in rows {
+            for row in &report.test_targets {
                 println!("- `{}` (`{}`)", row.target, row.package);
             }
+            print_md_warnings(&report.warnings);
         }
         Format::Paths => {
-            for row in rows {
+            for row in &report.test_targets {
                 println!("{}", row.package);
             }
+            print_stderr_warnings(&report.warnings);
         }
         Format::Human => {
-            for row in rows {
+            for row in &report.test_targets {
                 println!("{} ({}): {}", row.target, row.package, row.command);
             }
+            print_human_warnings(&report.warnings);
         }
     }
     Ok(())
+}
+
+fn print_md_warnings(warnings: &[SwiftWarning]) {
+    if warnings.is_empty() {
+        return;
+    }
+    println!("\n## Warnings");
+    for warning in warnings {
+        println!(
+            "- `{}` (`{}`): {}",
+            warning.r#type, warning.file, warning.message
+        );
+    }
+}
+
+fn print_human_warnings(warnings: &[SwiftWarning]) {
+    for warning in warnings {
+        println!(
+            "warning [{}] {}: {}",
+            warning.r#type, warning.file, warning.message
+        );
+    }
+}
+
+fn print_stderr_warnings(warnings: &[SwiftWarning]) {
+    for warning in warnings {
+        eprintln!(
+            "warning [{}] {}: {}",
+            warning.r#type, warning.file, warning.message
+        );
+    }
 }

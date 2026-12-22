@@ -1,0 +1,13 @@
+tests:
+  swift:
+    xcode:
+      projects:
+        - path: ios/App.xcodeproj
+          scheme: FastScheme
+          testPlan: Fast
+        - path: ios/App.xcodeproj
+          scheme: SlowScheme
+          testPlan: Slow
+      testPlans:
+        - ios/Fast.xctestplan
+        - ios/Slow.xctestplan

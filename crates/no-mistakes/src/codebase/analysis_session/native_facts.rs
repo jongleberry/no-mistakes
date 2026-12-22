@@ -2,8 +2,9 @@ use super::AnalysisSession;
 use crate::codebase::dotnet::{
     collect_dotnet_facts_with_sources, DotnetConfigProject, DotnetFactMap,
 };
-use crate::codebase::swift::{collect_swift_facts_with_toolchain, SwiftFactMap};
+use crate::codebase::swift::{collect_swift_facts_with_config, SwiftFactMap};
 use crate::codebase::ts_source::SourceStore;
+use crate::config::v2::schema::XcodeConfig;
 use dashmap::mapref::entry::Entry;
 use dashmap::DashMap;
 use rustc_hash::FxBuildHasher;
@@ -42,8 +43,14 @@ impl<C: Hash> Hash for NativeKey<C> {
 type CacheMap<C, V> = DashMap<NativeKey<C>, Arc<OnceLock<Arc<V>>>, FxBuildHasher>;
 
 pub(super) struct NativeFactsCache {
-    swift: CacheMap<(Vec<String>, Option<String>), SwiftFactMap>,
+    swift: CacheMap<(Vec<String>, Option<String>, XcodeConfig), SwiftFactMap>,
     dotnet: CacheMap<Vec<DotnetConfigProject>, DotnetFactMap>,
+}
+
+pub(super) struct SwiftFactsQuery<'a> {
+    pub packages: &'a [String],
+    pub toolchain_version: Option<&'a str>,
+    pub xcode: &'a XcodeConfig,
 }
 
 impl NativeFactsCache {
@@ -59,17 +66,21 @@ impl NativeFactsCache {
         session: &AnalysisSession,
         root: &Path,
         files: &Arc<Vec<PathBuf>>,
-        packages: &[String],
-        toolchain_version: Option<&str>,
+        query: SwiftFactsQuery<'_>,
         sources: &Arc<SourceStore>,
     ) -> Arc<SwiftFactMap> {
-        let key = (packages.to_vec(), toolchain_version.map(str::to_owned));
+        let key = (
+            query.packages.to_vec(),
+            query.toolchain_version.map(str::to_owned),
+            query.xcode.clone(),
+        );
         get_or_init(&self.swift, root, files, key, sources, || {
-            let facts = collect_swift_facts_with_toolchain(
+            let facts = collect_swift_facts_with_config(
                 root,
                 files,
-                packages,
-                toolchain_version,
+                query.packages,
+                query.toolchain_version,
+                query.xcode,
                 Some(sources),
             );
             session.record_work(

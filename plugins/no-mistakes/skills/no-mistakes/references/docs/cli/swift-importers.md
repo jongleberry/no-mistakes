@@ -7,7 +7,9 @@ List the Swift source files that import or reference a given Swift file, followi
 no-mistakes swift importers swift-clients/core/Sources/CoreAPI/Endpoint.swift --json
 ```
 
-Each result is an importing file plus its traversal depth (1 = direct). Requires
-`tests.swift.packages` in config.
+JSON output returns `{ importers, warnings }`. Each importer row has `file` and
+traversal `depth` (1 = direct); `warnings` surfaces any non-fatal
+`swift-xcode-incomplete` diagnostics from configured Xcode inputs. Requires
+`tests.swift.packages` or `tests.swift.xcode` in config.
 
 Node API: `swiftImporters(options)`.

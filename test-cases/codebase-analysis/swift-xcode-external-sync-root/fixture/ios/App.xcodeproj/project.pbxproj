@@ -1,0 +1,18 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	objectVersion = 77;
+	objects = {
+		R1 = { isa = PBXProject; mainGroup = G1; targets = (T_APP, T_TESTS); };
+		G1 = { isa = PBXGroup; children = (S_SHARED, F_TEST); sourceTree = "<group>"; };
+		S_SHARED = { isa = PBXFileSystemSynchronizedRootGroup; path = "../Shared"; sourceTree = "<group>"; exceptions = (E_SHARED); };
+		E_SHARED = { isa = PBXFileSystemSynchronizedBuildFileExceptionSet; target = T_APP; membershipExceptions = ("Ignored.swift"); };
+		F_TEST = { isa = PBXFileReference; path = Tests/AppTests.swift; sourceTree = "<group>"; };
+		B_TEST = { isa = PBXBuildFile; fileRef = F_TEST; };
+		P_TEST = { isa = PBXSourcesBuildPhase; files = (B_TEST); };
+		D_APP = { isa = PBXTargetDependency; target = T_APP; };
+		T_APP = { isa = PBXNativeTarget; name = App; fileSystemSynchronizedGroups = (S_SHARED); productType = "com.apple.product-type.application"; };
+		T_TESTS = { isa = PBXNativeTarget; name = AppTests; buildPhases = (P_TEST); dependencies = (D_APP); productType = "com.apple.product-type.bundle.unit-test"; };
+	};
+	rootObject = R1;
+}

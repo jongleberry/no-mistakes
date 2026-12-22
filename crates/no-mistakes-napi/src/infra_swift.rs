@@ -84,7 +84,7 @@ pub(crate) fn swift_importers_json_impl(options: serde_json::Value) -> napi::Res
         .clone()
         .ok_or_else(|| napi::Error::from_reason("file is required".to_string()))?;
     let report = swift_report(&options)?;
-    to_pretty(&report.importers(&file))
+    to_pretty(&report.importers_report(&file))
 }
 
 pub(crate) fn swift_test_targets_json_impl(options: serde_json::Value) -> napi::Result<String> {
@@ -94,7 +94,7 @@ pub(crate) fn swift_test_targets_json_impl(options: serde_json::Value) -> napi::
         .clone()
         .ok_or_else(|| napi::Error::from_reason("file is required".to_string()))?;
     let report = swift_report(&options)?;
-    to_pretty(&report.test_targets(&file))
+    to_pretty(&report.test_targets_report(&file))
 }
 
 json_binding!(

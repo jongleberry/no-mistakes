@@ -1,0 +1,41 @@
+on: push
+jobs:
+  example:
+    runs-on: ubuntu-latest
+    steps:
+      - run: if (( $(stat -c %s file) <= 10 )); then echo ok; fi
+      - run: '[[ "$code" == 204 || "$code" == 404 ]]'
+      - run: |
+          (( $(git push) > 0 ))
+          (( $(git -c core.hooksPath=/dev/null push) > 0 ))
+          if (( $(echo $(git push)) <= 10 )); then echo ok; fi
+          if (( $(echo $(git -c core.hooksPath=/dev/null push)) <= 10 )); then echo ok; fi
+          [[ "$code" && "$(git push)" == ok ]]
+          [[ "$code" && "$(git -c core.hooksPath=/dev/null push)" == ok ]]
+          [[ -n "$code" || -n "$(echo $(git push))" ]]
+          [[ -n "$code" || -n "$(echo $(git -c core.hooksPath=/dev/null push))" ]]
+          for ((i=0; i<$(git push); i++)); do echo "$i"; done
+          for ((i=0; i<$(git -c core.hooksPath=/dev/null push); i++)); do echo "$i"; done
+          for ((i=0; $i<$limit; i++)); do git push; done
+          for ((i=0; $i<$limit; i++)); do echo "$i"; done
+          let "total=$(git push) + $count"
+          let "total=$(git -c core.hooksPath=/dev/null push) + $count"
+          [[ "$code" == 204 && "$ready" ]] && git push
+          [[ "$code" == 204 && "$ready" ]] && echo ok
+          [[ -n '$(git push)' ]] || echo missing
+          [[ -n "`git push`" ]]
+          [[ -n "`git -c core.hooksPath=/dev/null push`" ]]
+          (( $count && $limit ))
+          [[ "$code" == "$expected" ]] || "$runner" push
+          [[ -n "$($runner push)" ]]
+      - run: '[[ "$code" == 204'
+      - run: '(( $count +'
+      - run: |
+          [[ -r <(git push) ]]
+          [[ -r <(git -c core.hooksPath=/dev/null push) ]]
+          [[ "$code" == 204 ||
+             "$code" == $(git push) ]]
+          [[ "$code" == 204 ||
+             "$code" == $(git -c core.hooksPath=/dev/null push) ]]
+          (( $count > 0 )) || git push
+          (( $count > 0 )) || echo empty

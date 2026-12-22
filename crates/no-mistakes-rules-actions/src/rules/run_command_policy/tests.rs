@@ -80,3 +80,15 @@ fn validates_shell_files_and_include_filters() {
         ".github/actions/release/action.yml"
     );
 }
+
+#[test]
+fn ignoring_unknown_bash_operands_still_checks_executable_commands() {
+    let root = rule_dir().join("fixture/bash-operands");
+    let mut config = load_test_config(&root.join(".no-mistakes.yml"));
+    config.unanalyzable = Some(Unanalyzable::Ignore);
+    let host = TestActionsHost::new(&root, &config);
+    let files = discover_yaml_and_files(&root);
+    let diag = diagnostics_with_files_and_sources(&host, &files, false).unwrap();
+    assert!(diag.advisories.is_empty());
+    assert_eq!(diag.findings.len(), 12);
+}

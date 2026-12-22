@@ -167,6 +167,11 @@ rules:
           message: "Run CI commits with -c core.hooksPath=/dev/null so repository hooks cannot execute."
 ```
 
+Bash comparisons such as `[[ "$code" == 204 || "$code" == 404 ]]` and arithmetic
+such as `(( $count > 0 ))` use values as operands. A command substitution still
+runs a command, so `(( $(git push) > 0 ))` checks `git push` against the configured
+policy. The same distinction applies to arithmetic loop headers.
+
 ## Valid example
 
 With the options above, explicit `--method GET` / `-X GET`, `?` inside a flag

@@ -5,12 +5,12 @@ use oxc_ast::ast::{
     Statement, VariableDeclarationKind,
 };
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-pub(super) fn collect_imports(
+pub(in crate::csp_allowed_origins::extract) fn for_each_value_named_import(
     program: &Program<'_>,
     importer: &Path,
-    bindings: &mut BTreeMap<String, Binding>,
+    mut on_import: impl FnMut(&str, PathBuf, String),
 ) {
     for statement in &program.body {
         let Statement::ImportDeclaration(import) = statement else {
@@ -35,21 +35,33 @@ pub(super) fn collect_imports(
             if named.import_kind != ImportOrExportKind::Value {
                 continue;
             }
-            let local = named.local.name.as_str();
-            if bindings.contains_key(local) {
-                bindings.remove(local);
-                continue;
-            }
-            bindings.insert(
-                local.to_string(),
-                Binding::Imported {
-                    module: module.clone(),
-                    export_name: no_mistakes_ts_facts::ast::module_export_name(&named.imported)
-                        .into_owned(),
-                },
+            on_import(
+                named.local.name.as_str(),
+                module.clone(),
+                no_mistakes_ts_facts::ast::module_export_name(&named.imported).into_owned(),
             );
         }
     }
+}
+
+pub(super) fn collect_imports(
+    program: &Program<'_>,
+    importer: &Path,
+    bindings: &mut BTreeMap<String, Binding>,
+) {
+    for_each_value_named_import(program, importer, |local, module, export_name| {
+        if bindings.contains_key(local) {
+            bindings.remove(local);
+            return;
+        }
+        bindings.insert(
+            local.to_string(),
+            Binding::Imported {
+                module,
+                export_name,
+            },
+        );
+    });
 }
 
 pub(super) fn exported_locals(program: &Program<'_>) -> BTreeMap<String, String> {

@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: csp-allowed-origins
+    scope: repository
+    include:
+      - src/edge-hosts.ts
+      - src/browser.ts
+    options:
+      cspFiles:
+        - src/policy-forms.ts

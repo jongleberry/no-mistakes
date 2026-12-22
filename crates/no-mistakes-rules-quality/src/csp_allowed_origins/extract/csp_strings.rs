@@ -1,6 +1,7 @@
 use super::super::findings::{CollectedOrigins, DeferredPolicy};
 use super::super::CspDirective;
 use super::registries::ConstArrays;
+use super::scopes::LexicalScopes;
 use no_mistakes_ts_analysis::text::line_number;
 use oxc_ast::ast::{
     ArrayExpression, BinaryExpression, BinaryOperator, ConditionalExpression, LogicalExpression,
@@ -8,17 +9,22 @@ use oxc_ast::ast::{
 };
 use std::collections::BTreeSet;
 
+mod binary;
 mod builders;
 mod detect;
 mod eval;
+mod join;
+mod policy_value;
 
+use binary::eval_csp_binary;
 pub(super) use builders::{is_dynamic_policy_candidate, try_collect_call, try_collect_object};
-use detect::{
-    array_contains_csp_fragment, expr_contains_csp_fragment, template_contains_csp_fragment,
+use detect::{array_contains_csp_fragment, template_contains_csp_fragment};
+pub(super) use detect::{
+    expr_contains_csp_fragment, is_csp_identifier, is_static_csp_policy_string,
 };
-pub(super) use detect::{is_csp_identifier, is_static_csp_policy_string};
-use eval::{csp_array_strings, eval_csp_binary, eval_csp_template};
-pub(super) use eval::{eval_csp_text, eval_static_string, static_template_text};
+pub(super) use eval::eval_static_string;
+use eval::{csp_array_evals, eval_csp_template, CspEval};
+use join::collect_array_element_policies;
 
 pub(super) enum CspExprResult {
     Resolved,
@@ -28,22 +34,37 @@ pub(super) enum CspExprResult {
 
 pub(super) fn try_collect_array(
     array: &ArrayExpression<'_>,
+    source: &str,
     out: &mut CollectedOrigins,
     arrays: &ConstArrays,
+    scopes: &LexicalScopes,
 ) -> CspExprResult {
-    if let Some(items) = csp_array_strings(array, arrays) {
-        if items.iter().any(|item| is_static_csp_policy_string(item)) {
-            if has_overlapping_directives(&items) {
-                for item in items {
-                    if is_static_csp_policy_string(&item) {
-                        out.csp_strings.push(item);
+    if let Some(items) = csp_array_evals(array, arrays, scopes) {
+        if items
+            .iter()
+            .all(|item| matches!(item, CspEval::Resolved(v) if v.len() == 1))
+        {
+            let plain: Vec<String> = items
+                .into_iter()
+                .map(|item| match item {
+                    CspEval::Resolved(mut v) => v.remove(0),
+                    CspEval::Deferred(_) => unreachable!(),
+                })
+                .collect();
+            if plain.iter().any(|item| is_static_csp_policy_string(item)) {
+                if has_overlapping_directives(&plain) {
+                    for item in plain {
+                        if is_static_csp_policy_string(&item) {
+                            out.csp_strings.push(item);
+                        }
                     }
+                } else {
+                    out.csp_strings.push(plain.join("; "));
                 }
-            } else {
-                out.csp_strings.push(items.join("; "));
             }
+            return CspExprResult::Resolved;
         }
-        return CspExprResult::Resolved;
+        return collect_array_element_policies(array, items, source, out);
     }
     if array_contains_csp_fragment(array) {
         CspExprResult::Unanalyzable(array.span.start)
@@ -54,19 +75,20 @@ pub(super) fn try_collect_array(
 
 pub(super) fn try_collect_binary(
     expr: &BinaryExpression<'_>,
+    source: &str,
     out: &mut CollectedOrigins,
     arrays: &ConstArrays,
+    scopes: &LexicalScopes,
 ) -> CspExprResult {
     if expr.operator != BinaryOperator::Addition {
         return CspExprResult::Ignored;
     }
-    if let Some(combined) = eval_csp_binary(expr, arrays) {
-        if is_static_csp_policy_string(&combined) {
-            out.csp_strings.push(combined);
-        }
-        return CspExprResult::Resolved;
+    let has_fragment =
+        expr_contains_csp_fragment(&expr.left) || expr_contains_csp_fragment(&expr.right);
+    if let Some(combined) = eval_csp_binary(expr, arrays, scopes) {
+        return record_csp_eval(combined, has_fragment, expr.span.start, source, out);
     }
-    if expr_contains_csp_fragment(&expr.left) || expr_contains_csp_fragment(&expr.right) {
+    if has_fragment {
         CspExprResult::Unanalyzable(expr.span.start)
     } else {
         CspExprResult::Ignored
@@ -78,21 +100,13 @@ pub(super) fn try_collect_template(
     source: &str,
     out: &mut CollectedOrigins,
     arrays: &ConstArrays,
+    scopes: &LexicalScopes,
 ) -> CspExprResult {
-    if let Some(value) = eval_csp_template(template, arrays) {
-        if is_static_csp_policy_string(&value) {
-            out.csp_strings.push(value.into_owned());
-        }
-        return CspExprResult::Resolved;
+    let has_fragment = template_contains_csp_fragment(template);
+    if let Some(value) = eval_csp_template(template, arrays, scopes) {
+        return record_csp_eval(value, has_fragment, template.span.start, source, out);
     }
-    if let Some(parts) = arrays.defer_template(template) {
-        out.deferred_policies.push(DeferredPolicy {
-            line: line_number(source, template.span.start),
-            parts,
-        });
-        return CspExprResult::Resolved;
-    }
-    if template_contains_csp_fragment(template) {
+    if has_fragment {
         CspExprResult::Unanalyzable(template.span.start)
     } else {
         CspExprResult::Ignored
@@ -115,7 +129,39 @@ pub(super) fn try_collect_logical(logical: &LogicalExpression<'_>) -> CspExprRes
     }
 }
 
-fn has_overlapping_directives(items: &[String]) -> bool {
+fn record_csp_eval(
+    eval: CspEval,
+    has_fragment: bool,
+    span_start: u32,
+    source: &str,
+    out: &mut CollectedOrigins,
+) -> CspExprResult {
+    match eval {
+        CspEval::Resolved(values) => {
+            if values.iter().any(|v| is_static_csp_policy_string(v)) {
+                if !values.iter().all(|v| is_static_csp_policy_string(v)) {
+                    return CspExprResult::Unanalyzable(span_start);
+                }
+                out.csp_strings.extend(values);
+            }
+            CspExprResult::Resolved
+        }
+        CspEval::Deferred(parts) => {
+            if has_fragment {
+                out.deferred_policies.push(DeferredPolicy {
+                    line: line_number(source, span_start),
+                    parts,
+                    require_policy: true,
+                });
+                CspExprResult::Resolved
+            } else {
+                CspExprResult::Ignored
+            }
+        }
+    }
+}
+
+pub(super) fn has_overlapping_directives(items: &[String]) -> bool {
     let mut seen = BTreeSet::new();
     for item in items {
         let mut item_dirs = BTreeSet::new();

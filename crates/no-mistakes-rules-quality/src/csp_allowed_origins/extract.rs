@@ -9,13 +9,17 @@ mod csp_scope;
 mod csp_strings;
 mod jsx;
 mod registries;
-mod url;
+mod scopes;
+pub(super) mod url;
 mod visit;
+mod visit_scopes;
 
 use registries::ConstArrays;
+use scopes::LexicalScopes;
 
 pub fn collect(program: &Program<'_>, source: &str, path: &Path) -> CollectedOrigins {
     let arrays = Arc::new(ConstArrays::build(program, path));
+    let (scopes, finite_exports) = LexicalScopes::build_module(program, path);
     let mut visitor = OriginVisitor {
         source,
         collected: CollectedOrigins::default(),
@@ -23,9 +27,11 @@ pub fn collect(program: &Program<'_>, source: &str, path: &Path) -> CollectedOri
         in_csp_fn: false,
         resolved_bindings: HashSet::new(),
         arrays: Arc::clone(&arrays),
+        scopes,
     };
     visitor.visit_program(program);
     visitor.collected.const_string_exports = arrays.exported_strings();
+    visitor.collected.const_finite_string_exports = finite_exports;
     visitor.collected
 }
 
@@ -36,4 +42,5 @@ struct OriginVisitor<'a> {
     in_csp_fn: bool,
     resolved_bindings: HashSet<String>,
     arrays: Arc<ConstArrays>,
+    scopes: LexicalScopes,
 }

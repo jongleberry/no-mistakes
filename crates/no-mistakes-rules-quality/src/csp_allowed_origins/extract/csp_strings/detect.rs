@@ -139,7 +139,7 @@ pub(super) fn template_contains_csp_fragment(template: &TemplateLiteral<'_>) -> 
     }) || template.expressions.iter().any(expr_contains_csp_fragment)
 }
 
-pub(super) fn expr_contains_csp_fragment(expr: &Expression<'_>) -> bool {
+pub(in super::super) fn expr_contains_csp_fragment(expr: &Expression<'_>) -> bool {
     match unwrap_ts_wrappers(expr) {
         Expression::StringLiteral(lit) => {
             no_mistakes_ts_facts::ast::js_literal(lit).contains("-src")

@@ -18,13 +18,14 @@ pub(super) struct TsCollector<'a> {
     pub(super) rel_path: &'a str,
     pub(super) source: &'a str,
     pub(super) imports: TsDynamoImports,
+    pub(super) local_clients: super::local_clients::LocalClientIndex,
     pub(super) consts: FxHashMap<String, StaticExpr>,
     pub(super) const_shadow_scopes: Vec<FxHashMap<String, Option<StaticExpr>>>,
     pub(super) in_for_left: bool,
     pub(super) in_var_decl: bool,
     pub(super) fn_scope_depths: Vec<(usize, usize, usize)>,
     pub(super) command_var_scopes: Vec<FxHashMap<String, CommandVarEntry>>,
-    pub(super) client_var_scopes: Vec<FxHashMap<String, bool>>,
+    pub(super) client_var_scopes: Vec<FxHashMap<String, super::local_clients::ClientSlot>>,
     pub(super) local_paginator_scopes: Vec<FxHashMap<String, super::LocalPaginatorEntry>>,
     pub(super) loop_depth: usize,
     pub(super) flow: crate::flow_index::FlowIndex,
@@ -129,6 +130,14 @@ impl<'a> Visit<'a> for TsCollector<'a> {
 
     fn visit_if_statement(&mut self, stmt: &IfStatement<'a>) {
         self.walk_if_branches(stmt);
+    }
+
+    fn visit_logical_expression(&mut self, expr: &oxc_ast::ast::LogicalExpression<'a>) {
+        self.walk_logical_expr(expr);
+    }
+
+    fn visit_conditional_expression(&mut self, expr: &oxc_ast::ast::ConditionalExpression<'a>) {
+        self.walk_conditional_expr(expr);
     }
 
     fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'a>) {

@@ -9,7 +9,7 @@ pub(crate) mod production_imports;
 mod program;
 mod program_walk;
 mod variants;
-pub(super) use plan::should_store_source;
+pub(super) use plan::{requires_facts, should_store_source};
 use plan::{requires_parse, ts_source};
 pub(crate) use program::{collect_file_facts_from_program_with_discovery, collect_with_postgres};
 pub(crate) use variants::{
@@ -53,10 +53,7 @@ fn collect_file_facts_unchecked(
     sources: &crate::codebase::ts_source::SourceStore,
     retain_parse: bool,
 ) -> Option<CheckFileFacts> {
-    if plan.raw_source
-        && !should_store_source(plan, path)
-        && !requires_parse(root, plan, path, playwright)
-    {
+    if plan.raw_source && !requires_facts(root, plan, path, playwright) {
         return Some(CheckFileFacts::default());
     }
     let read = if crate::codebase::dependencies::extract::is_indexable(path) {

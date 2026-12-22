@@ -1,0 +1,386 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "playwright-config-missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-lint-suppressions",
+          "file": "src/recovered.ts",
+          "message": "parsing src/recovered.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 46, end: 47 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        },
+        {
+          "consumer": "playwright-coverage",
+          "file": "missing.config.ts",
+          "message": "<io-error>"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/directives.tsx",
+          "line": 1,
+          "message": "src/directives.tsx:1: `eslint-disable` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "/* eslint-disable react/purity, allowed/rule -- temporary */",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/directives.tsx",
+          "line": 2,
+          "message": "src/directives.tsx:2: `eslint-disable-line` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// eslint-disable-line react/purity",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/directives.tsx",
+          "line": 20,
+          "message": "src/directives.tsx:20: `oxlint-disable` disables forbidden rule `react-hooks-js/refs`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "const jsx = <div>eslint-disable react/purity{/* oxlint-disable react-hooks-js/refs */}</div>;",
+          "target": "react-hooks-js/refs"
+        },
+        {
+          "file": "src/directives.tsx",
+          "line": 3,
+          "message": "src/directives.tsx:3: `eslint-disable-next-line` disables forbidden rule `react-hooks-js/refs`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// eslint-disable-next-line react-hooks-js/refs, react/purity, react/purity",
+          "target": "react-hooks-js/refs"
+        },
+        {
+          "file": "src/directives.tsx",
+          "line": 3,
+          "message": "src/directives.tsx:3: `eslint-disable-next-line` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// eslint-disable-next-line react-hooks-js/refs, react/purity, react/purity",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/directives.tsx",
+          "line": 4,
+          "message": "src/directives.tsx:4: `oxlint-disable` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "/* oxlint-disable react/purity */",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/directives.tsx",
+          "line": 5,
+          "message": "src/directives.tsx:5: `oxlint-disable-line` disables forbidden rule `react-hooks-js/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// oxlint-disable-line react-hooks-js/purity",
+          "target": "react-hooks-js/purity"
+        },
+        {
+          "file": "src/directives.tsx",
+          "line": 6,
+          "message": "src/directives.tsx:6: `oxlint-disable-next-line` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// oxlint-disable-next-line react/purity",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/line-endings.ts",
+          "line": 1,
+          "message": "src/line-endings.ts:1: `eslint-disable` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// eslint-disable react/purity",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/line-endings.ts",
+          "line": 3,
+          "message": "src/line-endings.ts:3: `oxlint-disable` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// oxlint-disable react/purity",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/line-endings.ts",
+          "line": 5,
+          "message": "src/line-endings.ts:5: `eslint-disable-line` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// eslint-disable-line react/purity",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/multiline.ts",
+          "line": 2,
+          "message": "src/multiline.ts:2: `eslint-disable` disables forbidden rule `react-hooks-js/refs`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "eslint-disable react/purity,",
+          "target": "react-hooks-js/refs"
+        },
+        {
+          "file": "src/multiline.ts",
+          "line": 2,
+          "message": "src/multiline.ts:2: `eslint-disable` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "eslint-disable react/purity,",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/oxlint-whitespace.ts",
+          "line": 1,
+          "message": "src/oxlint-whitespace.ts:1: `oxlint-disable-next-line` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// oxlint-disable-next-linereact/purity",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/quoted.ts",
+          "line": 1,
+          "message": "src/quoted.ts:1: `eslint-disable` disables forbidden rule `react-hooks-js/refs`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "/* eslint-disable \"react/purity\", 'react-hooks-js/refs' -- reason */",
+          "target": "react-hooks-js/refs"
+        },
+        {
+          "file": "src/quoted.ts",
+          "line": 1,
+          "message": "src/quoted.ts:1: `eslint-disable` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "/* eslint-disable \"react/purity\", 'react-hooks-js/refs' -- reason */",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/quoted.ts",
+          "line": 2,
+          "message": "src/quoted.ts:2: `oxlint-disable` disables forbidden rule `react-hooks-js/refs`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "/* oxlint-disable \"react/purity\", 'react-hooks-js/refs' --- reason */",
+          "target": "react-hooks-js/refs"
+        },
+        {
+          "file": "src/quoted.ts",
+          "line": 2,
+          "message": "src/quoted.ts:2: `oxlint-disable` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "/* oxlint-disable \"react/purity\", 'react-hooks-js/refs' --- reason */",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/quoted.ts",
+          "line": 5,
+          "message": "src/quoted.ts:5: `eslint-disable` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// eslint-disable react/purity",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/quoted.ts",
+          "line": 6,
+          "message": "src/quoted.ts:6: `eslint-disable-line` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "/* eslint-disable-line react/purity */",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/recovered.ts",
+          "line": 1,
+          "message": "src/recovered.ts:1: `eslint-disable` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// eslint-disable react/purity",
+          "target": "react/purity"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "without-playwright": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-lint-suppressions",
+          "file": "src/recovered.ts",
+          "message": "parsing src/recovered.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 46, end: 47 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/directives.tsx",
+          "line": 1,
+          "message": "src/directives.tsx:1: `eslint-disable` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "/* eslint-disable react/purity, allowed/rule -- temporary */",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/directives.tsx",
+          "line": 2,
+          "message": "src/directives.tsx:2: `eslint-disable-line` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// eslint-disable-line react/purity",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/directives.tsx",
+          "line": 20,
+          "message": "src/directives.tsx:20: `oxlint-disable` disables forbidden rule `react-hooks-js/refs`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "const jsx = <div>eslint-disable react/purity{/* oxlint-disable react-hooks-js/refs */}</div>;",
+          "target": "react-hooks-js/refs"
+        },
+        {
+          "file": "src/directives.tsx",
+          "line": 3,
+          "message": "src/directives.tsx:3: `eslint-disable-next-line` disables forbidden rule `react-hooks-js/refs`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// eslint-disable-next-line react-hooks-js/refs, react/purity, react/purity",
+          "target": "react-hooks-js/refs"
+        },
+        {
+          "file": "src/directives.tsx",
+          "line": 3,
+          "message": "src/directives.tsx:3: `eslint-disable-next-line` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// eslint-disable-next-line react-hooks-js/refs, react/purity, react/purity",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/directives.tsx",
+          "line": 4,
+          "message": "src/directives.tsx:4: `oxlint-disable` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "/* oxlint-disable react/purity */",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/directives.tsx",
+          "line": 5,
+          "message": "src/directives.tsx:5: `oxlint-disable-line` disables forbidden rule `react-hooks-js/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// oxlint-disable-line react-hooks-js/purity",
+          "target": "react-hooks-js/purity"
+        },
+        {
+          "file": "src/directives.tsx",
+          "line": 6,
+          "message": "src/directives.tsx:6: `oxlint-disable-next-line` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// oxlint-disable-next-line react/purity",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/line-endings.ts",
+          "line": 1,
+          "message": "src/line-endings.ts:1: `eslint-disable` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// eslint-disable react/purity",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/line-endings.ts",
+          "line": 3,
+          "message": "src/line-endings.ts:3: `oxlint-disable` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// oxlint-disable react/purity",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/line-endings.ts",
+          "line": 5,
+          "message": "src/line-endings.ts:5: `eslint-disable-line` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// eslint-disable-line react/purity",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/multiline.ts",
+          "line": 2,
+          "message": "src/multiline.ts:2: `eslint-disable` disables forbidden rule `react-hooks-js/refs`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "eslint-disable react/purity,",
+          "target": "react-hooks-js/refs"
+        },
+        {
+          "file": "src/multiline.ts",
+          "line": 2,
+          "message": "src/multiline.ts:2: `eslint-disable` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "eslint-disable react/purity,",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/oxlint-whitespace.ts",
+          "line": 1,
+          "message": "src/oxlint-whitespace.ts:1: `oxlint-disable-next-line` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// oxlint-disable-next-linereact/purity",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/quoted.ts",
+          "line": 1,
+          "message": "src/quoted.ts:1: `eslint-disable` disables forbidden rule `react-hooks-js/refs`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "/* eslint-disable \"react/purity\", 'react-hooks-js/refs' -- reason */",
+          "target": "react-hooks-js/refs"
+        },
+        {
+          "file": "src/quoted.ts",
+          "line": 1,
+          "message": "src/quoted.ts:1: `eslint-disable` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "/* eslint-disable \"react/purity\", 'react-hooks-js/refs' -- reason */",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/quoted.ts",
+          "line": 2,
+          "message": "src/quoted.ts:2: `oxlint-disable` disables forbidden rule `react-hooks-js/refs`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "/* oxlint-disable \"react/purity\", 'react-hooks-js/refs' --- reason */",
+          "target": "react-hooks-js/refs"
+        },
+        {
+          "file": "src/quoted.ts",
+          "line": 2,
+          "message": "src/quoted.ts:2: `oxlint-disable` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "/* oxlint-disable \"react/purity\", 'react-hooks-js/refs' --- reason */",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/quoted.ts",
+          "line": 5,
+          "message": "src/quoted.ts:5: `eslint-disable` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// eslint-disable react/purity",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/quoted.ts",
+          "line": 6,
+          "message": "src/quoted.ts:6: `eslint-disable-line` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "/* eslint-disable-line react/purity */",
+          "target": "react/purity"
+        },
+        {
+          "file": "src/recovered.ts",
+          "line": 1,
+          "message": "src/recovered.ts:1: `eslint-disable` disables forbidden rule `react/purity`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// eslint-disable react/purity",
+          "target": "react/purity"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

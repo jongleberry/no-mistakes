@@ -92,6 +92,17 @@ pub(super) fn ts_source(source: Option<std::sync::Arc<str>>) -> TsFileFacts {
     }
 }
 
+/// Whether collection has work for `path`. The per-file collector and the staged
+/// collector's gate both ask this, so a demand added to `requires_parse` reaches both.
+pub(in crate::codebase::check_facts) fn requires_facts(
+    root: &Path,
+    plan: &CheckFactPlan,
+    path: &Path,
+    playwright: Option<&PlaywrightFactPlan>,
+) -> bool {
+    should_store_source(plan, path) || requires_parse(root, plan, path, playwright)
+}
+
 pub(super) fn requires_parse(
     root: &Path,
     plan: &CheckFactPlan,

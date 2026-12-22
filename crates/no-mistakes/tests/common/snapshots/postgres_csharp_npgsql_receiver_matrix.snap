@@ -1,0 +1,138 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "npgsql": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/BatchReceivers.cs",
+          "line": 11,
+          "message": "src/BatchReceivers.cs:11: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "constructed.ExecuteReader();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/BatchReceivers.cs",
+          "line": 14,
+          "message": "src/BatchReceivers.cs:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "created.ExecuteReader();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/ReceiverMatrix.cs",
+          "line": 14,
+          "message": "src/ReceiverMatrix.cs:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "localVarCommand.CommandText = \"SELECT id FROM accounts OFFSET 101\";",
+          "target": "offset"
+        },
+        {
+          "file": "src/ReceiverMatrix.cs",
+          "line": 19,
+          "message": "src/ReceiverMatrix.cs:19: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "localExplicitCommand.CommandText = \"SELECT id FROM accounts OFFSET 102\";",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/ReceiverMatrix.cs",
+          "line": 24,
+          "message": "src/ReceiverMatrix.cs:24: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "localCaVarCommand.CommandText = \"SELECT id FROM accounts OFFSET 103\";",
+          "target": "offset#3"
+        },
+        {
+          "file": "src/ReceiverMatrix.cs",
+          "line": 29,
+          "message": "src/ReceiverMatrix.cs:29: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "localCaExplicitCommand.CommandText = \"SELECT id FROM accounts OFFSET 104\";",
+          "target": "offset#4"
+        },
+        {
+          "file": "src/ReceiverMatrix.cs",
+          "line": 34,
+          "message": "src/ReceiverMatrix.cs:34: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "parameterVarCommand.CommandText = \"SELECT id FROM accounts OFFSET 105\";",
+          "target": "offset#5"
+        },
+        {
+          "file": "src/ReceiverMatrix.cs",
+          "line": 39,
+          "message": "src/ReceiverMatrix.cs:39: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "parameterExplicitCommand.CommandText = \"SELECT id FROM accounts OFFSET 106\";",
+          "target": "offset#6"
+        },
+        {
+          "file": "src/ReceiverMatrix.cs",
+          "line": 44,
+          "message": "src/ReceiverMatrix.cs:44: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "parameterCaVarCommand.CommandText = \"SELECT id FROM accounts OFFSET 107\";",
+          "target": "offset#7"
+        },
+        {
+          "file": "src/ReceiverMatrix.cs",
+          "line": 49,
+          "message": "src/ReceiverMatrix.cs:49: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "parameterCaExplicitCommand.CommandText = \"SELECT id FROM accounts OFFSET 108\";",
+          "target": "offset#8"
+        },
+        {
+          "file": "src/ReceiverMatrix.cs",
+          "line": 55,
+          "message": "src/ReceiverMatrix.cs:55: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "fieldVarCommand.ExecuteNonQuery();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/ReceiverMatrix.cs",
+          "line": 60,
+          "message": "src/ReceiverMatrix.cs:60: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await fieldExplicitCommand.ExecuteNonQueryAsync();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/ReceiverMatrix.cs",
+          "line": 65,
+          "message": "src/ReceiverMatrix.cs:65: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "fieldCaVarCommand.ExecuteScalar();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/ReceiverMatrix.cs",
+          "line": 70,
+          "message": "src/ReceiverMatrix.cs:70: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await fieldCaExplicitCommand.ExecuteScalarAsync();",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

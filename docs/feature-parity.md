@@ -45,12 +45,16 @@ second await still counts as an execution for the annotation rule. See [Rust SQL
 
 The same four PostgreSQL statement rules also check
 [configured Python executors](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#python-psycopg-executors),
-[configured C# Npgsql commands and transactions](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#c-npgsql-executors),
-and [configured Swift PostgresNIO connection closures](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#swift-postgresnio-executors)
+[configured C# Npgsql construction chains, commands, and transactions](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#c-npgsql-executors),
+and [configured Swift PostgresNIO direct client calls and connection closures](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#swift-postgresnio-executors)
 through the CLI and async Node API. This covers SQL literals on proven
-PostgreSQL driver connections, cursors, commands, and scoped closures.
+PostgreSQL driver clients, connections, cursors, commands, and scoped closures.
 C# and Swift retain configured calls with unproven receivers as unresolved SQL.
-An explicit null Npgsql transaction leaves a proven connection usable.
+A receiver produced only by an unrecognized constructor, factory, or method is
+kept when its evidence matches `executorFactoryNames` or `executorTypeNames`,
+or when a proven driver annotation establishes it; unrelated factory-produced
+receivers are not treated as PostgreSQL. An explicit null Npgsql transaction
+leaves a proven connection usable.
 
 The [check baseline](configuration/baseline-ratchet.md) tracks PostgreSQL
 analysis gaps from configured SQL files and TypeScript, JavaScript, Rust SQLx,

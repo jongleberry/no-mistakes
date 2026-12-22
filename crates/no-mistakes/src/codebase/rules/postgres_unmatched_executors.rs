@@ -31,7 +31,8 @@ pub(crate) fn is_requested(config: &NoMistakesConfig, rule_id: &str) -> Result<b
     }
     Ok(false)
 }
-/// Report configured names absent from all selected imports.
+/// Report configured names absent from all selected imports and from the
+/// call targets and type names of every selected C# and Swift file.
 pub(crate) fn check(
     root: &Path,
     config: &NoMistakesConfig,
@@ -88,7 +89,8 @@ pub(crate) fn check(
         let mut matched = ExecutorMatches::default();
         for path in files.iter().filter(|path| {
             let rel = relative_slash_path(root, path);
-            crate::codebase::dependencies::extract::is_indexable(path)
+            (crate::codebase::dependencies::extract::is_indexable(path)
+                || matches!(path.extension().and_then(|ext| ext.to_str()), Some("cs" | "swift")))
                 && (include.is_empty() || include.is_match(&rel))
                 && (exclude.is_empty() || !exclude.is_match(&rel))
         }) {

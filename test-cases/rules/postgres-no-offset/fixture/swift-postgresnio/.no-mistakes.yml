@@ -6,6 +6,8 @@ rules:
       importSpecifier: PostgresNIO
       include: ['Sources/**/*.swift']
       executorNames: [query, simpleQuery]
+      executorFactoryNames: [makePostgresConnection, makePostgresClient]
+      executorTypeNames: [DatabaseClient]
       unanalyzableSql: advise
   - rule: postgres-explicit-columns
     scope: repository

@@ -68,6 +68,161 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "unmatched_non_ts_factory": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 1,
+          "message": "postgres-no-offset: executorFactoryNames entry `MakeComand` was not imported from `Npgsql` or its subpaths in any of the 3 file(s) this rule scanned, so queries run through it are not checked. Fix: correct the spelling to match the exported name; set `importSpecifier` to the module that exports it (a re-export from another path does not match; a relative import matches only when it resolves into that package); or remove the entry if it is unused. This check exists because a typo here silently disables the rule for that executor; set `reportUnmatchedExecutorNames: false` to turn it off.",
+          "rule": "postgres-no-offset",
+          "target": "unmatched-executor-name"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 1,
+          "message": "postgres-no-offset: executorFactoryNames entry `MakeConection` was not imported from `Npgsql` or its subpaths in any of the 3 file(s) this rule scanned, so queries run through it are not checked. Fix: correct the spelling to match the exported name; set `importSpecifier` to the module that exports it (a re-export from another path does not match; a relative import matches only when it resolves into that package); or remove the entry if it is unused. This check exists because a typo here silently disables the rule for that executor; set `reportUnmatchedExecutorNames: false` to turn it off.",
+          "rule": "postgres-no-offset",
+          "target": "unmatched-executor-name"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 1,
+          "message": "postgres-no-offset: executorFactoryNames entry `openTransacton` was not imported from `Npgsql` or its subpaths in any of the 3 file(s) this rule scanned, so queries run through it are not checked. Fix: correct the spelling to match the exported name; set `importSpecifier` to the module that exports it (a re-export from another path does not match; a relative import matches only when it resolves into that package); or remove the entry if it is unused. This check exists because a typo here silently disables the rule for that executor; set `reportUnmatchedExecutorNames: false` to turn it off.",
+          "rule": "postgres-no-offset",
+          "target": "unmatched-executor-name"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 1,
+          "message": "postgres-no-offset: executorTypeNames entry `DbComand` was not imported from `Npgsql` or its subpaths in any of the 3 file(s) this rule scanned, so queries run through it are not checked. Fix: correct the spelling to match the exported name; set `importSpecifier` to the module that exports it (a re-export from another path does not match; a relative import matches only when it resolves into that package); or remove the entry if it is unused. This check exists because a typo here silently disables the rule for that executor; set `reportUnmatchedExecutorNames: false` to turn it off.",
+          "rule": "postgres-no-offset",
+          "target": "unmatched-executor-name"
+        },
+        {
+          "file": "src/declared.cs",
+          "line": 12,
+          "message": "src/declared.cs:12: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "local.ExecuteReader();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/declared.cs",
+          "line": 15,
+          "message": "src/declared.cs:15: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "created.ExecuteReader();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/declared.cs",
+          "line": 18,
+          "message": "src/declared.cs:18: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "made.ExecuteReader();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/declared.cs",
+          "line": 8,
+          "message": "src/declared.cs:8: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "parameter.ExecuteReader();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/factory.cs",
+          "line": 8,
+          "message": "src/factory.cs:8: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cmd.ExecuteReader();",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unmatched_non_ts_swift_factory": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 1,
+          "message": "postgres-no-offset: executorFactoryNames entry `makeComand` was not imported from `PostgresNIO` or its subpaths in any of the 2 file(s) this rule scanned, so queries run through it are not checked. Fix: correct the spelling to match the exported name; set `importSpecifier` to the module that exports it (a re-export from another path does not match; a relative import matches only when it resolves into that package); or remove the entry if it is unused. This check exists because a typo here silently disables the rule for that executor; set `reportUnmatchedExecutorNames: false` to turn it off.",
+          "rule": "postgres-no-offset",
+          "target": "unmatched-executor-name"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 1,
+          "message": "postgres-no-offset: executorFactoryNames entry `makeConection` was not imported from `PostgresNIO` or its subpaths in any of the 2 file(s) this rule scanned, so queries run through it are not checked. Fix: correct the spelling to match the exported name; set `importSpecifier` to the module that exports it (a re-export from another path does not match; a relative import matches only when it resolves into that package); or remove the entry if it is unused. This check exists because a typo here silently disables the rule for that executor; set `reportUnmatchedExecutorNames: false` to turn it off.",
+          "rule": "postgres-no-offset",
+          "target": "unmatched-executor-name"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 1,
+          "message": "postgres-no-offset: executorTypeNames entry `DatabaseComand` was not imported from `PostgresNIO` or its subpaths in any of the 2 file(s) this rule scanned, so queries run through it are not checked. Fix: correct the spelling to match the exported name; set `importSpecifier` to the module that exports it (a re-export from another path does not match; a relative import matches only when it resolves into that package); or remove the entry if it is unused. This check exists because a typo here silently disables the rule for that executor; set `reportUnmatchedExecutorNames: false` to turn it off.",
+          "rule": "postgres-no-offset",
+          "target": "unmatched-executor-name"
+        },
+        {
+          "file": "Sources/declared.swift",
+          "line": 10,
+          "message": "Sources/declared.swift:10: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "_ = try await created.query(\"SELECT 1\", logger: logger)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Sources/declared.swift",
+          "line": 12,
+          "message": "Sources/declared.swift:12: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "_ = try await property.query(\"SELECT 1\", logger: logger)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Sources/declared.swift",
+          "line": 7,
+          "message": "Sources/declared.swift:7: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "_ = try await parameter.query(\"SELECT 1\", logger: logger)",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "unmatched_not_requested": {
     "exitCode": 0,
     "report": {

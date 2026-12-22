@@ -17,7 +17,14 @@ fn adjacency_sort_key(n: &NodeId, kind: EdgeKind) -> (NodeSortKey, NodeId, (u8, 
     (cached_node_sort_key(n), n.clone(), kind.sort_key())
 }
 
+#[cfg(feature = "test-instrumentation")]
+thread_local! {
+    static DISPLAY_KEYS_BUILT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 fn cached_node_sort_key(n: &NodeId) -> NodeSortKey {
+    #[cfg(feature = "test-instrumentation")]
+    DISPLAY_KEYS_BUILT.with(|count| count.set(count.get() + 1));
     match n {
         NodeId::File(path) => NodeSortKey::new(Some(path.clone_arc()), "", None, None),
         NodeId::Symbol { file, symbol, .. } => {

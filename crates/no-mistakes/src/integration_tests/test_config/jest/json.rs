@@ -66,6 +66,7 @@ fn parse_json_matchers(object: &Map<String, Value>, options: &mut JestRawOptions
     }
     if let Some(test_match) = object.get("testMatch") {
         options.test_match = recover(json_string_array(test_match, "testMatch"), path);
+        options.test_match_has_dynamic = options.test_match.is_none();
     }
     if let Some(test_regex) = object.get("testRegex") {
         options.test_regex = recover(json_string_or_array(test_regex, "testRegex"), path);

@@ -56,8 +56,8 @@ OFFSET 20");
         alias.ExecuteReader();
 
         var reassigned = conn;
-        reassigned = unknownConn;
-        using var lostProofCmd = new NpgsqlCommand("SELECT id FROM accounts LIMIT 10 OFFSET 70", reassigned);
-        lostProofCmd.ExecuteReader();
+        reassigned = (NpgsqlConnection)unknownConn;
+        using var staticallyTypedCmd = new NpgsqlCommand("SELECT id FROM accounts LIMIT 10 OFFSET 70", reassigned);
+        staticallyTypedCmd.ExecuteReader();
     }
 }

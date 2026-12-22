@@ -6,6 +6,8 @@ rules:
       importSpecifier: Npgsql
       include: ['src/**/*.cs']
       executorNames: [ExecuteReader, ExecuteReaderAsync, ExecuteNonQueryAsync, ExecuteScalar]
+      executorFactoryNames: [MakePostgresCommand, MakePostgresDataSource]
+      executorTypeNames: [DatabaseCommand]
       unanalyzableSql: advise
   - rule: postgres-explicit-columns
     scope: repository

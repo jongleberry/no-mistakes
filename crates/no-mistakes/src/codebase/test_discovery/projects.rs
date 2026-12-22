@@ -70,6 +70,17 @@ pub(super) fn runner_projects_lossy_from_visible(
     visible_paths: &[PathBuf],
     tsconfig: &crate::codebase::ts_resolver::TsConfig,
 ) -> Vec<ConfigProject> {
+    runner_projects_lossy_with_sources(root, config, runner, visible_paths, tsconfig, None)
+}
+
+pub(super) fn runner_projects_lossy_with_sources(
+    root: &Path,
+    config: &NoMistakesConfig,
+    runner: TestRunner,
+    visible_paths: &[PathBuf],
+    tsconfig: &crate::codebase::ts_resolver::TsConfig,
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
+) -> Vec<ConfigProject> {
     let catalog =
         crate::codebase::ts_resolver::TsConfigCatalog::forced(root, tsconfig.clone(), None);
     if runner == TestRunner::Dotnet {
@@ -77,6 +88,7 @@ pub(super) fn runner_projects_lossy_from_visible(
             root,
             config,
             visible_paths,
+            sources,
         );
     }
     if runner == TestRunner::Swift {

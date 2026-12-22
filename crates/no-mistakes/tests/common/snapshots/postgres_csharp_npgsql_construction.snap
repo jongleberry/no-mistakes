@@ -1,0 +1,74 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "npgsql": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/DriverConstruction.cs",
+          "line": 11,
+          "message": "src/DriverConstruction.cs:11: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "builtCommand.ExecuteReader();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/DriverConstruction.cs",
+          "line": 17,
+          "message": "src/DriverConstruction.cs:17: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await slimCommand.ExecuteNonQueryAsync();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/DriverConstruction.cs",
+          "line": 22,
+          "message": "src/DriverConstruction.cs:22: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "createdCommand.CommandText = \"SELECT id FROM accounts OFFSET 30\";",
+          "target": "offset"
+        },
+        {
+          "file": "src/DriverConstruction.cs",
+          "line": 28,
+          "message": "src/DriverConstruction.cs:28: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "directCommand.CommandText = \"SELECT id FROM accounts OFFSET 40\";",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/DriverConstruction.cs",
+          "line": 35,
+          "message": "src/DriverConstruction.cs:35: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "injectedCommand.ExecuteReader();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/DriverConstruction.cs",
+          "line": 39,
+          "message": "src/DriverConstruction.cs:39: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "annotatedCommand.CommandText = \"SELECT id FROM accounts OFFSET 60\";",
+          "target": "offset#3"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

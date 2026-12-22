@@ -8,6 +8,8 @@ use std::sync::Arc;
 mod demand;
 mod errors;
 mod non_ts;
+#[cfg(test)]
+mod non_ts_tests;
 use errors::preparation_error;
 use non_ts::{is_non_ts_extension, prepare_file, NonTsCallCache, NonTsInput};
 

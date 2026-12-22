@@ -1,0 +1,25 @@
+#!/bin/sh
+[ "$1" = msbuild ] || exit 2
+if [ "$MSBUILD_TEST_MODE" = group ]; then
+    ps -o pid= -o pgid= -p "$$" > "$MSBUILD_TEST_LOG"
+    if [ "$2" = stall ]; then
+        exec /bin/sleep 45
+    fi
+    printf 'completed'
+    exit 0
+fi
+if [ "$MSBUILD_TEST_MODE" = projects ]; then
+    echo "${5##*/}" >> "$MSBUILD_TEST_LOG"
+    # Exercise the normal SDK failure path with saved project files.
+    exit 1
+fi
+if [ -n "$MSBUILD_TEST_LOG" ]; then
+    echo "$1" >> "$MSBUILD_TEST_LOG"
+fi
+if [ "$MSBUILD_TEST_MODE" = running ]; then
+    exec /bin/sleep 45
+fi
+# The evaluated project deliberately excludes the static package reference.
+# A descendant outlives the SDK while retaining both output descriptors.
+/bin/sleep 45 &
+printf '%s\n' '{"Properties":{"AssemblyName":"App"},"Items":{"Compile":[{"Identity":"Service.cs"}],"PackageReference":[]}}'

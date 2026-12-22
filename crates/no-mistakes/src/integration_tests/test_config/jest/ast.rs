@@ -79,6 +79,7 @@ fn apply_object_properties(
                 } else if !scope.apply_import(&spread.argument, options)? {
                     let line = line_number(source, spread.span().start) as u32;
                     record_unresolved_jest_config(scope.path, line);
+                    options.test_match_has_dynamic = true;
                     setup::unknown(options, source, &spread.argument, scope.path, line);
                 }
             }

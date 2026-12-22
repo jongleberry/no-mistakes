@@ -3,12 +3,12 @@ import vt from "vitest";
 import { enqueueJob as job } from "@example/jobs";
 
 const { "enqueueJob": quoted, enqueueOther, ...rest } = require("@example/jobs");
-vi.mocked(quoted);
-vi.mocked(enqueueOther);
+vi.mocked(quoted).mockResolvedValue(undefined);
+vi.mocked(enqueueOther).mockResolvedValue(undefined);
 void rest;
 
 const { ["enqueueTask"]: computed } = require("@example/jobs");
-vi.mocked(computed);
+vi.mocked(computed).mockResolvedValue(undefined);
 
 const { enqueueJob: nested } = require("@example/jobs");
 void nested;
@@ -17,15 +17,15 @@ void run;
 
 const ns = require("@example/jobs");
 const { enqueueJob: fromNs } = ns;
-vi.mocked(fromNs);
+vi.mocked(fromNs).mockResolvedValue(undefined);
 
-(0, ns).vi.mocked(quoted);
+(0, ns).vi.mocked(quoted).mockResolvedValue(undefined);
 
-vt.vi.mocked(job);
+vt.vi.mocked(job).mockResolvedValue(undefined);
 
 const { ...onlyRest } = require("vitest");
-onlyRest.mocked(quoted);
+onlyRest.mocked(quoted).mockResolvedValue(undefined);
 
 var api;
 var api = require("vitest");
-api.vi.mocked(job);
+api.vi.mocked(job).mockResolvedValue(undefined);

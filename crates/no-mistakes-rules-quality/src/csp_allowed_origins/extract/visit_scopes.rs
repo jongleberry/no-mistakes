@@ -2,10 +2,10 @@ use super::csp_strings::is_csp_identifier;
 use super::OriginVisitor;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    BindingPattern, CatchClause, Expression, ForInStatement, ForOfStatement, ForStatement,
-    ForStatementInit, ForStatementLeft, SwitchStatement, VariableDeclarator,
+    BindingPattern, CatchClause, ConditionalExpression, Expression, ForInStatement, ForOfStatement,
+    ForStatement, ForStatementInit, ForStatementLeft, SwitchStatement, VariableDeclarator,
 };
-use oxc_ast_visit::walk;
+use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 
 impl OriginVisitor<'_> {
@@ -62,6 +62,17 @@ impl OriginVisitor<'_> {
         self.scopes.pop_scope();
     }
 
+    pub(super) fn visit_scoped_conditional(&mut self, expr: &ConditionalExpression<'_>) {
+        self.visit_expression(&expr.test);
+        self.visit_csp_expr(
+            |_| super::csp_strings::try_collect_conditional(expr),
+            |this| {
+                this.visit_expression(&expr.consequent);
+                this.visit_expression(&expr.alternate);
+            },
+        );
+    }
+
     pub(super) fn visit_declarator_with_kind(
         &mut self,
         decl: &VariableDeclarator<'_>,
@@ -79,11 +90,20 @@ impl OriginVisitor<'_> {
             self.scopes.define_const(name, init);
         }
         let is_csp_name = is_csp_identifier(name);
-        if is_const && self.try_collect_const_conditional(decl, init, is_csp_name) {
-            if self.csp_depth == 0 && is_csp_name {
-                self.resolved_bindings.insert(name.to_owned());
+        if is_const {
+            if let Expression::ConditionalExpression(cond) = unwrap_ts_wrappers(init) {
+                if self.try_collect_const_conditional(decl, init, is_csp_name) {
+                    self.visit_expression(&cond.test);
+                    self.csp_depth += 1;
+                    self.visit_expression(&cond.consequent);
+                    self.visit_expression(&cond.alternate);
+                    self.csp_depth -= 1;
+                    if is_csp_name {
+                        self.resolved_bindings.insert(name.to_owned());
+                    }
+                    return;
+                }
             }
-            return;
         }
         if self.csp_depth != 0 || !is_csp_name {
             walk::walk_variable_declarator(self, decl);

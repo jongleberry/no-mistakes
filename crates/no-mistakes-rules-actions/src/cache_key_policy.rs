@@ -11,7 +11,7 @@ pub mod options;
 mod output;
 mod output_syntax;
 mod scan;
-mod shell_bash;
+pub(crate) mod shell_bash;
 mod shell_cmd;
 mod text;
 

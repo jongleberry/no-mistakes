@@ -1,0 +1,2 @@
+runs: [unterminated
+  run: gh api repos/o/r/issues?page=2

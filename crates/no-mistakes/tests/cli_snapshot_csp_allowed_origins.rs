@@ -267,6 +267,56 @@ fn csp_allowed_origins_json_matches_snapshot() {
                 finite_conditionals.clone(),
                 finite_conditionals.join("imported-sinks-unanalyzable.yml"),
             ),
+            (
+                "finite-conditionals-cond-test-violation",
+                finite_conditionals.clone(),
+                finite_conditionals.join("cond-test-violation.yml"),
+            ),
+            (
+                "finite-conditionals-cond-test-clean",
+                finite_conditionals.clone(),
+                finite_conditionals.join("cond-test-clean.yml"),
+            ),
+            (
+                "finite-conditionals-cond-test-csp-file",
+                finite_conditionals.clone(),
+                finite_conditionals.join("cond-test-csp-file.yml"),
+            ),
+            (
+                "finite-conditionals-cond-test-csp-clean",
+                finite_conditionals.clone(),
+                finite_conditionals.join("cond-test-csp-clean.yml"),
+            ),
+            (
+                "finite-conditionals-policy-array-unknown",
+                finite_conditionals.clone(),
+                finite_conditionals.join("policy-array-unknown.yml"),
+            ),
+            (
+                "finite-conditionals-policy-array-clean",
+                finite_conditionals.clone(),
+                finite_conditionals.join("policy-array-clean.yml"),
+            ),
+            (
+                "finite-conditionals-imported-overflow-violation",
+                finite_conditionals.clone(),
+                finite_conditionals.join("imported-overflow-violation.yml"),
+            ),
+            (
+                "finite-conditionals-imported-overflow-clean",
+                finite_conditionals.clone(),
+                finite_conditionals.join("imported-overflow-clean.yml"),
+            ),
+            (
+                "finite-conditionals-imported-overflow-advise",
+                finite_conditionals.clone(),
+                finite_conditionals.join("imported-overflow-advise.yml"),
+            ),
+            (
+                "finite-conditionals-imported-overflow-excluded",
+                finite_conditionals.clone(),
+                finite_conditionals.join("imported-overflow-excluded.yml"),
+            ),
         ],
     );
 }

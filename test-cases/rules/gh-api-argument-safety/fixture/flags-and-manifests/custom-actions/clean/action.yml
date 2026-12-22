@@ -1,0 +1,7 @@
+name: CleanCustomAction
+description: Valid composite action clean twin
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: gh api "repos/o/r/issues?page=2"

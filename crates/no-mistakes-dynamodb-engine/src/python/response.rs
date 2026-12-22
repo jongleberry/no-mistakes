@@ -1,26 +1,8 @@
 use super::retry::{assignment, key, name, returned_call, subset, Proof};
 use super::{bindings::Scope, Walker};
 use crate::native_retry::Path;
-use ruff_python_ast::{
-    visitor::{self, Visitor},
-    CmpOp, Expr, Stmt, StmtIf,
-};
+use ruff_python_ast::{helpers::any_over_stmt, CmpOp, Expr, Stmt, StmtIf};
 use ruff_text_size::Ranged;
-
-struct Reads<'a> {
-    id: &'a str,
-    found: bool,
-}
-
-impl<'ast> Visitor<'ast> for Reads<'_> {
-    fn visit_expr(&mut self, expr: &'ast Expr) {
-        if name(expr) == Some(self.id) {
-            self.found = true;
-        } else {
-            visitor::walk_expr(self, expr);
-        }
-    }
-}
 
 pub(super) fn exits(i: &StmtIf) -> bool {
     i.elif_else_clauses.is_empty()
@@ -30,7 +12,7 @@ pub(super) fn exits(i: &StmtIf) -> bool {
         )
 }
 
-fn nonempty(i: &StmtIf, id: &str, field: &str) -> bool {
+pub(super) fn nonempty(i: &StmtIf, id: &str, field: &str) -> bool {
     if subset(&i.test, id, field) {
         return true;
     }
@@ -65,36 +47,6 @@ fn leftovers(i: &StmtIf, id: &str, field: &str) -> Path {
     }
 }
 
-fn usage(tail: &[Stmt], id: &str, field: &str, whole_scope: bool) -> Path {
-    let mut reads = Reads { id, found: false };
-    for stmt in tail {
-        match stmt {
-            Stmt::Return(r)
-                if r.value
-                    .as_deref()
-                    .is_some_and(|v| name(v) == Some(id) || subset(v, id, field)) =>
-            {
-                return Path::Return
-            }
-            Stmt::If(i) if nonempty(i, id, field) => return leftovers(i, id, field),
-            _ => {}
-        }
-        reads.visit_stmt(stmt);
-        if reads.found {
-            return Path::Uncertain;
-        }
-        if matches!(stmt, Stmt::Return(_) | Stmt::Raise(_)) {
-            return Path::Discard;
-        }
-    }
-    // Python control blocks do not end the lifetime of local names.
-    if whole_scope {
-        Path::Discard
-    } else {
-        Path::Uncertain
-    }
-}
-
 fn outside(body: &[Stmt], whole_scope: bool) -> Option<Proof> {
     let (stmt, tail) = body.split_first()?;
     let (call, path) = match stmt {
@@ -103,7 +55,14 @@ fn outside(body: &[Stmt], whole_scope: bool) -> Option<Proof> {
         _ => {
             let (id, value) = assignment(stmt)?;
             let call = value.as_call_expr()?;
-            (call, usage(tail, id, key(call)?, whole_scope))
+            let key = key(call)?;
+            let path = tail.iter().find_map(|s| direct(s, id, key));
+            let end = if whole_scope {
+                Path::Discard
+            } else {
+                Path::Uncertain
+            };
+            (call, path.unwrap_or(end))
         }
     };
     Some(Proof(call.start().to_u32(), path))
@@ -114,20 +73,29 @@ impl Walker<'_> {
         self.walk_body(body, scope, false)
     }
     pub(super) fn scope_body(&mut self, body: &[Stmt], scope: &mut Scope) {
+        super::tails::record(body, &mut self.tails);
         self.walk_body(body, scope, true);
     }
     fn walk_body(&mut self, body: &[Stmt], scope: &mut Scope, whole_scope: bool) -> bool {
         for (index, stmt) in body.iter().enumerate() {
-            if self.collect_only {
-                if !self.stmt(stmt, scope) {
-                    return false;
-                }
-                continue;
-            }
             let prev = self.retry;
-            self.retry = prev
-                .filter(|proof| stmt.range().contains(proof.0.into()))
-                .or_else(|| outside(&body[index..], whole_scope));
+            if !self.collect_only {
+                self.retry = prev
+                    .filter(|proof| stmt.range().contains(proof.0.into()))
+                    .or_else(|| outside(&body[index..], whole_scope));
+                if let Stmt::For(f) = stmt {
+                    let path = self.tails.get(&f.start().to_u32()).copied();
+                    let mut inner = scope.clone();
+                    super::bindings::hide_target(&f.target, &mut inner);
+                    self.retry = super::retry::inside(
+                        &f.body,
+                        super::retry::bounded(&f.iter, scope),
+                        &inner,
+                        Some(&f.target),
+                        path.unwrap_or(Path::Preserve),
+                    );
+                }
+            }
             let live = self.stmt(stmt, scope);
             self.retry = prev;
             if !live {
@@ -135,5 +103,21 @@ impl Walker<'_> {
             }
         }
         true
+    }
+}
+
+fn direct(stmt: &Stmt, id: &str, key: &str) -> Option<Path> {
+    match stmt {
+        Stmt::Return(r)
+            if r.value
+                .as_deref()
+                .is_some_and(|v| name(v) == Some(id) || subset(v, id, key)) =>
+        {
+            Some(Path::Return)
+        }
+        Stmt::If(i) if nonempty(i, id, key) => Some(leftovers(i, id, key)),
+        _ if any_over_stmt(stmt, |e| name(e) == Some(id)) => Some(Path::Uncertain),
+        Stmt::Return(_) | Stmt::Raise(_) => Some(Path::Discard),
+        _ => None,
     }
 }

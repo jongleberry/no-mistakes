@@ -1,34 +1,106 @@
-use super::super::super::findings::{CollectedOrigins, DeferredPart, DeferredPolicy};
+use super::super::super::findings::{
+    CollectedOrigins, DeferredPart, DeferredPolicy, DeferredPolicyArray,
+};
 use super::super::registries::{ConstArrays, RegistryJoin};
 use super::super::scopes::LexicalScopes;
 use super::detect::{array_contains_csp_fragment, is_static_csp_policy_string};
 use super::eval::{
-    combine_csp_parts, csp_array_evals, eval_static_string, unwrap_join_array_target, CspEval,
+    combine_csp_parts, eval_csp_array_elements, eval_static_string, unwrap_join_array_target,
+    CspEval,
 };
-use super::CspExprResult;
+use super::{has_overlapping_directives, CspExprResult};
 use no_mistakes_ts_analysis::text::line_number;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{ArrayExpression, CallExpression, Expression};
 use std::borrow::Cow;
 
-pub(super) fn collect_array_element_policies(
+fn eval_has_policy(item: &CspEval) -> bool {
+    matches!(
+        item,
+        CspEval::Resolved(values) if values.iter().any(|v| is_static_csp_policy_string(v))
+    )
+}
+
+pub(super) fn collect_array_policies(
     array: &ArrayExpression<'_>,
+    evals: Vec<Option<CspEval>>,
+    source: &str,
+    out: &mut CollectedOrigins,
+) -> CspExprResult {
+    let has_unknown = evals.iter().any(Option::is_none);
+    let is_policy_array =
+        array_contains_csp_fragment(array) || evals.iter().flatten().any(eval_has_policy);
+    if has_unknown {
+        if is_policy_array {
+            return CspExprResult::Unanalyzable(array.span.start);
+        }
+        let items = evals.into_iter().flatten().collect();
+        defer_array_candidates(array.span.start, items, true, source, out);
+        return CspExprResult::Ignored;
+    }
+    let items: Vec<CspEval> = evals.into_iter().flatten().collect();
+    if items
+        .iter()
+        .all(|i| matches!(i, CspEval::Resolved(v) if v.len() == 1))
+    {
+        return collect_plain_array(items, out);
+    }
+    if !is_policy_array {
+        defer_array_candidates(array.span.start, items, false, source, out);
+        return CspExprResult::Ignored;
+    }
+    collect_known_policy_elements(array.span.start, items, source, out)
+}
+
+fn collect_plain_array(items: Vec<CspEval>, out: &mut CollectedOrigins) -> CspExprResult {
+    let plain: Vec<String> = items
+        .into_iter()
+        .map(|item| match item {
+            CspEval::Resolved(mut v) => v.remove(0),
+            CspEval::Deferred(_) => unreachable!(),
+        })
+        .collect();
+    if plain.iter().any(|item| is_static_csp_policy_string(item)) {
+        if has_overlapping_directives(&plain) {
+            out.csp_strings
+                .extend(plain.into_iter().filter(|s| is_static_csp_policy_string(s)));
+        } else {
+            out.csp_strings.push(plain.join("; "));
+        }
+    }
+    CspExprResult::Resolved
+}
+
+fn defer_array_candidates(
+    span_start: u32,
+    items: Vec<CspEval>,
+    has_unknown: bool,
+    source: &str,
+    out: &mut CollectedOrigins,
+) {
+    let deferred_elements: Vec<Vec<DeferredPart>> = items
+        .into_iter()
+        .filter_map(|item| match item {
+            CspEval::Deferred(parts) => Some(parts),
+            CspEval::Resolved(_) => None,
+        })
+        .collect();
+    if !deferred_elements.is_empty() {
+        out.deferred_policy_arrays.push(DeferredPolicyArray {
+            line: line_number(source, span_start),
+            deferred_elements,
+            has_unknown,
+        });
+    }
+}
+
+fn collect_known_policy_elements(
+    span_start: u32,
     items: Vec<CspEval>,
     source: &str,
     out: &mut CollectedOrigins,
 ) -> CspExprResult {
-    let is_policy_array = array_contains_csp_fragment(array)
-        || items.iter().any(|item| {
-            matches!(
-                item,
-                CspEval::Resolved(values)
-                    if values.iter().any(|v| is_static_csp_policy_string(v))
-            )
-        });
-    if !is_policy_array {
-        return CspExprResult::Ignored;
-    }
-    let line = line_number(source, array.span.start);
+    let line = line_number(source, span_start);
     let mut new_strings = Vec::new();
     let mut new_deferred = Vec::new();
     for item in items {
@@ -36,18 +108,16 @@ pub(super) fn collect_array_element_policies(
             CspEval::Resolved(values) => {
                 if values.iter().any(|v| is_static_csp_policy_string(v)) {
                     if !values.iter().all(|v| is_static_csp_policy_string(v)) {
-                        return CspExprResult::Unanalyzable(array.span.start);
+                        return CspExprResult::Unanalyzable(span_start);
                     }
                     new_strings.extend(values);
                 }
             }
-            CspEval::Deferred(parts) => {
-                new_deferred.push(DeferredPolicy {
-                    line,
-                    parts,
-                    require_policy: true,
-                });
-            }
+            CspEval::Deferred(parts) => new_deferred.push(DeferredPolicy {
+                line,
+                parts,
+                require_policy: true,
+            }),
         }
     }
     out.csp_strings.extend(new_strings);
@@ -91,9 +161,13 @@ pub(super) fn try_eval_join_call(
         None => Some(Cow::Borrowed(",")),
         Some(arg) => arg.as_expression().and_then(eval_static_string),
     };
-    let allow_array = !require_csp_fragment || array_contains_csp_fragment(array);
+    let evals = eval_csp_array_elements(array, arrays, scopes);
+    let allow_array = !require_csp_fragment
+        || array_contains_csp_fragment(array)
+        || evals.iter().flatten().any(eval_has_policy);
     if unfiltered {
-        if let (Some(sep), Some(items)) = (separator, csp_array_evals(array, arrays, scopes)) {
+        if let (Some(sep), Some(items)) = (separator, evals.into_iter().collect::<Option<Vec<_>>>())
+        {
             let mut parts = Vec::new();
             for (idx, item) in items.into_iter().enumerate() {
                 if idx > 0 {
@@ -104,23 +178,18 @@ pub(super) fn try_eval_join_call(
             if let Some(combined) = combine_csp_parts(parts) {
                 return Some(match combined {
                     CspEval::Resolved(values) => JoinEval::Resolved(values),
-                    CspEval::Deferred(parts) => {
-                        if allow_array {
-                            JoinEval::Deferred {
-                                parts,
-                                require_policy: true,
-                            }
-                        } else {
-                            JoinEval::Ignored
-                        }
-                    }
+                    CspEval::Deferred(parts) if allow_array => JoinEval::Deferred {
+                        parts,
+                        require_policy: true,
+                    },
+                    CspEval::Deferred(_) => JoinEval::Ignored,
                 });
             }
         }
     }
-    if allow_array {
-        Some(JoinEval::Unanalyzable)
+    Some(if allow_array {
+        JoinEval::Unanalyzable
     } else {
-        Some(JoinEval::Ignored)
-    }
+        JoinEval::Ignored
+    })
 }

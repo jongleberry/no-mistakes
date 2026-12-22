@@ -7,6 +7,7 @@ pub(super) enum Policy {
     UuidArray,
     Unknown(String),
     Identifier(String),
+    SharedPrimaryKey,
     Json(String),
 }
 
@@ -22,6 +23,20 @@ pub(super) fn type_shape(data_type: &str) -> TypeShape {
         element: normalize_element(strip_pg_catalog(base)),
         depth,
     }
+}
+
+pub(super) fn is_scalar_text(data_type: &str) -> bool {
+    let shape = type_shape(data_type);
+    shape.depth == 0
+        && matches!(
+            shape.element.as_str(),
+            "bpchar" | "char" | "character" | "character varying" | "text" | "varchar"
+        )
+}
+
+pub(super) fn is_scalar_uuid(data_type: &str) -> bool {
+    let shape = type_shape(data_type);
+    shape.depth == 0 && shape.element == "uuid"
 }
 
 pub(super) fn classify(

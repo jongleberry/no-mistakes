@@ -1,10 +1,10 @@
 "use strict";
 const { createTargetMatcher } = require("./async-targets");
-const { unwrapExpression } = require("./async-ast");
 const { createWrapperResolver } = require("./gh-api-wrappers");
 const { ruleSuppression } = require("../rule-suppression");
 const { createFactoryResolver, factorySchema } = require("./gh-api-factory");
 const { inspectArgv, token } = require("./gh-api-argv");
+const { createPromisifyResolver, resolveArrayArg, unwrapToCallArg } = require("./gh-api-promisify");
 
 module.exports = {
   meta: {
@@ -56,30 +56,73 @@ module.exports = {
               sourceSpecifierPatterns: ["node:child_process", "child_process"],
               calleeNamePatterns: ["execFile", "execFileSync", "spawn", "spawnSync"],
             },
+            {
+              sourceSpecifierPatterns: ["execa"],
+              calleeNamePatterns: ["execa", "execaSync", "default"],
+            },
           ],
         },
       ],
     });
     const matcher = createTargetMatcher(matcherContext);
+    const promisifyContext = Object.create(context);
+    Object.defineProperty(promisifyContext, "options", {
+      value: [
+        {
+          targets: [
+            {
+              sourceSpecifierPatterns: ["node:util", "util"],
+              calleeNamePatterns: ["promisify"],
+            },
+          ],
+        },
+      ],
+    });
+    const promisifyMatcher = createTargetMatcher(promisifyContext);
+    const resolvePromisified = createPromisifyResolver(context, matcher, promisifyMatcher);
     const suppressed = ruleSuppression(context, "gh-api-argument-safety");
+    function resolveLauncherCall(callNode) {
+      const resolved = matcher.resolveCallTarget(callNode) || resolvePromisified(callNode);
+      if (resolved && token(resolved.arguments[0]) === "gh") {
+        const argNode = resolved.arguments[1];
+        return argNode ? { argNode, includesApi: true } : null;
+      }
+      const wrapped = resolveWrapper(callNode) || resolveFactory(callNode);
+      if (!wrapped) return null;
+      const argNode = wrapped.arguments[wrapped.wrapper.argumentPosition - 1];
+      if (!argNode) return null;
+      return { argNode, includesApi: wrapped.wrapper.includesApi !== false };
+    }
+    function isLauncherArg(id) {
+      const slot = unwrapToCallArg(id);
+      return (
+        slot.parent?.type === "CallExpression" && resolveLauncherCall(slot.parent)?.argNode === slot
+      );
+    }
     return {
       ...matcher.visitors,
+      Program(node) {
+        matcher.visitors.Program(node);
+        promisifyMatcher.visitors.Program(node);
+      },
+      ImportDeclaration(node) {
+        matcher.visitors.ImportDeclaration(node);
+        promisifyMatcher.visitors.ImportDeclaration(node);
+      },
+      TSImportEqualsDeclaration(node) {
+        matcher.visitors.TSImportEqualsDeclaration(node);
+        promisifyMatcher.visitors.TSImportEqualsDeclaration(node);
+      },
+      VariableDeclarator(node) {
+        matcher.visitors.VariableDeclarator(node);
+        promisifyMatcher.visitors.VariableDeclarator(node);
+      },
       CallExpression(node) {
-        let array;
-        let includesApi = true;
-        const resolved = matcher.resolveCallTarget(node);
-        if (resolved && token(resolved.arguments[0]) === "gh") {
-          array = unwrapExpression(resolved.arguments[1]);
-        } else {
-          const wrapped = resolveWrapper(node) || resolveFactory(node);
-          if (!wrapped) return;
-          const selected = wrapped.arguments[wrapped.wrapper.argumentPosition - 1];
-          if (!selected) return;
-          array = unwrapExpression(selected);
-          includesApi = wrapped.wrapper.includesApi !== false;
-        }
+        const launch = resolveLauncherCall(node);
+        if (!launch) return;
+        const array = resolveArrayArg(launch.argNode, context, isLauncherArg);
         if (suppressed(node)) return;
-        const result = inspectArgv(array, includesApi);
+        const result = inspectArgv(array, launch.includesApi);
         if (!result) return;
         if (result.endpoint && !suppressed(result.endpoint))
           context.report({

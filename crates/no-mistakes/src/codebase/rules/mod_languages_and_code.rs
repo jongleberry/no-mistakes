@@ -14,6 +14,7 @@ pub mod dynamodb_access_budgets;
 pub mod dynamodb_access_safety;
 pub mod forbidden_calls;
 pub mod forbidden_lint_suppressions;
+pub mod gh_api_argument_safety;
 pub mod lint_rule_enforcement;
 pub mod nested_controls;
 pub(crate) mod cross_module;

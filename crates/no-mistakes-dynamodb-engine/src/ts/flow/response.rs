@@ -1,8 +1,8 @@
 use super::super::{control_flow::name, literals::unwrap_ast};
 use crate::flow_index::{subset_mask, Binding, FlowIndex, CURSOR, ITEMS, KEYS};
 use oxc_ast::ast::{
-    AssignmentExpression, AssignmentTarget, BindingPattern, Expression, FormalParameters,
-    VariableDeclaration, VariableDeclarationKind,
+    AssignmentExpression, AssignmentTarget, Expression, FormalParameters, VariableDeclaration,
+    VariableDeclarationKind,
 };
 use oxc_ast_visit::Visit;
 
@@ -24,12 +24,10 @@ impl FlowIndex {
                     self.returnable_cursor_aliases.insert(id.span.start);
                 }
             }
-            let (BindingPattern::BindingIdentifier(id), Some(value)) =
-                (&var.id, var.init.as_ref().map(unwrap_ast))
-            else {
+            let (Some(id), Some(value)) = (var.id.get_binding_identifier(), &var.init) else {
                 continue;
             };
-            let binding = match value {
+            let binding = match unwrap_ast(value) {
                 Expression::StringLiteral(key) => {
                     Binding::PropertyKey(mask(key.value.as_str().unwrap_or_default()))
                 }

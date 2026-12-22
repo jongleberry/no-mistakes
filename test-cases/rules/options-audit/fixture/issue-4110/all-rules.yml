@@ -31,6 +31,7 @@ rules:
   - {rule: forbidden-lint-suppressions, scope: repository, options: {bogusOption: true}}
   - {rule: lint-rule-enforcement, scope: repository, options: {bogusOption: true}}
   - {rule: forbidden-workspace-closure, scope: repository, options: {bogusOption: true}}
+  - {rule: gh-api-argument-safety, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-action-input-policy, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-action-timeout-pair, scope: repository, options: {bogusOption: true}}
   - {rule: github-actions-cache-key-policy, scope: repository, options: {bogusOption: true}}

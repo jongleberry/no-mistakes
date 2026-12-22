@@ -1,0 +1,2269 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "flags-advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 11,
+          "message": ".github/workflows/ci.yml:11: cannot verify gh api arguments (runs `gh api` under shell `pwsh`, which this rule cannot parse for unquoted path characters).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues?page=2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 20,
+          "message": ".github/workflows/ci.yml:20: cannot verify gh api arguments (cannot tell the default shell from `runs-on`; set `shell:` on the step or in `defaults.run`).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api repos/o/r/issues?page=2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "custom-actions/unparsable/action.yml",
+          "line": 2,
+          "message": "custom-actions/unparsable/action.yml:2: cannot verify gh api arguments (invalid YAML (did not find expected ',' or ']' at line 2 column 6, while parsing a flow sequence at line 1 column 7)).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "run: gh api repos/o/r/issues?page=2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "custom-actions/unreadable/action.yml",
+          "line": 1,
+          "message": "cannot verify gh-api-argument-safety: cannot read source: invalid utf-8 sequence of 1 bytes from index 10; restore read access and save valid UTF-8 source so this check can verify the file",
+          "rule": "gh-api-argument-safety",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 47,
+          "message": "scripts/flags-unsafe.sh:47: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -X \"$METHOD\" -f a=1 repos/o/r/issues",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 48,
+          "message": "scripts/flags-unsafe.sh:48: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -X\"$METHOD\" -f a=1 repos/o/r/issues",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 49,
+          "message": "scripts/flags-unsafe.sh:49: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -X=\"$METHOD\" -f a=1 repos/o/r/issues",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 50,
+          "message": "scripts/flags-unsafe.sh:50: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --method \"$METHOD\" -f a=1 repos/o/r/issues",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 51,
+          "message": "scripts/flags-unsafe.sh:51: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --method=\"$METHOD\" -f a=1 repos/o/r/issues",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 52,
+          "message": "scripts/flags-unsafe.sh:52: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f a=1 -X \"$METHOD\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 53,
+          "message": "scripts/flags-unsafe.sh:53: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f a=1 -X\"$METHOD\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 54,
+          "message": "scripts/flags-unsafe.sh:54: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f a=1 -X=\"$METHOD\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 55,
+          "message": "scripts/flags-unsafe.sh:55: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f a=1 --method \"$METHOD\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 56,
+          "message": "scripts/flags-unsafe.sh:56: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f a=1 --method=\"$METHOD\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 58,
+          "message": "scripts/flags-unsafe.sh:58: cannot verify gh api arguments (cannot prove whether `gh api` with field flags targets `graphql` or sets `--method`).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api \"$ENDPOINT\" -F page=2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 60,
+          "message": "scripts/flags-unsafe.sh:60: cannot verify gh api arguments (shell expansion in `gh api` arguments can expand into additional flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues \"$@\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 61,
+          "message": "scripts/flags-unsafe.sh:61: cannot verify gh api arguments (shell expansion in `gh api` arguments can expand into additional flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues \"${args[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 63,
+          "message": "scripts/flags-unsafe.sh:63: cannot verify gh api arguments (unknown or clustered `gh api` flag `-iF` cannot be checked statically).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -iF page=2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 64,
+          "message": "scripts/flags-unsafe.sh:64: cannot verify gh api arguments (unknown or clustered `gh api` flag `-é` cannot be checked statically).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -é",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 65,
+          "message": "scripts/flags-unsafe.sh:65: cannot verify gh api arguments (unknown or clustered `gh api` flag `-–paginate` cannot be checked statically).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -–paginate",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 10,
+          "message": "scripts/flags-unsafe.sh:10: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -fa=1",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 11,
+          "message": "scripts/flags-unsafe.sh:11: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f\"a=$V\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 12,
+          "message": "scripts/flags-unsafe.sh:12: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -F n=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 13,
+          "message": "scripts/flags-unsafe.sh:13: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -F \"n=$N\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 14,
+          "message": "scripts/flags-unsafe.sh:14: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -Fn=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 15,
+          "message": "scripts/flags-unsafe.sh:15: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -F\"n=$N\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 16,
+          "message": "scripts/flags-unsafe.sh:16: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F n=1",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 17,
+          "message": "scripts/flags-unsafe.sh:17: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F \"n=$N\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 18,
+          "message": "scripts/flags-unsafe.sh:18: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -Fn=1",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 19,
+          "message": "scripts/flags-unsafe.sh:19: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F\"n=$N\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 20,
+          "message": "scripts/flags-unsafe.sh:20: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --field title=hi repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 21,
+          "message": "scripts/flags-unsafe.sh:21: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --field \"title=$TITLE\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 22,
+          "message": "scripts/flags-unsafe.sh:22: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --field=title=hi repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 23,
+          "message": "scripts/flags-unsafe.sh:23: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --field=\"title=$TITLE\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 24,
+          "message": "scripts/flags-unsafe.sh:24: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --field title=hi",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 25,
+          "message": "scripts/flags-unsafe.sh:25: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --field \"title=$TITLE\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 26,
+          "message": "scripts/flags-unsafe.sh:26: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --field=title=hi",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 27,
+          "message": "scripts/flags-unsafe.sh:27: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --field=\"title=$TITLE\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 28,
+          "message": "scripts/flags-unsafe.sh:28: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --raw-field body=hi repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 29,
+          "message": "scripts/flags-unsafe.sh:29: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --raw-field \"body=$B\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 30,
+          "message": "scripts/flags-unsafe.sh:30: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --raw-field=body=hi repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 31,
+          "message": "scripts/flags-unsafe.sh:31: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --raw-field=body=\"$B\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 32,
+          "message": "scripts/flags-unsafe.sh:32: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --raw-field body=hi",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 33,
+          "message": "scripts/flags-unsafe.sh:33: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --raw-field \"body=$B\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 34,
+          "message": "scripts/flags-unsafe.sh:34: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --raw-field=body=hi",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 35,
+          "message": "scripts/flags-unsafe.sh:35: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --raw-field=body=\"$B\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 36,
+          "message": "scripts/flags-unsafe.sh:36: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -f=a=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 37,
+          "message": "scripts/flags-unsafe.sh:37: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -f=\"a=$V\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 38,
+          "message": "scripts/flags-unsafe.sh:38: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f=a=1",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 39,
+          "message": "scripts/flags-unsafe.sh:39: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f=\"a=$V\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 4,
+          "message": "scripts/flags-unsafe.sh:4: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -f a=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 40,
+          "message": "scripts/flags-unsafe.sh:40: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -F=n=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 41,
+          "message": "scripts/flags-unsafe.sh:41: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -F=\"n=$N\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 42,
+          "message": "scripts/flags-unsafe.sh:42: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F=n=1",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 43,
+          "message": "scripts/flags-unsafe.sh:43: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F=\"n=$N\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 44,
+          "message": "scripts/flags-unsafe.sh:44: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -X= -F page=2 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 45,
+          "message": "scripts/flags-unsafe.sh:45: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F page=2 -X=",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 5,
+          "message": "scripts/flags-unsafe.sh:5: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -f \"a=$V\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 6,
+          "message": "scripts/flags-unsafe.sh:6: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -fa=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 7,
+          "message": "scripts/flags-unsafe.sh:7: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -f\"a=$V\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 8,
+          "message": "scripts/flags-unsafe.sh:8: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f a=1",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 9,
+          "message": "scripts/flags-unsafe.sh:9: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f \"a=$V\"",
+          "target": "missingMethod"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "gh-api-argument-safety"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "flags-and-manifests": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 11,
+          "message": ".github/workflows/ci.yml:11: cannot verify gh api arguments (runs `gh api` under shell `pwsh`, which this rule cannot parse for unquoted path characters).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues?page=2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 20,
+          "message": ".github/workflows/ci.yml:20: cannot verify gh api arguments (cannot tell the default shell from `runs-on`; set `shell:` on the step or in `defaults.run`).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api repos/o/r/issues?page=2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "custom-actions/unparsable/action.yml",
+          "line": 2,
+          "message": "custom-actions/unparsable/action.yml:2: cannot verify gh api arguments (invalid YAML (did not find expected ',' or ']' at line 2 column 6, while parsing a flow sequence at line 1 column 7)).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "run: gh api repos/o/r/issues?page=2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "custom-actions/unreadable/action.yml",
+          "line": 1,
+          "message": "cannot verify gh-api-argument-safety: cannot read source: invalid utf-8 sequence of 1 bytes from index 10; restore read access and save valid UTF-8 source so this check can verify the file",
+          "rule": "gh-api-argument-safety",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 10,
+          "message": "scripts/flags-unsafe.sh:10: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -fa=1",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 11,
+          "message": "scripts/flags-unsafe.sh:11: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f\"a=$V\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 12,
+          "message": "scripts/flags-unsafe.sh:12: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -F n=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 13,
+          "message": "scripts/flags-unsafe.sh:13: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -F \"n=$N\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 14,
+          "message": "scripts/flags-unsafe.sh:14: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -Fn=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 15,
+          "message": "scripts/flags-unsafe.sh:15: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -F\"n=$N\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 16,
+          "message": "scripts/flags-unsafe.sh:16: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F n=1",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 17,
+          "message": "scripts/flags-unsafe.sh:17: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F \"n=$N\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 18,
+          "message": "scripts/flags-unsafe.sh:18: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -Fn=1",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 19,
+          "message": "scripts/flags-unsafe.sh:19: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F\"n=$N\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 20,
+          "message": "scripts/flags-unsafe.sh:20: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --field title=hi repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 21,
+          "message": "scripts/flags-unsafe.sh:21: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --field \"title=$TITLE\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 22,
+          "message": "scripts/flags-unsafe.sh:22: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --field=title=hi repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 23,
+          "message": "scripts/flags-unsafe.sh:23: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --field=\"title=$TITLE\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 24,
+          "message": "scripts/flags-unsafe.sh:24: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --field title=hi",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 25,
+          "message": "scripts/flags-unsafe.sh:25: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --field \"title=$TITLE\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 26,
+          "message": "scripts/flags-unsafe.sh:26: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --field=title=hi",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 27,
+          "message": "scripts/flags-unsafe.sh:27: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --field=\"title=$TITLE\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 28,
+          "message": "scripts/flags-unsafe.sh:28: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --raw-field body=hi repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 29,
+          "message": "scripts/flags-unsafe.sh:29: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --raw-field \"body=$B\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 30,
+          "message": "scripts/flags-unsafe.sh:30: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --raw-field=body=hi repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 31,
+          "message": "scripts/flags-unsafe.sh:31: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --raw-field=body=\"$B\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 32,
+          "message": "scripts/flags-unsafe.sh:32: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --raw-field body=hi",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 33,
+          "message": "scripts/flags-unsafe.sh:33: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --raw-field \"body=$B\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 34,
+          "message": "scripts/flags-unsafe.sh:34: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --raw-field=body=hi",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 35,
+          "message": "scripts/flags-unsafe.sh:35: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --raw-field=body=\"$B\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 36,
+          "message": "scripts/flags-unsafe.sh:36: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -f=a=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 37,
+          "message": "scripts/flags-unsafe.sh:37: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -f=\"a=$V\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 38,
+          "message": "scripts/flags-unsafe.sh:38: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f=a=1",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 39,
+          "message": "scripts/flags-unsafe.sh:39: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f=\"a=$V\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 4,
+          "message": "scripts/flags-unsafe.sh:4: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -f a=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 40,
+          "message": "scripts/flags-unsafe.sh:40: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -F=n=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 41,
+          "message": "scripts/flags-unsafe.sh:41: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -F=\"n=$N\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 42,
+          "message": "scripts/flags-unsafe.sh:42: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F=n=1",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 43,
+          "message": "scripts/flags-unsafe.sh:43: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F=\"n=$N\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 44,
+          "message": "scripts/flags-unsafe.sh:44: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -X= -F page=2 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 45,
+          "message": "scripts/flags-unsafe.sh:45: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F page=2 -X=",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 47,
+          "message": "scripts/flags-unsafe.sh:47: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -X \"$METHOD\" -f a=1 repos/o/r/issues",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 48,
+          "message": "scripts/flags-unsafe.sh:48: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -X\"$METHOD\" -f a=1 repos/o/r/issues",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 49,
+          "message": "scripts/flags-unsafe.sh:49: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -X=\"$METHOD\" -f a=1 repos/o/r/issues",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 5,
+          "message": "scripts/flags-unsafe.sh:5: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -f \"a=$V\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 50,
+          "message": "scripts/flags-unsafe.sh:50: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --method \"$METHOD\" -f a=1 repos/o/r/issues",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 51,
+          "message": "scripts/flags-unsafe.sh:51: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --method=\"$METHOD\" -f a=1 repos/o/r/issues",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 52,
+          "message": "scripts/flags-unsafe.sh:52: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f a=1 -X \"$METHOD\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 53,
+          "message": "scripts/flags-unsafe.sh:53: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f a=1 -X\"$METHOD\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 54,
+          "message": "scripts/flags-unsafe.sh:54: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f a=1 -X=\"$METHOD\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 55,
+          "message": "scripts/flags-unsafe.sh:55: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f a=1 --method \"$METHOD\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 56,
+          "message": "scripts/flags-unsafe.sh:56: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f a=1 --method=\"$METHOD\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 58,
+          "message": "scripts/flags-unsafe.sh:58: cannot verify gh api arguments (cannot prove whether `gh api` with field flags targets `graphql` or sets `--method`).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api \"$ENDPOINT\" -F page=2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 6,
+          "message": "scripts/flags-unsafe.sh:6: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -fa=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 60,
+          "message": "scripts/flags-unsafe.sh:60: cannot verify gh api arguments (shell expansion in `gh api` arguments can expand into additional flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues \"$@\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 61,
+          "message": "scripts/flags-unsafe.sh:61: cannot verify gh api arguments (shell expansion in `gh api` arguments can expand into additional flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues \"${args[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 63,
+          "message": "scripts/flags-unsafe.sh:63: cannot verify gh api arguments (unknown or clustered `gh api` flag `-iF` cannot be checked statically).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -iF page=2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 64,
+          "message": "scripts/flags-unsafe.sh:64: cannot verify gh api arguments (unknown or clustered `gh api` flag `-é` cannot be checked statically).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -é",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 65,
+          "message": "scripts/flags-unsafe.sh:65: cannot verify gh api arguments (unknown or clustered `gh api` flag `-–paginate` cannot be checked statically).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -–paginate",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 7,
+          "message": "scripts/flags-unsafe.sh:7: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -f\"a=$V\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 8,
+          "message": "scripts/flags-unsafe.sh:8: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f a=1",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 9,
+          "message": "scripts/flags-unsafe.sh:9: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f \"a=$V\"",
+          "target": "missingMethod"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "gh-api-argument-safety"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "flags-ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 15,
+          "message": "directive for `gh-api-argument-safety` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "# no-mistakes-disable-next-line gh-api-argument-safety -- reviewed pwsh call",
+          "target": "gh-api-argument-safety"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 10,
+          "message": "scripts/flags-unsafe.sh:10: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -fa=1",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 11,
+          "message": "scripts/flags-unsafe.sh:11: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f\"a=$V\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 12,
+          "message": "scripts/flags-unsafe.sh:12: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -F n=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 13,
+          "message": "scripts/flags-unsafe.sh:13: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -F \"n=$N\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 14,
+          "message": "scripts/flags-unsafe.sh:14: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -Fn=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 15,
+          "message": "scripts/flags-unsafe.sh:15: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -F\"n=$N\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 16,
+          "message": "scripts/flags-unsafe.sh:16: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F n=1",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 17,
+          "message": "scripts/flags-unsafe.sh:17: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F \"n=$N\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 18,
+          "message": "scripts/flags-unsafe.sh:18: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -Fn=1",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 19,
+          "message": "scripts/flags-unsafe.sh:19: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F\"n=$N\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 20,
+          "message": "scripts/flags-unsafe.sh:20: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --field title=hi repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 21,
+          "message": "scripts/flags-unsafe.sh:21: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --field \"title=$TITLE\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 22,
+          "message": "scripts/flags-unsafe.sh:22: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --field=title=hi repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 23,
+          "message": "scripts/flags-unsafe.sh:23: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --field=\"title=$TITLE\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 24,
+          "message": "scripts/flags-unsafe.sh:24: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --field title=hi",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 25,
+          "message": "scripts/flags-unsafe.sh:25: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --field \"title=$TITLE\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 26,
+          "message": "scripts/flags-unsafe.sh:26: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --field=title=hi",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 27,
+          "message": "scripts/flags-unsafe.sh:27: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --field=\"title=$TITLE\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 28,
+          "message": "scripts/flags-unsafe.sh:28: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --raw-field body=hi repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 29,
+          "message": "scripts/flags-unsafe.sh:29: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --raw-field \"body=$B\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 30,
+          "message": "scripts/flags-unsafe.sh:30: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --raw-field=body=hi repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 31,
+          "message": "scripts/flags-unsafe.sh:31: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --raw-field=body=\"$B\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 32,
+          "message": "scripts/flags-unsafe.sh:32: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --raw-field body=hi",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 33,
+          "message": "scripts/flags-unsafe.sh:33: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --raw-field \"body=$B\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 34,
+          "message": "scripts/flags-unsafe.sh:34: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --raw-field=body=hi",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 35,
+          "message": "scripts/flags-unsafe.sh:35: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues --raw-field=body=\"$B\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 36,
+          "message": "scripts/flags-unsafe.sh:36: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -f=a=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 37,
+          "message": "scripts/flags-unsafe.sh:37: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -f=\"a=$V\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 38,
+          "message": "scripts/flags-unsafe.sh:38: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f=a=1",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 39,
+          "message": "scripts/flags-unsafe.sh:39: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f=\"a=$V\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 4,
+          "message": "scripts/flags-unsafe.sh:4: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -f a=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 40,
+          "message": "scripts/flags-unsafe.sh:40: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -F=n=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 41,
+          "message": "scripts/flags-unsafe.sh:41: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -F=\"n=$N\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 42,
+          "message": "scripts/flags-unsafe.sh:42: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F=n=1",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 43,
+          "message": "scripts/flags-unsafe.sh:43: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F=\"n=$N\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 44,
+          "message": "scripts/flags-unsafe.sh:44: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -X= -F page=2 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 45,
+          "message": "scripts/flags-unsafe.sh:45: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F page=2 -X=",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 5,
+          "message": "scripts/flags-unsafe.sh:5: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -f \"a=$V\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 6,
+          "message": "scripts/flags-unsafe.sh:6: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -fa=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 7,
+          "message": "scripts/flags-unsafe.sh:7: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -f\"a=$V\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 8,
+          "message": "scripts/flags-unsafe.sh:8: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f a=1",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 9,
+          "message": "scripts/flags-unsafe.sh:9: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f \"a=$V\"",
+          "target": "missingMethod"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "gh-api-argument-safety"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "include-bin": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bin/run-gh-api",
+          "line": 2,
+          "message": "bin/run-gh-api:2: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "gh-api-argument-safety"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shell-advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 14,
+          "message": ".github/workflows/ci.yml:14: cannot verify gh api arguments (unquoted GitHub expression in `gh api` path).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api repos/${{ github.repository }}/issues",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 25,
+          "message": ".github/workflows/ci.yml:25: cannot verify gh api arguments (runs `gh api` under shell `pwsh`, which this rule cannot parse for unquoted path characters).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "run: gh api repos/a/b/issues?page=2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 31,
+          "message": ".github/workflows/ci.yml:31: cannot verify gh api arguments (runs `gh api` under shell `pwsh`, which this rule cannot parse for unquoted path characters).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api repos/a/b/issues?page=2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/unanalyzable-api.sh",
+          "line": 2,
+          "message": "scripts/unanalyzable-api.sh:2: cannot verify gh api arguments (unquoted shell expansion in `gh api` path).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api $ENDPOINT",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/unanalyzable-api.sh",
+          "line": 3,
+          "message": "scripts/unanalyzable-api.sh:3: cannot verify gh api arguments (unquoted shell expansion in `gh api` path).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/$OWNER/issues",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/unanalyzable-api.sh",
+          "line": 4,
+          "message": "scripts/unanalyzable-api.sh:4: cannot verify gh api arguments (unquoted shell expansion in `gh api` path).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api $(echo repos/a/b/issues)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/unanalyzable-api.sh",
+          "line": 5,
+          "message": "scripts/unanalyzable-api.sh:5: cannot verify gh api arguments (unknown or clustered `gh api` flag `--mystery` cannot be checked statically).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --mystery repos/a/b/issues",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/unanalyzable-api.sh",
+          "line": 6,
+          "message": "scripts/unanalyzable-api.sh:6: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues -F page=2 -X \"$METHOD\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/unanalyzable-api.sh",
+          "line": 7,
+          "message": "scripts/unanalyzable-api.sh:7: cannot verify gh api arguments (cannot prove whether `gh api` with field flags targets `graphql` or sets `--method`).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api \"$ENDPOINT\" -F page=2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/unanalyzable-syntax.sh",
+          "line": 2,
+          "message": "scripts/unanalyzable-syntax.sh:2: cannot verify gh api arguments (shell script contains a syntax error).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api 'unterminated",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/actions/api/action.yml",
+          "line": 7,
+          "message": ".github/actions/api/action.yml:7: composite step 1 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "run: gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 13,
+          "message": ".github/workflows/ci.yml:13: job `linux` step 3 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api repos/${{ github.repository }}/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 16,
+          "message": ".github/workflows/ci.yml:16: job `linux` step 6 Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api \"repos/${{ github.repository }}/issues\" -F page=2",
+          "target": "missingMethod"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 18,
+          "message": ".github/workflows/ci.yml:18: job `linux` step 8 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: echo $(gh api repos/a/b/issues?page=2)",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 19,
+          "message": ".github/workflows/ci.yml:19: job `linux` step 9 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api repos/a/b/issues?page=2 | jq .",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 33,
+          "message": ".github/workflows/ci.yml:33: job `win` step 2 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "run: gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 38,
+          "message": ".github/workflows/ci.yml:38: job `containerized` step 1 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 46,
+          "message": ".github/workflows/ci.yml:46: job `job-default` step 1 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 9,
+          "message": ".github/workflows/ci.yml:9: job `linux` step 1 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 10,
+          "message": "scripts/bad-api.sh:10: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues --raw-field page=2",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 11,
+          "message": "scripts/bad-api.sh:11: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "env -u FOO GH_HOST=example.com gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 12,
+          "message": "scripts/bad-api.sh:12: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "GH_HOST=example.com gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 13,
+          "message": "scripts/bad-api.sh:13: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "command gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 14,
+          "message": "scripts/bad-api.sh:14: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "exec gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 15,
+          "message": "scripts/bad-api.sh:15: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "time gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 16,
+          "message": "scripts/bad-api.sh:16: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "echo $(gh api repos/a/b/issues?page=2)",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 17,
+          "message": "scripts/bad-api.sh:17: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues?page=2 | jq .",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 21,
+          "message": "scripts/bad-api.sh:21: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues?page=5",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 3,
+          "message": "scripts/bad-api.sh:3: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 4,
+          "message": "scripts/bad-api.sh:4: passes unquoted `*` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues*",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 5,
+          "message": "scripts/bad-api.sh:5: passes unquoted `[` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues[0]",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 6,
+          "message": "scripts/bad-api.sh:6: passes unquoted `&` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues&per_page=100",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 7,
+          "message": "scripts/bad-api.sh:7: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues -f page=2",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 8,
+          "message": "scripts/bad-api.sh:8: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues -F page=2",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 9,
+          "message": "scripts/bad-api.sh:9: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues --field page=2",
+          "target": "missingMethod"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "gh-api-argument-safety"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shell-and-workflows": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/actions/api/action.yml",
+          "line": 7,
+          "message": ".github/actions/api/action.yml:7: composite step 1 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "run: gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 13,
+          "message": ".github/workflows/ci.yml:13: job `linux` step 3 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api repos/${{ github.repository }}/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 14,
+          "message": ".github/workflows/ci.yml:14: cannot verify gh api arguments (unquoted GitHub expression in `gh api` path).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api repos/${{ github.repository }}/issues",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 16,
+          "message": ".github/workflows/ci.yml:16: job `linux` step 6 Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api \"repos/${{ github.repository }}/issues\" -F page=2",
+          "target": "missingMethod"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 18,
+          "message": ".github/workflows/ci.yml:18: job `linux` step 8 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: echo $(gh api repos/a/b/issues?page=2)",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 19,
+          "message": ".github/workflows/ci.yml:19: job `linux` step 9 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api repos/a/b/issues?page=2 | jq .",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 25,
+          "message": ".github/workflows/ci.yml:25: cannot verify gh api arguments (runs `gh api` under shell `pwsh`, which this rule cannot parse for unquoted path characters).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "run: gh api repos/a/b/issues?page=2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 31,
+          "message": ".github/workflows/ci.yml:31: cannot verify gh api arguments (runs `gh api` under shell `pwsh`, which this rule cannot parse for unquoted path characters).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api repos/a/b/issues?page=2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 33,
+          "message": ".github/workflows/ci.yml:33: job `win` step 2 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "run: gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 38,
+          "message": ".github/workflows/ci.yml:38: job `containerized` step 1 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 46,
+          "message": ".github/workflows/ci.yml:46: job `job-default` step 1 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 9,
+          "message": ".github/workflows/ci.yml:9: job `linux` step 1 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 10,
+          "message": "scripts/bad-api.sh:10: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues --raw-field page=2",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 11,
+          "message": "scripts/bad-api.sh:11: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "env -u FOO GH_HOST=example.com gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 12,
+          "message": "scripts/bad-api.sh:12: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "GH_HOST=example.com gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 13,
+          "message": "scripts/bad-api.sh:13: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "command gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 14,
+          "message": "scripts/bad-api.sh:14: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "exec gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 15,
+          "message": "scripts/bad-api.sh:15: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "time gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 16,
+          "message": "scripts/bad-api.sh:16: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "echo $(gh api repos/a/b/issues?page=2)",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 17,
+          "message": "scripts/bad-api.sh:17: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues?page=2 | jq .",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 21,
+          "message": "scripts/bad-api.sh:21: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues?page=5",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 3,
+          "message": "scripts/bad-api.sh:3: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 4,
+          "message": "scripts/bad-api.sh:4: passes unquoted `*` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues*",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 5,
+          "message": "scripts/bad-api.sh:5: passes unquoted `[` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues[0]",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 6,
+          "message": "scripts/bad-api.sh:6: passes unquoted `&` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues&per_page=100",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 7,
+          "message": "scripts/bad-api.sh:7: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues -f page=2",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 8,
+          "message": "scripts/bad-api.sh:8: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues -F page=2",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 9,
+          "message": "scripts/bad-api.sh:9: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues --field page=2",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/unanalyzable-api.sh",
+          "line": 2,
+          "message": "scripts/unanalyzable-api.sh:2: cannot verify gh api arguments (unquoted shell expansion in `gh api` path).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api $ENDPOINT",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/unanalyzable-api.sh",
+          "line": 3,
+          "message": "scripts/unanalyzable-api.sh:3: cannot verify gh api arguments (unquoted shell expansion in `gh api` path).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/$OWNER/issues",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/unanalyzable-api.sh",
+          "line": 4,
+          "message": "scripts/unanalyzable-api.sh:4: cannot verify gh api arguments (unquoted shell expansion in `gh api` path).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api $(echo repos/a/b/issues)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/unanalyzable-api.sh",
+          "line": 5,
+          "message": "scripts/unanalyzable-api.sh:5: cannot verify gh api arguments (unknown or clustered `gh api` flag `--mystery` cannot be checked statically).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --mystery repos/a/b/issues",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/unanalyzable-api.sh",
+          "line": 6,
+          "message": "scripts/unanalyzable-api.sh:6: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues -F page=2 -X \"$METHOD\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/unanalyzable-api.sh",
+          "line": 7,
+          "message": "scripts/unanalyzable-api.sh:7: cannot verify gh api arguments (cannot prove whether `gh api` with field flags targets `graphql` or sets `--method`).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api \"$ENDPOINT\" -F page=2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/unanalyzable-syntax.sh",
+          "line": 2,
+          "message": "scripts/unanalyzable-syntax.sh:2: cannot verify gh api arguments (shell script contains a syntax error).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api 'unterminated",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "gh-api-argument-safety"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shell-ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/actions/api/action.yml",
+          "line": 7,
+          "message": ".github/actions/api/action.yml:7: composite step 1 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "run: gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 13,
+          "message": ".github/workflows/ci.yml:13: job `linux` step 3 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api repos/${{ github.repository }}/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 16,
+          "message": ".github/workflows/ci.yml:16: job `linux` step 6 Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api \"repos/${{ github.repository }}/issues\" -F page=2",
+          "target": "missingMethod"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 18,
+          "message": ".github/workflows/ci.yml:18: job `linux` step 8 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: echo $(gh api repos/a/b/issues?page=2)",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 19,
+          "message": ".github/workflows/ci.yml:19: job `linux` step 9 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api repos/a/b/issues?page=2 | jq .",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 33,
+          "message": ".github/workflows/ci.yml:33: job `win` step 2 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "run: gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 38,
+          "message": ".github/workflows/ci.yml:38: job `containerized` step 1 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 46,
+          "message": ".github/workflows/ci.yml:46: job `job-default` step 1 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 9,
+          "message": ".github/workflows/ci.yml:9: job `linux` step 1 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 10,
+          "message": "scripts/bad-api.sh:10: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues --raw-field page=2",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 11,
+          "message": "scripts/bad-api.sh:11: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "env -u FOO GH_HOST=example.com gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 12,
+          "message": "scripts/bad-api.sh:12: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "GH_HOST=example.com gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 13,
+          "message": "scripts/bad-api.sh:13: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "command gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 14,
+          "message": "scripts/bad-api.sh:14: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "exec gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 15,
+          "message": "scripts/bad-api.sh:15: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "time gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 16,
+          "message": "scripts/bad-api.sh:16: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "echo $(gh api repos/a/b/issues?page=2)",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 17,
+          "message": "scripts/bad-api.sh:17: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues?page=2 | jq .",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 21,
+          "message": "scripts/bad-api.sh:21: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues?page=5",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 3,
+          "message": "scripts/bad-api.sh:3: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 4,
+          "message": "scripts/bad-api.sh:4: passes unquoted `*` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues*",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 5,
+          "message": "scripts/bad-api.sh:5: passes unquoted `[` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues[0]",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 6,
+          "message": "scripts/bad-api.sh:6: passes unquoted `&` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues&per_page=100",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 7,
+          "message": "scripts/bad-api.sh:7: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues -f page=2",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 8,
+          "message": "scripts/bad-api.sh:8: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues -F page=2",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 9,
+          "message": "scripts/bad-api.sh:9: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues --field page=2",
+          "target": "missingMethod"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "gh-api-argument-safety"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

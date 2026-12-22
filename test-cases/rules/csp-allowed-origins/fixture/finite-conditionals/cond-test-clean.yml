@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: csp-allowed-origins
+    scope: repository
+    include:
+      - src/cond-test-clean.tsx
+      - src/imported-policies.ts
+    options:
+      cspFiles:
+        - src/headers.ts

@@ -1,12 +1,12 @@
 declare const jobsName: string;
 const jobs = require(jobsName);
-vi.mocked(jobs.group.enqueue);
+vi.mocked(jobs.group.enqueue).mockResolvedValue(undefined);
 const { group } = require(jobsName);
 const alias = group;
 vi.fn<typeof alias.enqueue>();
 let { send } = require(jobsName);
 vi.fn<typeof send>();
-vi.mocked(require(jobsName).group.enqueue);
-vi.mocked(require(jobsName).group.default.enqueue);
-vi.mocked(require(jobsName).default["enqueue"]);
-vi.mocked(require(jobsName)["default"].enqueue);
+vi.mocked(require(jobsName).group.enqueue).mockResolvedValue(undefined);
+vi.mocked(require(jobsName).group.default.enqueue).mockResolvedValue(undefined);
+vi.mocked(require(jobsName).default["enqueue"]).mockResolvedValue(undefined);
+vi.mocked(require(jobsName)["default"].enqueue).mockResolvedValue(undefined);

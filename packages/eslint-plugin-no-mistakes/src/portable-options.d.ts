@@ -11,3 +11,13 @@ export interface AsyncOperationImport {
 export interface TestNoAsyncToThrowOptions {
   asyncImports?: AsyncOperationImport[];
 }
+export interface ModuleMockPreservingHelper {
+  source: string;
+  imported: string;
+}
+export interface NoLocaleLessDateFormatOptions {
+  methods?: string[];
+  constructors?: string[];
+  allowUndefinedLocale?: boolean;
+  unknownValues?: "ignore" | "finding";
+}

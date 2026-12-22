@@ -10,7 +10,7 @@
       "error",
       {
         "chains": [
-          { "path": "records.*.entry", "message": "Use the entry helper." },
+          { "path": "*.*", "message": "Use the entry helper." },
           { "path": "records.entry", "message": "Use the entry helper." }
         ]
       }

@@ -3,15 +3,15 @@
 const { posix } = require("node:path");
 const { options, rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
-const { isTransparentExpression, unwrapExpression } = require("./async-ast");
+const { isTransparentExpression } = require("./async-ast");
 const { isUnresolved, moduleLoad } = require("./module-load");
 const { reportUnanalyzable, UNANALYZABLE_SCHEMA } = require("./rule-unanalyzable");
 const { memberPropertyName } = require("./logical-call");
 const {
-  isNestedTarget,
-  isUnsupportedMember,
+  excludedExport,
   opaqueFrameworkReceiver,
   stableLetLoad,
+  unresolvedTypedTarget,
 } = require("./test-no-typed-enqueue-fake-opaque");
 const {
   isFrameworkMockType,
@@ -20,6 +20,19 @@ const {
   resolveImportTarget,
   typeArgParams,
 } = require("./test-no-typed-enqueue-fake-helpers");
+const {
+  findMockedCall,
+  isChainedIntoBehaviorCall,
+  isMockBehaviorMethod,
+} = require("./test-no-typed-enqueue-fake-mocked");
+const {
+  LOCAL_SIGNATURE,
+  importTypeTarget,
+  indexedAccessKey,
+  resolveIndexedAccessModule,
+  unwrapNonNullable,
+  unwrapParenthesizedType,
+} = require("./test-no-typed-enqueue-fake-types");
 
 const id = "test-no-typed-enqueue-fake";
 
@@ -64,19 +77,42 @@ module.exports = rule(
     const { sourceCode } = context;
     const suppressed = ruleSuppression(context, id);
 
+    const matchesModule = (moduleName) =>
+      typeof moduleName === "string" &&
+      moduleGlobs.some((glob) => posix.matchesGlob(moduleName, glob));
+
     function matchesTarget(node) {
-      const target = resolveImportTarget(node, sourceCode);
+      const target =
+        node?.type === "TSImportType"
+          ? importTypeTarget(node)
+          : resolveImportTarget(node, sourceCode);
       return (
         Boolean(target) &&
         (!exportMatcher || exportMatcher.test(target.name)) &&
-        (moduleGlobs.length === 0 ||
-          (typeof target.module === "string" &&
-            moduleGlobs.some((glob) => posix.matchesGlob(target.module, glob))))
+        (moduleGlobs.length === 0 || matchesModule(target.module))
       );
+    }
+
+    function matchesIndexedAccess(typeNode) {
+      const key = indexedAccessKey(typeNode);
+      if (key === null) return false;
+      if (exportMatcher && !exportMatcher.test(key)) return false;
+      if (moduleGlobs.length === 0) return Boolean(exportMatcher);
+      const resolved = resolveIndexedAccessModule(typeNode.objectType, key, sourceCode);
+      if (resolved === LOCAL_SIGNATURE) return false;
+      return resolved !== null ? resolved.some(matchesModule) : Boolean(exportMatcher);
+    }
+
+    function matchesEnqueueType(typeNode) {
+      const inner = unwrapNonNullable(typeNode, sourceCode);
+      if (inner?.type === "TSTypeQuery") return matchesTarget(inner.exprName);
+      if (inner?.type === "TSImportType") return matchesTarget(inner);
+      return inner?.type === "TSIndexedAccessType" && matchesIndexedAccess(inner);
     }
 
     function matchesParameters(typeNode) {
-      const typeName = typeNode?.type === "TSTypeReference" ? typeNode.typeName : null;
+      const inner = unwrapParenthesizedType(typeNode);
+      const typeName = inner?.type === "TSTypeReference" ? inner.typeName : null;
       if (
         typeName?.type !== "Identifier" ||
         typeName.name !== "Parameters" ||
@@ -84,72 +120,42 @@ module.exports = rule(
       ) {
         return false;
       }
-      const args = typeArgParams(typeNode);
-      return (
-        args?.length === 1 && args[0]?.type === "TSTypeQuery" && matchesTarget(args[0].exprName)
-      );
-    }
-
-    function unresolvedTypedTarget(params, lintContext) {
-      return Boolean(params?.some((param) => typeQueryUnresolved(param, lintContext)));
-    }
-
-    function knownExportName(expr) {
-      if (expr?.type === "TSQualifiedName") {
-        return expr.right?.type === "Identifier" ? expr.right.name : null;
-      }
-      return memberPropertyName(expr);
-    }
-
-    function excludedExport(expr) {
-      if (isUnsupportedMember(expr)) return true;
-      if (expr?.type === "TSQualifiedName" && expr.left?.type !== "Identifier") return true;
-      const name = knownExportName(expr);
-      return Boolean(exportMatcher && name && !exportMatcher.test(name));
-    }
-
-    function typeQueryUnresolved(typeNode, lintContext) {
-      if (typeNode?.type === "TSFunctionType") {
-        return typeNode.params.some((arg) => {
-          const annotation = arg.typeAnnotation?.typeAnnotation;
-          return (
-            annotation?.type === "TSTypeReference" && typeQueryUnresolved(annotation, lintContext)
-          );
-        });
-      }
-      if (typeNode?.type === "TSTypeQuery") {
-        if (excludedExport(typeNode.exprName)) return false;
-        const { left } = typeNode.exprName;
-        const target = left ?? typeNode.exprName;
-        const destructured = isNestedTarget(target, lintContext);
-        if (left && destructured) return false;
-        return (
-          isUnresolved(moduleLoad(target, lintContext)) ||
-          (!destructured && stableLetLoad(target, lintContext))
-        );
-      }
-      if (typeNode?.type !== "TSTypeReference") return false;
-      const typeName = typeNode.typeName;
-      if (
-        typeName?.type !== "Identifier" ||
-        typeName.name !== "Parameters" ||
-        referenceBinding(typeName, sourceCode)?.defs.length
-      ) {
-        return false;
-      }
-      return unresolvedTypedTarget(typeArgParams(typeNode), lintContext);
+      const args = typeArgParams(inner);
+      return args?.length === 1 && matchesEnqueueType(args[0]);
     }
 
     function hasTypedEnqueueArg(params) {
       return Boolean(
         params?.some(
           (param) =>
-            (param?.type === "TSTypeQuery" && matchesTarget(param.exprName)) ||
+            matchesEnqueueType(param) ||
             matchesParameters(param) ||
             (param?.type === "TSFunctionType" &&
               param.params.some((arg) => matchesParameters(arg.typeAnnotation?.typeAnnotation))),
         ),
       );
+    }
+
+    function checkMockedCall(node, mocked) {
+      const { argument, callee } = mocked;
+      const unresolved =
+        isUnresolved(moduleLoad(argument, context)) || stableLetLoad(argument, context);
+      if (!isFrameworkReceiver(callee.object, sourceCode)) {
+        if (
+          unresolved &&
+          opaqueFrameworkReceiver(callee.object, sourceCode) &&
+          !suppressed(node) &&
+          !excludedExport(argument, exportMatcher)
+        ) {
+          reportUnanalyzable(context, node, "this enqueue fake");
+        }
+        return;
+      }
+      if (matchesTarget(argument)) {
+        report(node);
+      } else if (!suppressed(node) && !excludedExport(argument, exportMatcher) && unresolved) {
+        reportUnanalyzable(context, node, "this enqueue fake");
+      }
     }
 
     function report(node) {
@@ -166,33 +172,30 @@ module.exports = rule(
         }
         if (callee?.type !== "MemberExpression" || callee.computed) return;
         const method = memberPropertyName(callee);
-        const argument = unwrapExpression(node.arguments[0]);
+        if (isMockBehaviorMethod(method)) {
+          if (isChainedIntoBehaviorCall(node)) return;
+          const mocked = findMockedCall(callee.object, context);
+          if (mocked) checkMockedCall(node, mocked);
+          return;
+        }
+        if (method !== "fn") return;
         if (!isFrameworkReceiver(callee.object, sourceCode)) {
-          const unresolved =
-            (method === "mocked" &&
-              (isUnresolved(moduleLoad(argument, context)) || stableLetLoad(argument, context))) ||
-            (method === "fn" && unresolvedTypedTarget(typeArgParams(typeNode), context));
           if (
-            unresolved &&
+            unresolvedTypedTarget(typeArgParams(typeNode), context, exportMatcher) &&
             opaqueFrameworkReceiver(callee.object, sourceCode) &&
-            !suppressed(node) &&
-            !(method === "mocked" && excludedExport(argument))
+            !suppressed(node)
           ) {
             reportUnanalyzable(context, node, "this enqueue fake");
           }
           return;
         }
-        if (method === "fn" && hasTypedEnqueueArg(typeArgParams(typeNode))) {
-          report(node);
-        } else if (method === "mocked" && matchesTarget(argument)) {
+        if (hasTypedEnqueueArg(typeArgParams(typeNode))) {
           report(node);
         } else if (
-          (method === "mocked" || method === "fn") &&
           !suppressed(node) &&
-          !(method === "mocked" && excludedExport(argument)) &&
-          (isUnresolved(moduleLoad(method === "mocked" ? argument : callee, context)) ||
-            stableLetLoad(method === "mocked" ? argument : callee, context) ||
-            (method === "fn" && unresolvedTypedTarget(typeArgParams(typeNode), context)))
+          (isUnresolved(moduleLoad(callee, context)) ||
+            stableLetLoad(callee, context) ||
+            unresolvedTypedTarget(typeArgParams(typeNode), context, exportMatcher))
         ) {
           reportUnanalyzable(context, node, "this enqueue fake");
         }

@@ -1,6 +1,7 @@
 "use strict";
 
 const { UNANALYZABLE_SCHEMA } = require("./rule-unanalyzable");
+const { importSelectorSchema } = require("./configured-runtime-import");
 
 const stringList = { type: "array", items: { type: "string" } };
 
@@ -50,6 +51,7 @@ const preserveOptions = {
   properties: {
     ...shared,
     baseline: baseline(["string", "string"]),
+    preservingHelpers: { type: "array", items: importSelectorSchema },
   },
 };
 

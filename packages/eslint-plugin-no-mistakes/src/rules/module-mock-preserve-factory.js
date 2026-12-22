@@ -6,6 +6,7 @@ const {
   memberPropertyName,
 } = require("./module-mock-helpers");
 const { resolveVariable } = require("./module-mock-preserve-aliases");
+const { bodyPreservationKind } = require("./module-mock-preserve-helpers");
 
 function factoryParam(factory) {
   const param = factory?.params?.[0];
@@ -137,21 +138,22 @@ function spreadPreservesRealModule(prop, analysis, specifier, mock, context) {
   return spreadArgumentPreserves(prop.argument, specifier, paramVariable, mock, context);
 }
 
-function objectSpreadsRealModule(object, analysis, specifier, mock, context) {
-  return object.properties.some((prop) => {
-    return spreadPreservesRealModule(prop, analysis, specifier, mock, context);
-  });
-}
-
-function factoryPreservesExports(factory, specifier, mock, context) {
+function factoryPreservesExports(factory, specifier, mock, context, preservingHelpers = []) {
   if (!isFunctionNode(factory)) return false;
-  const analysis = analyzeFactory(factory, specifier, mock, context);
-  const { objects } = analysis;
-  return (
-    objects.length > 0 &&
-    objects.every(
-      (object) => object && objectSpreadsRealModule(object, analysis, specifier, mock, context),
-    )
+  const param = mock?.framework === "vitest" ? factoryParam(factory) : null;
+  const paramVariable = param ? resolveVariable(param, context) : null;
+  return Boolean(
+    bodyPreservationKind(factory, {
+      context,
+      isFunctionNode,
+      mock,
+      paramVariable,
+      preservingHelpers,
+      realModuleCall,
+      seen: new Set(),
+      specifier,
+      unwrapExpression,
+    }),
   );
 }
 

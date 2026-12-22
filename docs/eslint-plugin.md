@@ -137,9 +137,14 @@ The schema accepts an object: `internalSpecifiers?: string[]`,
 ### `module-mock-preserve-exports`
 
 The schema accepts an object: `internalSpecifiers?: string[]`,
-`includePathPatterns?: string[]`, `excludePathPatterns?: string[]`, and
-`baseline?: [string, string][]`, and
-`unanalyzable?: "finding" | "ignore"` (default `"finding"`).
+`includePathPatterns?: string[]`, `excludePathPatterns?: string[]`,
+`baseline?: [string, string][]`,
+`preservingHelpers?: { source: string; imported: string }[]`, and
+`unanalyzable?: "finding" | "ignore"` (default `"finding"`). Same-file helpers
+that plainly return or spread the real module are followed automatically;
+imported helpers must be named in `preservingHelpers` by `source` and `imported`
+export name. The plugin exports `ModuleMockPreserveExportsOptions` and
+`ModuleMockPreservingHelper`.
 
 ### `nextjs-no-manual-script-tags`
 
@@ -492,7 +497,10 @@ instead of passing silently. `require("react")` and
 `getterCalleePatterns: string[]`, `requiredWrapperCallee: string`,
 `nullableReturnTypeNames?: string[]`, `inferNullableFromTopLevelEntityPath?: boolean`
 (default `false`), `topLevelEntityPathPatterns?: string[]`, and
-`unanalyzable?: "finding" | "ignore"` (default `"finding"`).
+`unanalyzable?: "finding" | "ignore"` (default `"finding"`). Exported functions
+passed to `cache` from `"react"` (including aliased, namespace, default, and
+CommonJS imports, plus transparent TypeScript wrappers and `.call`/`.apply`) are
+checked using the inner function's nullable return type.
 
 ### `test-no-config-mirror-assertion`
 
@@ -561,13 +569,18 @@ Opt-in with no rule-local options. Reports Vitest and Jest assertions on
 
 ### `test-no-typed-enqueue-fake`
 
-Opt-in. `singleExportPattern?: string` matches the imported export name with a
-regular expression. `moduleGlobs?: string[]` selects import specifiers and
-narrows the export pattern when both are configured. The rule reports Vitest
-and Jest mock constructors and mock wrapper types (`Mock<...>` and
-`MockedFunction<...>`) that copy the type of a matching import, including
-`typeof` on a namespace member and `Parameters<typeof enqueueEmail>`. It also
-reports `vi.mocked` and `jest.mocked` casts of matching imports.
+Opt-in. `singleExportPattern?: string` matches the imported export name (or
+literal indexed access key) with a regular expression. `moduleGlobs?: string[]`
+selects import specifiers and narrows the export pattern when both are
+configured; for indexed access types it follows same-file declarations and falls
+back to key matching when the property cannot be followed to one module in this
+file. The rule reports Vitest and Jest mock constructors and mock wrapper types
+(`Mock<...>` and `MockedFunction<...>`) that copy the type of a matching
+import, including `typeof` on a namespace member, indexed access types (directly
+or inside `NonNullable`), inline import types, and `Parameters<...>`. For
+`vi.mocked` and `jest.mocked`, it reports only calls that install behavior
+(including `const`-saved and chained calls), leaving `.mock`, `mockClear`,
+`mockReset`, `mockRestore`, and bare casts alone.
 `unanalyzable?: "finding" | "ignore"` defaults to `"finding"`.
 See [the rule reference](eslint-rules/test-no-typed-enqueue-fake.md).
 
@@ -794,11 +807,14 @@ intact. Imported wrappers are outside the rule’s scope. Both
 ### `forbidden-member-chains`
 
 Opt-in bans for configured static member chains. Each `chains` entry sets
-`path`, an optional `receiver` (`*` or a root name), and `message`. A malformed
-`path` is a schema error. A `const` string or number key is that segment. A
-computed key the rule cannot read is unanalyzable when it could complete a
-configured path. Object destructuring of the final segment matches,
-and a named root ignores shadowing. File scope stays on the lint config. See
+`path`, an optional `receiver` (`*` or a root name), and `message`. A `*`
+segment matches any receiver when leading and any single segment when in the
+middle (`caches.*.delete`). A chain of only wildcards or a trailing `*` is a
+schema error, and existing chains containing `*` inside a segment keep their
+literal meaning. A `const` string or number key is that segment. A computed key
+the rule cannot read is unanalyzable when it could complete a configured path.
+Object destructuring of the final segment matches, and a named root ignores
+shadowing. File scope stays on the lint config. See
 [the rule reference](eslint-rules/forbidden-member-chains.md).
 
 ### `restricted-api-usage`

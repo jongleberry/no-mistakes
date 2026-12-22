@@ -260,3 +260,17 @@ fn inline_edges_cover_getters_spreads_and_this_safety() {
         [13, 15, 18, 20, 21, 22, 23, 24, 25, 41, 43, 45, 46, 47, 48, 50, 52, 82]
     );
 }
+
+#[test]
+fn lazy_guards_that_prove_nothing_stay_unresolved() {
+    let facts = load_facts("lazy-guards.ts", &[]);
+    assert!(facts.parse_error.is_none());
+    let scans: Vec<_> = facts
+        .operations
+        .iter()
+        .filter(|op| op.operation == DynamoOpKind::Scan)
+        .map(|op| op.line)
+        .collect();
+    assert_eq!(scans, [14, 25]);
+    assert_eq!(facts.unresolved_send_lines, [23, 37]);
+}

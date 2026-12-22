@@ -9,21 +9,11 @@ impl Resolver {
         ir: &ClientIr,
         env: &FxHashMap<super::flow_ir::FlowKey, ClientSlot>,
     ) -> ClientSlot {
-        use super::flow_ir::FlowKey;
         match ir {
             ClientIr::SdkClient => ClientSlot::sdk_client(),
             ClientIr::MaybeSdkClient => ClientSlot::maybe_with_wrapper(None),
             ClientIr::Wrapper(name) => ClientSlot::wrapper(name.clone()),
-            ClientIr::Ident(bid) => {
-                if let Some(slot) = env.get(&FlowKey::Var(*bid)) {
-                    return slot.clone();
-                }
-                match self.resolve(*bid) {
-                    Some(ResolvedBinding::Client(slot)) => slot,
-                    _ => ClientSlot::unrelated(),
-                }
-            }
-            ClientIr::ThisClass { .. } => ClientSlot::unrelated(),
+            ClientIr::Ident(bid) => self.eval_ir_ident(*bid, env),
             ClientIr::NonNull(inner) => self.eval_ir_env(inner, env).non_null(),
             ClientIr::Await(inner) => self.eval_ir_env(inner, env).awaited(),
             ClientIr::PromiseResolve(inner) => self.eval_ir_env(inner, env).promise_of(),
@@ -31,44 +21,15 @@ impl Resolver {
                 callee,
                 optional,
                 args,
-            } => match self.resolve(*callee) {
-                Some(ResolvedBinding::Factory { wrapper, promised }) => {
-                    ClientSlot::client_with(wrapper, promised).downgrade_optional(*optional)
-                }
-                Some(ResolvedBinding::PassThroughFactory {
-                    param_indices,
-                    rest_from,
-                }) => self.eval_passthrough_args(args, &param_indices, rest_from),
-                Some(ResolvedBinding::UnprovenFactory) => ClientSlot::unproven(),
-                _ => ClientSlot::unrelated(),
-            },
+            } => self.eval_ir_call_ident(*callee, *optional, args),
             ClientIr::MethodCall {
                 obj,
                 name,
                 optional,
             } => self.eval_ir_method_call(obj, name, *optional),
-            ClientIr::Spread(inner) => self.eval_ir_env(inner, env),
-            ClientIr::CastClient(inner, hint) => {
-                let slot = self.eval_ir_env(inner, env);
-                if slot.state == ClientValue::Unrelated && self.hint_is_client(hint) {
-                    ClientSlot::unproven()
-                } else {
-                    slot
-                }
-            }
+            ClientIr::CastClient(inner, hint) => self.eval_ir_cast(inner, hint, env),
             ClientIr::MapGet { map, key_repr } => {
-                if let Some(kr) = key_repr {
-                    if let Some(slot) = env.get(&FlowKey::MapKey(*map, kr.clone())) {
-                        return slot.clone();
-                    }
-                }
-                match self.resolve(*map) {
-                    Some(ResolvedBinding::Map { wrapper, promised }) => {
-                        ClientSlot::maybe_with(wrapper, promised)
-                    }
-                    Some(ResolvedBinding::UnprovenMap) => ClientSlot::unproven(),
-                    _ => ClientSlot::unrelated(),
-                }
+                self.eval_ir_map_get(*map, key_repr.as_deref(), env)
             }
             ClientIr::Member {
                 obj,
@@ -81,16 +42,15 @@ impl Resolver {
                 name,
                 optional,
             } => self.eval_ir_private_field(obj, name, *optional, env),
-            ClientIr::InlineObj(_) | ClientIr::Absence | ClientIr::Other => ClientSlot::unrelated(),
+            // A bare `this` or a spread argument is not itself a client.
+            ClientIr::ThisClass { .. }
+            | ClientIr::Spread(_)
+            | ClientIr::InlineObj(_)
+            | ClientIr::Absence
+            | ClientIr::Other => ClientSlot::unrelated(),
             ClientIr::Coalesce(l, r) => self.eval_ir_env(l, env).coalesce(self.eval_ir_env(r, env)),
             ClientIr::Cond(c, a) => self.eval_ir_env(c, env).join(&self.eval_ir_env(a, env)),
-            ClientIr::And(r) => {
-                if self.eval_ir_env(r, env).state != ClientValue::Unrelated {
-                    ClientSlot::unproven()
-                } else {
-                    ClientSlot::unrelated()
-                }
-            }
+            ClientIr::And(r) => self.eval_ir_and(r, env),
         }
     }
 
@@ -158,3 +118,4 @@ impl Resolver {
 }
 
 include!("resolve_eval_inline.rs");
+include!("resolve_eval_arms.rs");

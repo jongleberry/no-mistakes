@@ -701,6 +701,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "lazy-guards.ts",
+          "line": 14,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "warnedClient.send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-guards.ts",
+          "line": 23,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "other.#client.send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"2\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-guards.ts",
+          "line": 25,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "Registry.#client.send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-guards.ts",
+          "line": 37,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "peek(\"us-east-1\")!.send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"3\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
           "file": "lazy-vars.ts",
           "line": 102,
           "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",

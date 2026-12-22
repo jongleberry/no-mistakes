@@ -158,3 +158,4 @@ impl<'a> TsCollector<'a> {
 }
 
 include!("bind_members.rs");
+include!("bind_narrowed.rs");

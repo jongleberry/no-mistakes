@@ -1,4 +1,6 @@
 use super::scope::SeedScopeRequest;
+#[path = "scope_swift.rs"]
+mod scope_swift;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
@@ -28,20 +30,13 @@ pub(super) fn collect_framework_scope(request: &SeedScopeRequest<'_>) -> Result<
         collect_dotnet_scope(root, config, discovery_files, &mut scoped);
     }
     if matches!(args.framework, None | Some(TestFramework::Swift)) {
-        extend_under_dirs(
+        scope_swift::collect_swift_scope(
             root,
-            &config.tests.swift.packages,
+            config,
             discovery_files,
+            prepared_test_projects,
             &mut scoped,
         );
-        if let Some(facts) = prepared_test_projects.swift_facts() {
-            let local_dirs: Vec<_> = facts
-                .packages
-                .iter()
-                .map(|pkg| pkg.package_root.clone())
-                .collect();
-            extend_under_normalized_dirs(&local_dirs, discovery_files, &mut scoped);
-        }
     }
     if matches!(args.framework, None | Some(TestFramework::Cargo)) {
         collect_cargo_scope(root, config, discovery_files, &mut scoped);

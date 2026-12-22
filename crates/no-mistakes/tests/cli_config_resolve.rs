@@ -41,13 +41,12 @@ fn config_resolve_prints_vitest_and_per_framework_triggers() {
         "config resolve JSON must stay compact"
     );
     let report: serde_json::Value = serde_json::from_str(&text).unwrap();
-    let vitest_names: Vec<&str> = report["vitestFullSuiteTriggers"]
+    assert!(report["vitestFullSuiteTriggers"]
         .as_array()
         .unwrap()
         .iter()
         .filter_map(|trigger| trigger["name"].as_str())
-        .collect();
-    assert!(vitest_names.contains(&"postgres-resources"));
+        .any(|name| name == "postgres-resources"));
     assert_eq!(
         report["fullSuiteTriggers"][0]["framework"].as_str(),
         Some("vitest")

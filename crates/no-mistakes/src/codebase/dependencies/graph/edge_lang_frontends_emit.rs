@@ -20,7 +20,14 @@ fn emit_lang_edges(
             _ => {}
         }
     }
-    for file in facts.files.values() {
+    let mut references = ReferenceEmitter {
+        targets: ReferenceTargets::new(facts, interner),
+        visible: vec![usize::MAX; facts.files.len()],
+        emitted: vec![usize::MAX; facts.files.len()],
+        kind: ref_kind,
+        correspondence,
+    };
+    for (source, file) in facts.files.values().enumerate() {
         for import in &file.imports {
             if let Some(targets) = facts.files_by_module.get(import) {
                 let scoped: std::collections::BTreeSet<_> = targets
@@ -55,28 +62,11 @@ fn emit_lang_edges(
                 file.resolved_imports.iter().cloned().collect();
             push_file_edges(edges, &file.path, &targets, import_kind, interner);
         }
-        for reference in &file.references {
-            if let Some(targets) = facts.declarations.get(reference) {
-                let scoped: std::collections::BTreeSet<_> = targets
-                    .iter()
-                    .filter(|target| {
-                        facts.files.get(*target).is_some_and(|other| {
-                            let parsed_go_reference = correspondence.is_some()
-                                && ref_kind == EdgeKind::GoReference
-                                && file.path.parent() == other.path.parent();
-                            (!parsed_go_reference && reference_target_allowed(file, other, reference))
-                                || correspondence.is_some_and(|symbols| {
-                                    same_jvm_namespace(file, other, reference, ref_kind, symbols)
-                                })
-                        })
-                    })
-                    .cloned()
-                    .collect();
-                push_file_edges(edges, &file.path, &scoped, ref_kind, interner);
-            }
-        }
+        references.emit(source, edges);
     }
 }
+
+include!("reference_targets.rs");
 
 fn emit_mod_edges(
     facts: &LangFactMap,

@@ -113,10 +113,34 @@ export interface SwiftImporterRow {
   depth: number;
 }
 
+/** One SwiftPM or Xcode test target that transitively covers the queried Swift file. */
 export interface SwiftTestTargetRow {
+  /** Test target name. */
   target: string;
+  /** SwiftPM package directory or Xcode `.xcodeproj`/`.xcworkspace` path, relative to repo root. */
   package: string;
+  /** Command that runs this target (`swift test` for SwiftPM, `xcodebuild test` for Xcode, or `tests.swift.baseCommands`). */
   command: string;
+}
+
+/** Non-fatal diagnostic recorded while loading configured Swift/Xcode inputs. */
+export interface SwiftWarning {
+  type: "swift-xcode-incomplete";
+  /** Relative path to the project, workspace, test plan, or scheme that could not be fully analyzed. */
+  file: string;
+  message: string;
+}
+
+/** Structured result for `swiftImporters()`. */
+export interface SwiftImportersReport {
+  importers: SwiftImporterRow[];
+  warnings: SwiftWarning[];
+}
+
+/** Structured result for `swiftTestTargets()`. */
+export interface SwiftTestTargetsReport {
+  testTargets: SwiftTestTargetRow[];
+  warnings: SwiftWarning[];
 }
 
 export type ServerRouteFramework =

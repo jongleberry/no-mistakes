@@ -1,0 +1,18 @@
+filesystem:
+  skipDirectories: [omitted]
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    include: ["src/**/*.ts", "fixtures/**/*.ts"]
+    options:
+      schemaCatalogPath: schema.json
+      baselineFile: baseline.json
+      unanalyzableSql: advise
+      importSpecifier: "@example/db"
+      executorFactoryNames: [transaction]
+      executorTypeNames: [TransactionQuery]
+      shapes:
+        - {name: materialized, select: {kind: sql-shape, shape: materialized}}
+        - {name: lateral, select: {kind: sql-shape, shape: lateral}}
+  - rule: unconstructed-error-class
+    scope: repository

@@ -1,0 +1,11 @@
+{
+  "testTargets": [
+    {
+      "enabled": true,
+      "target": {
+        "containerPath": "container:Shared.xcodeproj",
+        "name": "UnitTests"
+      }
+    }
+  ]
+}

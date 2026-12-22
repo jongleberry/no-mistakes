@@ -1,0 +1,9 @@
+tests:
+  swift:
+    xcode:
+      workspaces:
+        - path: ios/Suite.xcworkspace
+          scheme: Suite
+          testPlan: ios/OnlyAlpha.xctestplan
+      testPlans:
+        - ios/OnlyAlpha.xctestplan

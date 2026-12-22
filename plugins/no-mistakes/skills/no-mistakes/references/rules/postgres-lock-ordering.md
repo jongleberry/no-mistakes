@@ -284,9 +284,13 @@ is decoded lossily, so a stray byte alone does not drop a file.
 
 With `importSpecifier: sqlx`, `.rs` files that `include` selects are checked per
 statement. The safe directive must be a `/* deadlock-safe: reason */` block
-comment before the call (as in TypeScript); `//` comments are not directives.
-Dynamic SQL is an `unanalyzable` finding; a parse error or unprepared facts
-(`effort: low`) reports the file as unanalyzable. The configured
-`unanalyzableSql` policy applies to Rust SQLx files as to any other: `fail`
-(default) reports it, `advise` makes it an advisory and `ignore` suppresses it. Ordering across awaited
-helper calls is not judged: each statement stands alone.
+comment before the call (as in TypeScript); `//` comments are not directives. A
+directive waives every call that starts within 200 bytes after it, so one
+comment can also exempt a second call in that window; `postgres-conflict-ordering`
+shares the same lookback.
+`unanalyzableSql` decides what a gap costs, as it does for TypeScript: `fail`
+(default) reports it as an error, `advise` records an advisory and `ignore`
+drops it. A gap is dynamic SQL (an `unanalyzable` finding on the statement) or a
+whole file that cannot be analyzed: a parse error or unprepared facts
+(`effort: low`), reported once on line 1 as `unanalyzable`. Ordering across
+awaited helper calls is not judged: each statement stands alone.

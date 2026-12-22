@@ -133,13 +133,14 @@ fn swift_importers_lists_importing_files() {
     }
     let output = run_in(&root, &["swift", "importers", file, "--json"]);
     let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    let files: Vec<&str> = json
+    let files: Vec<&str> = json["importers"]
         .as_array()
         .unwrap()
         .iter()
         .map(|row| row["file"].as_str().unwrap())
         .collect();
     assert!(files.iter().any(|f| f.ends_with("APIClient.swift")));
+    assert_eq!(json["warnings"].as_array().unwrap().len(), 0);
 }
 
 #[test]
@@ -152,13 +153,13 @@ fn swift_test_targets_reports_covering_target() {
     }
     let output = run_in(&root, &["swift", "test-targets", file, "--json"]);
     let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    let targets: Vec<&str> = json
+    assert!(json["testTargets"]
         .as_array()
         .unwrap()
         .iter()
         .map(|row| row["target"].as_str().unwrap())
-        .collect();
-    assert!(targets.contains(&"ExampleCoreTests"));
+        .any(|target| target == "ExampleCoreTests"));
+    assert_eq!(json["warnings"].as_array().unwrap().len(), 0);
 }
 
 #[test]
@@ -186,7 +187,8 @@ fn swift_test_targets_uses_declared_base_commands() {
     );
     let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
     let command = |target: &str| {
-        json.as_array()
+        json["testTargets"]
+            .as_array()
             .unwrap()
             .iter()
             .find(|row| row["target"] == target)
@@ -207,4 +209,40 @@ fn swift_test_targets_uses_declared_base_commands() {
         command("ExampleUITests"),
         "'/opt/Swift 6.3/usr/bin/swift' test --package-path 'swift-clients/ui' --filter '^ExampleUITests\\.'"
     );
+}
+
+#[test]
+fn swift_importers_and_test_targets_surface_xcode_warnings() {
+    let root = fixture("swift-xcode-broken");
+    let file = "ios/SampleTests.swift";
+    for subcommand in ["importers", "test-targets"] {
+        let output = run_in(&root, &["swift", subcommand, file, "--json"]);
+        assert!(output.status.success(), "subcommand {subcommand} failed");
+        let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let warnings = json["warnings"].as_array().expect("warnings array");
+        assert!(
+            warnings.iter().any(|w| {
+                w["type"] == "swift-xcode-incomplete"
+                    && w["file"]
+                        .as_str()
+                        .is_some_and(|f| f.contains("Broken.xcodeproj/project.pbxproj"))
+            }),
+            "expected pbxproj warning in {subcommand}: {json}"
+        );
+        for format in ["yml", "md", "human"] {
+            let formatted = run_in(&root, &["swift", subcommand, file, "--format", format]);
+            assert!(formatted.status.success(), "{subcommand} {format} failed");
+            assert!(
+                stdout(&formatted).contains("swift-xcode-incomplete"),
+                "{subcommand} {format} missing warning: {}",
+                stdout(&formatted)
+            );
+        }
+        let paths = run_in(&root, &["swift", subcommand, file, "--format", "paths"]);
+        assert!(paths.status.success());
+        assert!(
+            String::from_utf8_lossy(&paths.stderr).contains("swift-xcode-incomplete"),
+            "{subcommand} paths missing stderr warning"
+        );
+    }
 }

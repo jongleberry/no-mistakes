@@ -79,6 +79,7 @@ fn swift_present(config: &NoMistakesConfig) -> bool {
     let c = &config.tests.swift;
     !c.packages.is_empty()
         || !c.projects.is_empty()
+        || !c.xcode.is_empty()
         || test_plan_configured(&config.test_plan.swift)
 }
 

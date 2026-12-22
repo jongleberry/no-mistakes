@@ -1,0 +1,8 @@
+tests:
+  swift:
+    xcode:
+      projects:
+        - path: ios/App.xcodeproj
+          scheme: App
+        - path: ios/Core.xcodeproj
+          scheme: Core

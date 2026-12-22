@@ -202,3 +202,48 @@ fn supplemental_nested_controls_preserve_their_scoped_facts() {
     assert!(facts.files().is_empty());
     assert!(facts.graph_file_universe().is_empty());
 }
+
+#[test]
+fn supplemental_sql_evidence_stays_private_and_parses_once() {
+    let saved = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-catalog-counts/supplemental");
+    let fixture = crate::test_support::materialize_saved_fixture(&saved);
+    let root = normalize_path(fixture.path());
+    let paths = crate::codebase::ts_source::discover_visible_paths(&root);
+    let calls = root.join("omitted/calls.ts");
+    let config = root.join("omitted/vitest.config.ts");
+    let unrelated = root.join("omitted/unrelated.ts");
+    for playwright in [None, Some(PlaywrightFactPlan::default())] {
+        let plan = CheckFactPlan {
+            embedded_sql: true,
+            embedded_sql_options: vec![crate::codebase::postgres::EmbeddedSqlOptions::configured(
+                "@example/db",
+                &[],
+            )],
+            vitest_default_exclude_paths: Arc::new([config.clone()].into_iter().collect()),
+            ..Default::default()
+        };
+        crate::ast::begin_parse_count(&root);
+        let facts = collect_check_facts_with_supplemental_call_sites(
+            &crate::codebase::analysis_session::AnalysisSession::disabled(),
+            &root,
+            (
+                vec![root.join("src/run.ts"), root.join("src/part.ts")],
+                Vec::new(),
+            ),
+            vec![calls.clone()],
+            plan,
+            playwright,
+            Arc::new(SourceStore::new(Arc::new(FileInventory::from_paths(
+                &paths,
+            )))),
+        );
+        let counts = crate::ast::finish_parse_count(&root);
+        assert_eq!(counts.get(&unrelated), Some(&1), "{counts:?}");
+        assert_eq!(counts.get(&root.join("omitted/patterns.ts")), Some(&1));
+        assert!(counts.values().all(|&count| count == 1), "{counts:?}");
+        assert!(!facts.ts.contains_key(&unrelated));
+        assert!(!facts.ts.get(&calls).unwrap().ts.call_sites.is_empty());
+        assert!(facts.vitest_exclude_imports.contains_key(&config));
+    }
+}

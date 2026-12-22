@@ -1,0 +1,19 @@
+{
+  "testTargets": [
+    {
+      "enabled": true,
+      "target": {
+        "containerPath": "container:App.xcodeproj",
+        "name": "   "
+      }
+    },
+    {
+      "enabled": true,
+      "target": {
+        "containerPath": "container:App.xcodeproj",
+        "name": "AppTests"
+      }
+    }
+  ],
+  "version": 1
+}

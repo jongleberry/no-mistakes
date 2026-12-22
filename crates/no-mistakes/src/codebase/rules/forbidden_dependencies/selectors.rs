@@ -130,6 +130,10 @@ impl<'a> Selectors<'a> {
         let relative = no_mistakes_invocation::RepoPath::slash_portable_display(
             target.strip_prefix(self.root).unwrap_or(target),
         );
+        self.allows_relative(source, &relative)
+    }
+
+    pub(super) fn allows_relative(&self, source: &Path, relative: &str) -> bool {
         let mut suppressed = false;
         for exception in &self.exceptions {
             let source_matches = exception
@@ -139,7 +143,7 @@ impl<'a> Selectors<'a> {
             let matches = exception
                 .allowed
                 .as_ref()
-                .map(|allowed| allowed.matches(&relative))
+                .map(|allowed| allowed.matches(relative))
                 .unwrap_or_default();
             suppressed |= exception.usage.suppress(
                 (0..exception.usage_count())

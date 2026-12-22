@@ -48,7 +48,7 @@ pub(super) fn parse_workspace_source(
     };
     let container_dir = workspace_path.parent().unwrap_or(workspace_path);
     let mut parsed = ParsedWorkspace {
-        data_path: data_path.clone(),
+        data_path,
         ..Default::default()
     };
     walk_node(

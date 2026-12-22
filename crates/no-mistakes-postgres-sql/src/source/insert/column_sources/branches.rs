@@ -40,7 +40,7 @@ pub(super) fn collect<'a>(
                     SelectItem::ExprWithAliases { .. } => {
                         return Err(unsupported_details(
                             PostgresSqlInsertColumnSourcesReason::AliasExpansion,
-                            Some(path.clone()),
+                            Some(path),
                             None,
                             None,
                             None,
@@ -49,7 +49,7 @@ pub(super) fn collect<'a>(
                     SelectItem::Wildcard(_) | SelectItem::QualifiedWildcard(_, _) => {
                         return Err(unsupported_details(
                             PostgresSqlInsertColumnSourcesReason::WildcardProjection,
-                            Some(path.clone()),
+                            Some(path),
                             None,
                             None,
                             None,

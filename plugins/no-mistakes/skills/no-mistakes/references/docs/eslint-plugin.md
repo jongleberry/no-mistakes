@@ -488,9 +488,12 @@ module is external. See
 
 ### `postgres-no-pool-query-while-holding-client`
 
-Opt-in, covering straight-line statement lists (including bare blocks) and
-configured `transactionHelpers` callbacks. A branch, loop, `try`/`finally`, or
-helper body is skipped. `checkoutHelpers?: string[]` names helpers this file does not define
+Opt-in. For a plain `pool.connect()` checkout (including inside bare blocks),
+checks straight-line statement lists only and skips a branch, loop,
+`try`/`finally`, or helper body; in a configured `transactionHelpers` callback,
+`if` and `try` blocks are scanned and the hold carries past loops and `switch`,
+while loop and `switch` bodies are not scanned.
+`checkoutHelpers?: string[]` names helpers this file does not define
 that may check out a connection. `extraModules?: string[]` adds exact `Pool`
 module names to `pg`. `poolFactories?: string[]` names calls that return a
 pool, including an imported factory. `transactionHelpers?: string[]` names
@@ -854,16 +857,22 @@ root ignores shadowing. File scope stays on the lint config. See
 
 An opt-in file-local import and call policy. `targets` entries select an exact
 `importedNamePattern` (with an exact `source`, or alone for any source), an independent lexical
-`callNamePattern`, or both. `message` supplies a local reason and safe rewrite.
+`callNamePattern`, or both. Bare-importable Node built-ins match with or without `node:` in both
+directions (`child_process` and `node:child_process`), while packages and `node:`-only modules stay
+distinct. `message` supplies a local reason and safe rewrite. `includeTypeImports: true` (default
+`false`) extends `importedNamePattern` and `source` checks to declaration-level and inline
+type-only imports, type-only re-exports, and namespace uses in TypeScript type positions.
 `discardedResultOnly: true` limits `callNamePattern` to calls whose result is
 discarded (expression statement, `void`, non-final comma operand, awaited or not).
-Type-only imports are ignored; imported aliases and namespace calls use lexical
-binding identity. Lexical call patterns intentionally also match unrelated
-bindings with those names. Strict lexical selectors
+Imported aliases, namespace calls, and sequence callees (`(0, fn)()`) use lexical
+binding identity; a namespace import stays quiet when only allowed members are accessed and reports
+when a restricted member is accessed or the namespace itself is passed on or re-exported. Lexical
+call patterns intentionally also match unrelated bindings with those names. Strict lexical selectors
 (`referenceNamePattern`, `declarationNamePattern`, `propertyNamePattern`,
 `destructureNamePattern`, `constructNamePattern` with `constructArgumentCount`) are separate opt-ins for
 owners who intend the names themselves to be forbidden. `referenceNamePattern`
-matches value reads, not TypeScript declaration slots, type names, or assignment
+matches value reads, not calls or `new` (including sequence callees `(0, fn)()`),
+TypeScript declaration slots, type names, or assignment
 targets. Identical messages on one node collapse. Invalid expressions fail
 during initialization.
 See [the rule reference](eslint-rules/restricted-api-usage.md) for file scoping,

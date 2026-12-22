@@ -1,5 +1,7 @@
 //! Per-function McCabe cyclomatic complexity for TS/JS (`oxc`), Rust, C# and Swift.
 
+#![deny(clippy::redundant_clone)]
+
 pub mod duplication;
 pub mod model;
 pub mod native;

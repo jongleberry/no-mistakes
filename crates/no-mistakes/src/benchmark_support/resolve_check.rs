@@ -75,7 +75,7 @@ pub fn prepared_resolve_check_fixture() -> PreparedResolveCheckFixture {
         TsFactPlan::imports(),
     );
     PreparedResolveCheckFixture {
-        root: root.clone(),
+        root,
         files,
         facts,
         visible,

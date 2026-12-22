@@ -1,0 +1,95 @@
+use super::{wait_duration, wait_until_deadline_with};
+use std::collections::VecDeque;
+use std::io::{self, ErrorKind};
+use std::time::Duration;
+
+#[test]
+fn early_wait_return_retries_until_child_exits() {
+    let mut remaining = VecDeque::from([
+        Ok(Some(Duration::from_micros(500))),
+        Ok(Some(Duration::from_micros(500))),
+    ]);
+    let mut waits = VecDeque::from([Ok(None), Ok(Some(0))]);
+    let mut wait_calls = 0;
+
+    let status = wait_until_deadline_with(
+        &mut (),
+        || remaining.pop_front().unwrap(),
+        |(), _| {
+            wait_calls += 1;
+            waits.pop_front().unwrap()
+        },
+        |()| panic!("unbounded wait must not run while a deadline is active"),
+    );
+
+    assert_eq!(status.unwrap(), 0);
+    assert_eq!(wait_calls, 2);
+}
+
+#[test]
+fn early_wait_return_waits_out_deadline_before_timing_out() {
+    let mut remaining = VecDeque::from([
+        Ok(Some(Duration::from_micros(900))),
+        Ok(Some(Duration::from_micros(200))),
+        Err(io::Error::new(ErrorKind::TimedOut, "command timed out")),
+    ]);
+    let mut waits = VecDeque::from([Ok(None), Ok(None)]);
+    let mut wait_calls = 0;
+
+    let error = wait_until_deadline_with::<(), i32>(
+        &mut (),
+        || remaining.pop_front().unwrap(),
+        |(), _| {
+            wait_calls += 1;
+            waits.pop_front().unwrap()
+        },
+        |()| panic!("unbounded wait must not run while a deadline is active"),
+    )
+    .unwrap_err();
+
+    assert_eq!(error.kind(), ErrorKind::TimedOut);
+    assert_eq!(wait_calls, 2);
+}
+
+#[test]
+fn cleared_deadline_switches_to_unbounded_wait() {
+    let mut remaining = VecDeque::from([Ok(Some(Duration::from_micros(500))), Ok(None)]);
+    let mut waits = VecDeque::from([Ok(None)]);
+
+    let status = wait_until_deadline_with(
+        &mut (),
+        || remaining.pop_front().unwrap(),
+        |(), _| waits.pop_front().unwrap(),
+        |()| Ok(7),
+    );
+
+    assert_eq!(status.unwrap(), 7);
+}
+
+#[test]
+fn wait_error_propagates_without_retrying() {
+    let mut wait_calls = 0;
+
+    let error = wait_until_deadline_with::<(), i32>(
+        &mut (),
+        || Ok(Some(Duration::from_millis(5))),
+        |(), _| {
+            wait_calls += 1;
+            Err(io::Error::other("wait failed"))
+        },
+        |()| panic!("unbounded wait must not run on wait error"),
+    )
+    .unwrap_err();
+
+    assert_eq!(error.kind(), ErrorKind::Other);
+    assert_eq!(wait_calls, 1);
+}
+
+#[test]
+fn wait_duration_pads_sub_millisecond_remainders_without_overflow() {
+    assert_eq!(
+        wait_duration(Duration::from_micros(500)),
+        Duration::from_micros(1500)
+    );
+    assert_eq!(wait_duration(Duration::MAX), Duration::MAX);
+}

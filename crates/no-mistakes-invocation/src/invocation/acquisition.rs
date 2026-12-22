@@ -99,7 +99,7 @@ impl InvocationGuard {
         }
         let deadline = match (forward_parent_signals, invocation_deadline) {
             (true, None) => {
-                DeadlineGuard::install_for_cli_with_output(options.timeout, None, output.clone())?
+                DeadlineGuard::install_for_cli_with_output(options.timeout, None, output)?
             }
             (false, None) => DeadlineGuard::install_for_invocation(options.timeout, None)?,
             (true, limit) => {

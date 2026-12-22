@@ -94,6 +94,24 @@ export interface ReactNoUsePromiseResolveOptions {
   unanalyzable?: "finding" | "ignore";
 }
 
+export interface RestrictedApiTarget {
+  source?: string;
+  importedNamePattern?: string;
+  callNamePattern?: string;
+  discardedResultOnly?: boolean;
+  referenceNamePattern?: string;
+  declarationNamePattern?: string;
+  propertyNamePattern?: string;
+  destructureNamePattern?: string;
+  constructNamePattern?: string;
+  constructArgumentCount?: number;
+  message?: string;
+}
+
+export interface RestrictedApiUsageOptions {
+  includeTypeImports?: boolean;
+  targets: RestrictedApiTarget[];
+}
 export interface NextjsNoManualScriptTagsOptions {
   allowInlineScriptIds?: string[];
   allowInlineScriptIdPatterns?: string[];

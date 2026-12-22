@@ -87,7 +87,7 @@ pub(super) fn build_index(
             let parent_mk = extend_mod(&mk, &md.parent_mod);
             idx.known_mods.insert(parent_mk.clone());
             if let Some(target) = resolve_mod_file(&file, mk.mod_path.is_empty(), &md.parent_mod, &md.name, md.path_attr.as_deref(), parsed) {
-                let mut child_path = parent_mk.mod_path.clone();
+                let mut child_path = parent_mk.mod_path;
                 child_path.push(md.name.clone());
                 let child_mk = ModKey { crate_dir: mk.crate_dir.clone(), target: mk.target.clone(), mod_path: child_path };
                 if attached.insert((target.clone(), mk.crate_dir.clone(), mk.target.clone())) {

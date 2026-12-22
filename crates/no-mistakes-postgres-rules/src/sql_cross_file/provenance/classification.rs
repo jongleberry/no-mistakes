@@ -83,7 +83,7 @@ pub(super) fn classify_in(
         env_from_chain(facts, file, expr, usage.members())
     };
     if let Some(key) = env {
-        out.insert(Provenance::ProcessEnv(key.to_string()));
+        out.insert(Provenance::ProcessEnv(key));
         return;
     }
     match expr {

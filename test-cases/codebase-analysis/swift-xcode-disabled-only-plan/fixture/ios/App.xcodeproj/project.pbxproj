@@ -1,0 +1,23 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	objectVersion = 56;
+	objects = {
+		R1 = { isa = PBXProject; mainGroup = G1; targets = (T_APP, T_SLOW, T_UNLISTED); };
+		G1 = { isa = PBXGroup; children = (F_APP, F_SLOW, F_UNLISTED); sourceTree = "<group>"; };
+		F_APP = { isa = PBXFileReference; path = Sources/Router.swift; sourceTree = "<group>"; };
+		F_SLOW = { isa = PBXFileReference; path = Tests/SlowTests.swift; sourceTree = "<group>"; };
+		F_UNLISTED = { isa = PBXFileReference; path = Tests/UnlistedTests.swift; sourceTree = "<group>"; };
+		B_APP = { isa = PBXBuildFile; fileRef = F_APP; };
+		B_SLOW = { isa = PBXBuildFile; fileRef = F_SLOW; };
+		B_UNLISTED = { isa = PBXBuildFile; fileRef = F_UNLISTED; };
+		P_APP = { isa = PBXSourcesBuildPhase; files = (B_APP); };
+		P_SLOW = { isa = PBXSourcesBuildPhase; files = (B_SLOW); };
+		P_UNLISTED = { isa = PBXSourcesBuildPhase; files = (B_UNLISTED); };
+		D_APP = { isa = PBXTargetDependency; target = T_APP; };
+		T_APP = { isa = PBXNativeTarget; name = App; buildPhases = (P_APP); productType = "com.apple.product-type.application"; };
+		T_SLOW = { isa = PBXNativeTarget; name = SlowTests; buildPhases = (P_SLOW); dependencies = (D_APP); productType = "com.apple.product-type.bundle.unit-test"; };
+		T_UNLISTED = { isa = PBXNativeTarget; name = UnlistedTests; buildPhases = (P_UNLISTED); dependencies = (D_APP); productType = "com.apple.product-type.bundle.unit-test"; };
+	};
+	rootObject = R1;
+}

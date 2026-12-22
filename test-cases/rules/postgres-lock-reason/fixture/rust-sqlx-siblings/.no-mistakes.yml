@@ -1,0 +1,11 @@
+effort: max
+version: 2
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    include: ["src/**/*.rs"]
+    options:
+      importSpecifier: sqlx
+      executorNames: [query]
+      helpers: [lock_ledger_row]

@@ -1,0 +1,98 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "reasons": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/siblings.rs",
+          "line": 113,
+          "message": "src/siblings.rs:113: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "lock_ledger_row(db).await?,",
+          "target": "helper"
+        },
+        {
+          "file": "src/siblings.rs",
+          "line": 132,
+          "message": "src/siblings.rs:132: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "lock_ledger_row(db).await?,",
+          "target": "helper"
+        },
+        {
+          "file": "src/siblings.rs",
+          "line": 151,
+          "message": "src/siblings.rs:151: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "debit: lock_ledger_row(db).await?,",
+          "target": "helper"
+        },
+        {
+          "file": "src/siblings.rs",
+          "line": 24,
+          "message": "src/siblings.rs:24: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "Mode::Debit => lock_ledger_row(db).await?, /* lock-reason: prevents: double posting; writer: ledger compactor */ Mode::Credit => lock_ledger_row(db).await?,",
+          "target": "helper"
+        },
+        {
+          "file": "src/siblings.rs",
+          "line": 39,
+          "message": "src/siblings.rs:39: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _ = if paid { lock_ledger_row(db).await? } else { /* lock-reason: prevents: double posting; writer: ledger compactor */ lock_ledger_row(db).await? };",
+          "target": "helper"
+        },
+        {
+          "file": "src/siblings.rs",
+          "line": 5,
+          "message": "src/siblings.rs:5: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "Mode::Debit => lock_ledger_row(db).await?,",
+          "target": "helper"
+        },
+        {
+          "file": "src/siblings.rs",
+          "line": 50,
+          "message": "src/siblings.rs:50: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "|| lock_ledger_row(db),",
+          "target": "helper"
+        },
+        {
+          "file": "src/siblings.rs",
+          "line": 75,
+          "message": "src/siblings.rs:75: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "lock_ledger_row(db).await?,",
+          "target": "helper"
+        },
+        {
+          "file": "src/siblings.rs",
+          "line": 94,
+          "message": "src/siblings.rs:94: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "lock_ledger_row(db).await?,",
+          "target": "helper"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

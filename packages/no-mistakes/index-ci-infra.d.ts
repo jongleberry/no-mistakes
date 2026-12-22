@@ -38,9 +38,9 @@ import type {
   ResourceRefRow,
   RscCallersOptions,
   RscCallersReport,
-  SwiftImporterRow,
+  SwiftImportersReport,
   SwiftOptions,
-  SwiftTestTargetRow,
+  SwiftTestTargetsReport,
   TestForRow,
   TestAuditReport,
   TestsAuditOptions,
@@ -99,10 +99,10 @@ export function infraTestFor(
 ): Promise<TestForRow[]>;
 export function swiftImporters(
   options: WithInvocationOptions<SwiftOptions & { file: string }>,
-): Promise<SwiftImporterRow[]>;
+): Promise<WithInvocationResult<SwiftImportersReport>>;
 export function swiftTestTargets(
   options: WithInvocationOptions<SwiftOptions & { file: string }>,
-): Promise<SwiftTestTargetRow[]>;
+): Promise<WithInvocationResult<SwiftTestTargetsReport>>;
 export function version(): Promise<string>;
 
 export function testsAudit(

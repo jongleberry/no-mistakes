@@ -18,6 +18,8 @@ pub struct LockReasonSyntax {
     pub statements: Vec<(u32, u32)>,
     /// Offsets of nested block `{` (Rust), sorted; they end a lock's comment window.
     pub block_opens: Vec<u32>,
+    /// Non-last sibling expressions (Rust): a lock's comment window ends at its own sibling.
+    pub siblings: Vec<crate::prepared::rust_sql::call_sites::Sibling>,
     pub arrow_parents: crate::fx::FxHashMap<u32, Option<u32>>,
     pub function_scope_changes: Vec<(u32, Option<u32>)>,
 }

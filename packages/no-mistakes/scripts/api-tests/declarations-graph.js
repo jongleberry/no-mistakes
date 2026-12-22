@@ -136,11 +136,13 @@ test("Vitest project policy declarations expose repository-relative setup files"
   assert.match(declarations, /setup_files\?: string\[\];/);
 });
 
-test("Swift package base commands are an exported argv map", () => {
+test("Swift package base commands and Xcode config are exported", () => {
   const declarations = readFileSync(join(packageRoot, "swift-command-types.d.ts"), "utf8");
   const targets = readFileSync(join(packageRoot, "test-types.d.ts"), "utf8");
   const barrel = readFileSync(join(packageRoot, "types.d.ts"), "utf8");
   assert.match(declarations, /export interface SwiftPackageBaseCommands \{/);
+  assert.match(declarations, /export interface XcodeContainerConfig \{/);
+  assert.match(declarations, /export interface XcodeConfig \{/);
   assert.match(declarations, /\[packageRoot: string\]: string\[\];/);
   assert.match(targets, /Swift uses \{@link SwiftPackageBaseCommands\} or `\["swift", "test"\]`\./);
   assert.match(barrel, /export \* from "\.\/swift-command-types";/);

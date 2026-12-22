@@ -1,6 +1,8 @@
-use syn::{spanned::Spanned, visit::Visit, ExprCall, ExprMethodCall};
+use syn::{ext::IdentExt, spanned::Spanned, visit::Visit, ExprCall, ExprMethodCall};
 
+mod siblings;
 mod statements;
+pub use siblings::{siblings, Sibling};
 pub use statements::{block_opens, statements};
 
 /// A function or method call in a Rust file, for configured lock helpers.
@@ -24,6 +26,8 @@ pub struct RustSourceFacts {
     pub statements: Vec<(u32, u32)>,
     /// Offsets of nested block `{`, sorted; see `block_opens`.
     pub block_opens: Vec<u32>,
+    /// Non-last sibling expressions; see `siblings`.
+    pub siblings: Vec<Sibling>,
 }
 
 /// Direct and method calls outside macro bodies, in source order.
@@ -56,7 +60,7 @@ impl<'ast> Visit<'ast> for Collector {
             let callee = path
                 .segments
                 .iter()
-                .map(|segment| segment.ident.to_string())
+                .map(|segment| segment.ident.unraw().to_string())
                 .collect::<Vec<_>>()
                 .join(".");
             self.record(callee, call.func.span(), call.args.len());
@@ -65,7 +69,11 @@ impl<'ast> Visit<'ast> for Collector {
     }
 
     fn visit_expr_method_call(&mut self, call: &'ast ExprMethodCall) {
-        self.record(call.method.to_string(), call.method.span(), call.args.len());
+        self.record(
+            call.method.unraw().to_string(),
+            call.method.span(),
+            call.args.len(),
+        );
         syn::visit::visit_expr_method_call(self, call);
     }
 }

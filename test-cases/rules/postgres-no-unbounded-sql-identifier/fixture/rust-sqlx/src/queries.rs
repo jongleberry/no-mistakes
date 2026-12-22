@@ -31,3 +31,22 @@ async fn opaque_and_bound_values(
         .await?;
     Ok(())
 }
+
+fn fixture_limited(fixture_table: &str, fixture_limit: &str) -> impl Sized {
+    ::sqlx::query(&format!(
+        "SELECT id FROM {} WHERE fixture_name = $1 LIMIT {}",
+        fixture_table, fixture_limit
+    ))
+}
+
+async fn helper_limit_then_table(db: &::sqlx::PgPool, caller_table: &str, caller_limit: &str) -> Result<(), ::sqlx::Error> {
+    fixture_limited("fixture_items", caller_limit).execute(db).await?;
+    fixture_limited(caller_table, "10").execute(db).await?;
+    Ok(())
+}
+
+async fn helper_table_then_limit(db: &::sqlx::PgPool, caller_table: &str, caller_limit: &str) -> Result<(), ::sqlx::Error> {
+    fixture_limited(caller_table, "10").execute(db).await?;
+    fixture_limited("fixture_items", caller_limit).execute(db).await?;
+    Ok(())
+}

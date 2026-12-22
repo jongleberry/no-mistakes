@@ -26,3 +26,29 @@ async fn literal_and_builder_values(db: &::sqlx::PgPool, fixture_name: &str) -> 
     builder.build().execute(db).await?;
     Ok(())
 }
+
+fn fixture_validated_query(fixture_table: &str) -> impl Sized {
+    let fixture_table = match fixture_table {
+        "fixture_items" => "fixture_items",
+        "fixture_orders" => "fixture_orders",
+        _ => panic!("unknown table"),
+    };
+    ::sqlx::query(&format!("SELECT id FROM {}", fixture_table))
+}
+
+async fn validated_match_and_reassignment(
+    db: &::sqlx::PgPool,
+    fixture_table: &str,
+) -> Result<(), ::sqlx::Error> {
+    let validated = match fixture_table {
+        "fixture_items" => "fixture_items",
+        "fixture_orders" => "fixture_orders",
+        _ => panic!("unknown table"),
+    };
+    ::sqlx::query(&format!("SELECT id FROM {}", validated)).execute(db).await?;
+    let mut reassigned = fixture_table;
+    reassigned = "fixture_items";
+    ::sqlx::query(&format!("SELECT id FROM {}", reassigned)).execute(db).await?;
+    fixture_validated_query(fixture_table).execute(db).await?;
+    Ok(())
+}

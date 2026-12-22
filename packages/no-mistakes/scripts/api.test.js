@@ -85,12 +85,22 @@ test("module mock lint options name the keys each rule reads", () => {
   assert.match(boundary[1], /requireLiteralSpecifiers\?: boolean;/);
   assert.match(boundary[1], /integrationExports\?: ModuleMockIntegrationExports;/);
   assert.match(boundary[1], /unanalyzable\?: RuleUnanalyzable;/);
+  assert.match(declarations, /export type ModuleMockPreservingHelper =/);
+  const portable = readFileSync(
+    join(packageRoot, "..", "eslint-plugin-no-mistakes", "src", "portable-options.d.ts"),
+    "utf8",
+  );
+  assert.match(
+    portable,
+    /export interface ModuleMockPreservingHelper \{\s*source: string;\s*imported: string;\s*\}/,
+  );
   const preserve = declarations.match(
     /export interface ModuleMockPreserveExportsOptions \{([^}]+)\}/,
   );
   assert.ok(preserve, "ModuleMockPreserveExportsOptions must be exported");
   assert.match(preserve[1], /baseline\?: \[string, string\]\[\];/);
   assert.match(preserve[1], /internalSpecifiers\?: string\[\];/);
+  assert.match(preserve[1], /preservingHelpers\?: ModuleMockPreservingHelper\[\];/);
   assert.match(preserve[1], /unanalyzable\?: RuleUnanalyzable;/);
 });
 

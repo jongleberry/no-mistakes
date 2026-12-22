@@ -12,11 +12,11 @@ test("graph declarations expose tRPC relationships and virtual nodes", () => {
   assert.match(flowDeclarations, /procedure\?: string;/);
 });
 
-test("graph declarations expose unresolved Playwright project diagnostics", () => {
+test("graph declarations expose Playwright, Go and .NET diagnostics", () => {
   const declarations = readFileSync(join(packageRoot, "traversal-diagnostics.d.ts"), "utf8");
   assert.match(
     declarations,
-    /export type TsConfigDiagnosticKind =[^;]*"unresolved-playwright-projects"[^;]*"unanalyzable-go-source"/,
+    /export type TsConfigDiagnosticKind =[^;]*"unresolved-playwright-projects"[^;]*"unanalyzable-go-source"[^;]*"dotnet-msbuild-fallback"/,
   );
   assert.match(
     declarations,

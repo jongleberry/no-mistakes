@@ -1,0 +1,16 @@
+id: no-rule-test-filter-discovery
+language: rust
+severity: error
+message: Reuse the request test_file_filter to avoid repeated .NET discovery.
+files:
+  - crates/no-mistakes/src/codebase/rules/**/*.rs
+ignores:
+  - "**/tests/**"
+  - "**/tests.rs"
+  - "**/*_tests.rs"
+  - crates/no-mistakes/src/codebase/rules/run/standalone.rs
+rule:
+  kind: call_expression
+  has:
+    field: function
+    regex: '(^|::)TestFileFilter::new$'

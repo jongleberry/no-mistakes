@@ -4,7 +4,8 @@ export type TsConfigDiagnosticKind =
   | "invalid-extends"
   | "invalid-reference"
   | "unresolved-playwright-projects"
-  | "unanalyzable-go-source";
+  | "unanalyzable-go-source"
+  | "dotnet-msbuild-fallback";
 
 export interface TsConfigDiagnostic {
   kind: TsConfigDiagnosticKind;

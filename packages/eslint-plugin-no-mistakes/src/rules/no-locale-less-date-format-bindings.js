@@ -62,12 +62,14 @@ function globalResolution(identifier, sourceCode, evalScopes) {
     reference ??= scope.references.find((item) => item.identifier === identifier);
   }
   const variable = reference?.resolved;
-  if (variable?.scope?.type === "global" && variable.defs.length === 0) return "global";
-  const definitions = variable?.defs.filter(
+  if (!variable || (variable.scope?.type === "global" && variable.defs.length === 0)) {
+    return "global";
+  }
+  const definitions = variable.defs.filter(
     (def) => !(def.type === "Variable" && def.parent.kind === "var" && !def.node.init),
   );
   if (
-    definitions?.length &&
+    definitions.length &&
     definitions.every((def) => isUnreadModuleDef(def, sourceCode)) &&
     !hasProvenLocalAssignment(variable, reference)
   ) {

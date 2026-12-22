@@ -176,21 +176,6 @@ fn npgsql_slots_and_aliases() {
 }
 
 #[test]
-fn unresolved_command_text() {
-    let calls = extract(include_str!(
-        "../../../../../test-cases/csharp-npgsql/Branch.cs"
-    ))
-    .unwrap();
-    assert_eq!(calls.len(), 4);
-    assert_eq!(calls[3].kind, EmbeddedSqlKind::Dynamic);
-    assert_eq!(calls[2].sql_text.as_deref(), Some("SELECT 5"));
-    for call in &calls[..2] {
-        assert_eq!(call.kind, EmbeddedSqlKind::Dynamic);
-        assert!(call.sql_text.is_none());
-    }
-}
-
-#[test]
 fn command_property_assignments() {
     let calls = extract(include_str!(
         "../../../../../test-cases/csharp-npgsql/Assignments.cs"
@@ -255,6 +240,55 @@ fn review_lambda_mutation() {
     assert!(calls[..4]
         .iter()
         .all(|call| call.kind == EmbeddedSqlKind::Dynamic));
+}
+
+#[test]
+fn command_alternatives_and_loop_aliases() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/csharp-npgsql/Flow.cs"
+    ))
+    .unwrap();
+    let texts: Vec<_> = calls.iter().map(|call| call.sql_text.as_deref()).collect();
+    assert_eq!(
+        texts,
+        [
+            Some("SELECT 1 OFFSET 1"),
+            Some("SELECT 2"),
+            Some("SELECT 3 OFFSET 1"),
+            Some("SELECT 4"),
+            Some("SELECT 5 OFFSET 1"),
+            Some("SELECT 6"),
+            Some("SELECT 7 OFFSET 1"),
+            Some("SELECT 8"),
+            None,
+            None,
+            Some("SELECT 14 OFFSET 1"),
+            None,
+            Some("SELECT 3 OFFSET 3"),
+            Some("SELECT 4"),
+            Some("SELECT 5"),
+        ]
+    );
+}
+
+#[test]
+fn ternary_and_local_alias_execution() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/rules/postgres-no-offset/fixture/native-bindings/src/Bindings.cs"
+    ))
+    .unwrap();
+    let texts: Vec<_> = calls.iter().map(|call| call.sql_text.as_deref()).collect();
+    assert_eq!(
+        texts,
+        [
+            Some("SELECT 1 OFFSET 10"),
+            Some("SELECT 2"),
+            Some("SELECT 3"),
+            Some("SELECT 4"),
+            None,
+            Some("SELECT 5"),
+        ]
+    );
 }
 
 #[test]
@@ -435,4 +469,16 @@ class Construction {
     assert!(evidence.factory_names.contains("GetRequiredService"));
     assert!(evidence.factory_names.contains("OpenConnection"));
     assert!(evidence.factory_names.contains("CreateCommand"));
+}
+
+#[test]
+fn reference_and_builder_mutations_do_not_prove_sql() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/csharp-npgsql/LoopMutations.cs"
+    ))
+    .unwrap();
+    let texts: Vec<_> = calls.iter().map(|call| call.sql_text.as_deref()).collect();
+    assert_eq!(texts.len(), 6);
+    assert_eq!(texts[..4], [None; 4]);
+    assert_eq!(texts[4..], [Some("SELECT 3 OFFSET 3"); 2]);
 }

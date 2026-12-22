@@ -1,0 +1,6 @@
+<Project>
+  <Import Project="Missing.props" />
+  <ItemGroup>
+    <Compile Include="Routes/**/*.cs" />
+  </ItemGroup>
+</Project>

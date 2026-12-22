@@ -180,7 +180,7 @@ fn timing_metadata(
 }
 
 fn has_failures(results: &check_runner::CheckResults) -> bool {
-    !results.incomplete.is_empty()
+    results.has_blocking_incomplete()
         || !results.react.is_empty()
         || !results.queues.is_empty()
         || !results.rules.is_empty()

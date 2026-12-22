@@ -449,6 +449,7 @@ fn playwright_and_tsconfig_diagnostics_keep_distinct_warning_types() {
         (Kind::InvalidExtends, "tsconfig-invalid-extends"),
         (Kind::InvalidReference, "tsconfig-invalid-reference"),
         (Kind::UnresolvedPlaywrightProjects, "test-config-fallback"),
+        (Kind::DotnetMsbuildFallback, "dotnet-msbuild-fallback"),
         (Kind::UnanalyzableGoSource, "unanalyzable-go-source"),
     ] {
         assert_eq!(

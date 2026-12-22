@@ -13,6 +13,10 @@ point to that inventory for lock sites in its configured scope, including
 baselined entries. Structured output keeps every finding and advisory as a
 separate entry.
 
+When MSBuild fails, static results remain available. A project failure that
+can affect a check blocks baseline writes. A warning from test filtering
+alone preserves baseline checks, including stale and new findings.
+
 When a finding comes from a rule that a bundled rules skill covers, the report
 names that skill once per skill, so an agent that did not load it can read the
 guidance behind the rule. Rules no skill clearly covers name none.

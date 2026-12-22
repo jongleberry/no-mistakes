@@ -57,10 +57,18 @@ impl FileResolveCtx<'_> {
             };
         }
         if let Some(owner) = &inv.owner_type {
-            match self.lookup_visible_decl(&format!("{owner}.{expanded}"), InvocationKind::Call) {
+            let scoped_name = format!("{owner}.{expanded}");
+            match self.lookup_visible_decl(&scoped_name, InvocationKind::Call) {
                 SwiftLookup::Found(found) => return found,
                 SwiftLookup::Ambiguous => {
                     return (ResolvedCallTarget::Unknown, None, InvocationKind::Call);
+                }
+                SwiftLookup::NotFound => {}
+            }
+            match self.lookup_visible_type(&scoped_name) {
+                SwiftLookup::Found(found) => return found,
+                SwiftLookup::Ambiguous => {
+                    return (ResolvedCallTarget::Unknown, None, InvocationKind::Construct);
                 }
                 SwiftLookup::NotFound => {}
             }

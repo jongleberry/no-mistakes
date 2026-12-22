@@ -1,3 +1,5 @@
+import SafeKit
+import RiskyKit
 import func CoreA.ambig
 import func CoreB.ambig
 
@@ -42,8 +44,39 @@ public struct OverloadedRunner {
     }
 }
 
+public struct PlainRecord {
+    public let id: Int
+}
+
+#if DEBUG
+public struct DupSameScope {}
+#else
+public struct DupSameScope {}
+#endif
+
+public struct ShadowedRecord {
+    public let outer: Int
+}
+
+public struct OuterHost {
+    public struct ShadowedRecord {
+        public let inner: Int
+    }
+
+    public func makeNestedShadowed() {
+        _ = ShadowedRecord(inner: 1)
+    }
+}
+
 public func callAmbiguousInitsAndScopedImports() {
     _ = MultiInit()
     _ = App.MultiInit()
     ambig()
+}
+
+public func callTypeLookupBranches() {
+    _ = PlainRecord(id: 1)
+    _ = MissingRecord()
+    _ = DupSameScope()
+    _ = SharedRecord(v: 1)
 }

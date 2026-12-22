@@ -1,5 +1,12 @@
 use super::*;
 
+fn native_plan() -> GraphBuildPlan {
+    GraphBuildPlan {
+        native_calls: true,
+        ..Default::default()
+    }
+}
+
 #[test]
 fn rust_target_roots_path_attr_destructured_types_and_ambiguity() {
     let root = fixture_dir("rust");
@@ -8,13 +15,7 @@ fn rust_target_roots_path_attr_destructured_types_and_ambiguity() {
     let ext_helper = rel(&root, "crates/app/tests/custom/ext_helper.rs");
     let safe = rel(&root, "crates/app/src/safe_api.rs");
     let ambig = rel(&root, "crates/app/src/ambiguity_and_patterns.rs");
-    let graph = build_native_graph(
-        &root,
-        GraphBuildPlan {
-            native_calls: true,
-            ..Default::default()
-        },
-    );
+    let graph = build_native_graph(&root, native_plan());
 
     assert!(has_call_edge(
         &graph,
@@ -64,13 +65,7 @@ fn swift_condition_clauses_else_and_ambiguous_lookups() {
         &root,
         "Packages/DemoPkg/Sources/App/ConditionAndAmbiguity.swift",
     );
-    let graph = build_native_graph(
-        &root,
-        GraphBuildPlan {
-            native_calls: true,
-            ..Default::default()
-        },
-    );
+    let graph = build_native_graph(&root, native_plan());
 
     let if_sites = sites_in_caller(&graph, &cond, "conditionIfLet");
     assert_eq!(if_sites.len(), 3, "if let has clause 2, then, and else calls");
@@ -125,19 +120,43 @@ fn swift_condition_clauses_else_and_ambiguous_lookups() {
         ),
         "ambiguous member overload must not fall through to global function"
     );
+    assert!(has_call_edge(
+        &graph,
+        &cond,
+        "callTypeLookupBranches",
+        &cond,
+        "PlainRecord"
+    ));
+    let type_sites = sites_in_caller(&graph, &cond, "callTypeLookupBranches");
+    assert_eq!(type_sites.len(), 4);
+    assert_eq!(type_sites[1].target, ResolvedCallTarget::Unknown); // MissingRecord()
+    assert_eq!(type_sites[2].target, ResolvedCallTarget::Unknown); // DupSameScope()
+    assert_eq!(type_sites[3].target, ResolvedCallTarget::Unknown); // SharedRecord(v: 1)
+
+    assert!(has_call_edge(
+        &graph,
+        &cond,
+        "OuterHost.makeNestedShadowed",
+        &cond,
+        "OuterHost.ShadowedRecord"
+    ));
+    assert!(
+        !has_call_edge(
+            &graph,
+            &cond,
+            "OuterHost.makeNestedShadowed",
+            &cond,
+            "ShadowedRecord"
+        ),
+        "nested type must shadow outer ShadowedRecord"
+    );
 }
 
 #[test]
 fn csharp_using_static_and_type_ambiguity_stay_unknown() {
     let root = fixture_dir("dotnet");
     let file = rel(&root, "src/App/StaticAmbiguity.cs");
-    let graph = build_native_graph(
-        &root,
-        GraphBuildPlan {
-            native_calls: true,
-            ..Default::default()
-        },
-    );
+    let graph = build_native_graph(&root, native_plan());
 
     assert!(
         !has_call_edge(

@@ -4,3 +4,7 @@ public struct Client {
 }
 
 public func run() {}
+
+public struct SharedRecord {
+    public let v: Int
+}

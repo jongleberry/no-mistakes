@@ -105,31 +105,33 @@ pub(super) struct FileResolveCtx<'a> {
 }
 
 impl FileResolveCtx<'_> {
-    pub(super) fn lookup_visible_decl(&self, scope: &str, kind: InvocationKind) -> SwiftLookup {
-        let mut matches = Vec::new();
-        for target in self.visible_targets {
-            if let Some(cands) = self
-                .decls_by_target
-                .get(&(Some(target.clone()), scope.to_string()))
-            {
-                for (f, s) in cands {
-                    matches.push((f, Some(target.as_str()), s));
-                }
-            }
-        }
+    fn target_keys(&self) -> Vec<Option<String>> {
+        let mut keys: Vec<Option<String>> =
+            self.visible_targets.iter().cloned().map(Some).collect();
         if self.file.target.is_none() {
-            if let Some(cands) = self.decls_by_target.get(&(None, scope.to_string())) {
-                for (f, s) in cands {
-                    matches.push((f, None, s));
-                }
-            }
+            keys.push(None);
         }
+        keys
+    }
+
+    pub(super) fn lookup_visible_decl(&self, scope: &str, kind: InvocationKind) -> SwiftLookup {
+        let matches: Vec<_> = self
+            .target_keys()
+            .into_iter()
+            .flat_map(|key| {
+                self.decls_by_target
+                    .get(&(key.clone(), scope.to_string()))
+                    .into_iter()
+                    .flatten()
+                    .map(move |(f, s)| (f, key.clone(), s))
+            })
+            .collect();
         match matches.as_slice() {
             [] => SwiftLookup::NotFound,
             [(target_file, target_name, s)] => SwiftLookup::Found(repo_target(
                 &self.file.path,
                 target_file,
-                *target_name,
+                target_name.as_deref(),
                 s,
                 kind,
             )),
@@ -139,34 +141,26 @@ impl FileResolveCtx<'_> {
 
     pub(super) fn lookup_visible_type(&self, ty: &str) -> SwiftLookup {
         match self.lookup_visible_decl(&format!("{ty}.init"), InvocationKind::Construct) {
-            SwiftLookup::Found(found) => return SwiftLookup::Found(found),
-            SwiftLookup::Ambiguous => return SwiftLookup::Ambiguous,
             SwiftLookup::NotFound => {}
+            other => return other,
         }
-        let mut matches = Vec::new();
-        for target in self.visible_targets {
-            if let Some(files) = self
-                .types_by_target
-                .get(&(Some(target.clone()), ty.to_string()))
-            {
-                for f in files {
-                    matches.push((f, Some(target.as_str())));
-                }
-            }
-        }
-        if self.file.target.is_none() {
-            if let Some(files) = self.types_by_target.get(&(None, ty.to_string())) {
-                for f in files {
-                    matches.push((f, None));
-                }
-            }
-        }
+        let matches: Vec<_> = self
+            .target_keys()
+            .into_iter()
+            .flat_map(|key| {
+                self.types_by_target
+                    .get(&(key.clone(), ty.to_string()))
+                    .into_iter()
+                    .flatten()
+                    .map(move |f| (f, key.clone()))
+            })
+            .collect();
         match matches.as_slice() {
             [] => SwiftLookup::NotFound,
             [(target_file, target_name)] => SwiftLookup::Found(repo_target(
                 &self.file.path,
                 target_file,
-                *target_name,
+                target_name.as_deref(),
                 ty,
                 InvocationKind::Construct,
             )),

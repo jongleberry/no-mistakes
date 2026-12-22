@@ -1,0 +1,58 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "rules": {
+    "no-mistakes/restricted-api-usage": [
+      "error",
+      {
+        "targets": [
+          {
+            "source": "@example/test-runner",
+            "importedNamePattern": "^(test|mergeTests|default)$"
+          },
+          {
+            "source": "@example/sdk",
+            "importedNamePattern": "^(paginate[A-Z].*|default)$"
+          },
+          {
+            "source": "child_process",
+            "importedNamePattern": "^(execSync|execFile|spawn|fork|ChildProcess)$"
+          },
+          {
+            "source": "node:fs/promises",
+            "importedNamePattern": "^(readFile|writeFile)$"
+          },
+          {
+            "source": "node:test",
+            "importedNamePattern": "^test$"
+          },
+          {
+            "source": "node:process",
+            "importedNamePattern": "^default$"
+          },
+          {
+            "source": "node:punycode",
+            "importedNamePattern": "^default$"
+          },
+          {
+            "callNamePattern": "^setInterval$"
+          },
+          {
+            "callNamePattern": "^goto$",
+            "discardedResultOnly": true
+          },
+          {
+            "constructNamePattern": "^RateLimitedWorker$"
+          },
+          {
+            "referenceNamePattern": "^blockingWait$"
+          }
+        ]
+      }
+    ]
+  }
+}

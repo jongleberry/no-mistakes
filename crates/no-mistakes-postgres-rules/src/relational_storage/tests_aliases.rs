@@ -6,14 +6,14 @@ fn alias_shape_accepts_generated_foreign_keys_defaults_and_checks() {
         with_expression(column("shadow_id", "uuid"), Some("customer_id"), None),
     ]);
     generated.foreign_keys = vec![foreign_key(&["customer_id"])];
-    assert!(alias::alias_matches(&generated, "shadow_id"));
+    assert!(alias_matches(&generated, "shadow_id"));
 
     let mut default = bare(vec![
         column("id", "uuid"),
         with_expression(column("copy_id", "uuid"), None, Some("(id)")),
     ]);
     default.primary_key = Some(vec!["id".to_string()]);
-    assert!(alias::alias_matches(&default, "copy_id"));
+    assert!(alias_matches(&default, "copy_id"));
 
     let mut checks = bare(vec![column("id", "uuid"), column("parent_id", "uuid")]);
     checks.check_constraints = vec![CatalogCheck {
@@ -21,12 +21,12 @@ fn alias_shape_accepts_generated_foreign_keys_defaults_and_checks() {
         definition: "CHECK ((parent_id = id))".to_string(),
         validated: false,
     }];
-    assert!(alias::alias_matches(&checks, "parent_id"));
+    assert!(alias_matches(&checks, "parent_id"));
     checks.check_constraints[0].definition = "CHECK((Parent_ID = ID))".to_string();
-    assert!(alias::alias_matches(&checks, "parent_id"));
+    assert!(alias_matches(&checks, "parent_id"));
     checks.check_constraints[0].definition =
         "CHECK ((parent_id = id AND status = 'ok'))".to_string();
-    assert!(alias::alias_matches(&checks, "parent_id"));
+    assert!(alias_matches(&checks, "parent_id"));
 }
 
 #[test]
@@ -36,31 +36,31 @@ fn alias_shape_rejects_calls_casts_negation_and_unparsed_checks() {
         column("title", "text"),
         with_expression(column("owner_id", "uuid"), Some("now()"), None),
     ]);
-    assert!(!alias::alias_matches(&table, "owner_id"));
-    assert!(!alias::alias_matches(&table, "missing"));
+    assert!(!alias_matches(&table, "owner_id"));
+    assert!(!alias_matches(&table, "missing"));
     table.columns[2].generated_expression = Some("(parent_id)::uuid".to_string());
-    assert!(!alias::alias_matches(&table, "owner_id"));
+    assert!(!alias_matches(&table, "owner_id"));
     table.columns[2].generated_expression = Some("lower(parent_id)".to_string());
-    assert!(!alias::alias_matches(&table, "owner_id"));
+    assert!(!alias_matches(&table, "owner_id"));
     table.columns[2].generated_expression = Some("title".to_string());
-    assert!(!alias::alias_matches(&table, "owner_id"));
+    assert!(!alias_matches(&table, "owner_id"));
     table.columns[2].generated_expression = Some("ID".to_string());
-    assert!(alias::alias_matches(&table, "owner_id"));
+    assert!(alias_matches(&table, "owner_id"));
     table.columns[2].generated_expression = None;
     table.check_constraints = vec![CatalogCheck {
         name: "not_a_check".to_string(),
         definition: "NOT (owner_id = id)".to_string(),
         validated: true,
     }];
-    assert!(!alias::alias_matches(&table, "owner_id"));
+    assert!(!alias_matches(&table, "owner_id"));
     table.check_constraints[0].definition = "CHECK (((owner_id = id) = false))".to_string();
-    assert!(!alias::alias_matches(&table, "owner_id"));
+    assert!(!alias_matches(&table, "owner_id"));
     table.check_constraints[0].definition = "CHECK ((owner_id = id OR status = 'ok'))".to_string();
-    assert!(!alias::alias_matches(&table, "owner_id"));
+    assert!(!alias_matches(&table, "owner_id"));
     table.check_constraints[0].definition = "checkpoint ((owner_id = id))".to_string();
-    assert!(!alias::alias_matches(&table, "owner_id"));
+    assert!(!alias_matches(&table, "owner_id"));
     table.check_constraints[0].definition = "not sql".to_string();
-    assert!(!alias::alias_matches(&table, "owner_id"));
+    assert!(!alias_matches(&table, "owner_id"));
 }
 
 #[test]
@@ -86,18 +86,18 @@ fn catalog_key_names_match_exactly_and_unquoted_sql_folds() {
         column("ID", "uuid"),
         with_expression(column("copy_id", "uuid"), Some("ID"), None),
     ]);
-    assert!(alias::alias_matches(&copy, "copy_id"));
+    assert!(alias_matches(&copy, "copy_id"));
     copy.columns[2].generated_expression = Some("\"ID\"".to_string());
-    assert!(!alias::alias_matches(&copy, "copy_id"));
+    assert!(!alias_matches(&copy, "copy_id"));
 
     let mut quoted = bare(vec![
         column("ID", "uuid"),
         with_expression(column("copy_id", "uuid"), Some("\"ID\""), None),
     ]);
     quoted.primary_key = Some(vec!["ID".to_string()]);
-    assert!(alias::alias_matches(&quoted, "copy_id"));
+    assert!(alias_matches(&quoted, "copy_id"));
     quoted.columns[1].generated_expression = Some("id".to_string());
-    assert!(!alias::alias_matches(&quoted, "copy_id"));
+    assert!(!alias_matches(&quoted, "copy_id"));
 }
 
 #[test]
@@ -112,5 +112,5 @@ fn multibyte_prefixes_do_not_panic() {
         definition: "ééé ((parent_id = id))".to_string(),
         validated: true,
     }];
-    assert!(!alias::alias_matches(&table, "parent_id"));
+    assert!(!alias_matches(&table, "parent_id"));
 }

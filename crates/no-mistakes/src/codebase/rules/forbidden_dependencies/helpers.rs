@@ -29,7 +29,7 @@ pub(super) fn config_matchers(
             ),
         )]);
     }
-    let modules = match ModuleGlobMatcher::new(&opts.forbidden_modules) {
+    let modules = match ModuleGlobMatcher::new_with_node_builtin_aliases(&opts.forbidden_modules) {
         Ok(matcher) => matcher,
         Err(error) => {
             return Err(vec![config_emit(
@@ -69,6 +69,17 @@ pub(super) fn build_globset(patterns: &[String]) -> Result<Option<GlobSet>> {
 
 pub(super) fn edge_kind_str(k: &EdgeKind) -> String {
     k.as_str().to_string()
+}
+
+pub(super) fn effective_allowed_edges(
+    opts: &Options,
+) -> Option<std::collections::HashSet<EdgeKind>> {
+    let mut set = crate::codebase::dependencies::relationship_filter(&opts.relationships)?;
+    if !opts.include_type_imports {
+        set.remove(&EdgeKind::TypeImport);
+        set.remove(&EdgeKind::WorkspaceTypeImport);
+    }
+    Some(set)
 }
 
 pub(super) fn repro_command(

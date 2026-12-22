@@ -62,7 +62,7 @@ fn expired_probes_survive_child_cleanup_only_for_this_invocation() {
     )
     .unwrap();
     track_probe(1, "finished");
-    finish_probe(1);
+    finish_probe(1, true);
     track_probe(2, "dotnet msbuild B.csproj");
     track_probe(3, "dotnet msbuild A.csproj");
     active_deadline()
@@ -71,7 +71,7 @@ fn expired_probes_survive_child_cleanup_only_for_this_invocation() {
         .as_mut()
         .unwrap()
         .expires_at = clock::now();
-    finish_probe(2);
+    finish_probe(2, true);
     let error = check_timeout().unwrap_err().to_string();
     assert!(
         error.ends_with("while running dotnet msbuild A.csproj, dotnet msbuild B.csproj"),
@@ -79,4 +79,30 @@ fn expired_probes_survive_child_cleanup_only_for_this_invocation() {
     );
     drop(guard);
     assert!(!timeout_diagnostic(Duration::from_secs(1), "check").contains("msbuild"));
+}
+
+#[test]
+fn finish_probe_keeps_label_when_process_did_not_exit_before_expiry() {
+    let _serial = crate::invocation::deadline_test_lock()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let guard = DeadlineGuard::install_for_invocation(
+        Some(Duration::from_secs(30)),
+        Some(std::thread::current().id()),
+    )
+    .unwrap();
+    track_probe(4, "dotnet msbuild src/App/App.csproj");
+    finish_probe(4, false);
+    active_deadline()
+        .write()
+        .unwrap()
+        .as_mut()
+        .unwrap()
+        .expires_at = clock::now();
+    let error = check_timeout().unwrap_err().to_string();
+    assert!(
+        error.ends_with("while running dotnet msbuild src/App/App.csproj"),
+        "{error}"
+    );
+    drop(guard);
 }

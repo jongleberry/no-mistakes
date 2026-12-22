@@ -86,7 +86,7 @@ pub(super) fn extern_crate(parsed: &mut super::Parsed, item: &syn::ItemExternCra
         segments: vec![if library == "self" {
             "crate".to_owned()
         } else {
-            library.clone()
+            library
         }],
     };
     if let Some((_, alias)) = &item.rename {

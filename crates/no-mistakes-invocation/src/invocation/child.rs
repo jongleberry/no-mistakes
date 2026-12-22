@@ -16,6 +16,8 @@ pub(super) use process_tree::ProcessTree;
 
 #[path = "child/stream.rs"]
 pub(super) mod stream;
+#[path = "child/wait.rs"]
+mod wait;
 
 const CLEANUP_TIMEOUT: Duration = Duration::from_millis(100);
 type PipeReader = Receiver<std::io::Result<Vec<u8>>>;
@@ -44,10 +46,9 @@ fn spawn_group(command: &mut Command) -> std::io::Result<(std::process::Child, P
 
 /// Run a child process without allowing it to outlive the active invocation deadline.
 pub fn command_output(command: &mut Command) -> std::io::Result<Output> {
-    let remaining = remaining_timeout()?;
-    let Some(remaining) = remaining else {
+    if remaining_timeout()?.is_none() {
         return command.output();
-    };
+    }
 
     command
         .stdin(Stdio::null())
@@ -59,20 +60,8 @@ pub fn command_output(command: &mut Command) -> std::io::Result<Output> {
     let stdout_reader = spawn_reader(stdout);
     let stderr_reader = spawn_reader(stderr);
 
-    let status = match child.wait_timeout(remaining) {
-        Ok(Some(status)) => status,
-        Ok(None) => {
-            return cleanup_wait_error(
-                child,
-                &process_tree,
-                stdout_reader,
-                stderr_reader,
-                std::io::Error::new(
-                    std::io::ErrorKind::TimedOut,
-                    "no-mistakes command deadline elapsed while waiting for a child process",
-                ),
-            );
-        }
+    let status = match wait::wait_until_deadline(&mut child) {
+        Ok(status) => status,
         Err(err) => {
             return cleanup_wait_error(child, &process_tree, stdout_reader, stderr_reader, err)
         }

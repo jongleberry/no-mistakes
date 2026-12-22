@@ -33,7 +33,7 @@ include!("ts_resolver/project_resolver.rs");
 
 #[path = "ts_resolver/node_builtins.rs"]
 mod node_builtins;
-pub use node_builtins::is_bare_node_builtin;
+pub use node_builtins::{alternate_node_builtin_specifier, is_bare_node_builtin};
 
 #[doc(hidden)]
 #[path = "ts_resolver/declarations/package.rs"]

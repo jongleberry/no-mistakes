@@ -53,6 +53,8 @@ pub enum SqlFactSite {
     BoundRelation(usize, usize),
     Lock(usize),
     Conflict(usize),
+    DynamicExecuteInsert(usize),
+    DynamicExecuteParseFailure(usize),
 }
 
 /// SQL-local token position and its physical embedded-source origin.

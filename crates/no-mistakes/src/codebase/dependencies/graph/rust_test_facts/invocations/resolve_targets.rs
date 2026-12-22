@@ -30,7 +30,7 @@ pub(super) fn discover_target_roots(
                 pkg_meta.lib_name.clone(),
                 lib_path.clone(),
             );
-            target_roots.insert(lib_path.clone(), pkg_meta.lib_name.clone());
+            target_roots.insert(lib_path, pkg_meta.lib_name);
         }
         if files.contains_key(&main_path) {
             if !has_lib {

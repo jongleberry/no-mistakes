@@ -42,7 +42,7 @@ impl ServerRouteProjects {
             for route in &project.routes {
                 let project_pattern = project_relative_glob(".", route);
                 if !route_globs.contains(&project_pattern) {
-                    route_globs.push(project_pattern.clone());
+                    route_globs.push(project_pattern);
                 }
                 if let Some(project_repo_root) = &project_repo_root {
                     let repo_pattern = project_relative_glob(project_repo_root, route);

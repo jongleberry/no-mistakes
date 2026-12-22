@@ -122,11 +122,7 @@ pub(crate) fn extend_fact_plan_with_config(
         });
     }
     let test_files = std::sync::Arc::new(test_files);
-    fact_plan.add_test_selection(
-        settings,
-        std::sync::Arc::clone(&test_files),
-        warnings.clone(),
-    );
+    fact_plan.add_test_selection(settings, std::sync::Arc::clone(&test_files), warnings);
     fact_plan.add_test_files_for_project(settings.project.clone(), test_files);
     let added = fact_plan.add_source_settings(
         root,

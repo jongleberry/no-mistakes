@@ -12,8 +12,57 @@ class DownloadError(RuntimeError):
     pass
 
 
+HTTP_ERROR = 22
+RANGE_UNSUPPORTED = 33
+
+
 def partial_bytes(archive):
     return archive.stat().st_size if archive is not None and archive.is_file() else 0
+
+
+def is_range_rejection(error):
+    return error.returncode == RANGE_UNSUPPORTED or (
+        error.returncode == HTTP_ERROR and (error.stdout or "") == "416"
+    )
+
+
+def split_response_headers(stdout):
+    text = stdout or ""
+    match = re.search(r"(?:^|\n)([0-9]{3})\Z", text)
+    if not match:
+        return text, ""
+    return text[:match.start(1)], match.group(1)
+
+
+def final_response_lines(headers):
+    blocks = headers.replace("\r\n", "\n").strip().split("\n\n")
+    return blocks[-1].splitlines() if blocks and blocks[-1] else []
+
+
+def content_range_total(headers):
+    lines = final_response_lines(headers)
+    ranges = [line.partition(":")[2].strip() for line in lines
+              if line.partition(":")[0].lower() == "content-range"]
+    if len(ranges) != 1:
+        return None
+    match = re.fullmatch(r"bytes \*/(\d+)", ranges[0], re.I)
+    return int(match.group(1)) if match else None
+
+
+def validate_resume(headers, offset, total, archive):
+    # curl follows redirects. Only the final response describes the appended bytes.
+    lines = final_response_lines(headers)
+    ranges = [line.partition(":")[2].strip() for line in lines
+              if line.partition(":")[0].lower() == "content-range"]
+    match = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)", ranges[0], re.I) if len(ranges) == 1 else None
+    if match and lines and lines[0].split()[1:2] == ["206"]:
+        start, end, size = map(int, match.groups())
+        if start == offset <= end < size and total in (None, size):
+            return
+    # Discard any unverified suffix before retrying or checking a complete prefix.
+    with archive.open("r+b") as output:
+        output.truncate(offset)
+    raise subprocess.CalledProcessError(RANGE_UNSUPPORTED, "curl")
 
 
 def resolve_names(artifact_names, token):

@@ -52,7 +52,7 @@ impl AppTextVisitor<'_> {
                 self.source,
                 self.scoped_static_identifier_defaults,
             ) {
-                self.push(AppTextKind::Label, role.clone(), text, refs);
+                self.push(AppTextKind::Label, role, text, refs);
             }
             return;
         }
@@ -67,7 +67,7 @@ impl AppTextVisitor<'_> {
                 self.scoped_static_identifier_defaults,
             )
         }) {
-            self.push(AppTextKind::AccessibleName, role.clone(), text, refs);
+            self.push(AppTextKind::AccessibleName, role, text, refs);
         } else if !visible_name_exists {
             if let Some(text) = title {
                 self.push(AppTextKind::AccessibleName, role, text, refs);

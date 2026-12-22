@@ -34,8 +34,7 @@ pub(in crate::tests::configured_plan) fn dotnet_dependency_seed_candidates(
                 .unwrap_or_default(),
         };
         for seed in seeds {
-            let (tests, parents) =
-                bfs_path_find_set(graph, &NodeId::file(seed.clone()), all_test_set);
+            let (tests, parents) = bfs_path_find_set(graph, &NodeId::file(seed), all_test_set);
             for (node, edges) in tests {
                 let NodeId::File(test) = node else { continue };
                 let mut path = vec![slash_node_name(&NodeId::file(test.clone()), root)];

@@ -1,0 +1,36 @@
+version: 2
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots:
+        - src/origins/*.mts
+      forbiddenModules:
+        - child_process
+        - node:worker_threads
+        - "node:timers/*"
+        - test
+      forbiddenFiles:
+        - "**/listener"
+        - "**/blocked-dir/**"
+        - src/secret/blocked.mts
+        - packages/forbidden-ws/**
+      includeTypeImports: true
+      relationships:
+        - import
+        - workspace
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots:
+        - src/origins/type-violator.mts
+      forbiddenModules:
+        - child_process
+        - node:worker_threads
+      forbiddenFiles:
+        - "**/listener"
+        - packages/forbidden-ws/**
+      includeTypeImports: true
+      relationships:
+        - workspace
+        - import-type

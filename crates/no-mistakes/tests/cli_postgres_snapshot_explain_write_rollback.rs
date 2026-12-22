@@ -7,6 +7,7 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     let cases = rules_path(rule, "fixture", "cases");
     let utility = rules_path(rule, "fixture", "utility");
     let embedded = rules_path(rule, "fixture", "embedded");
+    let embedded_executors = rules_path(rule, "fixture", "embedded-executors");
     let reports = assert_saved_fixture_report(
         "postgres_explain_write_rollback",
         &[
@@ -35,6 +36,11 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
                 "embedded_scoped",
                 embedded,
                 rules_path(rule, "configs", "embedded-include-exclude.yml"),
+            ),
+            (
+                "embedded_executors",
+                embedded_executors.clone(),
+                embedded_executors.join(".no-mistakes.yml"),
             ),
             (
                 "unanalyzable_report",
@@ -220,6 +226,16 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
         .collect();
     helper_lines.sort_unstable();
     assert_eq!(helper_lines, [13, 21, 35, 45]);
+    let mut helper_import_lines: Vec<_> = embedded_rules
+        .iter()
+        .filter(|f| f["file"] == "src/helper-imports.ts")
+        .map(|f| f["line"].as_u64().unwrap())
+        .collect();
+    helper_import_lines.sort_unstable();
+    assert_eq!(
+        helper_import_lines,
+        [16, 29, 48, 73, 82, 91, 99, 110, 116, 122, 128, 135, 143, 154, 166]
+    );
     assert!(embedded_files.contains(&("src/variants.ts", "DELETE")));
     assert!(embedded_files.contains(&("src/nested/probe.ts", "DELETE")));
     assert!(embedded_files.contains(&("src/probe.js", "DELETE")));
@@ -237,6 +253,24 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     assert!(!scoped_rules
         .iter()
         .any(|f| f["file"] == "src/unsafe-forms.ts" || f["file"] == "src/probe.js"));
+    assert_eq!(reports["embedded_executors"]["exitCode"], 1);
+    let exec_rules = reports["embedded_executors"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    let mut exec_sites: Vec<_> = exec_rules
+        .iter()
+        .map(|f| (f["file"].as_str().unwrap(), f["line"].as_u64().unwrap()))
+        .collect();
+    exec_sites.sort_unstable();
+    assert_eq!(
+        exec_sites,
+        [
+            ("src/default-executor.ts", 16),
+            ("src/default-executor.ts", 24),
+            ("src/namespace-executor.ts", 16),
+            ("src/namespace-executor.ts", 24),
+        ]
+    );
 }
 
 #[test]

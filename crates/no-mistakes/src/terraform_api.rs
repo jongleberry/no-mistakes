@@ -35,7 +35,7 @@ pub fn analyze_project(root: &Path, config_path: Option<&Path>) -> Result<InfraR
     // Propagate errors so an explicit but missing/invalid `--config` is reported
     // instead of silently producing an empty result.
     let config = load_v2_config_from_visible(&root, config_path, &root_visible_paths)?;
-    let terraform = config.infra.terraform.clone();
+    let terraform = config.infra.terraform;
     // Build the match set used for module-relative test paths.
     let test_globset = compile_test_globs(&terraform.test.test_globs)?;
     let files =

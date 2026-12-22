@@ -1,4 +1,7 @@
 version: 2
+filesystem:
+  skipDirectories:
+    - ignored-only
 rules:
   - rule: package-json-workspace-coverage
     scope: repository
@@ -7,3 +10,7 @@ rules:
         - ./packages/
         - services
         - apps-extra
+        - docs-only
+        - .github
+        - ignored-only
+        - no-analyzed-files

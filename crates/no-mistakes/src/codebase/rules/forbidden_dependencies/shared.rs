@@ -1,6 +1,6 @@
 use super::{check_rule_application, Options, RULE_ID};
 use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, NodeId};
-use crate::codebase::dependencies::{relationship_filter, EdgeKind};
+use crate::codebase::dependencies::EdgeKind;
 use crate::codebase::dotnet::DotnetSolutionDiagnostic;
 use crate::codebase::ts_source::SourceStore;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -26,7 +26,7 @@ pub(super) fn application_scope<'a>(
 pub(super) fn union_allowed_set(opts_list: &[Options]) -> Option<HashSet<EdgeKind>> {
     let mut union = HashSet::new();
     for opts in opts_list {
-        union.extend(relationship_filter(&opts.relationships)?);
+        union.extend(super::helpers::effective_allowed_edges(opts)?);
     }
     (!union.is_empty()).then_some(union)
 }

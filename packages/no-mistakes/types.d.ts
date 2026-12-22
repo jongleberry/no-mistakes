@@ -26,6 +26,7 @@ export * from "./planning-impact-artifacts-types";
 export * from "./declared-payload-types";
 export type * from "./forbidden-call-types";
 export type * from "./forbidden-dependency-types";
+export type * from "./gh-api-argument-safety-types";
 export type * from "./postgres-mutable-sql-registry-types";
 export type * from "./postgres-uuid-predicate-types";
 export type * from "./postgres-test-state-mutation-types";
@@ -69,6 +70,7 @@ export type * from "./postgres-relational-storage-types";
 
 export type * from "./postgres-grouping-not-aggregation-types";
 export type * from "./postgres-duplicate-keyed-lookups-types";
+export type * from "./postgres-idempotent-insert-types";
 
 export type * from "./github-actions-action-timeout-pair-types";
 export type * from "./github-actions-cache-setup-policy-types";

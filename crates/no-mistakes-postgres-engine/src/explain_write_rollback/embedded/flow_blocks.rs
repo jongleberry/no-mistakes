@@ -25,7 +25,7 @@ impl<'a> Analyzer<'a> {
                 out.normal = FlowState::join(out.normal, t.normal.clone());
                 t.normal
             } else {
-                Some(entry.clone())
+                Some(entry)
             };
             let Some(be) = body_entry else {
                 return (out, None);

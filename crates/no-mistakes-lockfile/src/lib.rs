@@ -1,5 +1,7 @@
 //! Pure lockfile parsers, validation, and keyed-diff primitives for `no-mistakes`.
 
+#![deny(clippy::redundant_clone)]
+
 pub mod keyed_diff;
 pub mod lockfile;
 pub mod pnpm_lock;

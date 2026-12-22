@@ -1,0 +1,24 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      aliases:
+        - pattern: ^audit_.*\.target_id$
+          reason: generated COALESCE target across audit tables
+        - pattern: ^missing_audit_.*\.target_id$
+          reason: stale alias pattern
+      opaqueIds:
+        - pattern: ^audit_.*\.actor_id$
+          reason: audit actor snapshots outlive deleted users
+        - pattern: \.lease_token$
+          reason: opaque lease tokens across tables
+        - pattern: \.unused_token$
+          reason: stale opaqueIds pattern
+      opaqueJson:
+        - pattern: ^audit_.*\.payload$
+          reason: reviewed audit event payload
+        - pattern: ^missing_.*\.payload$
+          reason: stale opaqueJson pattern

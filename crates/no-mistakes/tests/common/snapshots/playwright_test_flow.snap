@@ -1980,6 +1980,41 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/targets.spec.ts",
           "message": "test on line 97: could not read the Playwright navigation target at the statement on line 98"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 16: could not read the Playwright navigation target at the statement on line 17"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 24: could not read the Playwright navigation target at the statement on line 25"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 32: could not read the Playwright navigation target at the statement on line 35"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 40: could not read the Playwright navigation target at the statement on line 45"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 50: could not read the Playwright navigation target at the statement on line 51"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 64: could not read the Playwright navigation target at the statement on line 65"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 6: could not read the Playwright navigation target at the statement on line 7"
         }
       ],
       "integration": [],
@@ -2041,6 +2076,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Navigation target `/orders.json` matches disallowed pattern `/.json$`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await orders.openJson();"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 11,
+          "message": "Navigation target `/data.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/data.json\");"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 19,
+          "message": "Navigation target `/data.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/data.json\");"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 33,
+          "message": "Navigation target `/data.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/data.json\");"
         }
       ],
       "skills": [
@@ -2385,6 +2441,41 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/targets.spec.ts",
           "message": "test on line 97: could not read the Playwright navigation target at the statement on line 98"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 16: could not read the Playwright navigation target at the statement on line 17"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 24: could not read the Playwright navigation target at the statement on line 25"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 32: could not read the Playwright navigation target at the statement on line 35"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 40: could not read the Playwright navigation target at the statement on line 45"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 50: could not read the Playwright navigation target at the statement on line 51"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 64: could not read the Playwright navigation target at the statement on line 65"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 6: could not read the Playwright navigation target at the statement on line 7"
         }
       ],
       "integration": [],
@@ -2649,6 +2740,69 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Navigation target `/orders.json` matches disallowed pattern `/.json$`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await orders.openJson();"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 11,
+          "message": "Navigation target `/data.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/data.json\");"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 16,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"unreadable template target before count and disallowed target\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 19,
+          "message": "Navigation target `/data.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/data.json\");"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 24,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"unreadable target before count violation\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 32,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"unreadable target after disallowed target\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 33,
+          "message": "Navigation target `/data.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/data.json\");"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 40,
+          "message": "This test performs 3 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"unreadable target after count violation\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 50,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"two unreadable targets record only the first as incomplete\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 6,
+          "message": "This test performs 3 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"unreadable identifier target before count and disallowed target\", async ({ page }) => {"
         }
       ],
       "skills": [
@@ -3392,6 +3546,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
           "rule": "playwright-test-flow",
           "sourceLine": "test(\"plain playwright test exceeds navigation limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 16,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"unreadable template target before count and disallowed target\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 24,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"unreadable target before count violation\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 32,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"unreadable target after disallowed target\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 40,
+          "message": "This test performs 3 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"unreadable target after count violation\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 50,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"two unreadable targets record only the first as incomplete\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 6,
+          "message": "This test performs 3 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"unreadable identifier target before count and disallowed target\", async ({ page }) => {"
         }
       ],
       "skills": [
@@ -3736,6 +3932,41 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/targets.spec.ts",
           "message": "test on line 97: could not read the Playwright navigation target at the statement on line 98"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 16: could not read the Playwright navigation target at the statement on line 17"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 24: could not read the Playwright navigation target at the statement on line 25"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 32: could not read the Playwright navigation target at the statement on line 35"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 40: could not read the Playwright navigation target at the statement on line 45"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 50: could not read the Playwright navigation target at the statement on line 51"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 64: could not read the Playwright navigation target at the statement on line 65"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 6: could not read the Playwright navigation target at the statement on line 7"
         }
       ],
       "integration": [],
@@ -4000,6 +4231,69 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Navigation target `/orders.json` matches disallowed pattern `/.json$`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await orders.openJson();"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 11,
+          "message": "Navigation target `/data.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/data.json\");"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 16,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"unreadable template target before count and disallowed target\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 19,
+          "message": "Navigation target `/data.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/data.json\");"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 24,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"unreadable target before count violation\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 32,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"unreadable target after disallowed target\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 33,
+          "message": "Navigation target `/data.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/data.json\");"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 40,
+          "message": "This test performs 3 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"unreadable target after count violation\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 50,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"two unreadable targets record only the first as incomplete\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 6,
+          "message": "This test performs 3 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"unreadable identifier target before count and disallowed target\", async ({ page }) => {"
         }
       ],
       "skills": [
@@ -4349,6 +4643,41 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/targets.spec.ts",
           "message": "test on line 97: could not read the Playwright navigation target at the statement on line 98"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 16: could not read the Playwright navigation target at the statement on line 17"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 24: could not read the Playwright navigation target at the statement on line 25"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 32: could not read the Playwright navigation target at the statement on line 35"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 40: could not read the Playwright navigation target at the statement on line 45"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 50: could not read the Playwright navigation target at the statement on line 51"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 64: could not read the Playwright navigation target at the statement on line 65"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 6: could not read the Playwright navigation target at the statement on line 7"
         }
       ],
       "integration": [],
@@ -4705,6 +5034,41 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/targets.spec.ts",
           "message": "test on line 97: could not read the Playwright navigation target at the statement on line 98"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 16: could not read the Playwright navigation target at the statement on line 17"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 24: could not read the Playwright navigation target at the statement on line 25"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 32: could not read the Playwright navigation target at the statement on line 35"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 40: could not read the Playwright navigation target at the statement on line 45"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 50: could not read the Playwright navigation target at the statement on line 51"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 64: could not read the Playwright navigation target at the statement on line 65"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unreadable-target.spec.ts",
+          "message": "test on line 6: could not read the Playwright navigation target at the statement on line 7"
         }
       ],
       "integration": [],
@@ -4780,6 +5144,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Navigation target `/orders.json` matches disallowed pattern `/.json$`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await orders.openJson();"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 11,
+          "message": "Navigation target `/data.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/data.json\");"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 19,
+          "message": "Navigation target `/data.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/data.json\");"
+        },
+        {
+          "file": "e2e/unreadable-target.spec.ts",
+          "line": 33,
+          "message": "Navigation target `/data.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/data.json\");"
         }
       ],
       "skills": [

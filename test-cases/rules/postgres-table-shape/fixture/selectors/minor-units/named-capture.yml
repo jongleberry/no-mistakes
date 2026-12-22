@@ -1,0 +1,18 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: ['migrations/*.sql']
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      shapes:
+        - name: minor-units-named
+          tablePattern: '^bad_missing_currency$|^ok_prefixed_currency$'
+          matchColumnPattern: '^(?P<prefix>.+)_minor_units$'
+          requiredColumns:
+            - name: '${prefix}_currency_code'
+        - name: minor-units-dollar-escape
+          tablePattern: '^ok_shared_currency$'
+          matchColumnPattern: '^(?P<prefix>.+)_minor_units$'
+          requiredColumns:
+            - names: ['currency_code', '${prefix}_$$code']

@@ -58,7 +58,7 @@ fn parse_berry(content: &str) -> Result<ImporterMap, ImporterParseError> {
         {
             index.insert(selector.to_owned(), target.clone());
         }
-        if let Some(ws_path) = target.1.clone() {
+        if let Some(ws_path) = target.1 {
             workspace_entries.push((ws_path, entry));
         }
     }

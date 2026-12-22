@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      opaqueIds:
+        - object: column:orders.owner_id
+          pattern: ^orders\.owner_id$
+          reason: cannot set both object and pattern

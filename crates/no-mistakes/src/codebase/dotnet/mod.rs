@@ -8,17 +8,18 @@ mod csharp_exports_helpers;
 mod csharp_exports_scope;
 mod csharp_exports_walk;
 pub(crate) mod csharp_http;
+pub(crate) mod csharp_invocations;
 mod csharp_member_refs;
 mod csharp_namespaces;
 mod dependency_diff;
 mod dependency_fingerprint;
+mod index;
 mod msbuild_paths;
 mod project;
 mod project_index;
 mod project_items;
 mod project_static;
 mod types;
-
 use crate::fx::{fx_map, FxHashMap};
 use rayon::prelude::*;
 use std::collections::BTreeSet;
@@ -58,10 +59,23 @@ pub(crate) fn collect_dotnet_facts_with_sources(
     projects: &[DotnetConfigProject],
     sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> DotnetFactMap {
+    collect_dotnet_facts_with_options(root, all_files, projects, sources, false)
+}
+
+pub(crate) fn collect_dotnet_facts_with_options(
+    root: &Path,
+    all_files: &[PathBuf],
+    projects: &[DotnetConfigProject],
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
+    include_invocations: bool,
+) -> DotnetFactMap {
     #[cfg(any(test, feature = "test-instrumentation"))]
     test_support::record_fact_collection(root);
     if projects.is_empty() {
-        return DotnetFactMap::default();
+        return DotnetFactMap {
+            invocations_collected: include_invocations,
+            ..Default::default()
+        };
     }
 
     let inventory_set = project::build_inventory_set(root, all_files);
@@ -70,7 +84,10 @@ pub(crate) fn collect_dotnet_facts_with_sources(
         .map(|project| parse_project(root, all_files, &inventory_set, project, sources))
         .collect();
 
-    let mut facts = DotnetFactMap::default();
+    let mut facts = DotnetFactMap {
+        invocations_collected: include_invocations,
+        ..Default::default()
+    };
     for (project, warnings) in project_facts {
         facts.warnings.extend(warnings);
         if let Some(project) = project {
@@ -105,7 +122,12 @@ pub(crate) fn collect_dotnet_facts_with_sources(
         .map(|path| {
             (
                 path.clone(),
-                parse_csharp_file_with_sources(path, project_by_file.get(path).cloned(), sources),
+                parse_csharp_file_with_sources(
+                    path,
+                    project_by_file.get(path).cloned(),
+                    sources,
+                    include_invocations,
+                ),
             )
         })
         .collect();
@@ -120,7 +142,7 @@ pub(crate) fn collect_dotnet_facts_with_sources(
                     }
                     file.uncertain_resolution_projects = projects;
                 }
-                index_file(&mut facts, file);
+                index::index_file(&mut facts, file);
             }
             None => {
                 facts.unread_files.insert(path);
@@ -130,56 +152,6 @@ pub(crate) fn collect_dotnet_facts_with_sources(
 
     csharp_attributes::resolve_project_attributes(&mut facts);
     facts
-}
-
-fn index_file(facts: &mut DotnetFactMap, file: DotnetFileFacts) {
-    if let Some(project) = &file.project {
-        facts
-            .files_by_project
-            .entry(project.clone())
-            .or_default()
-            .insert(file.path.clone());
-    }
-    for namespace in &file.namespaces {
-        facts
-            .files_by_namespace
-            .entry(namespace.clone())
-            .or_default()
-            .insert(file.path.clone());
-    }
-    let kinds = &file.declaration_kinds;
-    for (index, declaration) in file.declarations.iter().enumerate() {
-        let kind = kinds.get(index).copied().unwrap_or("declaration");
-        insert_decl(&mut facts.symbol_declarations, &file, declaration);
-        if kinds.is_empty()
-            || matches!(kind, "class" | "struct" | "interface" | "enum" | "delegate")
-        {
-            insert_decl(&mut facts.declarations, &file, declaration);
-        }
-    }
-    for method in &file.methods {
-        facts
-            .methods
-            .entry(method.clone())
-            .or_default()
-            .insert(file.path.clone());
-    }
-    facts.files.insert(file.path.clone(), file);
-}
-
-fn insert_decl(
-    map: &mut std::collections::HashMap<String, BTreeSet<PathBuf>>,
-    file: &DotnetFileFacts,
-    declaration: &str,
-) {
-    map.entry(declaration.to_string())
-        .or_default()
-        .insert(file.path.clone());
-    for namespace in &file.namespaces {
-        map.entry(format!("{namespace}.{declaration}"))
-            .or_default()
-            .insert(file.path.clone());
-    }
 }
 
 pub(super) fn normalize_path(path: &Path) -> PathBuf {

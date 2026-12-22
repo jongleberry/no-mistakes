@@ -1,0 +1,11 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      languages: [go]
+      tenantKey:
+        attribute: tenantId
+        tables: [receipts]
+      ttl:
+        attribute: expiresAt
+        tables: [receipts]

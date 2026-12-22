@@ -494,3 +494,6 @@ fn dynamodb_mixed_read_languages() {
         2
     );
 }
+
+#[path = "cli_dynamodb_native_retry.rs"]
+mod native_retry;

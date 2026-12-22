@@ -30,6 +30,7 @@ pub struct DepGraph {
     vitest_setup_projects: Vec<VitestSetupProject>,
     effective_edges: OnceLock<EdgeIndex<NodeId, EdgeKind>>,
     pub(crate) go_interface_gaps: Vec<(PathBuf, String)>,
+    native_syntax_gaps: FxHashMap<PathBuf, Vec<crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap>>,
     parse_errors: HashMap<PathBuf, String>,
     resource_edge_details: ResourceEdgeDetails,
     selector_import_sites: SelectorImportSites,

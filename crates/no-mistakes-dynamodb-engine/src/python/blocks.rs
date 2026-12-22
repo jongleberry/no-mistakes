@@ -1,5 +1,6 @@
 use super::bindings::{Binding, Scope};
 use super::operations::LoopState;
+use super::retry;
 use super::{assigns, bindings, paginator, Walker};
 use ruff_python_ast::{
     ExceptHandler, Expr, Stmt, StmtClassDef, StmtFor, StmtFunctionDef, StmtIf, StmtMatch, StmtTry,
@@ -17,7 +18,7 @@ pub(super) fn assign_binding(target: &Expr, bound: Option<Binding>, scope: &mut 
 }
 
 pub(super) fn collect_module_scope(body: &[Stmt]) -> Scope {
-    let mut scope = Scope::new();
+    let mut scope = bindings::initial_scope();
     for stmt in body {
         match stmt {
             Stmt::Import(n) => bindings::apply_import(n, &mut scope),
@@ -65,7 +66,7 @@ impl Walker<'_> {
         bindings::hide_params(&node.parameters, &mut inner);
         let prev_fn = self.in_function;
         self.in_function = true;
-        self.in_loop(LoopState::None, |w| w.stmts(&node.body, &mut inner));
+        self.in_loop(LoopState::None, |w| w.scope_body(&node.body, &mut inner));
         self.in_function = prev_fn;
         scope.remove(node.name.as_str());
     }
@@ -75,7 +76,7 @@ impl Walker<'_> {
             .iter()
             .for_each(|d| self.expr(&d.expression, scope));
         let mut inner = scope.clone();
-        self.in_loop(LoopState::None, |w| w.stmts(&node.body, &mut inner));
+        self.in_loop(LoopState::None, |w| w.scope_body(&node.body, &mut inner));
         scope.remove(node.name.as_str());
     }
 
@@ -150,7 +151,15 @@ impl Walker<'_> {
         }
         let mut inner = scope.clone();
         bindings::hide_target(&node.target, &mut inner);
+        let prev = self.retry;
+        self.retry = retry::inside(
+            &node.body,
+            retry::bounded(&node.iter, scope),
+            &inner,
+            Some(&node.target),
+        );
         self.in_loop(LoopState::For, |w| w.stmts(&node.body, &mut inner));
+        self.retry = prev;
         self.stmts(&node.orelse, &mut scope.clone());
         assigns::invalidate(&node.body, scope);
         assigns::invalidate(&node.orelse, scope);
@@ -159,7 +168,10 @@ impl Walker<'_> {
     pub(super) fn visit_while(&mut self, node: &StmtWhile, scope: &mut Scope) {
         self.expr(&node.test, scope);
         let mut inner = scope.clone();
+        let prev = self.retry;
+        self.retry = retry::inside(&node.body, false, &inner, None);
         self.in_loop(LoopState::While, |w| w.stmts(&node.body, &mut inner));
+        self.retry = prev;
         self.stmts(&node.orelse, &mut scope.clone());
         assigns::invalidate(&node.body, scope);
         assigns::invalidate(&node.orelse, scope);

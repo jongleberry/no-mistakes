@@ -1,0 +1,58 @@
+[
+  {
+    "code": "no-mistakes(restricted-jsx)",
+    "column": 7,
+    "file": "eslint-snippets/fixture/restricted-jsx/issue-examples.tsx",
+    "line": 7,
+    "message": "The layout already owns <main>."
+  },
+  {
+    "code": "no-mistakes(restricted-jsx)",
+    "column": 7,
+    "file": "eslint-snippets/fixture/restricted-jsx/issue-examples.tsx",
+    "line": 8,
+    "message": "The layout already owns <main>."
+  },
+  {
+    "code": "no-mistakes(restricted-jsx)",
+    "column": 7,
+    "file": "eslint-snippets/fixture/restricted-jsx/issue-examples.tsx",
+    "line": 9,
+    "message": "Use Field from @acme/ui instead of raw <input>."
+  },
+  {
+    "code": "no-mistakes(restricted-jsx)",
+    "column": 7,
+    "file": "eslint-snippets/fixture/restricted-jsx/issue-examples.tsx",
+    "line": 10,
+    "message": "Use Field from @acme/ui instead of raw <input>."
+  },
+  {
+    "code": "no-mistakes(restricted-jsx)",
+    "column": 7,
+    "file": "eslint-snippets/fixture/restricted-jsx/issue-examples.tsx",
+    "line": 11,
+    "message": "Use JsonLd from @acme/seo instead of a raw JSON-LD <script>."
+  },
+  {
+    "code": "no-mistakes(restricted-jsx)",
+    "column": 7,
+    "file": "eslint-snippets/fixture/restricted-jsx/issue-examples.tsx",
+    "line": 12,
+    "message": "Use JsonLd from @acme/seo instead of a raw JSON-LD <script>."
+  },
+  {
+    "code": "no-mistakes(restricted-jsx)",
+    "column": 7,
+    "file": "eslint-snippets/fixture/restricted-jsx/issue-examples.tsx",
+    "line": 13,
+    "message": "Pass lang on <Markdown> from @acme/ui."
+  },
+  {
+    "code": "no-mistakes(restricted-jsx)",
+    "column": 7,
+    "file": "eslint-snippets/fixture/restricted-jsx/issue-examples.tsx",
+    "line": 14,
+    "message": "Pass lang on <Markdown> from @acme/ui."
+  }
+]

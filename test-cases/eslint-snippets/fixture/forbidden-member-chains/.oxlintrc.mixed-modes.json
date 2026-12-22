@@ -1,0 +1,27 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": { "correctness": "off" },
+  "rules": {
+    "no-mistakes/forbidden-member-chains": [
+      "error",
+      {
+        "chains": [
+          {
+            "path": "*.panel.open",
+            "message": "Open the panel through the helper."
+          },
+          {
+            "path": "process.env",
+            "mode": "mutation",
+            "message": "Do not mutate process.env."
+          }
+        ]
+      }
+    ]
+  }
+}

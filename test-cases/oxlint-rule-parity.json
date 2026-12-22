@@ -10,6 +10,22 @@
   },
   "overrides": [
     {
+      "files": ["eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts"],
+      "rules": {
+        "no-mistakes/no-fixed-string-catch-report": [
+          "error",
+          {
+            "reporters": [
+              "toast.error",
+              "*.reportError",
+              { "source": "@example/notify", "imported": "notifyError" },
+              { "source": "@example/ui", "imported": "toast", "member": "error" }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["eslint-snippets/fixture/no-object-assign-error/invalid.mjs"],
       "rules": {
         "no-mistakes/no-object-assign-error": "error"

@@ -6,6 +6,7 @@
 //! calls it composes SQL from) and the prepared resolver finishes the job later.
 //! No module here reads a file, parses, or resolves an import.
 
+mod const_record;
 mod constant;
 pub mod finalize;
 pub mod program;
@@ -18,6 +19,7 @@ pub mod summary;
 pub mod template;
 pub(super) mod unpublish;
 
+pub use const_record::{ConstRecordValue, ExportedConstRecord, ImportedRecordEscape};
 pub use constant::ExportedConstant;
 pub use sites::Sites;
 pub use summary::{

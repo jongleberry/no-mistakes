@@ -1,4 +1,5 @@
 use super::{resolve, ScopeVisitor};
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast;
 use oxc_ast_visit::walk;
 
@@ -50,14 +51,13 @@ impl<'a> ScopeVisitor<'a> {
         path: Option<(u32, Vec<String>)>,
     ) {
         self.poison_stable_member_write(member);
+        super::closed_values::imported_record::poison_member_write(self, member);
         let object = match member {
             ast::MemberExpression::StaticMemberExpression(value) => Some(&value.object),
             ast::MemberExpression::ComputedMemberExpression(value) => Some(&value.object),
             ast::MemberExpression::PrivateFieldExpression(_) => None,
         };
-        if let Some(ast::Expression::Identifier(id)) =
-            object.map(|object| no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(object))
-        {
+        if let Some(ast::Expression::Identifier(id)) = object.map(unwrap_ts_wrappers) {
             self.invalidate_record_object(id.name.as_str());
         }
         if let Some(path) = path {

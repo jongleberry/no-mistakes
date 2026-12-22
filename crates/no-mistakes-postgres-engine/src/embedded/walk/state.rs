@@ -173,6 +173,10 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) clause_unions: crate::fx::FxHashSet<(usize, String)>,
     pub(crate) exported_constants:
         crate::fx::FxHashMap<String, super::super::helpers::ExportedConstant>,
+    pub(crate) exported_const_records:
+        crate::fx::FxHashMap<String, super::super::helpers::ExportedConstRecord>,
+    pub(super) imported_record_escapes:
+        crate::fx::FxHashSet<super::super::helpers::ImportedRecordEscape>,
     pub(super) plain: super::plain_returns::PlainState,
     pub(super) call_fragment_state: super::call_fragments::CallFragmentState,
     pub(super) frozen_aliases: Vec<FrozenAlias>,

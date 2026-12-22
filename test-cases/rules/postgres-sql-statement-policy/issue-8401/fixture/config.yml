@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    include: ["src/queries/**/*.mts"]
+    options:
+      importSpecifier: "@example/db"
+      executorTypeNames: [TransactionQuery]
+      bannedStatements: [TRUNCATE]
+      unanalyzableSql: advise

@@ -162,13 +162,16 @@ impl ScopeVisitor<'_> {
     }
     pub(super) fn exempt_literal_read(&mut self, object: &Expression<'_>) {
         let Expression::Identifier(ident) = unwrap_ts_wrappers(object) else { return };
-        if self.literal_objects.object(&self.scopes, ident.name.as_str()).is_some() || self.literal_objects.stable_members.has(&self.scopes, ident.name.as_str()) || self.literal_objects.closed.has(&self.scopes, ident.name.as_str()) {
+        let name = ident.name.as_str();
+        if self.literal_objects.object(&self.scopes, name).is_some() || self.literal_objects.stable_members.has(&self.scopes, name) || self.literal_objects.closed.has(&self.scopes, name) || super::closed_values::imported_record::is_import_binding(self, name) {
             self.literal_objects.read_spans.push(ident.span.start);
         }
     }
     pub(super) fn poison_literal_reference(&mut self, ident: &IdentifierReference<'_>) {
         if !self.literal_objects.read_spans.contains(&ident.span.start) {
-            self.literal_objects.poison_id(&self.scopes, ident.name.as_str());
+            let name = ident.name.as_str();
+            super::closed_values::imported_record::poison_reference(self, name);
+            self.literal_objects.poison_id(&self.scopes, name);
         }
     }
     pub(super) fn poison_literal_callee(&mut self, call: &CallExpression<'_>) {

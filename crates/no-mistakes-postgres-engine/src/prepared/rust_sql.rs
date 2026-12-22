@@ -15,6 +15,7 @@ mod macros;
 mod tests;
 #[cfg(test)]
 mod text_alternative_opaque_tests;
+#[cfg(test)]
 mod text_alternative_tests;
 #[cfg(test)]
 mod text_builder_tests;

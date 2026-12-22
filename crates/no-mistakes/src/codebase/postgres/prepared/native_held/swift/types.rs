@@ -1,7 +1,68 @@
 //! Swift type and constructor classification for held-client analysis.
-use super::super::model::BindingKind;
-use super::{find_descendant, SwiftCtx};
+use super::super::model::{BindingKind, StmtIr};
+use super::exprs::{extract_expr, extract_lambda};
+use super::{find_child, find_descendant, SwiftCtx};
 use tree_sitter::Node;
+
+pub(super) fn call_arg_nodes(call: Node<'_>) -> Vec<Node<'_>> {
+    let Some(suffix) =
+        find_child(call, "call_suffix").or_else(|| find_child(call, "constructor_suffix"))
+    else {
+        return Vec::new();
+    };
+    let Some(args) = find_child(suffix, "value_arguments") else {
+        return Vec::new();
+    };
+    let mut cur = args.walk();
+    args.named_children(&mut cur)
+        .filter(|c| c.kind() == "value_argument")
+        .filter_map(|arg| {
+            let mut acur = arg.walk();
+            arg.child_by_field_name("value")
+                .or_else(|| arg.named_children(&mut acur).last())
+        })
+        .collect()
+}
+
+pub(super) fn lower_dynamic_nav(
+    callee_node: Node<'_>,
+    line: usize,
+    closure: Option<Node<'_>>,
+    ctx: &mut SwiftCtx<'_>,
+    out: &mut Vec<StmtIr>,
+) {
+    if let Some(target) = callee_node
+        .child_by_field_name("target")
+        .or_else(|| callee_node.named_child(0))
+    {
+        extract_expr(target, None, None, ctx, out);
+    }
+    if ctx.has_driver_import() {
+        let method = callee_node
+            .child_by_field_name("suffix")
+            .or_else(|| callee_node.named_child(1))
+            .and_then(|s| find_descendant(s, "simple_identifier"))
+            .map(|n| ctx.text(n));
+        if let Some(m) = method.filter(|m| {
+            matches!(
+                *m,
+                "withConnection" | "withTransaction" | "leaseConnection" | "requestConnection"
+            )
+        }) {
+            out.push(StmtIr::Unanalyzable {
+                line,
+                callee: format!("<dynamic>.{m}"),
+            });
+        }
+    }
+    if let Some(lam) = closure {
+        out.push(StmtIr::Block {
+            body: extract_lambda(lam, ctx).1,
+            runs_defers: true,
+            propagates_return: false,
+        });
+    }
+}
 
 pub(super) fn classify_type(ty: &str, ctx: &SwiftCtx<'_>) -> BindingKind {
     let base = unwrap_optional(ty.trim());

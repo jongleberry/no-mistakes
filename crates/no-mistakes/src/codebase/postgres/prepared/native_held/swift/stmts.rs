@@ -18,6 +18,10 @@ pub(super) fn extract_stmts(container: Node<'_>, ctx: &mut SwiftCtx<'_>) -> Vec<
     out
 }
 
+pub(super) fn extract_stmt_pub(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
+    extract_stmt(node, ctx, out);
+}
+
 fn extract_stmt(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
     match node.kind() {
         "property_declaration" => extract_property(node, ctx, out),

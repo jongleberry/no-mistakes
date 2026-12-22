@@ -1,38 +1,12 @@
 //! C# expression and invocation lowering for held-client analysis.
 use super::super::model::{push_binding_fallback, BindingKind, CallIr, StmtIr};
 use super::helpers::{
-    binding_kind, cs_args, member_call, member_path, sync_this_field, unwrap_await,
-    unwrap_await_status,
+    binding_kind, cs_args, member_call, member_path, sync_this_field, unwrap_await_status,
 };
 use super::types::object_creation_kind;
-use super::{find_child, CsCtx};
+use super::using_stmt::extract_lambda_expr;
+use super::CsCtx;
 use tree_sitter::Node;
-
-pub(super) fn extract_acquire_decl<'a>(
-    decl: Node<'a>,
-    ctx: &CsCtx<'_>,
-) -> Option<(String, String, usize, String, Node<'a>)> {
-    let declarator = find_child(decl, "variable_declarator")?;
-    let name = ctx.text(declarator.child_by_field_name("name")?).to_owned();
-    let init = find_child(declarator, "equals_value_clause")
-        .and_then(|e| e.named_child(0))
-        .or_else(|| declarator.named_child(1))?;
-    let call = unwrap_await(init, ctx);
-    let (recv, method) = member_call(call, ctx)?;
-    matches!(
-        method.as_str(),
-        "OpenConnectionAsync" | "OpenConnection" | "CreateConnection"
-    )
-    .then(|| {
-        (
-            name,
-            recv.clone(),
-            call.start_position().row + 1,
-            format!("{recv}.{method}"),
-            call,
-        )
-    })
-}
 
 pub(super) fn lower_arg_effects_pub(call: Node<'_>, ctx: &CsCtx<'_>, out: &mut Vec<StmtIr>) {
     lower_arg_effects(call, ctx, out);
@@ -70,6 +44,14 @@ pub(super) fn extract_expr(
         extract_invocation(expr, target, scoped, ty, awaited, ctx, out);
         return;
     }
+    if matches!(
+        expr.kind(),
+        "lambda_expression" | "anonymous_method_expression"
+    ) {
+        extract_lambda_expr(expr, ctx, out);
+        push_binding_fallback(target, binding_kind(ty, ctx), out);
+        return;
+    }
     let mut cur = expr.walk();
     for child in expr.named_children(&mut cur) {
         extract_expr(child, None, false, None, ctx, out);
@@ -105,10 +87,7 @@ fn extract_invocation(
             return;
         }
         let callee = format!("{recv}.{method}");
-        if matches!(
-            method.as_str(),
-            "OpenConnectionAsync" | "OpenConnection" | "CreateConnection"
-        ) {
+        if matches!(method.as_str(), "OpenConnectionAsync" | "OpenConnection") {
             out.push(StmtIr::Acquire {
                 line,
                 callee,
@@ -117,6 +96,24 @@ fn extract_invocation(
                 scoped_to_block: scoped,
                 requires_pool_release: false,
                 requires_await_release: false,
+            });
+            return;
+        }
+        if method == "CreateConnection" {
+            if let Some(binding) = target {
+                out.push(StmtIr::CreateClosed {
+                    binding,
+                    pool: recv,
+                    scoped_to_block: scoped,
+                });
+            }
+            return;
+        }
+        if matches!(method.as_str(), "OpenAsync" | "Open") {
+            out.push(StmtIr::OpenClosed {
+                line,
+                callee,
+                handle: recv,
             });
             return;
         }
@@ -166,6 +163,16 @@ fn extract_invocation(
         } else if func.kind() == "member_access_expression" {
             if let Some(inner) = func.child_by_field_name("expression") {
                 extract_expr(inner, None, false, None, ctx, out);
+            }
+            if ctx.has_driver_import() {
+                if let Some(m) = func.child_by_field_name("name").map(|n| ctx.text(n)) {
+                    if matches!(m, "OpenConnectionAsync" | "OpenConnection") {
+                        out.push(StmtIr::Unanalyzable {
+                            line,
+                            callee: format!("<dynamic>.{m}"),
+                        });
+                    }
+                }
             }
         }
     }

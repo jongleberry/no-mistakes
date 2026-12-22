@@ -56,6 +56,7 @@ pub(super) struct State {
     pub(super) pools: BTreeMap<String, PoolTarget>,
     pub(super) non_pools: BTreeSet<String>,
     pub(super) handles: BTreeMap<String, HandleTarget>,
+    pub(super) closed_conns: BTreeMap<String, (String, bool)>,
     pub(super) held: BTreeMap<usize, HeldCheckout>,
     pub(super) helpers: BTreeMap<String, HelperSummary>,
     pub(super) deferred: Vec<(String, Option<String>)>,
@@ -92,9 +93,6 @@ impl State {
     }
 
     pub(super) fn pool_conflicts(&self, target: &PoolTarget) -> Option<bool> {
-        if self.held.is_empty() {
-            return Some(false);
-        }
         let mut uncertain = false;
         for held in self.held.values() {
             match pools_overlap(&held.pool, target) {
@@ -135,6 +133,7 @@ impl State {
         self.pools.remove(name);
         self.non_pools.remove(name);
         self.handles.remove(name);
+        self.closed_conns.remove(name);
         self.helpers.remove(name);
     }
 
@@ -169,6 +168,9 @@ impl State {
                     a.handles.insert(key, HandleTarget::Ambiguous);
                 }
             }
+        }
+        for (k, v) in b.closed_conns {
+            a.closed_conns.entry(k).or_insert(v);
         }
         a.non_pools.retain(|k| b.non_pools.contains(k));
         a.helpers.retain(|k, v| b.helpers.get(k) == Some(v));

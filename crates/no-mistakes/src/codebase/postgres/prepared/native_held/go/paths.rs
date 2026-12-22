@@ -1,7 +1,7 @@
 //! Go path, selector, and assignment-statement helpers.
-use super::super::model::StmtIr;
+use super::super::model::{FuncIr, StmtIr};
 use super::exprs::{extract_assign, extract_expr_effects};
-use super::GoCtx;
+use super::{extract_func_with_name, GoCtx};
 use tree_sitter::Node;
 
 pub(super) fn default_go_pkg_name(path: &str) -> &str {
@@ -101,4 +101,32 @@ fn ident_target(node: Node<'_>, ctx: &GoCtx<'_>) -> Option<String> {
         let name = ctx.text(node);
         (name != "_").then(|| name.to_owned())
     })?
+}
+
+pub(super) fn collect_var_func_literals(root: Node<'_>, ctx: &GoCtx<'_>, funcs: &mut Vec<FuncIr>) {
+    let mut cur = root.walk();
+    for child in root.named_children(&mut cur) {
+        if child.kind() != "var_declaration" {
+            continue;
+        }
+        let mut stack = vec![child];
+        while let Some(node) = stack.pop() {
+            if node.kind() == "func_literal" {
+                let is_iife = node.parent().is_some_and(|p| {
+                    p.kind() == "call_expression" && p.child_by_field_name("function") == Some(node)
+                });
+                if !is_iife {
+                    let name = format!("<var_func:{}>", node.start_position().row + 1);
+                    if let Some(func) = extract_func_with_name(name, node, ctx) {
+                        funcs.push(func);
+                    }
+                }
+                continue;
+            }
+            let mut w = node.walk();
+            for c in node.named_children(&mut w) {
+                stack.push(c);
+            }
+        }
+    }
 }

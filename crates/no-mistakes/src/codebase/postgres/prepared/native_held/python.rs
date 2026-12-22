@@ -42,6 +42,10 @@ impl PyCtx {
         self.line_starts.partition_point(|&start| start <= offset)
     }
 
+    pub(super) fn has_driver_import(&self) -> bool {
+        !self.pool_mods.is_empty() || !self.pool_ctors.is_empty()
+    }
+
     pub(super) fn classify_annotation(&self, expr: &Expr) -> BindingKind {
         types::classify_annotation(expr, self)
     }
@@ -142,5 +146,6 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
     let mut funcs = Vec::new();
     class_attrs::collect_funcs(suite, &[], &ctx, &mut funcs);
     let init = module_pools::collect_module_init(suite, &ctx);
+    module_pools::collect_module_body(suite, &ctx, &mut funcs);
     Ok(ModuleIr { init, funcs })
 }

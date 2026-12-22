@@ -149,6 +149,28 @@ pub(super) fn find_child<'a>(node: Node<'a>, kind: &str) -> Option<Node<'a>> {
     found
 }
 
+pub(super) fn extract_acquire_decl<'a>(
+    decl: Node<'a>,
+    ctx: &CsCtx<'_>,
+) -> Option<(String, String, usize, String, Node<'a>)> {
+    let declarator = find_child(decl, "variable_declarator")?;
+    let name = ctx.text(declarator.child_by_field_name("name")?).to_owned();
+    let init = find_child(declarator, "equals_value_clause")
+        .and_then(|e| e.named_child(0))
+        .or_else(|| declarator.named_child(1))?;
+    let call = unwrap_await(init, ctx);
+    let (recv, method) = member_call(call, ctx)?;
+    matches!(method.as_str(), "OpenConnectionAsync" | "OpenConnection").then(|| {
+        (
+            name,
+            recv.clone(),
+            call.start_position().row + 1,
+            format!("{recv}.{method}"),
+            call,
+        )
+    })
+}
+
 pub(super) fn cs_args(call: Node<'_>, ctx: &CsCtx<'_>) -> Vec<Option<String>> {
     let Some(list) = call.child_by_field_name("arguments") else {
         return Vec::new();

@@ -1,6 +1,7 @@
 //! Python class-attribute and function collection helpers.
 use super::super::model::{BindingKind, FuncIr, StmtIr};
 use super::exprs::{ident_name, recv_name, unwrap_await};
+use super::module_pools::collect_class_body;
 use super::nested::{is_non_pool_ctor_expr, is_pool_ctor_expr};
 use super::{stmts, PyCtx};
 use ruff_python_ast::{Expr, Parameters, Stmt};
@@ -36,6 +37,7 @@ pub(super) fn collect_funcs(
             }
             Stmt::ClassDef(c) => {
                 let attrs = collect_class_attrs(&c.body, ctx);
+                collect_class_body(&c.name, &c.body, ctx, out);
                 collect_funcs(&c.body, &attrs, ctx, out);
             }
             _ => {}

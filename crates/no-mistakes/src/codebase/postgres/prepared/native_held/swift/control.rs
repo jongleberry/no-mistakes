@@ -15,32 +15,42 @@ pub(super) fn walk_swift<'a>(
     props: &[(String, Option<String>, Option<String>)],
     imports: &mut BTreeSet<String>,
     top_props: &mut Vec<Node<'a>>,
+    top_stmts: &mut Vec<Node<'a>>,
     fn_nodes: &mut Vec<(Node<'a>, SwiftProps)>,
 ) {
+    let is_top = props.is_empty() && node.parent().is_some_and(|p| p.kind() == "source_file");
     match node.kind() {
         "import_declaration" => {
             if let Some(id) = find_descendant(node, "identifier") {
                 imports.insert(id.utf8_text(src).unwrap_or("").to_owned());
             }
         }
-        "property_declaration"
-            if props.is_empty() && node.parent().is_some_and(|p| p.kind() == "source_file") =>
-        {
-            top_props.push(node);
-        }
+        "property_declaration" if is_top => top_props.push(node),
         "class_declaration" => {
             let mut next_props = props.to_vec();
             next_props.extend(collect_stored_props(node, src));
             let mut cur = node.walk();
             for child in node.named_children(&mut cur) {
-                walk_swift(child, src, &next_props, imports, top_props, fn_nodes);
+                walk_swift(
+                    child,
+                    src,
+                    &next_props,
+                    imports,
+                    top_props,
+                    top_stmts,
+                    fn_nodes,
+                );
             }
         }
-        "function_declaration" => fn_nodes.push((node, props.to_vec())),
+        "function_declaration" | "init_declaration" | "deinit_declaration" => {
+            fn_nodes.push((node, props.to_vec()));
+        }
+        "protocol_declaration" | "typealias_declaration" => {}
+        _ if is_top => top_stmts.push(node),
         _ => {
             let mut cur = node.walk();
             for child in node.named_children(&mut cur) {
-                walk_swift(child, src, props, imports, top_props, fn_nodes);
+                walk_swift(child, src, props, imports, top_props, top_stmts, fn_nodes);
             }
         }
     }
@@ -183,9 +193,8 @@ pub(super) fn extract_repeat_while(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: 
             extract_expr(child, None, None, ctx, &mut cond_stmts);
         }
     }
-    out.extend(body_stmts.clone());
-    out.extend(cond_stmts.clone());
-    let mut loop_body = body_stmts;
-    loop_body.extend(cond_stmts);
-    out.push(StmtIr::Loop { body: loop_body });
+    out.extend(body_stmts.iter().cloned().chain(cond_stmts.iter().cloned()));
+    out.push(StmtIr::Loop {
+        body: body_stmts.into_iter().chain(cond_stmts).collect(),
+    });
 }

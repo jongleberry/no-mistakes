@@ -98,6 +98,16 @@ pub(crate) enum StmtIr {
         requires_pool_release: bool,
         requires_await_release: bool,
     },
+    CreateClosed {
+        binding: String,
+        pool: String,
+        scoped_to_block: bool,
+    },
+    OpenClosed {
+        line: usize,
+        callee: String,
+        handle: String,
+    },
     PoolQuery {
         line: usize,
         callee: String,

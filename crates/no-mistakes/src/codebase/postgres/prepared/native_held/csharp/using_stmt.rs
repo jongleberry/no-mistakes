@@ -1,10 +1,58 @@
 //! C# `using` statement and fallback statement lowering.
-use super::super::model::StmtIr;
-use super::exprs::{extract_acquire_decl, extract_expr, lower_arg_effects_pub};
-use super::helpers::{extract_var_decl, member_call, member_path, unwrap_await};
-use super::stmts::{extract_stmt, extract_stmt_or_block};
+use super::super::model::{BindingKind, StmtIr};
+use super::exprs::{extract_expr, lower_arg_effects_pub};
+use super::helpers::{
+    extract_acquire_decl, extract_var_decl, member_call, member_path, unwrap_await,
+};
+use super::stmts::{extract_block, extract_stmt, extract_stmt_or_block};
 use super::{find_child, CsCtx};
 use tree_sitter::Node;
+
+pub(super) fn extract_lambda_expr(node: Node<'_>, ctx: &CsCtx<'_>, out: &mut Vec<StmtIr>) {
+    let mut lam_ctx = CsCtx {
+        src: ctx.src,
+        usings: ctx.usings.clone(),
+        var_types: ctx.var_types.clone(),
+        field_names: ctx.field_names.clone(),
+    };
+    let mut body = Vec::new();
+    if let Some(params) = node.child_by_field_name("parameters") {
+        let mut cur = params.walk();
+        for p in params
+            .named_children(&mut cur)
+            .filter(|n| n.kind() == "parameter")
+        {
+            if let (Some(n), Some(t)) = (
+                p.child_by_field_name("name")
+                    .map(|x| lam_ctx.text(x).to_owned()),
+                p.child_by_field_name("type")
+                    .map(|x| lam_ctx.text(x).to_owned()),
+            ) {
+                match lam_ctx.classify_type(&t) {
+                    BindingKind::Pool => body.push(StmtIr::OpaquePool { binding: n.clone() }),
+                    BindingKind::NonPool => body.push(StmtIr::NonPool { binding: n.clone() }),
+                    BindingKind::Unknown => {}
+                }
+                lam_ctx.var_types.insert(n, t);
+            }
+        }
+    }
+    if let Some(b) = node.child_by_field_name("body") {
+        if b.kind() == "block" {
+            body.extend(extract_block(b, &mut lam_ctx));
+        } else {
+            extract_expr(b, None, false, None, &lam_ctx, &mut body);
+        }
+    }
+    out.push(StmtIr::Branch {
+        arms: vec![vec![StmtIr::Block {
+            body,
+            runs_defers: false,
+            propagates_return: false,
+        }]],
+        exhaustive: false,
+    });
+}
 
 pub(super) fn extract_fallback_stmt(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {
     if matches!(
@@ -74,9 +122,11 @@ fn extract_using_decl(
         });
         return;
     }
-    extract_var_decl(decl, false, ctx, out);
+    let mut scoped_body = Vec::new();
+    extract_var_decl(decl, true, ctx, &mut scoped_body);
+    scoped_body.extend(body_stmts);
     out.push(StmtIr::Block {
-        body: body_stmts,
+        body: scoped_body,
         runs_defers: false,
         propagates_return: true,
     });
@@ -104,10 +154,7 @@ fn extract_using_expr(
     }
     if inner.kind() == "invocation_expression" {
         if let Some((recv, method)) = member_call(inner, ctx) {
-            if matches!(
-                method.as_str(),
-                "OpenConnectionAsync" | "OpenConnection" | "CreateConnection"
-            ) {
+            if matches!(method.as_str(), "OpenConnectionAsync" | "OpenConnection") {
                 lower_arg_effects_pub(inner, ctx, out);
                 out.push(StmtIr::ScopedAcquire {
                     line: inner.start_position().row + 1,

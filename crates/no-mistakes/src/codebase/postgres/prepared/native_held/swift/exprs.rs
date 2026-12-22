@@ -2,8 +2,8 @@
 use super::super::model::{push_binding_fallback, CallIr, StmtIr};
 use super::control::binding_kind;
 use super::stmts::extract_stmts;
-use super::types::is_pool_ctor_callee;
-use super::{call_arg_nodes, find_child, find_descendant, SwiftCtx};
+use super::types::{call_arg_nodes, is_pool_ctor_callee, lower_dynamic_nav};
+use super::{find_child, find_descendant, SwiftCtx};
 use tree_sitter::Node;
 
 pub(super) fn extract_expr(
@@ -114,7 +114,7 @@ pub(super) fn extract_expr(
                 kw_args: Vec::new(),
             }));
         } else {
-            extract_expr(callee_node, None, None, ctx, out);
+            lower_dynamic_nav(callee_node, line, closure, ctx, out);
         }
     } else if callee_node.kind() == "simple_identifier" {
         let name = ctx.text(callee_node).to_owned();
@@ -147,17 +147,18 @@ fn lower_arg_effects(call: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtI
 fn unwrap_swift(mut node: Node<'_>) -> Node<'_> {
     while matches!(node.kind(), "try_expression" | "await_expression") {
         let mut cur = node.walk();
-        let inner = node.named_children(&mut cur).last();
-        if let Some(inner) = inner {
-            node = inner;
-        } else {
+        let Some(inner) = node.named_children(&mut cur).last() else {
             break;
-        }
+        };
+        node = inner;
     }
     node
 }
 
-fn extract_lambda(lam: Node<'_>, ctx: &mut SwiftCtx<'_>) -> (Option<String>, Vec<StmtIr>) {
+pub(super) fn extract_lambda(
+    lam: Node<'_>,
+    ctx: &mut SwiftCtx<'_>,
+) -> (Option<String>, Vec<StmtIr>) {
     let binding = find_child(lam, "lambda_function_type")
         .or_else(|| find_child(lam, "lambda_function_type_parameters"))
         .or_else(|| find_child(lam, "lambda_parameter"))

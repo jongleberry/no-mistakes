@@ -1,8 +1,8 @@
 //! Module-level Python pool and non-pool seeding for held-client analysis.
-use super::super::model::{BindingKind, StmtIr};
+use super::super::model::{BindingKind, FuncIr, StmtIr};
 use super::exprs::{ident_name, unwrap_await};
 use super::nested::{is_non_pool_ctor_expr, is_pool_ctor_expr};
-use super::PyCtx;
+use super::{stmts, PyCtx};
 use ruff_python_ast::{Expr, Stmt};
 use std::collections::BTreeSet;
 
@@ -83,4 +83,61 @@ pub(super) fn collect_module_init(suite: &[Stmt], ctx: &PyCtx) -> Vec<StmtIr> {
         }
     }
     pools.init
+}
+
+pub(super) fn collect_module_body(suite: &[Stmt], ctx: &PyCtx, funcs: &mut Vec<FuncIr>) {
+    let mut body = Vec::new();
+    for stmt in suite {
+        if !matches!(
+            stmt,
+            Stmt::Import(_)
+                | Stmt::ImportFrom(_)
+                | Stmt::FunctionDef(_)
+                | Stmt::ClassDef(_)
+                | Stmt::TypeAlias(_)
+                | Stmt::Pass(_)
+        ) {
+            stmts::extract_stmts(std::slice::from_ref(stmt), ctx, &mut body);
+        }
+    }
+    if !body.is_empty() {
+        funcs.push(FuncIr {
+            name: "<module>".to_owned(),
+            pool_params: Vec::new(),
+            shadowed_params: Vec::new(),
+            body,
+        });
+    }
+}
+
+pub(super) fn collect_class_body(
+    name: &str,
+    stmts_in: &[Stmt],
+    ctx: &PyCtx,
+    out: &mut Vec<FuncIr>,
+) {
+    let mut body = Vec::new();
+    for stmt in stmts_in {
+        let is_exec = match stmt {
+            Stmt::FunctionDef(_)
+            | Stmt::ClassDef(_)
+            | Stmt::Import(_)
+            | Stmt::ImportFrom(_)
+            | Stmt::TypeAlias(_)
+            | Stmt::Pass(_) => false,
+            Stmt::AnnAssign(a) => a.value.is_some(),
+            _ => true,
+        };
+        if is_exec {
+            stmts::extract_stmts(std::slice::from_ref(stmt), ctx, &mut body);
+        }
+    }
+    if !body.is_empty() {
+        out.push(FuncIr {
+            name: format!("<class:{name}>"),
+            pool_params: Vec::new(),
+            shadowed_params: Vec::new(),
+            body,
+        });
+    }
 }

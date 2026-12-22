@@ -20,6 +20,10 @@ impl<'a> SwiftCtx<'a> {
         node.utf8_text(self.src).unwrap_or("")
     }
 
+    pub(super) fn has_driver_import(&self) -> bool {
+        self.imports.contains("PostgresNIO")
+    }
+
     pub(super) fn classify_type(&self, ty: &str) -> BindingKind {
         types::classify_type(ty, self)
     }
@@ -58,12 +62,14 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
     let mut imports = BTreeSet::new();
     let mut fn_nodes = Vec::new();
     let mut top_props = Vec::new();
+    let mut top_stmts = Vec::new();
     control::walk_swift(
         tree.root_node(),
         source.as_bytes(),
         &[],
         &mut imports,
         &mut top_props,
+        &mut top_stmts,
         &mut fn_nodes,
     );
     fn_nodes.sort_by_key(|(n, _)| n.start_byte());
@@ -78,6 +84,20 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
         stmts::extract_property(prop, &mut init_ctx, &mut init);
     }
     let mut funcs = Vec::new();
+    if !top_stmts.is_empty() {
+        let mut body = Vec::new();
+        for stmt in top_stmts {
+            stmts::extract_stmt_pub(stmt, &mut init_ctx, &mut body);
+        }
+        if !body.is_empty() {
+            funcs.push(FuncIr {
+                name: "<top-level>".to_owned(),
+                pool_params: Vec::new(),
+                shadowed_params: Vec::new(),
+                body,
+            });
+        }
+    }
     for (node, props) in fn_nodes {
         let mut ctx = SwiftCtx {
             src: source.as_bytes(),
@@ -97,12 +117,16 @@ fn extract_func(
     props: &control::SwiftProps,
     ctx: &mut SwiftCtx<'_>,
 ) -> Option<FuncIr> {
-    let name = ctx
-        .text(
-            node.child_by_field_name("name")
-                .or_else(|| find_child(node, "simple_identifier"))?,
-        )
-        .to_owned();
+    let name = match node.kind() {
+        "init_declaration" => format!("<init:{}>", node.start_position().row + 1),
+        "deinit_declaration" => format!("<deinit:{}>", node.start_position().row + 1),
+        _ => ctx
+            .text(
+                node.child_by_field_name("name")
+                    .or_else(|| find_child(node, "simple_identifier"))?,
+            )
+            .to_owned(),
+    };
     let body_node = node
         .child_by_field_name("body")
         .or_else(|| find_child(node, "function_body"))?;
@@ -164,24 +188,4 @@ pub(super) fn find_descendant<'a>(node: Node<'a>, kind: &str) -> Option<Node<'a>
         stack[base..].reverse();
     }
     None
-}
-
-pub(super) fn call_arg_nodes(call: Node<'_>) -> Vec<Node<'_>> {
-    let Some(suffix) =
-        find_child(call, "call_suffix").or_else(|| find_child(call, "constructor_suffix"))
-    else {
-        return Vec::new();
-    };
-    let Some(args) = find_child(suffix, "value_arguments") else {
-        return Vec::new();
-    };
-    let mut cur = args.walk();
-    args.named_children(&mut cur)
-        .filter(|c| c.kind() == "value_argument")
-        .filter_map(|arg| {
-            let mut acur = arg.walk();
-            arg.child_by_field_name("value")
-                .or_else(|| arg.named_children(&mut acur).last())
-        })
-        .collect()
 }

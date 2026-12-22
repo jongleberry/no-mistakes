@@ -1,10 +1,48 @@
 //! Python `with` statement and call-argument lowering helpers.
 use super::super::model::{BindingKind, StmtIr};
-use super::exprs::{extract_expr, ident_name, recv_name, unwrap_await};
+use super::exprs::extract_expr;
 use super::stmts::extract_stmts;
 use super::PyCtx;
 use ruff_python_ast::{Expr, ExprCall, Stmt, WithItem};
 use ruff_text_size::Ranged;
+
+pub(super) fn attr_call(call: &ExprCall, ctx: &PyCtx) -> Option<(String, String)> {
+    let Expr::Attribute(a) = &*call.func else {
+        return None;
+    };
+    let recv = recv_name(&a.value, ctx)?;
+    Some((recv, a.attr.to_string()))
+}
+
+pub(super) fn recv_name(expr: &Expr, ctx: &PyCtx) -> Option<String> {
+    if let Some(name) = ident_name(expr) {
+        return Some(name);
+    }
+    if let Expr::Attribute(a) = expr {
+        let base = recv_name(&a.value, ctx)?;
+        let root = base.split('.').next().unwrap_or(&base);
+        if matches!(root, "self" | "cls")
+            || ctx.dotted_roots.contains(root)
+            || (ctx.modules.contains_key(root) && !ctx.pool_mods.contains(root))
+            || ctx.imported_syms.contains_key(root)
+        {
+            return Some(format!("{base}.{}", a.attr));
+        }
+    }
+    None
+}
+
+pub(super) fn unwrap_await(mut expr: &Expr) -> &Expr {
+    while let Expr::Await(a) = expr {
+        expr = &a.value;
+    }
+    expr
+}
+
+pub(super) fn ident_name(expr: &Expr) -> Option<String> {
+    let Expr::Name(n) = expr else { return None };
+    (n.id.as_str() != "_").then(|| n.id.to_string())
+}
 
 pub(super) fn extract_with(
     items: &[WithItem],
@@ -40,10 +78,12 @@ fn wrap_with_item(item: &WithItem, body: Vec<StmtIr>, ctx: &PyCtx) -> Vec<StmtIr
                     });
                 } else {
                     extract_expr(&attr.value, None, BindingKind::Unknown, ctx, &mut pre);
-                    pre.push(StmtIr::Unanalyzable {
-                        line,
-                        callee: format!("<dynamic>.{method}"),
-                    });
+                    if ctx.has_driver_import() {
+                        pre.push(StmtIr::Unanalyzable {
+                            line,
+                            callee: format!("<dynamic>.{method}"),
+                        });
+                    }
                     pre.push(StmtIr::Block {
                         body,
                         runs_defers: false,

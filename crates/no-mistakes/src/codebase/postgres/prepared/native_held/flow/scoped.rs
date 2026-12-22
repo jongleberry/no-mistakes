@@ -9,6 +9,7 @@ pub(super) fn eval_copy(binding: &str, source: &str, st: &mut State) {
     let pool = st.pools.get(source).cloned();
     let non_pool = st.non_pools.contains(source);
     let handle = st.handles.get(source).copied();
+    let closed = st.closed_conns.get(source).cloned();
     let helper = st.helpers.get(source).cloned();
     st.clear_binding(binding);
     if let Some(p) = pool {
@@ -19,6 +20,9 @@ pub(super) fn eval_copy(binding: &str, source: &str, st: &mut State) {
     }
     if let Some(h) = handle {
         st.handles.insert(binding.to_owned(), h);
+    }
+    if let Some(c) = closed {
+        st.closed_conns.insert(binding.to_owned(), c);
     }
     if let Some(f) = helper {
         st.helpers.insert(binding.to_owned(), f);
@@ -46,6 +50,37 @@ pub(super) fn resolve_acquire_pool(
         kind: SiteKind::UncertainPool,
     });
     None
+}
+
+pub(super) fn eval_create_closed(binding: &str, pool: &str, scoped_to_block: bool, st: &mut State) {
+    st.clear_binding(binding);
+    st.closed_conns
+        .insert(binding.to_owned(), (pool.to_owned(), scoped_to_block));
+    st.non_pools.insert(binding.to_owned());
+}
+
+pub(super) fn eval_open_closed(
+    lang: NativeLang,
+    line: usize,
+    callee: &str,
+    handle: &str,
+    st: &mut State,
+    sites: &mut Vec<Site>,
+    scoped_checkouts: &mut Vec<usize>,
+) {
+    let Some((pool, scoped_to_block)) = st.closed_conns.remove(handle) else {
+        return;
+    };
+    if let Some(target) = resolve_acquire_pool(lang, line, callee, &pool, st, sites) {
+        record_pool_conflict(lang, line, callee, &target, st, sites);
+        let id = st.alloc_checkout(target, false, false);
+        st.non_pools.remove(handle);
+        st.handles
+            .insert(handle.to_owned(), HandleTarget::Exact(id));
+        if scoped_to_block {
+            scoped_checkouts.push(id);
+        }
+    }
 }
 
 pub(super) fn eval_pool_query(

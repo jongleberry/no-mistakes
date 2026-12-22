@@ -2,6 +2,16 @@
 use super::super::model::{CallIr, NativeLang, Site, SiteKind};
 use super::state::{pools_overlap, HelperSummary, ParamKey, PoolTarget, State};
 
+pub(super) fn dedup_sites(sites: Vec<Site>) -> Vec<Site> {
+    let mut out = Vec::with_capacity(sites.len());
+    for site in sites {
+        if !out.contains(&site) {
+            out.push(site);
+        }
+    }
+    out
+}
+
 pub(super) fn resolve_call_arg<'a>(call: &'a CallIr, key: &'a ParamKey) -> Option<&'a str> {
     match key {
         ParamKey::Pos(idx, name) => {

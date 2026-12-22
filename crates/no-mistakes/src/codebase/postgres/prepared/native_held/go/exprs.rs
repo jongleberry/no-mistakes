@@ -180,6 +180,16 @@ pub(super) fn extract_call_expr(
         if let Some(operand) = func.child_by_field_name("operand") {
             extract_expr_effects(operand, ctx, out);
         }
+        if ctx.has_driver_import() {
+            if let Some(field) = func.child_by_field_name("field").map(|f| ctx.text(f)) {
+                if matches!(field, "Acquire" | "Conn" | "Begin" | "BeginTx") {
+                    out.push(StmtIr::Unanalyzable {
+                        line,
+                        callee: format!("<dynamic>.{field}"),
+                    });
+                }
+            }
+        }
     }
     push_binding_fallback(target, kind, out);
 }

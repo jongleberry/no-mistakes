@@ -23,6 +23,10 @@ impl<'a> GoCtx<'a> {
         node.utf8_text(self.src).unwrap_or("")
     }
 
+    pub(super) fn has_driver_import(&self) -> bool {
+        !self.pool_pkgs.is_empty()
+    }
+
     pub(super) fn classify_type(&self, ty: &str) -> BindingKind {
         types::classify_type(ty, self)
     }
@@ -87,6 +91,7 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
             }
         }
     }
+    paths::collect_var_func_literals(tree.root_node(), &ctx, &mut funcs);
     Ok(ModuleIr { init, funcs })
 }
 
@@ -116,6 +121,14 @@ fn collect_imports(root: Node<'_>, ctx: &mut GoCtx<'_>) {
 
 fn extract_func(node: Node<'_>, ctx: &GoCtx<'_>) -> Option<FuncIr> {
     let name = ctx.text(node.child_by_field_name("name")?).to_owned();
+    extract_func_with_name(name, node, ctx)
+}
+
+pub(super) fn extract_func_with_name(
+    name: String,
+    node: Node<'_>,
+    ctx: &GoCtx<'_>,
+) -> Option<FuncIr> {
     let params_node = node.child_by_field_name("parameters")?;
     let body_node = node.child_by_field_name("body")?;
     let mut pool_params = Vec::new();

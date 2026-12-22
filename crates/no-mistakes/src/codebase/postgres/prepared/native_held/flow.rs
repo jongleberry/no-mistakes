@@ -9,9 +9,12 @@ mod state;
 mod summary;
 mod summary_control;
 mod summary_state;
-use calls::{eval_call, record_pool_conflict};
+use calls::{dedup_sites, eval_call, record_pool_conflict};
 use control::{eval_branch, eval_loop, eval_try, finish_scope, FlowOut};
-use scoped::{eval_copy, eval_pool_query, eval_scoped_acquire, resolve_acquire_pool};
+use scoped::{
+    eval_copy, eval_create_closed, eval_open_closed, eval_pool_query, eval_scoped_acquire,
+    resolve_acquire_pool,
+};
 use state::{HandleTarget, State};
 use summary::summarize_helpers;
 
@@ -21,7 +24,7 @@ pub(super) fn analyze(lang: NativeLang, module: &ModuleIr) -> Vec<Site> {
     let _ = eval_block(lang, &module.init, &mut base, &mut init_sites, false);
     let module_pools: BTreeSet<String> = base.pools.keys().cloned().collect();
     let summaries = summarize_helpers(&module.funcs, &module_pools);
-    let mut sites = Vec::new();
+    let mut sites = init_sites;
     for func in &module.funcs {
         let mut st = base.clone();
         st.helpers = summaries.clone();
@@ -36,16 +39,6 @@ pub(super) fn analyze(lang: NativeLang, module: &ModuleIr) -> Vec<Site> {
         let _ = eval_block(lang, &func.body, &mut st, &mut sites, false);
     }
     dedup_sites(sites)
-}
-
-fn dedup_sites(sites: Vec<Site>) -> Vec<Site> {
-    let mut out = Vec::with_capacity(sites.len());
-    for site in sites {
-        if !out.contains(&site) {
-            out.push(site);
-        }
-    }
-    out
 }
 
 fn eval_block(
@@ -153,6 +146,16 @@ fn eval_stmt(
                 }
             }
         }
+        StmtIr::CreateClosed {
+            binding,
+            pool,
+            scoped_to_block,
+        } => eval_create_closed(binding, pool, *scoped_to_block, st),
+        StmtIr::OpenClosed {
+            line,
+            callee,
+            handle,
+        } => eval_open_closed(lang, *line, callee, handle, st, sites, scoped_checkouts),
         StmtIr::PoolQuery { line, callee, pool } => {
             eval_pool_query(lang, *line, callee, pool, st, sites);
         }

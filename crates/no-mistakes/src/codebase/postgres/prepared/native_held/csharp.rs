@@ -9,6 +9,7 @@ mod helpers;
 mod stmts;
 mod types;
 mod using_stmt;
+mod walk;
 
 pub(super) struct CsCtx<'a> {
     pub(super) src: &'a [u8],
@@ -20,6 +21,10 @@ pub(super) struct CsCtx<'a> {
 impl<'a> CsCtx<'a> {
     pub(super) fn text(&self, node: Node<'a>) -> &'a str {
         node.utf8_text(self.src).unwrap_or("")
+    }
+
+    pub(super) fn has_driver_import(&self) -> bool {
+        self.usings.contains("Npgsql") || self.usings.contains("System.Data.Common")
     }
 
     pub(super) fn classify_type(&self, ty: &str) -> BindingKind {
@@ -86,7 +91,7 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
 
 fn collect_top(root: Node<'_>, src: &[u8], usings: &mut BTreeSet<String>, funcs: &mut Vec<FuncIr>) {
     let mut methods: Vec<(Node<'_>, Vec<(String, String)>)> = Vec::new();
-    walk_top(root, src, &[], usings, &mut methods);
+    walk::walk_top(root, src, &[], usings, &mut methods);
     methods.sort_by_key(|(n, _)| n.start_byte());
     for (method, fields) in methods {
         let mut ctx = CsCtx {
@@ -101,82 +106,48 @@ fn collect_top(root: Node<'_>, src: &[u8], usings: &mut BTreeSet<String>, funcs:
     }
 }
 
-fn walk_top<'a>(
-    node: Node<'a>,
-    src: &[u8],
-    fields: &[(String, String)],
-    usings: &mut BTreeSet<String>,
-    methods: &mut Vec<(Node<'a>, Vec<(String, String)>)>,
-) {
-    match node.kind() {
-        "using_directive" => {
-            let mut cur = node.walk();
-            for child in node.named_children(&mut cur) {
-                if matches!(child.kind(), "identifier" | "qualified_name") {
-                    let name = child.utf8_text(src).unwrap_or("");
-                    usings.insert(name.to_owned());
-                    if let Some(last) = name.rsplit('.').next() {
-                        usings.insert(last.to_owned());
-                    }
-                }
-            }
-        }
-        "class_declaration" | "struct_declaration" | "record_declaration" => {
-            let mut next_fields = fields.to_vec();
-            next_fields.extend(control::collect_type_fields(node, src));
-            let mut cur = node.walk();
-            for child in node.named_children(&mut cur) {
-                walk_top(child, src, &next_fields, usings, methods);
-            }
-        }
-        "method_declaration" => methods.push((node, fields.to_vec())),
-        _ => {
-            let mut cur = node.walk();
-            for child in node.named_children(&mut cur) {
-                walk_top(child, src, fields, usings, methods);
-            }
-        }
-    }
-}
-
 fn extract_method(
     node: Node<'_>,
     fields: &[(String, String)],
     ctx: &mut CsCtx<'_>,
 ) -> Option<FuncIr> {
-    let name = ctx.text(node.child_by_field_name("name")?).to_owned();
-    let params = node.child_by_field_name("parameters")?;
+    let name = node
+        .child_by_field_name("name")
+        .map(|n| ctx.text(n).to_owned())
+        .unwrap_or_else(|| format!("<{}:{}>", node.kind(), node.start_position().row + 1));
     let body_node = node
         .child_by_field_name("body")
         .or_else(|| find_child(node, "arrow_expression_clause"))?;
     let mut pool_params = Vec::new();
     let mut param_names = BTreeSet::new();
     let mut body = Vec::new();
-    let mut cur = params.walk();
-    for (idx, param) in params
-        .named_children(&mut cur)
-        .filter(|n| n.kind() == "parameter")
-        .enumerate()
-    {
-        let Some(pname) = param
-            .child_by_field_name("name")
-            .map(|n| ctx.text(n).to_owned())
-        else {
-            continue;
-        };
-        param_names.insert(pname.clone());
-        if let Some(ty) = param
-            .child_by_field_name("type")
-            .map(|t| ctx.text(t).to_owned())
+    if let Some(params) = node.child_by_field_name("parameters") {
+        let mut cur = params.walk();
+        for (idx, param) in params
+            .named_children(&mut cur)
+            .filter(|n| n.kind() == "parameter")
+            .enumerate()
         {
-            match ctx.classify_type(&ty) {
-                BindingKind::Pool => pool_params.push((pname.clone(), Some(idx))),
-                BindingKind::NonPool => body.push(StmtIr::NonPool {
-                    binding: pname.clone(),
-                }),
-                BindingKind::Unknown => {}
+            let Some(pname) = param
+                .child_by_field_name("name")
+                .map(|n| ctx.text(n).to_owned())
+            else {
+                continue;
+            };
+            param_names.insert(pname.clone());
+            if let Some(ty) = param
+                .child_by_field_name("type")
+                .map(|t| ctx.text(t).to_owned())
+            {
+                match ctx.classify_type(&ty) {
+                    BindingKind::Pool => pool_params.push((pname.clone(), Some(idx))),
+                    BindingKind::NonPool => body.push(StmtIr::NonPool {
+                        binding: pname.clone(),
+                    }),
+                    BindingKind::Unknown => {}
+                }
+                ctx.var_types.insert(pname, ty);
             }
-            ctx.var_types.insert(pname, ty);
         }
     }
     control::seed_type_fields(fields, &param_names, ctx, &mut body);

@@ -10,7 +10,7 @@ allow deploy credentials only on the deploy job and not on the build job.
 ## What it catches
 
 The rule scans direct workflow YAML files under `.github/workflows/*.yml` and
-`.github/workflows/*.yaml` that are listed in `options.allowed`. When a listed
+`.github/workflows/*.yaml` in the rule’s scope. When a governed
 workflow or job references `${{ secrets.NAME }}` or `${{ secrets['NAME'] }}`
 in `env:`, `with:`, `run:`, `secrets:` mappings, `if:` conditions, or any other
 workflow/job field outside its allowlist (and outside
@@ -22,8 +22,11 @@ disallowed secret referenced inside them. Reusable workflow calls (`uses:` at
 job level) with `secrets: inherit` are reported as definite findings because
 they forward all caller secrets.
 
-Workflows not listed in `options.allowed` are unchecked, so teams can adopt the
-rule one workflow at a time. When a workflow is listed without a job-specific
+By default, unlisted workflows and jobs are unchecked for gradual adoption.
+With `unlistedWorkflows: deny`, a missing workflow entry acts like `[]`, so a
+new workflow cannot silently start using repository secrets. A job-only entry
+still permits its named secrets while sibling jobs get the empty list.
+When a workflow is listed without a job-specific
 entry, every job in that workflow inherits the workflow allowlist; when a
 `workflow#job` entry is present, it replaces the workflow allowlist for that job
 (for example, widening `[]` on a deploy job or tightening a job to `[]`).

@@ -1,0 +1,15 @@
+export const bare = vi.fn<typeof enqueueTask>();
+export const qualified = vi.fn<typeof queue.enqueueTask>();
+export const jestBare = jest.fn<typeof enqueueTask>();
+export const jestQualified = jest.fn<typeof queue.enqueueTask>();
+export const deep = vi.fn<typeof app.queue.enqueueTask>();
+export const onGlobal = vi.fn<typeof globalThis.enqueueTask>();
+export const instantiated = vi.fn<typeof enqueueTask<string>>();
+export const nonNullable = vi.fn<NonNullable<typeof queue.enqueueTask>>();
+export const parameters = vi.fn<Parameters<typeof enqueueTask>>();
+export const signature = vi.fn<(...args: Parameters<typeof queue.enqueueTask>) => void>();
+export let mock: Mock<typeof enqueueTask>;
+export let mocked: MockedFunction<typeof queue.enqueueTask>;
+export let jestMocked: jest.MockedFunction<typeof enqueueTask>;
+export let mockParameters: Mock<(...args: Parameters<typeof enqueueTask>) => void>;
+export const literalKey = vi.fn<(typeof queue)["enqueueTask"]>();

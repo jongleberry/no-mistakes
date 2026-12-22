@@ -1,4 +1,5 @@
 use super::emit::{emit_walk_output, parse_yaml, EmitCtx};
+use super::options::Allow;
 use super::scan::LocalAction;
 use super::visit::{visit, IfScope, WalkOutput};
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
@@ -10,7 +11,7 @@ const MAX_COMPOSITE_DEPTH: usize = 8;
 pub(super) struct CompositeCtx<'a> {
     pub(super) caller: &'a str,
     pub(super) target: &'a str,
-    pub(super) allow: &'a BTreeSet<String>,
+    pub(super) allow: Allow<'a>,
     pub(super) exemptions: &'a BTreeSet<String>,
     pub(super) policy: Unanalyzable,
     pub(super) load_action: &'a dyn Fn(&str) -> LocalAction,

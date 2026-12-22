@@ -3,6 +3,10 @@
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+When MSBuild cannot evaluate a .NET project, the report warns that static
+analysis supplied the project facts. The warning leaves test selection and
+fallback policy unchanged.
+
 Configured Bun and Node projects use the same dependency graph. A shared
 helper can select both runners, while a Bun preload affects the tests owned
 by its configuration. The selected runner determines the command even when

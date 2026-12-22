@@ -152,7 +152,7 @@ fn dotnet_traversal_diagnostics(
         &shared.root,
         sources.msbuild_errors(),
         projects,
-        &[],
+        |_| false,
         "dotnet",
     )
     .into_iter()

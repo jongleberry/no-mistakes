@@ -9,11 +9,8 @@ workspace list so installs and graph analysis agree.
 
 It reports selected package directories omitted from configured workspace globs,
 workspace entries that do not correspond to a package directory, and configured
-package roots (`packageRoots` entries) that do not match any package directory
-(either because the directory does not exist or because it contains no
-`package.json`). `packageRoots` entries are literal directories relative to the
-repository: a glob such as `services/*` and the repository root (`.`) select
-nothing and are reported; write `services` instead. `*` does
+package roots that do not match any package directory (either because the
+directory does not exist or because it contains no `package.json`). `*` does
 not match across `/`, so `packages/*` covers `packages/api` and leaves
 `packages/group/app` uncovered. Workspace globs also support numeric brace
 ranges (such as `shards/shard-{1..2}`) and extglob patterns (such as

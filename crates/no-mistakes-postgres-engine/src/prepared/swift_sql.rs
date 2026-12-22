@@ -5,6 +5,7 @@ mod args;
 mod calls;
 mod exprs;
 mod literals;
+mod mutations;
 mod scope;
 mod syntax_names;
 mod types;

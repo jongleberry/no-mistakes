@@ -51,6 +51,9 @@ impl Collector<'_> {
     }
 
     pub(super) fn walk_expr(&mut self, node: Node<'_>, usings: &UsingScope, scope: &mut Scope) {
+        if super::scope::by_reference(node) {
+            super::scope::invalidate_mutations(node, self.state.source, scope);
+        }
         match node.kind() {
             "conditional_expression" | "switch_expression" => {
                 self.walk_choice(node, &mut usings.clone(), scope);

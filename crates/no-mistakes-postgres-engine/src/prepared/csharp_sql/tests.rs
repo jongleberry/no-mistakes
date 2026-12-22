@@ -485,3 +485,15 @@ class Construction {
     assert!(evidence.factory_names.contains("OpenConnection"));
     assert!(evidence.factory_names.contains("CreateCommand"));
 }
+
+#[test]
+fn reference_and_builder_mutations_do_not_prove_sql() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/csharp-npgsql/LoopMutations.cs"
+    ))
+    .unwrap();
+    let texts: Vec<_> = calls.iter().map(|call| call.sql_text.as_deref()).collect();
+    assert_eq!(texts.len(), 6);
+    assert_eq!(texts[..4], [None; 4]);
+    assert_eq!(texts[4..], [Some("SELECT 3 OFFSET 3"); 2]);
+}

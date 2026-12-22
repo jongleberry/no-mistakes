@@ -111,7 +111,20 @@ fn collect_mutations(
     }
 }
 
+pub(super) fn by_reference(node: Node<'_>) -> bool {
+    node.kind() == "argument"
+        && node
+            .children(&mut node.walk())
+            .any(|n| matches!(n.kind(), "ref" | "out"))
+}
+
 fn mutation_target<'a>(node: Node<'_>, source: &'a str) -> Option<(&'a str, bool)> {
+    if by_reference(node) {
+        let arg = node.named_children(&mut node.walk()).last()?;
+        if arg.kind() == "identifier" {
+            return Some((clean_ident(source.get(arg.byte_range())?), true));
+        }
+    }
     if node.kind() != "assignment_expression" {
         return None;
     }

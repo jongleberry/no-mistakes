@@ -2,11 +2,9 @@ use super::super::assignment_type::{merge_annotation, preserve_assignment_type};
 use super::super::literal_sql::CallCollector;
 use super::args::bind_parameters;
 use super::exprs::resolve_binding;
-use super::scope::{
-    collect_file_shadows, collect_mutations, extract_assignable_ident, retain_unchanged,
-};
+use super::mutations::{changed_sql, invalidate};
+use super::scope::{collect_file_shadows, extract_assignable_ident, retain_unchanged};
 use super::types::{Binding, ImportScope, Scope, ScopeEntry};
-use std::collections::BTreeSet;
 use tree_sitter::Node;
 
 pub(super) struct Collector<'a> {
@@ -27,6 +25,12 @@ impl<'a> Collector<'a> {
     }
 
     pub(super) fn walk_node(&mut self, node: Node<'_>, imports: &ImportScope, scope: &mut Scope) {
+        if let Some(name) = changed_sql(node, self.state.source, scope) {
+            scope.remove(name);
+        }
+        if matches!(node.kind(), "lambda_literal" | "function_declaration") && !scope.is_empty() {
+            invalidate(node, self.state.source, scope, true);
+        }
         match node.kind() {
             "function_declaration" | "init_declaration" => self.walk_function(node, imports),
             "class_declaration" | "protocol_declaration" => {
@@ -56,11 +60,7 @@ impl<'a> Collector<'a> {
                 if let Some(expr) = collection {
                     self.walk_node(expr, imports, scope);
                 }
-                let mut mutated = BTreeSet::new();
-                collect_mutations(node, self.state.source, &mut mutated);
-                for name in &mutated {
-                    scope.remove(name);
-                }
+                invalidate(node, self.state.source, scope, false);
                 let mut inner = scope.clone();
                 let hidden = super::scope::loop_names(node, self.state.source);
                 for name in &hidden {

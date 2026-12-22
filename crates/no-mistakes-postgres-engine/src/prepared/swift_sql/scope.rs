@@ -33,36 +33,6 @@ pub(super) fn collect_file_shadows(node: Node<'_>, source: &str, imports: &mut I
     }
 }
 
-pub(super) fn collect_mutations(node: Node<'_>, source: &str, out: &mut BTreeSet<String>) {
-    if node.kind() == "for_statement" {
-        let mut local = BTreeSet::new();
-        for child in node.named_children(&mut node.walk()) {
-            if Some(child) == node.child_by_field_name("collection") {
-                collect_mutations(child, source, out);
-            } else {
-                collect_mutations(child, source, &mut local);
-            }
-        }
-        let hidden = loop_names(node, source);
-        out.extend(local.difference(&hidden).cloned());
-        return;
-    }
-    if node.kind() == "assignment" {
-        if let Some(target) = node
-            .child_by_field_name("target")
-            .or_else(|| node.named_child(0))
-        {
-            if let Some(name) = extract_assignable_ident(target, source) {
-                out.insert(name.to_owned());
-            }
-        }
-    }
-    let mut cursor = node.walk();
-    for child in node.named_children(&mut cursor) {
-        collect_mutations(child, source, out);
-    }
-}
-
 pub(super) fn extract_assignable_ident<'a>(node: Node<'a>, source: &'a str) -> Option<&'a str> {
     match node.kind() {
         "simple_identifier" | "identifier" => source.get(node.byte_range()).map(clean_ident),

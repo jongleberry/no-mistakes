@@ -328,3 +328,20 @@ func direct(client: PostgresClient, logger: Logger) async throws {
         Some("SELECT id FROM accounts OFFSET 10")
     );
 }
+
+#[test]
+fn loop_mutations_invalidate_both_queries_but_read_only_methods_preserve_literals() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/swift-postgresnio/LoopMutations.swift"
+    ))
+    .unwrap();
+    assert_eq!(calls.len(), 24);
+    for (index, call) in calls.iter().enumerate() {
+        assert_eq!(
+            call.sql_text.as_deref(),
+            (index >= 18).then_some("SELECT 1 OFFSET 1"),
+            "line {}",
+            call.line
+        );
+    }
+}

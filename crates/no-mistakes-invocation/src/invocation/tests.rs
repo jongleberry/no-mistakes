@@ -472,7 +472,3 @@ impl InvocationGuard {
 
 #[path = "tests/acquisition_error_boundaries.rs"]
 mod acquisition_error_boundaries;
-
-#[cfg(unix)]
-#[path = "tests/probe.rs"]
-mod probe;

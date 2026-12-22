@@ -86,6 +86,7 @@ pub struct EmbeddedSqlFileFacts {
         crate::fx::FxHashMap<String, std::sync::Arc<super::helpers::program::Program>>,
     pub exported_constants: crate::fx::FxHashMap<String, super::helpers::ExportedConstant>,
     pub exported_const_records: crate::fx::FxHashMap<String, super::helpers::ExportedConstRecord>,
+    pub imported_record_escapes: Vec<super::helpers::ImportedRecordEscape>,
     /// Executor SQL that is complete once imported helpers resolve.
     pub pending_imported: Vec<super::helpers::PendingImportedSql>,
     /// Caller lines of the imported-helper calls completed into a call, by span.

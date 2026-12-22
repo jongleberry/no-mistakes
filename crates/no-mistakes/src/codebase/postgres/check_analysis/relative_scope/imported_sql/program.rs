@@ -31,9 +31,10 @@ type Key = (usize, PathBuf, PathBuf, String, Vec<SiteArg>);
 /// State shared by every frame of one site's execution.
 pub(super) struct Shared<'a, R> {
     pub(super) files: &'a FileIdMap<CheckFileFacts>,
-    locator: Locator<'a, R>,
+    pub(super) locator: Locator<'a, R>,
     cache: FxHashMap<Key, (Option<Vec<Outcome>>, FailedSqlSources)>,
     pub(super) failures: FailedSqlSources,
+    pub(super) record_poison: super::constants::RecordPoison,
 }
 
 impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
@@ -43,6 +44,7 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
             locator,
             cache: FxHashMap::default(),
             failures: FailedSqlSources::default(),
+            record_poison: Default::default(),
         }
     }
 

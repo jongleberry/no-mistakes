@@ -11,9 +11,15 @@ import {
   spreadRecord,
   widenedValueRecord,
 } from '../records/counterexamples.mts';
-import { tables } from '../records/tables.mts';
-import { tables as escapedTables } from '../records/tables.mts';
-import { tables as writtenTables } from '../records/tables.mts';
+import {
+  directEscapedRec as escapedTables,
+  directWrittenRec as writtenTables,
+  incompleteUnionRec,
+  letReassignedRec,
+  localConfigEscapedRec,
+  localConfigMutatedRec,
+  nonFiniteRec,
+} from '../records/escape_targets.mts';
 import { missingTables } from '../records/does-not-exist.mts';
 
 declare function runtimeProvider(): 'alpha' | 'beta';
@@ -45,13 +51,13 @@ export function fromMutatedExporter(query: TransactionQuery, provider: 'alpha' |
 }
 
 export function mutatedLocalConfig(query: TransactionQuery, provider: 'alpha' | 'beta') {
-  const config = tables[provider];
+  const config = localConfigMutatedRec[provider];
   (config as { table: string }).table = 'evil';
   return query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);
 }
 
 export function escapedLocalConfig(query: TransactionQuery, provider: 'alpha' | 'beta') {
-  const config = tables[provider];
+  const config = localConfigEscapedRec[provider];
   mutate(config);
   return query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);
 }
@@ -69,11 +75,11 @@ export function writtenImportedRecord(query: TransactionQuery, provider: 'alpha'
 }
 
 export function reassignedLocalAndParam(query: TransactionQuery, provider: 'alpha' | 'beta') {
-  let config = tables[provider];
-  config = tables.beta;
+  let config = letReassignedRec[provider];
+  config = letReassignedRec.beta;
   query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);
   provider = runtimeProvider();
-  const next = tables[provider];
+  const next = letReassignedRec[provider];
   return query(`SELECT 1 FROM ${next.table} WHERE user_id = $1`, ['id']);
 }
 
@@ -84,10 +90,10 @@ export function nonFiniteKeys(
   optional?: 'alpha' | 'beta',
   withDefault: 'alpha' | 'beta' = runtimeProvider(),
 ) {
-  query(`SELECT 1 FROM ${tables[open].table} WHERE user_id = $1`, ['id']);
-  query(`SELECT 1 FROM ${tables[semiOpen].table} WHERE user_id = $1`, ['id']);
-  query(`SELECT 1 FROM ${tables[optional!].table} WHERE user_id = $1`, ['id']);
-  return query(`SELECT 1 FROM ${tables[withDefault].table} WHERE user_id = $1`, ['id']);
+  query(`SELECT 1 FROM ${nonFiniteRec[open].table} WHERE user_id = $1`, ['id']);
+  query(`SELECT 1 FROM ${nonFiniteRec[semiOpen].table} WHERE user_id = $1`, ['id']);
+  query(`SELECT 1 FROM ${nonFiniteRec[optional!].table} WHERE user_id = $1`, ['id']);
+  return query(`SELECT 1 FROM ${nonFiniteRec[withDefault].table} WHERE user_id = $1`, ['id']);
 }
 
 export function incompleteUnionCoverage(
@@ -95,7 +101,7 @@ export function incompleteUnionCoverage(
   provider: 'alpha' | 'beta' | 'gamma',
   two: 'alpha' | 'beta',
 ) {
-  const missingKey = tables[provider];
+  const missingKey = incompleteUnionRec[provider];
   const partial = partialFieldRecord[two];
   const dynamic = nonLiteralValueRecord[two];
   query(`SELECT 1 FROM ${missingKey.table} WHERE user_id = $1`, ['id']);

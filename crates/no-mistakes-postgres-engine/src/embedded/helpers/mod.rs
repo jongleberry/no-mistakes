@@ -19,7 +19,7 @@ pub mod summary;
 pub mod template;
 pub(super) mod unpublish;
 
-pub use const_record::{ConstRecordValue, ExportedConstRecord};
+pub use const_record::{ConstRecordValue, ExportedConstRecord, ImportedRecordEscape};
 pub use constant::ExportedConstant;
 pub use sites::Sites;
 pub use summary::{

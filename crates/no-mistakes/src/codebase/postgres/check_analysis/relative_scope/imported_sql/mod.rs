@@ -116,6 +116,7 @@ fn complete(
     resolve: impl FnMut(&str, &Path) -> Option<PathBuf>,
 ) -> CompletedBatch {
     let mut shared = Shared::new(files, Locator::new(files, resolve));
+    constants::collect_poisoned_records(&mut shared);
     let mut completed = Vec::new();
     let mut prerequisites = Vec::new();
     let mut locks = Vec::new();

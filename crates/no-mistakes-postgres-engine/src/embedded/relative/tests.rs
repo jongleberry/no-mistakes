@@ -49,6 +49,7 @@ fn facts(calls: Vec<EmbeddedSqlCall>, pending: PendingRelativeScope) -> Embedded
         exported_programs: Default::default(),
         exported_constants: Default::default(),
         exported_const_records: Default::default(),
+        imported_record_escapes: Vec::new(),
         pending_imported: Vec::new(),
         imported_call_lines: Default::default(),
         source_comment_spans: Vec::new(),

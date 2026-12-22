@@ -109,13 +109,7 @@ impl<'a> ScopeVisitor<'a> {
     }
 
     pub(super) fn walk_runtime_export(&mut self, declaration: &ast::ExportNamedDeclaration<'a>) {
-        if !declaration.export_kind.is_type() {
-            for specifier in &declaration.specifiers {
-                if !specifier.export_kind.is_type() {
-                    walk::walk_export_specifier(self, specifier);
-                }
-            }
-        }
+        super::closed_values::imported_record::walk_runtime_export(self, declaration);
     }
 
     pub(super) fn walk_executor_identifier(&mut self, id: &ast::IdentifierReference<'a>) {

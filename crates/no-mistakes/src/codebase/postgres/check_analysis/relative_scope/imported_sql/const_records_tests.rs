@@ -154,3 +154,49 @@ fn imported_const_record_projection_parses_each_file_once() {
     let calls = &facts.embedded_sql(&paths[0], &opts).unwrap().calls;
     assert!(!calls[0].is_unanalyzable(), "{calls:#?}");
 }
+
+#[test]
+fn string_field_escapes_stay_expandable_while_object_escapes_and_cross_alias_writes_abstain() {
+    let mut files = prepared_in(&fixture_root(), &["mts"], options());
+    let calls_count = Mutex::new(BTreeMap::new());
+    let resolve = resolver(&files, &calls_count);
+    project(&mut files, resolve);
+
+    let clean = files
+        .iter()
+        .find(|(path, _)| path.ends_with("src/queries/escapes-clean.mts"))
+        .expect("escapes-clean.mts")
+        .1;
+    let clean_calls = &clean.postgres().embedded_sql[0].1.calls;
+    assert_eq!(clean_calls.len(), 13, "{clean_calls:#?}");
+    for (index, call) in clean_calls.iter().enumerate() {
+        assert!(
+            !call.is_unanalyzable(),
+            "escapes-clean call #{index} must expand: {call:#?}"
+        );
+        let mut variants: Vec<&str> = call.variants.iter().map(|v| v.sql_text.as_str()).collect();
+        variants.sort_unstable();
+        assert_eq!(
+            variants,
+            [
+                "SELECT 1 FROM alpha_accounts WHERE user_id = $1",
+                "SELECT 1 FROM beta_accounts WHERE user_id = $1",
+            ],
+            "escapes-clean call #{index}"
+        );
+    }
+
+    let abstain = files
+        .iter()
+        .find(|(path, _)| path.ends_with("src/queries/escapes-abstain.mts"))
+        .expect("escapes-abstain.mts")
+        .1;
+    let abstain_calls = &abstain.postgres().embedded_sql[0].1.calls;
+    assert_eq!(abstain_calls.len(), 27, "{abstain_calls:#?}");
+    for (index, call) in abstain_calls.iter().enumerate() {
+        assert!(
+            call.is_unanalyzable(),
+            "escapes-abstain call #{index} must stay unanalyzable: {call:#?}"
+        );
+    }
+}

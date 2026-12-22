@@ -4,8 +4,15 @@
 use super::{Arm, Node, ScopeVisitor};
 use crate::embedded::helpers::{sentinel, ImportedSite, LiteralArg, SiteArg, SiteKind};
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
-use oxc_ast::ast::{Expression, MemberExpression, StaticMemberExpression};
+use oxc_ast::ast::{Expression, StaticMemberExpression};
 use oxc_span::GetSpan;
+
+#[path = "imported_record_escapes.rs"]
+mod escapes;
+pub(super) use escapes::record_escapes;
+pub(in crate::embedded::walk) use escapes::{
+    is_import_binding, poison_member_write, poison_reference, walk_runtime_export,
+};
 
 const MAX_RECORD_PATH: usize = 8;
 
@@ -16,9 +23,18 @@ pub(super) struct Ref {
     pub(super) path: Vec<String>,
 }
 
-pub(in crate::embedded::walk) fn is_import_binding(visitor: &ScopeVisitor<'_>, name: &str) -> bool {
-    !visitor.shadowed_locally(name)
-        && (visitor.imported_names.contains(name) || visitor.constant_namespaces.contains(name))
+fn record_arm(local: String, namespace_member: Option<String>) -> Vec<Arm> {
+    vec![Arm {
+        node: Node::ImportedRecord(Ref {
+            local,
+            namespace_member,
+            path: Vec::new(),
+        }),
+        choices: Vec::new(),
+        root: None,
+        provenance: None,
+        type_annotation: false,
+    }]
 }
 
 pub(super) fn lookup_import(visitor: &ScopeVisitor<'_>, name: &str) -> Option<Vec<Arm>> {
@@ -29,17 +45,7 @@ pub(super) fn lookup_import(visitor: &ScopeVisitor<'_>, name: &str) -> Option<Ve
     {
         return None;
     }
-    Some(vec![Arm {
-        node: Node::ImportedRecord(Ref {
-            local: name.to_owned(),
-            namespace_member: None,
-            path: Vec::new(),
-        }),
-        choices: Vec::new(),
-        root: None,
-        provenance: None,
-        type_annotation: false,
-    }])
+    Some(record_arm(name.to_owned(), None))
 }
 
 pub(super) fn lookup_namespace_member(
@@ -56,17 +62,10 @@ pub(super) fn lookup_namespace_member(
     if visitor.shadowed_locally(name) || !visitor.constant_namespaces.contains(name) {
         return None;
     }
-    Some(vec![Arm {
-        node: Node::ImportedRecord(Ref {
-            local: name.to_owned(),
-            namespace_member: Some(member.property.name.to_string()),
-            path: Vec::new(),
-        }),
-        choices: Vec::new(),
-        root: None,
-        provenance: None,
-        type_annotation: false,
-    }])
+    Some(record_arm(
+        name.to_owned(),
+        Some(member.property.name.to_string()),
+    ))
 }
 
 pub(super) fn select_step(record: &Ref, key: &Node) -> Option<Node> {
@@ -102,88 +101,18 @@ pub(super) fn arm_sql(
                 .iter()
                 .map(|s| SiteArg::Literal(LiteralArg::bare(s.clone())))
                 .collect();
-            let index = visitor.imported_sites.borrow_mut().intern(
-                start,
-                ImportedSite {
-                    local: record.local.clone(),
-                    member: record.namespace_member.clone(),
-                    kind: SiteKind::ConstRecord,
-                    args,
-                    value_used: true,
-                    line,
-                    constant: None,
-                },
-            );
+            let site = ImportedSite {
+                local: record.local.clone(),
+                member: record.namespace_member.clone(),
+                kind: SiteKind::ConstRecord,
+                args,
+                value_used: true,
+                line,
+                constant: None,
+            };
+            let index = visitor.imported_sites.borrow_mut().intern(start, site);
             Some(sentinel::encode(index))
         }
         _ => None,
-    }
-}
-
-pub(in crate::embedded::walk) fn poison_member_write(
-    visitor: &mut ScopeVisitor<'_>,
-    member: &MemberExpression<'_>,
-) {
-    let Some(root_name) = root_identifier_name(member.object()) else {
-        return;
-    };
-    if is_import_binding(visitor, root_name) {
-        visitor
-            .poisoned_imported_records
-            .insert(root_name.to_owned());
-        return;
-    }
-    poison_imported_locals(visitor, root_name);
-    let roots = visitor
-        .literal_objects
-        .closed
-        .roots(&visitor.scopes, root_name);
-    if !roots.is_empty() {
-        visitor.poison_closed_roots(roots);
-    }
-}
-
-pub(in crate::embedded::walk) fn poison_reference(visitor: &mut ScopeVisitor<'_>, name: &str) {
-    if is_import_binding(visitor, name) {
-        visitor.poisoned_imported_records.insert(name.to_owned());
-    } else {
-        poison_imported_locals(visitor, name);
-    }
-}
-
-pub(in crate::embedded::walk) fn poison_imported_locals(
-    visitor: &mut ScopeVisitor<'_>,
-    name: &str,
-) {
-    if let Some(arms) = super::lookup(visitor, name) {
-        for arm in arms {
-            if let Node::ImportedRecord(record) = arm.node {
-                visitor.poisoned_imported_records.insert(record.local);
-            }
-        }
-    }
-}
-
-pub(in crate::embedded::walk) fn drop_poisoned_sites(
-    visitor: &ScopeVisitor<'_>,
-    sites: &mut [ImportedSite],
-) {
-    for site in sites {
-        if site.kind == SiteKind::ConstRecord
-            && visitor.poisoned_imported_records.contains(&site.local)
-        {
-            site.args.clear();
-        }
-    }
-}
-
-fn root_identifier_name<'a>(mut expr: &'a Expression<'a>) -> Option<&'a str> {
-    loop {
-        match unwrap_ts_wrappers(expr) {
-            Expression::Identifier(id) => return Some(id.name.as_str()),
-            Expression::StaticMemberExpression(member) => expr = &member.object,
-            Expression::ComputedMemberExpression(member) => expr = &member.object,
-            _ => return None,
-        }
     }
 }

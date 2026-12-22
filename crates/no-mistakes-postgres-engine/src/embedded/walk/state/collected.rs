@@ -18,6 +18,7 @@ pub(crate) struct CollectedCalls {
         crate::fx::FxHashMap<String, std::sync::Arc<helpers::program::Program>>,
     pub(crate) exported_constants: crate::fx::FxHashMap<String, helpers::ExportedConstant>,
     pub(crate) exported_const_records: crate::fx::FxHashMap<String, helpers::ExportedConstRecord>,
+    pub(crate) imported_record_escapes: Vec<helpers::ImportedRecordEscape>,
     pub(crate) pending_imported: Vec<helpers::PendingImportedSql>,
     pub(crate) pending_spans: BTreeMap<u32, (u32, u32)>,
     pub(crate) fragments: Vec<EmbeddedSqlFragment>,

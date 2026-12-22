@@ -30,7 +30,14 @@ pub fn extract(source: &str) -> Result<Vec<EmbeddedSqlCall>, String> {
 
 pub fn extract_with_tree(
     source: &str,
-) -> Result<(Vec<EmbeddedSqlCall>, tree_sitter::Tree, EmbeddedSqlSyntaxNames), String> {
+) -> Result<
+    (
+        Vec<EmbeddedSqlCall>,
+        tree_sitter::Tree,
+        EmbeddedSqlSyntaxNames,
+    ),
+    String,
+> {
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_swift::LANGUAGE.into())

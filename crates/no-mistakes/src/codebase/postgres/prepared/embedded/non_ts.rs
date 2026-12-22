@@ -69,11 +69,7 @@ pub(super) fn prepare_file(
 ) -> anyhow::Result<Arc<EmbeddedSqlFileFacts>> {
     let calls = input.cache.get_or_init(|| extract(input, out));
     let (calls, parsed_ok, syntax_names) = match calls.as_ref() {
-        Ok(Ok(calls)) => (
-            calls.select(profile),
-            true,
-            calls.syntax_names(),
-        ),
+        Ok(Ok(calls)) => (calls.select(profile), true, calls.syntax_names()),
         Ok(Err(error)) => {
             record_parse_failure(out, input.path, input.rel, scans, error.clone());
             (Vec::new(), false, EmbeddedSqlSyntaxNames::default())
@@ -83,8 +79,7 @@ pub(super) fn prepare_file(
     let rust = (parsed_ok && input.extension == Some("rs"))
         .then(|| rust_source(input))
         .flatten();
-    let (matched_factory_names, matched_type_names) =
-        matched_syntax_names(&syntax_names, profile);
+    let (matched_factory_names, matched_type_names) = matched_syntax_names(&syntax_names, profile);
     let file = EmbeddedSqlFileFacts {
         path: input.path.to_path_buf(),
         call_spans: calls.iter().map(|call| call.execution_range).collect(),
@@ -117,7 +112,8 @@ fn matched_syntax_names(
     syntax: &EmbeddedSqlSyntaxNames,
     profile: &EmbeddedSqlOptions,
 ) -> (Vec<String>, Vec<String>) {
-    let used = |name: &String| syntax.call_targets.contains(name) || syntax.type_names.contains(name);
+    let used =
+        |name: &String| syntax.call_targets.contains(name) || syntax.type_names.contains(name);
     let factories = profile
         .executor_factory_names
         .iter()

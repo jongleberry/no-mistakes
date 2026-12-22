@@ -22,27 +22,27 @@ fn opaque_factory(name: &str) -> EmbeddedSqlReceiverEvidence {
 fn only_positively_unrelated_non_ts_receivers_are_dropped() {
     let calls = NonTsCalls::Embedded(
         vec![
-        call(1, Some(EmbeddedSqlReceiverEvidence::factory("Cache"))),
-        call(
-            2,
-            Some(EmbeddedSqlReceiverEvidence::factory(
-                "makePostgresConnection",
-            )),
-        ),
-        call(
-            3,
-            Some(EmbeddedSqlReceiverEvidence::constructor_type(
-                "DatabaseClient",
-            )),
-        ),
-        call(4, None),
-        call(
-            5,
-            Some(EmbeddedSqlReceiverEvidence::annotated_type(
-                "UnconfiguredClient",
-            )),
-        ),
-        call(6, Some(opaque_factory("Cache"))),
+            call(1, Some(EmbeddedSqlReceiverEvidence::factory("Cache"))),
+            call(
+                2,
+                Some(EmbeddedSqlReceiverEvidence::factory(
+                    "makePostgresConnection",
+                )),
+            ),
+            call(
+                3,
+                Some(EmbeddedSqlReceiverEvidence::constructor_type(
+                    "DatabaseClient",
+                )),
+            ),
+            call(4, None),
+            call(
+                5,
+                Some(EmbeddedSqlReceiverEvidence::annotated_type(
+                    "UnconfiguredClient",
+                )),
+            ),
+            call(6, Some(opaque_factory("Cache"))),
         ],
         EmbeddedSqlSyntaxNames::default(),
     );
@@ -66,16 +66,16 @@ fn only_positively_unrelated_non_ts_receivers_are_dropped() {
 fn receiver_evidence_uses_the_matching_option_kind() {
     let calls = NonTsCalls::Embedded(
         vec![
-        call(
-            1,
-            Some(EmbeddedSqlReceiverEvidence::factory("MakeDatabase")),
-        ),
-        call(
-            2,
-            Some(EmbeddedSqlReceiverEvidence::constructor_type(
-                "DatabaseClient",
-            )),
-        ),
+            call(
+                1,
+                Some(EmbeddedSqlReceiverEvidence::factory("MakeDatabase")),
+            ),
+            call(
+                2,
+                Some(EmbeddedSqlReceiverEvidence::constructor_type(
+                    "DatabaseClient",
+                )),
+            ),
         ],
         EmbeddedSqlSyntaxNames::default(),
     );

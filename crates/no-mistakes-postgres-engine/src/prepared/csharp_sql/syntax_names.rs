@@ -64,7 +64,11 @@ fn callee_name(function: Node<'_>, source: &str) -> Option<String> {
         ),
         "generic_name" => {
             let base = function.named_child(0)?;
-            Some(clean_ident(source.get(base.byte_range())?).trim().to_owned())
+            Some(
+                clean_ident(source.get(base.byte_range())?)
+                    .trim()
+                    .to_owned(),
+            )
         }
         "member_access_expression" => {
             let name_node = function.child_by_field_name("name")?;

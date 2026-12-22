@@ -60,8 +60,7 @@ pub use embedded::{
     summarize_undeclared_executor_types, EmbeddedSqlCall, EmbeddedSqlFileFacts,
     EmbeddedSqlFragment, EmbeddedSqlKind, EmbeddedSqlOptions, EmbeddedSqlReceiverEvidence,
     EmbeddedSqlSourcePosition, EmbeddedSqlSyntaxNames, EmbeddedSqlVariant, SqlByteOrigins,
-    SqlIdentifierAssertion,
-    TrustedSqlTag, UndeclaredExecutorType, UndeclaredExecutorTypeSummary,
+    SqlIdentifierAssertion, TrustedSqlTag, UndeclaredExecutorType, UndeclaredExecutorTypeSummary,
     MAX_EMBEDDED_SQL_VARIANTS, MAX_FROZEN_OBJECT_SQL_VARIANTS,
 };
 pub use no_mistakes_postgres_sql::{

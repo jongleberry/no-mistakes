@@ -572,6 +572,12 @@ Windows. Brackets in filenames remain literal.
 Changes to a referenced project’s C# sources reach tests through direct and
 transitive project references, including when there is no symbol reference.
 
+For `dotnet-msbuild-fallback` in `warnings`, fix the first MSBuild error
+shown for the project in `file`. If `dotnet` is unavailable, one warning
+with `file` set to `.` lists the affected projects. Install the SDK and put
+`dotnet` on PATH. Static analysis still supplies the project facts. The warning
+does not trigger a full-suite run or change the exit code.
+
 For `dotnet-incomplete-project`, repair the indicated project or imported
 MSBuild XML, make a skipped import readable and inside the visit cap, or
 evaluate the unresolved compile include, and rerun the plan.

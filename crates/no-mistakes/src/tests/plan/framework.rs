@@ -136,6 +136,11 @@ pub(super) fn generate_framework_plan(
         .filter(|_| framework == crate::tests::TestFramework::Dotnet)
     {
         super::dotnet_warnings::extend(&mut plan.warnings, root, facts);
+        plan.warnings.extend(super::dotnet_warnings::evaluation(
+            root,
+            prepared.source_store(),
+            facts,
+        ));
     }
     if let Some(facts) = prepared
         .swift_facts()

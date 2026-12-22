@@ -16,6 +16,7 @@ pub(super) struct Loader<'a> {
     option: &'a str,
     files: HashMap<PathBuf, Rc<Facts>>,
     done: HashMap<(PathBuf, String), Vec<Val>>,
+    done_objects: HashMap<(PathBuf, String), Vec<String>>,
     stack: Vec<(PathBuf, String)>,
     pub(super) top: Option<(String, String)>,
 }
@@ -34,14 +35,19 @@ impl<'a> Loader<'a> {
             option,
             files: HashMap::new(),
             done: HashMap::new(),
+            done_objects: HashMap::new(),
             stack: Vec::new(),
             top: None,
         }
     }
 
     fn fail(&self, binding: &str, file: &str, reason: &str) -> anyhow::Error {
+        self.fail_kind(binding, file, "array of string literals", reason)
+    }
+
+    fn fail_kind(&self, binding: &str, file: &str, kind: &str, reason: &str) -> anyhow::Error {
         let mut message = format!(
-            "{}: binding {binding} in {file} is not a static array of string literals",
+            "{}: binding {binding} in {file} is not a static {kind}",
             self.option
         );
         if !reason.is_empty() {
@@ -126,17 +132,12 @@ impl<'a> Loader<'a> {
         self.stack.push(key.clone());
         let result = (|| -> Result<Vec<Val>> {
             match init {
-                ConstInit::Items(items) => {
-                    let mut values = Vec::new();
-                    for item in items {
-                        match item {
-                            Item::Literal(id) => values.push(Val::Str(id)),
-                            Item::Spread(target) => {
-                                values.extend(self.spread_values(path, file, name, &facts, &target)?);
-                            }
-                        }
-                    }
-                    Ok(values)
+                ConstInit::Items(items) => self.resolve_items(path, file, name, &facts, items),
+                ConstInit::ObjectValuesFlat(call) => {
+                    self.object_values_flat(path, file, name, &facts, call)
+                }
+                ConstInit::Alias(target) => {
+                    self.alias_array_values(path, file, name, &facts, &target)
                 }
                 ConstInit::Derived { span, dependencies } => {
                     let mut vals = Vals::default();
@@ -158,7 +159,7 @@ impl<'a> Loader<'a> {
                         self.fail(name, file, &reason)
                     })
                 }
-                ConstInit::Invalid => Err(self.fail(
+                ConstInit::Object(_) | ConstInit::Invalid => Err(self.fail(
                     name,
                     file,
                     "every element must be a string literal or a spread of a binding",
@@ -170,6 +171,30 @@ impl<'a> Loader<'a> {
         self.done.insert(key, values.clone());
         Ok(values)
     }
+
+    fn resolve_items(
+        &mut self,
+        path: &Path,
+        file: &str,
+        owner: &str,
+        facts: &Facts,
+        items: Vec<Item>,
+    ) -> Result<Vec<Val>> {
+        let mut values = Vec::new();
+        for item in items {
+            match item {
+                Item::Literal(id) => values.push(Val::Str(id)),
+                Item::Spread(target) => {
+                    values.extend(self.spread_values(path, file, owner, facts, &target)?);
+                }
+                Item::ObjectValuesFlat(call) => {
+                    values.extend(self.object_values_flat(path, file, owner, facts, call)?);
+                }
+            }
+        }
+        Ok(values)
+    }
 }
 
+mod object_values;
 mod spread;

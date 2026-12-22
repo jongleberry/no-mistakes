@@ -14,6 +14,10 @@ use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use std::path::{Path, PathBuf};
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "internal dispatcher threading shared prepared inputs"
+)]
 pub(super) fn run(
     rule_id: &str,
     root: &Path,
@@ -22,6 +26,7 @@ pub(super) fn run(
     sources: &SourceStore,
     defer_suppression: bool,
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
+    snapshot: &crate::codebase::ts_source::VisiblePathSnapshot,
 ) -> Option<Result<Vec<RuleFinding>>> {
     if rule_id == CONTAINER_IMAGE_POLICY {
         return Some(
@@ -49,9 +54,15 @@ pub(super) fn run(
             .map(|output| output.findings),
         );
     }
-    if let Some(found) =
-        super::sourced_actions::run(rule_id, root, config, files, sources, defer_suppression)
-    {
+    if let Some(found) = super::sourced_actions::run(
+        rule_id,
+        root,
+        config,
+        files,
+        sources,
+        defer_suppression,
+        snapshot,
+    ) {
         return Some(found);
     }
     Some(match rule_id {

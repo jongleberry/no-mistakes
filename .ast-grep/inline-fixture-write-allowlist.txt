@@ -22,3 +22,4 @@ crates/no-mistakes/tests/cli_check_rules.rs	runtime	Substitutes the absolute fix
 crates/no-mistakes/tests/cli_tests_plan_git_diff_hunks.rs	runtime	Generates a patch larger than 10 MB at runtime.
 crates/no-mistakes/tests/postgres_catalog_real/rules.rs	runtime	Derives a one-rule config from the committed catalog config.
 crates/no-mistakes/tests/support/docs_rule_snippets.rs	runtime	Writes documentation example fences, already stored in docs/, into a temp project.
+crates/no-mistakes/tests/cli_postgres_rust_rule_isolation.rs	runtime	Derives the with/without identifier-rule config variants from each committed fixture config into a temp copy.

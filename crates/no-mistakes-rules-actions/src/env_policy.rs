@@ -5,11 +5,12 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::validate_options::{compile_globs, nonblank, option};
 use serde::Deserialize;
 use serde_yaml::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub mod lines;
 mod scan;
 mod scopes;
+pub(crate) mod unused;
 pub use scopes::{shape_detail, visit_workflow_scopes, ScopeEvent};
 
 pub const RULE_ID: &str = "github-actions-env-policy";
@@ -20,11 +21,30 @@ pub struct Options {
     pub include: Vec<String>,
     pub required: BTreeMap<String, Value>,
     pub forbidden: Vec<String>,
+    pub unused: Option<UnusedOption>,
+}
+
+#[derive(Clone, Deserialize)]
+#[serde(untagged)]
+pub enum UnusedOption {
+    Enabled(bool),
+    Config(UnusedConfig),
+}
+
+#[derive(Clone, Deserialize, Default)]
+#[serde(default, deny_unknown_fields)]
+pub struct UnusedConfig {
+    pub allow: Vec<String>,
 }
 
 pub struct Policy {
     pub required: BTreeMap<String, String>,
     pub forbidden: Vec<String>,
+    pub unused: Option<UnusedPolicy>,
+}
+
+pub struct UnusedPolicy {
+    pub allow: BTreeSet<String>,
 }
 
 pub fn scalar_text(value: &Value) -> Option<String> {
@@ -53,10 +73,33 @@ pub fn compile(opts: &Options) -> Result<Policy> {
         }
         required.insert(name.clone(), text);
     }
+    let unused = compile_unused(opts.unused.as_ref())?;
     Ok(Policy {
         required,
         forbidden: opts.forbidden.clone(),
+        unused,
     })
+}
+
+fn compile_unused(raw: Option<&UnusedOption>) -> Result<Option<UnusedPolicy>> {
+    let Some(raw) = raw else {
+        return Ok(None);
+    };
+    let enabled = match raw {
+        UnusedOption::Enabled(enabled) => *enabled,
+        UnusedOption::Config(_) => true,
+    };
+    if !enabled {
+        return Ok(None);
+    }
+    let mut allow = BTreeSet::new();
+    if let UnusedOption::Config(config) = raw {
+        for (index, name) in config.allow.iter().enumerate() {
+            nonblank(RULE_ID, option("unused").key("allow").index(index), name)?;
+            allow.insert(name.clone());
+        }
+    }
+    Ok(Some(UnusedPolicy { allow }))
 }
 
 pub fn check_parsed(
@@ -68,5 +111,35 @@ pub fn check_parsed(
     scan::check_parsed(rel, source, value, policy)
 }
 
+pub(crate) fn check_parsed_with_files(
+    rel: &str,
+    source: &str,
+    value: &Value,
+    policy: &Policy,
+    tracked: Option<&dyn unused::TrackedFiles>,
+) -> (Vec<RuleFinding>, Vec<RuleFinding>) {
+    scan::check_parsed_with_files(rel, source, value, policy, tracked)
+}
+
+#[cfg(test)]
+mod core_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod unused_actions_tests;
+#[cfg(test)]
+mod unused_core_tests;
+#[cfg(test)]
+mod unused_import_tests;
+#[cfg(test)]
+mod unused_mention_tests;
+#[cfg(test)]
+mod unused_opaque_tests;
+#[cfg(test)]
+mod unused_powershell_tests;
+#[cfg(test)]
+mod unused_python_tests;
+#[cfg(test)]
+mod unused_review_tests;
+#[cfg(test)]
+mod unused_shell_tests;

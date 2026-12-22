@@ -18,7 +18,7 @@ pub(super) fn inspect_invocation(
         hits.push(unanalyzable(
             cmd_line,
             cmd_word.text.clone(),
-            format!("invokes dynamic command `{}`, which cannot be statically checked against workflow path filters. Call the script or command with a literal path.", cmd_word.text),
+            format!("invokes dynamic command `{}`, which cannot be statically checked {}. Call the script or command with a literal path.", cmd_word.text, paths::proof_target(state.all_scripts)),
         ));
         return;
     }
@@ -26,7 +26,7 @@ pub(super) fn inspect_invocation(
         hits.push(unanalyzable(
             cmd_line,
             "eval".to_string(),
-            "invokes `eval`, which cannot be statically checked against workflow path filters. Replace `eval` with a direct script invocation.".to_string(),
+            format!("invokes `eval`, which cannot be statically checked {}. Replace `eval` with a direct script invocation.", paths::proof_target(state.all_scripts)),
         ));
         return;
     }
@@ -46,22 +46,23 @@ fn inspect_command(
 ) {
     let cmd_word = &command.words[at];
     let path_cmd = cmd_word.text.contains('/') && !cmd_word.text.contains("://");
-    if path_cmd {
-        paths::check_candidate(
-            cmd_word,
-            command.dynamic,
-            dir,
-            state.script_dirs,
-            state.line_offset,
-            hits,
-        );
-    }
     let looked_up = if path_cmd {
         words::basename(&cmd_word.text)
     } else {
         name.to_string()
     };
     let arg = extract::interpreter_script_arg(&looked_up, &command.words, at + 1);
+    if path_cmd && (!state.all_scripts || arg.is_none()) {
+        paths::check_candidate(
+            cmd_word,
+            command.dynamic,
+            dir,
+            state.script_dirs,
+            state.all_scripts,
+            state.line_offset,
+            hits,
+        );
+    }
     super::argument::check_argument(name, arg, command.dynamic, dir, state, hits);
 }
 
@@ -84,7 +85,7 @@ pub(super) fn try_shell_c(
         hits.push(unanalyzable(
             op_line,
             operand.text.clone(),
-            format!("passes a dynamic script to `{name} -c`, which cannot be statically checked against workflow path filters. Run the script directly with a literal path."),
+            format!("passes a dynamic script to `{name} -c`, which cannot be statically checked {}. Run the script directly with a literal path.", paths::proof_target(state.all_scripts)),
         ));
         return true;
     }
@@ -163,7 +164,7 @@ fn descend(
         hits.push(unanalyzable(
             line,
             String::new(),
-            "nests shell commands more than 4 levels deep, so repository script paths could not be checked against workflow path filters. Flatten the nested shell command.".to_string(),
+            format!("nests shell commands more than 4 levels deep, so repository script paths could not be checked {}. Flatten the nested shell command.", paths::proof_target(state.all_scripts)),
         ));
         return;
     }
@@ -173,6 +174,7 @@ fn descend(
         depth: state.depth + 1,
         pipeline,
         bash,
+        all_scripts: state.all_scripts,
     };
     super::scan_nested(body, dir, &nested, hits);
 }

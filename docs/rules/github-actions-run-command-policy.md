@@ -26,6 +26,15 @@ shell scripts. Findings identify calls that lack a required argument or put
 a forbidden value in a positional argument. Commands outside the repository's
 policy pass without a finding.
 
+A command entry may also set `requireEnv`. The rule uses parsed command facts,
+not text search: for every matched invocation, each listed name must be visible
+in the step's env mapping or inherited from the job or workflow env mapping.
+A leading `NAME=value` shell assignment on the same command also satisfies it.
+Dynamic or malformed env mappings make the result unanalyzable rather than
+proving the variable absent. So does an earlier step in the same job that uses
+an action or writes to `$GITHUB_ENV`, either of which can export the name. A
+write made inside a script file that the step calls is not seen.
+
 Bash comparisons such as `[[ "$code" == 204 || "$code" == 404 ]]` and arithmetic
 such as `(( $count > 0 ))` use values as operands. A command substitution still
 runs a command, so `(( $(git push) > 0 ))` checks `git push` against the configured

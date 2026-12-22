@@ -1,0 +1,102 @@
+use crate::run_command_policy::judge::{Hit, HitKind};
+use crate::run_command_policy::RULE_ID;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+
+fn prefix(rel: &str, line: usize, place: Option<&str>) -> String {
+    match place {
+        Some(place) => format!("{rel}:{line}: {place}"),
+        None => format!("{rel}:{line}:"),
+    }
+}
+
+pub(super) fn build_finding(
+    rel: &str,
+    line: usize,
+    place: Option<&str>,
+    hit: &Hit,
+    rule_message: Option<&str>,
+) -> RuleFinding {
+    let head = prefix(rel, line, place);
+    let (target, message) = match &hit.kind {
+        HitKind::MissingRequired {
+            command,
+            required,
+            policy_message,
+        } => {
+            let tail = custom_or_default(policy_message.as_deref().or(rule_message), || {
+                format!("Add `{required}` to the `{command}` command.")
+            });
+            (
+                command.clone(),
+                format!("{head} runs `{command}` without required argument `{required}`. {tail}"),
+            )
+        }
+        HitKind::MissingAnyRequired {
+            command,
+            alternatives,
+            policy_message,
+        } => {
+            let alts = alternatives
+                .iter()
+                .map(|item| format!("`{item}`"))
+                .collect::<Vec<_>>()
+                .join(" or ");
+            let tail = custom_or_default(policy_message.as_deref().or(rule_message), || {
+                format!("Pass one of those arguments to `{command}`.")
+            });
+            (
+                command.clone(),
+                format!("{head} runs `{command}` without any of {alts}. {tail}"),
+            )
+        }
+        HitKind::MissingEnv {
+            command,
+            name,
+            policy_message,
+        } => {
+            let tail = custom_or_default(policy_message.as_deref().or(rule_message), || {
+                format!("Set `{name}` in the step, job, or workflow `env`, or as a leading `{name}=value` assignment.")
+            });
+            (
+                command.clone(),
+                format!("{head} runs `{command}` without required env `{name}`. {tail}"),
+            )
+        }
+        HitKind::ForbiddenArg {
+            command,
+            argument,
+            pattern,
+            policy_message,
+        } => {
+            let tail = custom_or_default(policy_message.as_deref().or(rule_message), || {
+                format!("Rewrite the `{command}` invocation without that argument pattern.")
+            });
+            (
+                command.clone(),
+                format!(
+                    "{head} passes forbidden argument `{argument}` to `{command}` (matched `/{pattern}/`). {tail}"
+                ),
+            )
+        }
+        HitKind::Unanalyzable { detail, .. } => {
+            ("unanalyzable".to_string(), format!("{head} {detail}"))
+        }
+    };
+    RuleFinding {
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+        rule: RULE_ID.to_string(),
+        file: rel.to_string(),
+        line,
+        message,
+        import: None,
+        target: Some(target),
+    }
+}
+
+fn custom_or_default(custom: Option<&str>, fallback: impl FnOnce() -> String) -> String {
+    match custom {
+        Some(text) => text.to_string(),
+        None => fallback(),
+    }
+}

@@ -50,6 +50,7 @@ pub(super) fn assemble(
         path: path.to_path_buf(),
         executor_bindings,
         calls: collected.calls,
+        rust_sql_executions: Vec::new(),
         undeclared_executor_types: collected.undeclared_executor_types,
         call_spans: collected.call_spans,
         forwarded_sql_slots: collected.forwarded_sql_slots,

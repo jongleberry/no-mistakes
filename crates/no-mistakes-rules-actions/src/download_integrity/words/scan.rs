@@ -1,6 +1,7 @@
-use super::{flush_command, push_char, skip_arithmetic, Command, HeredocBody, Parse, Range};
+use super::{flush_command, push_char, Command, HeredocBody, Parse, Range};
 use crate::command_lex::heredoc::Document;
 
+mod arithmetic;
 mod comment;
 mod redirection;
 mod word;
@@ -19,12 +20,14 @@ struct Scan<'a> {
     word_expansion_may_split: bool,
     word_quoted_expansion: Option<(usize, usize)>,
     word_bare_expansion: Option<(usize, usize)>,
+    word_parameter_expansions: Vec<(usize, usize)>,
     quoting: Option<char>,
     current: Command,
     commands: Vec<Command>,
     pending: Vec<(Document, bool)>,
     heredoc_ranges: Vec<Range<usize>>,
     heredoc_bodies: Vec<HeredocBody>,
+    arithmetic_ranges: Vec<Range<usize>>,
     unterminated: bool,
     stop: bool,
     collect_skips: bool,
@@ -56,6 +59,7 @@ pub(super) fn run(
         word_expansion_may_split: false,
         word_quoted_expansion: None,
         word_bare_expansion: None,
+        word_parameter_expansions: Vec::new(),
         quoting: None,
         current: Command {
             anchor: 0,
@@ -68,6 +72,7 @@ pub(super) fn run(
         pending: Vec::new(),
         heredoc_ranges: Vec::new(),
         heredoc_bodies: Vec::new(),
+        arithmetic_ranges: Vec::new(),
         unterminated: false,
         stop: false,
         collect_skips,
@@ -89,6 +94,7 @@ pub(super) fn run(
         skip_lines: scan.skip_lines,
         heredoc_ranges: scan.heredoc_ranges,
         heredoc_bodies: scan.heredoc_bodies,
+        arithmetic_ranges: scan.arithmetic_ranges,
     }
 }
 
@@ -122,22 +128,6 @@ impl Scan<'_> {
         }
         self.index += 2;
         self.line += 1;
-        true
-    }
-
-    /// `(( ... ))` is an arithmetic command, not a here-document. A shift
-    /// inside it must not swallow the rest of the step.
-    fn arithmetic(&mut self) -> bool {
-        if self.quoting.is_some()
-            || !self.word.is_empty()
-            || !self.current.words.is_empty()
-            || self.chars.get(self.index) != Some(&'(')
-            || self.chars.get(self.index + 1) != Some(&'(')
-        {
-            return false;
-        }
-        self.index = skip_arithmetic(self.chars, self.index, &mut self.line);
-        self.wordless_stage = true;
         true
     }
 

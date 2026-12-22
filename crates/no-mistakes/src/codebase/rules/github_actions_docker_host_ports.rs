@@ -4,7 +4,7 @@ use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-pub use no_mistakes_rules_actions::docker_host_ports::RULE_ID;
+pub use no_mistakes_rules_actions::docker_host_ports::{Options, RULE_ID};
 use no_mistakes_rules_actions::rules::docker_host_ports as moved;
 use std::path::{Path, PathBuf};
 

@@ -1,0 +1,19 @@
+version: 2
+effort: max
+rules:
+  - rule: postgres-lock-written-rows-only
+    scope: repository
+    options:
+      importSpecifier: sqlx
+      include: ["src/**"]
+      executorNames: [query, query_as, query_scalar]
+      unanalyzableSql: fail
+      checks:
+        row-lock-unwritten-relation: fail
+        row-lock-outside-transaction: fail
+  - rule: postgres-lock-ordering
+    scope: repository
+    include: ["src/**/*.rs"]
+    options:
+      importSpecifier: sqlx
+      executorNames: [query]

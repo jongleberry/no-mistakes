@@ -1,7 +1,11 @@
-use super::RuleValidator;
+use super::{decode, RuleValidator};
 use crate::codebase::rules;
 
 pub(super) const VALIDATORS: &[RuleValidator] = &[
+    (
+        rules::github_actions_docker_host_ports::RULE_ID,
+        decode::<rules::github_actions_docker_host_ports::Options>,
+    ),
     (rules::csharp_no_async_void_delegate::RULE_ID, |rule, _| {
         rules::csharp_no_async_void_delegate::compile_options(rule.strict_rule_options()?).map(drop)
     }),

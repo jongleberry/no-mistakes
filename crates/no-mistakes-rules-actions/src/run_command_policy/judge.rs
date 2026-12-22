@@ -3,55 +3,23 @@ use super::options::CompiledOptions;
 use crate::download_integrity::words::{self, Word};
 
 mod dynamic;
+mod env;
+mod hit;
 mod operands;
 mod shell_c;
 
+pub(in crate::run_command_policy) use env::EnvState;
+pub(super) use hit::{Hit, HitKind};
+
 const MAX_NESTED_DEPTH: usize = 4;
 
-#[derive(Debug)]
-pub(super) struct Hit {
-    pub(super) line: usize,
-    pub(super) kind: HitKind,
-}
-
-#[derive(Debug)]
-pub(super) enum HitKind {
-    MissingRequired {
-        command: String,
-        required: String,
-        policy_message: Option<String>,
-    },
-    MissingAnyRequired {
-        command: String,
-        alternatives: Vec<String>,
-        policy_message: Option<String>,
-    },
-    ForbiddenArg {
-        command: String,
-        argument: String,
-        pattern: String,
-        policy_message: Option<String>,
-    },
-    Unanalyzable {
-        token: String,
-        detail: String,
-    },
-}
-
-impl Hit {
-    pub(super) fn token(&self) -> Option<&str> {
-        match &self.kind {
-            HitKind::MissingRequired { command, .. }
-            | HitKind::MissingAnyRequired { command, .. } => command.split_whitespace().next(),
-            HitKind::ForbiddenArg { argument, .. } => Some(argument.as_str()),
-            HitKind::Unanalyzable { token, .. } => (!token.is_empty()).then_some(token.as_str()),
-        }
-    }
-}
-
-pub(super) fn scan_script(script: &str, compiled: &CompiledOptions) -> Vec<Hit> {
+pub(in crate::run_command_policy) fn scan_script_with_env(
+    script: &str,
+    compiled: &CompiledOptions,
+    env: &EnvState,
+) -> Vec<Hit> {
     let mut hits = Vec::new();
-    scan_nested(script, compiled, 0, 0, &mut hits);
+    scan_nested(script, compiled, 0, 0, env, &mut hits);
     hits.sort_by_key(|hit| hit.line);
     hits
 }
@@ -61,6 +29,7 @@ fn scan_nested(
     compiled: &CompiledOptions,
     line_offset: usize,
     depth: usize,
+    env: &EnvState,
     hits: &mut Vec<Hit>,
 ) {
     let parsed = operands::parse(script, line_offset, hits);
@@ -71,6 +40,8 @@ fn scan_nested(
         hits.push(unanalyzable(1 + line_offset, String::new(), detail));
         return;
     }
+    let mut current_env = env.clone();
+    let mut mutation_lines = std::collections::BTreeSet::new();
     for command in &parsed.commands {
         let Some((name, at)) = words::command_at(&command.words) else {
             continue;
@@ -96,25 +67,44 @@ fn scan_nested(
             ));
             continue;
         }
-        if shell_c::try_scan_shell_c(&name, command, at, line_offset, depth, compiled, hits) {
-            continue;
-        }
-        check_command(
-            &command.words,
+        if !shell_c::try_scan_shell_c(
+            &name,
+            command,
             at,
-            command.dynamic,
             line_offset,
+            depth,
             compiled,
+            &current_env,
             hits,
-        );
+        ) {
+            check_command(
+                &command.words,
+                at,
+                command.dynamic,
+                line_offset,
+                compiled,
+                &current_env,
+                hits,
+            );
+        }
+        if env::shell_env_may_change(&name, &command.words, at, compiled) {
+            current_env.mark_mutated();
+            mutation_lines.insert(cmd_line);
+        }
     }
     for (sub_line, _, body) in &parsed.substitutions {
+        let absolute_line = line_offset + sub_line;
+        let mut substitution_env = env.clone();
+        if mutation_lines.range(..=absolute_line).next().is_some() {
+            substitution_env.mark_mutated();
+        }
         scan_nested_body(
             body,
-            line_offset + sub_line,
+            absolute_line,
             "a command substitution",
             depth,
             compiled,
+            &substitution_env,
             hits,
         );
     }
@@ -126,10 +116,11 @@ fn scan_nested_body(
     kind: &str,
     depth: usize,
     compiled: &CompiledOptions,
+    env: &EnvState,
     hits: &mut Vec<Hit>,
 ) {
     if depth < MAX_NESTED_DEPTH {
-        scan_nested(body, compiled, line.saturating_sub(1), depth + 1, hits);
+        scan_nested(body, compiled, line.saturating_sub(1), depth + 1, env, hits);
     } else {
         let token = body.lines().next().unwrap_or_default().trim().to_owned();
         let detail = format!(
@@ -152,6 +143,7 @@ fn check_command(
     command_dynamic: bool,
     line_offset: usize,
     compiled: &CompiledOptions,
+    env: &EnvState,
     hits: &mut Vec<Hit>,
 ) {
     let mut dynamic_subcommand_reported = false;
@@ -173,6 +165,7 @@ fn check_command(
                     hit.line += line_offset;
                     hits.push(hit);
                 }
+                env::evaluate_env(words, at, policy, env, line_offset, hits);
             }
         }
     }
@@ -191,4 +184,10 @@ fn syntax_abstention(parsed: &words::Parse) -> Option<&'static str> {
 }
 
 #[cfg(test)]
-mod tests;
+mod core_tests;
+#[cfg(test)]
+mod dynamic_command_tests;
+#[cfg(test)]
+mod shell_tests;
+#[cfg(test)]
+pub(in crate::run_command_policy) mod tests;

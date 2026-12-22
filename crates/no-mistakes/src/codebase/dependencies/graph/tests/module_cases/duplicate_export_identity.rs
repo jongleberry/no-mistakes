@@ -65,14 +65,12 @@ fn duplicate_display_exports_select_the_module_binding_identity() {
         },
     );
     let file_facts = facts.get(&file).expect("duplicate export fixture");
-    let target_ids_in_file = file_facts
-        .callable_scope_ids
-        .iter()
-        .filter(|(_, scope)| *scope == "target")
-        .map(|(id, _)| *id)
-        .collect::<Vec<_>>();
     assert_eq!(
-        target_ids_in_file.len(),
+        file_facts
+            .callable_scope_ids
+            .iter()
+            .filter(|(_, scope)| *scope == "target")
+            .count(),
         2,
         "the fixture must keep two same-spelled target callables: {file_facts:#?}"
     );

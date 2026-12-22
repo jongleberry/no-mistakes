@@ -32,7 +32,8 @@ fn prepared_graph_config_reuses_a_supplied_test_filter() {
             "prepared check/graph path must not rebuild graph config without a filter"
         );
     }
-    assert!(graph_plan.contains("TestFileFilter::new(root, config)"));
+    assert!(!graph_plan.contains("TestFileFilter::new("));
+    assert!(graph_plan.contains("check_test_filter(root, config, inputs.visible_paths)"));
     assert!(graph_plan.contains("let result = prepare("));
     assert!(graph_plan.contains("prepare_graph_config_with_test_filter_and_shared_workspace"));
     assert!(graph_plan.contains("(test_filter, inputs.workspace.cloned())"));

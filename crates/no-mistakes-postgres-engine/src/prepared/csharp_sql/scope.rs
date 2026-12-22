@@ -11,7 +11,9 @@ pub(super) fn retain_unchanged(outer: &mut Scope, inner: &Scope) {
             return true;
         }
         // A property write changes the stamp, but the command may still be proven.
-        if let (Binding::Command(before), Binding::Command(after)) = (&mut proof.0, &other.0) {
+        if let (Binding::Command(before), Binding::Command(after)) =
+            (&mut proof.binding, &other.binding)
+        {
             if before.creation == after.creation
                 && before.has_connection == after.has_connection
                 && before.transaction_valid == after.transaction_valid
@@ -72,12 +74,15 @@ pub(super) fn invalidate_mutations(node: Node<'_>, source: &str, scope: &mut Sco
     let creations: BTreeSet<_> = changed
         .iter()
         .filter_map(|name| match scope.get(name) {
-            Some((Binding::Command(command), _)) => Some(command.creation),
-            _ => None,
+            Some(entry) => match &entry.binding {
+                Binding::Command(command) => Some(command.creation),
+                _ => None,
+            },
+            None => None,
         })
         .collect();
-    scope.retain(|name, (binding, _)| {
-        if let Binding::Command(command) = binding {
+    scope.retain(|name, entry| {
+        if let Binding::Command(command) = &mut entry.binding {
             if creations.contains(&command.creation) {
                 command.sql = None;
             }

@@ -1,7 +1,9 @@
 use super::literals::prop_key_name;
 use crate::facts::DynamoOpKind;
 use no_mistakes_ts_facts::ast::js_literal;
-use oxc_ast::ast::{BindingPattern, Expression, ImportDeclarationSpecifier, Program, Statement};
+use oxc_ast::ast::{
+    BindingPattern, Expression, ImportDeclarationSpecifier, ModuleExportName, Program, Statement,
+};
 use rustc_hash::{FxHashMap, FxHashSet};
 
 const SDK_MODULES: &[&str] = &["@aws-sdk/client-dynamodb", "@aws-sdk/lib-dynamodb"];
@@ -16,16 +18,20 @@ pub struct TsDynamoImports {
     pub command_aliases: FxHashMap<String, DynamoOpKind>,
     pub paginator_aliases: FxHashMap<String, DynamoOpKind>,
     pub client_classes: FxHashSet<String>,
+    pub sdk_client_bindings: FxHashSet<u32>,
     pub namespaces: FxHashSet<String>,
+    pub sdk_namespace_bindings: FxHashSet<u32>,
     pub custom_wrappers: FxHashSet<String>,
 }
 
 impl TsDynamoImports {
-    pub fn collect(program: &Program<'_>, custom_wrappers: &[String]) -> Self {
+    pub fn collect(
+        program: &Program<'_>,
+        custom_wrappers: &[String],
+        bindings: &FxHashMap<u32, u32>,
+    ) -> Self {
         let mut out = Self::default();
-        for w in custom_wrappers {
-            out.custom_wrappers.insert(w.clone());
-        }
+        out.custom_wrappers.extend(custom_wrappers.iter().cloned());
         for stmt in &program.body {
             if let Statement::ImportDeclaration(decl) = stmt {
                 let Some(source) = decl.source.value.as_str() else {
@@ -40,27 +46,30 @@ impl TsDynamoImports {
                     match spec {
                         ImportDeclarationSpecifier::ImportSpecifier(named) => {
                             let imported = match &named.imported {
-                                oxc_ast::ast::ModuleExportName::IdentifierName(id) => {
+                                ModuleExportName::IdentifierName(id) => id.name.as_str().to_owned(),
+                                ModuleExportName::IdentifierReference(id) => {
                                     id.name.as_str().to_owned()
                                 }
-                                oxc_ast::ast::ModuleExportName::IdentifierReference(id) => {
-                                    id.name.as_str().to_owned()
-                                }
-                                oxc_ast::ast::ModuleExportName::StringLiteral(s) => {
-                                    js_literal(s).into_owned()
-                                }
+                                ModuleExportName::StringLiteral(s) => js_literal(s).into_owned(),
                             };
-                            let local = named.local.name.as_str().to_owned();
-                            register_sdk_symbol(&mut out, &imported, local);
+                            let span = canonical_span(bindings, named.local.span.start);
+                            register_sdk_symbol(
+                                &mut out,
+                                &imported,
+                                named.local.name.to_string(),
+                                span,
+                            );
                         }
                         ImportDeclarationSpecifier::ImportNamespaceSpecifier(ns) => {
                             out.namespaces.insert(ns.local.name.as_str().to_owned());
+                            out.sdk_namespace_bindings
+                                .insert(canonical_span(bindings, ns.local.span.start));
                         }
                         ImportDeclarationSpecifier::ImportDefaultSpecifier(_) => {}
                     }
                 }
             } else if let Statement::VariableDeclaration(var) = stmt {
-                collect_cjs_require(var, &mut out);
+                collect_cjs_require(var, &mut out, bindings);
             }
         }
         out
@@ -69,13 +78,14 @@ impl TsDynamoImports {
     pub fn resolve_command_name(&self, name: &str) -> Option<DynamoOpKind> {
         self.command_aliases.get(name).copied()
     }
-
     pub fn resolve_paginator_name(&self, name: &str) -> Option<DynamoOpKind> {
         self.paginator_aliases.get(name).copied()
     }
 }
-
-fn register_sdk_symbol(out: &mut TsDynamoImports, imported: &str, local: String) {
+fn canonical_span(bindings: &FxHashMap<u32, u32>, start: u32) -> u32 {
+    bindings.get(&start).copied().unwrap_or(start)
+}
+fn register_sdk_symbol(out: &mut TsDynamoImports, imported: &str, local: String, span: u32) {
     if let Some(op) = map_command_symbol(imported) {
         out.command_aliases.insert(local, op);
     } else if let Some(op) = map_paginator_symbol(imported) {
@@ -84,10 +94,15 @@ fn register_sdk_symbol(out: &mut TsDynamoImports, imported: &str, local: String)
         out.metadata_commands.insert(local);
     } else if is_client_symbol(imported) {
         out.client_classes.insert(local);
+        out.sdk_client_bindings.insert(span);
     }
 }
 
-fn collect_cjs_require(var: &oxc_ast::ast::VariableDeclaration<'_>, out: &mut TsDynamoImports) {
+fn collect_cjs_require(
+    var: &oxc_ast::ast::VariableDeclaration<'_>,
+    out: &mut TsDynamoImports,
+    bindings: &FxHashMap<u32, u32>,
+) {
     for decl in &var.declarations {
         let Some(init) = decl.init.as_ref().and_then(unwrap_cjs_require_source) else {
             continue;
@@ -103,12 +118,15 @@ fn collect_cjs_require(var: &oxc_ast::ast::VariableDeclaration<'_>, out: &mut Ts
                         continue;
                     };
                     if let BindingPattern::BindingIdentifier(local) = &prop.value {
-                        register_sdk_symbol(out, &imported, local.name.as_str().to_owned());
+                        let span = canonical_span(bindings, local.span.start);
+                        register_sdk_symbol(out, &imported, local.name.to_string(), span);
                     }
                 }
             }
             BindingPattern::BindingIdentifier(id) => {
                 out.namespaces.insert(id.name.as_str().to_owned());
+                out.sdk_namespace_bindings
+                    .insert(canonical_span(bindings, id.span.start));
             }
             _ => {}
         }
@@ -148,51 +166,4 @@ fn unwrap_cjs_require_source(mut expr: &Expression<'_>) -> Option<String> {
     }
 }
 
-pub fn map_command_symbol(name: &str) -> Option<DynamoOpKind> {
-    match name {
-        "ScanCommand" => Some(DynamoOpKind::Scan),
-        "QueryCommand" => Some(DynamoOpKind::Query),
-        "GetItemCommand" | "GetCommand" => Some(DynamoOpKind::GetItem),
-        "PutItemCommand" | "PutCommand" => Some(DynamoOpKind::PutItem),
-        "UpdateItemCommand" | "UpdateCommand" => Some(DynamoOpKind::UpdateItem),
-        "DeleteItemCommand" | "DeleteCommand" => Some(DynamoOpKind::DeleteItem),
-        "BatchGetItemCommand" | "BatchGetCommand" => Some(DynamoOpKind::BatchGetItem),
-        "BatchWriteItemCommand" | "BatchWriteCommand" => Some(DynamoOpKind::BatchWriteItem),
-        "TransactWriteItemsCommand" | "TransactWriteCommand" => {
-            Some(DynamoOpKind::TransactWriteItems)
-        }
-        "TransactGetItemsCommand" | "TransactGetCommand" => Some(DynamoOpKind::TransactGetItems),
-        _ => None,
-    }
-}
-
-pub fn map_paginator_symbol(name: &str) -> Option<DynamoOpKind> {
-    match name {
-        "paginateQuery" => Some(DynamoOpKind::PaginateQuery),
-        "paginateScan" => Some(DynamoOpKind::PaginateScan),
-        _ => None,
-    }
-}
-
-pub fn map_client_method(name: &str) -> Option<DynamoOpKind> {
-    match name {
-        "scan" => Some(DynamoOpKind::Scan),
-        "query" => Some(DynamoOpKind::Query),
-        "getItem" | "get" => Some(DynamoOpKind::GetItem),
-        "putItem" | "put" => Some(DynamoOpKind::PutItem),
-        "updateItem" | "update" => Some(DynamoOpKind::UpdateItem),
-        "deleteItem" | "delete" => Some(DynamoOpKind::DeleteItem),
-        "batchGetItem" | "batchGet" => Some(DynamoOpKind::BatchGetItem),
-        "batchWriteItem" | "batchWrite" => Some(DynamoOpKind::BatchWriteItem),
-        "transactWriteItems" | "transactWrite" => Some(DynamoOpKind::TransactWriteItems),
-        "transactGetItems" | "transactGet" => Some(DynamoOpKind::TransactGetItems),
-        _ => None,
-    }
-}
-
-pub fn is_client_symbol(name: &str) -> bool {
-    matches!(
-        name,
-        "DynamoDBClient" | "DynamoDBDocumentClient" | "DynamoDB" | "DynamoDBDocument"
-    )
-}
+include!("imports_symbols.rs");

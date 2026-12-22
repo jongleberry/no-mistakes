@@ -1,5 +1,5 @@
 use super::check_json_case::case;
-use super::check_json_snapshot::assert_saved_fixture;
+use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_with_env};
 
 type Case = (&'static str, std::path::PathBuf, std::path::PathBuf);
 
@@ -143,13 +143,14 @@ fn server_route_client_boundary_json_matches_snapshot() {
 #[test]
 fn server_route_client_boundary_native_json_matches_snapshot() {
     let native = "rules/server-route-client-boundary/native";
-    assert_saved_fixture(
+    assert_saved_fixture_with_env(
         "server_route_client_boundary_native",
         &[
             c("default", native, "default.yml"),
             c("opt_out", native, "opt-out.yml"),
             c("broken", native, "broken.yml"),
         ],
+        &[("PATH", "")],
     );
 }
 

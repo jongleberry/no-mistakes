@@ -106,9 +106,15 @@ the next request provides evidence that the result can be continued.
 
 A recognized command alone cannot establish a DynamoDB operation. For example,
 `logger.send(new ScanCommand(input))` produces an unresolved diagnostic, while
-the same call on a DynamoDB client still counts as a scan. Local re-exports
-and factories can hide SDK bindings. The rule reports recognizable sends it
-cannot trace, including Rust builder chains with an unknown receiver.
+the same call on a DynamoDB client still counts as a scan. Same-file
+unconditional factories and non-escaping `const` `Map` or object client
+registries resolve back to SDK clients and configured `customWrappers` (with a
+defined guard, non-null assertion, or optional chaining after a lookup). Async,
+conditional, recursive, reassigned, escaped, partly unknown, or unguarded
+receivers stay unresolved so they are never treated as safe. Local re-exports
+and cross-file factories can still hide SDK bindings; the rule reports
+recognizable sends it cannot trace, including Rust builder chains with an
+unknown receiver.
 
 A dynamic table, item, key, index or query condition can prevent a configured
 tenant, TTL or schema check. The rule identifies the missing evidence so that

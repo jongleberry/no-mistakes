@@ -1,0 +1,9 @@
+effort: max
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: PostgresNIO
+      include: ['Sources/**/*.swift']
+      executorNames: [query, simpleQuery]
+      unanalyzableSql: fail

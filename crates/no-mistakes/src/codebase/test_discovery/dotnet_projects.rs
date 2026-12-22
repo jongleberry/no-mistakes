@@ -50,8 +50,9 @@ pub(super) fn dotnet_projects_lossy_from_visible(
     root: &Path,
     config: &NoMistakesConfig,
     visible_paths: &[PathBuf],
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> Vec<ConfigProject> {
-    collect_projects(root, config, visible_paths, None).0
+    collect_projects(root, config, visible_paths, sources).0
 }
 
 fn collect_projects(

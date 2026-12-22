@@ -107,7 +107,7 @@ rules:
 
 ## Effort
 
-All static checks and efficiency advisories run at default effort without live AWS credentials or network calls. Set top-level `unanalyzable: advise` for advisory diagnostics, `report` for findings or `ignore` to suppress them independently of `warnings`. Use direct SDK imports, a traceable client or document client, or a trusted receiver in `customWrappers`. Use static table, item/key, index and key condition inputs where policies need them. The collector does not follow arbitrary factories across files. Local SDK command names and Rust operation chains are clues, never proof of a client. A send with neither a recognizable DynamoDB shape nor a client binding is outside scope.
+All static checks and efficiency advisories run at default effort without live AWS credentials or network calls. Set top-level `unanalyzable: advise` for advisory diagnostics, `report` for findings or `ignore` to suppress them independently of `warnings`. Use direct SDK imports, a traceable client or document client, a same-file unconditional factory, a non-escaping `const` `Map`/object registry (guarded, `!`, or `?.` after lookup), or a trusted receiver in `customWrappers`. Async, conditional, recursive, reassigned, escaped, or unguarded lookups stay unresolved. Use static table, item/key, index and key condition inputs where policies need them. The collector does not follow arbitrary factories across files. Local SDK command names and Rust operation chains are clues, never proof of a client. A send with neither a recognizable DynamoDB shape nor a client binding is outside scope.
 
 ## Valid example
 

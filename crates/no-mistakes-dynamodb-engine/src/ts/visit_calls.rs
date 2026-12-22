@@ -167,20 +167,15 @@ impl<'a> TsCollector<'a> {
         if let Expression::StaticMemberExpression(member) = &call.callee {
             let prop = member.property.name.as_str();
             if prop == "send" {
-                return self.handle_send(call, &member.object);
+                return self.handle_send(call, &member.object, member.optional);
             } else if matches!(prop, "map" | "forEach") {
                 self.loop_depth += 1;
                 walk::walk_call_expression(self, call);
                 self.loop_depth -= 1;
                 return true;
-            } else if let Expression::Identifier(obj) = &member.object {
-                if self.lookup_client_var(obj.name.as_str()) {
-                    if let Some(op) = map_client_method(prop) {
-                        let arg0 = call.arguments.first().and_then(|a| a.as_expression());
-                        self.record_op(call.span, op, arg0, None);
-                        self.walk_nested_call_args(call);
-                        return true;
-                    }
+            } else if let Some(op) = map_client_method(prop) {
+                if self.handle_client_method(call, &member.object, member.optional, op) {
+                    return true;
                 }
             }
         }

@@ -116,7 +116,7 @@ pub(super) fn exports(
     let mut names = FxHashMap::default();
     let mut record = |name: &str, value: Option<&Expression<'_>>| {
         let Some(expr) = value else { return };
-        if is_client_init(expr, &collector.imports) {
+        if is_client_init(expr, &collector.imports, &collector.local_clients.bindings) {
             names.insert(name.to_owned(), Role::Client);
         } else if collector.match_command_new(expr).is_some() {
             names.insert(name.to_owned(), Role::Command);

@@ -94,24 +94,8 @@ export interface ReactNoUsePromiseResolveOptions {
   unanalyzable?: "finding" | "ignore";
 }
 
-export interface RestrictedApiTarget {
-  source?: string;
-  importedNamePattern?: string;
-  callNamePattern?: string;
-  discardedResultOnly?: boolean;
-  referenceNamePattern?: string;
-  declarationNamePattern?: string;
-  propertyNamePattern?: string;
-  destructureNamePattern?: string;
-  constructNamePattern?: string;
-  constructArgumentCount?: number;
-  message?: string;
-}
+export * from "./restricted-api-options";
 
-export interface RestrictedApiUsageOptions {
-  includeTypeImports?: boolean;
-  targets: RestrictedApiTarget[];
-}
 export interface NextjsNoManualScriptTagsOptions {
   allowInlineScriptIds?: string[];
   allowInlineScriptIdPatterns?: string[];
@@ -168,6 +152,7 @@ export interface RequireOptionsOnImportedCallTarget {
   sourceSpecifierPatterns?: string[];
   globalNamePatterns?: string[];
   localNamePatterns?: string[];
+  identifierNamePatterns?: string[];
   receiverPatterns?: string[];
   calleeNamePatterns?: string[];
   optionsPosition: number;

@@ -1,0 +1,1511 @@
+{
+  "jest_version": "30.5.2",
+  "cases": [
+    {
+      "name": "2p_default_root_0",
+      "testMatch": [
+        "**/*.test.js",
+        "!**/e2e/*.test.js"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js"
+      ]
+    },
+    {
+      "name": "2p_default_root_1",
+      "testMatch": [
+        "**/*.test.js",
+        "!**/sub/**"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js"
+      ]
+    },
+    {
+      "name": "2p_default_root_2",
+      "testMatch": [
+        "**/*.test.js",
+        "!**/src/t?.test.js"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js"
+      ]
+    },
+    {
+      "name": "2p_default_root_3",
+      "testMatch": [
+        "**/*.test.js",
+        "!**/.hidden/**"
+      ],
+      "jest_selected": [
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js"
+      ]
+    },
+    {
+      "name": "2p_default_root_4",
+      "testMatch": [
+        "**/*.{test,Test}.js",
+        "!**/e2e/*.test.js"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/Case.Test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js"
+      ]
+    },
+    {
+      "name": "2p_default_root_5",
+      "testMatch": [
+        "**/*.{test,Test}.js",
+        "!**/sub/**"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/Case.Test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js"
+      ]
+    },
+    {
+      "name": "2p_default_root_6",
+      "testMatch": [
+        "**/*.{test,Test}.js",
+        "!**/src/t?.test.js"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/Case.Test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js"
+      ]
+    },
+    {
+      "name": "2p_default_root_7",
+      "testMatch": [
+        "**/*.{test,Test}.js",
+        "!**/.hidden/**"
+      ],
+      "jest_selected": [
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/Case.Test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js"
+      ]
+    },
+    {
+      "name": "2p_default_root_8",
+      "testMatch": [
+        "**/src/t[1-2].test.js",
+        "!**/e2e/*.test.js"
+      ],
+      "jest_selected": [
+        "src/t1.test.js",
+        "src/t2.test.js"
+      ]
+    },
+    {
+      "name": "2p_default_root_9",
+      "testMatch": [
+        "**/src/t[1-2].test.js",
+        "!**/sub/**"
+      ],
+      "jest_selected": [
+        "src/t1.test.js",
+        "src/t2.test.js"
+      ]
+    },
+    {
+      "name": "2p_default_root_10",
+      "testMatch": [
+        "**/src/t[1-2].test.js",
+        "!**/src/t?.test.js"
+      ],
+      "jest_selected": []
+    },
+    {
+      "name": "2p_default_root_11",
+      "testMatch": [
+        "**/src/t[1-2].test.js",
+        "!**/.hidden/**"
+      ],
+      "jest_selected": [
+        "src/t1.test.js",
+        "src/t2.test.js"
+      ]
+    },
+    {
+      "name": "2p_default_root_12",
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/e2e/*.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "2p_default_root_13",
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/sub/**"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "2p_default_root_14",
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/src/t?.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js"
+      ]
+    },
+    {
+      "name": "2p_default_root_15",
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/.hidden/**"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "2p_src_root_16",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/e2e/*.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "2p_src_root_17",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/sub/**"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "2p_src_root_18",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/src/t?.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js"
+      ]
+    },
+    {
+      "name": "2p_src_root_19",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/.hidden/**"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "2p_src_root_20",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "**/*.{test,Test}.js",
+        "!**/e2e/*.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/Case.Test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "2p_src_root_21",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "**/*.{test,Test}.js",
+        "!**/sub/**"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/Case.Test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "2p_src_root_22",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "**/*.{test,Test}.js",
+        "!**/src/t?.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/Case.Test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js"
+      ]
+    },
+    {
+      "name": "2p_src_root_23",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "**/*.{test,Test}.js",
+        "!**/.hidden/**"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/Case.Test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "2p_src_root_24",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "**/src/t[1-2].test.js",
+        "!**/e2e/*.test.js"
+      ],
+      "jest_selected": [
+        "src/t1.test.js",
+        "src/t2.test.js"
+      ]
+    },
+    {
+      "name": "2p_src_root_25",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "**/src/t[1-2].test.js",
+        "!**/sub/**"
+      ],
+      "jest_selected": [
+        "src/t1.test.js",
+        "src/t2.test.js"
+      ]
+    },
+    {
+      "name": "2p_src_root_26",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "**/src/t[1-2].test.js",
+        "!**/src/t?.test.js"
+      ],
+      "jest_selected": []
+    },
+    {
+      "name": "2p_src_root_27",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "**/src/t[1-2].test.js",
+        "!**/.hidden/**"
+      ],
+      "jest_selected": [
+        "src/t1.test.js",
+        "src/t2.test.js"
+      ]
+    },
+    {
+      "name": "2p_src_root_28",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/e2e/*.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "2p_src_root_29",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/sub/**"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "2p_src_root_30",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/src/t?.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js"
+      ]
+    },
+    {
+      "name": "2p_src_root_31",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/.hidden/**"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "2p_two_roots_32",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/e2e/*.test.js"
+      ],
+      "jest_selected": [
+        "e2e/nested/deep.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "2p_two_roots_33",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/sub/**"
+      ],
+      "jest_selected": [
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "2p_two_roots_34",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/src/t?.test.js"
+      ],
+      "jest_selected": [
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js"
+      ]
+    },
+    {
+      "name": "2p_two_roots_35",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/.hidden/**"
+      ],
+      "jest_selected": [
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "2p_two_roots_36",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "**/*.{test,Test}.js",
+        "!**/e2e/*.test.js"
+      ],
+      "jest_selected": [
+        "e2e/nested/deep.test.js",
+        "src/.dot.test.js",
+        "src/Case.Test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "2p_two_roots_37",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "**/*.{test,Test}.js",
+        "!**/sub/**"
+      ],
+      "jest_selected": [
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "src/.dot.test.js",
+        "src/Case.Test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "2p_two_roots_38",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "**/*.{test,Test}.js",
+        "!**/src/t?.test.js"
+      ],
+      "jest_selected": [
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "src/.dot.test.js",
+        "src/Case.Test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js"
+      ]
+    },
+    {
+      "name": "2p_two_roots_39",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "**/*.{test,Test}.js",
+        "!**/.hidden/**"
+      ],
+      "jest_selected": [
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "src/.dot.test.js",
+        "src/Case.Test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "2p_two_roots_40",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "**/src/t[1-2].test.js",
+        "!**/e2e/*.test.js"
+      ],
+      "jest_selected": [
+        "src/t1.test.js",
+        "src/t2.test.js"
+      ]
+    },
+    {
+      "name": "2p_two_roots_41",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "**/src/t[1-2].test.js",
+        "!**/sub/**"
+      ],
+      "jest_selected": [
+        "src/t1.test.js",
+        "src/t2.test.js"
+      ]
+    },
+    {
+      "name": "2p_two_roots_42",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "**/src/t[1-2].test.js",
+        "!**/src/t?.test.js"
+      ],
+      "jest_selected": []
+    },
+    {
+      "name": "2p_two_roots_43",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "**/src/t[1-2].test.js",
+        "!**/.hidden/**"
+      ],
+      "jest_selected": [
+        "src/t1.test.js",
+        "src/t2.test.js"
+      ]
+    },
+    {
+      "name": "2p_two_roots_44",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/e2e/*.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "2p_two_roots_45",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/sub/**"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "2p_two_roots_46",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/src/t?.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js"
+      ]
+    },
+    {
+      "name": "2p_two_roots_47",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/.hidden/**"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "3p_default_root_48",
+      "testMatch": [
+        "**/*.test.js",
+        "!**/sub/**",
+        "**/src/sub/keep.test.js"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js"
+      ]
+    },
+    {
+      "name": "3p_default_root_49",
+      "testMatch": [
+        "**/*.test.js",
+        "!**/sub/**",
+        "**/src/t1.test.js"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js"
+      ]
+    },
+    {
+      "name": "3p_default_root_50",
+      "testMatch": [
+        "**/*.test.js",
+        "!**/sub/**",
+        "<rootDir>/e2e/top.test.js"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js"
+      ]
+    },
+    {
+      "name": "3p_default_root_51",
+      "testMatch": [
+        "**/*.test.js",
+        "!**/src/t?.test.js",
+        "**/src/sub/keep.test.js"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js"
+      ]
+    },
+    {
+      "name": "3p_default_root_52",
+      "testMatch": [
+        "**/*.test.js",
+        "!**/src/t?.test.js",
+        "**/src/t1.test.js"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js"
+      ]
+    },
+    {
+      "name": "3p_default_root_53",
+      "testMatch": [
+        "**/*.test.js",
+        "!**/src/t?.test.js",
+        "<rootDir>/e2e/top.test.js"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js"
+      ]
+    },
+    {
+      "name": "3p_default_root_54",
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/sub/**",
+        "**/src/sub/keep.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "3p_default_root_55",
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/sub/**",
+        "**/src/t1.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "3p_default_root_56",
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/sub/**",
+        "<rootDir>/e2e/top.test.js"
+      ],
+      "jest_selected": [
+        "e2e/top.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "3p_default_root_57",
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/src/t?.test.js",
+        "**/src/sub/keep.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js"
+      ]
+    },
+    {
+      "name": "3p_default_root_58",
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/src/t?.test.js",
+        "**/src/t1.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js"
+      ]
+    },
+    {
+      "name": "3p_default_root_59",
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/src/t?.test.js",
+        "<rootDir>/e2e/top.test.js"
+      ],
+      "jest_selected": [
+        "e2e/top.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js"
+      ]
+    },
+    {
+      "name": "3p_src_root_60",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/sub/**",
+        "**/src/sub/keep.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "3p_src_root_61",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/sub/**",
+        "**/src/t1.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "3p_src_root_62",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/sub/**",
+        "<rootDir>/e2e/top.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "3p_src_root_63",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/src/t?.test.js",
+        "**/src/sub/keep.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js"
+      ]
+    },
+    {
+      "name": "3p_src_root_64",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/src/t?.test.js",
+        "**/src/t1.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js"
+      ]
+    },
+    {
+      "name": "3p_src_root_65",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/src/t?.test.js",
+        "<rootDir>/e2e/top.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js"
+      ]
+    },
+    {
+      "name": "3p_src_root_66",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/sub/**",
+        "**/src/sub/keep.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "3p_src_root_67",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/sub/**",
+        "**/src/t1.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "3p_src_root_68",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/sub/**",
+        "<rootDir>/e2e/top.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "3p_src_root_69",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/src/t?.test.js",
+        "**/src/sub/keep.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js"
+      ]
+    },
+    {
+      "name": "3p_src_root_70",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/src/t?.test.js",
+        "**/src/t1.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js"
+      ]
+    },
+    {
+      "name": "3p_src_root_71",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/src/t?.test.js",
+        "<rootDir>/e2e/top.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js"
+      ]
+    },
+    {
+      "name": "3p_two_roots_72",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/sub/**",
+        "**/src/sub/keep.test.js"
+      ],
+      "jest_selected": [
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "3p_two_roots_73",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/sub/**",
+        "**/src/t1.test.js"
+      ],
+      "jest_selected": [
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "3p_two_roots_74",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/sub/**",
+        "<rootDir>/e2e/top.test.js"
+      ],
+      "jest_selected": [
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "3p_two_roots_75",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/src/t?.test.js",
+        "**/src/sub/keep.test.js"
+      ],
+      "jest_selected": [
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js"
+      ]
+    },
+    {
+      "name": "3p_two_roots_76",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/src/t?.test.js",
+        "**/src/t1.test.js"
+      ],
+      "jest_selected": [
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js"
+      ]
+    },
+    {
+      "name": "3p_two_roots_77",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/src/t?.test.js",
+        "<rootDir>/e2e/top.test.js"
+      ],
+      "jest_selected": [
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js"
+      ]
+    },
+    {
+      "name": "3p_two_roots_78",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/sub/**",
+        "**/src/sub/keep.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "3p_two_roots_79",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/sub/**",
+        "**/src/t1.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "3p_two_roots_80",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/sub/**",
+        "<rootDir>/e2e/top.test.js"
+      ],
+      "jest_selected": [
+        "e2e/top.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "3p_two_roots_81",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/src/t?.test.js",
+        "**/src/sub/keep.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js"
+      ]
+    },
+    {
+      "name": "3p_two_roots_82",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/src/t?.test.js",
+        "**/src/t1.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js"
+      ]
+    },
+    {
+      "name": "3p_two_roots_83",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "<rootDir>/src/**/*.test.js",
+        "!**/src/t?.test.js",
+        "<rootDir>/e2e/top.test.js"
+      ],
+      "jest_selected": [
+        "e2e/top.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js"
+      ]
+    }
+  ]
+}

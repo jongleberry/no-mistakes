@@ -15,14 +15,14 @@ const {
 } = require("./postgres-held-client-straight-factory");
 const { scanExpr } = require("./postgres-held-client-straight-expr");
 
-function scanIf(stmt, localPools, ctx, holds, throwOut, scanList, scanNested) {
-  if (throwOut) throwOut.push(...factoryHoldsOnly(holds));
+function scanIf(stmt, localPools, ctx, holds, exits, scanList, scanNested) {
+  if (exits) exits.throws.push(...factoryHoldsOnly(holds));
   scanExpr(stmt.test, holds, localPools, ctx);
   scanNested(stmt.test, localPools, ctx);
   const base = factoryHoldsOnly(holds);
-  const yes = scanBranch(stmt.consequent, localPools, ctx, base, throwOut, scanList);
+  const yes = scanBranch(stmt.consequent, localPools, ctx, base, exits, scanList);
   const no = stmt.alternate
-    ? scanBranch(stmt.alternate, localPools, ctx, base, throwOut, scanList)
+    ? scanBranch(stmt.alternate, localPools, ctx, base, exits, scanList)
     : { holds: base, fellThrough: true };
   if (!yes.fellThrough && !no.fellThrough) return { holds: [], fellThrough: false };
   const next =
@@ -34,34 +34,58 @@ function scanIf(stmt, localPools, ctx, holds, throwOut, scanList, scanNested) {
   return { holds: next, fellThrough: true };
 }
 
-function scanBranch(node, pools, ctx, base, throwOut, scanList) {
+function scanBranch(node, pools, ctx, base, exits, scanList) {
   const list = node.type === "BlockStatement" ? node.body : [node];
-  return scanList(list, pools, ctx, base, throwOut);
+  return scanList(list, pools, ctx, base, exits);
 }
 
-function scanTry(stmt, pools, ctx, base, outerThrow, scanList) {
-  const thrown = [];
-  const tried = scanList(stmt.block.body, pools, ctx, base, thrown);
+function scanTry(stmt, pools, ctx, base, outerExits, scanList) {
+  const tryExits = { throws: [], returns: [] };
+  const tried = scanList(stmt.block.body, pools, ctx, base, tryExits);
   let after = tried.fellThrough ? tried.holds : [];
   let fellThrough = tried.fellThrough;
+  let abruptReturns = unionFactoryHolds([], tryExits.returns);
+  let abruptThrows = [];
   if (stmt.handler) {
-    const caughtBase = unionFactoryHolds([], thrown);
-    const caught = scanList(stmt.handler.body.body, pools, ctx, caughtBase, outerThrow);
+    const caughtBase = unionFactoryHolds([], tryExits.throws);
+    const catchExits = { throws: [], returns: [] };
+    const caught = scanList(stmt.handler.body.body, pools, ctx, caughtBase, catchExits);
     if (caught.fellThrough) {
       after = fellThrough ? unionFactoryHolds(after, caught.holds) : caught.holds;
       fellThrough = true;
     }
-  } else if (outerThrow) {
-    outerThrow.push(...thrown);
+    abruptReturns = unionFactoryHolds(abruptReturns, catchExits.returns);
+    abruptThrows = unionFactoryHolds(abruptThrows, catchExits.throws);
+  } else {
+    abruptThrows = unionFactoryHolds([], tryExits.throws);
   }
   if (stmt.finalizer) {
-    const fin = scanList(stmt.finalizer.body, pools, ctx, after, outerThrow);
-    return { holds: fin.holds, fellThrough: fellThrough && fin.fellThrough };
+    const abrupt = unionFactoryHolds(abruptThrows, abruptReturns);
+    const finBase = unionFactoryHolds(after, abrupt);
+    const fin = scanList(stmt.finalizer.body, pools, ctx, finBase, outerExits);
+    if (outerExits && fin.fellThrough) {
+      const alive = new Set(fin.holds.map((hold) => hold.id));
+      outerExits.throws.push(...abruptThrows.filter((hold) => alive.has(hold.id)));
+      outerExits.returns.push(...abruptReturns.filter((hold) => alive.has(hold.id)));
+    }
+    if (!fellThrough || !fin.fellThrough) return { holds: [], fellThrough: false };
+    const afterIds = new Set(after.map((hold) => hold.id));
+    const abruptOnly = new Set(
+      abrupt.filter((hold) => !afterIds.has(hold.id)).map((hold) => hold.id),
+    );
+    return {
+      holds: fin.holds.filter((hold) => !abruptOnly.has(hold.id)),
+      fellThrough: true,
+    };
+  }
+  if (outerExits) {
+    outerExits.throws.push(...abruptThrows);
+    outerExits.returns.push(...abruptReturns);
   }
   return { holds: after, fellThrough };
 }
 
-function scanVariableDeclaration(stmt, holds, localPools, ctx, scopeId, throwOut, scanNested) {
+function scanVariableDeclaration(stmt, holds, localPools, ctx, scopeId, exits, scanNested) {
   let current = holds;
   const binding =
     stmt.kind === "const" ||
@@ -70,7 +94,7 @@ function scanVariableDeclaration(stmt, holds, localPools, ctx, scopeId, throwOut
     stmt.kind === "await using";
   const scoped = stmt.kind === "using" || stmt.kind === "await using";
   for (const declarator of stmt.declarations) {
-    if (throwOut && declarator.init) throwOut.push(...factoryHoldsOnly(current));
+    if (exits && declarator.init) exits.throws.push(...factoryHoldsOnly(current));
     const uncertain = scanExpr(declarator.init, current, localPools, ctx);
     if (uncertain) current = factoryHoldsOnly(current);
     scanNested(declarator.init, localPools, ctx);
@@ -141,4 +165,40 @@ function scanAssignment(stmt, holds, localPools, ctx) {
   return assigned;
 }
 
-module.exports = { scanAssignment, scanIf, scanTry, scanVariableDeclaration };
+const BARRIER = new Set([
+  "BlockStatement",
+  "IfStatement",
+  "SwitchStatement",
+  "TryStatement",
+  "WhileStatement",
+  "DoWhileStatement",
+  "ForStatement",
+  "ForInStatement",
+  "ForOfStatement",
+  "LabeledStatement",
+  "WithStatement",
+]);
+
+function hasFactoryFlow(holds, ctx) {
+  return (
+    holds.some((h) => h.factory || h.isTx) ||
+    (holds.length === 0 &&
+      (ctx.env.transactionFactories?.length > 0 || ctx.env.transactionHelpers?.size > 0))
+  );
+}
+
+function stripScoped(list, scopeId) {
+  for (let i = list.length - 1; i >= 0; i -= 1) {
+    if (list[i].scopeId === scopeId) list.splice(i, 1);
+  }
+}
+
+module.exports = {
+  BARRIER,
+  hasFactoryFlow,
+  scanAssignment,
+  scanIf,
+  scanTry,
+  scanVariableDeclaration,
+  stripScoped,
+};

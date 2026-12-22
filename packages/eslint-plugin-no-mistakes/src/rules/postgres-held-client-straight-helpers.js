@@ -47,13 +47,22 @@ function receiverModule(receiver, ctx) {
   return importBinding(target, ctx.imports, ctx.context)?.source ?? null;
 }
 
-function collectLocalFunctions(ast) {
+function stableLocalBinding(id, context) {
+  if (id?.type !== "Identifier") return null;
+  const variable = resolveRuntimeVariable(id, context);
+  if (!variable) return null;
+  if (variable.references.some((reference) => reference.isWrite() && !reference.init)) return null;
+  return variable;
+}
+
+function collectLocalFunctions(ast, context) {
   const fns = new Map();
   for (const raw of ast.body ?? []) {
     const stmt = raw.type === "ExportNamedDeclaration" ? raw.declaration : raw;
     if (!stmt) continue;
     if (stmt.type === "FunctionDeclaration" && stmt.id?.name) {
-      fns.set(stmt.id.name, stmt);
+      const binding = stableLocalBinding(stmt.id, context);
+      if (binding) fns.set(binding, stmt);
     } else if (stmt.type === "VariableDeclaration") {
       for (const decl of stmt.declarations ?? []) {
         const init = unwrap(decl.init);
@@ -61,7 +70,8 @@ function collectLocalFunctions(ast) {
           decl.id?.type === "Identifier" &&
           (init?.type === "ArrowFunctionExpression" || init?.type === "FunctionExpression")
         ) {
-          fns.set(decl.id.name, init);
+          const binding = stableLocalBinding(decl.id, context);
+          if (binding) fns.set(binding, init);
         }
       }
     }
@@ -70,12 +80,12 @@ function collectLocalFunctions(ast) {
 }
 
 function collectLocalExternalFns(ast, ctx) {
-  const fns = collectLocalFunctions(ast);
+  const fns = collectLocalFunctions(ast, ctx.context);
   const direct = new Set();
   const edges = new Map();
-  for (const [name, fn] of fns) {
+  for (const [binding, fn] of fns) {
     const calls = new Set();
-    edges.set(name, calls);
+    edges.set(binding, calls);
     const visit = (node, awaited) => {
       const current = unwrap(node);
       if (!current || typeof current !== "object") return;
@@ -97,9 +107,11 @@ function collectLocalExternalFns(ast, ctx) {
       }
       if (current.type === "CallExpression") {
         const callee = unwrap(current.callee);
-        if (awaited && externalCall(current, callee, ctx)) direct.add(name);
-        const target = identName(callee);
-        if (awaited && target && fns.has(target)) calls.add(target);
+        if (awaited && externalCall(current, callee, ctx)) direct.add(binding);
+        if (awaited && callee?.type === "Identifier") {
+          const target = resolveRuntimeVariable(callee, ctx.context);
+          if (target && fns.has(target)) calls.add(target);
+        }
       }
       for (const key of Object.keys(current)) {
         if (key === "parent" || key === "loc" || key === "range" || key === "typeAnnotation") {
@@ -110,16 +122,16 @@ function collectLocalExternalFns(ast, ctx) {
         else if (child?.type) visit(child, awaited);
       }
     };
-    visit(fn.body, false);
+    visit(fn.body, fn.body?.type !== "BlockStatement");
   }
   let changed = true;
   while (changed) {
     changed = false;
-    for (const [name, targets] of edges) {
-      if (direct.has(name)) continue;
+    for (const [binding, targets] of edges) {
+      if (direct.has(binding)) continue;
       for (const target of targets) {
         if (direct.has(target)) {
-          direct.add(name);
+          direct.add(binding);
           changed = true;
           break;
         }
@@ -129,4 +141,11 @@ function collectLocalExternalFns(ast, ctx) {
   return direct;
 }
 
-module.exports = { collectLocalExternalFns, externalCall };
+function isLocalExternalCall(callee, ctx) {
+  if (callee?.type !== "Identifier" || !ctx.localExternalFns?.size) return false;
+  if (ctx.env.allowReceivers.has(callee.name)) return false;
+  const binding = resolveRuntimeVariable(callee, ctx.context);
+  return Boolean(binding && ctx.localExternalFns.has(binding));
+}
+
+module.exports = { collectLocalExternalFns, externalCall, isLocalExternalCall };

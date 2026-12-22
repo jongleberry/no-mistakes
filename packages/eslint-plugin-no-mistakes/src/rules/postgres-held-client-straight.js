@@ -12,27 +12,16 @@ const {
   matchingEndIds,
 } = require("./postgres-held-client-straight-factory");
 const {
+  BARRIER,
+  hasFactoryFlow,
   scanAssignment,
   scanIf,
   scanTry,
   scanVariableDeclaration,
+  stripScoped,
 } = require("./postgres-held-client-straight-control");
 const { collectLocalExternalFns } = require("./postgres-held-client-straight-helpers");
 const { scanExpr } = require("./postgres-held-client-straight-expr");
-
-const BARRIER = new Set([
-  "BlockStatement",
-  "IfStatement",
-  "SwitchStatement",
-  "TryStatement",
-  "WhileStatement",
-  "DoWhileStatement",
-  "ForStatement",
-  "ForInStatement",
-  "ForOfStatement",
-  "LabeledStatement",
-  "WithStatement",
-]);
 
 function straightHits(ast, env, external, context) {
   const imports = collectImports(ast, context);
@@ -60,15 +49,7 @@ function straightHits(ast, env, external, context) {
   return ctx.hits;
 }
 
-function hasFactoryFlow(holds, ctx) {
-  return (
-    holds.some((h) => h.factory || h.isTx) ||
-    (holds.length === 0 &&
-      (ctx.env.transactionFactories?.length > 0 || ctx.env.transactionHelpers?.size > 0))
-  );
-}
-
-function scanList(statements, pools, ctx, initialHolds, throwOut) {
+function scanList(statements, pools, ctx, initialHolds, exits) {
   const localPools = new Map(pools);
   let holds = initialHolds.map((hold) => ({ ...hold }));
   const scopeId = ctx.nextId();
@@ -76,6 +57,13 @@ function scanList(statements, pools, ctx, initialHolds, throwOut) {
   for (const statement of statements) {
     const stmt = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
     if (!stmt) continue;
+    if (!fellThrough) {
+      if (stmt.type === "FunctionDeclaration") scanFunction(stmt, localPools, ctx, []);
+      else if (stmt.type === "ClassDeclaration" || stmt.type === "ClassExpression") {
+        scanClass(stmt, localPools, ctx);
+      }
+      continue;
+    }
     if (stmt.type === "FunctionDeclaration") {
       scanFunction(stmt, localPools, ctx, []);
       continue;
@@ -90,12 +78,9 @@ function scanList(statements, pools, ctx, initialHolds, throwOut) {
       continue;
     }
     if (stmt.type === "BlockStatement") {
-      const inner = scanList(stmt.body, localPools, ctx, factoryHoldsOnly(holds), throwOut);
-      holds = inner.holds;
-      if (!inner.fellThrough) {
-        fellThrough = false;
-        break;
-      }
+      const inner = scanList(stmt.body, localPools, ctx, factoryHoldsOnly(holds), exits);
+      holds = inner.fellThrough ? inner.holds : [];
+      if (!inner.fellThrough) fellThrough = false;
       continue;
     }
     if (
@@ -104,13 +89,10 @@ function scanList(statements, pools, ctx, initialHolds, throwOut) {
     ) {
       const res =
         stmt.type === "IfStatement"
-          ? scanIf(stmt, localPools, ctx, holds, throwOut, scanList, scanNested)
-          : scanTry(stmt, localPools, ctx, factoryHoldsOnly(holds), throwOut, scanList);
-      holds = res.holds;
-      if (!res.fellThrough) {
-        fellThrough = false;
-        break;
-      }
+          ? scanIf(stmt, localPools, ctx, holds, exits, scanList, scanNested)
+          : scanTry(stmt, localPools, ctx, factoryHoldsOnly(holds), exits, scanList);
+      holds = res.fellThrough ? res.holds : [];
+      if (!res.fellThrough) fellThrough = false;
       continue;
     }
     if (BARRIER.has(stmt.type)) {
@@ -119,7 +101,7 @@ function scanList(statements, pools, ctx, initialHolds, throwOut) {
       continue;
     }
     if (stmt.type === "VariableDeclaration") {
-      holds = scanVariableDeclaration(stmt, holds, localPools, ctx, scopeId, throwOut, scanNested);
+      holds = scanVariableDeclaration(stmt, holds, localPools, ctx, scopeId, exits, scanNested);
       continue;
     }
     const ended = matchingEndIds(stmt, holds);
@@ -133,21 +115,23 @@ function scanList(statements, pools, ctx, initialHolds, throwOut) {
       dropHold(holds, released);
       continue;
     }
-    if (throwOut) throwOut.push(...factoryHoldsOnly(holds));
+    if (exits) exits.throws.push(...factoryHoldsOnly(holds));
     if (scanExpr(statementExpr(stmt), holds, localPools, ctx)) holds = factoryHoldsOnly(holds);
     scanAssignment(stmt, holds, localPools, ctx);
     scanNested(stmt, localPools, ctx);
     if (stmt.type === "ReturnStatement" || stmt.type === "ThrowStatement") {
-      if (stmt.type === "ThrowStatement" && throwOut) throwOut.push(...factoryHoldsOnly(holds));
+      if (exits) {
+        const target = stmt.type === "ReturnStatement" ? exits.returns : exits.throws;
+        target.push(...factoryHoldsOnly(holds));
+      }
+      holds = [];
       fellThrough = false;
-      break;
     }
   }
   const surviving = holds.filter((hold) => hold.scopeId !== scopeId);
-  if (throwOut) {
-    for (let i = throwOut.length - 1; i >= 0; i -= 1) {
-      if (throwOut[i].scopeId === scopeId) throwOut.splice(i, 1);
-    }
+  if (exits) {
+    stripScoped(exits.throws, scopeId);
+    stripScoped(exits.returns, scopeId);
   }
   return { holds: surviving, fellThrough };
 }

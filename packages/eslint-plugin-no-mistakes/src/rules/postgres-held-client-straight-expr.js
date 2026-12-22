@@ -13,7 +13,7 @@ const {
   matchTransactionHelperCall,
   matchingEndIds,
 } = require("./postgres-held-client-straight-factory");
-const { externalCall } = require("./postgres-held-client-straight-helpers");
+const { externalCall, isLocalExternalCall } = require("./postgres-held-client-straight-helpers");
 
 function scanExpr(node, holds, pools, ctx) {
   let uncertain = false;
@@ -105,8 +105,8 @@ function knownCall(call, holds, pools, ctx, awaitDepth) {
       return true;
     }
     const txHold = holds.find((hold) => hold.factory || hold.isTx);
-    if (txHold && called && ctx.localExternalFns?.has(called)) {
-      ctx.hits.push({ node: call, client: txHold.name, name: called });
+    if (txHold && isLocalExternalCall(callee, ctx)) {
+      ctx.hits.push({ node: call, client: txHold.name, name: callee.name });
       return true;
     }
   }

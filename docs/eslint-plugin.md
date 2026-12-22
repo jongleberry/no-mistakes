@@ -464,8 +464,9 @@ module is external. See
 
 ### `postgres-no-pool-query-while-holding-client`
 
-Opt-in, and only for one straight-line statement list. A branch, loop,
-`try`/`finally`, or helper is skipped. `checkoutHelpers?: string[]` names helpers this file does not define
+Opt-in, covering straight-line statement lists (including bare blocks) and
+configured `transactionHelpers` callbacks. A branch, loop, `try`/`finally`, or
+helper body is skipped. `checkoutHelpers?: string[]` names helpers this file does not define
 that may check out a connection. `extraModules?: string[]` adds exact `Pool`
 module names to `pg`. `poolFactories?: string[]` names calls that return a
 pool, including an imported factory. `transactionHelpers?: string[]` names

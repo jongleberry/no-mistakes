@@ -344,4 +344,144 @@ describe("oxlint support", () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
+
+  it("matches ESLint on held-client transactionFactories, abrupt finally, hoisted declarations, shadowed helpers, and pool callbacks", () => {
+    const root = mkdtempSync(join(tmpdir(), "pac-oxlint-"));
+    try {
+      const extDir = resolve(
+        __dirname,
+        "../../../test-cases/eslint-snippets/fixture/postgres-no-external-call-while-holding-client",
+      );
+      const poolDir = resolve(
+        __dirname,
+        "../../../test-cases/eslint-snippets/fixture/postgres-no-pool-query-while-holding-client",
+      );
+      const extReported = [
+        "factory-concise-arrow-helpers.ts",
+        "after-exit-declarations.ts",
+        "factory-finally-abrupt.ts",
+        "factory-shadowed-helpers.ts",
+      ];
+      const extClean = [
+        "factory-concise-arrow-helpers-clean.ts",
+        "after-exit-declarations-clean.ts",
+        "factory-finally-abrupt-clean.ts",
+        "factory-shadowed-helpers-clean.ts",
+      ];
+      for (const file of [...extReported, ...extClean]) {
+        copyFileSync(join(extDir, file), join(root, file));
+      }
+      writeFileSync(
+        join(root, ".oxlintrc.json"),
+        JSON.stringify({
+          jsPlugins: [{ name: "no-mistakes", specifier: resolve(__dirname, "../src/index.js") }],
+          rules: {
+            "no-mistakes/postgres-no-external-call-while-holding-client": [
+              "error",
+              {
+                transactionHelpers: ["runWithTransaction"],
+                transactionFactories: [{ module: "./db", export: "beginTransaction" }],
+              },
+            ],
+          },
+        }),
+      );
+      const extRun = spawnSync(
+        process.execPath,
+        [
+          resolve(__dirname, "../../../node_modules/oxlint/bin/oxlint"),
+          "--config",
+          ".oxlintrc.json",
+          "--format",
+          "json",
+          ...extReported,
+          ...extClean,
+        ],
+        { cwd: root, encoding: "utf8" },
+      );
+      assert.notEqual(extRun.status, 0);
+      const extDiags = JSON.parse(extRun.stdout).diagnostics.filter(
+        (d) => d.code === "no-mistakes(postgres-no-external-call-while-holding-client)",
+      );
+      const extExpected = {
+        "factory-concise-arrow-helpers.ts": 5,
+        "after-exit-declarations.ts": 5,
+        "factory-finally-abrupt.ts": 4,
+        "factory-shadowed-helpers.ts": 2,
+      };
+      for (const [file, count] of Object.entries(extExpected)) {
+        assert.equal(
+          extDiags.filter((d) => d.filename === file).length,
+          count,
+          `expected ${count} oxlint findings in ${file}`,
+        );
+      }
+      for (const file of extClean) {
+        assert.equal(
+          extDiags.filter((d) => d.filename === file).length,
+          0,
+          `unexpected oxlint finding in ${file}`,
+        );
+      }
+
+      const poolReported = [
+        "transaction-callback-pool-query.js",
+        "bare-block-pool-query.js",
+        "after-exit-declarations.js",
+      ];
+      const poolClean = [
+        "transaction-callback-pool-query-clean.js",
+        "bare-block-pool-query-clean.js",
+        "after-exit-declarations-clean.js",
+      ];
+      for (const file of [...poolReported, ...poolClean]) {
+        copyFileSync(join(poolDir, file), join(root, file));
+      }
+      writeFileSync(
+        join(root, ".oxlintrc-pool.json"),
+        JSON.stringify({
+          jsPlugins: [{ name: "no-mistakes", specifier: resolve(__dirname, "../src/index.js") }],
+          rules: {
+            "no-mistakes/postgres-no-pool-query-while-holding-client": [
+              "error",
+              { transactionHelpers: ["withTransaction"] },
+            ],
+          },
+        }),
+      );
+      const poolRun = spawnSync(
+        process.execPath,
+        [
+          resolve(__dirname, "../../../node_modules/oxlint/bin/oxlint"),
+          "--config",
+          ".oxlintrc-pool.json",
+          "--format",
+          "json",
+          ...poolReported,
+          ...poolClean,
+        ],
+        { cwd: root, encoding: "utf8" },
+      );
+      assert.notEqual(poolRun.status, 0);
+      const poolDiags = JSON.parse(poolRun.stdout).diagnostics.filter(
+        (d) => d.code === "no-mistakes(postgres-no-pool-query-while-holding-client)",
+      );
+      for (const file of poolReported) {
+        assert.equal(
+          poolDiags.filter((d) => d.filename === file).length,
+          1,
+          `expected 1 oxlint finding in ${file}`,
+        );
+      }
+      for (const file of poolClean) {
+        assert.equal(
+          poolDiags.filter((d) => d.filename === file).length,
+          0,
+          `unexpected oxlint finding in ${file}`,
+        );
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });

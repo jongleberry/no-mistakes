@@ -1,8 +1,8 @@
 use super::{
-    response::{leftovers, mentions},
-    syntax::{children, text},
+    response::{mentions, nonempty},
+    syntax::{call, children, selector, text},
 };
-use crate::native_retry::{after, branches, Path};
+use crate::native_retry::{after, branches, Exit, Path};
 use tree_sitter::Node;
 
 fn function(node: Node<'_>) -> Option<Node<'_>> {
@@ -67,18 +67,71 @@ pub(super) fn exhaustion(
     }
     let forwards = names.iter().any(|(id, _)| named_result(node, s, id));
     let uses = Uses { s, names, forwards };
+    let mut tail = Vec::new();
     for n in std::iter::successors(Some(node), Node::parent).take_while(|n| *n != f) {
         if n != node && n.kind() == "for_statement" {
             return Path::Preserve;
         }
         if n.parent().is_some_and(|p| p.kind() == "statement_list") {
-            let mut tail = std::iter::successors(n.next_named_sibling(), Node::next_named_sibling);
-            if let Some(path) = tail.find_map(|v| uses.statement(v)) {
-                return path;
-            }
+            tail.extend(std::iter::successors(
+                n.next_named_sibling(),
+                Node::next_named_sibling,
+            ));
         }
     }
-    Path::Discard
+    uses.block(tail, after(false, Exit::Success))
+}
+
+// Match expressions to result slots, including grouped named results.
+fn returns_error(n: Node<'_>, s: &str) -> bool {
+    let Some(result) = function(n).and_then(|f| f.child_by_field_name("result")) else {
+        return false;
+    };
+    let mut values = children(n).flat_map(children);
+    let non_nil = |mut v: Node<'_>| {
+        while v.kind() == "parenthesized_expression" {
+            let Some(inner) = v.named_child(0) else { break };
+            v = inner;
+        }
+        v.kind() != "nil"
+    };
+    if result.kind() != "parameter_list" {
+        return text(result, s) == "error" && values.any(non_nil);
+    }
+    let slots = children(result).flat_map(|p| {
+        let error = p
+            .child_by_field_name("type")
+            .is_some_and(|t| text(t, s) == "error");
+        let width = children(p)
+            .filter(|v| v.kind() == "identifier")
+            .count()
+            .max(1);
+        std::iter::repeat_n(error, width)
+    });
+    slots.zip(values).any(|(error, v)| error && non_nil(v))
+}
+
+pub(super) fn exit(n: Node<'_>, s: &str, next: Path) -> Exit {
+    if n.kind() == "return_statement" {
+        return if returns_error(n, s) {
+            Exit::Failure
+        } else {
+            Exit::Success
+        };
+    }
+    if n.kind() == "expression_statement"
+        && call(n).is_some_and(|c| {
+            c.child_by_field_name("function")
+                .is_some_and(|f| text(f, s) == "panic")
+                || matches!(
+                    selector(c, s),
+                    Some(("log", "Fatal" | "Fatalf" | "Fatalln") | ("os", "Exit"))
+                )
+        })
+    {
+        return Exit::Failure;
+    }
+    Exit::Next(next)
 }
 
 struct Uses<'a> {
@@ -87,27 +140,31 @@ struct Uses<'a> {
     forwards: bool,
 }
 impl Uses<'_> {
-    fn statement(&self, n: Node<'_>) -> Option<Path> {
+    fn block(&self, body: Vec<Node<'_>>, next: Path) -> Path {
+        body.into_iter()
+            .rev()
+            .fold(next, |next, n| self.statement(n, next))
+    }
+    fn statement(&self, n: Node<'_>, next: Path) -> Path {
         let s = self.s;
         let reads = |v| self.names.iter().any(|(id, _)| mentions(v, s, id));
         match n.kind() {
-            "block" | "statement_list" => return children(n).find_map(|c| self.statement(c)),
+            "block" | "statement_list" => return self.block(children(n).collect(), next),
             "if_statement" => {
-                if let Some(path) = self
-                    .names
-                    .iter()
-                    .find_map(|(id, field)| leftovers(n, s, id, field))
-                {
-                    return Some(path);
+                let arm = |k: &str| {
+                    n.child_by_field_name(k)
+                        .map_or(next, |v| self.statement(v, next))
+                };
+                if self.names.iter().any(|(_, field)| nonempty(n, s, field)) {
+                    return arm("consequence");
                 }
                 if children(n).take_while(|v| v.kind() != "block").any(reads) {
-                    return Some(Path::Preserve);
+                    return Path::Preserve;
                 }
-                let arm = |k: &str| n.child_by_field_name(k).and_then(|v| self.statement(v));
                 return branches(arm("consequence"), arm("alternative"));
             }
             "return_statement" if self.forwards && children(n).next().is_none() => {
-                return Some(Path::Return)
+                return Path::Return
             }
             "return_statement"
                 if self
@@ -115,10 +172,10 @@ impl Uses<'_> {
                     .iter()
                     .any(|(id, field)| super::response::forwards(n, s, id, field)) =>
             {
-                return Some(Path::Return)
+                return Path::Return
             }
             _ => {}
         }
-        after(reads(n), n.kind() == "return_statement")
+        after(reads(n), exit(n, s, next))
     }
 }

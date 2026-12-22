@@ -23,18 +23,31 @@ pub(super) fn guard(stmt: Node<'_>, s: &str, condition: &str) -> bool {
 
 // Empty pending items can end a retry loop. Nonempty leftovers instead
 // require evidence that the caller sees the failure or gets the entries.
-pub(super) fn leftovers(stmt: Node<'_>, s: &str, out: &str, field: &str) -> Option<Path> {
+pub(super) fn nonempty(stmt: Node<'_>, s: &str, field: &str) -> bool {
     if stmt.kind() != "if_statement" || stmt.child_by_field_name("initializer").is_some() {
-        return None;
+        return false;
     }
-    let check = compact(stmt.child_by_field_name("condition")?, s);
-    if check != format!("len({field})>0") && check != format!("len({field})!=0") {
+    stmt.child_by_field_name("condition").is_some_and(|c| {
+        let check = compact(c, s);
+        check == format!("len({field})>0") || check == format!("len({field})!=0")
+    })
+}
+
+fn leftovers(stmt: Node<'_>, s: &str, out: &str, field: &str) -> Option<Path> {
+    if !nonempty(stmt, s, field) {
         return None;
     }
     let block = stmt.child_by_field_name("consequence")?;
     let body = children(block).next()?;
     let last = children(body).last()?;
     let only = children(body).count() == 1;
+    if matches!(
+        super::exhaustion::exit(last, s, Path::Uncertain),
+        crate::native_retry::Exit::Failure
+    ) && (last.kind() != "return_statement" || !mentions(last, s, out))
+    {
+        return Some(Path::Checked);
+    }
     match last.kind() {
         "break_statement" | "continue_statement" if only => Some(Path::Discard),
         "return_statement" => {
@@ -49,26 +62,14 @@ pub(super) fn leftovers(stmt: Node<'_>, s: &str, out: &str, field: &str) -> Opti
                 Path::Uncertain
             })
         }
-        "expression_statement"
-            if call(last)
-                .and_then(|c| c.child_by_field_name("function"))
-                .is_some_and(|f| text(f, s) == "panic") =>
-        {
-            Some(Path::Checked)
-        }
         _ => Some(Path::Uncertain),
     }
 }
 
 pub(super) fn forwards(stmt: Node<'_>, s: &str, out: &str, field: &str) -> bool {
-    children(stmt).flat_map(children).any(|v| {
-        text(v, s) == out
-            || compact(v, s) == field
-            || matches!(
-                super::selector(v, s),
-                Some(("fmt", "Errorf") | ("errors", "New"))
-            )
-    })
+    children(stmt)
+        .flat_map(children)
+        .any(|v| text(v, s) == out || compact(v, s) == field)
 }
 
 pub(super) fn mentions(node: Node<'_>, s: &str, id: &str) -> bool {

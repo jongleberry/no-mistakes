@@ -1,11 +1,14 @@
-use super::{
-    response::step,
-    retry::{assignment, key},
-};
+mod exits;
+use super::retry::{assignment, key};
 use crate::native_retry::Path;
 use ruff_python_ast::{ExceptHandler, Stmt};
 use ruff_text_size::Ranged;
 use std::collections::HashMap;
+
+enum Tail<'a> {
+    Body(&'a [Stmt]),
+    Handlers(&'a [ExceptHandler]),
+}
 
 // Scope analysis remains in the walker. Index only the lexical continuations
 // of nested retries, keyed by the loop position within this parsed module.
@@ -16,12 +19,12 @@ pub(super) fn record(body: &[Stmt], paths: &mut HashMap<u32, Path>) {
 
 fn walk<'a>(
     body: &'a [Stmt],
-    tails: &mut Vec<&'a [Stmt]>,
+    tails: &mut Vec<Tail<'a>>,
     paths: &mut HashMap<u32, Path>,
     scope: &[Stmt],
 ) {
     for (i, stmt) in body.iter().enumerate() {
-        tails.push(&body[i + 1..]);
+        tails.push(Tail::Body(&body[i + 1..]));
         match stmt {
             Stmt::If(branch) => {
                 walk(&branch.body, tails, paths, scope);
@@ -29,17 +32,24 @@ fn walk<'a>(
                     walk(&arm.body, tails, paths, scope);
                 }
             }
+            Stmt::Match(m) => {
+                for case in &m.cases {
+                    walk(&case.body, tails, paths, scope);
+                }
+            }
             Stmt::With(block) => walk(&block.body, tails, paths, scope),
             Stmt::Try(t) => {
                 walk(&t.finalbody, tails, paths, scope);
-                tails.push(&t.finalbody);
+                tails.push(Tail::Body(&t.finalbody));
                 for handler in &t.handlers {
                     let ExceptHandler::ExceptHandler(h) = handler;
                     walk(&h.body, tails, paths, scope);
                 }
                 walk(&t.orelse, tails, paths, scope);
-                tails.push(&t.orelse);
+                tails.push(Tail::Handlers(&t.handlers));
+                tails.push(Tail::Body(&t.orelse));
                 walk(&t.body, tails, paths, scope);
+                tails.pop();
                 tails.pop();
                 tails.pop();
             }
@@ -51,9 +61,7 @@ fn walk<'a>(
                         _ => false,
                     });
                     if !captured {
-                        let mut rest = tails.iter().rev().flat_map(|b| b.iter());
-                        let path = rest.find_map(|s| step(s, Some(pending), out, key));
-                        paths.insert(f.start().to_u32(), path.unwrap_or(Path::Discard));
+                        paths.insert(f.start().to_u32(), exits::finish(tails, pending, out, key));
                     }
                 }
             }

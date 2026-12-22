@@ -1,10 +1,7 @@
 use super::retry::{assignment, key, name, returned_call, subset, Proof};
 use super::{bindings::Scope, Walker};
-use crate::native_retry::{after, branches, Path};
-use ruff_python_ast::{
-    helpers::{any_over_expr, any_over_stmt},
-    CmpOp, Expr, Stmt, StmtIf,
-};
+use crate::native_retry::Path;
+use ruff_python_ast::{helpers::any_over_stmt, CmpOp, Expr, Stmt, StmtIf};
 use ruff_text_size::Ranged;
 
 pub(super) fn exits(i: &StmtIf) -> bool {
@@ -15,7 +12,7 @@ pub(super) fn exits(i: &StmtIf) -> bool {
         )
 }
 
-fn nonempty(i: &StmtIf, id: &str, field: &str) -> bool {
+pub(super) fn nonempty(i: &StmtIf, id: &str, field: &str) -> bool {
     if subset(&i.test, id, field) {
         return true;
     }
@@ -59,7 +56,7 @@ fn outside(body: &[Stmt], whole_scope: bool) -> Option<Proof> {
             let (id, value) = assignment(stmt)?;
             let call = value.as_call_expr()?;
             let key = key(call)?;
-            let path = tail.iter().find_map(|s| step(s, None, id, key));
+            let path = tail.iter().find_map(|s| direct(s, id, key));
             let end = if whole_scope {
                 Path::Discard
             } else {
@@ -109,41 +106,18 @@ impl Walker<'_> {
     }
 }
 
-pub(super) fn step(stmt: &Stmt, pending: Option<&str>, out: &str, key: &str) -> Option<Path> {
-    let mentions = |v: &Expr| name(v).is_some_and(|id| id == out || Some(id) == pending);
+fn direct(stmt: &Stmt, id: &str, key: &str) -> Option<Path> {
     match stmt {
         Stmt::Return(r)
             if r.value
                 .as_deref()
-                .is_some_and(|v| mentions(v) || subset(v, out, key)) =>
+                .is_some_and(|v| name(v) == Some(id) || subset(v, id, key)) =>
         {
             Some(Path::Return)
         }
-        Stmt::If(i) if nonempty(i, out, key) => Some(leftovers(i, out, key)),
-        _ if pending.is_none() => match after(
-            any_over_stmt(stmt, mentions),
-            matches!(stmt, Stmt::Return(_) | Stmt::Raise(_)),
-        ) {
-            Some(Path::Preserve) => Some(Path::Uncertain),
-            path => path,
-        },
-        Stmt::Raise(_) => Some(Path::Checked),
-        Stmt::If(i) if name(&i.test) == pending => Some(leftovers(i, pending?, key)),
-        Stmt::If(i) if !any_over_expr(&i.test, mentions) => {
-            let arm = |b: &[Stmt]| b.iter().find_map(|s| step(s, pending, out, key));
-            let mut other = None;
-            for c in i.elif_else_clauses.iter().rev() {
-                other = match c.test.as_ref() {
-                    None => arm(&c.body),
-                    Some(t) if any_over_expr(t, mentions) => Some(Path::Preserve),
-                    Some(_) => branches(arm(&c.body), other),
-                };
-            }
-            branches(arm(&i.body), other)
-        }
-        _ => after(
-            any_over_stmt(stmt, mentions),
-            matches!(stmt, Stmt::Return(_)),
-        ),
+        Stmt::If(i) if nonempty(i, id, key) => Some(leftovers(i, id, key)),
+        _ if any_over_stmt(stmt, |e| name(e) == Some(id)) => Some(Path::Uncertain),
+        Stmt::Return(_) | Stmt::Raise(_) => Some(Path::Discard),
+        _ => None,
     }
 }

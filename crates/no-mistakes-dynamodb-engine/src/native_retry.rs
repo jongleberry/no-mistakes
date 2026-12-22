@@ -11,9 +11,8 @@ pub(crate) fn field(kind: Kind) -> Option<&'static str> {
     }
 }
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy)]
 pub(crate) enum Path {
-    #[default]
     Discard,
     Return,
     Checked,
@@ -24,22 +23,28 @@ pub(crate) enum Path {
     Preserve,
 }
 
-// A use we cannot classify ends the proof, including the creation of an alias.
-// An unrelated statement only ends it if it leaves the function.
-pub(crate) fn after(mentions: bool, exits: bool) -> Option<Path> {
-    if mentions {
-        Some(Path::Preserve)
-    } else {
-        exits.then_some(Path::Discard)
+#[derive(Clone, Copy)]
+pub(crate) enum Exit {
+    Next(Path),
+    Success,
+    Failure,
+}
+
+// Only a successful exit can lose work. An opaque use ends the proof.
+pub(crate) fn after(mentions: bool, exit: Exit) -> Path {
+    match exit {
+        Exit::Failure => Path::Checked,
+        _ if mentions => Path::Preserve,
+        Exit::Success => Path::Discard,
+        Exit::Next(next) => next,
     }
 }
 
-// One losing branch suffices. Otherwise keep scanning if either arm falls through.
-pub(crate) fn branches(a: Option<Path>, b: Option<Path>) -> Option<Path> {
+pub(crate) fn branches(a: Path, b: Path) -> Path {
     match (a, b) {
-        (Some(Path::Discard), _) | (_, Some(Path::Discard)) => Some(Path::Discard),
-        (Some(Path::Preserve), Some(_)) | (Some(_), Some(Path::Preserve)) => Some(Path::Preserve),
-        (a, b) => a.and(b),
+        (Path::Discard, _) | (_, Path::Discard) => Path::Discard,
+        (Path::Preserve, _) | (_, Path::Preserve) => Path::Preserve,
+        _ => b,
     }
 }
 
@@ -76,7 +81,7 @@ pub(crate) fn subset(bounded: bool, delay: Delay, path: Path) -> Path {
     match (delay, path) {
         (Unknown, Path::Checked | Path::Return) if bounded => return Path::Delay,
         (Unknown, Path::Discard) if bounded => return Path::Discard,
-        // For opaque uses keep the pre-existing proof, which accepted only literal waits.
+        // For opaque uses, computed waits stay unproven.
         (Computed, Path::Preserve | Path::Uncertain) | (Unknown, _) => return Path::Uncertain,
         _ => {}
     }

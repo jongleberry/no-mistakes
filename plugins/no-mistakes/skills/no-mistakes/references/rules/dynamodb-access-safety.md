@@ -54,6 +54,17 @@ After a bounded retry in any of the three languages, return the remaining
 subset or response, or surface a failure if entries remain. A success return
 or function end can lose items even after a valid wait.
 
+- In Go, return a non-nil error such as `return result, ErrRetriesExhausted`.
+  The check uses the declared error slot. An explicit value other than
+  literal `nil` signals failure. A bare return forwards the subset only
+  when it is the named result. A panic, `log.Fatal`, `log.Fatalf`,
+  `log.Fatalln` or `os.Exit` also ends the retry with failure.
+- In Python, raise an exception or call `sys.exit`. In TypeScript, throw or
+  return `Promise.reject(...)`.
+- If a handler in the same function catches the exception, return the
+  leftovers or propagate the failure from the handler. Returning success
+  there still loses the items.
+
 ## Setup
 
 Enable the opt-in rule with `scope: repository` or `projects:`:

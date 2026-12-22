@@ -113,4 +113,32 @@ function knownCall(call, holds, pools, ctx, awaitDepth) {
   return false;
 }
 
-module.exports = { scanExpr };
+const BARRIER = new Set([
+  "BlockStatement",
+  "IfStatement",
+  "SwitchStatement",
+  "TryStatement",
+  "WhileStatement",
+  "DoWhileStatement",
+  "ForStatement",
+  "ForInStatement",
+  "ForOfStatement",
+  "LabeledStatement",
+  "WithStatement",
+]);
+
+function hasFactoryFlow(holds, ctx) {
+  return (
+    holds.some((h) => h.factory || h.isTx) ||
+    (holds.length === 0 &&
+      (ctx.env.transactionFactories?.length > 0 || ctx.env.transactionHelpers?.size > 0))
+  );
+}
+
+function stripScoped(list, scopeId) {
+  for (let i = list.length - 1; i >= 0; i -= 1) {
+    if (list[i].scopeId === scopeId) list.splice(i, 1);
+  }
+}
+
+module.exports = { BARRIER, hasFactoryFlow, scanExpr, stripScoped };

@@ -36,12 +36,12 @@ function scanIf(stmt, localPools, ctx, holds, exits, scanList, scanNested) {
 
 function scanBranch(node, pools, ctx, base, exits, scanList) {
   const list = node.type === "BlockStatement" ? node.body : [node];
-  return scanList(list, pools, ctx, base, exits);
+  return scanList(list, pools, ctx, base, exits, true);
 }
 
 function scanTry(stmt, pools, ctx, base, outerExits, scanList) {
   const tryExits = { throws: [], returns: [] };
-  const tried = scanList(stmt.block.body, pools, ctx, base, tryExits);
+  const tried = scanList(stmt.block.body, pools, ctx, base, tryExits, true);
   let after = tried.fellThrough ? tried.holds : [];
   let fellThrough = tried.fellThrough;
   let abruptReturns = unionFactoryHolds([], tryExits.returns);
@@ -49,7 +49,7 @@ function scanTry(stmt, pools, ctx, base, outerExits, scanList) {
   if (stmt.handler) {
     const caughtBase = unionFactoryHolds([], tryExits.throws);
     const catchExits = { throws: [], returns: [] };
-    const caught = scanList(stmt.handler.body.body, pools, ctx, caughtBase, catchExits);
+    const caught = scanList(stmt.handler.body.body, pools, ctx, caughtBase, catchExits, true);
     if (caught.fellThrough) {
       after = fellThrough ? unionFactoryHolds(after, caught.holds) : caught.holds;
       fellThrough = true;
@@ -62,7 +62,7 @@ function scanTry(stmt, pools, ctx, base, outerExits, scanList) {
   if (stmt.finalizer) {
     const abrupt = unionFactoryHolds(abruptThrows, abruptReturns);
     const finBase = unionFactoryHolds(after, abrupt);
-    const fin = scanList(stmt.finalizer.body, pools, ctx, finBase, outerExits);
+    const fin = scanList(stmt.finalizer.body, pools, ctx, finBase, outerExits, true);
     if (outerExits && fin.fellThrough) {
       const alive = new Set(fin.holds.map((hold) => hold.id));
       outerExits.throws.push(...abruptThrows.filter((hold) => alive.has(hold.id)));
@@ -85,7 +85,7 @@ function scanTry(stmt, pools, ctx, base, outerExits, scanList) {
   return { holds: after, fellThrough };
 }
 
-function scanVariableDeclaration(stmt, holds, localPools, ctx, scopeId, exits, scanNested) {
+function scanVariableDeclaration(stmt, holds, localPools, ctx, scopeId, exits, scanNested, txOnly) {
   let current = holds;
   const binding =
     stmt.kind === "const" ||
@@ -113,6 +113,11 @@ function scanVariableDeclaration(stmt, holds, localPools, ctx, scopeId, exits, s
       current.push({ name, pool: null, id: ctx.nextId(), factory, scopeId: scoped ? scopeId : 0 });
       continue;
     }
+    const alias = holdByName(current, identName(declarator.init));
+    if (txOnly) {
+      if (alias && (alias.factory || alias.isTx)) current.push({ ...alias, name });
+      continue;
+    }
     const helperCheckout = matchCheckoutHelperCall(
       declarator.init,
       localPools,
@@ -130,14 +135,13 @@ function scanVariableDeclaration(stmt, holds, localPools, ctx, scopeId, exits, s
       declarator.init,
       localPools,
     );
-    const alias = holdByName(current, identName(declarator.init));
     if (pool) current.push({ name, pool, id: ctx.nextId() });
     else if (alias) current.push({ ...alias, name });
   }
   return current;
 }
 
-function scanAssignment(stmt, holds, localPools, ctx) {
+function scanAssignment(stmt, holds, localPools, ctx, txOnly) {
   const expr = unwrap(stmt.type === "ExpressionStatement" ? stmt.expression : null);
   if (expr?.type !== "AssignmentExpression") return null;
   const assigned = identName(expr.left);
@@ -151,6 +155,7 @@ function scanAssignment(stmt, holds, localPools, ctx) {
     if (factory) holds.push({ name: assigned, pool: null, id: ctx.nextId(), factory, scopeId: 0 });
     const helperCheckout =
       !factory &&
+      !txOnly &&
       matchCheckoutHelperCall(
         expr.right,
         localPools,
@@ -165,40 +170,9 @@ function scanAssignment(stmt, holds, localPools, ctx) {
   return assigned;
 }
 
-const BARRIER = new Set([
-  "BlockStatement",
-  "IfStatement",
-  "SwitchStatement",
-  "TryStatement",
-  "WhileStatement",
-  "DoWhileStatement",
-  "ForStatement",
-  "ForInStatement",
-  "ForOfStatement",
-  "LabeledStatement",
-  "WithStatement",
-]);
-
-function hasFactoryFlow(holds, ctx) {
-  return (
-    holds.some((h) => h.factory || h.isTx) ||
-    (holds.length === 0 &&
-      (ctx.env.transactionFactories?.length > 0 || ctx.env.transactionHelpers?.size > 0))
-  );
-}
-
-function stripScoped(list, scopeId) {
-  for (let i = list.length - 1; i >= 0; i -= 1) {
-    if (list[i].scopeId === scopeId) list.splice(i, 1);
-  }
-}
-
 module.exports = {
-  BARRIER,
-  hasFactoryFlow,
   scanAssignment,
   scanIf,
   scanTry,
   scanVariableDeclaration,
-  stripScoped,
 };

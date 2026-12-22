@@ -12,16 +12,18 @@ const {
   matchingEndIds,
 } = require("./postgres-held-client-straight-factory");
 const {
-  BARRIER,
-  hasFactoryFlow,
   scanAssignment,
   scanIf,
   scanTry,
   scanVariableDeclaration,
-  stripScoped,
 } = require("./postgres-held-client-straight-control");
 const { collectLocalExternalFns } = require("./postgres-held-client-straight-helpers");
-const { scanExpr } = require("./postgres-held-client-straight-expr");
+const {
+  BARRIER,
+  hasFactoryFlow,
+  scanExpr,
+  stripScoped,
+} = require("./postgres-held-client-straight-expr");
 
 function straightHits(ast, env, external, context) {
   const imports = collectImports(ast, context);
@@ -49,7 +51,7 @@ function straightHits(ast, env, external, context) {
   return ctx.hits;
 }
 
-function scanList(statements, pools, ctx, initialHolds, exits) {
+function scanList(statements, pools, ctx, initialHolds, exits, txOnly = false) {
   const localPools = new Map(pools);
   let holds = initialHolds.map((hold) => ({ ...hold }));
   const scopeId = ctx.nextId();
@@ -78,7 +80,7 @@ function scanList(statements, pools, ctx, initialHolds, exits) {
       continue;
     }
     if (stmt.type === "BlockStatement") {
-      const inner = scanList(stmt.body, localPools, ctx, factoryHoldsOnly(holds), exits);
+      const inner = scanList(stmt.body, localPools, ctx, factoryHoldsOnly(holds), exits, txOnly);
       holds = inner.fellThrough ? inner.holds : [];
       if (!inner.fellThrough) fellThrough = false;
       continue;
@@ -101,7 +103,16 @@ function scanList(statements, pools, ctx, initialHolds, exits) {
       continue;
     }
     if (stmt.type === "VariableDeclaration") {
-      holds = scanVariableDeclaration(stmt, holds, localPools, ctx, scopeId, exits, scanNested);
+      holds = scanVariableDeclaration(
+        stmt,
+        holds,
+        localPools,
+        ctx,
+        scopeId,
+        exits,
+        scanNested,
+        txOnly,
+      );
       continue;
     }
     const ended = matchingEndIds(stmt, holds);
@@ -117,7 +128,7 @@ function scanList(statements, pools, ctx, initialHolds, exits) {
     }
     if (exits) exits.throws.push(...factoryHoldsOnly(holds));
     if (scanExpr(statementExpr(stmt), holds, localPools, ctx)) holds = factoryHoldsOnly(holds);
-    scanAssignment(stmt, holds, localPools, ctx);
+    scanAssignment(stmt, holds, localPools, ctx, txOnly);
     scanNested(stmt, localPools, ctx);
     if (stmt.type === "ReturnStatement" || stmt.type === "ThrowStatement") {
       if (exits) {

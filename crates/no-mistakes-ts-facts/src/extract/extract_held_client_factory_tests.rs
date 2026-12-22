@@ -120,3 +120,44 @@ export async function* flow(url: string) {
     assert!(same_hold(&pool_hold, &Hold::pool("c", 10, 20, 40)));
     assert!(!same_hold(&pool_hold, &factory_hold));
 }
+
+#[test]
+fn returned_expr_detachment_covers_spread_assign_chain_and_nested_scopes() {
+    let source = r#"
+export function forms(u: string, c: any, list: any[]) {
+  let saved: unknown;
+  const f1 = () => Promise.all([...getList(u), fetch(u)], extra(u));
+  const f2 = () => Promise.all(list);
+  const f3 = () => (saved = fetch(u));
+  const f4 = () => c?.send(u);
+  const f5 = () => c?.value;
+  const f6 = () => ({ fn: function () { return fetch(u); }, cls: class { m() { return fetch(u); } }, p: fetch(u) });
+  return [f1, f2, f3, f4, f5, f6, saved];
+}
+"#;
+    let allocator = Allocator::default();
+    let parsed = parse(
+        Path::new("fixture.ts"),
+        &allocator,
+        source,
+        SourceType::ts(),
+    );
+    let demands = ExtractDemands {
+        value_flow: true,
+        identifier_provenance: true,
+        held_client_facts: true,
+        ..Default::default()
+    };
+    let facts = extract_import_facts_with_demands_and_forwarders(
+        &parsed.program,
+        source,
+        demands,
+        Default::default(),
+    );
+    let detached = &facts.value_flow.held_client.detached_results;
+    assert!(detached.contains(&(source.find("getList(u)").unwrap() as u32)));
+    assert!(detached.contains(&(source.find("extra(u)").unwrap() as u32)));
+    assert!(detached.contains(&(source.rfind("fetch(u)").unwrap() as u32)));
+    assert!(!detached.contains(&(source.find("fetch(u)],").unwrap() as u32)));
+    assert!(!detached.contains(&(source.find("c?.send(u)").unwrap() as u32)));
+}

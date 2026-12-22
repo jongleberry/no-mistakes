@@ -358,12 +358,15 @@ describe("oxlint support", () => {
       );
       const extReported = [
         "factory-concise-arrow-helpers.ts",
+        "factory-returned-value-shapes.ts",
         "after-exit-declarations.ts",
         "factory-finally-abrupt.ts",
         "factory-shadowed-helpers.ts",
       ];
       const extClean = [
         "factory-concise-arrow-helpers-clean.ts",
+        "factory-returned-value-shapes-clean.ts",
+        "pool-connect-in-if-and-try.ts",
         "after-exit-declarations-clean.ts",
         "factory-finally-abrupt-clean.ts",
         "factory-shadowed-helpers-clean.ts",
@@ -405,6 +408,7 @@ describe("oxlint support", () => {
       );
       const extExpected = {
         "factory-concise-arrow-helpers.ts": 5,
+        "factory-returned-value-shapes.ts": 32,
         "after-exit-declarations.ts": 5,
         "factory-finally-abrupt.ts": 4,
         "factory-shadowed-helpers.ts": 2,
@@ -433,6 +437,7 @@ describe("oxlint support", () => {
         "transaction-callback-pool-query-clean.js",
         "bare-block-pool-query-clean.js",
         "after-exit-declarations-clean.js",
+        "pool-connect-in-if-and-try.js",
       ];
       for (const file of [...poolReported, ...poolClean]) {
         copyFileSync(join(poolDir, file), join(root, file));

@@ -133,6 +133,8 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("transaction-callback-pool-query-clean.js", configured),
       poolCase("bare-block-pool-query-clean.js"),
       poolCase("after-exit-declarations-clean.js"),
+      poolCase("pool-connect-in-if-and-try.js"),
+      poolCase("pool-connect-in-if-and-try.js", configured),
     ],
     invalid: [
       poolCase("straight-query.js"),

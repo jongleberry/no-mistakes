@@ -744,6 +744,33 @@
     "options": null
   },
   {
+    "file": "postgres-no-pool-query-while-holding-client/pool-connect-in-if-and-try.js",
+    "findings": [],
+    "kind": "valid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-pool-query-while-holding-client/pool-connect-in-if-and-try.js",
+    "findings": [],
+    "kind": "valid",
+    "options": [
+      {
+        "checkoutHelpers": [
+          "loadHeldLines"
+        ],
+        "extraModules": [
+          "@example/pg"
+        ],
+        "poolFactories": [
+          "createPool"
+        ],
+        "transactionHelpers": [
+          "withTransaction"
+        ]
+      }
+    ]
+  },
+  {
     "file": "postgres-no-pool-query-while-holding-client/straight-query.js",
     "findings": [
       {

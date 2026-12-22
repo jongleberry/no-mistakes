@@ -9,6 +9,9 @@ const {
 const { unboundGlobal } = require("./postgres-held-client-bindings");
 const { resolveRuntimeVariable } = require("./async-target-bindings");
 
+const PROMISE_COMBINATORS = new Set(["all", "allSettled", "race", "any"]);
+const PROMISE_CHAIN_METHODS = new Set(["then", "catch", "finally"]);
+
 function externalCall(call, callee, ctx) {
   if (call.optional) return false;
   const name = identName(callee);
@@ -79,6 +82,96 @@ function collectLocalFunctions(ast, context) {
   return fns;
 }
 
+function isPromiseCombinator(callee, context) {
+  return (
+    callee?.type === "MemberExpression" &&
+    !callee.optional &&
+    PROMISE_COMBINATORS.has(propName(callee)) &&
+    unboundGlobal(unwrap(callee.object), context, "Promise")
+  );
+}
+
+function visitHelperBody(fn, binding, fns, direct, calls, ctx) {
+  const visit = (node, awaited) => {
+    const current = unwrap(node);
+    if (!current || typeof current !== "object") return;
+    if (
+      current !== fn &&
+      (current.type === "FunctionDeclaration" ||
+        current.type === "FunctionExpression" ||
+        current.type === "ArrowFunctionExpression")
+    ) {
+      return;
+    }
+    if (current.type === "AwaitExpression" || current.type === "ReturnStatement") {
+      visit(current.argument, true);
+      return;
+    }
+    if (current.type === "ConditionalExpression") {
+      visit(current.test, false);
+      visit(current.consequent, awaited);
+      visit(current.alternate, awaited);
+      return;
+    }
+    if (current.type === "LogicalExpression") {
+      visit(current.left, awaited);
+      visit(current.right, awaited);
+      return;
+    }
+    if (current.type === "SequenceExpression") {
+      const exprs = current.expressions ?? [];
+      for (let i = 0; i < exprs.length; i += 1) visit(exprs[i], i === exprs.length - 1 && awaited);
+      return;
+    }
+    if (current.type === "CallExpression") {
+      const callee = unwrap(current.callee);
+      if (awaited) {
+        if (externalCall(current, callee, ctx)) direct.add(binding);
+        if (callee?.type === "Identifier") {
+          const target = resolveRuntimeVariable(callee, ctx.context);
+          if (target && fns.has(target)) calls.add(target);
+        }
+        if (isPromiseCombinator(callee, ctx.context)) {
+          const first = unwrap(current.arguments?.[0]);
+          if (first?.type === "ArrayExpression") {
+            for (const el of first.elements ?? []) {
+              if (el?.type === "SpreadElement") visit(el.argument, false);
+              else visit(el, true);
+            }
+          } else {
+            visit(current.arguments?.[0], false);
+          }
+          for (let i = 1; i < (current.arguments?.length ?? 0); i += 1) {
+            visit(current.arguments[i], false);
+          }
+          return;
+        }
+        if (
+          callee?.type === "MemberExpression" &&
+          !callee.optional &&
+          PROMISE_CHAIN_METHODS.has(propName(callee))
+        ) {
+          visit(callee.object, true);
+          for (const arg of current.arguments ?? []) visit(arg, false);
+          return;
+        }
+      }
+      visit(current.callee, false);
+      for (const arg of current.arguments ?? []) visit(arg, false);
+      return;
+    }
+    for (const key of Object.keys(current)) {
+      if (key === "parent" || key === "loc" || key === "range" || key === "typeAnnotation") {
+        continue;
+      }
+      const child = current[key];
+      if (Array.isArray(child)) child.forEach((item) => visit(item, false));
+      else if (child?.type) visit(child, false);
+    }
+  };
+  visit(fn.body, fn.body?.type !== "BlockStatement");
+}
+
 function collectLocalExternalFns(ast, ctx) {
   const fns = collectLocalFunctions(ast, ctx.context);
   const direct = new Set();
@@ -86,43 +179,7 @@ function collectLocalExternalFns(ast, ctx) {
   for (const [binding, fn] of fns) {
     const calls = new Set();
     edges.set(binding, calls);
-    const visit = (node, awaited) => {
-      const current = unwrap(node);
-      if (!current || typeof current !== "object") return;
-      if (
-        current !== fn &&
-        (current.type === "FunctionDeclaration" ||
-          current.type === "FunctionExpression" ||
-          current.type === "ArrowFunctionExpression")
-      ) {
-        return;
-      }
-      if (current.type === "AwaitExpression") {
-        visit(current.argument, true);
-        return;
-      }
-      if (current.type === "ReturnStatement") {
-        visit(current.argument, true);
-        return;
-      }
-      if (current.type === "CallExpression") {
-        const callee = unwrap(current.callee);
-        if (awaited && externalCall(current, callee, ctx)) direct.add(binding);
-        if (awaited && callee?.type === "Identifier") {
-          const target = resolveRuntimeVariable(callee, ctx.context);
-          if (target && fns.has(target)) calls.add(target);
-        }
-      }
-      for (const key of Object.keys(current)) {
-        if (key === "parent" || key === "loc" || key === "range" || key === "typeAnnotation") {
-          continue;
-        }
-        const child = current[key];
-        if (Array.isArray(child)) child.forEach((item) => visit(item, awaited));
-        else if (child?.type) visit(child, awaited);
-      }
-    };
-    visit(fn.body, fn.body?.type !== "BlockStatement");
+    visitHelperBody(fn, binding, fns, direct, calls, ctx);
   }
   let changed = true;
   while (changed) {

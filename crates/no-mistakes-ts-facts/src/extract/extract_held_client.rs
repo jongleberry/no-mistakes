@@ -114,18 +114,17 @@ impl ImportCollector {
         if !self.value_flow.held_client.enabled {
             return;
         }
-        let Some(owner) = self.current_function_id() else {
-            return;
-        };
-        let Expression::NewExpression(new_expr) = unwrap_ts_wrappers(expr) else {
-            return;
-        };
-        self.value_flow
-            .held_client
-            .return_constructs
-            .entry(owner)
-            .or_default()
-            .push((new_expr.span.start, new_expr.span.end));
+        self.note_held_client_returned_expr(expr);
+        if let (Some(owner), Expression::NewExpression(new_expr)) =
+            (self.current_function_id(), unwrap_ts_wrappers(expr))
+        {
+            let facts = &mut self.value_flow.held_client;
+            facts
+                .return_constructs
+                .entry(owner)
+                .or_default()
+                .push((new_expr.span.start, new_expr.span.end));
+        }
     }
 
     pub(super) fn note_array_receiver(&mut self, call: &oxc_ast::ast::CallExpression<'_>) {

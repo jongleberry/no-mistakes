@@ -33,76 +33,6 @@ pub(super) fn is_server_router_type_name(ty: &str) -> bool {
     SERVER_ROUTERS.contains(&base)
 }
 
-pub(super) fn is_url_session_expr(
-    node: Node<'_>,
-    source: &str,
-    sessions: &super::Bindings,
-) -> bool {
-    if super::values::any_result(node, |n| is_url_session_expr(n, source, sessions)) {
-        return true;
-    }
-    match node.kind() {
-        "simple_identifier" => text(Some(node), source).is_some_and(|n| sessions.visible.contains(n)),
-        "navigation_expression" => {
-            let Some((recv, member)) = nav_parts(node, source) else {
-                return false;
-            };
-            (member == "shared" && matches!(recv, "URLSession" | "Foundation.URLSession"))
-                || (recv == "self" && sessions.members.contains(member))
-        }
-        "call_expression" => node.named_child(0).is_some_and(|callee| {
-            matches!(
-                text(Some(callee), source),
-                Some("URLSession" | "Foundation.URLSession" | "URLSession.init" | "Foundation.URLSession.init")
-            )
-        }),
-        "tuple_expression" | "try_expression" | "await_expression" | "as_expression" => {
-            node.named_child(0)
-                .is_some_and(|c| is_url_session_expr(c, source, sessions))
-        }
-        _ => false,
-    }
-}
-
-pub(super) fn is_router_expr(node: Node<'_>, source: &str, routers: &super::Bindings) -> bool {
-    if super::values::any_result(node, |n| is_router_expr(n, source, routers)) {
-        return true;
-    }
-    match node.kind() {
-        "simple_identifier" => text(Some(node), source).is_some_and(|n| routers.visible.contains(n)),
-        "navigation_expression" => nav_parts(node, source)
-            .is_some_and(|(recv, member)| recv == "self" && routers.members.contains(member)),
-        "call_expression" => node.named_child(0).is_some_and(|callee| {
-            if text(Some(callee), source).is_some_and(is_server_router_type_name) {
-                return true;
-            }
-            if callee.kind() == "navigation_expression" {
-                let recv = callee
-                    .child_by_field_name("target")
-                    .or_else(|| callee.named_child(0));
-                let suffix = callee
-                    .child_by_field_name("suffix")
-                    .or_else(|| callee.named_child(1));
-                let member = text(suffix, source).map(|s| s.trim_start_matches('.'));
-                if member == Some("init") && text(recv, source).is_some_and(is_server_router_type_name) {
-                    return true;
-                }
-                if matches!(member, Some("grouped" | "group"))
-                    && recv.is_some_and(|r| is_router_expr(r, source, routers))
-                {
-                    return true;
-                }
-            }
-            false
-        }),
-        "tuple_expression" | "try_expression" | "await_expression" | "as_expression" => {
-            node.named_child(0)
-                .is_some_and(|c| is_router_expr(c, source, routers))
-        }
-        _ => false,
-    }
-}
-
 pub(super) fn property_type_and_init<'a>(
     node: Node<'a>,
     source: &'a str,
@@ -168,18 +98,7 @@ pub(super) fn prop_name<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> 
     None
 }
 
-const ROUTE_VERBS: &[&str] = &["get", "post", "put", "patch", "delete", "head", "on"];
-
-pub(super) fn is_dynamic_route_call(node: Node<'_>, source: &str, routers: &super::Bindings) -> bool {
-    let Some(callee) = node.named_child(0).filter(|n| n.kind() == "navigation_expression") else {
-        return false;
-    };
-    let Some((_, member)) = nav_parts(callee, source) else {
-        return false;
-    };
-    let recv_node = callee.child_by_field_name("target").or_else(|| callee.named_child(0));
-    ROUTE_VERBS.contains(&member) && recv_node.is_some_and(|r| is_router_expr(r, source, routers))
-}
+pub(super) const ROUTE_VERBS: &[&str] = &["get", "post", "put", "patch", "delete", "head", "on"];
 
 pub(super) fn text<'a>(node: Option<Node<'_>>, source: &'a str) -> Option<&'a str> {
     source.get(node?.byte_range()).map(str::trim)

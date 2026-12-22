@@ -1,5 +1,7 @@
 use super::paths::{relative_path, route_globset_for_rule, ExcludeMatcher};
-use super::{Path, NoMistakesConfig, FileFacts, Result, RULE_ID, Options, relative_slash_path, client_findings_for_file};
+use super::{
+    client_findings_for_file, relative_slash_path, FileFacts, NoMistakesConfig, Options, Path, Result, RULE_ID,
+};
 use rayon::prelude::*;
 use std::{collections::HashSet, path::PathBuf};
 
@@ -22,7 +24,8 @@ pub(super) fn check_items<T>(
 where
     T: Sync,
 {
-    let mvc_projects: HashSet<_> = items.iter()
+    let mvc_projects: HashSet<_> = items
+        .iter()
         .filter(|item| facts_for(item).0.global_mvc_import)
         .filter_map(|item| context.owners.get(path_for(item)).map(|owner| &owner.path))
         .collect();
@@ -35,78 +38,89 @@ where
         inferred_roots,
         defer_suppression,
     } = context;
+    let imports_mvc = |path: &Path| owners.get(path)
+        .is_some_and(|owner| owner.imports_mvc || mvc_projects.contains(&owner.path));
     let mut diagnostics = no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics::default();
     let mut inferred_roots = inferred_roots.cloned().unwrap_or_default();
     for rule in config.rule_applications(RULE_ID) {
         let mut findings = Vec::new();
         let opts: Options = rule.try_rule_options()?;
         let exclude_matcher = ExcludeMatcher::new(&opts.excludes);
-        let filter = super::super::path_filter::RulePathFilter::new_with_inferred(
-            root,
-            config,
-            rule,
-            &mut inferred_roots,
-        );
+        let filter =
+            super::super::path_filter::RulePathFilter::new_with_inferred(root, config, rule, &mut inferred_roots);
         let filter = filter?;
         let Some(route_globset) = route_globset_for_rule(config, rule) else {
             continue;
         };
-        let route_dirs: HashSet<PathBuf> = items
-            .par_iter()
-            .filter_map(|item| {
-                let path = path_for(item);
-                (route_globset.is_match(relative_path(root, path))
-                    && !exclude_matcher.is_match(root, path)
-                    && filter.is_match(path))
-                .then(|| {
-                    let facts = facts_for(item).0;
-                    (facts.has_server_route_shape || (facts.needs_mvc_import
-                        && owners.get(path).is_some_and(|owner| owner.imports_mvc || mvc_projects.contains(&owner.path))))
-                        .then(|| path.parent().map(Path::to_path_buf))
-                        .flatten()
-                })
-                .flatten()
-            })
-            .collect();
+        let mut route_dirs = HashSet::new();
+        let mut uncertain_dirs = HashSet::new();
+        for item in items {
+            let path = path_for(item);
+            if !route_globset.is_match(relative_path(root, path))
+                || exclude_matcher.is_match(root, path) || !filter.is_match(path) {
+                continue;
+            }
+            let Some(dir) = path.parent() else { continue };
+            let facts = facts_for(item).0;
+            if facts.has_server_route_shape || (!facts.mvc_attribute_lines.is_empty() && imports_mvc(path)) {
+                route_dirs.insert(dir.to_path_buf());
+            } else if facts.unresolved_route || !facts.mvc_attribute_lines.is_empty() {
+                uncertain_dirs.insert(dir.to_path_buf());
+            }
+        }
         for item in items {
             let path = path_for(item);
             if !exclude_matcher.is_match(root, path)
                 && filter.is_match(path)
                 && (route_globset.is_match(relative_path(root, path))
-                    || path.ancestors().any(|dir| route_dirs.contains(dir)))
+                    || path.ancestors().any(|dir| route_dirs.contains(dir) || uncertain_dirs.contains(dir)))
             {
+                let (facts, error) = facts_for(item);
                 if let Some(session) = session {
                     session.register_check_demand(RULE_ID, [path.to_path_buf()]);
-                    if let Some(error) = facts_for(item).1 {
-                        session.record_check_source_failure(path, error);
+                }
+                let mut unresolved = |line, reason: &str, advice: &str| {
+                    if let Some(session) = session {
+                        session.record_check_source_failure(path, reason);
+                    }
+                    findings.push(no_mistakes_rule_kernel::finding::RuleFinding {
+                        rule: RULE_ID.to_owned(),
+                        file: relative_slash_path(root, path),
+                        line,
+                        message: format!("cannot verify {RULE_ID}: {reason}. {advice}"),
+                        target: Some("unanalyzable".to_owned()),
+                        import: None,
+                        causes: Vec::new(),
+                        uncovered_lines: Vec::new(),
+                    });
+                };
+                if path.ancestors().any(|dir| uncertain_dirs.contains(dir))
+                    && !path.ancestors().any(|dir| route_dirs.contains(dir))
+                {
+                    for &line in &facts.client_call_lines {
+                        unresolved(line, &format!("HTTP client at line {line} in a possible route folder"),
+                            "Resolve the route declaration in this folder.");
                     }
                 }
-                if let Some(error) = facts_for(item).1 {
+                if !facts.mvc_attribute_lines.is_empty() && !imports_mvc(path) {
+                    for &line in &facts.mvc_attribute_lines {
+                        unresolved(line, &format!("unresolved C# route attribute at line {line}"),
+                            "Qualify the attribute or import its MVC namespace.");
+                    }
+                }
+                for (line, reason) in &facts.unresolved_receivers {
+                    unresolved(*line, reason, "Declare the receiver's type in this file.");
+                }
+                if let Some(error) = error.filter(|_| facts.unresolved_receivers.is_empty()) {
+                    if let Some(session) = session {
+                        session.record_check_source_failure(path, error);
+                    }
                     let finding = match sources.read_path(path) {
-                        Err(read_error) => super::super::source_access::read_failure(
-                            root,
-                            path,
-                            RULE_ID,
-                            &read_error,
-                        ),
-                        Ok(_) if let Some(line) = facts_for(item).0.unresolved_receiver_line => {
-                            no_mistakes_rule_kernel::finding::RuleFinding {
-                                rule: RULE_ID.to_owned(),
-                                file: relative_slash_path(root, path),
-                                line,
-                                message: format!("cannot verify {RULE_ID}: {error}. Declare the receiver's type in this file."),
-                                target: Some("unanalyzable".to_owned()),
-                                import: None,
-                                causes: Vec::new(),
-                                uncovered_lines: Vec::new(),
-                            }
-                        }
+                        Err(read_error) => super::super::source_access::read_failure(root, path, RULE_ID, &read_error),
                         Ok(_) => {
                             let relative = relative_slash_path(root, path);
                             let error = error.replace(&path.display().to_string(), &relative);
-                            super::super::source_access::unanalyzable_source(
-                                root, path, RULE_ID, error,
-                            )
+                            super::super::source_access::unanalyzable_source(root, path, RULE_ID, error)
                         }
                     };
                     findings.push(finding);

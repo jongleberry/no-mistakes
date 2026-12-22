@@ -1,4 +1,3 @@
-use super::bindings::Bindings;
 use std::collections::HashSet;
 use tree_sitter::Node;
 
@@ -6,7 +5,7 @@ const ROUTE_ATTRS: &[&str] = &[
     "HttpGet", "HttpPost", "HttpPut", "HttpPatch", "HttpDelete", "HttpHead", "HttpOptions",
 ];
 const CONTROLLER_ATTRS: &[&str] = &["ApiController", "Route", "Controller"];
-const ROUTER_TYPES: &[&str] = &["WebApplication", "IEndpointRouteBuilder", "RouteGroupBuilder"];
+pub(super) const ROUTER_TYPES: &[&str] = &["WebApplication", "IEndpointRouteBuilder", "RouteGroupBuilder"];
 
 #[derive(Default)]
 pub(super) struct FileContext {
@@ -125,65 +124,6 @@ fn is_aspnet_attr(
         Some(q) => q == "Microsoft.AspNetCore.Mvc" || ctx.mvc_aliases.contains(q),
         None => allow_unqualified,
     }
-}
-
-pub(super) fn is_router_type(node: Option<Node<'_>>, source: &str) -> bool {
-    ROUTER_TYPES.iter().any(|expected| is_short_type(node, source, expected))
-}
-
-pub(super) fn is_builder_type(node: Option<Node<'_>>, source: &str) -> bool {
-    is_short_type(node, source, "WebApplicationBuilder")
-}
-
-pub(super) fn is_router_expr(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
-    match node.kind() {
-        "identifier" => text(Some(node), source).is_some_and(|n| bindings.visible.routers.contains(n)),
-        "member_access_expression" => is_this_member(node, source, &bindings.members.routers),
-        "parenthesized_expression" => node.named_child(0).is_some_and(|c| is_router_expr(c, source, bindings)),
-        "object_creation_expression" => is_router_type(node.child_by_field_name("type"), source),
-        "invocation_expression" => is_router_call_expr(node, source, bindings),
-        _ => false,
-    }
-}
-
-fn is_router_call_expr(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
-    let Some(func) = node.child_by_field_name("function").filter(|f| f.kind() == "member_access_expression") else {
-        return false;
-    };
-    let (Some(member), Some(recv)) = (text(func.child_by_field_name("name"), source), func.child_by_field_name("expression")) else {
-        return false;
-    };
-    match member {
-        "Create" => is_short_type(Some(recv), source, "WebApplication"),
-        "Build" => is_short_type(Some(recv), source, "WebApplication") || is_builder_expr(recv, source, bindings),
-        // Convention extensions return their builder. Require evidence at the
-        // root of the chain and stop at unrelated result-producing calls.
-        "MapGroup" | "UseRouting" | "CacheOutput" | "AllowAnonymous" => is_router_expr(recv, source, bindings),
-        m if ["With", "Require", "Disable", "AddEndpointFilter", "Produces", "Accepts", "ExcludeFromDescription"]
-            .iter().any(|prefix| m.starts_with(prefix)) => is_router_expr(recv, source, bindings),
-        _ => false,
-    }
-}
-
-pub(super) fn is_builder_expr(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
-    match node.kind() {
-        "identifier" => text(Some(node), source).is_some_and(|n| bindings.visible.builders.contains(n)),
-        "member_access_expression" => is_this_member(node, source, &bindings.members.builders),
-        "parenthesized_expression" => node.named_child(0).is_some_and(|c| is_builder_expr(c, source, bindings)),
-        "invocation_expression" => node
-            .child_by_field_name("function")
-            .filter(|f| f.kind() == "member_access_expression")
-            .is_some_and(|func| {
-                matches!(text(func.child_by_field_name("name"), source), Some("CreateBuilder" | "CreateSlimBuilder" | "CreateEmptyBuilder"))
-                    && is_short_type(func.child_by_field_name("expression"), source, "WebApplication")
-            }),
-        _ => false,
-    }
-}
-
-pub(super) fn is_this_member(node: Node<'_>, source: &str, set: &HashSet<String>) -> bool {
-    text(node.child_by_field_name("expression"), source) == Some("this")
-        && text(node.child_by_field_name("name"), source).is_some_and(|n| set.contains(n))
 }
 
 pub(super) fn is_short_type(node: Option<Node<'_>>, source: &str, expected: &str) -> bool {

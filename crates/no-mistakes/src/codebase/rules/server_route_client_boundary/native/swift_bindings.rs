@@ -1,50 +1,90 @@
-use super::{
-    is_router_expr, is_server_router_type_name, is_url_session_expr, is_url_session_type_name,
-    prop_name, property_type_and_init, text, unwrap_type_name, Bindings, Node,
-};
+use super::super::Declarations;
+use super::{helpers::*, values::resolve, Node};
+use std::{collections::HashMap, sync::Arc};
 
-pub(super) fn collect_scope_bindings(
-    node: Node<'_>,
-    source: &str,
-    sessions: &mut Bindings,
-    routers: &mut Bindings,
-) {
+#[derive(Default, Clone)]
+pub(super) struct Bindings {
+    pub(super) owner: Option<String>,
+    pub(super) types: Arc<Declarations>,
+    pub(super) visible: HashMap<String, Option<String>>,
+}
+
+pub(super) fn index(node: Node<'_>, source: &str, table: &mut Declarations) {
+    let mut cursor = node.walk();
+    for child in node.named_children(&mut cursor) {
+        if !matches!(child.kind(), "class_declaration" | "protocol_declaration") {
+            continue;
+        }
+        let Some(owner) = text(child.child_by_field_name("name"), source) else {
+            continue;
+        };
+        let mut c = child.walk();
+        for part in child.named_children(&mut c) {
+            if part.kind() == "inheritance_specifier" {
+                if let Some(base) = text(part.child_by_field_name("inherits_from"), source) {
+                    table.inherit(owner, base);
+                }
+            }
+        }
+        let Some(body) = child.child_by_field_name("body") else {
+            continue;
+        };
+        let mut c = body.walk();
+        for prop in body.named_children(&mut c) {
+            if matches!(prop.kind(), "property_declaration" | "protocol_property_declaration") {
+                let (ty, init) = property_type_and_init(prop, source);
+                let ty = ty.or_else(|| init.and_then(|expr| super::values::constructor(expr, source)));
+                if let (Some(name), Some(ty)) = (prop_name(prop, source), ty) {
+                    table.add(owner, name, ty);
+                }
+            }
+        }
+        index(body, source, table);
+    }
+}
+
+pub(super) fn collect_scope_bindings(node: Node<'_>, source: &str, env: &mut Bindings) {
+    if matches!(node.kind(), "class_declaration" | "protocol_declaration") {
+        env.owner = text(node.child_by_field_name("name"), source).map(str::to_owned);
+    }
     let mut bc = node.walk();
     for bound in node.children_by_field_name("bound_identifier", &mut bc) {
         if let Some(name) = text(Some(bound), source) {
-            let eq_rhs = bound
+            let ty = bound
                 .next_sibling()
                 .filter(|s| s.kind() == "=")
-                .and_then(|eq| eq.next_named_sibling());
-            if let Some(init) = eq_rhs {
-                apply_binding(name, None, Some(init), source, sessions, routers);
-            }
+                .and_then(|eq| eq.next_named_sibling())
+                .and_then(|expr| resolve(expr, source, env));
+            env.visible.insert(name.to_owned(), ty.map(str::to_owned));
         }
     }
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
         match child.kind() {
-            "parameter" => record_param_binding(child, source, sessions, routers),
+            "parameter" | "lambda_parameter" => {
+                let mut pc = child.walk();
+                let (mut name, mut ty) = (None, None);
+                for part in child.named_children(&mut pc) {
+                    if part.kind() == "simple_identifier" {
+                        name = text(Some(part), source);
+                    } else if let Some(found) = unwrap_type_name(part, source) {
+                        ty = Some(found);
+                    }
+                }
+                if let Some(name) = name {
+                    env.visible.insert(name.to_owned(), ty.map(str::to_owned));
+                }
+            }
+            "lambda_function_type" | "lambda_function_type_parameters" => {
+                collect_scope_bindings(child, source, env)
+            }
             "class_body" => {
-                sessions.members.clear();
-                sessions.uncertain_members.clear();
-                routers.members.clear();
                 let mut cc = child.walk();
                 for member in child
                     .named_children(&mut cc)
                     .filter(|m| m.kind() == "property_declaration")
                 {
-                    record_property_binding(member, source, sessions, routers);
-                    if let Some(name) = prop_name(member, source) {
-                        if sessions.uncertain.contains(name) {
-                            sessions.uncertain_members.insert(name.to_owned());
-                        }
-                        for env in [&mut *sessions, &mut *routers] {
-                            if env.visible.contains(name) {
-                                env.members.insert(name.to_owned());
-                            }
-                        }
-                    }
+                    record_property_binding(member, source, env);
                 }
             }
             _ => {}
@@ -52,63 +92,11 @@ pub(super) fn collect_scope_bindings(
     }
 }
 
-fn record_param_binding(
-    param: Node<'_>,
-    source: &str,
-    sessions: &mut Bindings,
-    routers: &mut Bindings,
-) {
-    let (mut name, mut ty) = (None, None);
-    let mut pc = param.walk();
-    for part in param.named_children(&mut pc) {
-        if part.kind() == "simple_identifier" {
-            name = text(Some(part), source);
-        } else if let Some(found) = unwrap_type_name(part, source) {
-            ty = Some(found);
-        }
-    }
-    let Some(name) = name else { return };
-    apply_binding(name, ty, None, source, sessions, routers);
-}
-
-pub(super) fn record_property_binding(
-    node: Node<'_>,
-    source: &str,
-    sessions: &mut Bindings,
-    routers: &mut Bindings,
-) {
-    let Some(name) = prop_name(node, source) else {
-        return;
-    };
+pub(super) fn record_property_binding(node: Node<'_>, source: &str, env: &mut Bindings) {
+    let Some(name) = prop_name(node, source) else { return };
     let (ty, init) = property_type_and_init(node, source);
-    apply_binding(name, ty, init, source, sessions, routers);
-}
-
-fn apply_binding(
-    name: &str,
-    ty: Option<&str>,
-    init: Option<Node<'_>>,
-    source: &str,
-    sessions: &mut Bindings,
-    routers: &mut Bindings,
-) {
-    let uncertain = ty.is_none() && init.is_some_and(|n| super::values::mentions_session(n, source, sessions));
-    sessions.uncertain.remove(name);
-    if ty.is_some_and(is_url_session_type_name)
-        || init.is_some_and(|expr| is_url_session_expr(expr, source, sessions))
-    {
-        sessions.visible.insert(name.to_string());
-        routers.visible.remove(name);
-    } else if ty.is_some_and(is_server_router_type_name)
-        || init.is_some_and(|expr| is_router_expr(expr, source, routers))
-    {
-        routers.visible.insert(name.to_string());
-        sessions.visible.remove(name);
-    } else {
-        if uncertain {
-            sessions.uncertain.insert(name.to_owned());
-        }
-        sessions.visible.remove(name);
-        routers.visible.remove(name);
-    }
+    let ty = ty
+        .or_else(|| init.and_then(|expr| resolve(expr, source, env)))
+        .map(str::to_owned);
+    env.visible.insert(name.to_owned(), ty);
 }

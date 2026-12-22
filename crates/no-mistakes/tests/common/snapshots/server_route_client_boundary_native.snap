@@ -86,6 +86,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "swift-api/Sources/Api/Routes/ShadowingCounter.swift",
+          "message": "unresolved Swift HTTP client at line 23"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -166,6 +173,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
           "rule": "server-route-client-boundary",
           "sourceLine": "_ = AF.request(endpoint)"
+        },
+        {
+          "file": "swift-api/Sources/Api/Routes/ShadowingCounter.swift",
+          "line": 23,
+          "message": "cannot verify server-route-client-boundary: unresolved Swift HTTP client at line 23. Declare the receiver's type in this file.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "_ = session.data(from: url)",
+          "target": "unanalyzable"
         },
         {
           "file": "swift-api/Sources/Api/Routes/ShadowingCounter.swift",
@@ -317,6 +332,317 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "types": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Api/Chains.cs",
+          "message": "unresolved C# HTTP client at line 12"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Api/Inline.cs",
+          "message": "unresolved C# route receiver 'GetRouter()' at line 3"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Api/Inline.cs",
+          "message": "unresolved C# route receiver 'RouterFactory.Create()' at line 4"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Api/Inline.cs",
+          "message": "unresolved C# route receiver 'factory.Build()' at line 5"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Rust/src/routes.rs",
+          "message": "unresolved Rust HTTP client at line 6"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Rust/src/routes.rs",
+          "message": "unresolved Rust route receiver at line 4"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Rust/src/routes.rs",
+          "message": "unresolved Rust route receiver at line 5"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Rust/src/routes.rs",
+          "message": "unresolved Rust route receiver at line 7"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Swift/Sources/Api/Chains.swift",
+          "message": "unresolved Swift HTTP client at line 14"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Swift/Sources/Api/Chains.swift",
+          "message": "unresolved Swift HTTP client at line 20"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Swift/Sources/Api/Chains.swift",
+          "message": "unresolved Swift route receiver 'factory.build()' at line 19"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Swift/Sources/Api/Chains.swift",
+          "message": "unresolved Swift route receiver 'h.router' at line 17"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Swift/Sources/Api/Chains.swift",
+          "message": "unresolved Swift route receiver 'makeRouter()' at line 18"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Api/Chains.cs",
+          "line": 10,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "other.next.next.client.GetAsync(url);"
+        },
+        {
+          "file": "Api/Chains.cs",
+          "line": 11,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "Api.Handler.shared.GetAsync(url);"
+        },
+        {
+          "file": "Api/Chains.cs",
+          "line": 12,
+          "message": "cannot verify server-route-client-boundary: unresolved C# HTTP client at line 12. Declare the receiver's type in this file.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "handlers.ForEach(h => h.client.GetAsync(url));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Api/Chains.cs",
+          "line": 13,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "handlers.ForEach((Handler h) => h.client.GetAsync(url));"
+        },
+        {
+          "file": "Api/Chains.cs",
+          "line": 8,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "this.next.client.GetAsync(url);"
+        },
+        {
+          "file": "Api/Chains.cs",
+          "line": 9,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "(other).client.GetAsync(url);"
+        },
+        {
+          "file": "Api/Inline.cs",
+          "line": 3,
+          "message": "cannot verify server-route-client-boundary: unresolved C# route receiver 'GetRouter()' at line 3. Declare the receiver's type in this file.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "GetRouter().MapGet(path, handler);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Api/Inline.cs",
+          "line": 4,
+          "message": "cannot verify server-route-client-boundary: unresolved C# route receiver 'RouterFactory.Create()' at line 4. Declare the receiver's type in this file.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "RouterFactory.Create().MapGet(path, handler);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Api/Inline.cs",
+          "line": 5,
+          "message": "cannot verify server-route-client-boundary: unresolved C# route receiver 'factory.Build()' at line 5. Declare the receiver's type in this file.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "factory.Build().MapGet(path, handler);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Api/Owners.cs",
+          "line": 12,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "void Run(Row other) => other.client.GetAsync(url);"
+        },
+        {
+          "file": "Api/Owners.cs",
+          "line": 16,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "void Run(IHandler other) => other.client.GetAsync(url);"
+        },
+        {
+          "file": "Api/Owners.cs",
+          "line": 19,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "void Run(Piece other) => other.client.GetAsync(url);"
+        },
+        {
+          "file": "Api/Owners.cs",
+          "line": 25,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "void Run() => Inner.client.GetAsync(url);"
+        },
+        {
+          "file": "Api/Owners.cs",
+          "line": 29,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "void Run() => this.client.GetAsync(url);"
+        },
+        {
+          "file": "Api/Owners.cs",
+          "line": 6,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "Box.shared.GetAsync(url);"
+        },
+        {
+          "file": "Api/Owners.cs",
+          "line": 7,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "other.client.GetAsync(url);"
+        },
+        {
+          "file": "Rust/src/routes.rs",
+          "line": 3,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "client.get(url);"
+        },
+        {
+          "file": "Rust/src/routes.rs",
+          "line": 4,
+          "message": "cannot verify server-route-client-boundary: unresolved Rust route receiver at line 4. Declare the receiver's type in this file.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "make_router().route(path, handler);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Rust/src/routes.rs",
+          "line": 5,
+          "message": "cannot verify server-route-client-boundary: unresolved Rust route receiver at line 5. Declare the receiver's type in this file.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "factory.build().nest(path, handler);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Rust/src/routes.rs",
+          "line": 6,
+          "message": "cannot verify server-route-client-boundary: unresolved Rust HTTP client at line 6. Declare the receiver's type in this file.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "make_client().get(url);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Rust/src/routes.rs",
+          "line": 7,
+          "message": "cannot verify server-route-client-boundary: unresolved Rust route receiver at line 7. Declare the receiver's type in this file.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "routers.for_each(|r| r.route(path, handler));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Swift/Sources/Api/Chains.swift",
+          "line": 10,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "self.next.client.data(from: url)"
+        },
+        {
+          "file": "Swift/Sources/Api/Chains.swift",
+          "line": 11,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "(other).client.data(from: url)"
+        },
+        {
+          "file": "Swift/Sources/Api/Chains.swift",
+          "line": 12,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "other.next.next.client.data(from: url)"
+        },
+        {
+          "file": "Swift/Sources/Api/Chains.swift",
+          "line": 13,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "Api.Handler.shared.data(from: url)"
+        },
+        {
+          "file": "Swift/Sources/Api/Chains.swift",
+          "line": 14,
+          "message": "cannot verify server-route-client-boundary: unresolved Swift HTTP client at line 14. Declare the receiver's type in this file.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "handlers.forEach { h in h.client.data(from: url) }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Swift/Sources/Api/Chains.swift",
+          "line": 17,
+          "message": "cannot verify server-route-client-boundary: unresolved Swift route receiver 'h.router' at line 17. Declare the receiver's type in this file.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "handlers.forEach { h in h.router.get(path) { _ in \"ok\" } }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Swift/Sources/Api/Chains.swift",
+          "line": 18,
+          "message": "cannot verify server-route-client-boundary: unresolved Swift route receiver 'makeRouter()' at line 18. Declare the receiver's type in this file.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "makeRouter().get(path) { _ in \"ok\" }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Swift/Sources/Api/Chains.swift",
+          "line": 19,
+          "message": "cannot verify server-route-client-boundary: unresolved Swift route receiver 'factory.build()' at line 19. Declare the receiver's type in this file.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "factory.build().get(path) { _ in \"ok\" }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Swift/Sources/Api/Chains.swift",
+          "line": 20,
+          "message": "cannot verify server-route-client-boundary: unresolved Swift HTTP client at line 20. Declare the receiver's type in this file.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "makeSession().data(from: url)",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

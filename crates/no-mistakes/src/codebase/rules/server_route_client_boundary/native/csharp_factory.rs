@@ -1,126 +1,103 @@
-use super::{is_short_type, is_this_member, text, Bindings, Node};
+use super::super::Receiver;
+use super::{bindings::type_name, helpers::ROUTER_TYPES, text, Bindings, Node};
 
-pub(super) fn unknown_client(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
-    if node.kind() == "identifier" {
-        return text(Some(node), source)
-            .is_some_and(|n| bindings.visible.unknown_clients.contains(n));
-    }
-    let Some(f) = node.child_by_field_name("function") else {
-        return false;
-    };
-    let name = if f.kind() == "member_access_expression" {
-        f.child_by_field_name("name").unwrap_or(f)
+pub(super) fn receiver(node: Node<'_>, source: &str, bindings: &Bindings, router: bool) -> Receiver {
+    let ty = resolve(node, source, bindings);
+    let known = if router {
+        ty.is_some_and(|t| ROUTER_TYPES.contains(&t))
     } else {
-        f
+        ty == Some("HttpClient")
     };
-    // Shared verbs such as DeleteAsync are insufficient evidence on their own.
-    if name.kind() == "generic_name" {
-        return matches!(
+    Receiver::classify(known, ty.is_some())
+}
+
+pub(super) fn resolve<'a>(node: Node<'_>, source: &'a str, bindings: &'a Bindings) -> Option<&'a str> {
+    match node.kind() {
+        "this" | "this_expression" => bindings.owner.as_deref(),
+        "identifier" => {
+            let name = text(Some(node), source)?;
+            if let Some(local) = bindings.visible.get(name) {
+                return local.as_deref();
+            }
+            bindings.types.member(bindings.owner.as_deref()?, name)
+        }
+        "member_access_expression" => {
+            let target = node.child_by_field_name("expression")?;
+            let owner = target_type(target, source, bindings)?;
+            let member = text(node.child_by_field_name("name"), source)?;
+            bindings.types.member(owner, member)
+        }
+        "parenthesized_expression" | "equals_value_clause" => resolve(node.named_child(0)?, source, bindings),
+        "object_creation_expression" | "cast_expression" => {
+            text(node.child_by_field_name("type"), source).and_then(type_name)
+        }
+        "invocation_expression" => call_type(node.child_by_field_name("function")?, source, bindings),
+        _ => None,
+    }
+}
+
+fn target_type<'a>(target: Node<'_>, source: &'a str, bindings: &'a Bindings) -> Option<&'a str> {
+    let raw = text(Some(target), source)?;
+    if raw == "this" {
+        return bindings.owner.as_deref();
+    }
+    if raw == "base" {
+        return bindings.types.base(bindings.owner.as_deref()?);
+    }
+    resolve(target, source, bindings).or_else(|| {
+        // Static access must name a type in this file. A shadowing local wins.
+        if !matches!(target.kind(), "identifier" | "member_access_expression")
+            || bindings.visible.contains_key(raw.split('.').next()?)
+        {
+            return None;
+        }
+        let name = type_name(raw)?;
+        bindings.types.has_type(name).then_some(name)
+    })
+}
+
+fn call_type<'a>(func: Node<'_>, source: &'a str, bindings: &'a Bindings) -> Option<&'a str> {
+    let name = func.child_by_field_name("name").unwrap_or(func);
+    if name.kind() == "generic_name"
+        && matches!(
             text(name.named_child(0), source),
             Some("GetService" | "GetRequiredService")
-        ) && is_short_type(
-            name.named_child(1).and_then(|args| args.named_child(0)),
-            source,
-            "HttpClient",
-        );
+        )
+    {
+        return text(name.named_child(1)?.named_child(0), source).and_then(type_name);
     }
-    if matches!(
-        text(Some(name), source),
-        Some("MakeClient" | "MakeHttpClient" | "GetHttpClient")
-    ) {
-        return true;
-    }
-    text(Some(name), source) == Some("CreateClient")
-        && (f.kind() == "identifier"
-            || f.child_by_field_name("expression").is_some_and(|r| {
-                !is_http_factory_receiver(r, source, bindings)
-                    && !declared_receiver(r, source, bindings)
-            }))
-}
-
-pub(super) fn is_http_client_init(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
-    match node.kind() {
-        "object_creation_expression" => {
-            is_short_type(node.child_by_field_name("type"), source, "HttpClient")
+    let method = text(Some(name), source)?;
+    let Some(target) = func.child_by_field_name("expression") else {
+        return bindings.types.member(bindings.owner.as_deref()?, method);
+    };
+    if text(Some(target), source).and_then(type_name) == Some("WebApplication") {
+        match method {
+            "Create" | "Build" => return Some("WebApplication"),
+            "CreateBuilder" | "CreateSlimBuilder" | "CreateEmptyBuilder" => return Some("WebApplicationBuilder"),
+            _ => {}
         }
-        "invocation_expression" => node
-            .child_by_field_name("function")
-            .filter(|f| f.kind() == "member_access_expression")
-            .is_some_and(|f| {
-                text(f.child_by_field_name("name"), source) == Some("CreateClient")
-                    && f.child_by_field_name("expression")
-                        .is_some_and(|r| is_http_factory_receiver(r, source, bindings))
-            }),
-        "equals_value_clause" | "parenthesized_expression" => node
-            .named_child(0)
-            .is_some_and(|c| is_http_client_init(c, source, bindings)),
-        _ => false,
+    }
+    let owner = target_type(target, source, bindings)?;
+    match (owner, method) {
+        ("IHttpClientFactory", "CreateClient") => Some("HttpClient"),
+        ("WebApplicationBuilder", "Build") => Some("WebApplication"),
+        ("IApplicationBuilder", "UseRouting") => Some(owner),
+        _ if ROUTER_TYPES.contains(&owner) && convention(method) => Some(owner),
+        _ => bindings.types.member(owner, method),
     }
 }
 
-pub(super) fn is_http_factory_receiver(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
-    match node.kind() {
-        "invocation_expression" => node
-            .child_by_field_name("function")
-            .and_then(|f| f.child_by_field_name("name"))
-            .filter(|n| n.kind() == "generic_name")
-            .is_some_and(|n| {
-                matches!(
-                    text(n.named_child(0), source),
-                    Some("GetService" | "GetRequiredService")
-                ) && is_short_type(
-                    n.named_child(1).and_then(|args| args.named_child(0)),
-                    source,
-                    "IHttpClientFactory",
-                )
-            }),
-        "identifier" => {
-            text(Some(node), source).is_some_and(|n| bindings.visible.factories.contains(n))
-        }
-        "member_access_expression" => is_this_member(node, source, &bindings.members.factories),
-        "parenthesized_expression" => node
-            .named_child(0)
-            .is_some_and(|c| is_http_factory_receiver(c, source, bindings)),
-        _ => false,
-    }
-}
-
-pub(super) fn declared_receiver(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
-    match node.kind() {
-        "identifier" => text(Some(node), source).is_some_and(|n| bindings.visible.declared.contains(n)),
-        "member_access_expression" => is_this_member(node, source, &bindings.members.declared),
-        "parenthesized_expression" => node.named_child(0).is_some_and(|r| declared_receiver(r, source, bindings)),
-        "object_creation_expression" => true,
-        _ => false,
-    }
-}
-
-// None means the call has client evidence but the receiver type is unresolved.
-pub(super) fn client_receiver(node: Node<'_>, source: &str, bindings: &Bindings) -> Option<bool> {
-    match node.kind() {
-        "member_access_expression" => client_member(node, source, bindings),
-        "parenthesized_expression" => client_receiver(node.named_child(0)?, source, bindings),
-        _ if unknown_client(node, source, bindings) => None,
-        "identifier" => Some(bindings.visible.clients.contains(text(Some(node), source)?)),
-        _ => Some(is_http_client_init(node, source, bindings)),
-    }
-}
-
-fn client_member(node: Node<'_>, source: &str, bindings: &Bindings) -> Option<bool> {
-    let name = text(node.child_by_field_name("name"), source)?;
-    if !bindings.members.clients.contains(name) {
-        return Some(false);
-    }
-    let receiver = node.child_by_field_name("expression")?;
-    let owner = text(Some(receiver), source)?;
-    if owner == "this" || Some(owner) == bindings.owner.as_deref() {
-        return Some(true);
-    }
-    if bindings.static_clients.contains(name) {
-        return Some(false);
-    }
-    if bindings.visible.peers.contains(owner) {
-        return Some(true);
-    }
-    declared_receiver(receiver, source, bindings).then_some(false)
+fn convention(method: &str) -> bool {
+    matches!(method, "MapGroup" | "UseRouting" | "CacheOutput" | "AllowAnonymous")
+        || [
+            "With",
+            "Require",
+            "Disable",
+            "AddEndpointFilter",
+            "Produces",
+            "Accepts",
+            "ExcludeFromDescription",
+        ]
+        .iter()
+        .any(|prefix| method.starts_with(prefix))
 }

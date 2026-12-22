@@ -1,13 +1,15 @@
-use super::FileFacts;
+use super::{FileFacts, Receiver};
 use std::collections::HashSet;
 use syn::visit::{self, Visit};
 use syn::{Attribute, Block, Expr, ExprCall, ExprMethodCall, FnArg, ImplItemFn, ItemFn, Pat, Signature, Stmt};
 
+#[path = "rust_bindings.rs"]
+mod bindings;
 #[path = "rust_helpers.rs"]
 mod helpers;
 use helpers::{
-    is_client_expr, is_client_type, is_router_expr, is_router_type, is_server_route_attr,
-    path_strings, scan_use_tree,
+    is_client_expr, is_client_type, is_router_expr, is_router_type, is_server_route_attr, path_strings,
+    scan_use_tree,
 };
 
 pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String>) {
@@ -23,30 +25,40 @@ pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String
             );
         }
     };
-    let has_static_routes =
-        !crate::codebase::lang_frontends::extract_rust_routes_from_file(&parsed).is_empty();
+    let has_static_routes = !crate::codebase::lang_frontends::extract_rust_routes_from_file(&parsed).is_empty();
     let mut visitor = RustBoundaryVisitor::new(&parsed);
     visitor.visit_file(&parsed);
     visitor.client_lines.sort_unstable();
     visitor.client_lines.dedup();
+    let error = visitor.unresolved.first().map(|(_, reason)| reason.clone());
     (
         FileFacts {
+            unresolved_route: visitor.unresolved_route,
+            unresolved_receivers: visitor.unresolved,
             has_server_route_shape: has_static_routes || visitor.has_dynamic_route,
             client_call_lines: visitor.client_lines,
             disabled,
             ..Default::default()
         },
-        None,
+        error,
     )
 }
 
 struct RustBoundaryVisitor {
     imports_reqwest_client: bool,
     imports_server_router: bool,
-    clients: HashSet<String>,
-    routers: HashSet<String>,
+    unresolved_route: bool,
+    unresolved: Vec<(usize, String)>,
+    names: Names,
     has_dynamic_route: bool,
     client_lines: Vec<usize>,
+}
+
+#[derive(Default, Clone)]
+struct Names {
+    declared: HashSet<String>,
+    clients: HashSet<String>,
+    routers: HashSet<String>,
 }
 
 impl RustBoundaryVisitor {
@@ -66,8 +78,9 @@ impl RustBoundaryVisitor {
         Self {
             imports_reqwest_client,
             imports_server_router,
-            clients: HashSet::new(),
-            routers: HashSet::new(),
+            names: Names::default(),
+            unresolved_route: false,
+            unresolved: Vec::new(),
             has_dynamic_route: false,
             client_lines: Vec::new(),
         }
@@ -82,24 +95,14 @@ impl RustBoundaryVisitor {
         {
             self.has_dynamic_route = true;
         }
-        let saved_clients = self.clients.clone();
-        let saved_routers = self.routers.clone();
-        self.clients.clear();
-        self.routers.clear();
+        let saved = std::mem::take(&mut self.names);
         for input in &sig.inputs {
-            if let FnArg::Typed(pat_ty) = input {
-                if let Pat::Ident(ident) = pat_ty.pat.as_ref() {
-                    if is_client_type(&pat_ty.ty, self.imports_reqwest_client) {
-                        self.clients.insert(ident.ident.to_string());
-                    } else if is_router_type(&pat_ty.ty, self.imports_server_router) {
-                        self.routers.insert(ident.ident.to_string());
-                    }
-                }
+            if let FnArg::Typed(pat) = input {
+                self.bind(&pat.pat, Some(&pat.ty), None);
             }
         }
         visit::visit_block(self, block);
-        self.clients = saved_clients;
-        self.routers = saved_routers;
+        self.names = saved;
     }
 }
 
@@ -113,50 +116,25 @@ impl<'ast> Visit<'ast> for RustBoundaryVisitor {
     }
 
     fn visit_block(&mut self, block: &'ast Block) {
-        let saved_clients = self.clients.clone();
-        let saved_routers = self.routers.clone();
+        let saved = self.names.clone();
         visit::visit_block(self, block);
-        self.clients = saved_clients;
-        self.routers = saved_routers;
+        self.names = saved;
+    }
+
+    fn visit_expr_closure(&mut self, closure: &'ast syn::ExprClosure) {
+        let saved = self.names.clone();
+        for pat in &closure.inputs {
+            self.bind(pat, None, None);
+        }
+        visit::visit_expr_closure(self, closure);
+        self.names = saved;
     }
 
     fn visit_stmt(&mut self, stmt: &'ast Stmt) {
-        if let Stmt::Local(local) = stmt {
-            if let Some(init) = &local.init {
-                self.visit_expr(&init.expr);
-                let (ident, typed_client, typed_router) = match &local.pat {
-                    Pat::Ident(ident) => (Some(&ident.ident), false, false),
-                    Pat::Type(pat_ty) => match pat_ty.pat.as_ref() {
-                        Pat::Ident(ident) => (
-                            Some(&ident.ident),
-                            is_client_type(&pat_ty.ty, self.imports_reqwest_client),
-                            is_router_type(&pat_ty.ty, self.imports_server_router),
-                        ),
-                        _ => (None, false, false),
-                    },
-                    _ => (None, false, false),
-                };
-                if let Some(ident) = ident {
-                    let name = ident.to_string();
-                    if typed_client
-                        || is_client_expr(&init.expr, &self.clients, self.imports_reqwest_client)
-                    {
-                        self.clients.insert(name.clone());
-                    } else {
-                        self.clients.remove(&name);
-                    }
-                    if typed_router
-                        || is_router_expr(&init.expr, &self.routers, self.imports_server_router)
-                    {
-                        self.routers.insert(name);
-                    } else {
-                        self.routers.remove(&name);
-                    }
-                }
-                return;
-            }
-        }
         visit::visit_stmt(self, stmt);
+        if let Stmt::Local(local) = stmt {
+            self.bind(&local.pat, None, local.init.as_ref().map(|i| i.expr.as_ref()));
+        }
     }
 
     fn visit_expr_call(&mut self, call: &'ast ExprCall) {
@@ -164,8 +142,7 @@ impl<'ast> Visit<'ast> for RustBoundaryVisitor {
             let segs = path_strings(&p.path);
             let refs: Vec<&str> = segs.iter().map(String::as_str).collect();
             if matches!(refs.as_slice(), ["reqwest", "get"] | ["reqwest", "blocking", "get"]) {
-                self.client_lines
-                    .push(call.paren_token.span.open().start().line);
+                self.client_lines.push(call.paren_token.span.open().start().line);
             }
         }
         visit::visit_expr_call(self, call);
@@ -173,17 +150,27 @@ impl<'ast> Visit<'ast> for RustBoundaryVisitor {
 
     fn visit_expr_method_call(&mut self, call: &'ast ExprMethodCall) {
         let method = call.method.to_string();
-        if matches!(
-            method.as_str(),
-            "get" | "post" | "put" | "patch" | "delete" | "head" | "request"
-        ) && is_client_expr(&call.receiver, &self.clients, self.imports_reqwest_client)
+        let router = matches!(method.as_str(), "route" | "nest" | "mount" | "service");
+        if router
+            || matches!(
+                method.as_str(),
+                "get" | "post" | "put" | "patch" | "delete" | "head" | "request"
+            )
         {
-            self.client_lines.push(call.method.span().start().line);
-        }
-        if matches!(method.as_str(), "route" | "nest" | "mount" | "service")
-            && is_router_expr(&call.receiver, &self.routers, self.imports_server_router)
-        {
-            self.has_dynamic_route = true;
+            let line = call.method.span().start().line;
+            let known = if router {
+                is_router_expr(&call.receiver, &self.names.routers, self.imports_server_router)
+            } else {
+                is_client_expr(&call.receiver, &self.names.clients, self.imports_reqwest_client)
+            };
+            let result = Receiver::classify(known, self.names.has_type(&call.receiver));
+            if router {
+                self.unresolved_route |= result == Receiver::Unresolved;
+                self.has_dynamic_route |=
+                    result.report(&mut self.unresolved, line, || "Rust route receiver".into());
+            } else if result.report(&mut self.unresolved, line, || "Rust HTTP client".into()) {
+                self.client_lines.push(line);
+            }
         }
         visit::visit_expr_method_call(self, call);
     }

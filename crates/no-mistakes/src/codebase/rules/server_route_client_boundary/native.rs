@@ -6,6 +6,8 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 mod csharp;
+mod receiver;
+use receiver::{Declarations, Receiver};
 mod rust;
 mod swift;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

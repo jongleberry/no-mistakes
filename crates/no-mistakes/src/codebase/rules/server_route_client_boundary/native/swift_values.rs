@@ -1,5 +1,5 @@
-use super::{is_url_session_expr, text, Bindings, Node};
-
+use super::super::Receiver;
+use super::{helpers::*, Bindings, Node, State};
 // Only result expressions supply the bound value. A ternary condition or a
 // closure's setup statements can use a session without returning it.
 pub(super) fn any_result(node: Node<'_>, mut matches: impl FnMut(Node<'_>) -> bool) -> bool {
@@ -11,18 +11,13 @@ pub(super) fn any_result(node: Node<'_>, mut matches: impl FnMut(Node<'_>) -> bo
                 return false;
             };
             let mut cursor = lambda.walk();
-            let Some(body) = lambda
-                .named_children(&mut cursor)
-                .find(|c| c.kind() == "statements")
-            else {
+            let Some(body) = lambda.named_children(&mut cursor).find(|c| c.kind() == "statements") else {
                 return false;
             };
             let mut cursor = body.walk();
             return body.named_children(&mut cursor).any(|statement| {
                 if statement.kind() == "control_transfer_statement" {
-                    statement
-                        .child_by_field_name("result")
-                        .is_some_and(&mut matches)
+                    statement.child_by_field_name("result").is_some_and(&mut matches)
                 } else {
                     body.named_child_count() == 1 && matches(statement)
                 }
@@ -35,21 +30,6 @@ pub(super) fn any_result(node: Node<'_>, mut matches: impl FnMut(Node<'_>) -> bo
         .any(|field| node.child_by_field_name(field).is_some_and(&mut matches))
 }
 
-pub(super) fn mentions_session(node: Node<'_>, source: &str, sessions: &Bindings) -> bool {
-    if matches!(node.kind(), "simple_identifier" | "type_identifier")
-        && text(Some(node), source) == Some("URLSession")
-        || is_url_session_expr(node, source, sessions)
-    {
-        return true;
-    }
-    let mut cursor = node.walk();
-    let found = node
-        .named_children(&mut cursor)
-        .any(|c| mentions_session(c, source, sessions));
-    found
-}
-
-use super::helpers::nav_parts;
 const URL_SESSION_METHODS: &[&str] = &[
     "data",
     "dataTask",
@@ -60,44 +40,112 @@ const URL_SESSION_METHODS: &[&str] = &[
     "bytes",
 ];
 
-pub(super) fn is_client_call(
-    node: Node<'_>,
-    source: &str,
-    sessions: &Bindings,
-    unresolved: &mut Option<(usize, String)>,
-) -> bool {
-    let Some(callee) = node
-        .named_child(0)
-        .filter(|n| n.kind() == "navigation_expression")
-    else {
-        return false;
+pub(super) fn constructor<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
+    let raw = match node.kind() {
+        "call_expression" => text(node.named_child(0), source)?.trim_end_matches(".init"),
+        "navigation_expression" => text(Some(node), source)?.strip_suffix(".shared")?,
+        _ => return None,
     };
-    let Some((receiver, member)) = nav_parts(callee, source) else {
-        return false;
+    (is_url_session_type_name(raw) || is_server_router_type_name(raw)).then_some(raw)
+}
+
+pub(super) fn resolve<'a>(node: Node<'_>, source: &'a str, env: &'a Bindings) -> Option<&'a str> {
+    if let Some(ty) = constructor(node, source) {
+        return Some(ty);
+    }
+    match node.kind() {
+        "simple_identifier" => {
+            let name = text(Some(node), source)?;
+            if let Some(binding) = env.visible.get(name) {
+                return binding.as_deref();
+            }
+            env.types.member(env.owner.as_deref()?, name)
+        }
+        "self_expression" => env.owner.as_deref(),
+        "navigation_expression" => {
+            let (raw, member) = nav_parts(node, source)?;
+            let target = node.child_by_field_name("target").or_else(|| node.named_child(0))?;
+            let owner = match raw {
+                "self" | "Self" => env.owner.as_deref()?,
+                "super" => env.types.base(env.owner.as_deref()?)?,
+                _ => resolve(target, source, env).or_else(|| {
+                    let short = raw.rsplit('.').next()?;
+                    (env.types.has_type(short) && !env.visible.contains_key(raw.split('.').next()?))
+                        .then_some(short)
+                })?,
+            };
+            env.types.member(owner, member)
+        }
+        "tuple_expression" | "try_expression" | "await_expression" => resolve(node.named_child(0)?, source, env),
+        "as_expression" => text(node.named_child(1), source),
+        "line_string_literal" | "multi_line_string_literal" => Some("String"),
+        "call_expression" | "nil_coalescing_expression" | "ternary_expression" => result_type(node, source, env),
+        _ => None,
+    }
+}
+
+pub(super) fn call(node: Node<'_>, source: &str, env: &Bindings, state: &mut State) {
+    let Some(callee) = node.named_child(0).filter(|n| n.kind() == "navigation_expression") else {
+        return;
     };
+    let Some((raw, member)) = nav_parts(callee, source) else {
+        return;
+    };
+    let line = node.start_position().row + 1;
     if member == "request"
         && matches!(
-            receiver,
+            raw,
             "AF" | "Alamofire.AF" | "Session.default" | "Alamofire.Session.default"
         )
     {
-        return true;
+        state.client_lines.push(line);
+        return;
     }
-    let recv_node = callee
+    let router = ROUTE_VERBS.contains(&member);
+    if !router && !URL_SESSION_METHODS.contains(&member) {
+        return;
+    }
+    let ty = callee
         .child_by_field_name("target")
-        .or_else(|| callee.named_child(0));
-    if !URL_SESSION_METHODS.contains(&member) {
-        return false;
+        .or_else(|| callee.named_child(0))
+        .and_then(|t| resolve(t, source, env));
+    let known = if router {
+        ty.is_some_and(is_server_router_type_name)
+    } else {
+        ty.is_some_and(is_url_session_type_name)
+    };
+    let receiver = Receiver::classify(known, ty.is_some());
+    if router {
+        state.unresolved_route |= receiver == Receiver::Unresolved;
+        state.has_dynamic_route |=
+            receiver.report(&mut state.unresolved, line, || format!("Swift route receiver '{raw}'"));
+    } else if receiver.report(&mut state.unresolved, line, || "Swift HTTP client".to_owned()) {
+        state.client_lines.push(line);
     }
-    if sessions.uncertain.contains(receiver)
-        || receiver
-            .strip_prefix("self.")
-            .is_some_and(|n| sessions.uncertain_members.contains(n))
-    {
-        unresolved.get_or_insert_with(|| {
-            let line = node.start_position().row + 1;
-            (line, format!("unresolved Swift HTTP client at line {line}"))
-        });
+}
+
+fn result_type<'a>(node: Node<'_>, source: &'a str, env: &'a Bindings) -> Option<&'a str> {
+    if let Some(callee) = node.named_child(0).filter(|_| node.kind() == "call_expression") {
+        let name = text(Some(callee), source)?.trim_end_matches(".init");
+        if env.types.has_type(name) {
+            return Some(name);
+        }
+        if callee.kind() == "navigation_expression"
+            && nav_parts(callee, source).is_some_and(|(_, m)| matches!(m, "group" | "grouped"))
+        {
+            return resolve(callee.named_child(0)?, source, env).filter(|ty| is_server_router_type_name(ty));
+        }
     }
-    recv_node.is_some_and(|r| is_url_session_expr(r, source, sessions))
+    let mut ty = None;
+    let mut unknown = false;
+    let known = any_result(node, |expr| {
+        ty = resolve(expr, source, env);
+        unknown |= ty.is_none();
+        ty.is_some_and(|t| is_server_router_type_name(t) || is_url_session_type_name(t))
+    });
+    if unknown && !known {
+        None
+    } else {
+        ty
+    }
 }

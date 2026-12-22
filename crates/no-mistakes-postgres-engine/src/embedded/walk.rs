@@ -19,6 +19,7 @@ mod guarded_sql;
 mod head_calls;
 mod iife;
 mod imported;
+pub mod inventory_helpers;
 pub mod lock_helpers;
 mod loop_visits;
 mod namespace_imports;

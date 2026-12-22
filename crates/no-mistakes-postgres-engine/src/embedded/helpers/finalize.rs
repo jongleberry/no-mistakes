@@ -57,7 +57,7 @@ pub(crate) fn finalize(
     pending
 }
 
-fn take_pending(
+pub(crate) fn take_pending(
     call: &mut EmbeddedSqlCall,
     span: (u32, u32),
     sites: &[ImportedSite],

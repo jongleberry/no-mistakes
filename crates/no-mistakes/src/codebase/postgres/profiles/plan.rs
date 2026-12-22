@@ -18,6 +18,7 @@ pub fn configure_prepared_postgres_plan(
             crate::codebase::postgres_analysis::scans::HeldClientScan::new(root, config, rule)?;
         plan.postgres_held_scans.push(std::sync::Arc::new(scan));
     }
+    crate::codebase::postgres::raw_sql_literals::configure_scans(root, config, plan)?;
     plan.record_general_sql_locations();
     for (index, rule) in config.rules.iter().enumerate().filter(|(_, rule)| {
         rule.enabled

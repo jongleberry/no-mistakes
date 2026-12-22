@@ -92,7 +92,10 @@ impl Resolver {
                 .get(&b)
                 .cloned()
                 .unwrap_or_default();
-            for next in local_init.into_iter().chain(assigned) {
+            for next in local_init
+                .into_iter()
+                .chain(assigned.into_iter().map(|(ir, _)| ir))
+            {
                 self.walk_passthrough_ir(&next, ctx, acc, depth + 1);
             }
         }

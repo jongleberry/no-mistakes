@@ -83,6 +83,10 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) helper_argument_capture: Option<super::lock_helpers::arguments::Capture>,
     pub(super) imported_lock_helpers: Vec<super::lock_helpers::Invocation>,
     pub(super) lock_helpers: super::lock_helpers::LockHelpers,
+    pub(super) inventory_helpers: super::inventory_helpers::InventoryHelpers,
+    pub(super) inventory_helper_invocations:
+        Vec<super::inventory_helpers::InventoryHelperInvocation>,
+    pub(super) inventory_fn_starts: crate::fx::FxHashMap<(usize, String), u32>,
     pub(super) incomplete_transaction_owners: crate::fx::FxHashSet<u32>,
     pub(super) exited_functions: crate::fx::FxHashSet<u32>,
     pub(super) stable_parameter_fields:

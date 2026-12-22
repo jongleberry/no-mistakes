@@ -164,6 +164,7 @@ pub fn plan_requests_facts(plan: &CheckFactPlan) -> bool {
         || plan.query_annotation
         || !plan.embedded_sql_options.is_empty()
         || !plan.postgres_schema_catalog_paths.is_empty()
+        || !plan.postgres_raw_sql_literal_scans.is_empty()
         || !plan.graph.is_empty()
 }
 

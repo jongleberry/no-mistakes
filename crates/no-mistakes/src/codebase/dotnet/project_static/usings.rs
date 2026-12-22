@@ -93,6 +93,9 @@ pub(super) fn static_usings(xml: &str, source: &str) -> BTreeSet<String> {
     let Ok(doc) = Document::parse(xml) else {
         return usings;
     };
+    if doc.root_element().tag_name().name() != "Project" {
+        return usings;
+    }
     for group in doc
         .root_element()
         .children()

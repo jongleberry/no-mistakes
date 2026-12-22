@@ -1,6 +1,7 @@
 use super::super::{CheckFactPlan, CheckFileFacts, PlaywrightFactPlan};
-use super::helpers::{collect_test_partition, graph_plan, needs_scoped_facts, with_imports};
+use super::helpers::{collect_test_partition, graph_plan, with_imports};
 use super::partitions::FilePartitions;
+use crate::codebase::check_facts::file::requires_facts;
 use crate::codebase::ts_source::FileIdMap;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -121,7 +122,11 @@ pub(super) fn collect_partitions(
             facts,
         );
     }
-    if needs_scoped_facts(plan) {
+    if partitions
+        .remaining_scoped
+        .iter()
+        .any(|path| requires_facts(root, plan, path, Some(playwright)))
+    {
         collect_test_partition(
             session,
             root,

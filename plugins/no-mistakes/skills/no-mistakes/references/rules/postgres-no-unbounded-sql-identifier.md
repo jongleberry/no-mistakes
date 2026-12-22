@@ -712,6 +712,39 @@ a shadowed callback, or a callback reading an outer value stays unbounded.
 Map accepted runtime values to literal schemas with a switch whose default
 throws, then interpolate that helper. Keep values in tagged binds.
 
+## Rust SQLx
+
+At max effort, configure `importSpecifier: sqlx`, list the SQLx functions in
+`executorNames`, and scope Rust paths with `include` and `exclude`:
+
+```yaml
+rules:
+  - rule: postgres-no-unbounded-sql-identifier
+    scope: repository
+    options:
+      importSpecifier: sqlx
+      executorNames: [query]
+      include: ["src/**/*.rs"]
+```
+
+The Rust proof follows visible text composition through `format!`, `+`
+concatenation, local aliases, same-file query helpers, and
+`QueryBuilder::push`. It reports a parameter or `std::env::var` origin only
+when the recovered fragment occupies a SQL identifier position. `.bind` and
+`push_bind` values stay values and never produce this finding. Opaque strings
+and unknown compositions cannot establish an unsafe identifier and stay
+silent. Use a validator that returns the bounded value before composing SQL;
+the TypeScript validator and closed-registry proofs do not inspect Rust helper
+bodies. Unparseable Rust files appear in `incomplete`.
+
+A parameter typed as a Rust integer or `bool` is bounded, as the TypeScript
+side treats `number`: the rendered value is digits or `true`/`false` only.
+Plain references and `Option` layers around those types keep the same bound;
+`String`, `&str`, and unreadable types stay reported. `executorNames` filters
+the SQLx function behind each execution across direct calls, inline macros,
+and same-file helpers. A `QueryBuilder` execution has no SQLx function name,
+so `executorNames` cannot select or exclude it: it is always analyzed.
+
 ## Options and defaults
 
 The loader rejects unknown keys in `identifierValidators` and

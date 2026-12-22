@@ -1,10 +1,21 @@
 mod apply;
+#[cfg(test)]
+mod binding_identity_tests;
+mod body_returns;
+mod builder;
+mod compound;
 mod control;
 mod deferred;
+mod enter;
 mod escape;
+mod helper_chain;
+mod helper_evaluate;
+mod helper_text;
 mod helpers;
 mod index;
+mod input_type;
 mod join;
+mod join_handles;
 mod loops;
 mod mutations;
 mod origin;
@@ -14,26 +25,31 @@ mod scope;
 mod targets;
 #[cfg(test)]
 mod tests;
+mod text;
+mod text_mutation;
 mod visit;
 
 use crate::prepared::rust_sql::bindings::Bindings;
 use crate::EmbeddedSqlCall;
+use body_returns::BodyReturns;
 use scope::Handle;
 use std::collections::BTreeMap;
 use syn::ext::IdentExt;
-use syn::spanned::Spanned;
 use syn::visit::Visit;
-use syn::{Block, Expr, FnArg, Local, Signature};
+use syn::{Expr, Local};
 
 pub(super) fn attach<'a>(
     file: &syn::File,
-    calls: &'a mut [EmbeddedSqlCall],
+    calls: &'a mut Vec<EmbeddedSqlCall>,
+    record_executions: bool,
 ) -> index::Executions<'a> {
+    let mut executions = index::Executions::new(calls);
+    executions.record = record_executions;
     let mut flow = Flow {
         bindings: Bindings::collect(&file.items),
         locals: Vec::new(),
         scopes: vec![BTreeMap::new()],
-        calls: index::Executions::new(calls),
+        calls: executions,
         helpers: helpers::collect(&file.items),
         allowed: Default::default(),
         function: 0,
@@ -67,23 +83,6 @@ struct Flow<'a> {
     returns: Option<BodyReturns>,
 }
 
-// Returning paths skip the rest of this body but still reach its caller.
-// Keep only bindings visible at entry, excluding arm and block locals.
-struct BodyReturns {
-    depth: usize,
-    scopes: Option<Vec<BTreeMap<String, Handle>>>,
-}
-
-impl BodyReturns {
-    fn record(&mut self, scopes: &[BTreeMap<String, Handle>]) {
-        let outer = &scopes[..self.depth];
-        self.scopes = Some(match &self.scopes {
-            Some(previous) => join::stacks(previous, outer),
-            None => outer.to_vec(),
-        });
-    }
-}
-
 impl Flow<'_> {
     fn run_body(&mut self, visit: impl FnOnce(&mut Self)) {
         let saved = (self.dead, self.may_exit);
@@ -104,64 +103,9 @@ impl Flow<'_> {
         (self.dead, self.may_exit) = saved;
     }
 
-    fn enter(&mut self, signature: &Signature, block: &Block, allow_helper_tail: bool) {
-        let saved = (
-            self.function,
-            self.in_fn,
-            self.dead,
-            self.may_exit,
-            self.discarded,
-        );
-        let allowed = std::mem::take(&mut self.allowed);
-        let returns = self.returns.take();
-        (self.function, self.in_fn) = (origin::byte_start(&signature.ident), true);
-        (self.dead, self.may_exit, self.discarded) = (false, false, false);
-        if allow_helper_tail
-            && self
-                .helpers
-                .get(&signature.ident.unraw().to_string())
-                .is_some_and(|returned| !returned.escaped)
-        {
-            if let Some(tail) = helpers::tail_expr(block) {
-                origin::allow_chain(&mut self.allowed, tail);
-            }
-        }
-        self.locals.push(Bindings::function(signature, block));
-        self.scopes.push(BTreeMap::new());
-        self.bind_params(signature);
-        self.visit_block(block);
-        self.scopes.pop();
-        self.locals.pop();
-        self.returns = returns;
-        self.allowed = allowed;
-        (
-            self.function,
-            self.in_fn,
-            self.dead,
-            self.may_exit,
-            self.discarded,
-        ) = saved;
-    }
-
-    fn bind_params(&mut self, signature: &Signature) {
-        for input in &signature.inputs {
-            let FnArg::Typed(pat) = input else { continue };
-            let Some(name) = scope::pat_ident(&pat.pat) else {
-                continue;
-            };
-            let handle = scope::type_handle(
-                &self.bindings,
-                &self.locals,
-                &pat.ty,
-                origin::byte_start(&pat.pat),
-                pat.pat.span().start().line as u32,
-            );
-            scope::insert(&mut self.scopes, &name.unraw().to_string(), handle);
-        }
-    }
-
     fn bind_local(&mut self, local: &Local) {
         let Some(name) = scope::pat_ident(&local.pat) else {
+            scope::bind_pattern(&mut self.scopes, &local.pat);
             return;
         };
         let handle = local

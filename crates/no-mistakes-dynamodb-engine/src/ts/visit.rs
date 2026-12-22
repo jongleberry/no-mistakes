@@ -41,6 +41,7 @@ pub(super) struct TsCollector<'a> {
     pub(super) scope_stack: Vec<Span>,
     pub(super) wrapper_ops: FxHashMap<String, DynamoOpKind>,
     pub(super) current_fn: Option<String>,
+    pub(super) current_class: Option<(u32, bool)>,
     pub(super) operations: super::operations::Operations,
     pub(super) factory_pairs: Vec<super::factories::Pair>,
     pub(super) unresolved_send_lines: Vec<usize>,
@@ -104,40 +105,45 @@ impl<'a> Visit<'a> for TsCollector<'a> {
         }
     }
 
+    fn visit_class(&mut self, c: &oxc_ast::ast::Class<'a>) {
+        self.walk_class_ctx(c);
+    }
+    fn visit_method_definition(&mut self, m: &oxc_ast::ast::MethodDefinition<'a>) {
+        self.walk_method_ctx(m);
+    }
+    fn visit_property_definition(&mut self, p: &oxc_ast::ast::PropertyDefinition<'a>) {
+        self.walk_prop_ctx(p);
+    }
+    fn visit_static_block(&mut self, b: &oxc_ast::ast::StaticBlock<'a>) {
+        self.walk_static_block_ctx(b);
+    }
     fn visit_switch_statement(&mut self, stmt: &SwitchStatement<'a>) {
         self.walk_switch_statement(stmt);
     }
-
+    fn visit_try_statement(&mut self, stmt: &TryStatement<'a>) {
+        self.walk_try_statement(stmt);
+    }
+    fn visit_block_statement(&mut self, stmt: &BlockStatement<'a>) {
+        self.walk_block_stmt(stmt);
+    }
+    fn visit_function_body(&mut self, body: &FunctionBody<'a>) {
+        self.walk_fn_body(body);
+    }
+    fn visit_if_statement(&mut self, stmt: &IfStatement<'a>) {
+        self.walk_if_branches(stmt);
+    }
+    fn visit_logical_expression(&mut self, expr: &oxc_ast::ast::LogicalExpression<'a>) {
+        self.walk_logical_expr(expr);
+    }
+    fn visit_conditional_expression(&mut self, expr: &oxc_ast::ast::ConditionalExpression<'a>) {
+        self.walk_conditional_expr(expr);
+    }
     fn visit_labeled_statement(&mut self, stmt: &LabeledStatement<'a>) {
         let prev = self
             .pending_label
             .replace(stmt.label.name.as_str().to_owned());
         walk::walk_labeled_statement(self, stmt);
         self.pending_label = prev;
-    }
-
-    fn visit_try_statement(&mut self, stmt: &TryStatement<'a>) {
-        self.walk_try_statement(stmt);
-    }
-
-    fn visit_block_statement(&mut self, stmt: &BlockStatement<'a>) {
-        self.walk_block_stmt(stmt);
-    }
-
-    fn visit_function_body(&mut self, body: &FunctionBody<'a>) {
-        self.walk_fn_body(body);
-    }
-
-    fn visit_if_statement(&mut self, stmt: &IfStatement<'a>) {
-        self.walk_if_branches(stmt);
-    }
-
-    fn visit_logical_expression(&mut self, expr: &oxc_ast::ast::LogicalExpression<'a>) {
-        self.walk_logical_expr(expr);
-    }
-
-    fn visit_conditional_expression(&mut self, expr: &oxc_ast::ast::ConditionalExpression<'a>) {
-        self.walk_conditional_expr(expr);
     }
 
     fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'a>) {
@@ -166,11 +172,9 @@ impl<'a> Visit<'a> for TsCollector<'a> {
     fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {
         self.walk_for_of_statement(stmt);
     }
-
     fn visit_for_in_statement(&mut self, stmt: &ForInStatement<'a>) {
         self.walk_for_collection(stmt.span, &stmt.left, &stmt.right, &stmt.body);
     }
-
     fn visit_while_statement(&mut self, stmt: &oxc_ast::ast::WhileStatement<'a>) {
         let always_true = super::branch_flow::is_unconditional_test(Some(&stmt.test));
         self.with_loop_scope(stmt.span, always_true, |this| {

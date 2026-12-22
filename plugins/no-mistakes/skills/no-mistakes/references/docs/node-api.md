@@ -327,9 +327,20 @@ const { analyzeProject } = require("no-mistakes");
 
 For `dependencies()`, `dependents()` and their batched `analyzeProject()`
 reports, look for `dotnet-msbuild-fallback` in `diagnostics`. Each entry gives
-the project in `file` and the failure reason in `detail`. If the SDK is missing,
-one entry lists all affected projects in `detail` and has a null `file`.
-Static edges remain available and the CLI exit code is unchanged.
+the failed, missing, unreadable or invalid configured .NET project (or, without
+the SDK, a malformed imported MSBuild file such as `Directory.Build.props` once
+with `(affects ...)`) in `file` and the failure reason in `detail`. If the SDK
+is missing, one entry lists valid projects evaluated statically in `detail` and
+has a null `file`. Static edges from readable projects remain available and the
+CLI exit code is unchanged. `testsPlan()`, `testsImpact()`, and
+`impactedChecks()` surface the same `dotnet-msbuild-fallback` entries in
+`warnings`. `testsTargets()` includes them in `warnings` and resolves when all
+requested files belong to loaded .NET projects, and rejects naming the unowned
+file(s) and failed project(s) when any requested file is unowned while a
+configured .NET project failed to load. `testsWhy()`, live or with `planJson`,
+applies a failed .NET project only to a test it could own (a C# test, or a file
+under its folder or in its compile items): the path carries it in
+`fallbackReason`, and the call rejects only when there is no path.
 
 `check()` and `{ type: "check" }` reports from `analyzeProject()` include an
 optional `CheckReport.incomplete` array when a requested consumer cannot finish.
@@ -1543,7 +1554,7 @@ files. Excluded defaults suppress those warnings; exclusions that are not
 default names or are never imported from the configured module and called in
 scoped files produce unused-entry warnings. See [executor selection](configuration/rules.md#postgresql-executor-selection).
 
-Async `check()` also returns statement rule findings for
+Async `check()` also returns PostgreSQL rule findings for
 [configured Rust SQLx executors](configuration/rules.md#rust-sqlx-executors).
 It also recognizes [configured Python executors](configuration/rules.md#python-psycopg-executors).
 The same `RuleFinding` report identifies the source path and line.
@@ -1692,9 +1703,10 @@ show both selections.
 ### Native test support files
 
 In `testsPlan()` and `testsImpact()`, look for `dotnet-msbuild-fallback` in
-`warnings`. The message gives the first MSBuild error for the project in
-`file`. An unavailable SDK produces one warning with `file` set to `.` and
-the affected projects in the message. Selection and fallback fields are unchanged.
+`warnings`. The message gives the read, XML or first MSBuild error for the
+project in `file`. An unavailable SDK produces one warning with `file` set to
+`.` and the statically analyzed projects in the message. Selection from readable
+projects and fallback fields are unchanged.
 
 `testsPlan()` marks selected Swift and .NET helpers with
 `selectedTests[].kind === "support"` (`SelectedTestKind`). Use the class filters in

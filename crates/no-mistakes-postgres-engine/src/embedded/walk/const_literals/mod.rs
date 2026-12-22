@@ -186,6 +186,7 @@ impl ScopeVisitor<'_> {
     }
     pub(super) fn finish_const_splices(&mut self) {
         for call in &mut self.calls { apply::apply_call(&self.literal_objects, call); }
+        for query in self.inventory_helpers.queries.values_mut() { apply::apply_call(&self.literal_objects, query); }
         for pending in &mut self.pending_calls { apply::apply_call(&self.literal_objects, &mut pending.call); }
         for fragment in &mut self.fragments {
             let mut unused_positions = Vec::new();

@@ -1,0 +1,13 @@
+projects:
+  api:
+    root: .
+    routes:
+      - "**/Routes/**"
+tests:
+  dotnet:
+    projects:
+      billing:
+        project: billing/Billing.csproj
+rules:
+  - rule: server-route-client-boundary
+    scope: repository

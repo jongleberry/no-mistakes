@@ -22,6 +22,7 @@ impl ScopeVisitor<'_> {
         let scope_id = self.member_query_proof.scope_ids.last().copied();
         self.pop_builder_fragments(index, scope_id);
         self.clause_unions.retain(|(scope, _)| *scope != index);
+        self.inventory_fn_starts.retain(|(s, _), _| *s != index);
         self.frozen_aliases.retain(|alias| alias.scope != index);
         self.literal_objects.pop_frame();
         self.member_query_proof.scope_ids.pop();

@@ -52,7 +52,10 @@ impl ExecutorAccess {
     }
 }
 impl ScopeVisitor<'_> {
-    pub(super) fn lock_helper_access(&self, expression: &Expression<'_>) -> Option<ExecutorAccess> {
+    pub(in crate::embedded::walk) fn lock_helper_access(
+        &self,
+        expression: &Expression<'_>,
+    ) -> Option<ExecutorAccess> {
         match unwrap_ts_wrappers(expression) {
             Expression::Identifier(id) => {
                 let callback = self
@@ -80,7 +83,7 @@ impl ScopeVisitor<'_> {
         }
     }
 
-    pub(super) fn lock_helper_receiver<'a>(
+    pub(in crate::embedded::walk) fn lock_helper_receiver<'a>(
         &self,
         expression: &'a Expression<'a>,
     ) -> &'a Expression<'a> {

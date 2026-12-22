@@ -63,7 +63,12 @@ pub(super) fn note_await(flow: &mut Flow<'_>, unconditional: bool, waited: &Expr
         super::prove::record(
             &mut flow.calls,
             start,
-            found.binds.clone(),
+            super::prove::Shape {
+                binds: found.binds.clone(),
+                text: found.texts.get(&start).map(Vec::as_slice),
+                generated: found.generated.get(&start).copied(),
+                callee: found.callees.get(&start).cloned().flatten(),
+            },
             waited,
             flow.function,
             (unconditional, single_origin, ordering_only, flow.discarded),
@@ -90,7 +95,10 @@ pub(super) fn executor(scopes: &[BTreeMap<String, Handle>], expr: &Expr) -> Exec
 pub(super) fn identity(scopes: &[BTreeMap<String, Handle>], expr: &Expr) -> Option<String> {
     if let Some(handle) = scope::place_handle(scopes, expr) {
         return match handle {
-            Handle::Value { id } | Handle::Transaction { id, .. } => Some(format!("binding:{id}")),
+            Handle::Value { id } | Handle::Input { id, .. } | Handle::Transaction { id, .. } => {
+                Some(format!("binding:{id}"))
+            }
+            Handle::Text { id, .. } => id.map(|id| format!("binding:{id}")),
             _ => None,
         };
     }

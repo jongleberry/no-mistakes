@@ -1,8 +1,7 @@
 fn run_live_analysis(
     args: &WhyArgs,
     root: &Path,
-    test_rel: &str,
-) -> Result<BTreeMap<String, Vec<WhyStep>>> {
+) -> Result<(TestPlan, PreparedTestPlanRequest)> {
     // Generate plan live to find all connections and warn/fallback correctly
     let plan_args = PlanArgs {
         framework: args
@@ -37,14 +36,65 @@ fn run_live_analysis(
         include_glob: Vec::new(),
     };
 
-    let plan = generate_plan(&plan_args)?;
+    // `generate_plan`, keeping the session so the .NET check can borrow its facts.
+    let (plan, prepared) = no_mistakes::ast::with_request_parse_cache(|| -> Result<_> {
+        let prepared = PreparedTestPlanRequest::prepare(&plan_args)?;
+        let plan = generate_plan_with_prepared(prepared.args(), &prepared, None)?;
+        Ok((plan, prepared))
+    })?;
     if args.framework.is_some() && (!plan.warnings.is_empty() || !plan.incomplete.is_empty()) {
         anyhow::bail!(
             "Cargo explanation has planner diagnostics: {}",
             serde_json::to_string(&(&plan.warnings, &plan.incomplete))?
         );
     }
-    Ok(steps_from_plan(&plan, test_rel, None))
+    Ok((plan, prepared))
+}
+
+/// A .NET project that failed to load cannot take back a path that was found,
+/// so found paths carry the failure. It could hold the missing path, so an
+/// empty result fails instead. Neither applies to a test no .NET project could
+/// own. File `.` is the SDK-absent note, not a project.
+fn with_dotnet_failures(
+    args: &WhyArgs,
+    context: &WhyContext,
+    plan: &TestPlan,
+    prepared: Option<&PreparedTestPlanRequest>,
+    mut steps: WhyStepsByChangedFile,
+) -> Result<WhyStepsByChangedFile> {
+    let failed: Vec<_> = plan
+        .warnings
+        .iter()
+        .filter(|warning| warning.r#type == "dotnet-msbuild-fallback" && warning.file != ".")
+        .collect();
+    let files: Vec<&str> = failed.iter().map(|warning| warning.file.as_str()).collect();
+    // A live plan's facts are keyed under its own, canonical root.
+    if !no_mistakes::codebase::test_discovery::could_own_with_facts(
+        prepared.map_or(&context.root, |prepared| &prepared.root),
+        args.config.as_deref(),
+        &context.test_rel,
+        &files,
+        prepared.and_then(PreparedTestPlanRequest::dotnet_facts),
+    )? {
+        return Ok(steps);
+    }
+    let failures = failed
+        .iter()
+        .map(|warning| format!("{}: {}", warning.file, warning.message))
+        .collect::<Vec<_>>()
+        .join("; ");
+    anyhow::ensure!(
+        !steps.is_empty(),
+        "cannot explain the test because configured .NET project(s) failed to load: {failures}"
+    );
+    for first in steps.values_mut().filter_map(|path| path.first_mut()) {
+        let failure = format!(".NET project(s) failed to load: {failures}");
+        first.fallback_reason = Some(match first.fallback_reason.take() {
+            Some(reason) => format!("{reason}; {failure}"),
+            None => failure,
+        });
+    }
+    Ok(steps)
 }
 
 fn relative_path_str(root: &Path, path: &Path) -> String {

@@ -37,8 +37,9 @@ test("PostgreSQL statement policy exports its clause option and supported clause
   for (const pattern of [
     /export type PostgresSqlStatementPolicyClause = "create-extension-version" \| "drop-cascade";/,
     /export interface PostgresSqlStatementPolicyOptions/,
-    /singleStatementTransactions\?: boolean;/,
-    /planEvidence\?: PostgresQueryPlanEvidence;/,
+    /singleStatementTransactions\?: boolean;[\s\S]*reportRawSqlLiterals\?: boolean;[\s\S]*rawSqlExemptCalls\?: PostgresRawSqlExemptCall\[\];/,
+    /export interface PostgresRawSqlExemptCall \{[\s\S]*module\?: string;[\s\S]*name: string;/,
+    /planEvidence\?: PostgresQueryPlanEvidence;[\s\S]*bannedClauses\?: PostgresSqlStatementPolicyClause\[\];/,
     /export interface PostgresQueryPlanEvidence/,
     /directory\?: string;/,
     /embeddedScenarios\?: PostgresQueryPlanScenario\[\];/,
@@ -47,7 +48,6 @@ test("PostgreSQL statement policy exports its clause option and supported clause
     /static array of string literals \(`as const` allowed\)/,
     /export interface PostgresQueryPlanScenario \{\s+id: string;[^}]*sql: string;/,
     /export type PostgresQueryPlanShape/,
-    /bannedClauses\?: PostgresSqlStatementPolicyClause\[\];/,
   ]) {
     assert.match(types, pattern);
   }

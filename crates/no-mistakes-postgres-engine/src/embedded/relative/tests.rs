@@ -40,6 +40,9 @@ fn facts(calls: Vec<EmbeddedSqlCall>, pending: PendingRelativeScope) -> Embedded
     EmbeddedSqlFileFacts {
         lock_helper_summaries: Default::default(),
         imported_lock_helpers: Vec::new(),
+        inventory_helpers: Default::default(),
+        inventory_helper_invocations: Vec::new(),
+        inventory_helper_calls: Vec::new(),
         transaction_callbacks: Default::default(),
         path: PathBuf::from("file.ts"),
         executor_bindings: Vec::new(),
@@ -54,6 +57,7 @@ fn facts(calls: Vec<EmbeddedSqlCall>, pending: PendingRelativeScope) -> Embedded
         imported_call_lines: Default::default(),
         source_comment_spans: Vec::new(),
         rust: None,
+        rust_sql_executions: Vec::new(),
         calls,
         fragments: Vec::new(),
         fragment_variants: Vec::new(),

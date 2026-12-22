@@ -148,7 +148,7 @@ impl Visit<'_> for Names {
                 None
             }
             Expr::Assign(assign) => Some(&assign.left),
-            Expr::Binary(binary) if super::control::is_compound(&binary.op) => Some(&binary.left),
+            Expr::Binary(binary) if super::compound::is_compound(&binary.op) => Some(&binary.left),
             Expr::Reference(reference) if reference.mutability.is_some() => {
                 self.borrow_place(&reference.expr);
                 None
@@ -178,11 +178,19 @@ impl Visit<'_> for Names {
 }
 
 impl Names {
+    pub(super) fn preceding_expr(&mut self, expr: &syn::Expr) {
+        self.visit_expr(expr);
+    }
+
     pub(super) fn preceding(&mut self, statement: &syn::Stmt) {
         self.visit_stmt(statement);
         if let syn::Stmt::Local(binding) = statement {
             Bindings(&mut self.0).visit_pat(&binding.pat);
         }
+    }
+
+    pub(super) fn iter(&self) -> impl Iterator<Item = &String> {
+        self.0.iter()
     }
 
     pub(super) fn contains(&self, name: &str) -> bool {

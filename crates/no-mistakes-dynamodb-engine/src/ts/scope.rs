@@ -79,6 +79,7 @@ impl<'a> TsCollector<'a> {
                 self.assign_command_var(name, entry);
             }
             AssignmentTarget::StaticMemberExpression(m) => {
+                self.assign_member_client_from_expr(&assign.left, &assign.right, assign.operator);
                 self.invalidate_member_target(
                     &m.object,
                     Some(m.property.name.as_str().to_owned()),
@@ -86,8 +87,12 @@ impl<'a> TsCollector<'a> {
                 );
             }
             AssignmentTarget::ComputedMemberExpression(m) => {
+                self.assign_member_client_from_expr(&assign.left, &assign.right, assign.operator);
                 let prop = super::member_mut::computed_prop_name(&m.expression);
                 self.invalidate_member_target(&m.object, prop, false);
+            }
+            AssignmentTarget::PrivateFieldExpression(_) => {
+                self.assign_member_client_from_expr(&assign.left, &assign.right, assign.operator);
             }
             _ => {}
         }

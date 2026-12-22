@@ -1,0 +1,14 @@
+version: 2
+effort: max
+projects:
+  app:
+    root: app
+    include: ['**/*.rs']
+rules:
+  - rule: postgres-no-unbounded-sql-identifier
+    projects: [app]
+    options:
+      importSpecifier: sqlx
+      executorNames: [query]
+      include: ['**/*.rs']
+      unanalyzableSql: advise

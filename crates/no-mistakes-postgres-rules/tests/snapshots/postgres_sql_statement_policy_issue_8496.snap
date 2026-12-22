@@ -201,6 +201,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "tests/short-prose.test.ts",
+          "line": 126,
+          "message": "tests/short-prose.test.ts:126: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export const lowercaseSelect = 'select id from users';",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/short-prose.test.ts",
+          "line": 127,
+          "message": "tests/short-prose.test.ts:127: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export const lowercaseDelete = 'delete from users';",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/short-prose.test.ts",
           "line": 52,
           "message": "tests/short-prose.test.ts:52: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",

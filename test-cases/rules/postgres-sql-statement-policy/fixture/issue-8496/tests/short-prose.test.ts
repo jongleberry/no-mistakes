@@ -106,3 +106,22 @@ export {
   realExplain,
   realShowSeed,
 };
+
+// Labels made only of words and numbers stay quiet
+export const wordLabels = [
+  'Select all',
+  'Select one or more',
+  'Select date and time',
+  'Select 3 items',
+  'Show all',
+  'Reset all',
+  'Set status to active',
+  'Set theme to dark',
+  'Create database backup',
+  'Grant access to admin',
+  'Start transaction',
+];
+
+// Lowercase SQL made only of words is still reported
+export const lowercaseSelect = 'select id from users';
+export const lowercaseDelete = 'delete from users';

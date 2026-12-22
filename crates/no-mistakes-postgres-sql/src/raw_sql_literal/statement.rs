@@ -8,15 +8,14 @@ use sqlparser::ast::{FunctionArguments, Set, Statement as S};
 /// silently reporting prose as SQL.
 pub(super) fn is_valid_postgres_statement(statement: &S, slice: &StatementSlice<'_>) -> bool {
     match statement {
-        S::Query(query) => is_valid_postgres_query(query, slice),
+        S::Query(query) => is_valid_postgres_query(query),
         S::ShowVariable { variable } => is_valid_postgres_show(variable, slice),
-        S::Reset(reset) => is_valid_postgres_reset(reset, slice),
+        S::Reset(reset) => is_valid_postgres_reset(reset),
         S::Call(function) => !matches!(function.args, FunctionArguments::None),
         S::Set(set) => !matches!(set, Set::ParenthesizedAssignments { .. }),
         S::Explain { statement, .. } => is_valid_postgres_statement(statement, slice),
 
-        // PostgreSQL commands that admit a bare `<keyword> <ident>` two-word form
-        // which can collide with ordinary UI prose (e.g. "Close dialog", "Truncate users").
+        // PostgreSQL statements.
         S::Truncate(_)
         | S::Close { .. }
         | S::ReleaseSavepoint { .. }
@@ -29,10 +28,8 @@ pub(super) fn is_valid_postgres_statement(statement: &S, slice: &StatementSlice<
         | S::Analyze(_)
         | S::Vacuum(_)
         | S::Deallocate { .. }
-        | S::Savepoint { .. } => slice.bare_two_word_has_sql_signal(),
-
-        // Unambiguous PostgreSQL SQL statements.
-        S::Insert(_)
+        | S::Savepoint { .. }
+        | S::Insert(_)
         | S::Update(_)
         | S::Delete(_)
         | S::Merge(_)

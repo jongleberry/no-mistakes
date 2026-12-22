@@ -425,35 +425,53 @@ non-parsing `+` chain with dynamic operands, each operand is still checked so
 SQL literals inside calls such as `'x' + run('SELECT 1')` or standalone SQL
 operands are still reported).
 
-Only PostgreSQL statement variants are allowed; the following short or
-non-PostgreSQL forms stay quiet:
+Only PostgreSQL statement variants are allowed. These stay quiet:
 
 - Non-PostgreSQL `sqlparser` variants (`USE`, `PRINT`, `RETURN`, `OPEN`,
   `ASSERT`, `RAISE`, `PRAGMA`, MySQL `EXPLAIN table`, DuckDB `LOAD`, Snowflake
-  `SET (a, b) = (...)`, etc.), so labels such as `'Use template'`, `'Use ' +
-  name`, `'Print receipt'`, `'Return home'`, and `'Open menu'` stay quiet.
-- From-less `SELECT` projecting only bare identifiers or `*` (such as `'Select
-  a plan'`, `'Select *'`), and parentheseless `CALL` (`'Call support'`).
-- Single bare words without `;` or SQL comments (`'end'`, `'abort'`, `'begin'`,
-  `'commit'`, `'rollback'`, `'analyze'`, `'vacuum'`).
-- `SHOW` and `RESET` whose parameter is not a plausible PostgreSQL setting
-  (such as `'Show details'`, `'Reset password'`, or bare `'Show'`). `SHOW` and
-  `RESET` report when the target contains `_` or `.` (excluding synthetic
-  template/concat holes unless marked with SQL casing/punctuation), is `ALL`,
-  is one of PostgreSQL's one-word settings (`autovacuum`, `bonjour`,
-  `datestyle`, `fsync`, `geqo`, `intervalstyle`, `jit`, `port`, `role`, `seed`,
-  `ssl`, `timezone`, `xmlbinary`, `xmloption`), or is `SHOW TIME ZONE`, `SHOW
-  TRANSACTION ISOLATION LEVEL`, or `RESET SESSION AUTHORIZATION`.
-- Bare two-word PostgreSQL commands (`TRUNCATE`, `CLOSE`, `TABLE`, `RELEASE`,
-  `LOCK`, `LISTEN`, `UNLISTEN`, `NOTIFY`, `EXECUTE`, `DISCARD`, `ANALYZE`,
-  `VACUUM`, `DEALLOCATE`, `SAVEPOINT`) without an explicit SQL signal, so plain
-  prose such as `'Close dialog'`, `'Table view'`, `'Truncate users'`, `'Release
-  notes'`, and `'Lock account'` stays quiet. The uppercase keyword form
-  (`'TRUNCATE users'`, `'CLOSE cur'`, `'TABLE users'`), `;`-terminated form
-  (`'truncate users;'`), commented form, multi-clause/qualified form
-  (`'truncate table users'`, `'table public.users'`), quoted identifier form,
-  and underscore identifier form (`'truncate user_sessions'`) all remain
-  reported.
+  `SET (a, b) = (...)`, etc.), so labels such as `'Use template'` and `'Return
+  home'` stay quiet.
+- From-less `SELECT` projecting only bare identifiers or `*`, and
+  parentheseless `CALL`.
+- Single bare words without `;` or SQL comments (`'end'`, `'begin'`,
+  `'commit'`).
+- `SHOW` and `RESET` whose parameter is not a plausible PostgreSQL setting: a
+  name with `_` or `.`, `ALL`, a one-word setting (`autovacuum`, `bonjour`,
+  `datestyle`, `fsync`, `geqo`, `intervalstyle`, `jit`, `port`, `role`,
+  `seed`, `ssl`, `timezone`, `xmlbinary`, `xmloption`), `SHOW TIME ZONE`,
+  `SHOW TRANSACTION ISOLATION LEVEL`, or `RESET SESSION AUTHORIZATION`.
+
+### Words or SQL
+
+A statement made only of bare words and numbers is prose unless it shows a sign
+of SQL. Any one of these is a sign:
+
+- an all-uppercase keyword of two or more letters;
+- `;` or an SQL comment;
+- an operator, comma, parenthesis, `*`, or `$1`. A hyphen or slash inside a
+  word (`e-mail`, `date/time`) is not an operator;
+- a quoted value or identifier;
+- `.` or `_` in a name;
+- a command phrase written with a lowercase first word, such as `select ...
+  from`, `delete from`, `insert into`, `drop table`, `grant ... to`, `begin
+  transaction`, or `show all`.
+
+A template hole or dynamic operand counts as one unknown word, not as a sign.
+
+So `'Select all'`, `'Select 3 items'`, `'Show all'`, `'Set status to active'`,
+and `'Create database backup'` stay quiet, while `'select id from users'`,
+`'delete from users'`, `'SELECT ALL'`, and `'Select * from users'` are
+reported.
+
+Known limits, where one string can be either:
+
+- Real SQL made only of words with a capitalized first word stays quiet
+  (`'Select id from users'`, `'Delete from users'`). Write the keywords in one
+  case to have it reported.
+- A lowercase label that reads as a command is reported (`'delete from cart'`,
+  `'show all'`, `'grant access to admin'`, `'drop table users'`).
+- Lowercase SQL with no command phrase stays quiet (`'truncate users'`,
+  `'close cur'`, `'deallocate all'`, `'set mode to dark'`).
 
 Each matching literal is reported once at its outermost expression with target
 `raw-sql-literal`. When executor checks also run and already report a finding

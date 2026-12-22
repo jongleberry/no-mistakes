@@ -1,10 +1,6 @@
-use super::StatementSlice;
 use sqlparser::ast::{Expr, Query, Select, SelectItem, SetExpr};
 
-pub(super) fn is_valid_postgres_query(query: &Query, slice: &StatementSlice<'_>) -> bool {
-    if slice.starts_with_table_keyword() {
-        return slice.bare_two_word_has_sql_signal();
-    }
+pub(super) fn is_valid_postgres_query(query: &Query) -> bool {
     match query.body.as_ref() {
         SetExpr::Select(select) => !is_fromless_identifier_select(query, select),
         _ => true,

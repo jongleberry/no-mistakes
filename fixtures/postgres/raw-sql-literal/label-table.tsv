@@ -1,0 +1,485 @@
+# kind	form	expected	text
+Select	sentence	quiet	Select a plan
+Select	title	quiet	Select A Plan
+Select	lower	quiet	select a plan
+Select	upper	quiet	SELECT A PLAN
+Select	sql	report	select id from users
+Select	sql	report	select 1
+Select	sql	report	select 1 as ok
+Select	sql	report	select true
+Select	sql	report	select * from users
+Select	sql	report	select id from users order by id
+Select	sentence	quiet	Select all
+Select	title	quiet	Select All
+Select	lower	quiet	select all
+Select	upper	report	SELECT ALL
+Select	sql	report	select all id from users
+Select	sentence	quiet	Select one or more
+Select	title	quiet	Select One Or More
+Select	lower	quiet	select one or more
+Select	upper	report	SELECT ONE OR MORE
+Select	sql	report	select id from users where id = 1
+Select	sentence	quiet	Select date and time
+Select	title	quiet	Select Date And Time
+Select	lower	quiet	select date and time
+Select	upper	report	SELECT DATE AND TIME
+Select	sql	report	select date from events
+Select	sentence	quiet	Select 3 items
+Select	title	quiet	Select 3 Items
+Select	lower	quiet	select 3 items
+Select	upper	report	SELECT 3 ITEMS
+Select	sql	report	select 3 from items
+With	sentence	quiet	With friends
+With	title	quiet	With Friends
+With	lower	quiet	with friends
+With	upper	quiet	WITH FRIENDS
+With	sql	report	with t as (select 1) select id from t
+Values	sentence	quiet	Values
+Values	title	quiet	Values
+Values	lower	quiet	values
+Values	upper	quiet	VALUES
+Values	sql	report	values (1)
+Table	sentence	quiet	Table view
+Table	title	quiet	Table View
+Table	lower	quiet	table view
+Table	upper	report	TABLE VIEW
+Table	sql	report	table public.users
+Show	sentence	quiet	Show all
+Show	title	quiet	Show All
+Show	lower	report	show all
+Show	upper	report	SHOW ALL
+Show	sql	report	show all
+Show	sentence	quiet	Show details
+Show	title	quiet	Show Details
+Show	lower	quiet	show details
+Show	upper	quiet	SHOW DETAILS
+Show	sql	report	show search_path
+Show	sql	report	show timezone
+Show	sql	report	show time zone
+Show	sql	report	show transaction isolation level
+Show	sql	report	show server_version
+Reset	sentence	quiet	Reset all
+Reset	title	quiet	Reset All
+Reset	lower	report	reset all
+Reset	upper	report	RESET ALL
+Reset	sql	report	reset all
+Reset	sentence	quiet	Reset password
+Reset	title	quiet	Reset Password
+Reset	lower	quiet	reset password
+Reset	upper	quiet	RESET PASSWORD
+Reset	sql	report	reset role
+Reset	sql	report	reset search_path
+Reset	sql	report	reset session authorization
+Set	sentence	quiet	Set status to active
+Set	title	quiet	Set Status To Active
+Set	lower	quiet	set status to active
+Set	upper	report	SET STATUS TO ACTIVE
+Set	sql	report	set role admin
+Set	sql	report	set search_path to public
+Set	sql	report	set timezone to utc
+Set	sql	report	set session authorization bob
+Set	sentence	quiet	Set theme to dark
+Set	title	quiet	Set Theme To Dark
+Set	lower	quiet	set theme to dark
+Set	upper	report	SET THEME TO DARK
+Set	sql	report	set local statement_timeout = 0
+Set	sql	report	set session characteristics as transaction read only
+Call	sentence	quiet	Call support
+Call	title	quiet	Call Support
+Call	lower	quiet	call support
+Call	upper	quiet	CALL SUPPORT
+Call	sql	report	call refresh_stats()
+Explain	sentence	quiet	Explain plan
+Explain	title	quiet	Explain Plan
+Explain	lower	quiet	explain plan
+Explain	upper	quiet	EXPLAIN PLAN
+Explain	sql	report	explain select id from users
+Explain	sql	report	explain analyze delete from users
+Insert	sentence	quiet	Insert a record
+Insert	title	quiet	Insert A Record
+Insert	lower	quiet	insert a record
+Insert	upper	quiet	INSERT A RECORD
+Insert	sql	report	insert into users default values
+Insert	sql	report	insert into users (id) values (1)
+Insert	sql	report	insert into archive select * from users
+Update	sentence	quiet	Update your profile
+Update	title	quiet	Update Your Profile
+Update	lower	quiet	update your profile
+Update	upper	quiet	UPDATE YOUR PROFILE
+Update	sql	report	update users set name = 'a'
+Delete	sentence	quiet	Delete your account
+Delete	title	quiet	Delete Your Account
+Delete	lower	quiet	delete your account
+Delete	upper	quiet	DELETE YOUR ACCOUNT
+Delete	sql	report	delete from users
+Delete	sql	report	delete from only users
+Merge	sentence	quiet	Merge with main
+Merge	title	quiet	Merge With Main
+Merge	lower	quiet	merge with main
+Merge	upper	quiet	MERGE WITH MAIN
+Merge	sql	report	merge into a using b on a.id = b.id when matched then delete
+Copy	sentence	quiet	Copy link
+Copy	title	quiet	Copy Link
+Copy	lower	quiet	copy link
+Copy	upper	quiet	COPY LINK
+Copy	sql	report	copy users to stdout
+Copy	sql	report	copy users from stdin
+Copy	sql	report	copy users from '/tmp/u.csv'
+CreateTable	sentence	quiet	Create table backup
+CreateTable	title	quiet	Create Table Backup
+CreateTable	lower	report	create table backup
+CreateTable	upper	report	CREATE TABLE BACKUP
+CreateTable	sql	report	create table users (id int)
+CreateView	sentence	quiet	Create view
+CreateView	title	quiet	Create View
+CreateView	lower	quiet	create view
+CreateView	upper	quiet	CREATE VIEW
+CreateView	sql	report	create view v as select id from users
+CreateView	sql	report	create or replace view v as select 1
+CreateMaterializedView	sentence	quiet	Create materialized view
+CreateMaterializedView	title	quiet	Create Materialized View
+CreateMaterializedView	lower	quiet	create materialized view
+CreateMaterializedView	upper	quiet	CREATE MATERIALIZED VIEW
+CreateMaterializedView	sql	report	create materialized view v as select id from users
+CreateIndex	sentence	quiet	Create index
+CreateIndex	title	quiet	Create Index
+CreateIndex	lower	quiet	create index
+CreateIndex	upper	quiet	CREATE INDEX
+CreateIndex	sql	report	create index on users (id)
+CreateRole	sentence	quiet	Create role admin
+CreateRole	title	quiet	Create Role Admin
+CreateRole	lower	report	create role admin
+CreateRole	upper	report	CREATE ROLE ADMIN
+CreateRole	sql	report	create role readers
+CreateUser	sentence	quiet	Create user account
+CreateUser	title	quiet	Create User Account
+CreateUser	lower	report	create user account
+CreateUser	upper	report	CREATE USER ACCOUNT
+CreateUser	sql	report	create user bob
+CreateDatabase	sentence	quiet	Create database backup
+CreateDatabase	title	quiet	Create Database Backup
+CreateDatabase	lower	report	create database backup
+CreateDatabase	upper	report	CREATE DATABASE BACKUP
+CreateDatabase	sql	report	create database app
+CreateSchema	sentence	quiet	Create schema draft
+CreateSchema	title	quiet	Create Schema Draft
+CreateSchema	lower	report	create schema draft
+CreateSchema	upper	report	CREATE SCHEMA DRAFT
+CreateSchema	sql	report	create schema app
+CreateExtension	sentence	quiet	Create extension pack
+CreateExtension	title	quiet	Create Extension Pack
+CreateExtension	lower	report	create extension pack
+CreateExtension	upper	report	CREATE EXTENSION PACK
+CreateExtension	sql	report	create extension hstore
+CreateSequence	sentence	quiet	Create sequence two
+CreateSequence	title	quiet	Create Sequence Two
+CreateSequence	lower	report	create sequence two
+CreateSequence	upper	report	CREATE SEQUENCE TWO
+CreateSequence	sql	report	create sequence s
+CreateType	sentence	quiet	Create type filter
+CreateType	title	quiet	Create Type Filter
+CreateType	lower	report	create type filter
+CreateType	upper	report	CREATE TYPE FILTER
+CreateType	sql	report	create type mood as enum ('a')
+CreateDomain	sentence	quiet	Create domain name
+CreateDomain	title	quiet	Create Domain Name
+CreateDomain	lower	quiet	create domain name
+CreateDomain	upper	quiet	CREATE DOMAIN NAME
+CreateDomain	sql	report	create domain age as integer
+CreateFunction	sentence	quiet	Create function preview
+CreateFunction	title	quiet	Create Function Preview
+CreateFunction	lower	quiet	create function preview
+CreateFunction	upper	quiet	CREATE FUNCTION PREVIEW
+CreateFunction	sql	report	create function f() returns int language sql as 'select 1'
+CreateProcedure	sentence	quiet	Create procedure draft
+CreateProcedure	title	quiet	Create Procedure Draft
+CreateProcedure	lower	quiet	create procedure draft
+CreateProcedure	upper	quiet	CREATE PROCEDURE DRAFT
+CreateProcedure	sql	quiet	create procedure p() language sql as 'select 1'
+CreateTrigger	sentence	quiet	Create trigger alert
+CreateTrigger	title	quiet	Create Trigger Alert
+CreateTrigger	lower	quiet	create trigger alert
+CreateTrigger	upper	quiet	CREATE TRIGGER ALERT
+CreateTrigger	sql	report	create trigger t before insert on users execute function f()
+CreatePolicy	sentence	quiet	Create policy draft
+CreatePolicy	title	quiet	Create Policy Draft
+CreatePolicy	lower	quiet	create policy draft
+CreatePolicy	upper	quiet	CREATE POLICY DRAFT
+CreatePolicy	sql	report	create policy p on users using (true)
+CreateServer	sentence	quiet	Create server group
+CreateServer	title	quiet	Create Server Group
+CreateServer	lower	quiet	create server group
+CreateServer	upper	quiet	CREATE SERVER GROUP
+CreateServer	sql	report	create server s foreign data wrapper w
+AlterTable	sentence	quiet	Alter table view
+AlterTable	title	quiet	Alter Table View
+AlterTable	lower	quiet	alter table view
+AlterTable	upper	quiet	ALTER TABLE VIEW
+AlterTable	sql	report	alter table users add column name text
+AlterIndex	sentence	quiet	Alter index order
+AlterIndex	title	quiet	Alter Index Order
+AlterIndex	lower	quiet	alter index order
+AlterIndex	upper	quiet	ALTER INDEX ORDER
+AlterIndex	sql	report	alter index i rename to j
+AlterView	sentence	quiet	Alter view settings
+AlterView	title	quiet	Alter View Settings
+AlterView	lower	quiet	alter view settings
+AlterView	upper	quiet	ALTER VIEW SETTINGS
+AlterView	sql	report	alter view v rename to w
+AlterSchema	sentence	quiet	Alter schema name
+AlterSchema	title	quiet	Alter Schema Name
+AlterSchema	lower	quiet	alter schema name
+AlterSchema	upper	quiet	ALTER SCHEMA NAME
+AlterSchema	sql	report	alter schema app rename to core
+AlterType	sentence	quiet	Alter type size
+AlterType	title	quiet	Alter Type Size
+AlterType	lower	quiet	alter type size
+AlterType	upper	quiet	ALTER TYPE SIZE
+AlterType	sql	report	alter type mood add value 'ok'
+AlterRole	sentence	quiet	Alter role access
+AlterRole	title	quiet	Alter Role Access
+AlterRole	lower	quiet	alter role access
+AlterRole	upper	quiet	ALTER ROLE ACCESS
+AlterRole	sql	report	alter role bob with login
+Drop	sentence	quiet	Drop table users
+Drop	title	quiet	Drop Table Users
+Drop	lower	report	drop table users
+Drop	upper	report	DROP TABLE USERS
+Drop	sql	report	drop table users
+Drop	sql	report	drop view v
+Drop	sql	quiet	drop index concurrently i
+Drop	sql	report	drop schema app cascade
+Drop	sql	report	drop materialized view v
+Drop	sql	report	drop table if exists users
+Drop	sentence	quiet	Drop a file
+Drop	title	quiet	Drop A File
+Drop	lower	quiet	drop a file
+Drop	upper	quiet	DROP A FILE
+Drop	sql	report	drop role bob
+Drop	sql	report	drop database app
+Drop	sql	report	drop type mood
+Drop	sql	report	drop sequence s
+DropFunction	sentence	quiet	Drop function keys
+DropFunction	title	quiet	Drop Function Keys
+DropFunction	lower	report	drop function keys
+DropFunction	upper	report	DROP FUNCTION KEYS
+DropFunction	sql	report	drop function f
+DropExtension	sentence	quiet	Drop extension pack
+DropExtension	title	quiet	Drop Extension Pack
+DropExtension	lower	report	drop extension pack
+DropExtension	upper	report	DROP EXTENSION PACK
+DropExtension	sql	report	drop extension hstore
+DropTrigger	sentence	quiet	Drop trigger warning
+DropTrigger	title	quiet	Drop Trigger Warning
+DropTrigger	lower	report	drop trigger warning
+DropTrigger	upper	report	DROP TRIGGER WARNING
+DropTrigger	sql	report	drop trigger t on users
+Declare	sentence	quiet	Declare a winner
+Declare	title	quiet	Declare A Winner
+Declare	lower	quiet	declare a winner
+Declare	upper	quiet	DECLARE A WINNER
+Declare	sql	report	declare c cursor for select id from users
+Fetch	sentence	quiet	Fetch all results
+Fetch	title	quiet	Fetch All Results
+Fetch	lower	quiet	fetch all results
+Fetch	upper	quiet	FETCH ALL RESULTS
+Fetch	sql	report	fetch next from c
+Fetch	sql	report	fetch all from c
+Fetch	sql	report	fetch forward 10 from c
+StartTransaction	sentence	quiet	Start transaction
+StartTransaction	title	quiet	Start Transaction
+StartTransaction	lower	report	start transaction
+StartTransaction	upper	report	START TRANSACTION
+StartTransaction	sql	report	start transaction
+StartTransaction	sql	report	start transaction read only
+StartTransaction	sentence	quiet	Begin transaction
+StartTransaction	title	quiet	Begin Transaction
+StartTransaction	lower	report	begin transaction
+StartTransaction	upper	report	BEGIN TRANSACTION
+StartTransaction	sql	report	begin transaction
+StartTransaction	sql	report	begin isolation level serializable
+StartTransaction	sentence	quiet	Begin
+StartTransaction	title	quiet	Begin
+StartTransaction	lower	quiet	begin
+StartTransaction	upper	quiet	BEGIN
+StartTransaction	sql	report	begin;
+Commit	sentence	quiet	Commit changes
+Commit	title	quiet	Commit Changes
+Commit	lower	quiet	commit changes
+Commit	upper	quiet	COMMIT CHANGES
+Commit	sql	report	commit;
+Commit	sql	report	commit transaction
+Commit	sql	report	commit and chain
+Rollback	sentence	quiet	Rollback release
+Rollback	title	quiet	Rollback Release
+Rollback	lower	quiet	rollback release
+Rollback	upper	quiet	ROLLBACK RELEASE
+Rollback	sql	report	rollback;
+Rollback	sql	report	rollback to savepoint sp
+Rollback	sql	report	rollback transaction
+Commit	sentence	quiet	End session
+Commit	title	quiet	End Session
+Commit	lower	quiet	end session
+Commit	upper	quiet	END SESSION
+Commit	sql	report	end transaction
+Comment	sentence	quiet	Comment on post
+Comment	title	quiet	Comment On Post
+Comment	lower	quiet	comment on post
+Comment	upper	quiet	COMMENT ON POST
+Comment	sql	report	comment on table users is null
+Comment	sql	report	comment on table users is 'x'
+Grant	sentence	quiet	Grant access to admin
+Grant	title	quiet	Grant Access To Admin
+Grant	lower	report	grant access to admin
+Grant	upper	report	GRANT ACCESS TO ADMIN
+Grant	sql	report	grant select on users to bob
+Grant	sql	report	grant select on table users to bob
+Grant	sql	report	grant readers to bob
+Revoke	sentence	quiet	Revoke access from admin
+Revoke	title	quiet	Revoke Access From Admin
+Revoke	lower	report	revoke access from admin
+Revoke	upper	report	REVOKE ACCESS FROM ADMIN
+Revoke	sql	report	revoke select on users from bob
+Revoke	sql	report	revoke readers from bob
+Prepare	sentence	quiet	Prepare a report
+Prepare	title	quiet	Prepare A Report
+Prepare	lower	quiet	prepare a report
+Prepare	upper	quiet	PREPARE A REPORT
+Prepare	sql	report	prepare p as select id from users
+Refresh	sentence	quiet	Refresh materialized view
+Refresh	title	quiet	Refresh Materialized View
+Refresh	lower	quiet	refresh materialized view
+Refresh	upper	quiet	REFRESH MATERIALIZED VIEW
+Refresh	sql	report	refresh materialized view v
+Execute	sentence	quiet	Execute plan
+Execute	title	quiet	Execute Plan
+Execute	lower	quiet	execute plan
+Execute	upper	report	EXECUTE PLAN
+Execute	sql	report	execute my_plan
+Execute	sql	report	execute p(1)
+Truncate	sentence	quiet	Truncate users
+Truncate	title	quiet	Truncate Users
+Truncate	lower	quiet	truncate users
+Truncate	upper	report	TRUNCATE USERS
+Truncate	sql	report	truncate table users
+Truncate	sql	report	truncate only users
+Close	sentence	quiet	Close dialog
+Close	title	quiet	Close Dialog
+Close	lower	quiet	close dialog
+Close	upper	report	CLOSE DIALOG
+Close	sql	report	close cur;
+Release	sentence	quiet	Release notes
+Release	title	quiet	Release Notes
+Release	lower	quiet	release notes
+Release	upper	report	RELEASE NOTES
+Release	sql	report	release savepoint sp
+Lock	sentence	quiet	Lock account
+Lock	title	quiet	Lock Account
+Lock	lower	quiet	lock account
+Lock	upper	report	LOCK ACCOUNT
+Lock	sql	report	lock table users
+Listen	sentence	quiet	Listen live
+Listen	title	quiet	Listen Live
+Listen	lower	quiet	listen live
+Listen	upper	report	LISTEN LIVE
+Listen	sql	report	listen job_events
+Unlisten	sentence	quiet	Unlisten all
+Unlisten	title	quiet	Unlisten All
+Unlisten	lower	quiet	unlisten all
+Unlisten	upper	report	UNLISTEN ALL
+Unlisten	sql	report	unlisten *
+Notify	sentence	quiet	Notify admins
+Notify	title	quiet	Notify Admins
+Notify	lower	quiet	notify admins
+Notify	upper	report	NOTIFY ADMINS
+Notify	sql	report	notify events, 'ok'
+Discard	sentence	quiet	Discard all
+Discard	title	quiet	Discard All
+Discard	lower	quiet	discard all
+Discard	upper	report	DISCARD ALL
+Discard	sql	report	discard all;
+Analyze	sentence	quiet	Analyze report
+Analyze	title	quiet	Analyze Report
+Analyze	lower	quiet	analyze report
+Analyze	upper	report	ANALYZE REPORT
+Analyze	sql	report	analyze verbose users
+Analyze	sql	report	analyze users;
+Vacuum	sentence	quiet	Vacuum logs
+Vacuum	title	quiet	Vacuum Logs
+Vacuum	lower	quiet	vacuum logs
+Vacuum	upper	report	VACUUM LOGS
+Vacuum	sql	report	vacuum full users
+Vacuum	sql	quiet	vacuum analyze users
+Deallocate	sentence	quiet	Deallocate buffer
+Deallocate	title	quiet	Deallocate Buffer
+Deallocate	lower	quiet	deallocate buffer
+Deallocate	upper	report	DEALLOCATE BUFFER
+Deallocate	sql	report	deallocate prepare my_plan
+Deallocate	sql	quiet	deallocate all
+Savepoint	sentence	quiet	Savepoint one
+Savepoint	title	quiet	Savepoint One
+Savepoint	lower	quiet	savepoint one
+Savepoint	upper	report	SAVEPOINT ONE
+Savepoint	sql	report	savepoint before_update
+# A sign of SQL reports even when the first word is capitalized.
+sign	shape	report	Select * from users
+sign	shape	report	Select id, name from users
+sign	shape	report	Select count(*) from users
+sign	shape	report	Delete from users where id = 1
+sign	shape	report	Select id from public.users
+sign	shape	report	Select user_id from users
+sign	shape	report	Select id FROM users
+sign	shape	report	Drop table users;
+sign	shape	report	Select $1
+sign	shape	report	select date - time
+# A hyphen or slash inside a word is not an operator.
+word	shape	quiet	Select e-mail
+word	shape	quiet	Select check-in date
+word	shape	quiet	Select date/time
+word	shape	quiet	select e-mail
+# Template holes are one unknown word.
+hole	shape	quiet	Show __nm_hole_1
+hole	shape	quiet	show __nm_hole_1
+hole	shape	quiet	Reset __nm_hole_1
+hole	shape	quiet	Delete from __nm_hole_1
+hole	shape	report	SHOW __nm_hole_1
+hole	shape	report	delete from __nm_hole_1
+hole	shape	report	SELECT id FROM __nm_hole_1
+# Known limits: real SQL with only words and a capitalized first word is quiet.
+limit	shape	quiet	Select id from users
+limit	shape	quiet	Delete from users
+limit	shape	quiet	Drop table users
+limit	shape	quiet	Delete from cart
+limit	shape	quiet	Select date from calendar
+# Known limits: a lowercase label that reads as a command is reported.
+limit	shape	quiet	truncate users
+limit	shape	quiet	close cur
+limit	shape	quiet	deallocate all
+limit	shape	quiet	set mode to dark
+limit	shape	report	delete from cart
+limit	shape	report	select date from calendar
+limit	shape	report	show all
+limit	shape	report	drop table users
+limit	shape	report	grant access to admin
+# Longer real SQL made of words only.
+words	sql	report	lock users in share mode
+words	sql	report	lock users nowait
+words	sql	report	truncate users cascade
+words	sql	report	truncate users restart identity
+words	sql	report	table users order by id
+words	sql	report	table users limit 10
+words	sql	report	select 1 union select 2
+words	sql	report	select case when true then 1 else 2 end
+words	sql	report	create or replace temporary view v as select 1
+words	sql	report	create temporary table t as table users
+words	sql	report	set transaction isolation level serializable
+words	sql	report	set time zone local
+words	sql	report	set jit to off
+words	sql	report	begin read only
+words	sql	report	start transaction isolation level read committed
+words	sql	report	grant usage on schema app to bob
+words	sql	report	alter table users rename to people
+words	sql	report	alter table users drop column name
+words	sql	report	drop view v cascade
+words	sql	report	vacuum full
+words	sql	report	select all from users

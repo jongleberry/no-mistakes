@@ -28,9 +28,7 @@ pub(super) fn is_valid_postgres_show(variable: &[Ident], slice: &StatementSlice<
         return false;
     }
     match tokens.as_slice() {
-        [Token::Word(_), Token::Word(name)] if variable.len() == 1 => {
-            is_setting_word(&name.value, slice)
-        }
+        [Token::Word(_), Token::Word(name)] if variable.len() == 1 => is_setting_word(&name.value),
         [Token::Word(_), Token::Word(a), Token::Period, Token::Word(b)]
             if variable.len() == 2 && !a.value.is_empty() && !b.value.is_empty() =>
         {
@@ -48,26 +46,27 @@ pub(super) fn is_valid_postgres_show(variable: &[Ident], slice: &StatementSlice<
     }
 }
 
-pub(super) fn is_valid_postgres_reset(reset: &ResetStatement, slice: &StatementSlice<'_>) -> bool {
+pub(super) fn is_valid_postgres_reset(reset: &ResetStatement) -> bool {
     match &reset.reset {
         Reset::ALL | Reset::SessionAuthorization => true,
         Reset::ConfigurationParameter(obj) => {
             obj.0.len() >= 2
                 || obj.0.first().is_some_and(|part| {
-                    matches!(part, ObjectNamePart::Identifier(ident) if is_setting_word(&ident.value, slice))
+                    matches!(part, ObjectNamePart::Identifier(ident) if is_setting_word(&ident.value))
                 })
         }
     }
 }
 
-fn is_setting_word(name: &str, slice: &StatementSlice<'_>) -> bool {
-    if name.starts_with("__nm_hole_") {
-        return slice.bare_two_word_has_sql_signal();
-    }
+fn is_setting_word(name: &str) -> bool {
     name.contains('_')
         || name.contains('.')
         || name.eq_ignore_ascii_case("all")
-        || POSTGRES_ONE_WORD_SETTINGS
-            .iter()
-            .any(|setting| name.eq_ignore_ascii_case(setting))
+        || is_one_word_setting(name)
+}
+
+pub(super) fn is_one_word_setting(name: &str) -> bool {
+    POSTGRES_ONE_WORD_SETTINGS
+        .iter()
+        .any(|setting| name.eq_ignore_ascii_case(setting))
 }

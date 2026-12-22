@@ -4,8 +4,11 @@ use sqlparser::tokenizer::{Token, TokenWithSpan, Whitespace};
 
 mod select;
 mod settings;
+mod signal;
 mod statement;
 
+#[cfg(test)]
+mod table_tests;
 #[cfg(test)]
 mod tests;
 
@@ -32,7 +35,7 @@ pub fn text_parses_as_sql_statements(text: &str) -> bool {
             .get(idx)
             .filter(|_| slices.len() == statements.len())
             .unwrap_or(&fallback);
-        statement::is_valid_postgres_statement(stmt, slice)
+        statement::is_valid_postgres_statement(stmt, slice) && signal::has_sql_signal(slice)
     })
 }
 
@@ -58,32 +61,6 @@ impl<'a> StatementSlice<'a> {
             .iter()
             .map(|t| &t.token)
             .filter(|t| !matches!(t, Token::Whitespace(_) | Token::SemiColon | Token::EOF))
-    }
-
-    pub(super) fn starts_with_table_keyword(&self) -> bool {
-        matches!(
-            self.code_tokens().next(),
-            Some(Token::Word(w)) if w.quote_style.is_none() && w.value.eq_ignore_ascii_case("table")
-        )
-    }
-
-    /// Returns `true` when a two-word command (`<keyword> <word>`) carries an explicit
-    /// SQL signal rather than English prose: an all-uppercase keyword, a `;`, a SQL
-    /// comment, a quoted identifier, or an underscore identifier (excluding synthetic
-    /// template/concat holes).
-    pub(super) fn bare_two_word_has_sql_signal(&self) -> bool {
-        let mut iter = self.code_tokens();
-        let (Some(first), Some(second), None) = (iter.next(), iter.next(), iter.next()) else {
-            return true;
-        };
-        let (Token::Word(kw), Token::Word(arg)) = (first, second) else {
-            return true;
-        };
-        self.terminated
-            || self.has_comment
-            || is_uppercase_ascii(&kw.value)
-            || arg.quote_style.is_some()
-            || (arg.value.contains('_') && !arg.value.starts_with("__nm_hole_"))
     }
 }
 

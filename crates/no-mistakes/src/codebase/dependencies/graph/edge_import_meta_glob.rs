@@ -57,9 +57,12 @@ fn glob_includes(rules: &[GlobRule], target: &Path, exhaustive: bool) -> bool {
     included
 }
 
-/// Judges each pattern alone: a pattern with no known root is left out, never
-/// the whole call. Braces expand after the root is chosen, as in Vite, so
-/// every alternative gets its own `/` split and its own leading-dot check.
+/// Judges each pattern alone: a positive pattern with no known root is left out
+/// (extraction already recorded the call as computed), but an exclusion that
+/// cannot be resolved, or an unresolvable `base` option, drops the whole call
+/// because it may exclude any match. Braces expand after the root is chosen, as
+/// in Vite, so every alternative gets its own `/` split and its own leading-dot
+/// check.
 // Keep directory names (including Next.js bracket segments) out of the glob grammar.
 fn glob_rules(
     inputs: &GraphEdgeBuildInputs<'_>,
@@ -77,52 +80,56 @@ fn glob_rules(
     };
     let mut rooted = Vec::new();
     let mut bare_negative = Vec::new();
-    let mut bare_positive = false;
     for pattern in patterns {
         let negative = pattern.starts_with('!');
         let pattern = pattern.strip_prefix('!').unwrap_or(pattern);
         if pattern.starts_with("**") {
-            // Vite never roots these at the importer, project or alias.
+            // Vite never roots these at the importer, project or alias. A
+            // positive one is computed at extraction and has no edges here.
             if negative {
                 bare_negative.push(pattern);
             }
-            bare_positive |= !negative;
             continue;
         }
         let expanded = expand_glob_pattern(inputs, importer, &directory, tsconfig, pattern);
-        for (base, raw) in expanded.into_iter().flatten() {
-            if let Some((base, rest)) = split_parent_segments(base, &raw) {
-                rooted.push((negative, base, rest));
-            }
+        let roots: Vec<_> = expanded
+            .into_iter()
+            .flatten()
+            .filter_map(|(base, raw)| split_parent_segments(base, &raw))
+            .collect();
+        if roots.is_empty() && negative {
+            return None;
         }
+        rooted.extend(roots.into_iter().map(|(base, rest)| (negative, base, rest)));
     }
+    // Vite roots a negative `**` at the common directory of the positive
+    // patterns; a positive `**` has no root here, so it does not move it.
     let scan_bases: Vec<_> = rooted
         .iter()
         .filter(|(negative, ..)| !negative)
         .map(|(_, base, rest)| scan_base(base, rest))
         .collect();
-    let common = if bare_positive {
-        std::path::PathBuf::from("/")
-    } else {
-        common_ancestor(&scan_bases)
-            .unwrap_or_else(|| glob_project_root(inputs, importer).to_owned())
-    };
+    let common = common_ancestor(&scan_bases)
+        .unwrap_or_else(|| glob_project_root(inputs, importer).to_owned());
     let mut rules = Vec::new();
     let bare = bare_negative
         .into_iter()
         .map(|rest| (true, common.clone(), rest.to_owned()));
     for (negative, base, rest) in rooted.into_iter().chain(bare) {
-        let Ok(alternatives) = expand_braces(&rest) else {
-            continue;
-        };
-        for alternative in alternatives {
-            if let Some(matcher) = ImportGlob::new(&alternative) {
-                rules.push(GlobRule {
-                    base: base.clone(),
-                    matcher,
-                    negative,
-                });
-            }
+        let matchers: Option<Vec<_>> = expand_braces(&rest).ok().and_then(|alternatives| {
+            alternatives
+                .iter()
+                .map(|alt| ImportGlob::new(alt))
+                .collect()
+        });
+        match matchers {
+            Some(matchers) => rules.extend(matchers.into_iter().map(|matcher| GlobRule {
+                base: base.clone(),
+                matcher,
+                negative,
+            })),
+            None if negative => return None,
+            None => {}
         }
     }
     Some(rules)

@@ -17,14 +17,21 @@ literal array, exclusions beginning with `!` override every inclusion.
 Brace alternatives such as `{.hidden,public}.ts` or `{a/b,c}.ts` are judged one
 at a time, so each keeps its own directories and its own leading dot. A negative
 `!**/name` pattern is evaluated from the common directory of the positive
-patterns, as Vite does, and never from an alias. Vite scans a positive pattern
-that starts with `**` from the filesystem root, so it is a computed import; the
-other patterns of the call keep their edges. Inline object spreads in the options
-apply in property order, as in JavaScript.
+patterns, as Vite does, and never from an alias or from where the repository is
+checked out. Vite scans a positive pattern that starts with `**` from the
+filesystem root, so it is a computed import; the other patterns of the call keep
+their edges. Inline object spreads in the options apply in property order, as in
+JavaScript; spreading `null` or `undefined` adds nothing, and `!0` / `!1` are
+booleans. A pattern or `base` that needs a tsconfig alias is also recorded as a
+computed import, because the facts pass cannot tell whether the alias exists. When
+it does not, an unresolvable positive pattern adds no edges (the other patterns
+keep theirs) and an unresolvable exclusion removes every edge of the call, since
+it may exclude any match.
 A computed pattern, a brace group that cannot be expanded exactly (a range such
-as `{1..3}`, an unclosed brace, more than 256 alternatives), or an option, key or
-spread that cannot be read makes the entire call a computed dynamic import with
-no guessed targets.
+as `{1..3}`, an unclosed brace, more than 256 alternatives), or an option, value
+or spread that cannot be read makes the entire call a computed dynamic import with
+no guessed targets. A key that could be `base` keeps the files the patterns match
+and also records a computed import.
 
 `DepGraph` is the canonical graph for `no-mistakes dependencies`,
 `dependents`, `related`, and test-impact traversal. Graph nodes are files,

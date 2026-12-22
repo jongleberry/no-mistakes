@@ -33,8 +33,17 @@
       ],
       "eager": false
     },
+    "app/bare-positive-negative.ts": {
+      "unbounded": "positive bare ** is scanned from the filesystem root"
+    },
+    "app/bare-positive-with-pattern.ts": {
+      "unbounded": "positive bare ** is scanned from the filesystem root"
+    },
     "app/bare-positive.ts": {
       "unbounded": "positive bare ** is scanned from the filesystem root"
+    },
+    "app/bare-unresolved-negative-eager.ts": {
+      "error": "Invalid glob: \"~missing/private.ts\" (resolved: \"~missing/private.ts\"). It must start with '/' or './'"
     },
     "app/bare-unresolved-negative.ts": {
       "error": "Invalid glob: \"~missing/*.ts\" (resolved: \"~missing/*.ts\"). It must start with '/' or './'"
@@ -134,6 +143,9 @@
       ],
       "eager": false
     },
+    "app/option-computed-key.ts": {
+      "error": "Vite is unable to parse the glob options as the value is not static"
+    },
     "app/option-expression.ts": {
       "files": [
         "routes/public.ts"
@@ -148,6 +160,12 @@
     },
     "app/option-method-other.ts": {
       "error": "Parse failed with 1 error:"
+    },
+    "app/option-not-one.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": false
     },
     "app/option-object-identifier.ts": {
       "error": "Invalid glob import syntax: Expected the second argument to be an object literal, but got \"Identifier\""
@@ -231,6 +249,12 @@
       "eager": true
     },
     "app/spread-other-options.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": true
+    },
+    "app/spread-undefined.ts": {
       "files": [
         "routes/public.ts"
       ],

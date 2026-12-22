@@ -1,5 +1,28 @@
 use crate::glob_braces::expand_braces;
 
+/// A pattern or base whose root only the project's aliases can name. The facts
+/// pass has no tsconfig, so the graph decides whether the alias exists; the
+/// call is recorded here so an alias that does not resolve is never silent.
+fn glob_needs_alias(pattern: &str) -> bool {
+    let pattern = pattern.strip_prefix('!').unwrap_or(pattern);
+    !(pattern.starts_with('/')
+        || pattern.starts_with("./")
+        || pattern.starts_with("../")
+        || pattern.starts_with("**"))
+}
+
+/// Braces expand exactly and every alternative is valid glob syntax.
+fn glob_pattern_is_readable(pattern: &str) -> bool {
+    expand_braces(pattern.strip_prefix('!').unwrap_or(pattern)).is_ok_and(|alternatives| {
+        alternatives.iter().all(|alternative| {
+            globset::GlobBuilder::new(alternative)
+                .literal_separator(true)
+                .build()
+                .is_ok()
+        })
+    })
+}
+
 fn record_import_meta_glob(collector: &mut ImportCollector, call: &CallExpression<'_>) {
     if !import_meta_member(&call.callee, "glob") {
         return;
@@ -26,10 +49,10 @@ fn record_import_meta_glob(collector: &mut ImportCollector, call: &CallExpressio
         return;
     };
     // Vite expands braces before it matches, so a form that cannot be expanded
-    // exactly is unknown, never a partial guess.
+    // exactly, or is not a glob at all, is unknown, never a partial guess.
     if let Some(pattern) = patterns
         .iter()
-        .find(|pattern| expand_braces(pattern.strip_prefix('!').unwrap_or(pattern)).is_err())
+        .find(|pattern| !glob_pattern_is_readable(pattern))
     {
         collector.push_computed(pattern, ImportKind::Dynamic, offset);
         return;
@@ -38,6 +61,7 @@ fn record_import_meta_glob(collector: &mut ImportCollector, call: &CallExpressio
         patterns,
         ..Default::default()
     };
+    let mut unknown = Vec::new();
     if let Some(argument) = call.arguments.get(1) {
         let object = argument
             .as_expression()
@@ -51,18 +75,36 @@ fn record_import_meta_glob(collector: &mut ImportCollector, call: &CallExpressio
                 return;
             }
         }
+        // A key that could be `base` leaves the other options usable but is unknown.
+        if options.unreadable_key {
+            unknown.push("<computed>".to_owned());
+        }
         glob.eager = options.eager;
         glob.exhaustive = options.exhaustive;
         glob.base = options.base;
     }
     // Vite scans a positive pattern that starts with `**` from the filesystem
-    // root, so no file of this project is provable. Other patterns still apply.
-    if let Some(pattern) = glob
-        .patterns
-        .iter()
-        .find(|pattern| pattern.starts_with("**"))
-    {
-        collector.push_computed(pattern, ImportKind::Dynamic, offset);
+    // root, so no file of this project is provable; other patterns still apply.
+    unknown.extend(
+        glob.patterns
+            .iter()
+            .filter(|pattern| pattern.starts_with("**"))
+            .cloned(),
+    );
+    unknown.extend(
+        glob.patterns
+            .iter()
+            .filter(|pattern| glob_needs_alias(pattern))
+            .cloned(),
+    );
+    unknown.extend(
+        glob.base
+            .iter()
+            .filter(|base| glob_needs_alias(base))
+            .cloned(),
+    );
+    for specifier in unknown {
+        collector.push_computed(&specifier, ImportKind::Dynamic, offset);
     }
     collector.namespace.facts.import_meta_globs.push(glob);
 }

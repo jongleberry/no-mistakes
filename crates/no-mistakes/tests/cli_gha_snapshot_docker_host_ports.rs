@@ -42,6 +42,11 @@ fn github_actions_docker_host_ports_json_matches_snapshot() {
                 rules_path(RULE, "fixture", "workspace-user"),
                 rules_path(RULE, "configs", "workspace-user.yml"),
             ),
+            (
+                "workspace-mount-source",
+                rules_path(RULE, "fixture", "workspace-mount-source"),
+                rules_path(RULE, "configs", "workspace-user.yml"),
+            ),
         ],
     );
 }

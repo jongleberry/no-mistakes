@@ -705,9 +705,11 @@ The comparison uses the values in the workflow. Unknown operands follow
 
 For [`github-actions-env-policy`](../../rules/github-actions-env-policy.md),
 `options.required` maps an `env:` name to its only allowed value and
-`options.forbidden` lists names that must not appear. Both default to empty,
-which reports nothing. Workflow, job, step and composite `runs.steps` scopes are
-read. A required value written as `${{ }}` cannot be judged statically and
+`options.forbidden` lists names that must not appear. Both default to empty.
+`options.unused` defaults to off; `true`, or a mapping with an `allow` list,
+reports env names that nothing in their scope reads. With `required` and
+`forbidden` empty and `unused` off, the rule reports nothing. Workflow, job,
+step and composite `runs.steps` scopes are read. A required value written as `${{ }}` cannot be judged statically and
 follows `options.unanalyzable` (default `advise`). See the
 [env policy options](../../rules/github-actions-env-policy.md#options-and-defaults).
 

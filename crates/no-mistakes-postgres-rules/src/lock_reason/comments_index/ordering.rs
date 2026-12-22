@@ -2,6 +2,8 @@ use super::{CommentIndex, CommentSpan, LockReasonSyntax, LockSites};
 use crate::lock_ordering::directive::comment_contains_directive;
 use no_mistakes_postgres_engine::EmbeddedSqlFileFacts;
 
+mod sites;
+
 /// One entry per executor, shared by findings and branch verdicts. SQL
 /// comments are checked separately on each recovered alternative.
 pub fn source_waivers(
@@ -29,25 +31,30 @@ pub fn source_waivers(
         semicolons: facts.semicolons.clone(),
         ..Default::default()
     });
-    let sites = LockSites {
-        calls: file.call_spans.iter().map(|span| span.0).collect(),
+    let is_rust = rust.is_some();
+    let lock_sites = LockSites {
+        calls: sites::site_offsets(file, is_rust),
         origins: Vec::new(),
     };
     let syntax = rust.as_ref().or(syntax)?;
-    let mut index = CommentIndex::for_ts(source, syntax, &file.source_comment_spans, &sites);
+    let mut index = CommentIndex::for_ts(source, syntax, &file.source_comment_spans, &lock_sites);
     // Lock reasons retain their call/declaration windows. Only ordering uses
     // the whole enclosing statement for both leading and trailing markers.
-    if rust.is_none() {
+    if !is_rust {
         index.statements.clone_from(&syntax.ordering_statements);
     }
     index.call_ends.clear();
     index.declarations.clear();
-    let mut calls = file.call_spans.clone();
+    let mut calls = sites::site_spans(&index, file, is_rust);
     calls.sort_unstable();
+    calls.dedup();
     Some(
-        file.call_spans
+        file.calls
             .iter()
-            .map(|&call| index.waived(source, call, directive, &calls))
+            .zip(&file.call_spans)
+            .map(|(call, &span)| {
+                sites::call_waived(&index, source, call, span, is_rust, directive, &calls)
+            })
             .collect(),
     )
 }
@@ -76,8 +83,14 @@ impl CommentIndex {
             }
             let byte = (self.line_starts[c.start_line - 1] + c.start_col - 1) as u32;
             let stop = self.line_starts[c.end_line - 1] + c.end_col - 1;
+            let sibling_end = self
+                .siblings
+                .iter()
+                .filter(|s| s.start <= call.0 && byte < s.end)
+                .map(|s| s.end)
+                .min();
             comment_contains_directive(&source[byte as usize..stop], directive)
-                && owns_marker(call, byte, calls)
+                && owns_marker(call, byte, calls, sibling_end)
         };
         if inline.into_iter().any(owns)
             || above.into_iter().flatten().any(|line| {
@@ -110,14 +123,22 @@ impl CommentIndex {
 /// A marker inside an executor belongs to the innermost containing call.
 /// Outside the calls, leading markers use start order and trailing markers
 /// use end order, which differ when an argument is itself an executor.
-fn owns_marker((start, end): (u32, u32), byte: u32, calls: &[(u32, u32)]) -> bool {
+fn owns_marker(
+    (start, end): (u32, u32),
+    byte: u32,
+    calls: &[(u32, u32)],
+    sibling_end: Option<u32>,
+) -> bool {
     if byte < start {
         return !calls
             .iter()
             .any(|&(other, stop)| other < start && byte < stop);
     }
     if byte >= end {
-        return !calls.iter().any(|&(_, stop)| stop > end);
+        let limit = sibling_end.unwrap_or(u32::MAX);
+        return !calls
+            .iter()
+            .any(|&(other, stop)| other < limit && stop > end);
     }
     !calls
         .iter()

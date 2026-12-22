@@ -115,4 +115,12 @@ impl<'ast> Visit<'ast> for FunctionScopes {
     fn visit_item_fn(&mut self, node: &'ast syn::ItemFn) {
         self.within(node, |this| syn::visit::visit_item_fn(this, node));
     }
+
+    fn visit_impl_item_fn(&mut self, node: &'ast syn::ImplItemFn) {
+        self.within(node, |this| syn::visit::visit_impl_item_fn(this, node));
+    }
+
+    fn visit_trait_item_fn(&mut self, node: &'ast syn::TraitItemFn) {
+        self.within(node, |this| syn::visit::visit_trait_item_fn(this, node));
+    }
 }

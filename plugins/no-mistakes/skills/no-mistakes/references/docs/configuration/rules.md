@@ -1106,9 +1106,11 @@ The same SQLx configuration enables `postgres-sql-statement-policy`,
 `postgres-lock-inventory`, `postgres-lock-reason`, and `postgres-lock-ordering`
 also analyze selected Rust files. A `lock-reason` comment above, or trailing the
 last line of, a wrapped statement covers its lock, but never a sibling `match`
-arm, branch, argument or element; `postgres-conflict-ordering` honors safe
-directive comments in Rust by a 200-byte lookback window, so one comment can also
-exempt a second call in that window. Helper acquisition order across
+arm, branch, argument or element; `postgres-lock-ordering` and
+`postgres-conflict-ordering` bind a `/* deadlock-safe: ... */` comment to one
+executor call on its statement (or, for a deferred `.await` in Rust, to either
+the construction statement or every proven `.await` statement of that query).
+Helper acquisition order across
 awaited calls is not analyzed.
 
 For Rust 2018 and later, configure `importSpecifier: sqlx`, the executor names

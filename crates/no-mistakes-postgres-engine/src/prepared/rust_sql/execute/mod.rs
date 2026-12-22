@@ -1,6 +1,7 @@
 mod apply;
 mod control;
 mod deferred;
+mod escape;
 mod helpers;
 mod index;
 mod join;
@@ -19,6 +20,7 @@ use crate::prepared::rust_sql::bindings::Bindings;
 use crate::EmbeddedSqlCall;
 use scope::Handle;
 use std::collections::BTreeMap;
+use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 use syn::visit::Visit;
 use syn::{Block, Expr, FnArg, Local, Signature};
@@ -33,10 +35,12 @@ pub(super) fn attach<'a>(
         scopes: vec![BTreeMap::new()],
         calls: index::Executions::new(calls),
         helpers: helpers::collect(&file.items),
+        allowed: Default::default(),
         function: 0,
         in_fn: false,
         depth: 0,
         probing: false,
+        discarded: false,
         dead: false,
         may_exit: false,
         returns: None,
@@ -51,10 +55,12 @@ struct Flow<'a> {
     scopes: Vec<BTreeMap<String, Handle>>,
     calls: index::Executions<'a>,
     helpers: BTreeMap<String, helpers::Returned>,
+    allowed: crate::fx::FxHashSet<usize>,
     function: u32,
     in_fn: bool,
     depth: u32,
     probing: bool,
+    discarded: bool,
     dead: bool,
     /// A path to this point can leave the function before a later write runs.
     may_exit: bool,
@@ -98,14 +104,27 @@ impl Flow<'_> {
         (self.dead, self.may_exit) = saved;
     }
 
-    fn enter(&mut self, signature: &Signature, block: &Block) {
-        let (function, in_fn, dead, may_exit) =
-            (self.function, self.in_fn, self.dead, self.may_exit);
+    fn enter(&mut self, signature: &Signature, block: &Block, allow_helper_tail: bool) {
+        let saved = (
+            self.function,
+            self.in_fn,
+            self.dead,
+            self.may_exit,
+            self.discarded,
+        );
+        let allowed = std::mem::take(&mut self.allowed);
         let returns = self.returns.take();
-        self.function = origin::byte_start(&signature.ident);
-        self.in_fn = true;
-        self.dead = false;
-        self.may_exit = false;
+        (self.function, self.in_fn) = (origin::byte_start(&signature.ident), true);
+        (self.dead, self.may_exit, self.discarded) = (false, false, false);
+        if allow_helper_tail
+            && self
+                .helpers
+                .contains_key(&signature.ident.unraw().to_string())
+        {
+            if let Some(tail) = helpers::tail_expr(block) {
+                origin::allow_chain(&mut self.allowed, tail);
+            }
+        }
         self.locals.push(Bindings::function(signature, block));
         self.scopes.push(BTreeMap::new());
         self.bind_params(signature);
@@ -113,10 +132,14 @@ impl Flow<'_> {
         self.scopes.pop();
         self.locals.pop();
         self.returns = returns;
-        self.function = function;
-        self.in_fn = in_fn;
-        self.dead = dead;
-        self.may_exit = may_exit;
+        self.allowed = allowed;
+        (
+            self.function,
+            self.in_fn,
+            self.dead,
+            self.may_exit,
+            self.discarded,
+        ) = saved;
     }
 
     fn bind_params(&mut self, signature: &Signature) {
@@ -132,7 +155,7 @@ impl Flow<'_> {
                 origin::byte_start(&pat.pat),
                 pat.pat.span().start().line as u32,
             );
-            scope::insert(&mut self.scopes, &name.to_string(), handle);
+            scope::insert(&mut self.scopes, &name.unraw().to_string(), handle);
         }
     }
 
@@ -154,7 +177,7 @@ impl Flow<'_> {
                 }
             }
         }
-        scope::insert(&mut self.scopes, &name.to_string(), handle);
+        scope::insert(&mut self.scopes, &name.unraw().to_string(), handle);
     }
 
     fn classified(&self, expr: &Expr) -> Handle {

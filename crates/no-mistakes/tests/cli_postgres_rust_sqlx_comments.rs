@@ -226,8 +226,9 @@ fn ordering_directive_binding_snapshot() {
     }
 }
 
-// Each source exercises above, inline, inside, trailing, blank gap and
-// intervening comment, in that order. Keep sibling calls on distinct lines.
+// Each source except local, recovered and unrelated exercises above, inline,
+// inside, trailing, blank gap and intervening comment, in that order. Keep
+// sibling calls on distinct lines.
 #[test]
 fn ordering_statement_waivers_snapshot() {
     let expected: &[(&str, &[u64])] = &[
@@ -251,6 +252,7 @@ fn ordering_statement_waivers_snapshot() {
         ("src/callback.rs", &[4, 10, 22, 30, 38]),
         ("src/chain.rs", &[33]),
         ("src/closure.rs", &[4, 9, 19, 26, 33]),
+        ("src/deferred.rs", &[30]),
         ("src/exported.rs", &[26]),
         ("src/field.rs", &[30]),
         ("src/local.rs", &[]),
@@ -278,5 +280,70 @@ fn ordering_statement_waivers_snapshot() {
                 assert_eq!(actual, lines, "{rule}: {file}");
             }
         }
+    }
+}
+
+#[test]
+fn ordering_deferred_await_waivers_snapshot() {
+    for (rule, violation, unanalyzable) in [
+        ("postgres-lock-ordering", "lock-ordering", "unanalyzable"),
+        (
+            "postgres-conflict-ordering",
+            "missing-canonical-order",
+            "unanalyzable-sql",
+        ),
+    ] {
+        let root = rules_path(rule, "fixture", "directive-deferred-rs");
+        let report = assert_saved_fixture_report(
+            &format!("{rule}_directive_deferred_rs").replace('-', "_"),
+            &[("ordering", root.clone(), root.join(".no-mistakes.yml"))],
+            &[],
+            &["--include-sql-verdicts"],
+        );
+        let mut expected = Vec::new();
+        for (file, lines) in [
+            ("src/locals.rs", &[18_u64, 42, 49, 56, 58, 65, 83][..]),
+            ("src/builders_and_clones.rs", &[26, 62, 69][..]),
+            (
+                "src/helpers_and_forwarding.rs",
+                &[12, 16, 21, 23, 52, 72, 76][..],
+            ),
+            (
+                "src/same_statement.rs",
+                &[5, 12, 18, 27, 36, 43, 55, 60, 70, 71][..],
+            ),
+        ] {
+            for &line in lines {
+                expected.push((file.to_owned(), line, violation.to_owned()));
+            }
+        }
+        expected.push((
+            "src/builders_and_clones.rs".to_owned(),
+            20,
+            unanalyzable.to_owned(),
+        ));
+        expected.sort();
+        assert_eq!(findings(&report["ordering"]), expected, "{rule}");
+
+        let verdicts = report["ordering"]["report"]["sqlVerdicts"]
+            .as_array()
+            .unwrap();
+        assert_eq!(verdicts.len(), 56, "{rule}");
+        let count = |status: &str, evidence: Option<&str>| {
+            verdicts
+                .iter()
+                .filter(|v| {
+                    v["status"].as_str() == Some(status) && v["evidence"].as_str() == evidence
+                })
+                .count()
+        };
+        assert_eq!(
+            count("proven-clear", Some("policy-exemption")),
+            27,
+            "{rule}"
+        );
+        assert_eq!(count("proven-clear", Some("exact")), 1, "{rule}");
+        assert_eq!(count("violation", Some("exact")), 27, "{rule}");
+        assert_eq!(count("abstain", None), 1, "{rule}");
     }
 }

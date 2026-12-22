@@ -172,6 +172,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "lock-ordering"
         },
         {
+          "file": "src/deferred.rs",
+          "line": 30,
+          "message": "src/deferred.rs:30: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
           "file": "src/exported.rs",
           "line": 26,
           "message": "src/exported.rs:26: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",

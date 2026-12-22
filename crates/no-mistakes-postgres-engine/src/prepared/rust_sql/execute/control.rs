@@ -4,7 +4,7 @@ use super::scope::{self, Handle};
 use super::Flow;
 use std::collections::BTreeMap;
 use syn::visit::Visit;
-use syn::{BinOp, Expr, ExprBinary, ExprForLoop, ExprIf, ExprMatch, ExprWhile};
+use syn::{BinOp, Expr, ExprBinary, ExprIf, ExprMatch};
 
 struct Checkpoint {
     scopes: Vec<BTreeMap<String, Handle>>,
@@ -68,38 +68,6 @@ pub(super) fn visit_match(flow: &mut Flow, expr: &ExprMatch) {
     }
 }
 
-pub(super) fn visit_while(flow: &mut Flow, expr: &ExprWhile) {
-    super::loops::stabilize(flow, |flow| {
-        flow.visit_expr(&expr.cond);
-        if !flow.dead {
-            flow.visit_block(&expr.body);
-        }
-    });
-    flow.nested(|flow| flow.visit_expr(&expr.cond));
-    if flow.dead {
-        flow.may_exit = true;
-        return;
-    }
-    isolate(flow, |flow| flow.visit_block(&expr.body));
-}
-
-pub(super) fn visit_for(flow: &mut Flow, expr: &ExprForLoop) {
-    flow.nested(|flow| flow.visit_expr(&expr.expr));
-    if flow.dead {
-        flow.may_exit = true;
-        return;
-    }
-    let names = super::mutations::bindings(&expr.pat);
-    flow.scopes.push(
-        names
-            .into_iter()
-            .map(|name| (name, Handle::Unknown))
-            .collect(),
-    );
-    super::loops::repeat(flow, |flow| flow.visit_block(&expr.body));
-    flow.scopes.pop();
-}
-
 pub(super) fn isolate(flow: &mut Flow, visit: impl FnOnce(&mut Flow)) {
     let saved = checkpoint(flow);
     flow.nested(visit);
@@ -113,7 +81,9 @@ pub(super) fn isolate(flow: &mut Flow, visit: impl FnOnce(&mut Flow)) {
 
 pub(super) fn deferred(flow: &mut Flow, visit: impl FnOnce(&mut Flow)) {
     let saved = checkpoint(flow);
+    let discarded = std::mem::replace(&mut flow.discarded, true);
     flow.nested(visit);
+    flow.discarded = discarded;
     restore(flow, &saved);
 }
 
@@ -183,17 +153,21 @@ pub(super) fn invoked(flow: &mut Flow, closure: &syn::ExprClosure) {
 }
 
 pub(super) fn is_compound(op: &BinOp) -> bool {
+    use BinOp::{
+        AddAssign, BitAndAssign, BitOrAssign, BitXorAssign, DivAssign, MulAssign, RemAssign,
+        ShlAssign, ShrAssign, SubAssign,
+    };
     matches!(
         op,
-        BinOp::AddAssign(_)
-            | BinOp::SubAssign(_)
-            | BinOp::MulAssign(_)
-            | BinOp::DivAssign(_)
-            | BinOp::RemAssign(_)
-            | BinOp::BitAndAssign(_)
-            | BinOp::BitOrAssign(_)
-            | BinOp::BitXorAssign(_)
-            | BinOp::ShlAssign(_)
-            | BinOp::ShrAssign(_)
+        AddAssign(_)
+            | SubAssign(_)
+            | MulAssign(_)
+            | DivAssign(_)
+            | RemAssign(_)
+            | BitAndAssign(_)
+            | BitOrAssign(_)
+            | BitXorAssign(_)
+            | ShlAssign(_)
+            | ShrAssign(_)
     )
 }

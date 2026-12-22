@@ -98,8 +98,9 @@ export function lockAny(sql: string, ids: string[]) {
 ```
 
 Fix: pass a SQL literal or a configured trusted tagged template so the lock can
-be checked, add the configured safe directive (`/* deadlock-safe: ... */`) directly
-above the statement when callers are known to be safe, suppress the
+be checked, add the configured safe directive (`/* deadlock-safe: ... */`) on
+the statement (or `-- deadlock-safe` in the SQL text) when callers are known to
+be safe, suppress the
 line with `no-mistakes-disable-next-line postgres-lock-ordering`, or set
 `unanalyzableSql: ignore` to restore the earlier skip.
 

@@ -5,6 +5,7 @@ use super::origin::{Built, Root};
 use super::scope::{self, Handle};
 use crate::prepared::rust_sql::{bindings::Bindings, resolve};
 use std::collections::BTreeMap;
+use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 use syn::{Expr, ExprAwait, Lit};
 
@@ -40,13 +41,13 @@ pub(super) fn origins(
             if resolved(bindings, locals, path, false) {
                 return Some(single(*start, idents(scopes, &chain.binds)));
             }
-            let name = path.get_ident()?;
-            if locals.iter().any(|scope| scope.shadows(&name.to_string()))
-                || scope::lookup(scopes, &name.to_string()).is_some()
+            let key = path.get_ident()?.unraw().to_string();
+            if locals.iter().any(|scope| scope.shadows(&key))
+                || scope::lookup(scopes, &key).is_some()
             {
                 return None;
             }
-            let returned = helpers.get(&name.to_string())?;
+            let returned = helpers.get(&key)?;
             let mut binds = returned
                 .binds
                 .iter()
@@ -61,7 +62,7 @@ pub(super) fn origins(
             binds.extend(idents(scopes, &chain.binds));
             Some(single(returned.start, binds))
         }
-        Root::Local(name) => match scope::lookup(scopes, &name.to_string()) {
+        Root::Local(name) => match scope::lookup(scopes, &name.unraw().to_string()) {
             Some(Handle::Query(mut query)) => {
                 query.binds.extend(idents(scopes, &chain.binds));
                 Some(query)
@@ -77,12 +78,22 @@ pub(super) fn record(
     binds: Vec<Option<String>>,
     waited: &ExprAwait,
     function: u32,
-    unconditional: bool,
+    (unconditional, single_origin, discarded): (bool, bool, bool),
     exec: Exec,
 ) {
     let Some((index, call)) = calls.lookup(start) else {
         return;
     };
+    let range = waited.span().byte_range();
+    let await_span = (range.start as u32, range.end as u32);
+    if !discarded {
+        if !call.await_ranges.contains(&await_span) {
+            call.await_ranges.push(await_span);
+        }
+        if !single_origin {
+            call.execution_escaped = true;
+        }
+    }
     if let Exec::Ambiguous { ids } = &exec {
         call.candidate_transactions.extend_from_slice(ids);
     }
@@ -99,9 +110,8 @@ pub(super) fn record(
     call.execution_unconditional = unconditional && !matches!(exec, Exec::Ambiguous { .. });
     call.execution_scope = function;
     call.bound_parameters = binds;
-    let range = waited.span().byte_range();
-    if (range.start as u32) > start {
-        call.execution_range = (range.start as u32, range.end as u32);
+    if !(range.start <= start as usize && (start as usize) < range.end) {
+        call.execution_range = await_span;
     }
     match exec {
         Exec::Local { id, line } => {

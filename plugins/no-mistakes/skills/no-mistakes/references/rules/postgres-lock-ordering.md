@@ -93,8 +93,8 @@ export function lockRows(ids: string[]) {
 ```
 
 Fix: add `ORDER BY` so every locker visits rows in the same order, add
-`SKIP LOCKED` when skipping already-locked rows is correct, or put
-`/* deadlock-safe: ... */` or `-- deadlock-safe` in the SQL text when a unique key makes the lock single-row. A marker must
+`SKIP LOCKED` when skipping already-locked rows is correct, or put a
+`/* deadlock-safe: ... */` comment on the statement, or `-- deadlock-safe` in the SQL text, when a unique key makes the lock single-row. A marker must
 be in an actual comment; comment-like text inside a JS or SQL string is inert.
 
 ```ts
@@ -279,6 +279,9 @@ is decoded lossily, so a stray byte alone does not drop a file.
 With `importSpecifier: sqlx`, `.rs` files that `include` selects are checked per
 statement. In Rust and TypeScript, put a `/* deadlock-safe: reason */` block
 comment directly above the statement, inside the call, or trailing the statement.
+When a Rust SQLx query is built in one statement and awaited in a later one, a
+marker on either the construction statement or every proven `.await` statement of
+that query waives it.
 A marker above a wrapped statement applies to the first outer executor.
 A trailing marker applies to the outer executor that finishes last. A nested
 executor needs its own marker. Neither placement crosses a function boundary

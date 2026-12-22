@@ -172,6 +172,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "missing-canonical-order"
         },
         {
+          "file": "src/deferred.rs",
+          "line": 30,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\");",
+          "target": "missing-canonical-order"
+        },
+        {
           "file": "src/exported.rs",
           "line": 26,
           "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",

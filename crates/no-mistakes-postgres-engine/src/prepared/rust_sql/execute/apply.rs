@@ -1,9 +1,8 @@
-use super::helpers;
-use super::index::Executions;
 use super::origin;
 use super::scope::{self, Handle};
-use crate::prepared::rust_sql::bindings::Bindings;
+use super::Flow;
 use std::collections::BTreeMap;
+use syn::ext::IdentExt;
 use syn::{Expr, ExprAwait};
 
 #[derive(Clone)]
@@ -14,27 +13,18 @@ pub(super) enum Exec {
     Unknown,
 }
 
-#[expect(clippy::too_many_arguments, reason = "shared visitor state")]
-pub(super) fn note_await(
-    scopes: &[BTreeMap<String, Handle>],
-    bindings: &Bindings,
-    locals: &[Bindings],
-    helpers: &BTreeMap<String, helpers::Returned>,
-    calls: &mut Executions<'_>,
-    function: u32,
-    unconditional: bool,
-    waited: &ExprAwait,
-) {
+pub(super) fn note_await(flow: &mut Flow<'_>, unconditional: bool, waited: &ExprAwait) {
     let Expr::MethodCall(call) = super::prove::origin_base(&waited.base) else {
         return;
     };
-    let call = match call.method.to_string().as_str() {
+    let method = call.method.unraw().to_string();
+    let call = match method.as_str() {
         "fetch_one" | "fetch_optional" | "fetch_all" | "execute" => call,
         "next" | "try_next" if call.args.is_empty() => {
             let Expr::MethodCall(stream) = super::prove::origin_base(&call.receiver) else {
                 return;
             };
-            if stream.method != "fetch" {
+            if stream.method.unraw() != "fetch" {
                 return;
             }
             stream
@@ -44,23 +34,31 @@ pub(super) fn note_await(
     let Some(chain) = origin::built(&call.receiver) else {
         return;
     };
-    let Some(found) = super::prove::origins(bindings, locals, scopes, helpers, &chain) else {
+    let Some(found) = super::prove::origins(
+        &flow.bindings,
+        &flow.locals,
+        &flow.scopes,
+        &flow.helpers,
+        &chain,
+    ) else {
         return;
     };
-    let unconditional = unconditional && !found.unknown_alternative && found.starts.len() == 1;
+    origin::allow_chain(&mut flow.allowed, &call.receiver);
+    let single_origin = !found.unknown_alternative && found.starts.len() == 1;
+    let unconditional = unconditional && single_origin;
     let exec = call
         .args
         .first()
-        .map(|arg| executor(scopes, arg))
+        .map(|arg| executor(&flow.scopes, arg))
         .unwrap_or(Exec::Unknown);
     for start in found.starts {
         super::prove::record(
-            calls,
+            &mut flow.calls,
             start,
             found.binds.clone(),
             waited,
-            function,
-            unconditional,
+            flow.function,
+            (unconditional, single_origin, flow.discarded),
             exec.clone(),
         );
     }

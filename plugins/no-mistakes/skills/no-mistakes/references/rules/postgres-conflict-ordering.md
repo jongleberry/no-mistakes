@@ -257,6 +257,10 @@ Write both the target and source order in the catalog order:
 ON CONFLICT (left_id, right_id) DO NOTHING
 ```
 
+When external serialization makes a multi-row write deadlock-safe, put a
+`/* deadlock-safe: ... */` comment on the statement or `-- deadlock-safe` in the
+SQL text.
+
 ## Analysis
 
 ### Effort
@@ -325,7 +329,10 @@ for a temporary scoped rollout exception, or add a SQL comment or a source block
 `/* deadlock-safe: single ordered source */` only when the ordering is
 enforced outside the analyzable statement. In TypeScript and Rust, place it
 directly above the statement for the first outer call, after its final line
-for the outer call that finishes last, or inside the intended call. Nested
+for the outer call that finishes last, or inside the intended call. For a Rust
+SQLx query built in one statement and awaited in a later one, a marker on either
+the construction statement or every proven `.await` statement of that query
+waives it. Nested
 calls need their own marker. A blank line or a function boundary ends the scope. A SQL marker applies only to alternatives containing it.
 The rule still ignores recovered dynamic SQL outside `INSERT` statements.
 

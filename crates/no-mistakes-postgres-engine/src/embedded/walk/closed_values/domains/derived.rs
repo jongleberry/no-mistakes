@@ -5,7 +5,7 @@ pub(super) use chain::{
     has_call_spread, join_root_start, note_spread, only_strings, shared_roots, Chains,
 };
 pub(super) use effects::{chain_has_effects, chain_reaches_receiver};
-pub(in crate::embedded::walk) use join::join_text;
+pub(in crate::embedded::walk) use join::{join_text, JoinEnv};
 pub(super) use join::{walk_module_order, ModuleEvent};
 use no_mistakes_ts_facts::derived_arrays::Val;
 pub(super) use no_mistakes_ts_facts::derived_arrays::{expression_values, Ctx, Vals};

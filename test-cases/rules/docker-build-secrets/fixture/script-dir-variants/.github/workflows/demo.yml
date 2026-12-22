@@ -1,0 +1,15 @@
+on: push
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - run: bash kit/scripts/dollar-zero.sh
+      - run: bash kit/scripts/bare-bash-source.sh
+      - run: bash kit/scripts/direct-dirname.sh
+      - run: bash kit/scripts/inline-cd.sh
+      - run: bash kit/scripts/flags-redirect.sh
+      - run: source kit/scripts/sourced.sh
+      - run: bash kit/scripts/clean.sh
+      - run: bash root-run.sh
+      - working-directory: other
+        run: bash ../kit/scripts/clean.sh

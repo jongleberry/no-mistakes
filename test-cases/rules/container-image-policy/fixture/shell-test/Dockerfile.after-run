@@ -1,0 +1,6 @@
+FROM ghcr.io/example/base@sha256:2222222222222222222222222222222222222222222222222222222222222222
+RUN set -- apple && \
+    [ "$1" = apple ] && \
+    echo fruit
+FROM ghcr.io/example/app:1.0
+FROM docker.io/library/alpine@sha256:3333333333333333333333333333333333333333333333333333333333333333

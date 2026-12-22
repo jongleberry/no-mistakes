@@ -191,10 +191,7 @@ describe(`${id} namespace, sequence, node: builtin, and includeTypeImports forms
 
   it("matches exact bare Node built-ins and subpaths against node:module builtinModules", () => {
     const rustSource = readFileSync(
-      resolve(
-        __dirname,
-        "../../../crates/no-mistakes-ts-facts/src/node_builtins.rs",
-      ),
+      resolve(__dirname, "../../../crates/no-mistakes-ts-facts/src/node_builtins.rs"),
       "utf8",
     );
     const extractArray = (constName) => {

@@ -1,0 +1,35 @@
+[
+  {
+    "column": 32,
+    "endColumn": 92,
+    "endLine": 1,
+    "file": "no-locale-less-date-format/env-globals.ts",
+    "line": 1,
+    "message": "Pass an explicit locale to toLocaleDateString so formatting does not depend on the server or browser default locale.",
+    "messageId": "explicitLocale",
+    "ruleId": "no-mistakes/no-locale-less-date-format",
+    "severity": 2
+  },
+  {
+    "column": 31,
+    "endColumn": 90,
+    "endLine": 3,
+    "file": "no-locale-less-date-format/env-globals.ts",
+    "line": 3,
+    "message": "Pass an explicit locale to toLocaleDateString so formatting does not depend on the server or browser default locale.",
+    "messageId": "explicitLocale",
+    "ruleId": "no-mistakes/no-locale-less-date-format",
+    "severity": 2
+  },
+  {
+    "column": 28,
+    "endColumn": 53,
+    "endLine": 15,
+    "file": "no-locale-less-date-format/env-globals.ts",
+    "line": 15,
+    "message": "Pass an explicit locale to Intl.DateTimeFormat so formatting does not depend on the server or browser default locale.",
+    "messageId": "explicitLocale",
+    "ruleId": "no-mistakes/no-locale-less-date-format",
+    "severity": 2
+  }
+]

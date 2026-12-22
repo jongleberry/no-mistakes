@@ -123,10 +123,10 @@ module.exports = Object.assign(
       const functionStack = [];
 
       function checkedFunction(node) {
-        const name = functionName(node);
-        if (!isExportedFunction(node) && (!name || !exportedNames.has(name))) return false;
+        const name = functionName(node, context);
+        if (!isExportedFunction(node, context) && (!name || !exportedNames.has(name))) return false;
         const returnType =
-          functionReturnAnnotation(node, functionTypes) || overloadReturnTypes.get(name);
+          functionReturnAnnotation(node, functionTypes, context) || overloadReturnTypes.get(name);
         return (
           typeMatchesNullableHint(returnType, nullableNames) ||
           hasCheckedPath(context.filename, options)

@@ -15,6 +15,9 @@ declare namespace plugin {
   export type RestrictedMemberReadsOptions = Policy.RestrictedMemberReadsOptions;
   export type FactoryTarget = Policy.FactoryTarget;
   export type RestrictedFactoryUsageOptions = Policy.RestrictedFactoryUsageOptions;
+  export type RestrictedJsxAttributeValue = Policy.RestrictedJsxAttributeValue;
+  export type RestrictedJsxTarget = Policy.RestrictedJsxTarget;
+  export type RestrictedJsxOptions = Policy.RestrictedJsxOptions;
   export type NoEagerPromiseFanoutOptions = Policy.NoEagerPromiseFanoutOptions;
   export interface NoObjectAssignErrorOptions extends Policy.NoObjectAssignErrorOptions {}
 
@@ -116,11 +119,14 @@ declare namespace plugin {
     unanalyzable?: RuleUnanalyzable;
   }
 
+  export type ModuleMockPreservingHelper = import("./portable-options").ModuleMockPreservingHelper;
+
   export interface ModuleMockPreserveExportsOptions {
     internalSpecifiers?: string[];
     includePathPatterns?: string[];
     excludePathPatterns?: string[];
     baseline?: [string, string][];
+    preservingHelpers?: ModuleMockPreservingHelper[];
     unanalyzable?: RuleUnanalyzable;
   }
 
@@ -183,12 +189,8 @@ declare namespace plugin {
     expectSources?: string[];
   }
 
-  export interface NoLocaleLessDateFormatOptions {
-    methods?: string[];
-    constructors?: string[];
-    allowUndefinedLocale?: boolean;
-    unknownValues?: "ignore" | "finding";
-  }
+  export type NoLocaleLessDateFormatOptions =
+    import("./portable-options").NoLocaleLessDateFormatOptions;
 
   export type PostgresNoExecutorAdapterMode = PgOptions.PostgresNoExecutorAdapterMode;
 
@@ -234,24 +236,10 @@ declare namespace plugin {
 
   export interface ReactNoUsePromiseResolveOptions extends Policy.ReactNoUsePromiseResolveOptions {}
 
-  export interface NextjsNoManualScriptTagsOptions {
-    allowInlineScriptIds?: string[];
-    allowInlineScriptIdPatterns?: string[];
-    structuredDataComponent?: string;
-    structuredDataMessage?: string;
-    unanalyzable?: RuleUnanalyzable;
-  }
+  export interface NextjsNoManualScriptTagsOptions extends Policy.NextjsNoManualScriptTagsOptions {}
 
-  export interface ServerRequireNullableFetchWrapperOptions {
-    includePathPatterns?: string[];
-    excludePathPatterns?: string[];
-    getterCalleePatterns: string[];
-    requiredWrapperCallee: string;
-    nullableReturnTypeNames?: string[];
-    inferNullableFromTopLevelEntityPath?: boolean;
-    topLevelEntityPathPatterns?: string[];
-    unanalyzable?: RuleUnanalyzable;
-  }
+  export interface ServerRequireNullableFetchWrapperOptions
+    extends Policy.ServerRequireNullableFetchWrapperOptions {}
 }
 
 export = plugin;

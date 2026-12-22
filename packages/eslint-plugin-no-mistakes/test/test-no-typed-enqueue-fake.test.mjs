@@ -14,6 +14,7 @@ import { __dirname, fixture } from "./helpers.mjs";
 const rule = "test-no-typed-enqueue-fake";
 const file = "typed-fakes.test.ts";
 const extendedFile = "extended-forms.test.ts";
+const indexedAndMockedFile = "indexed-and-mocked.test.ts";
 const moduleMockedFile = "module-mocked.test.ts";
 const singleExportPattern = "^enqueue[A-Z]";
 const moduleGlobs = ["./que*"];
@@ -25,6 +26,10 @@ function toPreV6TypeParameters(node, seen = new Set()) {
   if ("typeArguments" in node && node.typeArguments) {
     node.typeParameters = node.typeArguments;
     delete node.typeArguments;
+  }
+  if (node.type === "TSImportType" && "source" in node && node.source) {
+    node.argument = { type: "TSLiteralType", literal: node.source };
+    delete node.source;
   }
   for (const [key, value] of Object.entries(node)) {
     if (key === "parent") continue;
@@ -67,6 +72,21 @@ it("snapshots typed enqueue fake diagnostics", async () => {
       options: scoped,
       file: moduleMockedFile,
     },
+    {
+      name: "reports indexed access, inline import types, and behavior-installing mocked calls",
+      options: scoped,
+      file: indexedAndMockedFile,
+    },
+    {
+      name: "matches indexed access and inline import types by singleExportPattern only",
+      options: { singleExportPattern },
+      file: indexedAndMockedFile,
+    },
+    {
+      name: "matches indexed access and inline import types by moduleGlobs only",
+      options: { moduleGlobs },
+      file: indexedAndMockedFile,
+    },
   ].map((item) => ({
     ...item,
     rule,
@@ -86,11 +106,43 @@ it("snapshots typed enqueue fake diagnostics", async () => {
     rule,
     findings: preV6Findings,
   });
+  const extendedLines = [
+    9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25, 26, 27, 28, 29, 30, 32, 33,
+  ];
+  const indexedAndMockedLines = [
+    65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 81, 82, 83, 84, 87, 88, 89, 91, 92, 93,
+    94, 95, 96, 97, 98, 100, 101, 104, 105, 106, 109, 110, 111, 112, 113, 160, 161, 162, 163, 164,
+    165, 166, 167, 168, 169, 170, 171, 172, 176, 178, 181, 182, 183,
+  ];
   expect(cases[2].findings.map(({ line }) => line)).toEqual([9, 10, 11, 12, 13, 14, 38]);
-  expect(cases[5].findings.map(({ line }) => line)).toEqual([
-    9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-  ]);
+  expect(cases[5].findings.map(({ line }) => line)).toEqual(extendedLines);
   expect(cases[6].findings.map(({ line }) => line)).toEqual([8]);
+  expect(cases[7].findings.map(({ line }) => line)).toEqual(indexedAndMockedLines);
+  expect(cases[8].findings.map(({ line }) => line)).toEqual(
+    [
+      ...indexedAndMockedLines,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      138,
+      139,
+      140,
+      143,
+      199,
+    ].sort((a, b) => a - b),
+  );
+  expect(cases[9].findings.map(({ line }) => line)).toEqual([
+    65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 81, 82, 83, 84, 91, 92, 93, 94, 95, 96,
+    97, 98, 100, 101, 104, 105, 106, 109, 110, 111, 112, 113, 116, 141, 144, 160, 161, 162, 163,
+    164, 165, 166, 167, 168, 169, 170, 171, 172, 176, 178, 181, 182, 183, 200,
+  ]);
   expect(preV6Findings).toEqual(cases[5].findings);
   await expect(snapshotDocument(snapshotCases(cases))).toMatchFileSnapshot(
     "snapshots/test-no-typed-enqueue-fake.snap",
@@ -117,6 +169,7 @@ it("reports the same saved cases through Oxlint", () => {
       "json",
       resolve(root, file),
       resolve(root, extendedFile),
+      resolve(root, indexedAndMockedFile),
       resolve(root, moduleMockedFile),
       resolve(root, "suppressed.test.ts"),
     ],
@@ -131,7 +184,17 @@ it("reports the same saved cases through Oxlint", () => {
     [9, 10, 11, 12, 13, 14, 38].map((line) => [`no-mistakes(${rule})`, line]),
   );
   expect(byFile(extendedFile)).toEqual(
-    [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((line) => [`no-mistakes(${rule})`, line]),
+    [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25, 26, 27, 28, 29, 30, 32, 33].map((line) => [
+      `no-mistakes(${rule})`,
+      line,
+    ]),
+  );
+  expect(byFile(indexedAndMockedFile)).toEqual(
+    [
+      65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 81, 82, 83, 84, 87, 88, 89, 91, 92,
+      93, 94, 95, 96, 97, 98, 100, 101, 104, 105, 106, 109, 110, 111, 112, 113, 160, 161, 162, 163,
+      164, 165, 166, 167, 168, 169, 170, 171, 172, 176, 178, 181, 182, 183,
+    ].map((line) => [`no-mistakes(${rule})`, line]),
   );
   expect(byFile(moduleMockedFile)).toEqual([[`no-mistakes(${rule})`, 8]]);
 });

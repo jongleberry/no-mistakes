@@ -12,6 +12,8 @@ pub(crate) type ImportTargetMap = FxHashMap<PathBuf, FileImportTargets>;
 #[derive(Default)]
 pub(crate) struct FileImportTargets {
     injected: Vec<PathBuf>,
+    /// `import.meta.glob` alias patterns or bases that no tsconfig path names.
+    pub(crate) unresolved_glob_aliases: Vec<(String, u32)>,
     records: FxHashMap<String, SpecifierImportTargets>,
 }
 

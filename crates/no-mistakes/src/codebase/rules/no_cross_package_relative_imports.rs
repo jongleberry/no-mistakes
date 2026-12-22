@@ -144,6 +144,10 @@ impl Inputs<'_> {
                 &mut diagnostics,
             );
         }
+        // An `import.meta.glob` alias no tsconfig path names cannot be placed in a package.
+        for (alias, line) in self.graph.unresolved_glob_aliases(file) {
+            self.check_specifier(&ctx, *line, alias, true, &mut diagnostics);
+        }
         self.record_vitest_calls(&ctx, facts, &mut diagnostics);
         Ok(diagnostics)
     }

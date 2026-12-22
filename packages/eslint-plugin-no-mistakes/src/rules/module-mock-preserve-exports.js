@@ -48,7 +48,7 @@ module.exports = rule(
       const { dynamic, specifier } = moduleMockSpecifierArgument(specifierNode);
       if (dynamic || !specifier || !isInternalSpecifier(specifier, options)) return;
       if (baseline.has(baselineKey(context.filename, specifier))) return;
-      if (!factoryPreservesExports(factory, specifier, mock, context)) {
+      if (!factoryPreservesExports(factory, specifier, mock, context, options.preservingHelpers)) {
         context.report({ node, messageId: "preserve" });
       }
     }

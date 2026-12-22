@@ -60,6 +60,7 @@ const expectedLine = {
   "require-options-on-imported-call": 4,
   "require-top-level-registration": 1,
   "restricted-api-usage": 4,
+  "restricted-jsx": 7,
   "server-require-nullable-fetch-wrapper": 11,
   "test-no-config-mirror-assertion": 17,
   "test-no-style-class-assertion": 1,

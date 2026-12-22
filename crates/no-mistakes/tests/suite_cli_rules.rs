@@ -11,6 +11,8 @@ mod cli_check_integration_discovery;
 mod cli_check_partial;
 #[path = "cli_check_partial_input_scope.rs"]
 mod cli_check_partial_input_scope;
+#[path = "cli_check_playwright_setup_failure.rs"]
+mod cli_check_playwright_setup_failure;
 #[path = "cli_check_production_exports_class_extends.rs"]
 mod cli_check_production_exports_class_extends;
 #[path = "cli_check_production_exports_dynamic_selectors.rs"]

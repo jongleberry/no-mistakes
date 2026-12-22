@@ -1,6 +1,40 @@
 impl<'a> Visit<'a> for Collector<'_> {
     fn visit_ts_type(&mut self, _: &TSType<'a>) {}
 
+    fn visit_ts_type_alias_declaration(&mut self, decl: &TSTypeAliasDeclaration<'a>) {
+        self.types.add_shadow(decl.id.name.as_str());
+    }
+
+    fn visit_ts_interface_declaration(&mut self, decl: &TSInterfaceDeclaration<'a>) {
+        self.types.add_shadow(decl.id.name.as_str());
+    }
+
+    fn visit_class(&mut self, class: &Class<'a>) {
+        if let Some(id) = &class.id {
+            self.types.add_shadow(id.name.as_str());
+        }
+        walk::walk_class(self, class);
+    }
+
+    fn visit_block_statement(&mut self, stmt: &oxc_ast::ast::BlockStatement<'a>) {
+        self.types.push_scope();
+        walk::walk_block_statement(self, stmt);
+        self.types.pop_scope();
+    }
+
+    fn visit_ts_as_expression(&mut self, expr: &TSAsExpression<'a>) {
+        self.record_cast_use(expr.span.start, &expr.type_annotation, &expr.expression);
+        walk::walk_ts_as_expression(self, expr);
+    }
+    fn visit_ts_satisfies_expression(&mut self, expr: &TSSatisfiesExpression<'a>) {
+        self.record_cast_use(expr.span.start, &expr.type_annotation, &expr.expression);
+        walk::walk_ts_satisfies_expression(self, expr);
+    }
+    fn visit_ts_type_assertion(&mut self, expr: &TSTypeAssertion<'a>) {
+        self.record_cast_use(expr.span.start, &expr.type_annotation, &expr.expression);
+        walk::walk_ts_type_assertion(self, expr);
+    }
+
     fn visit_with_statement(&mut self, stmt: &WithStatement<'a>) {
         self.has_eval_or_with = true;
         walk::walk_with_statement(self, stmt);
@@ -8,31 +42,29 @@ impl<'a> Visit<'a> for Collector<'_> {
 
     fn visit_function(&mut self, func: &Function<'a>, flags: ScopeFlags) {
         let id_bid = func.id.as_ref().map(|id| self.record_decl(id.span.start));
+        self.types.push_scope();
         if let (Some(bid), true) = (id_bid, func.is_declaration()) {
-            let (linear_ret, return_exprs) = self.lower_factory_body(None, func.body.as_deref());
-            self.factories.insert(
-                bid,
-                FactoryDecl {
-                    is_async: func.r#async,
-                    is_generator: func.generator,
-                    linear_ret,
-                    return_exprs,
-                },
-            );
+            self.record_fn_decl(bid, func);
+        } else {
+            self.record_param_type_hints(&func.params);
         }
         let fn_id = self.next_fn_id;
         self.next_fn_id += 1;
         self.fn_stack.push(fn_id);
         walk::walk_function(self, func, flags);
         self.fn_stack.pop();
+        self.types.pop_scope();
     }
 
     fn visit_arrow_function_expression(&mut self, arrow: &oxc_ast::ast::ArrowFunctionExpression<'a>) {
+        self.types.push_scope();
+        self.record_param_type_hints(&arrow.params);
         let fn_id = self.next_fn_id;
         self.next_fn_id += 1;
         self.fn_stack.push(fn_id);
         walk::walk_arrow_function_expression(self, arrow);
         self.fn_stack.pop();
+        self.types.pop_scope();
     }
 
     fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
@@ -64,62 +96,37 @@ impl<'a> Visit<'a> for Collector<'_> {
         }
         walk::walk_export_default_declaration(self, exp);
     }
-
     fn visit_expression_statement(&mut self, stmt: &ExpressionStatement<'a>) {
         self.mark_safe_set_chain(&stmt.expression);
         walk::walk_expression_statement(self, stmt);
     }
-
-    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        let callee = unwrap_keep_non_null(&call.callee);
-        if matches!(callee, Expression::Identifier(id) if id.name == "eval" && is_global_id(id, self.bindings)) {
-            self.has_eval_or_with = true;
-        }
-        if let Expression::StaticMemberExpression(m) = callee {
-            if let Expression::Identifier(id) = unwrap_keep_non_null(&m.object) {
-                self.record_obj_method_call(id, Some(m.property.name.as_str().to_owned()));
-            }
-            let prop = m.property.name.as_str();
-            if matches!(prop, "keys" | "hasOwn")
-                && matches!(unwrap_keep_non_null(&m.object), Expression::Identifier(o)
-                    if o.name == "Object" && is_global_id(o, self.bindings))
-            {
-                if let Some(arg) = call.arguments.first().and_then(Argument::as_expression) {
-                    self.mark_obj_safe_id(arg);
-                }
-            } else if matches!(prop, "get" | "has" | "delete" | "clear" | "keys") && !self.in_write_target {
-                self.mark_map_safe_id(&m.object);
-            } else if prop == "set" {
-                self.record_map_set(call);
-            }
-        } else if let Expression::ComputedMemberExpression(m) = callee {
-            if let Expression::Identifier(id) = unwrap_keep_non_null(&m.object) {
-                self.record_obj_method_call(id, static_member_key(&m.expression));
-            }
-        }
-        walk::walk_call_expression(self, call);
-    }
-
     fn visit_static_member_expression(&mut self, m: &oxc_ast::ast::StaticMemberExpression<'a>) {
         if !self.in_write_target {
             self.mark_obj_safe_id(&m.object);
-            if m.property.name == "size" {
-                self.mark_map_safe_id(&m.object);
-            }
+            if m.property.name == "size" { self.mark_map_safe_id(&m.object); }
         }
         walk::walk_static_member_expression(self, m);
     }
-
     fn visit_computed_member_expression(&mut self, m: &oxc_ast::ast::ComputedMemberExpression<'a>) {
-        if !self.in_write_target {
-            self.mark_obj_safe_id(&m.object);
-        }
+        if !self.in_write_target { self.mark_obj_safe_id(&m.object); }
         walk::walk_computed_member_expression(self, m);
     }
 
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        if matches!(unwrap_keep_non_null(&call.callee), Expression::Identifier(id) if id.name == "eval" && is_global_id(id, self.bindings)) {
+            self.has_eval_or_with = true;
+        }
+        self.record_call_member(call);
+        self.record_call_evidence(call);
+        walk::walk_call_expression(self, call);
+    }
     fn visit_binary_expression(&mut self, expr: &BinaryExpression<'a>) {
         if expr.operator == BinaryOperator::In {
             self.mark_obj_safe_id(&expr.right);
+        } else if expr.operator == BinaryOperator::Instanceof
+            && super::is_sdk_client_class(&expr.right, self.imports, self.bindings)
+        {
+            self.record_client_use_expr(&expr.left);
         }
         walk::walk_binary_expression(self, expr);
     }
@@ -134,6 +141,7 @@ impl<'a> Visit<'a> for Collector<'_> {
     }
 
     fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {
+        self.record_for_of_map_iter(stmt);
         self.visit_expression(&stmt.right);
         self.walk_write_flag(stmt.left.as_assignment_target().is_some(), |this| {
             walk::walk_for_statement_left(this, &stmt.left);

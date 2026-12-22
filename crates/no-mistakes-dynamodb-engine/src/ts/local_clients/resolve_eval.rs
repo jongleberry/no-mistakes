@@ -16,13 +16,30 @@ impl Resolver {
                     ClientSlot::unrelated()
                 }
             }
-            ClientIr::CallIdent { callee, optional } => match self.resolve(*callee) {
+            ClientIr::CallIdent {
+                callee,
+                optional,
+                args,
+            } => match self.resolve(*callee) {
                 Some(ResolvedBinding::Factory(w)) => {
                     ClientSlot::client_with_wrapper(w).downgrade_optional(*optional)
                 }
+                Some(ResolvedBinding::PassThroughFactory {
+                    param_indices,
+                    rest_from,
+                }) => self.eval_passthrough_args(args, &param_indices, rest_from),
                 Some(ResolvedBinding::UnprovenFactory) => ClientSlot::unproven(),
                 _ => ClientSlot::unrelated(),
             },
+            ClientIr::Spread(inner) => self.eval_ir(inner),
+            ClientIr::CastClient(inner, hint) => {
+                let slot = self.eval_ir(inner);
+                if slot.state == ClientValue::Unrelated && self.hint_is_client(hint) {
+                    ClientSlot::unproven()
+                } else {
+                    slot
+                }
+            }
             ClientIr::MapGet { map } => match self.resolve(*map) {
                 Some(ResolvedBinding::Map(w)) => ClientSlot::maybe_with_wrapper(w),
                 Some(ResolvedBinding::UnprovenMap) => ClientSlot::unproven(),
@@ -138,20 +155,6 @@ impl Resolver {
                 self.spread_may_hold_client(a) || self.spread_may_hold_client(b)
             }
             ClientIr::And(r) | ClientIr::NonNull(r) => self.spread_may_hold_client(r),
-            _ => false,
-        }
-    }
-
-    fn ir_may_be_map(&mut self, ir: &ClientIr) -> bool {
-        match ir {
-            ClientIr::Ident(bid) => matches!(
-                self.resolve(*bid),
-                Some(ResolvedBinding::Map(_) | ResolvedBinding::UnprovenMap)
-            ),
-            ClientIr::Cond(a, b) | ClientIr::Coalesce(a, b) => {
-                self.ir_may_be_map(a) || self.ir_may_be_map(b)
-            }
-            ClientIr::And(r) | ClientIr::NonNull(r) => self.ir_may_be_map(r),
             _ => false,
         }
     }

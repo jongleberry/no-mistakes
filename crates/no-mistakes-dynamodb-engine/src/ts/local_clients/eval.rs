@@ -24,7 +24,16 @@ struct EvalCtx<'a> {
 
 impl EvalCtx<'_> {
     fn eval(&self, expr: &Expression<'_>) -> ClientSlot {
-        let expr = unwrap_keep_non_null(expr);
+        let orig = expr;
+        let slot = self.eval_inner(unwrap_keep_non_null(expr));
+        if slot.state == ClientValue::Unrelated && self.index.is_cast_client(orig) {
+            ClientSlot::unproven()
+        } else {
+            slot
+        }
+    }
+
+    fn eval_inner(&self, expr: &Expression<'_>) -> ClientSlot {
         match expr {
             Expression::TSNonNullExpression(n) => self.eval(&n.expression).non_null(),
             Expression::ChainExpression(c) => self.eval_chain(&c.expression, false),
@@ -168,6 +177,10 @@ impl EvalCtx<'_> {
                 Some(ResolvedBinding::Factory(w)) => {
                     ClientSlot::client_with_wrapper(w.clone()).downgrade_optional(optional)
                 }
+                Some(ResolvedBinding::PassThroughFactory {
+                    param_indices,
+                    rest_from,
+                }) => self.eval_passthrough_call(call, param_indices, *rest_from),
                 Some(ResolvedBinding::UnprovenFactory) => ClientSlot::unproven(),
                 _ => ClientSlot::unrelated(),
             };
@@ -177,3 +190,4 @@ impl EvalCtx<'_> {
 }
 
 include!("eval_members.rs");
+include!("eval_passthrough.rs");

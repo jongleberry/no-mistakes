@@ -58,7 +58,12 @@ impl<'a> TsCollector<'a> {
             let name = id.name.as_str().to_owned();
             let Some(init) = &decl.init else {
                 let bid = self.local_clients.binding_id(id.span.start);
-                let slot = super::local_clients::ClientSlot::unrelated().with_binding(bid);
+                let slot = self
+                    .local_clients
+                    .resolved_client_slot(bid)
+                    .unwrap_or_else(|| {
+                        super::local_clients::ClientSlot::unrelated().with_binding(bid)
+                    });
                 self.bind_client_var(name.clone(), slot);
                 self.bind_command_var(name.clone(), Vec::new());
                 self.bind_local_const(
@@ -74,7 +79,13 @@ impl<'a> TsCollector<'a> {
                 self.in_var_decl = prev_var;
                 return;
             };
-            let slot = self.eval_client_expr_for_binding(init, id.span.start);
+            let bid = self.local_clients.binding_id(id.span.start);
+            let mut slot = self.eval_client_expr_for_binding(init, id.span.start);
+            if slot.state == super::local_clients::ClientValue::Unrelated {
+                if let Some(typed) = self.local_clients.resolved_client_slot(bid) {
+                    slot = typed;
+                }
+            }
             self.bind_client_var(name.clone(), slot);
             if let Expression::CallExpression(call) = init {
                 if let Some(op) = self.match_paginator_call(call) {
@@ -110,10 +121,11 @@ impl<'a> TsCollector<'a> {
         for id in decl.id.get_binding_identifiers() {
             let name = id.name.as_str();
             let bid = self.local_clients.binding_id(id.span.start);
-            self.bind_client_var(
-                name.to_owned(),
-                super::local_clients::ClientSlot::unrelated().with_binding(bid),
-            );
+            let slot = self
+                .local_clients
+                .resolved_client_slot(bid)
+                .unwrap_or_else(|| super::local_clients::ClientSlot::unrelated().with_binding(bid));
+            self.bind_client_var(name.to_owned(), slot);
             self.bind_command_var(name.to_owned(), Vec::new());
             self.bind_local_const(name.to_owned(), StaticExpr::Dynamic);
         }

@@ -149,7 +149,11 @@ fn server_route_client_boundary_native_json_matches_snapshot() {
             c("default", native, "default.yml"),
             c("opt_out", native, "opt-out.yml"),
             c("broken", native, "broken.yml"),
-            c("diagnostics", "rules/server-route-client-boundary/diagnostics", "default.yml"),
+            c(
+                "diagnostics",
+                "rules/server-route-client-boundary/diagnostics",
+                "default.yml",
+            ),
             c(
                 "factory",
                 "rules/server-route-client-boundary/factory",

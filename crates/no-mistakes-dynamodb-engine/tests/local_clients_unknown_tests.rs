@@ -72,11 +72,28 @@ fn wrapped_fallbacks_and_property_replacements() {
             (132, DynamoOpKind::GetItem, None),
             (135, DynamoOpKind::Scan, None),
             (136, DynamoOpKind::GetItem, None),
+            (151, DynamoOpKind::GetItem, None),
+            (152, DynamoOpKind::Scan, None),
+            (157, DynamoOpKind::GetItem, None),
+            (158, DynamoOpKind::Scan, None),
+            (162, DynamoOpKind::GetItem, None),
+            (163, DynamoOpKind::Scan, None),
+            (167, DynamoOpKind::GetItem, None),
+            (168, DynamoOpKind::Scan, None),
+            (172, DynamoOpKind::GetItem, None),
+            (173, DynamoOpKind::Scan, None),
+            (177, DynamoOpKind::GetItem, None),
+            (178, DynamoOpKind::Scan, None),
+            (182, DynamoOpKind::GetItem, Some("wrappedDynamo")),
+            (186, DynamoOpKind::GetItem, Some("wrappedDynamo")),
+            (190, DynamoOpKind::GetItem, Some("wrappedDynamo")),
+            (194, DynamoOpKind::GetItem, Some("wrappedDynamo")),
+            (198, DynamoOpKind::GetItem, Some("wrappedDynamo")),
         ]
     );
     assert_eq!(
         facts.unresolved_send_lines,
-        vec![18, 23, 28, 33, 76, 83, 89, 140, 141, 146]
+        vec![18, 23, 28, 33, 76, 83, 89, 140, 141, 146, 153, 203]
     );
 }
 
@@ -98,7 +115,7 @@ fn unknown_maps_and_passthrough_factories_report_only_with_evidence() {
             135, 145, 149, 153, 156, 162, 166, 170, 174, 177, 180, 183, 186, 187, 202, 206, 209,
             211, 213, 215, 217, 219, 221, 223, 225, 227, 229, 231, 232, 235, 237, 238, 241, 242,
             244, 245, 246, 248, 250, 252, 253, 256, 261, 263, 265, 267, 272, 274, 275, 276, 278,
-            283, 285, 287,
+            283, 285, 287, 300, 305, 310,
         ]
     );
 

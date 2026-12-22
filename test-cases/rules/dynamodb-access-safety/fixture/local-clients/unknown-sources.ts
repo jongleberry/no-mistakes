@@ -289,3 +289,22 @@ const retRestArr = (...args: DynamoDBClient[]) => args;
 void retRestArr;
 const typeofNonClientMap = new Map<string, typeof repo>(untypedEntries);
 typeofNonClientMap.get("a")?.get("id");
+
+// Reported twins: typeof naming a real client, and Object.entries with non-client typeof cast
+const nonClientDefaults = { id: "d1", name: "default" };
+declare const anyEntries: Array<[string, any]>;
+
+const typeofCastClientMap = new Map(untypedEntries);
+const _castClient = typeofCastClientMap.get("a") as typeof raw;
+void _castClient;
+typeofCastClientMap.get("b")!.scan({ TableName: "Books" });
+
+const typeofAnnClientMap = new Map(anyEntries);
+const _annClient: typeof raw | undefined = typeofAnnClientMap.get("a");
+void _annClient;
+typeofAnnClientMap.get("b")!.scan({ TableName: "Books" });
+
+const typeofObjEntriesRealClients = new Map(
+  Object.entries(clients as unknown as Record<string, typeof nonClientDefaults>),
+);
+typeofObjEntriesRealClients.get("east")!.scan({ TableName: "Books" });

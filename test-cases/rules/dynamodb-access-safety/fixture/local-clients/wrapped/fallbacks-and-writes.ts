@@ -144,3 +144,60 @@ nonClientToClient.east.send(new ScanCommand({ TableName: "Books" }));
 declare const untypedEntries: Array<[string, unknown]>;
 const typeofWrapMap = new Map<string, typeof wrappedDynamo>(untypedEntries);
 typeofWrapMap.get("east")!.scan({ TableName: "Books" });
+
+// 6. null / undefined placeholders preserve MaybeClient and wrapper provenance
+const phNullAssign: { east: DynamoDBClient | null } = { east: null };
+phNullAssign.east = raw;
+phNullAssign.east!.send(new GetItemCommand({ TableName: "Books", Key: { id: { S: "phn1" } } }));
+phNullAssign.east!.scan({ TableName: "Books" });
+phNullAssign.east.scan({ TableName: "Books" });
+
+const phNullCoalesce: { east: DynamoDBClient | null } = { east: null };
+phNullCoalesce.east ??= raw;
+phNullCoalesce.east!.send(new GetItemCommand({ TableName: "Books", Key: { id: { S: "phn2" } } }));
+phNullCoalesce.east?.scan({ TableName: "Books" });
+
+const phUndefAssign: { east: DynamoDBClient | undefined } = { east: undefined };
+phUndefAssign.east = raw;
+phUndefAssign.east!.send(new GetItemCommand({ TableName: "Books", Key: { id: { S: "phu1" } } }));
+phUndefAssign.east!.scan({ TableName: "Books" });
+
+const phUndefCoalesce: { east: DynamoDBClient | undefined } = { east: undefined };
+phUndefCoalesce.east ??= raw;
+phUndefCoalesce.east!.send(new GetItemCommand({ TableName: "Books", Key: { id: { S: "phu2" } } }));
+phUndefCoalesce.east?.scan({ TableName: "Books" });
+
+const phCastAssign = { east: null as DynamoDBClient | null };
+phCastAssign.east = raw;
+phCastAssign.east!.send(new GetItemCommand({ TableName: "Books", Key: { id: { S: "phc1" } } }));
+phCastAssign.east!.scan({ TableName: "Books" });
+
+const phCastCoalesce = { east: null as DynamoDBClient | null };
+phCastCoalesce.east ??= raw;
+phCastCoalesce.east!.send(new GetItemCommand({ TableName: "Books", Key: { id: { S: "phc2" } } }));
+phCastCoalesce.east?.scan({ TableName: "Books" });
+
+const phWrapNullAssign: { east: typeof wrappedDynamo | null } = { east: null };
+phWrapNullAssign.east = wrappedDynamo;
+phWrapNullAssign.east!.send(new GetItemCommand({ TableName: "Books", Key: { id: { S: "phwn1" } } }));
+
+const phWrapNullCoalesce: { east: typeof wrappedDynamo | null } = { east: null };
+phWrapNullCoalesce.east ??= wrappedDynamo;
+phWrapNullCoalesce.east!.send(new GetItemCommand({ TableName: "Books", Key: { id: { S: "phwn2" } } }));
+
+const phWrapUndefAssign: { east: typeof wrappedDynamo | undefined } = { east: undefined };
+phWrapUndefAssign.east = wrappedDynamo;
+phWrapUndefAssign.east!.send(new GetItemCommand({ TableName: "Books", Key: { id: { S: "phwu1" } } }));
+
+const phWrapUndefCoalesce: { east: typeof wrappedDynamo | undefined } = { east: undefined };
+phWrapUndefCoalesce.east ??= wrappedDynamo;
+phWrapUndefCoalesce.east!.send(new GetItemCommand({ TableName: "Books", Key: { id: { S: "phwu2" } } }));
+
+const phWrapCastCoalesce = { east: null as typeof wrappedDynamo | null };
+phWrapCastCoalesce.east ??= wrappedDynamo;
+phWrapCastCoalesce.east!.send(new GetItemCommand({ TableName: "Books", Key: { id: { S: "phwc1" } } }));
+
+const phBusThenRaw: { east: unknown } = { east: null };
+phBusThenRaw.east = bus;
+phBusThenRaw.east = raw;
+phBusThenRaw.east.send(dynamicCmd);

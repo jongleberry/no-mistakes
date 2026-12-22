@@ -48,7 +48,7 @@ impl Resolver {
             ClientIr::Member { obj, key, optional } => {
                 self.eval_ir_member(obj, key.as_deref(), *optional)
             }
-            ClientIr::InlineObj(_) | ClientIr::Other => ClientSlot::unrelated(),
+            ClientIr::InlineObj(_) | ClientIr::Absence | ClientIr::Other => ClientSlot::unrelated(),
             ClientIr::Coalesce(l, r) => self.eval_ir(l).coalesce(self.eval_ir(r)),
             ClientIr::Cond(c, a) => self.eval_ir(c).join(&self.eval_ir(a)),
             ClientIr::And(r) => {

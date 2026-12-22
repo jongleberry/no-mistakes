@@ -109,9 +109,10 @@ impl<'b> Collector<'b> {
             BindingPattern::BindingIdentifier(id) => {
                 let bid = self.bid(id.span.start);
                 self.record_type_hints_for_ty(bid, ann);
-                if !self.types.is_client_hint(ann).is_empty() {
+                let hint = self.types.is_client_hint(ann);
+                if !hint.is_empty() {
                     if let Some(init) = &decl.init {
-                        self.record_client_use_expr(init);
+                        self.record_hinted_client_use_expr(hint, init);
                     }
                 }
             }

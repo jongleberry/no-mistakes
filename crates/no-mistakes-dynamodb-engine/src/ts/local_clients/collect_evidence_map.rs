@@ -161,10 +161,13 @@ impl Collector<'_> {
     }
 
     fn record_cast_use(&mut self, span_start: u32, ty: &TSType<'_>, expr: &Expression<'_>) {
+        if super::is_absence_literal(expr, self.bindings) {
+            return;
+        }
         let hint = self.types.is_client_hint(ty);
         if !hint.is_empty() {
-            Self::merge_hint(&mut self.cast_client_hints, span_start, hint);
-            self.record_client_use_expr(expr);
+            Self::merge_hint(&mut self.cast_client_hints, span_start, hint.clone());
+            self.record_hinted_client_use_expr(hint, expr);
         }
     }
 

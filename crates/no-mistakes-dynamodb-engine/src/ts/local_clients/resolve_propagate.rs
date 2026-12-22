@@ -100,8 +100,10 @@ impl Resolver {
             }
         }
         let targets = self.data.use_targets.clone();
-        for t in &targets {
-            changed |= self.mark_use_target(t);
+        for (hint, target) in &targets {
+            if hint.as_ref().is_none_or(|h| self.hint_is_client(h)) {
+                changed |= self.mark_use_target(target);
+            }
         }
         let evidenced: Vec<u32> = self
             .data

@@ -53,6 +53,7 @@ pub(super) struct MapDecl {
     pub(super) sets: Vec<MapSet>,
 }
 
+#[derive(Clone)]
 pub(super) enum ObjInitProp {
     Spread(ClientIr),
     Method {
@@ -81,6 +82,7 @@ pub(super) enum ObjectWriteOp {
     Unsafe,
 }
 
+#[derive(Clone)]
 pub(super) struct ObjectWrite {
     pub(super) prop: Option<String>,
     pub(super) value: Option<ClientIr>,
@@ -119,7 +121,7 @@ pub(super) struct CollectedCandidates {
     pub(super) cast_client_hints: FxHashMap<u32, TypeHint>,
     pub(super) evidenced_client_maps: FxHashSet<u32>,
     pub(super) evidenced_client_bindings: FxHashSet<u32>,
-    pub(super) use_targets: Vec<ClientUseTarget>,
+    pub(super) use_targets: Vec<(Option<TypeHint>, ClientUseTarget)>,
     pub(super) call_arg_uses: Vec<CallArgUse>,
     pub(super) decl_counts: FxHashMap<u32, u32>,
     pub(super) reassigned: FxHashSet<u32>,
@@ -172,7 +174,7 @@ struct Collector<'b> {
     cast_client_hints: FxHashMap<u32, TypeHint>,
     evidenced_client_maps: FxHashSet<u32>,
     evidenced_client_bindings: FxHashSet<u32>,
-    use_targets: Vec<ClientUseTarget>,
+    use_targets: Vec<(Option<TypeHint>, ClientUseTarget)>,
     call_arg_uses: Vec<CallArgUse>,
     decl_counts: FxHashMap<u32, u32>,
     decl_fn: FxHashMap<u32, u32>,

@@ -124,3 +124,22 @@ function shadowedTypes() {
   fakeMap.get("a").scan({ TableName: "Local" });
 }
 shadowedTypes();
+
+// 7. typeof non-client casts, annotations, and Object.entries casts stay quiet
+const defaults = { id: "d1", name: "default" };
+declare const anyRows: Array<[string, any]>;
+
+const typeofCastOrdinary = new Map(rows);
+const _castRow = typeofCastOrdinary.get("a") as typeof defaults;
+void _castRow;
+typeofCastOrdinary.get("b")?.update({ name: "Ada" });
+
+const typeofAnnOrdinary = new Map(anyRows);
+const _annRow: typeof defaults | undefined = typeofAnnOrdinary.get("a");
+void _annRow;
+typeofAnnOrdinary.get("b")?.update({ name: "Grace" });
+
+const typeofObjEntriesOrdinary = new Map(
+  Object.entries(repos as unknown as Record<string, typeof defaults>),
+);
+typeofObjEntriesOrdinary.get("books")?.get("b1");

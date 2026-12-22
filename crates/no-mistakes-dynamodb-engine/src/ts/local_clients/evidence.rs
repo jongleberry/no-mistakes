@@ -70,9 +70,7 @@ pub(super) fn lower_entries_source(
             }
         }
         Expression::CallExpression(call) => {
-            if let Some(entries) = lower_entries_call(call, imports, bindings, types) {
-                out.push(entries);
-            } else {
+            if !lower_entries_call(call, imports, bindings, types, &mut out) {
                 out.push(EntriesIr::Expr(lower_expr(
                     unwrapped, imports, bindings, types,
                 )));
@@ -113,34 +111,47 @@ fn lower_entries_call(
     imports: &TsDynamoImports,
     bindings: &FxHashMap<u32, u32>,
     types: &TypeIndex<'_>,
-) -> Option<EntriesIr> {
+    out: &mut Vec<EntriesIr>,
+) -> bool {
     let Expression::StaticMemberExpression(m) = unwrap_keep_non_null(&call.callee) else {
-        return None;
+        return false;
     };
     let obj = unwrap_keep_non_null(&m.object);
     let prop = m.property.name.as_str();
     if prop == "entries" {
         if matches!(obj, Expression::Identifier(id) if id.name == "Object" && is_global_id(id, bindings))
         {
-            let arg = call.arguments.first().and_then(Argument::as_expression)?;
+            let Some(arg) = call.arguments.first().and_then(Argument::as_expression) else {
+                return false;
+            };
             let hint = types.expr_cast_record_hint(arg);
             if !hint.is_empty() {
-                return Some(EntriesIr::TypeHint(hint));
+                out.push(EntriesIr::TypeHint(hint));
             }
-            return Some(EntriesIr::ObjectEntries(lower_expr(
-                arg, imports, bindings, types,
+            out.push(EntriesIr::ObjectEntries(lower_expr(
+                unwrap_keep_non_null(arg),
+                imports,
+                bindings,
+                types,
             )));
+            return true;
         }
         if let Expression::Identifier(id) = obj {
-            let bid = bindings.get(&id.span.start).copied()?;
-            return Some(EntriesIr::MapEntries(bid));
+            let Some(bid) = bindings.get(&id.span.start).copied() else {
+                return false;
+            };
+            out.push(EntriesIr::MapEntries(bid));
+            return true;
         }
     }
     if prop == "map" {
-        let cb = call.arguments.first().and_then(Argument::as_expression)?;
+        let Some(cb) = call.arguments.first().and_then(Argument::as_expression) else {
+            return false;
+        };
         let vals = extract_callback_pair_values(cb, imports, bindings, types);
         if !vals.is_empty() {
-            return Some(EntriesIr::CallbackValues(vals));
+            out.push(EntriesIr::CallbackValues(vals));
+            return true;
         }
     }
     if prop == "from"
@@ -149,14 +160,16 @@ fn lower_entries_call(
         if let Some(cb) = call.arguments.get(1).and_then(Argument::as_expression) {
             let vals = extract_callback_pair_values(cb, imports, bindings, types);
             if !vals.is_empty() {
-                return Some(EntriesIr::CallbackValues(vals));
+                out.push(EntriesIr::CallbackValues(vals));
+                return true;
             }
         }
         if let Some(src) = call.arguments.first().and_then(Argument::as_expression) {
-            return Some(EntriesIr::Expr(lower_expr(src, imports, bindings, types)));
+            out.push(EntriesIr::Expr(lower_expr(src, imports, bindings, types)));
+            return true;
         }
     }
-    None
+    false
 }
 
 include!("evidence_use.rs");

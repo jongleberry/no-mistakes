@@ -51,6 +51,7 @@ pub(super) enum ClientIr {
     Coalesce(Box<Self>, Box<Self>),
     Cond(Box<Self>, Box<Self>),
     And(Box<Self>),
+    Absence,
     Other,
 }
 
@@ -60,6 +61,9 @@ pub(super) fn lower_expr(
     bindings: &FxHashMap<u32, u32>,
     types: &TypeIndex<'_>,
 ) -> ClientIr {
+    if super::is_absence_literal(expr, bindings) {
+        return ClientIr::Absence;
+    }
     let cast = types.expr_cast_client_hint(expr);
     let inner = lower_expr_inner(unwrap_keep_non_null(expr), imports, bindings, types);
     if cast.is_empty() {

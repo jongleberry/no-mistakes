@@ -108,9 +108,17 @@ impl Collector<'_> {
                 self.evidenced_client_bindings.insert(b);
             }
             ClientUseTarget::Call { callee, args } => {
-                self.use_targets.push(ClientUseTarget::Call { callee, args });
+                self.use_targets
+                    .push((None, ClientUseTarget::Call { callee, args }));
             }
             ClientUseTarget::None => {}
+        }
+    }
+
+    fn record_hinted_client_use_expr(&mut self, hint: TypeHint, expr: &Expression<'_>) {
+        let target = extract_use_target(expr, self.bindings);
+        if !matches!(target, ClientUseTarget::None) {
+            self.use_targets.push((Some(hint), target));
         }
     }
 

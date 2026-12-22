@@ -62,8 +62,8 @@ fn disagree(left: &Handle, right: &Handle) -> Handle {
     // hole that keeps the parameter's binding id. Two different parameters
     // then keep both holes as alternatives with no shared identity, exactly
     // like any other pair of differing compositions.
-    let left_text = input_text(left);
-    let right_text = input_text(right);
+    let left_text = super::join_handles::input_text(left);
+    let right_text = super::join_handles::input_text(right);
     let left = left_text.as_ref().unwrap_or(left);
     let right = right_text.as_ref().unwrap_or(right);
     match (left, right) {
@@ -125,22 +125,22 @@ fn disagree(left: &Handle, right: &Handle) -> Handle {
         // The unknown alternative renders without origins, so it gives no
         // finding on its own. The identity drops: the value may be the opaque
         // reassignment, so a bind before the branch cannot match one after it.
-        (Handle::Text { text, .. }, _) if opaque(right) => {
+        (Handle::Text { text, .. }, _) if super::join_handles::opaque(right) => {
             let mut text = text.clone();
             text.union(&super::text::Text::unknown());
             return Handle::Text { id: None, text };
         }
-        (_, Handle::Text { text, .. }) if opaque(left) => {
+        (_, Handle::Text { text, .. }) if super::join_handles::opaque(left) => {
             let mut text = text.clone();
             text.union(&super::text::Text::unknown());
             return Handle::Text { id: None, text };
         }
-        (Handle::Builder(builder), _) if opaque(right) => {
+        (Handle::Builder(builder), _) if super::join_handles::opaque(right) => {
             let mut builder = builder.clone();
             builder.text.union(&super::text::Text::unknown());
             return Handle::Builder(builder);
         }
-        (_, Handle::Builder(builder)) if opaque(left) => {
+        (_, Handle::Builder(builder)) if super::join_handles::opaque(left) => {
             let mut builder = builder.clone();
             builder.text.union(&super::text::Text::unknown());
             return Handle::Builder(builder);
@@ -184,21 +184,4 @@ fn merge_texts(
         }
     }
     merged
-}
-
-/// Anything without a composition of its own: a rebound value, an ambiguous
-/// transaction slot or a fully unknown one.
-fn opaque(handle: &Handle) -> bool {
-    !matches!(
-        handle,
-        Handle::Text { .. } | Handle::Builder(_) | Handle::Query(_)
-    )
-}
-
-/// A parameter handle as text; every other handle stays as it is.
-fn input_text(handle: &Handle) -> Option<Handle> {
-    if !matches!(handle, Handle::Input { .. }) {
-        return None;
-    }
-    super::text::handle_text(handle).map(|(id, text)| Handle::Text { id, text })
 }

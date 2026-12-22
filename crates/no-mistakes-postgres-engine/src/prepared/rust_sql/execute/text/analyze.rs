@@ -141,9 +141,7 @@ pub(super) fn peel(expr: &Expr) -> &Expr {
             peel(&call.receiver)
         }
         // `String::from(x)` is a copy of `x`.
-        Expr::Call(call)
-            if call.args.len() == 1 && string_from(&call.func) =>
-        {
+        Expr::Call(call) if call.args.len() == 1 && string_from(&call.func) => {
             peel(call.args.first().expect("one argument"))
         }
         _ => expr,

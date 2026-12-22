@@ -136,7 +136,13 @@ pub(super) fn origins(
             };
             let mut binds = builder.text.bind_identities();
             binds.extend(idents(scopes, &chain.binds));
-            let mut query = single(*start, binds, Some(builder.text.clone()), None, chain.cloned);
+            let mut query = single(
+                *start,
+                binds,
+                Some(builder.text.clone()),
+                None,
+                chain.cloned,
+            );
             query.generated.insert(
                 *start,
                 Generated {

@@ -1,5 +1,4 @@
-use super::origin::{self, built};
-use crate::prepared::rust_sql::{bindings::Bindings, function_name, macros, resolve};
+use crate::prepared::rust_sql::{bindings::Bindings, function_name};
 use std::collections::BTreeMap;
 use syn::ext::IdentExt;
 use syn::visit::Visit;
@@ -62,16 +61,20 @@ fn returned_query(
         if prelude_drop && super::deferred::drops_future(statement) {
             continue;
         }
-        step_prefix_stmt(
+        super::helper_chain::step_prefix_stmt(
             statement,
             (bindings, &[], &params),
             &mut invalidated,
             &mut local_queries,
         );
     }
-    let (start, binds, chain_ordering_only) =
-        resolve_chain(expr, (bindings, &[], &params), &invalidated, &local_queries)?;
-    let (text, callee) = returned_text(signature, prefix, expr, bindings);
+    let (start, binds, chain_ordering_only) = super::helper_chain::resolve_chain(
+        expr,
+        (bindings, &[], &params),
+        &invalidated,
+        &local_queries,
+    )?;
+    let (text, callee) = super::helper_text::returned_text(signature, prefix, expr, bindings);
     Some(Returned {
         start,
         binds,
@@ -80,138 +83,6 @@ fn returned_query(
         text,
         callee,
     })
-}
-
-// The text analysis runs over the same prelude with each parameter as an input
-// handle, so a parameter reaching the helper's SQL text keeps its origin.
-fn returned_text(
-    signature: &Signature,
-    prefix: &[Stmt],
-    expr: &Expr,
-    bindings: &Bindings,
-) -> (Option<super::text::Text>, Option<String>) {
-    let mut scopes = vec![typed_parameters(signature)
-        .into_iter()
-        .map(|(index, name, ty)| {
-            (
-                name.clone(),
-                super::scope::Handle::Input {
-                    id: index as u32,
-                    index,
-                    name,
-                    ty,
-                },
-            )
-        })
-        .collect()];
-    for statement in prefix {
-        super::helper_evaluate::evaluate(&mut scopes, statement, bindings, &[]);
-    }
-    let Some(built) = built(expr) else {
-        return (None, None);
-    };
-    match &built.root {
-        origin::Root::Sql {
-            path, invocation, ..
-        } if resolve(bindings, &[], path, true).is_some_and(|name| known_sql(&name)) => {
-            let Some(name) = resolve(bindings, &[], path, true) else {
-                return (None, None);
-            };
-            let text = macros::argument(&name, invocation)
-                .and_then(|sql| sql)
-                .map(|sql| super::text::expression(&scopes, &sql, bindings, &[]));
-            (text, Some(name))
-        }
-        origin::Root::Call { path, args, .. }
-            if resolve(bindings, &[], path, false).is_some_and(|name| known_sql(&name)) =>
-        {
-            let Some(name) = resolve(bindings, &[], path, false) else {
-                return (None, None);
-            };
-            let text = args
-                .first()
-                .map(|expr| super::text::expression(&scopes, expr, bindings, &[]));
-            (text, Some(name))
-        }
-        _ => (None, None),
-    }
-}
-
-fn step_prefix_stmt(
-    statement: &Stmt,
-    ctx: (&Bindings, &[Bindings], &[String]),
-    invalidated: &mut super::mutations::Names,
-    local_queries: &mut BTreeMap<String, (u32, Vec<Bind>)>,
-) {
-    let binding = match statement {
-        Stmt::Local(local) => pat_name(&local.pat).zip(
-            local
-                .init
-                .as_ref()
-                .filter(|init| init.diverge.is_none())
-                .map(|i| &*i.expr),
-        ),
-        Stmt::Expr(Expr::Assign(assign), _) => {
-            super::scope::moved_name(&assign.left).map(|n| (n, &*assign.right))
-        }
-        _ => None,
-    };
-    if let Some((name, rhs)) = binding {
-        let mut expr_mutations = super::mutations::Names::default();
-        expr_mutations.visit_expr(rhs);
-        local_queries.retain(|key, _| !expr_mutations.contains(key));
-        invalidated.visit_expr(rhs);
-        match resolve_chain(rhs, ctx, invalidated, local_queries) {
-            Some((start, binds, _)) => {
-                local_queries.insert(name, (start, binds));
-            }
-            None => {
-                local_queries.remove(&name);
-            }
-        }
-        invalidated.preceding(statement);
-        return;
-    }
-    let mut mutated = super::mutations::Names::default();
-    mutated.preceding(statement);
-    local_queries.retain(|key, _| !mutated.contains(key));
-    invalidated.preceding(statement);
-}
-
-fn resolve_chain(
-    expr: &Expr,
-    (bindings, locals, params): (&Bindings, &[Bindings], &[String]),
-    invalidated: &super::mutations::Names,
-    local_queries: &BTreeMap<String, (u32, Vec<Bind>)>,
-) -> Option<(u32, Vec<Bind>, bool)> {
-    let built = built(expr)?;
-    let (start, mut binds, local_root) = match &built.root {
-        origin::Root::Sql { start, path, .. }
-            if resolve(bindings, locals, path, true).is_some_and(|name| known_sql(&name)) =>
-        {
-            (*start, Vec::new(), false)
-        }
-        origin::Root::Call { start, path, .. }
-            if resolve(bindings, locals, path, false).is_some_and(|name| known_sql(&name)) =>
-        {
-            (*start, Vec::new(), false)
-        }
-        origin::Root::Local(name) => {
-            let (start, binds) = local_queries.get(&name.unraw().to_string())?.clone();
-            (start, binds, true)
-        }
-        _ => return None,
-    };
-    binds.extend(built.binds.into_iter().map(|bind| {
-        match bind.and_then(super::scope::moved_name) {
-            Some(name) if !invalidated.contains(&name) => params
-                .iter()
-                .position(|parameter| parameter == &name)
-                .map_or(Bind::Fixed(None), Bind::Param),
-            _ => Bind::Fixed(None),
-        }
-    }));
-    Some((start, binds, built.cloned || local_root))
 }
 
 fn has_early_return(statement: &Stmt) -> bool {
@@ -249,23 +120,7 @@ fn parameters(signature: &Signature) -> Vec<String> {
         .collect()
 }
 
-fn typed_parameters(signature: &Signature) -> Vec<(usize, String, super::input_type::InputType)> {
-    let mut position = 0usize;
-    signature
-        .inputs
-        .iter()
-        .filter_map(|input| match input {
-            FnArg::Typed(pat) => {
-                let index = position;
-                position += 1;
-                pat_name(&pat.pat).map(|name| (index, name, super::input_type::input_type(&pat.ty)))
-            }
-            FnArg::Receiver(_) => None,
-        })
-        .collect()
-}
-
-fn pat_name(pattern: &Pat) -> Option<String> {
+pub(super) fn pat_name(pattern: &Pat) -> Option<String> {
     match pattern {
         Pat::Ident(name) => Some(name.ident.unraw().to_string()),
         Pat::Type(inner) => pat_name(&inner.pat),

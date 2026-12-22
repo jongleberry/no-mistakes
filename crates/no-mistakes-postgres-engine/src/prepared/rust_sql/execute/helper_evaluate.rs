@@ -106,7 +106,7 @@ fn evaluate_if(
             let mut else_scopes = before.clone();
             match else_expr.as_ref() {
                 Expr::Block(else_block) => {
-                    block(&mut else_scopes, &else_block.block, bindings, locals)
+                    block(&mut else_scopes, &else_block.block, bindings, locals);
                 }
                 Expr::If(nested) => evaluate_if(&mut else_scopes, nested, bindings, locals),
                 _ => {}

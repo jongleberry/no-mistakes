@@ -128,4 +128,3 @@ pub(super) fn invoked(flow: &mut Flow, closure: &syn::ExprClosure) {
     flow.scopes.pop();
     flow.locals.pop();
 }
-

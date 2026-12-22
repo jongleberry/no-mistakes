@@ -1,16 +1,20 @@
 mod apply;
 #[cfg(test)]
 mod binding_identity_tests;
+mod body_returns;
 mod builder;
 mod compound;
 mod control;
 mod deferred;
 mod escape;
+mod helper_chain;
 mod helper_evaluate;
+mod helper_text;
 mod helpers;
 mod index;
 mod input_type;
 mod join;
+mod join_handles;
 mod loops;
 mod mutations;
 mod origin;
@@ -26,6 +30,7 @@ mod visit;
 
 use crate::prepared::rust_sql::bindings::Bindings;
 use crate::EmbeddedSqlCall;
+use body_returns::BodyReturns;
 use scope::Handle;
 use std::collections::BTreeMap;
 use syn::ext::IdentExt;
@@ -73,23 +78,6 @@ struct Flow<'a> {
     /// A path to this point can leave the function before a later write runs.
     may_exit: bool,
     returns: Option<BodyReturns>,
-}
-
-// Returning paths skip the rest of this body but still reach its caller.
-// Keep only bindings visible at entry, excluding arm and block locals.
-struct BodyReturns {
-    depth: usize,
-    scopes: Option<Vec<BTreeMap<String, Handle>>>,
-}
-
-impl BodyReturns {
-    fn record(&mut self, scopes: &[BTreeMap<String, Handle>]) {
-        let outer = &scopes[..self.depth];
-        self.scopes = Some(match &self.scopes {
-            Some(previous) => join::stacks(previous, outer),
-            None => outer.to_vec(),
-        });
-    }
 }
 
 impl Flow<'_> {

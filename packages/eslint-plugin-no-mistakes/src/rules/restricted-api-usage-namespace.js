@@ -1,69 +1,46 @@
 "use strict";
 
-const { unwrapExpression } = require("./async-ast");
 const { memberPropertyName, resolveVariable } = require("./async-target-bindings");
-const { requireSource } = require("./async-target-sources");
-const { literalString } = require("./logical-call");
+const { sourcesMatch } = require("./restricted-api-usage-sources");
+const {
+  insideImportEquals,
+  isReference,
+  isTypePosition,
+  isWriteTarget,
+  literalString,
+  matches,
+  namespaceBinding,
+  patternKey,
+  patternLocal,
+  resultDiscarded,
+  unwrapExpression,
+  unwrapValueForwarding,
+} = require("./restricted-api-usage-namespace-helpers");
 
-function importEqualsSource(node) {
-  if (node?.type !== "TSImportEqualsDeclaration" || node.importKind === "type") return null;
-  const ref = node.moduleReference;
-  if (ref?.type !== "TSExternalModuleReference") return null;
-  return literalString(unwrapExpression(ref.expression));
-}
-
-function namespaceBinding(expression, context, bindings, seen = new Set()) {
-  const object = unwrapExpression(expression);
-  if (!object) return null;
-  const required = requireSource(object, context);
-  if (required) return { source: required, name: null };
-  if (object.type !== "Identifier") return null;
-  const variable = resolveVariable(object, context);
-  if (!variable || seen.has(variable)) return null;
-  const known = bindings.get(variable);
-  if (known?.name === null) return known;
-  const def = variable.defs.length === 1 ? variable.defs[0] : null;
-  const equals = importEqualsSource(def?.node);
-  if (equals) return { source: equals, name: null };
-  if (
-    def?.type === "Variable" &&
-    def.parent?.kind === "const" &&
-    def.node?.id?.type === "Identifier"
-  ) {
-    seen.add(variable);
-    return namespaceBinding(def.node.init, context, bindings, seen);
-  }
-  return null;
-}
-
-function matches(target, binding, name) {
-  return (
-    binding &&
-    name !== null &&
-    (target.source === undefined || target.source === binding.source) &&
-    target.imported?.test(name)
-  );
-}
-
-function patternKey(property) {
-  return memberPropertyName({ property: property.key, computed: property.computed });
-}
-
-function patternLocal(property) {
-  const value = property.value?.type === "AssignmentPattern" ? property.value.left : property.value;
-  return value?.type === "Identifier" ? value : null;
-}
-
-function namespaceVisitors({ context, targets, report, bindings, suppressed }) {
-  function bindingOf(expression) {
-    return namespaceBinding(expression, context, bindings);
-  }
-  function remember(id, source, name) {
-    bindings.set(resolveVariable(id, context), { source, name });
+function namespaceVisitors({
+  context,
+  targets,
+  report,
+  bindings,
+  suppressed,
+  includeTypeImports = false,
+}) {
+  const hasImportTargets = targets.some((t) => t.imported || t.source !== undefined);
+  const bindingOf = (expr, allowTypeOnly = false) =>
+    namespaceBinding(expr, context, bindings, { includeTypeImports, allowTypeOnly });
+  const remember = (id, source, name, typeOnly = false) =>
+    bindings.set(resolveVariable(id, context), { source, name, typeOnly });
+  function reportUnanalyzable(node, source) {
+    if (
+      !suppressed(node) &&
+      targets.some((t) => t.imported && (t.source === undefined || sourcesMatch(t.source, source)))
+    ) {
+      context.report({ node, messageId: "unanalyzable", data: { name: source } });
+    }
   }
   function sourceLoad(node, source) {
     for (const target of targets) {
-      if (target.source === source) {
+      if (target.source !== undefined && sourcesMatch(target.source, source)) {
         report(
           node,
           target,
@@ -79,18 +56,10 @@ function namespaceVisitors({ context, targets, report, bindings, suppressed }) {
   }
   function member(node) {
     const binding = bindingOf(node.object);
+    if (!binding) return;
     const name = memberPropertyName(node);
-    if (
-      binding &&
-      !name &&
-      targets.some(
-        (target) =>
-          target.imported && (target.source === undefined || target.source === binding.source),
-      )
-    ) {
-      if (!suppressed(node)) {
-        context.report({ node, messageId: "unanalyzable", data: { name: binding.source } });
-      }
+    if (!name) {
+      reportUnanalyzable(node, binding.source);
       return;
     }
     for (const target of targets) if (matches(target, binding, name)) report(node, target, name);
@@ -103,45 +72,34 @@ function namespaceVisitors({ context, targets, report, bindings, suppressed }) {
         : parent.type === "AssignmentExpression"
           ? parent.right
           : null;
-    if (!value) return;
-    const binding = bindingOf(value);
+    const binding = value ? bindingOf(value) : null;
+    if (!binding) return;
     for (const property of node.properties) {
-      if (property.type === "RestElement" && binding) sourceLoad(property, binding.source);
+      if (property.type === "RestElement") sourceLoad(property, binding.source);
       if (property.type !== "Property") continue;
       const name = patternKey(property);
       const local = patternLocal(property);
-      if (
-        binding &&
-        !name &&
-        targets.some(
-          (target) =>
-            target.imported && (target.source === undefined || target.source === binding.source),
-        )
-      ) {
-        if (!suppressed(property)) {
-          context.report({
-            node: property,
-            messageId: "unanalyzable",
-            data: { name: binding.source },
-          });
-        }
+      if (!name) {
+        reportUnanalyzable(property, binding.source);
         continue;
       }
-      if (binding && name && local) remember(local, binding.source, name);
+      if (local) remember(local, binding.source, name);
       for (const target of targets)
         if (matches(target, binding, name)) report(property, target, name);
     }
   }
   function reexport(node) {
-    if (!node.source || node.exportKind === "type") return;
+    if (!node.source || (!includeTypeImports && node.exportKind === "type")) return;
     const binding = { source: node.source.value };
     for (const target of targets) {
       if (node.type === "ExportAllDeclaration") {
-        if (target.source === binding.source) report(node, target, binding.source);
+        if (target.source !== undefined && sourcesMatch(target.source, binding.source)) {
+          report(node, target, binding.source);
+        }
         continue;
       }
       for (const specifier of node.specifiers) {
-        if (specifier.exportKind === "type") continue;
+        if (!includeTypeImports && specifier.exportKind === "type") continue;
         const name = specifier.local.name ?? specifier.local.value;
         if (matches(target, binding, name)) report(specifier, target, name);
       }
@@ -154,10 +112,77 @@ function namespaceVisitors({ context, targets, report, bindings, suppressed }) {
     const binding = bindingOf(value);
     if (!binding) return;
     remember(destination, binding.source, null);
-    sourceLoad(value, binding.source);
+  }
+  function checkTypeQuery(query, binding) {
+    let top = query;
+    while (top.parent?.type === "TSParenthesizedType") top = top.parent;
+    if (top.parent?.type === "TSIndexedAccessType" && top.parent.objectType === top) {
+      const index = top.parent.indexType;
+      const lit = index?.type === "TSLiteralType" ? index.literal : null;
+      if (lit?.type === "Literal" && typeof lit.value === "string") {
+        for (const t of targets)
+          if (matches(t, binding, lit.value)) report(top.parent, t, lit.value);
+      }
+      return;
+    }
+    sourceLoad(query, binding.source);
+  }
+  function identifier(node) {
+    if (insideImportEquals(node)) return;
+    const parent = node.parent;
+    if (parent.type === "TSQualifiedName") {
+      if (parent.left !== node || !includeTypeImports) return;
+      const binding = bindingOf(node, true);
+      if (!binding) return;
+      for (const t of targets)
+        if (matches(t, binding, parent.right.name)) report(parent, t, parent.right.name);
+      return;
+    }
+    if (parent.type === "TSTypeQuery" && parent.exprName === node) {
+      if (!includeTypeImports) return;
+      const binding = bindingOf(node, true);
+      if (binding) checkTypeQuery(parent, binding);
+      return;
+    }
+    if (parent.type === "ExportSpecifier") {
+      if (parent.parent?.source || parent.local !== node) return;
+      const typeExport = parent.exportKind === "type" || parent.parent?.exportKind === "type";
+      if (typeExport && !includeTypeImports) return;
+      const binding = bindingOf(node, typeExport);
+      if (binding) sourceLoad(typeExport ? parent : node, binding.source);
+      return;
+    }
+    if (!isReference(node) || isWriteTarget(node)) {
+      if (includeTypeImports && isTypePosition(node)) {
+        const binding = bindingOf(node, true);
+        if (binding) sourceLoad(node, binding.source);
+      }
+      return;
+    }
+    const binding = bindingOf(node, false);
+    if (!binding) return;
+    const top = unwrapValueForwarding(node);
+    const outer = top.parent;
+    if (outer?.type === "MemberExpression" && outer.object === top) return;
+    if (
+      outer?.type === "VariableDeclarator" &&
+      outer.init === top &&
+      outer.id.type === "ObjectPattern"
+    )
+      return;
+    if (
+      outer?.type === "AssignmentExpression" &&
+      outer.operator === "=" &&
+      outer.right === top &&
+      outer.left.type === "ObjectPattern" &&
+      resultDiscarded(outer)
+    )
+      return;
+    sourceLoad(node, binding.source);
   }
   return {
     dynamicSource,
+    sourceLoad,
     visitors: {
       MemberExpression: member,
       ObjectPattern: destructure,
@@ -165,6 +190,7 @@ function namespaceVisitors({ context, targets, report, bindings, suppressed }) {
       AssignmentExpression: namespaceAlias,
       ExportNamedDeclaration: reexport,
       ExportAllDeclaration: reexport,
+      ...(hasImportTargets ? { Identifier: identifier } : {}),
     },
   };
 }

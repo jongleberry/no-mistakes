@@ -18,7 +18,12 @@ reports a path that reaches a forbidden file or module.
 `excludeRoots` removes origins using the same selectors. `forbiddenModules` and
 `forbiddenFiles` are glob patterns for blocked module specifiers and file paths.
 `relationships` selects graph edge kinds. Omitted `relationships` follows all
-standard edge families; other lists default empty.
+standard edge families; other lists default empty. `includeTypeImports` defaults
+to `true`, following compile-time type-only imports (`type-import`, including
+`import type`, inline `type` specifiers, `export type ... from`, and
+`import("...").Type`) and workspace type imports (`workspace-type-import`)
+alongside `node:*` and unresolved-relative type-only imports; set
+`includeTypeImports: false` to turn type-only imports off across all of them.
 
 With `resource` enabled, check computed field keys and field decorator expressions
 when a class has no callers. Their literal file reads run during class definition.
@@ -27,7 +32,10 @@ Use `relationships: [import]` only for a boundary intended to cover imports alon
 Directory roots select source files recursively from the request's discovered
 graph, within the rule's project, include, and exclude filters. File roots remain
 valid, missing roots are skipped, and overlapping roots select each source once.
-Each finding names its source file and includes a query for that file.
+Each finding names its source file; findings backed by canonical graph nodes
+include a `Reproduce: no-mistakes dependencies ...` query for that file, while
+supplemental `node:*` and unresolved-relative findings omit `Reproduce:` because
+those targets have no graph nodes.
 Reachability may follow dependencies outside the origin directory. Default
 relationships retain that support across configured source boundaries. React
 render analysis skips its detailed walks only when the existing component
@@ -40,7 +48,8 @@ rules:
     projects: [web]
     options:
       roots: ["web/app"]
-      forbiddenModules: ["fs", "node:*"]
+      forbiddenModules: ["fs", "child_process"]
+      includeTypeImports: false
       relationships: [import, workspace]
 ```
 
@@ -53,10 +62,25 @@ path separators, as in the existing `forbiddenFiles` matcher. Prefer `**` when
 expressing recursive directory policies explicitly. NuGet `PackageReference`
 module nodes reached via `dotnet-project` match `forbiddenModules`
 case-insensitively to follow NuGet package identity (reporting the original
-`PackageReference` spelling in `target` and `Reproduce:` commands). Other
+`PackageReference` spelling in `target` and `Reproduce:` commands). On JS/TS
+import edges (`import`, `type-import`, `dynamic-import`,
+`conditional-dynamic-import`, `require`, `require-resolve`), exact
+bare-importable Node.js built-ins and built-in subpaths match in both directions
+(`child_process` and `node:child_process`, `fs/promises` and `node:fs/promises`,
+or `node:*` matching `child_process`), reporting the authored specifier spelling
+(`no-mistakes dependencies --target-module` continues to match graph module
+nodes without `node:` aliasing). Packages, npm subpaths (`process/browser`,
+`punycode/`), and `node:`-only built-ins (`test` vs `node:test`, `test/reporters`
+vs `node:test/reporters`, `sqlite` vs `node:sqlite`, and `package.json`
+`package` edges) are never treated as built-in aliases. Other
 module ecosystems and `forbiddenFiles` remain case-sensitive. Patterns do not
-resolve import specifiers: the shared resolver resolves imports first, and the
-rule matches their canonical graph file paths.
+resolve import specifiers for existing files: the shared resolver resolves
+imports first, and the rule matches their canonical graph file paths. When a
+relative specifier (`./...`, `../...`, `.`, `..`) does not resolve on disk, the
+rule normalizes it against the importing file's directory and matches
+`forbiddenFiles` (and `exceptions[].allowedFiles`) against the repository-relative
+path the import would have (for example, `export * from "../missing/listener"`
+in `packages/web/src/index.ts` matches `packages/web/missing/listener`).
 
 Root patterns expand only over the request's discovered graph files; they do
 not walk the filesystem or widen the configured project/include scope. Literal
@@ -166,12 +190,14 @@ public boundary owns any server-only implementation detail.
 Move the dependency behind an allowed boundary or remove the import.
 
 `relationships` limits which graph edges participate in reachability. Use
-`import` plus `workspace` for import/module boundaries: `import` includes
-static, dynamic, and `require()` imports as well as compile-time type-only
-dependencies, while `workspace` follows imports through local workspace package
-entry points. Omitting `relationships` uses every standard relationship family,
-including routes, tests, queues, resources, and Playwright edges; keep that
-broader behavior only when the boundary intentionally spans those domains.
+`import` plus `workspace` for import/module boundaries: by default
+(`includeTypeImports: true`), `import` covers static, type-only, dynamic, and
+`require()` imports, and `workspace` follows runtime and type-only imports
+through local workspace package entry points; set `includeTypeImports: false`
+when compile-time type-only imports are allowed across the boundary. Omitting
+`relationships` uses every standard relationship family, including routes,
+tests, queues, resources, and Playwright edges; keep that broader behavior only
+when the boundary intentionally spans those domains.
 
 ## Suppression
 

@@ -373,3 +373,41 @@ fn symbols_with_explicit_tsconfig_path() {
         serde_json::from_str(&stdout(&output)).expect("valid json from symbols");
     assert!(json["files"].as_array().is_some());
 }
+
+#[test]
+fn dependencies_target_module_keeps_node_prefix_and_bare_spellings_distinct() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/forbidden-dependencies/fixture/import-forms-default");
+
+    let exact_bare = run(&[
+        "dependencies",
+        "src/violators/direct.mts",
+        "--root",
+        root.to_str().unwrap(),
+        "--target-module",
+        "worker_threads",
+        "--format",
+        "paths",
+    ]);
+    assert!(exact_bare.status.success());
+    assert_eq!(stdout(&exact_bare), "worker_threads\n");
+
+    for aliased_glob in ["node:worker_threads", "node:*"] {
+        let prefixed = run(&[
+            "dependencies",
+            "src/violators/direct.mts",
+            "--root",
+            root.to_str().unwrap(),
+            "--target-module",
+            aliased_glob,
+            "--format",
+            "paths",
+        ]);
+        assert!(prefixed.status.success());
+        assert_eq!(
+            stdout(&prefixed),
+            "",
+            "dependencies --target-module {aliased_glob} must match main without node: aliasing"
+        );
+    }
+}

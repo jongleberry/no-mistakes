@@ -1,5 +1,5 @@
 use super::parse::{ParsedRustFile, RustIdentRef};
-use super::parse_bindings::RustNs;
+use super::parse_bindings::{LocalShadow, RustNs};
 use super::resolve_exports::{module_exports, ModuleExports};
 use super::resolve_index::{DeclKey, ModIndex, ModKey};
 use super::resolve_paths::{extend_mod, is_local_or_ws_path, resolve_item_path, resolve_mod_path, ScopedMap};
@@ -11,7 +11,7 @@ use std::path::Path;
 #[derive(Clone)]
 pub(super) enum ExplicitBinding {
     Decl(DeclKey),
-    ShadowOnly,
+    ShadowOnly { is_pat_value: bool },
 }
 
 pub(super) enum IdentResolution {
@@ -19,17 +19,18 @@ pub(super) enum IdentResolution {
     ImportedDecl(DeclKey),
 }
 
-type NsScopedMap = HashMap<(Vec<String>, Vec<usize>, String, RustNs), ExplicitBinding>;
-type GlobLevel = Vec<(bool, ModuleExports)>;
+pub(super) type NsScopedMap = HashMap<(Vec<String>, Vec<usize>, String, RustNs), ExplicitBinding>;
+pub(super) type GlobLevel = Vec<(bool, ModuleExports)>;
 
 #[derive(Default)]
 pub(super) struct FileScopes {
-    prod_explicit: NsScopedMap,
-    test_explicit: NsScopedMap,
-    external_uses: HashSet<(Vec<String>, Vec<usize>, String)>,
+    pub(super) prod_explicit: NsScopedMap,
+    pub(super) test_explicit: NsScopedMap,
+    pub(super) external_uses: HashSet<(Vec<String>, Vec<usize>, String)>,
+    pub(super) unresolved_globs: HashSet<(Vec<String>, Vec<usize>)>,
     pub(super) prod_mod_aliases: ScopedMap<ModKey>,
     pub(super) test_mod_aliases: ScopedMap<ModKey>,
-    globs: HashMap<(Vec<String>, Vec<usize>), GlobLevel>,
+    pub(super) globs: HashMap<(Vec<String>, Vec<usize>), GlobLevel>,
 }
 
 fn insert_ns_binding(
@@ -60,7 +61,8 @@ impl FileScopes {
         let mut scopes = Self::default();
         for b in &pf.item_bindings {
             let map = if file_is_test || b.in_cfg_test { &mut scopes.test_explicit } else { &mut scopes.prod_explicit };
-            insert_ns_binding(map, (&b.mod_path, &b.scope, &b.name), b.ns, ExplicitBinding::ShadowOnly, false);
+            let binding = ExplicitBinding::ShadowOnly { is_pat_value: b.is_pat_value };
+            insert_ns_binding(map, (&b.mod_path, &b.scope, &b.name), b.ns, binding, false);
         }
         for u in &pf.uses {
             let is_test = file_is_test || u.in_cfg_test;
@@ -69,13 +71,16 @@ impl FileScopes {
                 if let Some(target_mod) = resolve_mod_path(&cur_mod, &u.segments, ws, idx) {
                     let exports = module_exports(&target_mod, idx);
                     scopes.globs.entry((u.mod_path.clone(), u.scope.clone())).or_default().push((is_test, exports));
-                } else if !u.is_reexport && !is_test && is_local_or_ws_path(&cur_mod, &u.segments, ws) {
-                    idx.unanalyzable.push((
-                        file.to_path_buf(),
-                        u.line,
-                        format!("unresolved Rust glob import `{}::*`", u.segments.join("::")),
-                    ));
-                    idx.broken_crates.insert(base_mod.crate_dir.clone());
+                } else {
+                    scopes.unresolved_globs.insert((u.mod_path.clone(), u.scope.clone()));
+                    if !u.is_reexport && !is_test && is_local_or_ws_path(&cur_mod, &u.segments, ws) {
+                        idx.unanalyzable.push((
+                            file.to_path_buf(),
+                            u.line,
+                            format!("unresolved Rust glob import `{}::*`", u.segments.join("::")),
+                        ));
+                        idx.broken_crates.insert(base_mod.crate_dir.clone());
+                    }
                 }
                 continue;
             }
@@ -101,10 +106,9 @@ impl FileScopes {
                 let mod_map = if is_test { &mut scopes.test_mod_aliases } else { &mut scopes.prod_mod_aliases };
                 mod_map.insert((u.mod_path.clone(), u.scope.clone(), local.clone()), target_mod);
                 let map = if is_test { &mut scopes.test_explicit } else { &mut scopes.prod_explicit };
-                insert_ns_binding(map, (&u.mod_path, &u.scope, &local), RustNs::TYPE, ExplicitBinding::ShadowOnly, false);
+                let binding = ExplicitBinding::ShadowOnly { is_pat_value: false };
+                insert_ns_binding(map, (&u.mod_path, &u.scope, &local), RustNs::TYPE, binding, false);
             }
-            // External `use` (std/core/external crate): namespace is unknown, so shadow globs in
-            // test context (avoiding false test-only reports) without shadowing production refs.
             if !resolved_any {
                 scopes.external_uses.insert((u.mod_path.clone(), u.scope.clone(), local));
             }
@@ -119,8 +123,16 @@ impl FileScopes {
         is_test: bool,
         idx: &ModIndex,
     ) -> Vec<IdentResolution> {
+        if iref.is_pat_ident {
+            return self.resolve_pat_ident(iref, cur_mod, is_test, idx);
+        }
         let mut active_ns = iref.ns.unwrap_or(RustNs::BOTH);
-        if iref.shadowed_by_local {
+        let shadowed = match iref.local_shadow {
+            LocalShadow::None => false,
+            LocalShadow::Definite => true,
+            LocalShadow::PlainPat => !self.may_be_pat_value_in_scope(iref, cur_mod, is_test, idx),
+        };
+        if shadowed {
             active_ns = active_ns.without(RustNs::VALUE);
         }
         let mut out = Vec::new();
@@ -147,7 +159,7 @@ impl FileScopes {
                 if let Some(binding) = self.test_explicit.get(&key) {
                     return match binding {
                         ExplicitBinding::Decl(dk) => vec![IdentResolution::ImportedDecl(dk.clone())],
-                        ExplicitBinding::ShadowOnly => Vec::new(),
+                        ExplicitBinding::ShadowOnly { .. } => Vec::new(),
                     };
                 }
             }
@@ -160,7 +172,7 @@ impl FileScopes {
             if let Some(binding) = self.prod_explicit.get(&key) {
                 return match binding {
                     ExplicitBinding::Decl(dk) => vec![IdentResolution::ImportedDecl(dk.clone())],
-                    ExplicitBinding::ShadowOnly => Vec::new(),
+                    ExplicitBinding::ShadowOnly { .. } => Vec::new(),
                 };
             }
             if is_test && self.external_uses.contains(&(iref.mod_path.clone(), scope_prefix.clone(), iref.name.clone())) {
@@ -171,23 +183,15 @@ impl FileScopes {
                 let mut matched = Vec::new();
                 let mut seen: HashSet<&DeclKey> = HashSet::new();
                 for (glob_is_test, exports) in level_globs {
-                    if *glob_is_test && !is_test {
-                        continue;
-                    }
-                    if is_test && exports.external_names.contains(&iref.name) && !exports.direct_keys.contains(&ns_key) {
-                        continue;
-                    }
+                    if *glob_is_test && !is_test { continue; }
+                    if is_test && exports.external_names.contains(&iref.name) && !exports.direct_keys.contains(&ns_key) { continue; }
                     for dk in exports.by_ns.get(&ns_key).into_iter().flatten() {
-                        if idx.decls.get(dk).is_some_and(|(_, d)| can_see(cur_mod, &dk.module, &d.vis))
-                            && seen.insert(dk)
-                        {
+                        if idx.decls.get(dk).is_some_and(|(_, d)| can_see(cur_mod, &dk.module, &d.vis)) && seen.insert(dk) {
                             matched.push(IdentResolution::ImportedDecl(dk.clone()));
                         }
                     }
                 }
-                if !matched.is_empty() {
-                    return matched;
-                }
+                if !matched.is_empty() { return matched; }
             }
         }
         Vec::new()

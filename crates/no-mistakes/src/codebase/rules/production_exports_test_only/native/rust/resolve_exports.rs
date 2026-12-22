@@ -13,7 +13,9 @@ pub(super) struct ModuleExports {
     pub(super) external_names: HashSet<String>,
 }
 
-/// Memoized O(V + E) module export map computation with Tarjan SCC + fixed-point for glob cycles.
+/// Memoized module export map computation with Tarjan SCC + fixed-point for glob cycles.
+/// Each module's export map is computed once (avoiding exponential path walks on diamond chains);
+/// merging child maps into parents also costs in proportion to the exported names.
 pub(super) fn module_exports(module: &ModKey, idx: &mut ModIndex) -> ModuleExports {
     if let Some(cached) = idx.exports_cache.get(module) {
         return cached.clone();

@@ -147,6 +147,11 @@ fn production_exports_native_check_json_snapshot() {
         "fixture/native/edge-cases/rust-glob-diamond-chain",
         ".",
     );
+    let edge_rust_glob_consts_and_patterns = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-glob-consts-and-patterns",
+        ".",
+    );
     assert_saved_fixture(
         "production_exports_native",
         &[
@@ -314,6 +319,11 @@ fn production_exports_native_check_json_snapshot() {
                 "edge_rust_glob_diamond_chain",
                 edge_rust_glob_diamond_chain.clone(),
                 edge_rust_glob_diamond_chain.join("default.yml"),
+            ),
+            (
+                "edge_rust_glob_consts_and_patterns",
+                edge_rust_glob_consts_and_patterns.clone(),
+                edge_rust_glob_consts_and_patterns.join("default.yml"),
             ),
         ],
     );

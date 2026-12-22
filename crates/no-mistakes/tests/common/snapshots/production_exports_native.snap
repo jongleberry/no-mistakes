@@ -835,6 +835,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "edge_rust_glob_consts_and_patterns": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/lib.rs",
+          "line": 20,
+          "message": "production export `shadowed_by_mut` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn shadowed_by_mut() -> i32 { 50 }",
+          "target": "shadowed_by_mut"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 7,
+          "message": "production export `UNUSED_BUF_SIZE` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub const UNUSED_BUF_SIZE: usize = 16;",
+          "target": "UNUSED_BUF_SIZE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "edge_rust_glob_diamond_chain": {
     "exitCode": 1,
     "report": {

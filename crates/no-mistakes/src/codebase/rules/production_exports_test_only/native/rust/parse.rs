@@ -1,7 +1,7 @@
 use super::parse_attrs::{
     collect_use_tree, extract_path_attr, is_entrypoint, item_has_cfg_test, item_macro_unanalyzable,
 };
-use super::parse_bindings::{struct_ns, RustNs};
+use super::parse_bindings::{struct_is_pat_value, struct_ns, LocalShadow, RustNs};
 use super::parse_refs::collect_refs;
 use crate::codebase::ts_source::SourceStore;
 use std::path::Path;
@@ -22,6 +22,7 @@ pub(super) struct RustDecl {
     pub(super) line: usize,
     pub(super) vis: RustVisibility,
     pub(super) ns: RustNs,
+    pub(super) is_pat_value: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -59,8 +60,9 @@ pub(super) struct RustIdentRef {
     pub(super) scope: Vec<usize>,
     pub(super) name: String,
     pub(super) in_cfg_test: bool,
-    pub(super) shadowed_by_local: bool,
+    pub(super) local_shadow: LocalShadow,
     pub(super) ns: Option<RustNs>,
+    pub(super) is_pat_ident: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -70,6 +72,7 @@ pub(super) struct RustItemBinding {
     pub(super) name: String,
     pub(super) in_cfg_test: bool,
     pub(super) ns: RustNs,
+    pub(super) is_pat_value: bool,
 }
 
 #[derive(Default)]
@@ -113,13 +116,13 @@ fn collect_items(
     for item in items {
         let item_test = in_cfg_test || item_has_cfg_test(item);
         match item {
-            Item::Fn(it) if !item_test => record_decl(mod_path, &it.sig.ident, &it.vis, &it.attrs, true, RustNs::VALUE, out),
-            Item::Struct(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, false, struct_ns(&it.fields), out),
-            Item::Enum(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, false, RustNs::TYPE, out),
-            Item::Trait(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, false, RustNs::TYPE, out),
-            Item::Type(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, false, RustNs::TYPE, out),
-            Item::Const(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, false, RustNs::VALUE, out),
-            Item::Static(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, false, RustNs::VALUE, out),
+            Item::Fn(it) if !item_test => record_decl(mod_path, &it.sig.ident, &it.vis, &it.attrs, (true, RustNs::VALUE, false), out),
+            Item::Struct(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, (false, struct_ns(&it.fields), struct_is_pat_value(&it.fields)), out),
+            Item::Enum(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, (false, RustNs::TYPE, false), out),
+            Item::Trait(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, (false, RustNs::TYPE, false), out),
+            Item::Type(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, (false, RustNs::TYPE, false), out),
+            Item::Const(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, (false, RustNs::VALUE, true), out),
+            Item::Static(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, (false, RustNs::VALUE, true), out),
             Item::Mod(it) => {
                 if let Some((_, nested)) = &it.content {
                     mod_path.push(it.ident.to_string());
@@ -151,8 +154,7 @@ fn record_decl(
     ident: &syn::Ident,
     vis: &Visibility,
     attrs: &[syn::Attribute],
-    is_fn: bool,
-    ns: RustNs,
+    (is_fn, ns, is_pat_value): (bool, RustNs, bool),
     out: &mut ParsedRustFile,
 ) {
     let Some(vis) = parse_visibility(vis) else {
@@ -168,6 +170,7 @@ fn record_decl(
         line: ident.span().start().line.max(1),
         vis,
         ns,
+        is_pat_value,
     });
 }
 

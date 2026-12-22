@@ -11,6 +11,7 @@ mod resolve_paths;
 mod resolve_report;
 mod resolve_reexports;
 mod resolve_scope;
+mod resolve_scope_pat;
 mod resolve_vis;
 
 use super::{append_native_report, native_uncertain, NativeContext};

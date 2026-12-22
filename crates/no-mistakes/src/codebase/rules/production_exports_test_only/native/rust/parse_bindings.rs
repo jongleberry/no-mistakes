@@ -14,17 +14,19 @@ impl RustNs {
     pub(super) const VALUE: Self = Self(2);
     pub(super) const BOTH: Self = Self(3);
 
-    pub(super) const fn contains(self, other: Self) -> bool {
-        (self.0 & other.0) == other.0
-    }
+    pub(super) const fn contains(self, other: Self) -> bool { (self.0 & other.0) == other.0 }
+    pub(super) const fn intersects(self, other: Self) -> bool { (self.0 & other.0) != 0 }
+    pub(super) const fn without(self, other: Self) -> Self { Self(self.0 & !other.0) }
+}
 
-    pub(super) const fn intersects(self, other: Self) -> bool {
-        (self.0 & other.0) != 0
-    }
-
-    pub(super) const fn without(self, other: Self) -> Self {
-        Self(self.0 & !other.0)
-    }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum LocalShadow {
+    None,
+    /// Bound by a plain `Pat::Ident` (no `ref`, `mut`, or `@`): shadows only when no const,
+    /// static, unit/tuple struct, external `use`, or unresolved glob could match that name.
+    PlainPat,
+    /// Bound with `ref`, `mut`, or `@`: always binds a new local in `VALUE`.
+    Definite,
 }
 
 pub(super) fn struct_ns(fields: &Fields) -> RustNs {
@@ -34,13 +36,22 @@ pub(super) fn struct_ns(fields: &Fields) -> RustNs {
     }
 }
 
-pub(super) fn collect_pat_bindings(pat: &Pat, out: &mut Vec<String>) {
+pub(super) fn struct_is_pat_value(fields: &Fields) -> bool {
+    matches!(fields, Fields::Unnamed(_) | Fields::Unit)
+}
+
+pub(super) fn is_plain_pat_ident(p: &syn::PatIdent) -> bool {
+    p.by_ref.is_none() && p.mutability.is_none() && p.subpat.is_none() && p.ident != "_"
+}
+
+pub(super) fn collect_pat_bindings(pat: &Pat, out: &mut Vec<(String, bool)>) {
     match pat {
         Pat::Guard(p) => collect_pat_bindings(&p.pat, out),
         Pat::Ident(p) => {
             let name = p.ident.to_string();
             if name != "_" {
-                out.push(name);
+                let definite = p.by_ref.is_some() || p.mutability.is_some() || p.subpat.is_some();
+                out.push((name, definite));
             }
             if let Some((_, sub)) = &p.subpat {
                 collect_pat_bindings(sub, out);
@@ -54,21 +65,13 @@ pub(super) fn collect_pat_bindings(pat: &Pat, out: &mut Vec<String>) {
         Pat::Tuple(p) => p.elems.iter().for_each(|e| collect_pat_bindings(e, out)),
         Pat::TupleStruct(p) => p.elems.iter().for_each(|e| collect_pat_bindings(e, out)),
         Pat::Type(p) => collect_pat_bindings(&p.pat, out),
-        // Variants that introduce no pattern bindings:
-        Pat::Const(_)
-        | Pat::Lit(_)
-        | Pat::Macro(_)
-        | Pat::Path(_)
-        | Pat::Range(_)
-        | Pat::Rest(_)
-        | Pat::Verbatim(_)
-        | Pat::Wild(_) => {}
+        Pat::Const(_) | Pat::Lit(_) | Pat::Macro(_) | Pat::Path(_) | Pat::Range(_) | Pat::Rest(_) | Pat::Verbatim(_) | Pat::Wild(_) => {}
         // `syn::Pat` is `#[non_exhaustive]`; all syn 3 variants are listed explicitly above.
         _ => {}
     }
 }
 
-pub(super) fn collect_fn_arg_bindings(inputs: &Punctuated<FnArg, Comma>, out: &mut Vec<String>) {
+pub(super) fn collect_fn_arg_bindings(inputs: &Punctuated<FnArg, Comma>, out: &mut Vec<(String, bool)>) {
     for arg in inputs {
         if let FnArg::Typed(pt) = arg {
             collect_pat_bindings(&pt.pat, out);
@@ -76,24 +79,24 @@ pub(super) fn collect_fn_arg_bindings(inputs: &Punctuated<FnArg, Comma>, out: &m
     }
 }
 
-pub(super) fn item_binding_names(item: &Item) -> Vec<(String, RustNs)> {
+pub(super) fn item_binding_names(item: &Item) -> Vec<(String, RustNs, bool)> {
     match item {
-        Item::Fn(it) => vec![(it.sig.ident.to_string(), RustNs::VALUE)],
-        Item::Struct(it) => vec![(it.ident.to_string(), struct_ns(&it.fields))],
-        Item::Enum(it) => vec![(it.ident.to_string(), RustNs::TYPE)],
-        Item::Trait(it) => vec![(it.ident.to_string(), RustNs::TYPE)],
-        Item::Type(it) => vec![(it.ident.to_string(), RustNs::TYPE)],
-        Item::Const(it) => vec![(it.ident.to_string(), RustNs::VALUE)],
-        Item::Static(it) => vec![(it.ident.to_string(), RustNs::VALUE)],
-        Item::Union(it) => vec![(it.ident.to_string(), RustNs::TYPE)],
-        Item::Mod(it) => vec![(it.ident.to_string(), RustNs::TYPE)],
+        Item::Fn(it) => vec![(it.sig.ident.to_string(), RustNs::VALUE, false)],
+        Item::Struct(it) => vec![(it.ident.to_string(), struct_ns(&it.fields), struct_is_pat_value(&it.fields))],
+        Item::Enum(it) => vec![(it.ident.to_string(), RustNs::TYPE, false)],
+        Item::Trait(it) => vec![(it.ident.to_string(), RustNs::TYPE, false)],
+        Item::Type(it) => vec![(it.ident.to_string(), RustNs::TYPE, false)],
+        Item::Const(it) => vec![(it.ident.to_string(), RustNs::VALUE, true)],
+        Item::Static(it) => vec![(it.ident.to_string(), RustNs::VALUE, true)],
+        Item::Union(it) => vec![(it.ident.to_string(), RustNs::TYPE, false)],
+        Item::Mod(it) => vec![(it.ident.to_string(), RustNs::TYPE, false)],
         Item::ForeignMod(it) => it
             .items
             .iter()
             .filter_map(|fi| match fi {
-                ForeignItem::Fn(f) => Some((f.sig.ident.to_string(), RustNs::VALUE)),
-                ForeignItem::Static(s) => Some((s.ident.to_string(), RustNs::VALUE)),
-                ForeignItem::Type(t) => Some((t.ident.to_string(), RustNs::TYPE)),
+                ForeignItem::Fn(f) => Some((f.sig.ident.to_string(), RustNs::VALUE, false)),
+                ForeignItem::Static(s) => Some((s.ident.to_string(), RustNs::VALUE, true)),
+                ForeignItem::Type(t) => Some((t.ident.to_string(), RustNs::TYPE, false)),
                 _ => None,
             })
             .collect(),
@@ -118,11 +121,22 @@ pub(super) fn item_is_test(item: &Item) -> bool {
     is_test_item(attrs)
 }
 
+pub(super) fn lookup_local_shadow(locals: &[Vec<(String, bool)>], name: &str) -> LocalShadow {
+    for frame in locals.iter().rev() {
+        for (n, definite) in frame.iter().rev() {
+            if n == name {
+                return if *definite { LocalShadow::Definite } else { LocalShadow::PlainPat };
+            }
+        }
+    }
+    LocalShadow::None
+}
+
 pub(super) fn scan_tokens(
     stream: TokenStream,
     mod_path: &[String],
     scope: &[usize],
-    locals: &[Vec<String>],
+    locals: &[Vec<(String, bool)>],
     in_cfg_test: bool,
     out: &mut ParsedRustFile,
 ) {
@@ -154,14 +168,15 @@ pub(super) fn scan_tokens(
                     });
                 } else {
                     let name = segs.remove(0);
-                    let shadowed = locals.iter().any(|f| f.iter().any(|n| n == &name));
+                    let local_shadow = lookup_local_shadow(locals, &name);
                     out.ident_refs.push(RustIdentRef {
                         mod_path: mod_path.to_vec(),
                         scope: scope.to_vec(),
                         name,
                         in_cfg_test,
-                        shadowed_by_local: shadowed,
+                        local_shadow,
                         ns: None,
+                        is_pat_ident: false,
                     });
                 }
                 i = j;

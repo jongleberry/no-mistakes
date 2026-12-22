@@ -3,11 +3,11 @@ use super::parse_attrs::{collect_use_tree, has_cfg_test, is_test_item};
 use super::parse_bindings::{collect_pat_bindings, item_binding_names, item_is_test, scan_tokens, RustNs};
 use syn::visit::{self, Visit};
 use syn::{
-    Arm, Attribute, Block, ExprClosure, ExprForLoop, ExprIf, ExprStruct, ExprWhile, ImplItemConst,
-    ImplItemFn, ImplItemType, Item, ItemConst, ItemEnum, ItemFn, ItemForeignMod, ItemImpl,
-    ItemMacro, ItemMod, ItemStatic, ItemStruct, ItemTrait, ItemType, ItemUnion, ItemUse, Local,
-    Macro, PatGuard, PatStruct, Path, TraitBound, TraitItemConst, TraitItemFn, TraitItemType,
-    TypePath,
+    Arm, Attribute, Block, ExprClosure, ExprConst, ExprForLoop, ExprIf, ExprRepeat, ExprStruct,
+    ExprWhile, GenericArgument, ImplItemConst, ImplItemFn, ImplItemType, Item, ItemConst,
+    ItemEnum, ItemFn, ItemForeignMod, ItemImpl, ItemMacro, ItemMod, ItemStatic, ItemStruct,
+    ItemTrait, ItemType, ItemUnion, ItemUse, Local, Macro, PatGuard, PatIdent, PatStruct, Path,
+    TraitBound, TraitItemConst, TraitItemFn, TraitItemType, TypeArray, TypePath,
 };
 
 pub(super) fn collect_refs(file: &syn::File, out: &mut ParsedRustFile) {
@@ -25,7 +25,7 @@ pub(super) fn collect_refs(file: &syn::File, out: &mut ParsedRustFile) {
 pub(super) struct RefVisitor<'a> {
     pub(super) mod_path: Vec<String>,
     pub(super) scope: Vec<usize>,
-    pub(super) locals: Vec<Vec<String>>,
+    pub(super) locals: Vec<Vec<(String, bool)>>,
     pub(super) next_scope: usize,
     pub(super) in_cfg_test: bool,
     pub(super) out: &'a mut ParsedRustFile,
@@ -47,14 +47,12 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
 
     fn visit_item(&mut self, node: &'ast Item) {
         let in_test = self.in_cfg_test || item_is_test(node);
-        for (name, ns) in item_binding_names(node) {
+        for (name, ns, is_pat_value) in item_binding_names(node) {
             self.out.item_bindings.push(RustItemBinding {
-                mod_path: self.mod_path.clone(), scope: self.scope.clone(), name, in_cfg_test: in_test, ns,
+                mod_path: self.mod_path.clone(), scope: self.scope.clone(), name, in_cfg_test: in_test, ns, is_pat_value,
             });
         }
-        let saved_locals = std::mem::take(&mut self.locals);
-        visit::visit_item(self, node);
-        self.locals = saved_locals;
+        self.visit_without_locals(|this| visit::visit_item(this, node));
     }
 
     fn visit_block(&mut self, node: &'ast Block) {
@@ -89,18 +87,14 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
         self.locals.pop();
     }
 
-    fn visit_pat_guard(&mut self, node: &'ast PatGuard) {
-        self.visit_with_pat(&node.pat, |this| this.visit_expr(&node.guard));
+    fn visit_pat_ident(&mut self, node: &'ast PatIdent) {
+        self.record_plain_pat_ident(node);
+        visit::visit_pat_ident(self, node);
     }
 
-    fn visit_arm(&mut self, node: &'ast Arm) {
-        self.visit_with_pat(&node.pat, |this| this.visit_expr(&node.body));
-    }
-
-    fn visit_expr_for_loop(&mut self, node: &'ast ExprForLoop) {
-        self.visit_expr(&node.expr);
-        self.visit_with_pat(&node.pat, |this| this.visit_block(&node.body));
-    }
+    fn visit_pat_guard(&mut self, node: &'ast PatGuard) { self.visit_with_pat(&node.pat, |this| this.visit_expr(&node.guard)); }
+    fn visit_arm(&mut self, node: &'ast Arm) { self.visit_with_pat(&node.pat, |this| this.visit_expr(&node.body)); }
+    fn visit_expr_for_loop(&mut self, node: &'ast ExprForLoop) { self.visit_expr(&node.expr); self.visit_with_pat(&node.pat, |this| this.visit_block(&node.body)); }
 
     fn visit_expr_if(&mut self, node: &'ast ExprIf) {
         self.locals.push(Vec::new());
@@ -116,6 +110,12 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
         self.visit_block(&node.body);
         self.locals.pop();
     }
+
+    fn visit_expr_const(&mut self, node: &'ast ExprConst) { self.visit_without_locals(|this| visit::visit_expr_const(this, node)); }
+
+    fn visit_type_array(&mut self, node: &'ast TypeArray) { self.visit_type(&node.elem); self.visit_without_locals(|t| t.visit_expr(&node.len)); }
+    fn visit_expr_repeat(&mut self, node: &'ast ExprRepeat) { self.visit_expr(&node.expr); self.visit_without_locals(|t| t.visit_expr(&node.len)); }
+    fn visit_generic_argument(&mut self, node: &'ast GenericArgument) { self.visit_generic_arg(node); }
 
     fn visit_item_use(&mut self, node: &'ast ItemUse) {
         if self.scope.is_empty() { return; }
@@ -148,12 +148,11 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
     }
 
     cfg_test_item_visitors! {
-        visit_item_const: ItemConst, visit_item_static: ItemStatic,
-        visit_item_struct: ItemStruct, visit_item_enum: ItemEnum, visit_item_trait: ItemTrait,
-        visit_item_type: ItemType, visit_item_macro: ItemMacro, visit_item_union: ItemUnion,
-        visit_item_foreign_mod: ItemForeignMod, visit_impl_item_const: ImplItemConst,
-        visit_impl_item_type: ImplItemType, visit_trait_item_const: TraitItemConst,
-        visit_trait_item_type: TraitItemType,
+        visit_item_const: ItemConst, visit_item_static: ItemStatic, visit_item_struct: ItemStruct,
+        visit_item_enum: ItemEnum, visit_item_trait: ItemTrait, visit_item_type: ItemType,
+        visit_item_macro: ItemMacro, visit_item_union: ItemUnion, visit_item_foreign_mod: ItemForeignMod,
+        visit_impl_item_const: ImplItemConst, visit_impl_item_type: ImplItemType,
+        visit_trait_item_const: TraitItemConst, visit_trait_item_type: TraitItemType,
     }
 
     fn visit_type_path(&mut self, node: &'ast TypePath) {
@@ -180,17 +179,14 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
     }
 
     fn visit_path(&mut self, node: &'ast Path) {
-        self.record_path(node, Some(RustNs::VALUE));
+        self.record_path(node, Some(RustNs::VALUE), true);
         visit::visit_path(self, node);
     }
 
     fn visit_macro(&mut self, node: &'ast Macro) {
         if node.path.is_ident("include") && !self.in_cfg_test {
             let line = node.path.segments.first().map_or(1, |s| s.ident.span().start().line.max(1));
-            self.out.unanalyzable.push((
-                line,
-                "Rust include!() macro prevents static proof of production consumers".to_owned(),
-            ));
+            self.out.unanalyzable.push((line, "Rust include!() macro prevents static proof of production consumers".to_owned()));
         }
         scan_tokens(node.tokens.clone(), &self.mod_path, &self.scope, &self.locals, self.in_cfg_test, self.out);
     }

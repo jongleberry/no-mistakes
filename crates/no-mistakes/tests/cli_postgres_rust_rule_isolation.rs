@@ -177,7 +177,7 @@ fn prove(root: &Path) -> Result<(), String> {
     std::fs::write(scratch.join("without.yml"), without).unwrap();
     let configured = stripped(&check(&scratch, &scratch.join("with.yml")));
     let plain = stripped(&check(&scratch, &scratch.join("without.yml")));
-    std::fs::remove_dir_all(&scratch).ok();
+    let _ = std::fs::remove_dir_all(&scratch);
     if configured != plain {
         return Err(format!(
             "{}: other rules change when {RULE} is configured:\nwith: {configured}\nwithout: {plain}",

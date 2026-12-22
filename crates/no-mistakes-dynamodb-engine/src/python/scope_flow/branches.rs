@@ -2,9 +2,24 @@ use super::{
     hide_pattern, is_irrefutable_pattern, merge_into, merge_scopes, Exceptions, LoopExits,
     ScopeBinding,
 };
+use ruff_python_ast::visitor::Visitor;
 use ruff_python_ast::{Expr, Stmt, StmtIf, StmtMatch, StmtTry, StmtWhile};
 use std::collections::BTreeMap;
 type Scope<B> = BTreeMap<String, B>;
+
+// __exit__ and __aexit__ may suppress an exception raised while evaluating
+// an expression, even in a return or a loop that never breaks.
+fn may_raise(body: &[Stmt]) -> bool {
+    struct MayRaise(bool);
+    impl<'ast> Visitor<'ast> for MayRaise {
+        fn visit_expr(&mut self, expr: &'ast Expr) {
+            self.0 |= !matches!(expr, Expr::Name(_)) && !expr.is_literal_expr();
+        }
+    }
+    let mut visitor = MayRaise(false);
+    visitor.visit_body(body);
+    visitor.0
+}
 
 /// Block results say whether any path reaches the next statement.
 pub trait Flow<B: ScopeBinding, T: Copy> {
@@ -67,14 +82,23 @@ pub trait Flow<B: ScopeBinding, T: Copy> {
     }
 
     fn with_body(&mut self, body: &[Stmt], scope: &mut Scope<B>, ctx: T) -> bool {
-        // Only exceptions can be suppressed by __exit__ or __aexit__.
         let frame = self.exceptions();
         let outer = frame.raised.take();
+        let cleanup = frame.cleanup.replace(scope.clone());
         let nested = std::mem::replace(&mut frame.in_with, true);
         let live = self.block(body, scope, ctx);
         let frame = self.exceptions();
         frame.in_with = nested;
         let raised = std::mem::replace(&mut frame.raised, outer);
+        // Collect all bound values just as for finally. Forward them to any
+        // enclosing cleanup even when this manager cannot resume execution.
+        if let Some(all) = std::mem::replace(&mut frame.cleanup, cleanup) {
+            frame.record_bound(&all);
+            if !live && may_raise(body) {
+                *scope = all;
+                return true;
+            }
+        }
         if let Some(path) = raised {
             *scope = if live {
                 merge_scopes(&[std::mem::take(scope), path])

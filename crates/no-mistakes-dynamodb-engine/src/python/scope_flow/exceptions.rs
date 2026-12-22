@@ -45,7 +45,7 @@ impl<B: ScopeBinding> Exceptions<B> {
 
     // An unbound name raises before its method can run. A bound local, even
     // one with no SDK or task origin, competes with every other bound value.
-    fn record_bound(&mut self, scope: &Scope<B>) {
+    pub(super) fn record_bound(&mut self, scope: &Scope<B>) {
         let Some(cleanup) = &mut self.cleanup else {
             return;
         };

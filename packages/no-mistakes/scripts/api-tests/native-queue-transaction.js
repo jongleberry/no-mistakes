@@ -43,6 +43,14 @@ test(
       tempPrefix: "python-exiting-",
       verify({ rules }) {
         const expected = {
+          "celery_managed_reported.py": {
+            publish_update: [15, 22, 30, 39, 48, 55, 73, 81, 117],
+            unanalyzable: [65],
+          },
+          "dynamo_managed_reported.py": {
+            scan: [10, 16, 23, 31, 39, 45, 61, 68, 99],
+            unanalyzable: [54],
+          },
           "celery_cleanup_reported.py": {
             publish_sample: [15, 36, 56, 66, 74, 92, 102, 110, 128, 148],
             unanalyzable: [24, 44, 138],

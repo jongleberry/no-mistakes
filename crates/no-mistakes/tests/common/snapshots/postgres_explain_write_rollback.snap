@@ -729,6 +729,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "embedded_executors": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/default-executor.ts",
+          "line": 16,
+          "message": "src/default-executor.ts:16: EXPLAIN ANALYZE executes DELETE inside a transaction that commits. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await db.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 302\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/default-executor.ts",
+          "line": 24,
+          "message": "src/default-executor.ts:24: EXPLAIN ANALYZE executes DELETE inside a transaction that commits. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await db.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 303\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/namespace-executor.ts",
+          "line": 16,
+          "message": "src/namespace-executor.ts:16: EXPLAIN ANALYZE executes DELETE inside a transaction that commits. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await db.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 312\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/namespace-executor.ts",
+          "line": 24,
+          "message": "src/namespace-executor.ts:24: EXPLAIN ANALYZE executes DELETE inside a transaction that commits. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await db.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 313\");",
+          "target": "DELETE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explain-write-rollback"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "embedded_report": {
     "exitCode": 1,
     "report": {

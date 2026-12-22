@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <Import Project="Invoice.props" />
+  <ItemGroup>
+    <Compile Include="Invoice.cs" />
+  </ItemGroup>
+</Project>

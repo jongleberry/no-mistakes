@@ -1,0 +1,20 @@
+baselineRatchet: .sites.jsonl
+projects:
+  api:
+    type: server
+    root: .
+    routes: ["Routes/**"]
+  web:
+    type: server
+    root: .
+    routes: ["Routes/**/*.ts"]
+tests:
+  dotnet:
+    projects:
+      sample:
+        project: Static.csproj
+rules:
+  - rule: server-route-client-boundary
+    projects: [web]
+  - rule: server-route-client-boundary
+    projects: [api]

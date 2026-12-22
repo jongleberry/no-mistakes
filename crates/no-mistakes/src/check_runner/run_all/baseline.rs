@@ -114,6 +114,7 @@ pub(super) fn finish_empty(
 pub(super) struct FinalizeBaseline<'a> {
     pub(super) config: &'a NoMistakesConfig,
     pub(super) facts: &'a CheckFactMap,
+    pub(super) graph_plan: Option<GraphBuildPlan>,
     pub(super) graph: Option<&'a DepGraph>,
     pub(super) sources: &'a SourceStore,
     pub(super) session: &'a AnalysisSession,
@@ -143,6 +144,7 @@ pub(super) fn finalize(
     let mut results = super::results::finalize_domain_checks(super::results::FinalizeInput {
         root,
         facts: inputs.facts,
+        graph_plan: inputs.graph_plan,
         runner_config_deadlines: inputs
             .runner_deadline_plan
             .map(|plan| plan.deadline_evidence(inputs.facts)),

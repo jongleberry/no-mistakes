@@ -9,6 +9,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "codebase": [],
       "incomplete": [
         {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        },
+        {
           "consumer": "forbidden-dependencies",
           "file": "src/App/App.csproj",
           "message": "Skipped MSBuild import `$([MSBuild]::GetPathOfFileAbove('absent.props', '$(MSBuildThisFileDirectory)..'))` because no matching ancestor file was found in the file inventory"
@@ -28,6 +32,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "codebase": [],
       "incomplete": [
         {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        },
+        {
           "consumer": "forbidden-dependencies",
           "file": "src/App/App.csproj",
           "message": "Skipped MSBuild import `$([MSBuild]::GetPathOfFileAbove('absent.props', '$(MSBuildThisFileDirectory)..'))` because no matching ancestor file was found in the file inventory"
@@ -45,6 +53,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -67,6 +81,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -91,6 +111,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "codebase": [],
       "incomplete": [
         {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        },
+        {
           "consumer": "forbidden-dependencies",
           "file": "src/App/App.csproj",
           "message": "Skipped MSBuild import `dependencies.targets` because SDK `Custom.Sdk` import contents cannot be inspected statically"
@@ -104,10 +128,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "guarded_missing_import": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -120,6 +150,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -153,6 +189,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "codebase": [],
       "incomplete": [
         {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        },
+        {
           "consumer": "forbidden-dependencies",
           "file": "src/App/App.csproj",
           "message": "Skipped MSBuild import `$([MSBuild]::GetPathOfFileAbove('absent.props', '$(MSBuildThisFileDirectory)..'))` because no matching ancestor file was found in the file inventory"
@@ -166,10 +206,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "package_version_only": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -178,10 +224,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "packages_props_disabled": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -195,6 +247,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "advisories": [],
       "codebase": [],
       "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/BrokenApp/BrokenApp.csproj, src/CleanApp/CleanApp.csproj"
+        },
         {
           "consumer": "forbidden-dependencies",
           "file": "src/BrokenApp/BrokenApp.csproj",
@@ -213,6 +269,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -235,6 +297,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -257,6 +325,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -275,7 +349,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "unrelated_broken_project": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -289,6 +363,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/BrokenApp/BrokenApp.csproj, src/CleanApp/CleanApp.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -302,6 +382,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "advisories": [],
       "codebase": [],
       "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        },
         {
           "consumer": "forbidden-dependencies",
           "file": "src/App/App.csproj",
@@ -321,6 +405,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "advisories": [],
       "codebase": [],
       "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/App/App.csproj"
+        },
         {
           "consumer": "forbidden-dependencies",
           "file": "src/App/App.csproj",

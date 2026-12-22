@@ -185,6 +185,9 @@ pub fn collect_and_filter_entries_prepared(
             }
         }));
     }
+    if graph::GraphBuildPlan::from_allowed(allowed.as_ref()).needs_dotnet_facts() {
+        runtime_diagnostics.extend(dotnet_traversal_diagnostics(shared));
+    }
     let diagnostics = ordinary_report_diagnostics(shared, runtime_diagnostics, ordinary_excluded.as_ref());
     Ok(TraversalResult {
         entries,

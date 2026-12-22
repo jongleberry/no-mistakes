@@ -102,7 +102,10 @@ export interface CheckReport {
   integration: IntegrationFinding[];
   /**
    * Incomplete consumer analysis, including failed prerequisites and documented
-   * input limitations; omitted when none were captured.
+   * input limitations. Omitted when none were captured.
+   * MSBuild fallback keeps static results. Consumer "dotnet" blocks the check
+   * and baseline writes. "dotnet-test-filter" is a non-blocking warning and
+   * leaves baseline comparison and writes enabled.
    */
   incomplete?: CheckFailure[];
   /** Partner-backed low-effort rules that fell back to maximum analysis; omitted when empty. */

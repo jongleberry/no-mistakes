@@ -176,6 +176,7 @@ Four narrow rules protect the shared analysis boundary:
   facts crate. Its companion `no-direct-oxc-parser-owner` covers that crate and
   permits construction only inside the exact parser adapter owner function
   rather than exempting the whole adapter file.
+- `no-rule-test-filter-discovery` keeps check rule runners on the shared test filter so a rule cannot launch MSBuild again for each application.
 - `no-aggregate-standalone-analysis` covers aggregate `check`,
   `analyzeProject`, and impacted-check aggregation paths. It rejects standalone
   discovery, resolver, graph, fact, or extractor calls that bypass prepared

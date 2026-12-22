@@ -5,6 +5,9 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
 
     let result = collect_and_filter_entries(&args, direction, &cwd_early, &mut timings)?;
     for diagnostic in &result.diagnostics {
+        if diagnostic.kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::DotnetMsbuildFallback {
+            crate::diagnostics::print_stderr(format_args!("warning: {}", diagnostic.detail));
+        }
         if diagnostic.kind
             == crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnanalyzableGoSource
         {

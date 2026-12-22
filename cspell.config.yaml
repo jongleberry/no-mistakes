@@ -130,6 +130,7 @@ words:
   - lockfiles
   - markdown
   - maccatalyst
+  - msbuild
   - msvc
   - multibyte
   - NAMEDATALEN

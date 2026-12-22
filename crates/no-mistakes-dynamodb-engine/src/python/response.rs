@@ -110,24 +110,30 @@ fn outside(body: &[Stmt], whole_scope: bool) -> Option<Proof> {
 }
 
 impl Walker<'_> {
-    pub(super) fn stmts(&mut self, body: &[Stmt], scope: &mut Scope) {
-        self.walk_body(body, scope, false);
+    pub(super) fn stmts(&mut self, body: &[Stmt], scope: &mut Scope) -> bool {
+        self.walk_body(body, scope, false)
     }
     pub(super) fn scope_body(&mut self, body: &[Stmt], scope: &mut Scope) {
         self.walk_body(body, scope, true);
     }
-    fn walk_body(&mut self, body: &[Stmt], scope: &mut Scope, whole_scope: bool) {
+    fn walk_body(&mut self, body: &[Stmt], scope: &mut Scope, whole_scope: bool) -> bool {
         for (index, stmt) in body.iter().enumerate() {
             if self.collect_only {
-                self.stmt(stmt, scope);
+                if !self.stmt(stmt, scope) {
+                    return false;
+                }
                 continue;
             }
             let prev = self.retry;
             self.retry = prev
                 .filter(|proof| stmt.range().contains(proof.0.into()))
                 .or_else(|| outside(&body[index..], whole_scope));
-            self.stmt(stmt, scope);
+            let live = self.stmt(stmt, scope);
             self.retry = prev;
+            if !live {
+                return false;
+            }
         }
+        true
     }
 }

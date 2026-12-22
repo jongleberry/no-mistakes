@@ -1,9 +1,12 @@
 use super::facts::Item;
+use super::object_values::{
+    parse_object_spec, parse_object_values_flat, ObjectSpec, ObjectValuesCall,
+};
 use no_mistakes_ts_facts::derived_arrays::{expression_values, Ctx, Val, Vals};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    ArrayExpressionElement, BindingPattern, CallExpression, Declaration, Expression,
-    IdentifierReference, Program, SpreadElement, Statement,
+    ArrayExpression, ArrayExpressionElement, BindingPattern, CallExpression, Declaration,
+    Expression, IdentifierReference, Program, SpreadElement, Statement,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::Scoping;
@@ -14,6 +17,9 @@ use std::path::Path;
 #[derive(Clone)]
 pub(super) enum ConstInit {
     Items(Vec<Item>),
+    ObjectValuesFlat(ObjectValuesCall),
+    Object(ObjectSpec),
+    Alias(String),
     Derived {
         span: Span,
         dependencies: Vec<String>,
@@ -22,36 +28,47 @@ pub(super) enum ConstInit {
 }
 
 pub(super) fn const_init(expr: &Expression<'_>, scoping: &Scoping) -> ConstInit {
-    if let Some(items) = literal_items(expr) {
+    if let Some(items) = literal_items(expr, scoping) {
         return ConstInit::Items(items);
     }
-    if !matches!(
-        unwrap_ts_wrappers(expr),
-        Expression::ArrayExpression(_) | Expression::CallExpression(_)
-    ) {
-        return ConstInit::Invalid;
+    if let Some(call) = parse_object_values_flat(expr, scoping) {
+        return ConstInit::ObjectValuesFlat(call);
     }
-    ConstInit::Derived {
-        span: expr.span(),
-        dependencies: dependencies(expr, scoping),
+    match unwrap_ts_wrappers(expr) {
+        Expression::ObjectExpression(object) => {
+            ConstInit::Object(parse_object_spec(object, scoping))
+        }
+        Expression::Identifier(id) => ConstInit::Alias(id.name.to_string()),
+        Expression::ArrayExpression(_) | Expression::CallExpression(_) => ConstInit::Derived {
+            span: expr.span(),
+            dependencies: dependencies(expr, scoping),
+        },
+        _ => ConstInit::Invalid,
     }
 }
 
 /// The legacy fast path: string literals and spreads of bindings. Other arrays
 /// go through the derived evaluator so object rows can feed pure projections.
-fn literal_items(expr: &Expression<'_>) -> Option<Vec<Item>> {
+fn literal_items(expr: &Expression<'_>, scoping: &Scoping) -> Option<Vec<Item>> {
     let Expression::ArrayExpression(array) = unwrap_ts_wrappers(expr) else {
         return None;
     };
+    array_literal_items(array, scoping)
+}
+
+pub(super) fn array_literal_items(
+    array: &ArrayExpression<'_>,
+    scoping: &Scoping,
+) -> Option<Vec<Item>> {
     array
         .elements
         .iter()
         .map(|element| match element {
             ArrayExpressionElement::SpreadElement(spread) => {
-                match unwrap_ts_wrappers(&spread.argument) {
-                    Expression::Identifier(id) => Some(Item::Spread(id.name.to_string())),
-                    _ => None,
+                if let Expression::Identifier(id) = unwrap_ts_wrappers(&spread.argument) {
+                    return Some(Item::Spread(id.name.to_string()));
                 }
+                parse_object_values_flat(&spread.argument, scoping).map(Item::ObjectValuesFlat)
             }
             other => match other.as_expression().map(unwrap_ts_wrappers) {
                 Some(Expression::StringLiteral(lit)) => {

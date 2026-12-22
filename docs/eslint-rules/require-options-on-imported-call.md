@@ -5,8 +5,10 @@
 Some imported APIs are only safe when a caller passes a statically visible
 options object with required keys, such as a DNS timeout or abort signal, or
 avoids conflicting sibling options in the same object literal.
-The same check can target a global with no local binding, or a terminal method whose
-receiver has a configured static shape, such as `client.responses.create`.
+The same check can target a global with no local binding, a local parameter
+helper (`localNamePatterns`), or a terminal method whose receiver matches a
+configured static shape or `**` named suffix, such as `client.responses.create`
+or `getClient().responses.create`.
 Spelling-based matchers miss renamed imports, namespace members, and CommonJS
 bindings, and they can flag a shadowed local with the same name.
 
@@ -34,6 +36,28 @@ client.responses.create(input);
 client?.responses?.create();
 ```
 
+```ts
+getClient().responses.create({ model });
+getClient().beta.responses.create({ model });
+(await getAsyncClient()).responses.create({ model });
+this.client.responses.create({ model });
+
+function run(createHelper) {
+  return createHelper({ model });
+}
+
+function runWithDeps(deps) {
+  const { createHelper } = deps;
+  return createHelper({ model });
+}
+```
+
+```ts
+import { enqueue } from "@example/jobs";
+
+enqueue({ deduplication: { mode: "debounce", ttl: 1 } });
+```
+
 ## Allowed
 
 ```ts
@@ -56,6 +80,30 @@ createResponse?.({ signal });
 globalThis.createResponse({ signal });
 client.responses.create({ signal });
 client.chat.responses.create({ signal });
+```
+
+```ts
+getClient().responses.create({ model, signal });
+getClient().beta.responses.create({ model, signal });
+(await getAsyncClient()).responses.create({ model, signal });
+this.client.responses.create({ model, signal });
+getClient().create({ model });
+
+function run(createHelper) {
+  return createHelper({ model, signal });
+}
+
+function runWithDeps(deps) {
+  const { createHelper } = deps;
+  return createHelper({ model, signal });
+}
+```
+
+```ts
+import { enqueue } from "@example/jobs";
+
+enqueue({ deduplication: { mode: "debounce" } });
+enqueue({ deduplication: { mode: "throttle", ttl: 1 } });
 ```
 
 ## Limits

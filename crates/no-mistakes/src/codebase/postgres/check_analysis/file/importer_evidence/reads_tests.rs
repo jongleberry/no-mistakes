@@ -131,3 +131,28 @@ export function run(name: string) {
         );
     }
 }
+
+#[test]
+fn importer_evidence_trusts_destructured_find_field_passed_to_call() {
+    let source = "\
+import { TARGETS } from './targets.mjs';
+declare function describe(table: string): void;
+export function run(name: string) {
+  const row = TARGETS.find(t => t.name === name);
+  if (!row) return;
+  const { table } = row;
+  describe(table);
+}
+";
+    let hazards = crate::ast::with_program(Path::new("case.mts"), source, |program, _| {
+        super::super::collect(program, source, true)
+            .expect("demanded evidence")
+            .hazards
+    })
+    .unwrap();
+    assert!(
+        hazards.is_empty(),
+        "expected TARGETS to remain trusted, got {} hazard(s)",
+        hazards.len()
+    );
+}

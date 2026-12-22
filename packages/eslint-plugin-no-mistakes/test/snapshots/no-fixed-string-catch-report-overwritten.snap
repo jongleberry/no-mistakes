@@ -1,0 +1,4 @@
+11:fixedStringCatchReport: This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+21:fixedStringCatchReport: This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+31:fixedStringCatchReport: This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+41:fixedStringCatchReport: This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.

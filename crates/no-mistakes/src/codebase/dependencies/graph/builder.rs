@@ -44,30 +44,6 @@ pub struct DepGraph {
 include!("builder_request_type.rs");
 
 impl DepGraph {
-    #[cfg_attr(not(test), expect(dead_code, reason = "Graph test helper entrypoint."))]
-    pub(crate) fn build_with_plan_files_prepared_config_and_facts(
-        root: &Path,
-        tsconfig: &TsConfig,
-        plan: GraphBuildPlan,
-        graph_files: &GraphFiles,
-        config_path: Option<&Path>,
-        prepared: &PreparedGraphConfig,
-        facts: Option<&dyn TsFactLookup>,
-    ) -> Result<Self> {
-        Self::build_with_plan_files_prepared_config_facts_and_session(
-            PreparedGraphBuildRequest {
-                root,
-                tsconfig,
-                plan,
-                graph_files,
-                config_path,
-                prepared,
-                facts,
-            },
-            crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current()),
-        )
-    }
-
     pub(crate) fn build_with_plan_files_prepared_config_facts_and_resolution_cache(
         input: PreparedGraphBuild<'_>,
     ) -> Result<Self> {

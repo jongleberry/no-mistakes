@@ -20,7 +20,7 @@ mod object_values_tests;
 pub(crate) fn mutated_bindings(
     program: &oxc_ast::ast::Program<'_>,
 ) -> std::collections::HashSet<String> {
-    facts::extract(program).mutated
+    mutation::importer_mutated_bindings(program)
 }
 
 pub(in crate::codebase::rules) type Scope<'a> = Option<&'a WorkspaceFallbackResolver<'a>>;

@@ -20,6 +20,7 @@ pub(super) struct Links {
     edges: HashMap<SymbolId, Vec<(SymbolId, Link)>>,
     pub(super) shapes: HashMap<SymbolId, super::shape::Shape>,
     pub writes: Vec<(SymbolId, bool)>,
+    pub(super) object_patterns: bool,
 }
 
 impl Links {
@@ -52,9 +53,11 @@ impl Links {
             }
             return;
         }
-        if let (BindingPattern::ObjectPattern(pattern), Some(expr)) = (&decl.id, &decl.init) {
-            self.record_object_pattern(pattern, expr, scope);
-            return;
+        if self.object_patterns {
+            if let (BindingPattern::ObjectPattern(pattern), Some(expr)) = (&decl.id, &decl.init) {
+                self.record_object_pattern(pattern, expr, scope);
+                return;
+            }
         }
         let (BindingPattern::BindingIdentifier(id), Some(expr)) = (&decl.id, &decl.init) else {
             return;

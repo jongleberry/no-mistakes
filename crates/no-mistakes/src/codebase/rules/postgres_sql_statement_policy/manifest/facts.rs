@@ -24,7 +24,7 @@ pub(super) enum Export {
 /// Owned top-level facts of one module, so resolution never holds a parse tree.
 #[derive(Default)]
 pub(super) struct Facts {
-    /// `const` bindings; `Invalid` when the initializer is not a closed array.
+    /// `const` bindings, each with its classified initializer.
     pub consts: HashMap<String, ConstInit>,
     pub mutated: HashSet<String>,
     pub mutated_globals: HashSet<String>,

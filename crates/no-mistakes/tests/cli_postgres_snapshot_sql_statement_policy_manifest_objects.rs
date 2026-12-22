@@ -198,3 +198,38 @@ fn scenario_manifests_resolve_object_values_flat() {
         );
     }
 }
+
+#[test]
+fn importer_evidence_destructure_keeps_targets_trusted_for_sql_rule() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/importer-destructure");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--lock-timeout", "0", "--root"])
+        .arg(&root)
+        .arg("--config")
+        .arg(root.join("case.yml"))
+        .args(["--format", "json"])
+        .output()
+        .expect("run no-mistakes check");
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "stderr: {}\nstdout: {}",
+        String::from_utf8_lossy(&output.stderr),
+        String::from_utf8_lossy(&output.stdout),
+    );
+    let report: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("parse check json");
+    assert_eq!(
+        report,
+        serde_json::json!({
+            "advisories": [],
+            "codebase": [],
+            "integration": [],
+            "queues": [],
+            "react": [],
+            "rules": [],
+            "warnings": [],
+        })
+    );
+}

@@ -22,48 +22,7 @@ export interface RestrictedFactoryUsageOptions {
   targets: FactoryTarget[];
   message?: string;
 }
-export type RestrictedJsxAttributeValue = string | number | boolean | null;
-export interface RestrictedJsxElementSelector {
-  element: string;
-  source?: never;
-  imported?: never;
-}
-export interface RestrictedJsxImportSelector {
-  source: string;
-  imported: string;
-  element?: never;
-}
-export type RestrictedJsxSelector = RestrictedJsxElementSelector | RestrictedJsxImportSelector;
-export interface RestrictedJsxForbidCondition {
-  attribute?: never;
-  value?: never;
-  requiredProp?: never;
-  reportSpread?: never;
-  message: string;
-}
-export interface RestrictedJsxAttributeCondition {
-  attribute: string;
-  value: RestrictedJsxAttributeValue;
-  requiredProp?: never;
-  reportSpread?: never;
-  message: string;
-}
-export interface RestrictedJsxRequiredPropCondition {
-  requiredProp: string;
-  reportSpread?: boolean;
-  attribute?: never;
-  value?: never;
-  message: string;
-}
-export type RestrictedJsxTarget = RestrictedJsxSelector &
-  (
-    | RestrictedJsxForbidCondition
-    | RestrictedJsxAttributeCondition
-    | RestrictedJsxRequiredPropCondition
-  );
-export interface RestrictedJsxOptions {
-  targets: RestrictedJsxTarget[];
-}
+export * from "./restricted-jsx-options";
 export interface NoEagerPromiseFanoutOptions {
   functions: string[];
   combinators?: string[];
@@ -94,7 +53,28 @@ export interface ReactNoUsePromiseResolveOptions {
   unanalyzable?: "finding" | "ignore";
 }
 
-export * from "./restricted-api-options";
+export interface RestrictedApiTarget {
+  source?: string;
+  importedNamePattern?: string;
+  callNamePattern?: string;
+  discardedResultOnly?: boolean;
+  referenceNamePattern?: string;
+  declarationNamePattern?: string;
+  propertyNamePattern?: string;
+  destructureNamePattern?: string;
+  constructNamePattern?: string;
+  constructArgumentCount?: number;
+  message?: string;
+  /** Report every static import and `export ... from` declaration from `source`. */
+  allImportDeclarations?: boolean;
+  /** Also match subpaths of `source`, such as `pkg/sub` for `pkg`. */
+  includeSubpaths?: boolean;
+}
+
+export interface RestrictedApiUsageOptions {
+  includeTypeImports?: boolean;
+  targets: RestrictedApiTarget[];
+}
 
 export interface NextjsNoManualScriptTagsOptions {
   allowInlineScriptIds?: string[];

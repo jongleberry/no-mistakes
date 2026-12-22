@@ -1,5 +1,6 @@
 use super::rust::scan_in_modules;
 use super::rust_aliases::ModuleUseIndex;
+use super::rust_children::ModuleStep;
 use super::{
     filter_findings, Options, RuleFinding, RustFileFacts, RustModuleFactsLoader, RustModuleRootKind,
 };
@@ -10,7 +11,7 @@ use std::path::{Path, PathBuf};
 #[derive(Default)]
 pub struct RustModuleContexts {
     targets: Vec<ModuleUseIndex>,
-    files: HashMap<PathBuf, Vec<(usize, Vec<String>)>>,
+    files: HashMap<PathBuf, Vec<(usize, Vec<ModuleStep>)>>,
 }
 
 impl RustModuleContexts {

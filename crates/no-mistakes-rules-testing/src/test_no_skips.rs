@@ -9,6 +9,7 @@ mod rust;
 mod rust_aliases;
 mod rust_aliases_resolve;
 mod rust_cfg;
+mod rust_children;
 mod rust_contexts;
 mod rust_glob_targets;
 mod rust_mod_files;

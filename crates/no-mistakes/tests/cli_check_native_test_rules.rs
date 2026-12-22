@@ -74,6 +74,15 @@ fn test_no_retries_native_check_json_snapshot() {
 }
 
 #[test]
+fn test_no_skips_cfg_alternatives_check_json_snapshot() {
+    let root = rules_path("test-no-skips", "cfg-alternatives", "");
+    assert_saved_fixture(
+        "test_no_skips_cfg_alternatives",
+        &[("default", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
 fn test_no_skips_path_overrides_check_json_snapshot() {
     let root = rules_path("test-no-skips", "path-overrides", "");
     assert_saved_fixture(

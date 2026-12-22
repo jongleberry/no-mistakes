@@ -1,5 +1,6 @@
 use super::rust_aliases::{ModuleUseIndex, TestPathResolution};
 use super::rust_cfg::{attr_segments, cfg_attr_has_ignore, is_always_false_cfg};
+use super::rust_children::ModuleStep;
 use super::rust_mod_files::{RustModuleFacts, RustModuleFactsLoader};
 use super::rust_mod_paths::RustModuleRootKind;
 use super::{make_finding, AllowKind};
@@ -15,7 +16,7 @@ pub struct RustFileFacts {
 
 #[derive(Debug, Clone)]
 struct RustFnFacts {
-    mod_path: Vec<String>,
+    mod_path: Vec<ModuleStep>,
     name: String,
     attr_paths: Vec<Vec<String>>,
     skips: Vec<RustSkipAttr>,
@@ -79,7 +80,7 @@ pub(super) fn scan_facts(
 pub(super) fn scan_in_modules(
     display: &str,
     facts: &RustFileFacts,
-    modules: &[(&ModuleUseIndex, &[String])],
+    modules: &[(&ModuleUseIndex, &[ModuleStep])],
 ) -> Result<Vec<(AllowKind, RuleFinding)>, String> {
     for (index, prefix) in modules {
         if let Some((_, error)) = index
@@ -118,13 +119,13 @@ pub(super) fn scan_in_modules(
     Ok(out)
 }
 
-fn collect_fn_facts(items: &[Item], current_mod: &[String], out: &mut Vec<RustFnFacts>) {
-    for item in items {
+fn collect_fn_facts(items: &[Item], current_mod: &[ModuleStep], out: &mut Vec<RustFnFacts>) {
+    for (position, item) in items.iter().enumerate() {
         match item {
             Item::Mod(m) => {
                 if let Some((_, inner)) = &m.content {
                     let mut child = current_mod.to_vec();
-                    child.push(m.ident.to_string());
+                    child.push(ModuleStep::new(m.ident.to_string(), position));
                     collect_fn_facts(inner, &child, out);
                 }
             }
@@ -134,7 +135,7 @@ fn collect_fn_facts(items: &[Item], current_mod: &[String], out: &mut Vec<RustFn
     }
 }
 
-fn extract_fn_facts(current_mod: &[String], func: &ItemFn) -> RustFnFacts {
+fn extract_fn_facts(current_mod: &[ModuleStep], func: &ItemFn) -> RustFnFacts {
     let mut attr_paths = Vec::with_capacity(func.attrs.len());
     let mut skips = Vec::new();
     for attr in &func.attrs {

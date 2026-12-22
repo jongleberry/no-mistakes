@@ -1,3 +1,4 @@
+use super::rust_children::ModuleStep;
 use super::rust_mod_files::{
     load_external_module, normalize_module_path, LoadContext, ModuleScope, RustModuleFacts,
     RustModuleFactsLoader,
@@ -38,10 +39,9 @@ pub(super) enum TestPathResolution {
 
 #[derive(Default)]
 pub(super) struct ModuleUseIndex {
-    pub(super) locations: Vec<(PathBuf, Vec<String>)>,
-    pub(super) failures: Vec<(Vec<String>, String)>,
-    pub(super) modules: HashMap<Vec<String>, ModuleScope>,
-    pub(super) unresolved_modules: HashSet<Vec<String>>,
+    pub(super) locations: Vec<(PathBuf, Vec<ModuleStep>)>,
+    pub(super) failures: Vec<(Vec<ModuleStep>, String)>,
+    pub(super) modules: HashMap<Vec<ModuleStep>, ModuleScope>,
 }
 
 impl ModuleUseIndex {
@@ -66,7 +66,7 @@ impl ModuleUseIndex {
 
     fn collect_module(
         &mut self,
-        mod_path: Vec<String>,
+        mod_path: Vec<ModuleStep>,
         ctx: &LoadContext<'_>,
         facts: &RustModuleFacts,
         load_facts: RustModuleFactsLoader<'_>,
@@ -77,11 +77,11 @@ impl ModuleUseIndex {
                 .push((ctx.current_file.to_owned(), mod_path.clone()));
         }
         self.modules.insert(mod_path.clone(), facts.scope.clone());
-        for (ident, inner) in &facts.inline_mods {
+        for (step, inner) in &facts.inline_mods {
             let mut child = mod_path.clone();
-            child.push(ident.clone());
+            child.push(step.clone());
             let mut child_trail = ctx.inline_mod_trail.to_vec();
-            child_trail.push(ident.clone());
+            child_trail.push(step.ident.clone());
             let child_ctx = LoadContext {
                 inline_mod_trail: &child_trail,
                 ..*ctx
@@ -90,7 +90,7 @@ impl ModuleUseIndex {
         }
         for module in &facts.external_mods {
             let mut child = mod_path.clone();
-            child.push(module.ident.clone());
+            child.push(ModuleStep::new(module.ident.clone(), module.item));
             match load_external_module(ctx, module, load_facts, active_files) {
                 Ok(Some(loaded)) => {
                     let child_ctx = LoadContext {
@@ -114,7 +114,6 @@ impl ModuleUseIndex {
                     if let Err(message) = unavailable {
                         self.failures.push((child.clone(), message));
                     }
-                    self.unresolved_modules.insert(child);
                 }
             }
         }

@@ -29,8 +29,11 @@ impl Walker<'_> {
     }
 
     pub(super) fn eval_expr(&mut self, expr: &Expr, scope: &mut Scope, conditional: bool) {
-        self.expr(expr, scope);
-        scope_flow::apply_walrus(expr, scope, conditional, bindings::resolve_expr);
+        if self.collect_only {
+            scope_flow::apply_walrus(expr, scope, conditional, bindings::resolve_expr);
+        } else {
+            super::exprs::inspect_expr(self, expr, scope, conditional);
+        }
     }
 
     pub(super) fn eval_target(&mut self, target: &Expr, scope: &mut Scope, conditional: bool) {

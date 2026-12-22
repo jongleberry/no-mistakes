@@ -1,10 +1,9 @@
 use super::bindings::{Binding, Scope};
 use super::operations::LoopState;
 use super::retry;
+use super::scope_flow::Flow;
 use super::{bindings, paginator, scope_flow, Walker};
-use ruff_python_ast::{
-    ExceptHandler, Expr, StmtFor, StmtIf, StmtMatch, StmtTry, StmtWhile, StmtWith,
-};
+use ruff_python_ast::{Expr, StmtFor, StmtWhile, StmtWith};
 
 pub(super) fn assign_binding(target: &Expr, bound: Option<Binding>, scope: &mut Scope) {
     match (target, bound) {
@@ -16,31 +15,6 @@ pub(super) fn assign_binding(target: &Expr, bound: Option<Binding>, scope: &mut 
 }
 
 impl Walker<'_> {
-    pub(super) fn visit_if(&mut self, node: &StmtIf, scope: &mut Scope) {
-        self.eval_expr(&node.test, scope, false);
-        let mut then_scope = scope.clone();
-        self.stmts(&node.body, &mut then_scope);
-        let mut paths = vec![then_scope];
-        let mut fallthrough = scope.clone();
-        let mut has_else = false;
-        for clause in &node.elif_else_clauses {
-            if let Some(test) = &clause.test {
-                self.eval_expr(test, &mut fallthrough, false);
-                let mut branch = fallthrough.clone();
-                self.stmts(&clause.body, &mut branch);
-                paths.push(branch);
-            } else {
-                self.stmts(&clause.body, &mut fallthrough);
-                paths.push(fallthrough.clone());
-                has_else = true;
-            }
-        }
-        if !has_else {
-            paths.push(fallthrough);
-        }
-        *scope = scope_flow::merge_scopes(&paths);
-    }
-
     pub(super) fn visit_with(&mut self, node: &StmtWith, scope: &mut Scope) {
         for item in &node.items {
             let bound = item
@@ -56,64 +30,8 @@ impl Walker<'_> {
         self.stmts(&node.body, scope);
     }
 
-    pub(super) fn visit_try(&mut self, node: &StmtTry, scope: &mut Scope) {
-        let mut body_scope = scope.clone();
-        let prev_try = self.try_states.replace(scope.clone());
-        self.stmts(&node.body, &mut body_scope);
-        let mut except_entry = self.try_states.take().unwrap_or_else(|| body_scope.clone());
-        if except_entry != body_scope {
-            except_entry = scope_flow::merge_scopes(&[except_entry, body_scope.clone()]);
-        }
-        self.try_states = prev_try;
-        scope_flow::record_if_active(&mut self.try_states, &except_entry);
-        let mut normal_scope = body_scope;
-        self.stmts(&node.orelse, &mut normal_scope);
-        let mut paths = vec![normal_scope];
-        for handler in &node.handlers {
-            let ExceptHandler::ExceptHandler(h) = handler;
-            let mut inner = except_entry.clone();
-            if let Some(ty) = &h.type_ {
-                self.eval_expr(ty, &mut inner, false);
-            }
-            if let Some(name) = &h.name {
-                inner.remove(name.as_str());
-            }
-            self.stmts(&h.body, &mut inner);
-            if let Some(name) = &h.name {
-                inner.remove(name.as_str());
-            }
-            paths.push(inner);
-        }
-        let mut post_try = scope_flow::merge_scopes(&paths);
-        self.stmts(&node.finalbody, &mut post_try);
-        *scope = post_try;
-    }
-
-    pub(super) fn visit_match(&mut self, node: &StmtMatch, scope: &mut Scope) {
-        self.eval_expr(&node.subject, scope, false);
-        let mut paths = Vec::new();
-        let mut exhaustive = false;
-        for case in &node.cases {
-            let mut case_scope = scope.clone();
-            scope_flow::hide_pattern(&case.pattern, &mut case_scope);
-            if let Some(guard) = &case.guard {
-                self.expr(guard, &case_scope);
-                scope_flow::apply_walrus(guard, &mut case_scope, false, bindings::resolve_expr);
-                scope_flow::apply_walrus(guard, scope, true, bindings::resolve_expr);
-            }
-            self.stmts(&case.body, &mut case_scope);
-            paths.push(case_scope);
-            if case.guard.is_none() && scope_flow::is_irrefutable_pattern(&case.pattern) {
-                exhaustive = true;
-            }
-        }
-        if !exhaustive {
-            paths.push(scope.clone());
-        }
-        *scope = scope_flow::merge_scopes(&paths);
-    }
-
-    pub(super) fn visit_for(&mut self, node: &StmtFor, scope: &mut Scope) {
+    pub(super) fn visit_for(&mut self, node: &StmtFor, scope: &mut Scope) -> bool {
+        let mut page_iter = false;
         if !self.collect_only {
             if let Some((kind, call, enum_index)) =
                 paginator::paginate_loop_iter(&node.iter, &node.target, scope)
@@ -125,11 +43,14 @@ impl Walker<'_> {
             {
                 let bounded = paginator::is_bounded_loop(&node.body, enum_index.as_deref(), scope);
                 self.finish_page_iter(op_idx, bounded);
-            } else {
-                self.expr(&node.iter, scope);
+                page_iter = true;
             }
         }
-        scope_flow::apply_walrus(&node.iter, scope, false, bindings::resolve_expr);
+        if page_iter {
+            scope_flow::apply_walrus(&node.iter, scope, false, bindings::resolve_expr);
+        } else {
+            self.eval_expr(&node.iter, scope, false);
+        }
         let non_empty = scope_flow::is_non_empty_iter(&node.iter);
         self.eval_target(&node.target, scope, !non_empty);
         let mut target_scope = scope.clone();
@@ -145,19 +66,16 @@ impl Walker<'_> {
             );
         }
         let prev_exits = self.loop_exits.replace(scope_flow::LoopExits::default());
-        self.in_loop(LoopState::For, |w| w.stmts(&node.body, &mut body_scope));
+        let live = self.in_loop(LoopState::For, |w| w.stmts(&node.body, &mut body_scope));
         let exits = self.loop_exits.take().unwrap_or_default();
         self.loop_exits = prev_exits;
         self.retry = prev_retry;
-        let has_else = !node.orelse.is_empty();
-        let mut normal_end = scope_flow::loop_else_entry(scope, &body_scope, &exits, non_empty);
-        if has_else {
-            self.stmts(&node.orelse, &mut normal_end);
-        }
-        *scope = scope_flow::finish_loop(normal_end, body_scope, exits, has_else);
+        let normal =
+            scope_flow::loop_else_entry(scope, live.then_some(body_scope), &exits, non_empty);
+        self.finish_loop(scope, normal, exits, &node.orelse, ())
     }
 
-    pub(super) fn visit_while(&mut self, node: &StmtWhile, scope: &mut Scope) {
+    pub(super) fn visit_while(&mut self, node: &StmtWhile, scope: &mut Scope) -> bool {
         self.eval_expr(&node.test, scope, false);
         let mut body_scope = scope.clone();
         let prev_retry = self.retry;
@@ -165,15 +83,31 @@ impl Walker<'_> {
             self.retry = retry::inside(&node.body, false, &body_scope, None);
         }
         let prev_exits = self.loop_exits.replace(scope_flow::LoopExits::default());
-        self.in_loop(LoopState::While, |w| w.stmts(&node.body, &mut body_scope));
+        let live = self.in_loop(LoopState::While, |w| w.stmts(&node.body, &mut body_scope));
         let exits = self.loop_exits.take().unwrap_or_default();
         self.loop_exits = prev_exits;
         self.retry = prev_retry;
-        let has_else = !node.orelse.is_empty();
-        let mut normal_end = scope_flow::loop_else_entry(scope, &body_scope, &exits, false);
-        if has_else {
-            self.stmts(&node.orelse, &mut normal_end);
-        }
-        *scope = scope_flow::finish_loop(normal_end, body_scope, exits, has_else);
+        self.finish_while(node, scope, live.then_some(body_scope), exits, ())
+    }
+}
+
+impl Flow<bindings::Binding, ()> for Walker<'_> {
+    fn block(&mut self, body: &[ruff_python_ast::Stmt], scope: &mut Scope, _: ()) -> bool {
+        self.stmts(body, scope)
+    }
+    fn test(&mut self, expr: &Expr, scope: &mut Scope, _: ()) {
+        self.eval_expr(expr, scope, false);
+    }
+    fn guard_effect(&self, expr: &Expr, scope: &mut Scope) {
+        scope_flow::apply_walrus(expr, scope, true, bindings::resolve_expr);
+    }
+    fn exceptions(&mut self) -> &mut Option<Scope> {
+        &mut self.try_states
+    }
+    fn loops(&mut self) -> &mut Option<scope_flow::LoopExits<bindings::Binding>> {
+        &mut self.loop_exits
+    }
+    fn collecting(&mut self) -> &mut bool {
+        &mut self.collect_only
     }
 }

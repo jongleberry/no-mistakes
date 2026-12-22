@@ -1,0 +1,400 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "python-exiting-branches": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 107,
+          "message": "Celery task `dispatch_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "dispatch_sample"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 112,
+          "message": "Celery task `dispatch_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "assert (selected := dispatch_sample) and selected.delay()",
+          "target": "dispatch_sample"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 113,
+          "message": "Celery task `dispatch_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "(direct := dispatch_sample).delay()",
+          "target": "dispatch_sample"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 114,
+          "message": "Celery task `dispatch_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "flag or (fallback := dispatch_sample) and fallback.delay()",
+          "target": "dispatch_sample"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 117,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "maybe.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 120,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "optional.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 122,
+          "message": "Celery task `dispatch_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "same.delay()",
+          "target": "dispatch_sample"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 128,
+          "message": "Celery task `dispatch_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "ExpressionAttributeValues={\":pk\": dispatch_sample.delay()},",
+          "target": "dispatch_sample"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 144,
+          "message": "Celery task `dispatch_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "dispatch_sample"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 153,
+          "message": "Celery task `dispatch_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "dispatch_sample"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 16,
+          "message": "Celery task `dispatch_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "dispatch_sample"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 163,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 174,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 184,
+          "message": "Celery task `dispatch_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "dispatch_sample"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 194,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 25,
+          "message": "Celery task `dispatch_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "dispatch_sample"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 50,
+          "message": "Celery task `dispatch_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "dispatch_sample"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 60,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 71,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 73,
+          "message": "Celery task `dispatch_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "dispatch_sample"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 84,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 97,
+          "message": "Celery task `dispatch_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "dispatch_sample"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 100,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "(direct := client).scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 101,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "flag or (fallback := client) and fallback.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 104,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "maybe.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 107,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "optional.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 109,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "same.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 11,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 115,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ExpressionAttributeValues={\":pk\": client.scan()},",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 130,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 138,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 147,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 157,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 166,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 175,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 19,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 43,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 52,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 62,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 64,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 74,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 86,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 95,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 99,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "assert (selected := client) and selected.scan()",
+          "target": "scan"
+        }
+      ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-no-enqueue-in-transaction"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

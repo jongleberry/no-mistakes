@@ -1,6 +1,7 @@
 use super::bindings::{self as b, Scope};
-use super::calls::{find_calls, FindingKind};
+use super::calls::FindingKind;
 use super::scope::TxState;
+use no_mistakes_dynamodb_engine::python::scope_flow::Flow;
 use no_mistakes_dynamodb_engine::python::scope_flow::{
     apply_walrus, hide_params, hide_target, record_if_active, LoopExits,
 };
@@ -46,20 +47,31 @@ pub(super) struct Walker<'a, 'b> {
 }
 
 impl Walker<'_, '_> {
-    pub(super) fn stmts(&mut self, body: &[Stmt], scope: &mut Scope, in_tx: TxState) {
+    pub(super) fn stmts(&mut self, body: &[Stmt], scope: &mut Scope, in_tx: TxState) -> bool {
         for stmt in body {
-            self.stmt(stmt, scope, in_tx);
+            if !self.stmt(stmt, scope, in_tx) {
+                return false;
+            }
         }
+        true
     }
 
     pub(super) fn eval_expr(&mut self, expr: &Expr, scope: &mut Scope, in_tx: TxState, cond: bool) {
-        if in_tx.is_active() {
-            self.expr(expr, scope, in_tx);
+        if in_tx.is_active() && !self.collect_only {
+            return super::calls::inspect_calls(
+                self.source,
+                self.targets,
+                expr,
+                scope,
+                in_tx,
+                &mut self.out,
+                cond,
+            );
         }
         apply_walrus(expr, scope, cond, b::resolve_expr);
     }
 
-    fn stmt(&mut self, stmt: &Stmt, scope: &mut Scope, in_tx: TxState) {
+    fn stmt(&mut self, stmt: &Stmt, scope: &mut Scope, in_tx: TxState) -> bool {
         match stmt {
             Stmt::Import(node) => b::apply_import(node, scope, self.targets),
             Stmt::ImportFrom(node) => b::apply_import_from(node, scope, self.targets),
@@ -73,11 +85,11 @@ impl Walker<'_, '_> {
             Stmt::FunctionDef(node) => self.visit_function(node, scope, in_tx),
             Stmt::ClassDef(node) => self.visit_class(node, scope, in_tx),
             Stmt::With(node) => self.visit_with(node, scope, in_tx),
-            Stmt::If(node) => self.visit_if(node, scope, in_tx),
-            Stmt::For(node) => self.visit_for(node, scope, in_tx),
-            Stmt::While(node) => self.visit_while(node, scope, in_tx),
-            Stmt::Try(node) => self.visit_try(node, scope, in_tx),
-            Stmt::Match(node) => self.visit_match(node, scope, in_tx),
+            Stmt::If(node) => return self.visit_if(node, scope, in_tx),
+            Stmt::For(node) => return self.visit_for(node, scope, in_tx),
+            Stmt::While(node) => return self.visit_while(node, scope, in_tx),
+            Stmt::Try(node) => return self.visit_try(node, scope, in_tx),
+            Stmt::Match(node) => return self.visit_match(node, scope, in_tx),
             Stmt::Expr(node) => self.eval_expr(&node.value, scope, in_tx, false),
             Stmt::Return(node) => {
                 if let Some(val) = &node.value {
@@ -112,6 +124,10 @@ impl Walker<'_, '_> {
             Stmt::Global(_) | Stmt::Nonlocal(_) | Stmt::Pass(_) | Stmt::IpyEscapeCommand(_) => {}
         }
         record_if_active(&mut self.try_states, scope);
+        !matches!(
+            stmt,
+            Stmt::Break(_) | Stmt::Continue(_) | Stmt::Raise(_) | Stmt::Return(_)
+        )
     }
 
     fn visit_function(
@@ -178,11 +194,5 @@ impl Walker<'_, '_> {
             (self.loop_exits, self.try_states) = (prev_loop, prev_try);
         }
         scope.remove(node.name.as_str());
-    }
-
-    pub(super) fn expr(&mut self, expr: &Expr, scope: &Scope, in_tx: TxState) {
-        if !self.collect_only {
-            find_calls(self.source, self.targets, expr, scope, in_tx, &mut self.out);
-        }
     }
 }

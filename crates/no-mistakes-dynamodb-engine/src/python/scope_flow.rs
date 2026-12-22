@@ -1,13 +1,15 @@
 //! Shared Python scope-flow, capture, and binding-invalidation helpers.
+mod branches;
+pub use branches::Flow;
 mod control;
 mod expr_kind;
 #[cfg(test)]
 mod tests;
 mod walrus;
 
-pub use control::{finish_loop, loop_else_entry, merge_into, record_if_active, LoopExits};
+pub use control::{loop_else_entry, merge_into, record_if_active, LoopExits};
 pub use expr_kind::{as_comprehension, classify_expr, visit_defaults, ExprKind};
-pub use walrus::{apply_walrus, collect_target_names, collect_walrus};
+pub use walrus::{apply_walrus, collect_target_names, collect_walrus, evaluate};
 
 use ruff_python_ast::{Expr, Parameters, Pattern};
 use std::collections::{BTreeMap, BTreeSet, HashSet};

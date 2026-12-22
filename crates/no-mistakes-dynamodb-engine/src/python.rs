@@ -1,3 +1,4 @@
+use scope_flow::Flow;
 mod assigns;
 mod batch;
 pub mod bindings;
@@ -16,7 +17,7 @@ mod uncertain;
 use crate::facts::{DynamoFileFacts, DynamoLanguage, DynamoPaginationState};
 use bindings::Scope;
 use operations::{build_operation, LoopState};
-use ruff_python_ast::{Expr, ExprCall, ModModule, Stmt};
+use ruff_python_ast::{ExprCall, ModModule, Stmt};
 use ruff_text_size::Ranged;
 use std::collections::HashSet;
 
@@ -72,7 +73,7 @@ pub(super) struct Walker<'a> {
 }
 
 impl Walker<'_> {
-    pub(super) fn stmt(&mut self, stmt: &Stmt, scope: &mut Scope) {
+    pub(super) fn stmt(&mut self, stmt: &Stmt, scope: &mut Scope) -> bool {
         match stmt {
             Stmt::Import(node) => bindings::apply_import(node, scope),
             Stmt::ImportFrom(node) => bindings::apply_import_from(node, scope),
@@ -85,12 +86,12 @@ impl Walker<'_> {
             }
             Stmt::FunctionDef(node) => self.visit_function(node, scope),
             Stmt::ClassDef(node) => self.visit_class(node, scope),
-            Stmt::For(node) => self.visit_for(node, scope),
-            Stmt::While(node) => self.visit_while(node, scope),
-            Stmt::If(node) => self.visit_if(node, scope),
+            Stmt::For(node) => return self.visit_for(node, scope),
+            Stmt::While(node) => return self.visit_while(node, scope),
+            Stmt::If(node) => return self.visit_if(node, scope, ()),
             Stmt::With(node) => self.visit_with(node, scope),
-            Stmt::Try(node) => self.visit_try(node, scope),
-            Stmt::Match(node) => self.visit_match(node, scope),
+            Stmt::Try(node) => return self.visit_try(node, scope, ()),
+            Stmt::Match(node) => return self.visit_match(node, scope, ()),
             Stmt::Expr(node) => self.eval_expr(&node.value, scope, false),
             Stmt::Return(node) => {
                 if let Some(val) = &node.value {
@@ -125,13 +126,18 @@ impl Walker<'_> {
             Stmt::Global(_) | Stmt::Nonlocal(_) | Stmt::Pass(_) | Stmt::IpyEscapeCommand(_) => {}
         }
         scope_flow::record_if_active(&mut self.try_states, scope);
+        !matches!(
+            stmt,
+            Stmt::Break(_) | Stmt::Continue(_) | Stmt::Raise(_) | Stmt::Return(_)
+        )
     }
 
-    pub(super) fn in_loop(&mut self, state: LoopState, f: impl FnOnce(&mut Self)) {
+    pub(super) fn in_loop<R>(&mut self, state: LoopState, f: impl FnOnce(&mut Self) -> R) -> R {
         let prev = self.loop_state;
         self.loop_state = state;
-        f(self);
+        let result = f(self);
         self.loop_state = prev;
+        result
     }
 
     pub(super) fn finish_page_iter(&mut self, op_idx: usize, bounded: bool) {
@@ -182,12 +188,6 @@ impl Walker<'_> {
                 ));
                 None
             }
-        }
-    }
-
-    pub(super) fn expr(&mut self, expr: &Expr, scope: &Scope) {
-        if !self.collect_only {
-            exprs::walk_expr(self, expr, scope);
         }
     }
 }

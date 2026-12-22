@@ -148,3 +148,17 @@ fn python_control_flow_exits_check_json_snapshot() {
         assert!(got.is_empty(), "expected no findings for {clean}: {got:?}");
     }
 }
+
+#[test]
+fn python_exiting_branches_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/python-exiting-branches");
+    assert_saved_fixture(
+        "python_exiting_branches",
+        &[(
+            "python-exiting-branches",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+    );
+}

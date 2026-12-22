@@ -89,6 +89,7 @@ pub(crate) fn apply_import_from(import: &StmtImportFrom, scope: &mut Scope) {
 
 pub(crate) fn resolve_expr(expr: &Expr, scope: &Scope) -> Option<Binding> {
     match expr {
+        Expr::Named(n) => resolve_expr(&n.value, scope),
         Expr::Name(name) => scope.get(name.id.as_str()).cloned(),
         Expr::Attribute(attr) => resolve_attribute(&attr.value, attr.attr.as_str(), scope),
         Expr::Call(call) => resolve_call(call, scope),

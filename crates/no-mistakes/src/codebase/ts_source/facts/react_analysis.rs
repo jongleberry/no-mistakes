@@ -14,6 +14,7 @@ pub(crate) mod usages;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct ServerRouteClientBoundaryFacts {
+    pub(crate) unresolved_receiver_line: Option<usize>,
     pub(crate) global_mvc_import: bool,
     pub(crate) needs_mvc_import: bool,
     pub(crate) has_server_route_shape: bool,

@@ -64,7 +64,7 @@ pub(super) fn is_client_call(
     node: Node<'_>,
     source: &str,
     sessions: &Bindings,
-    unresolved: &mut Option<String>,
+    unresolved: &mut Option<(usize, String)>,
 ) -> bool {
     let Some(callee) = node
         .named_child(0)
@@ -95,10 +95,8 @@ pub(super) fn is_client_call(
             .is_some_and(|n| sessions.uncertain_members.contains(n))
     {
         unresolved.get_or_insert_with(|| {
-            format!(
-                "unresolved Swift HTTP client at line {}",
-                node.start_position().row + 1
-            )
+            let line = node.start_position().row + 1;
+            (line, format!("unresolved Swift HTTP client at line {line}"))
         });
     }
     recv_node.is_some_and(|r| is_url_session_expr(r, source, sessions))

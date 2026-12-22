@@ -94,3 +94,33 @@ pub(super) fn declared_receiver(node: Node<'_>, source: &str, bindings: &Binding
         _ => false,
     }
 }
+
+// None means the call has client evidence but the receiver type is unresolved.
+pub(super) fn client_receiver(node: Node<'_>, source: &str, bindings: &Bindings) -> Option<bool> {
+    match node.kind() {
+        "member_access_expression" => client_member(node, source, bindings),
+        "parenthesized_expression" => client_receiver(node.named_child(0)?, source, bindings),
+        _ if unknown_client(node, source, bindings) => None,
+        "identifier" => Some(bindings.visible.clients.contains(text(Some(node), source)?)),
+        _ => Some(is_http_client_init(node, source, bindings)),
+    }
+}
+
+fn client_member(node: Node<'_>, source: &str, bindings: &Bindings) -> Option<bool> {
+    let name = text(node.child_by_field_name("name"), source)?;
+    if !bindings.members.clients.contains(name) {
+        return Some(false);
+    }
+    let receiver = node.child_by_field_name("expression")?;
+    let owner = text(Some(receiver), source)?;
+    if owner == "this" || Some(owner) == bindings.owner.as_deref() {
+        return Some(true);
+    }
+    if bindings.static_clients.contains(name) {
+        return Some(false);
+    }
+    if bindings.visible.peers.contains(owner) {
+        return Some(true);
+    }
+    declared_receiver(receiver, source, bindings).then_some(false)
+}

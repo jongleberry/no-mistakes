@@ -14,7 +14,7 @@ use helpers::{
 
 #[path = "csharp_factory.rs"]
 mod factory;
-use factory::{is_http_client_init, unknown_client};
+use factory::client_receiver;
 
 const MINIMAL_ROUTES: &[&str] = &[
     "MapGet", "MapPost", "MapPut", "MapPatch", "MapDelete", "MapMethods",
@@ -43,15 +43,17 @@ pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String
     walk(tree.root_node(), source, &ctx, &mut env, &mut state);
     state.client_lines.sort_unstable();
     state.client_lines.dedup();
+    let (unresolved_receiver_line, error) = state.unresolved.unzip();
     (
         FileFacts {
+            unresolved_receiver_line,
             has_server_route_shape: state.has_route,
             global_mvc_import: ctx.global_mvc_import,
             needs_mvc_import: state.needs_mvc_import,
             client_call_lines: state.client_lines,
             disabled,
         },
-        state.unresolved,
+        error,
     )
 }
 
@@ -59,7 +61,7 @@ pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String
 struct State {
     has_route: bool,
     needs_mvc_import: bool,
-    unresolved: Option<String>,
+    unresolved: Option<(usize, String)>,
     client_lines: Vec<usize>,
 }
 
@@ -138,24 +140,12 @@ fn is_http_client_call(node: Node<'_>, source: &str, bindings: &Bindings, state:
         && func
             .child_by_field_name("expression")
             .is_some_and(|r| {
-                if unknown_client(r, source, bindings) {
-                    state.unresolved.get_or_insert_with(|| format!("unresolved C# HTTP client at line {}", r.start_position().row + 1));
-                }
-                is_http_client_receiver(r, source, bindings)
+                client_receiver(r, source, bindings).unwrap_or_else(|| {
+                    let line = r.start_position().row + 1;
+                    state.unresolved.get_or_insert_with(|| (line, format!("unresolved C# HTTP client at line {line}")));
+                    false
+                })
             })
-}
-
-fn is_http_client_receiver(node: Node<'_>, source: &str, bindings: &Bindings) -> bool {
-    match node.kind() {
-        "identifier" => text(Some(node), source).is_some_and(|n| bindings.visible.clients.contains(n)),
-        "member_access_expression" => is_this_member(node, source, &bindings.members.clients)
-            || (bindings.owner.as_deref().is_some_and(|owner| text(node.child_by_field_name("expression"), source) == Some(owner))
-                && text(node.child_by_field_name("name"), source).is_some_and(|n| bindings.members.clients.contains(n))),
-        "parenthesized_expression" => node
-            .named_child(0)
-            .is_some_and(|c| is_http_client_receiver(c, source, bindings)),
-        _ => is_http_client_init(node, source, bindings),
-    }
 }
 
 fn collect_minimal_route(node: Node<'_>, source: &str, bindings: &Bindings, state: &mut State) {
@@ -179,7 +169,8 @@ fn collect_minimal_route(node: Node<'_>, source: &str, bindings: &Bindings, stat
                 && !factory::declared_receiver(recv, source, bindings))
     }) {
         state.unresolved.get_or_insert_with(|| {
-            format!("unresolved C# route receiver '{name}' at line {}", recv.start_position().row + 1)
+            let line = recv.start_position().row + 1;
+            (line, format!("unresolved C# route receiver '{name}' at line {line}"))
         });
     }
 }

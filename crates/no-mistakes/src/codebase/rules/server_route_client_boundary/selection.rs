@@ -89,6 +89,18 @@ where
                             RULE_ID,
                             &read_error,
                         ),
+                        Ok(_) if let Some(line) = facts_for(item).0.unresolved_receiver_line => {
+                            no_mistakes_rule_kernel::finding::RuleFinding {
+                                rule: RULE_ID.to_owned(),
+                                file: relative_slash_path(root, path),
+                                line,
+                                message: format!("cannot verify {RULE_ID}: {error}. Declare the receiver's type in this file."),
+                                target: Some("unanalyzable".to_owned()),
+                                import: None,
+                                causes: Vec::new(),
+                                uncovered_lines: Vec::new(),
+                            }
+                        }
                         Ok(_) => {
                             let relative = relative_slash_path(root, path);
                             let error = error.replace(&path.display().to_string(), &relative);

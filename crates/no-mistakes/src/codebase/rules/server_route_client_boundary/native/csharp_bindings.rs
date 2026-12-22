@@ -8,6 +8,7 @@ use tree_sitter::Node;
 
 #[derive(Default, Clone)]
 pub(super) struct Bindings {
+    pub(super) static_clients: HashSet<String>,
     pub(super) owner: Option<String>,
     pub(super) members: Names,
     pub(super) visible: Names,
@@ -16,6 +17,7 @@ pub(super) struct Bindings {
 
 #[derive(Default, Clone)]
 pub(super) struct Names {
+    pub(super) peers: HashSet<String>,
     pub(super) declared: HashSet<String>,
     pub(super) unknown_clients: HashSet<String>,
     pub(super) clients: HashSet<String>,
@@ -28,6 +30,7 @@ pub(super) struct Names {
 
 impl Bindings {
     pub(super) fn remove_all(&mut self, name: &str) {
+        self.visible.peers.remove(name);
         self.visible.declared.remove(name);
         self.visible.clients.remove(name);
         self.visible.unknown_clients.remove(name);
@@ -60,6 +63,10 @@ impl Bindings {
 }
 
 pub(super) fn collect_declared_bindings(node: Node<'_>, source: &str, bindings: &mut Bindings) {
+    if matches!(node.kind(), "class_declaration" | "record_declaration") {
+        bindings.owner = text(node.child_by_field_name("name"), source).map(str::to_owned);
+        bindings.static_clients.clear();
+    }
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
         let mut inner = child.walk();
@@ -72,7 +79,6 @@ pub(super) fn collect_declared_bindings(node: Node<'_>, source: &str, bindings: 
                 }
             }
             "declaration_list" => {
-                bindings.owner = text(node.child_by_field_name("name"), source).map(str::to_owned);
                 let parameters = std::mem::take(&mut bindings.visible);
                 for m in child.named_children(&mut inner) {
                     if m.kind() == "field_declaration" {
@@ -84,6 +90,7 @@ pub(super) fn collect_declared_bindings(node: Node<'_>, source: &str, bindings: 
                     }
                 }
                 bindings.members.clone_from(&bindings.visible);
+                bindings.visible.peers.extend(parameters.peers);
                 bindings.visible.declared.extend(parameters.declared);
                 bindings.visible.clients.extend(parameters.clients);
                 bindings.visible.factories.extend(parameters.factories);
@@ -110,6 +117,13 @@ pub(super) fn classify_typed(name: &str, ty: Option<Node<'_>>, source: &str, bin
         bindings.set_builder(name);
     } else {
         bindings.remove_all(name);
+    }
+    record_type(name, ty, source, bindings);
+}
+
+fn record_type(name: &str, ty: Option<Node<'_>>, source: &str, bindings: &mut Bindings) {
+    if bindings.owner.as_deref().is_some_and(|owner| is_short_type(ty, source, owner)) {
+        bindings.visible.peers.insert(name.to_owned());
     }
     bindings.visible.declared.insert(name.to_owned());
 }
@@ -171,7 +185,15 @@ pub(super) fn collect_var_decl_bindings(node: Node<'_>, source: &str, bindings: 
             if !is_short_type(ty, source, "var")
                 || init.is_some_and(|n| n.kind() == "object_creation_expression")
             {
-                bindings.visible.declared.insert(name.to_owned());
+                let declared = if is_short_type(ty, source, "var") {
+                    init.and_then(|n| n.child_by_field_name("type"))
+                } else { ty };
+                record_type(name, declared, source, bindings);
+                if node.kind() == "field_declaration" && bindings.visible.clients.contains(name)
+                    && node.children(&mut node.walk()).any(|c| text(Some(c), source) == Some("static"))
+                {
+                    bindings.static_clients.insert(name.to_owned());
+                }
             }
         }
     }

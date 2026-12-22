@@ -186,6 +186,75 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "diagnostics": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Api/Peers.cs",
+          "message": "unresolved C# HTTP client at line 11"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Api/Routes.cs",
+          "message": "unresolved C# route receiver 'App' at line 4"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Swift/Sources/Api/Session.swift",
+          "message": "unresolved Swift HTTP client at line 4"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Api/Peers.cs",
+          "line": 11,
+          "message": "cannot verify server-route-client-boundary: unresolved C# HTTP client at line 11. Declare the receiver's type in this file.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "other.client.GetAsync(url);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Api/Peers.cs",
+          "line": 4,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "other.client.GetAsync(url);"
+        },
+        {
+          "file": "Api/Routes.cs",
+          "line": 4,
+          "message": "cannot verify server-route-client-boundary: unresolved C# route receiver 'App' at line 4. Declare the receiver's type in this file.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "App.MapGet(\"/items\", List);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Swift/Sources/Api/Session.swift",
+          "line": 4,
+          "message": "cannot verify server-route-client-boundary: unresolved Swift HTTP client at line 4. Declare the receiver's type in this file.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "_ = try await session.data(from: url)",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "factory": {
     "exitCode": 1,
     "report": {
@@ -204,10 +273,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "Routes/Items.cs",
-          "line": 1,
-          "message": "cannot verify server-route-client-boundary: unresolved C# route receiver 'app' at line 4; repair source syntax so this check can verify the file",
+          "line": 4,
+          "message": "cannot verify server-route-client-boundary: unresolved C# route receiver 'app' at line 4. Declare the receiver's type in this file.",
           "rule": "server-route-client-boundary",
-          "sourceLine": "using static AppFactory;",
+          "sourceLine": "app.MapGet(\"/items\", handler);",
           "target": "unanalyzable"
         }
       ],

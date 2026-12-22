@@ -1,5 +1,3 @@
-type SuppressedImportEdges = crate::fx::FxHashSet<(PathBuf, PathBuf)>;
-
 impl DepGraph {
     /// Attach compact Vitest ownership relationships to an already-built
     /// canonical graph. Expansion is deferred until adjacency is requested.
@@ -9,44 +7,7 @@ impl DepGraph {
         self
     }
 
-    fn build_effective_edges(&self) -> EdgeIndex<NodeId, EdgeKind> {
-        let (vitest_edges, suppressed) =
-            self.materialize_vitest_setup_edges_with_suppressions(None);
-        let nodes = self
-            .edges
-            .forward()
-            .keys()
-            .cloned()
-            .chain(
-                vitest_edges
-                    .iter()
-                    .flat_map(|edge| [edge.from.clone(), edge.to.clone()]),
-            )
-            .collect::<Vec<_>>();
-        let edges = self
-            .edges
-            .edges()
-            .iter()
-            .filter(|edge| !is_suppressed_mapped_edge(edge, &suppressed))
-            .cloned()
-            .chain(vitest_edges);
-        let mut index = EdgeIndex::from_edges_and_nodes(edges, nodes);
-        sort_edge_index_adjacency(&mut index);
-        index
-    }
-
-    fn materialize_vitest_setup_edges(
-        &self,
-        previous: Option<&std::collections::BTreeSet<PathBuf>>,
-    ) -> Vec<CanonicalEdge<NodeId, EdgeKind>> {
-        self.materialize_vitest_setup_edges_with_suppressions(previous)
-            .0
-    }
-
-    fn materialize_vitest_setup_edges_with_suppressions(
-        &self,
-        previous: Option<&std::collections::BTreeSet<PathBuf>>,
-    ) -> (Vec<CanonicalEdge<NodeId, EdgeKind>>, SuppressedImportEdges) {
+    fn materialize_vitest_setup_edges(&self, previous: Option<&std::collections::BTreeSet<PathBuf>>) -> Vec<CanonicalEdge<NodeId, EdgeKind>> {
         let mut edges = Vec::new();
         let mut known_files = crate::fx::PathSet::default();
         let mut tests = self
@@ -94,50 +55,107 @@ impl DepGraph {
                         EdgeKind::VitestSetup(*field),
                     )
                 }));
-                owners[project_idx].push(test.clone());
-            }
-        }
-        let compiled_mappers: Vec<_> = self
-            .vitest_setup_projects
-            .iter()
-            .map(|project| {
-                if project.module_name_mapper.is_empty() {
-                    Vec::new()
-                } else {
-                    crate::integration_tests::test_config::jest::mapper::compile_mapper(
-                        &project.module_name_mapper,
-                    )
-                    .unwrap_or_default()
+                if !project.module_name_mapper.is_empty() {
+                    owners[project_idx].push(test.clone());
                 }
-            })
-            .collect();
-        let any_mapper = compiled_mappers
-            .iter()
-            .zip(&owners)
-            .any(|(mapper, tests)| !tests.is_empty() && !mapper.is_empty());
-        let mut walks = Vec::with_capacity(self.vitest_setup_projects.len());
-        for ((project, tests), mapper) in self
-            .vitest_setup_projects
-            .iter()
-            .zip(&owners)
-            .zip(&compiled_mappers)
-        {
-            if tests.is_empty() || (!any_mapper && mapper.is_empty()) {
-                walks.push(ProjectMapperWalk::default());
-                continue;
             }
-            if previous.is_some() && mapper.is_empty() {
-                walks.push(ProjectMapperWalk::default());
-                continue;
-            }
-            walks.push(self.emit_mapped_imports(tests, project, mapper, &known_files, &mut edges));
         }
-        let suppressed = if any_mapper && previous.is_none() {
-            self.collect_suppressed_mapped_edges(&owners, &walks, &mut edges)
-        } else {
-            crate::fx::FxHashSet::default()
+        for (project, tests) in self.vitest_setup_projects.iter().zip(owners) {
+            if tests.is_empty() {
+                continue;
+            }
+            if let Ok(mapper) = crate::integration_tests::test_config::jest::mapper::compile_mapper(
+                &project.module_name_mapper,
+            ) {
+                self.emit_mapped_imports(&tests, project, &mapper, &known_files, &mut edges);
+            }
+        }
+        edges
+    }
+
+    fn emit_mapped_imports(
+        &self,
+        tests: &[PathBuf],
+        project: &VitestSetupProject,
+        mapper: &[crate::integration_tests::test_config::jest::mapper::CompiledModuleNameMapping],
+        known_files: &crate::fx::PathSet,
+        edges: &mut Vec<CanonicalEdge<NodeId, EdgeKind>>,
+    ) {
+        use crate::integration_tests::test_config::jest::mapper::{
+            apply_compiled_mapper, resolve_path_with_extensions,
         };
-        (edges, suppressed)
+
+        // Walk each source once per project. Propagate each mapped target
+        // back to all its importers, including cycles and shared setup chains.
+        let mut pending = tests.to_vec();
+        let mut parents: FxHashMap<PathBuf, Vec<PathBuf>> = fx_map();
+        for (setup, _) in &project.setups {
+            parents
+                .entry(setup.clone())
+                .or_default()
+                .extend_from_slice(tests);
+            pending.push(setup.clone());
+        }
+        let mut seen = crate::fx::PathSet::default();
+        let mut mappings = Vec::new();
+        while let Some(source) = pending.pop() {
+            if !seen.insert(source.clone()) {
+                continue;
+            }
+            let mut follow = |path: &PathBuf| {
+                parents
+                    .entry(path.clone())
+                    .or_default()
+                    .push(source.clone());
+                pending.push(path.clone());
+            };
+            let Some(targets) = self.import_targets.get(&source) else {
+                continue;
+            };
+            for (specifier, records) in &targets.records {
+                for record in records.by_kind.values().filter(|r| r.dependency_eligible) {
+                    if let ImportTarget::File(path) = &record.target {
+                        follow(path);
+                    }
+                }
+                for mapped in apply_compiled_mapper(mapper, specifier) {
+                    if let Some(resolved) =
+                        resolve_path_with_extensions(Path::new(&mapped), |candidate| {
+                            known_files.contains(candidate)
+                        })
+                    {
+                        follow(&resolved);
+                        mappings.push((source.clone(), resolved));
+                        break;
+                    }
+                }
+            }
+        }
+        let mut reachable: FxHashMap<PathBuf, crate::fx::PathSet> = fx_map();
+        while let Some((source, target)) = mappings.pop() {
+            if reachable
+                .entry(source.clone())
+                .or_default()
+                .insert(target.clone())
+            {
+                mappings.extend(
+                    parents
+                        .get(&source)
+                        .into_iter()
+                        .flatten()
+                        .map(|parent| (parent.clone(), target.clone())),
+                );
+            }
+        }
+        for test in tests {
+            for target in reachable.remove(test).into_iter().flatten() {
+                edges.push(CanonicalEdge::new(
+                    NodeId::file(test),
+                    NodeId::file(target),
+                    EdgeKind::Import,
+                ));
+            }
+        }
     }
 }
 
@@ -169,21 +187,4 @@ fn vitest_scope_is_descendant(ancestor: &str, descendant: &str) -> bool {
                 .strip_prefix(ancestor)
                 .is_some_and(|rest| rest.starts_with('/'))
         }
-}
-
-fn resolve_mapped_target(
-    mapper: &[crate::integration_tests::test_config::jest::mapper::CompiledModuleNameMapping],
-    specifier: &str,
-    known_files: &crate::fx::PathSet,
-) -> Option<PathBuf> {
-    use crate::integration_tests::test_config::jest::mapper::{
-        apply_compiled_mapper, resolve_path_with_extensions,
-    };
-    apply_compiled_mapper(mapper, specifier)
-        .into_iter()
-        .find_map(|mapped| {
-            resolve_path_with_extensions(Path::new(&mapped), |candidate| {
-                known_files.contains(candidate)
-            })
-        })
 }

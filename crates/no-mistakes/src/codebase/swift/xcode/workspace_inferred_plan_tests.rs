@@ -80,7 +80,7 @@ fn workspace_plan_is_inferred_once_for_all_members_and_never_guesses_on_ambiguit
     );
     for pkg in &ambiguous.packages {
         let binding = &pkg.xcode.as_ref().expect("origin").bindings[0];
-        assert!(!binding.has_test_plan);
+        assert!(!binding.excludes_unlisted_targets);
         assert!(binding.test_plan.is_none());
         for target_name in pkg.targets.keys() {
             assert!(!binding.is_test_target_disabled(target_name));

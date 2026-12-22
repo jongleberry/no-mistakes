@@ -74,7 +74,7 @@ fn plan_without_container_path_infers_when_unambiguous_and_warns_otherwise() {
     );
     for pkg in &multi.packages {
         let binding = &pkg.xcode.as_ref().unwrap().bindings[0];
-        assert!(!binding.has_test_plan);
+        assert!(!binding.excludes_unlisted_targets);
     }
 
     // Counterexample 2: single container, no target name matches -> warn and keep all tests selected.
@@ -103,7 +103,7 @@ fn plan_without_container_path_infers_when_unambiguous_and_warns_otherwise() {
         unmatched.diagnostics
     );
     let binding = &unmatched.packages[0].xcode.as_ref().unwrap().bindings[0];
-    assert!(!binding.has_test_plan);
+    assert!(!binding.excludes_unlisted_targets);
 
     // Counterexample 3: inferred plan with an Unresolved containerPath entry alongside an Absent entry
     // must be treated as unknown (never inferred), keeping both FastTests and SlowTests selected.
@@ -131,12 +131,12 @@ fn plan_without_container_path_infers_when_unambiguous_and_warns_otherwise() {
     );
     let mixed_binding = &mixed.packages[0].xcode.as_ref().unwrap().bindings[0];
     assert!(
-        !mixed_binding.has_test_plan,
+        !mixed_binding.excludes_unlisted_targets,
         "plan with unresolved entry must not be inferred through its absent entry"
     );
     assert!(!mixed_binding.is_test_target_disabled("SlowTests"));
 
-    // Item (2): container Y left without a plan because container X names an absent-container plan
+    // Container Y left without a plan because container X names an absent-container plan
     // keeps its tests and warns to set testPlan.
     let shared = collect_xcode_packages(
         &root,
@@ -170,7 +170,7 @@ fn plan_without_container_path_infers_when_unambiguous_and_warns_otherwise() {
         shared.diagnostics
     );
 
-    // Item (3): when every container already sets testPlan, an extra absent-container plan
+    // When every container already sets testPlan, an extra absent-container plan
     // does not emit a false "matches no configured Xcode test target" warning.
     let all_explicit = collect_xcode_packages(
         &root,

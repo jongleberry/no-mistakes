@@ -95,7 +95,9 @@ pub(super) fn warn_unconfigured_scheme_test_plans(
             let Some(scheme) = binding.scheme.as_deref() else {
                 continue;
             };
-            let needs_plan_warning = binding.raw_test_plan.is_none() && !binding.has_test_plan;
+            let needs_plan_warning = binding.raw_test_plan.is_none()
+                && binding.test_plan.is_none()
+                && !binding.excludes_unlisted_targets;
             let candidates = [
                 binding
                     .container_path

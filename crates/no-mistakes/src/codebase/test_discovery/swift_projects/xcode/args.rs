@@ -131,18 +131,24 @@ fn find_xcode_bindings(
     let file_path = test_file.map(|rel| normalize_path(&RepoPath::resolve_os_path(root, rel)));
     let file_facts = file_path.as_ref().and_then(|path| facts.files.get(path));
     let mut results = Vec::new();
-    for pkg in &facts.packages {
+    let owned = file_path
+        .as_ref()
+        .zip(target_name)
+        .filter(|_| !facts.xcode_target_owners.is_empty())
+        .map(|(p, n)| {
+            facts
+                .xcode_target_owners
+                .get(&(p.clone(), n.to_owned()))
+                .map_or(&[][..], Vec::as_slice)
+        });
+    for (idx, pkg) in facts.packages.iter().enumerate() {
         let Some(origin) = &pkg.xcode else { continue };
-        if let Some(name) = target_name {
-            let Some(target) = pkg.targets.get(name) else {
-                continue;
-            };
-            if file_path
-                .as_ref()
-                .is_some_and(|p| !target.members.contains(p))
-            {
-                continue;
-            }
+        let keep = owned.map_or_else(
+            || target_name.is_none_or(|n| pkg.targets.contains_key(n)),
+            |ids| ids.contains(&idx),
+        );
+        if !keep {
+            continue;
         }
         for binding in &origin.bindings {
             let rel = SwiftConfig::normalize_package_key(&relative_slash_path(
@@ -175,18 +181,13 @@ fn single_shared_scheme(root: &Path, container_rel: &str, files: &[PathBuf]) -> 
         .join("xcschemes");
     let mut found: Vec<String> = files
         .iter()
-        .filter(|path| {
-            path.parent() == Some(dir.as_path())
-                && path
-                    .extension()
+        .filter(|p| {
+            p.parent() == Some(dir.as_path())
+                && p.extension()
                     .and_then(|e| e.to_str())
                     .is_some_and(|e| e.eq_ignore_ascii_case("xcscheme"))
         })
-        .filter_map(|path| {
-            path.file_stem()
-                .and_then(|s| s.to_str())
-                .map(str::to_string)
-        })
+        .filter_map(|p| p.file_stem().and_then(|s| s.to_str()).map(str::to_string))
         .collect();
     found.sort();
     found.dedup();

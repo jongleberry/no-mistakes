@@ -59,8 +59,8 @@ pub(crate) struct SwiftXcodeBinding {
     pub disabled_test_targets: BTreeSet<String>,
     /// Test targets explicitly enabled by a bound `.xctestplan`.
     pub plan_enabled_test_targets: BTreeSet<String>,
-    /// Whether a bound `.xctestplan` was loaded for this container.
-    pub has_test_plan: bool,
+    /// Whether unlisted targets are excluded: true when a complete bound `.xctestplan` was loaded.
+    pub excludes_unlisted_targets: bool,
     /// Per-target `selectedTests` / `skippedTests` filters from the bound `.xctestplan`.
     pub target_filters: BTreeMap<String, XcodeTargetTestFilter>,
 }
@@ -69,7 +69,7 @@ impl SwiftXcodeBinding {
     /// Returns true when the bound `.xctestplan` disables or omits `name`.
     pub(crate) fn is_test_target_disabled(&self, name: &str) -> bool {
         self.disabled_test_targets.contains(name)
-            || (self.has_test_plan && !self.plan_enabled_test_targets.contains(name))
+            || (self.excludes_unlisted_targets && !self.plan_enabled_test_targets.contains(name))
             || self
                 .target_filters
                 .get(name)

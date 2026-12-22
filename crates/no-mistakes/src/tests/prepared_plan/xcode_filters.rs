@@ -71,18 +71,15 @@ fn narrow_xcode_only_testing(
     let mut narrowed = BTreeSet::new();
     for file in test_files {
         let abs = crate::config::resolve(root, Path::new(file));
-        let matching_bindings: Vec<_> = facts
-            .packages
+        let owner_indices = facts
+            .xcode_target_owners
+            .get(&(abs.clone(), module.to_owned()))
+            .map(Vec::as_slice)
+            .unwrap_or(&[]);
+        let matching_bindings: Vec<_> = owner_indices
             .iter()
-            .filter_map(|pkg| {
-                let origin = pkg.xcode.as_ref()?;
-                if !pkg
-                    .targets
-                    .get(module)
-                    .is_some_and(|t| t.members.contains(&abs))
-                {
-                    return None;
-                }
+            .filter_map(|&idx| {
+                let origin = facts.packages.get(idx)?.xcode.as_ref()?;
                 origin.bindings.iter().find(|b| {
                     SwiftConfig::normalize_package_key(&relative_slash_path(
                         root,

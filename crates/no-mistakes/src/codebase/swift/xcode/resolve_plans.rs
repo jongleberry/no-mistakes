@@ -1,28 +1,40 @@
+use super::resolve_plans_absent::{diagnose_absent_plans, plan_matches_absent};
 use super::resolve_plans_apply::{
     apply_explicit_test_plan, apply_single_test_plan, plan_has_container_ref,
     report_unmatched_plan_containers,
 };
-use super::types::{ParsedXcodeTestPlan, SwiftXcodeDiagnostic, TestPlanContainer};
+use super::types::{ParsedXcodeTestPlan, SwiftXcodeDiagnostic};
 use crate::codebase::swift::SwiftPackageFacts;
 use crate::codebase::ts_source::SourceStore;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+pub(super) enum ConfiguredPlan {
+    Parsed(ParsedXcodeTestPlan),
+    Unreadable { name: String },
+}
+
 pub(super) struct PlanApplyCtx<'a> {
     pub root: &'a Path,
-    pub configured_plans: &'a [ParsedXcodeTestPlan],
+    pub configured_plans: &'a [ConfiguredPlan],
     pub parsed_by_path: &'a mut BTreeMap<PathBuf, Option<ParsedXcodeTestPlan>>,
     pub sources: Option<&'a SourceStore>,
     pub diagnostics: &'a mut Vec<SwiftXcodeDiagnostic>,
 }
 
-type GroupKey = (PathBuf, bool, Option<String>);
+pub(super) type GroupKey = (PathBuf, bool, Option<String>);
 
-struct InferredGroup {
-    container_path: PathBuf,
-    members: Vec<(usize, usize)>,
-    member_projects: Vec<PathBuf>,
-    member_test_targets: BTreeSet<String>,
+pub(super) struct InferredGroup {
+    pub container_path: PathBuf,
+    pub members: Vec<(usize, usize)>,
+    pub member_projects: Vec<PathBuf>,
+    pub member_test_targets: BTreeSet<String>,
+}
+
+enum InferredPlanDecision<'a> {
+    Apply(&'a ParsedXcodeTestPlan),
+    Ambiguous(Vec<String>),
+    None,
 }
 
 pub(super) fn apply_all_test_plans(packages: &mut [SwiftPackageFacts], ctx: &mut PlanApplyCtx<'_>) {
@@ -90,56 +102,22 @@ fn apply_inferred_groups(
     if inferred_count == 0 {
         return;
     }
-    for plan in ctx.configured_plans {
-        if plan_has_container_ref(plan) || plan.has_incomplete_entry {
-            continue;
-        }
-        if explicitly_bound.contains(&plan.path) {
-            for group in groups.values() {
-                if plan_matches_absent(plan, group) {
-                    ctx.diagnostics.push(SwiftXcodeDiagnostic {
-                        path: group.container_path.clone(),
-                        message: format!(
-                            "Configured `.xctestplan` `{}` has no `containerPath` and is already bound by another container; set `testPlan` under `tests.swift.xcode`",
-                            plan.name
-                        ),
-                    });
-                }
-            }
-            continue;
-        }
-        let has_absent = plan
-            .targets
-            .iter()
-            .any(|t| matches!(t.container_path, TestPlanContainer::Absent));
-        let single_matches = inferred_count == 1
-            && has_absent
-            && groups
-                .values()
-                .next()
-                .is_some_and(|g| plan_matches_absent(plan, g));
-        if !single_matches {
-            let msg = if inferred_count > 1 && has_absent {
-                "`.xctestplan` has no `containerPath` and multiple Xcode containers have no explicit `testPlan`; set `testPlan` under `tests.swift.xcode`"
-            } else {
-                "`.xctestplan` has no `containerPath` and matches no configured Xcode test target; set `testPlan` under `tests.swift.xcode`"
-            };
-            ctx.diagnostics.push(SwiftXcodeDiagnostic {
-                path: plan.path.clone(),
-                message: msg.to_string(),
-            });
-        }
-    }
+    diagnose_absent_plans(
+        ctx.configured_plans,
+        groups,
+        explicitly_bound,
+        ctx.diagnostics,
+    );
 
     for group in groups.values() {
-        let matching: Vec<&ParsedXcodeTestPlan> = ctx
-            .configured_plans
-            .iter()
-            .filter(|plan| plan_matches_group(plan, group, inferred_count, explicitly_bound))
-            .collect();
-        match matching.as_slice() {
-            [] => {}
-            [plan] => {
+        match decide_inferred_plan(
+            ctx.configured_plans,
+            group,
+            inferred_count,
+            explicitly_bound,
+        ) {
+            InferredPlanDecision::None => {}
+            InferredPlanDecision::Apply(plan) => {
                 for &(pkg_idx, bind_idx) in &group.members {
                     let pkg = &mut packages[pkg_idx];
                     let project_path = pkg.xcode.as_ref().unwrap().project_path.clone();
@@ -148,14 +126,11 @@ fn apply_inferred_groups(
                     apply_single_test_plan(&project_path, binding, &mut pkg.manifest_paths, plan);
                 }
             }
-            many => {
-                let mut names: Vec<&str> = many.iter().map(|p| p.name.as_str()).collect();
-                names.sort_unstable();
-                names.dedup();
+            InferredPlanDecision::Ambiguous(names) => {
                 ctx.diagnostics.push(SwiftXcodeDiagnostic {
                     path: group.container_path.clone(),
                     message: format!(
-                        "Multiple configured `.xctestplan` files reference this container ({}); set `testPlan` under `tests.swift.xcode`",
+                        "Multiple configured `.xctestplan` files could apply to this container ({}); set `testPlan` under `tests.swift.xcode`",
                         names.join(", ")
                     ),
                 });
@@ -164,31 +139,43 @@ fn apply_inferred_groups(
     }
 }
 
-fn plan_matches_absent(plan: &ParsedXcodeTestPlan, group: &InferredGroup) -> bool {
-    plan.targets.iter().any(|t| {
-        matches!(t.container_path, TestPlanContainer::Absent)
-            && group.member_test_targets.contains(&t.name)
-    })
-}
-
-fn plan_matches_group(
-    plan: &ParsedXcodeTestPlan,
+fn decide_inferred_plan<'a>(
+    plans: &'a [ConfiguredPlan],
     group: &InferredGroup,
     inferred_count: usize,
     explicitly_bound: &BTreeSet<PathBuf>,
-) -> bool {
-    if plan.has_incomplete_entry {
-        return false;
+) -> InferredPlanDecision<'a> {
+    let mut competitors: Vec<(String, Option<&'a ParsedXcodeTestPlan>)> = Vec::new();
+    for entry in plans {
+        match entry {
+            ConfiguredPlan::Unreadable { name, .. } => competitors.push((name.clone(), None)),
+            ConfiguredPlan::Parsed(plan) => {
+                if plan.has_incomplete_entry {
+                    competitors.push((plan.name.clone(), None));
+                } else if plan_has_container_ref(plan) {
+                    if plan.targets.iter().any(|t| {
+                        group.member_projects.iter().any(|proj| {
+                            t.container_path
+                                .matches_binding(proj, &group.container_path)
+                        })
+                    }) {
+                        competitors.push((plan.name.clone(), Some(plan)));
+                    }
+                } else if plan_matches_absent(plan, group) {
+                    let eligible = inferred_count == 1 && !explicitly_bound.contains(&plan.path);
+                    competitors.push((plan.name.clone(), eligible.then_some(plan)));
+                }
+            }
+        }
     }
-    if plan_has_container_ref(plan) {
-        return plan.targets.iter().any(|t| {
-            group.member_projects.iter().any(|proj| {
-                t.container_path
-                    .matches_binding(proj, &group.container_path)
-            })
-        });
+    match competitors.as_slice() {
+        [] | [(_, None)] => InferredPlanDecision::None,
+        [(_, Some(plan))] => InferredPlanDecision::Apply(plan),
+        many => {
+            let mut names: Vec<String> = many.iter().map(|(n, _)| n.clone()).collect();
+            names.sort();
+            names.dedup();
+            InferredPlanDecision::Ambiguous(names)
+        }
     }
-    inferred_count == 1
-        && !explicitly_bound.contains(&plan.path)
-        && plan_matches_absent(plan, group)
 }

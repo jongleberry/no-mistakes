@@ -1,14 +1,48 @@
 use super::resolve::normalize_test_plan_name;
-use super::resolve_plans::PlanApplyCtx;
+use super::resolve_plans::{ConfiguredPlan, PlanApplyCtx};
 use super::test_plan;
 use super::types::{
     ParsedXcodeTestPlan, SwiftXcodeBinding, SwiftXcodeDiagnostic, TestPlanContainer,
 };
 use crate::codebase::swift::SwiftPackageFacts;
 use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::ts_source::SourceStore;
 use no_mistakes_invocation::RepoPath;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+
+pub(super) fn load_configured_plans(
+    root: &Path,
+    raw_plans: &[String],
+    sources: Option<&SourceStore>,
+    diagnostics: &mut Vec<SwiftXcodeDiagnostic>,
+) -> (
+    Vec<ConfiguredPlan>,
+    BTreeMap<PathBuf, Option<ParsedXcodeTestPlan>>,
+) {
+    let mut configured = Vec::new();
+    let mut by_path = BTreeMap::new();
+    for raw_plan in raw_plans {
+        let plan_path = normalize_path(&RepoPath::resolve_os_path(root, raw_plan));
+        if by_path.contains_key(&plan_path) {
+            continue;
+        }
+        let parsed = test_plan::parse_test_plan(&plan_path, sources, diagnostics);
+        match parsed.clone() {
+            Some(plan) => configured.push(ConfiguredPlan::Parsed(plan)),
+            None => {
+                let name = plan_path
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or_default()
+                    .to_string();
+                configured.push(ConfiguredPlan::Unreadable { name });
+            }
+        }
+        by_path.insert(plan_path, parsed);
+    }
+    (configured, by_path)
+}
 
 pub(super) fn plan_has_container_ref(plan: &ParsedXcodeTestPlan) -> bool {
     plan.targets
@@ -46,7 +80,10 @@ pub(super) fn apply_explicit_test_plan(
     let matched: Vec<&ParsedXcodeTestPlan> = ctx
         .configured_plans
         .iter()
-        .filter(|plan| plan.name == wanted)
+        .filter_map(|entry| match entry {
+            ConfiguredPlan::Parsed(plan) if plan.name == wanted => Some(plan),
+            _ => None,
+        })
         .collect();
     if matched.is_empty() {
         ctx.diagnostics.push(SwiftXcodeDiagnostic {
@@ -70,7 +107,7 @@ pub(super) fn apply_single_test_plan(
     plan: &ParsedXcodeTestPlan,
 ) {
     if !plan.has_incomplete_entry {
-        binding.has_test_plan = true;
+        binding.excludes_unlisted_targets = true;
     }
     manifest_paths.push(plan.path.clone());
     for target in &plan.targets {

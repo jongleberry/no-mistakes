@@ -61,6 +61,7 @@ const importedCallOptionsSchema = [
               calleeNamePatterns: selectorPatterns,
             }),
             targetKind(["globalNamePatterns"], { globalNamePatterns: selectorPatterns }),
+            targetKind(["localNamePatterns"], { localNamePatterns: selectorPatterns }),
             targetKind(["receiverPatterns", "calleeNamePatterns"], {
               receiverPatterns: selectorPatterns,
               calleeNamePatterns: selectorPatterns,

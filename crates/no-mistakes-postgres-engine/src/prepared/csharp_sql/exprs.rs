@@ -96,7 +96,7 @@ pub(super) fn executed_call(
     source: &str,
     usings: &UsingScope,
     scope: &Scope,
-) -> Option<EmbeddedSqlCall> {
+) -> Option<Vec<EmbeddedSqlCall>> {
     let function = node.child_by_field_name("function")?;
     let (method_node, receiver) = match function.kind() {
         "member_access_expression" => (
@@ -119,23 +119,29 @@ pub(super) fn executed_call(
         Some(Binding::Command(state)) if state.has_connection && state.transaction_valid => {
             (state.sql, None)
         }
-        Some(Binding::Unproven(evidence)) => (None, Some(evidence)),
-        _ => (None, None),
+        Some(Binding::Unproven(evidence)) => (vec![None], Some(evidence)),
+        _ => (vec![None], None),
     };
-    let (sql_text, sql_source_positions, kind) = match sql {
-        Some(sql) => (Some(sql.text), sql.positions, EmbeddedSqlKind::Inline),
-        None => (None, Vec::new(), EmbeddedSqlKind::Dynamic),
-    };
-    Some(EmbeddedSqlCall {
-        execution_range: (node.start_byte() as u32, node.end_byte() as u32),
-        line: line_number(source, node.start_byte() as u32) as u32,
-        callee: method.to_owned(),
-        kind,
-        sql_text,
-        sql_source_positions,
-        unproven_receiver_evidence,
-        ..Default::default()
-    })
+    Some(
+        sql.into_iter()
+            .map(|sql| {
+                let (sql_text, sql_source_positions, kind) = match sql {
+                    Some(sql) => (Some(sql.text), sql.positions, EmbeddedSqlKind::Inline),
+                    None => (None, Vec::new(), EmbeddedSqlKind::Dynamic),
+                };
+                EmbeddedSqlCall {
+                    execution_range: (node.start_byte() as u32, node.end_byte() as u32),
+                    line: line_number(source, node.start_byte() as u32) as u32,
+                    callee: method.to_owned(),
+                    kind,
+                    unproven_receiver_evidence: unproven_receiver_evidence.clone(),
+                    sql_text,
+                    sql_source_positions,
+                    ..Default::default()
+                }
+            })
+            .collect(),
+    )
 }
 
 fn resolve_object_creation(
@@ -153,7 +159,7 @@ fn resolve_object_creation(
         NpgsqlType::Command => {
             let mut state = CommandState {
                 creation: node.start_byte(),
-                sql: None,
+                sql: vec![None],
                 has_connection: false,
                 transaction_valid: true,
             };

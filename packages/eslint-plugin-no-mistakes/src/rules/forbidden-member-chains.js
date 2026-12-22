@@ -10,6 +10,26 @@ const {
   invocationOf,
 } = require("./forbidden-member-chains-match");
 const { destructureVisitors } = require("./forbidden-member-chains-destructure");
+const { mutationVisitors } = require("./forbidden-member-chains-mutations");
+
+function composeVisitors(...sets) {
+  const combined = {};
+  for (const set of sets) {
+    for (const [key, handler] of Object.entries(set)) {
+      if (!handler) continue;
+      if (combined[key]) {
+        const previous = combined[key];
+        combined[key] = (node) => {
+          previous(node);
+          handler(node);
+        };
+      } else {
+        combined[key] = handler;
+      }
+    }
+  }
+  return combined;
+}
 
 module.exports = {
   meta: {
@@ -50,15 +70,34 @@ module.exports = {
         data: { path: chain.path, message: chain.message },
       });
     };
-    return {
-      MemberExpression(node) {
-        for (const chain of compiled) {
-          const kind = disposition(info(node), chain);
-          if (!kind || hasMatchingAncestor(node, chain, info, kind)) continue;
-          report(invocationOf(node) || node, chain, kind);
-        }
-      },
-      ...destructureVisitors({ compiled, context, suppressed, info, resolveName }),
-    };
+    const allChains = compiled.filter((chain) => chain.mode !== "mutation");
+    const mutationChains = compiled.filter((chain) => chain.mode === "mutation");
+    const sets = [];
+    if (allChains.length > 0) {
+      sets.push({
+        MemberExpression(node) {
+          for (const chain of allChains) {
+            const kind = disposition(info(node), chain);
+            if (!kind || hasMatchingAncestor(node, chain, info, kind)) continue;
+            report(invocationOf(node) || node, chain, kind);
+          }
+        },
+      });
+      sets.push(
+        destructureVisitors({
+          compiled: allChains,
+          context,
+          suppressed,
+          info,
+          resolveName,
+        }),
+      );
+    }
+    if (mutationChains.length > 0) {
+      sets.push(
+        mutationVisitors({ chains: mutationChains, context, suppressed, info, resolveName }),
+      );
+    }
+    return composeVisitors(...sets);
   },
 };

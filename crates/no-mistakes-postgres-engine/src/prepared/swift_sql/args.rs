@@ -1,6 +1,7 @@
 use super::super::literal_sql::LiteralSql;
 use super::exprs::{call_callee, call_suffix, unwrap_expr};
 use super::literals::extract_literal;
+use super::types::Binding;
 use super::types::{annotation_binding, clean_ident, ImportScope, Scope, ScopeEntry, SwiftPgType};
 use tree_sitter::Node;
 
@@ -26,7 +27,7 @@ pub(super) fn first_sql_argument(
         return None;
     }
     let expr = value_argument_expr(first)?;
-    if let Some(sql) = extract_literal(expr, source) {
+    if let Some(Binding::Sql(sql)) = super::exprs::resolve_binding(expr, source, imports, scope) {
         return Some(sql);
     }
     extract_postgres_query_literal(expr, source, imports, scope)
@@ -113,6 +114,7 @@ pub(super) fn bind_parameters(
             scope.insert(
                 name.to_owned(),
                 ScopeEntry {
+                    immutable: false,
                     binding,
                     stamp: next_stamp(),
                     static_type: ty.map(|raw| raw.trim().to_owned()),

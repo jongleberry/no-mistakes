@@ -16,8 +16,9 @@ SCRIPT_DIR = str(Path(__file__).resolve().parent)
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 from native_runtime_archive import (
-    DownloadError, extract, format_error_detail, partial_bytes, resolve_names,
-    validate_artifact, verify,
+    DownloadError, HTTP_ERROR, RANGE_UNSUPPORTED, extract, format_error_detail,
+    is_range_rejection, partial_bytes, resolve_names, validate_artifact,
+    validate_resume, verify,
 )
 
 # 177-228 MB at ~1 MB/s needs ~228s; progress checks keep slow transfers alive.
@@ -27,8 +28,6 @@ STALL_SECONDS = 15
 PROGRESS_POLL_SECONDS = 0.2
 # Timeouts and connection drops. HTTP failures (22) and range rejection (33) are separate.
 TRANSIENT_CURL_EXITS = {6, 7, 18, 28, 35, 52, 55, 56}
-HTTP_ERROR = 22
-RANGE_UNSUPPORTED = 33
 
 
 class StallTimeoutError(TimeoutError):
@@ -107,29 +106,6 @@ def is_transient_transfer_error(error):
         error.returncode == HTTP_ERROR
         and re.fullmatch(r"429|5[0-9]{2}", error.stdout or "") is not None
     )
-
-
-def is_range_rejection(error):
-    return error.returncode == RANGE_UNSUPPORTED or (
-        error.returncode == HTTP_ERROR and (error.stdout or "") == "416"
-    )
-
-
-def validate_resume(headers, offset, total, archive):
-    # curl follows redirects. Only the final response describes the appended bytes.
-    blocks = headers.replace("\r\n", "\n").strip().split("\n\n")
-    lines = blocks[-1].splitlines()
-    ranges = [line.partition(":")[2].strip() for line in lines
-              if line.partition(":")[0].lower() == "content-range"]
-    match = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)", ranges[0], re.I) if len(ranges) == 1 else None
-    if match and lines[0].split()[1:2] == ["206"]:
-        start, end, size = map(int, match.groups())
-        if start == offset <= end < size and total in (None, size):
-            return
-    # Discard any unverified suffix before retrying or checking a complete prefix.
-    with archive.open("r+b") as output:
-        output.truncate(offset)
-    raise subprocess.CalledProcessError(RANGE_UNSUPPORTED, "curl")
 
 
 def run_transfer_process(command, config, archive, deadline, total=None, reconnect=True):

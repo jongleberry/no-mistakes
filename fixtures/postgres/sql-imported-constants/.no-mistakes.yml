@@ -2,7 +2,7 @@ rules:
   - name: imported-constants
     rule: postgres-sql-statement-policy
     scope: repository
-    include: ['issue-858[345]/*.mts', 'issue-8590/*.mts']
+    include: ['issue-858[345]/*.mts', 'issue-8590/*.mts', 'barrel-writes/*.mts']
     options:
       importSpecifier: 'db'
       executorTypeNames: [QueryExecutor, TransactionQuery]

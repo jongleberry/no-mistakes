@@ -33,6 +33,9 @@ fn postgres_sql_imported_constants_check_json_snapshot() {
         (proven, of_file.count() - proven)
     };
     for (file, expected) in [
+        // A write through a re-export reaches the module declaring the list.
+        ("barrel-writes/unproven.mts", (0, 14)),
+        ("barrel-writes/clean-queries.mts", (2, 0)),
         ("issue-8583/demo.mts", (1, 0)),
         ("issue-8583/forms.mts", (0, 8)),
         ("issue-8583/origins.mts", (2, 13)),

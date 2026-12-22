@@ -74,6 +74,8 @@ pub struct EmbeddedSqlOptions {
     pub track_lookup_key_bindings: bool,
     #[serde(skip)]
     pub track_redundant_prelocks: bool,
+    #[serde(skip)]
+    pub track_explain_write_rollback: bool,
     #[doc(hidden)]
     #[serde(skip)]
     pub exact_constant_origins: bool,

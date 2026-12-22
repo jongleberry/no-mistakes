@@ -41,7 +41,10 @@ pub(super) fn configured_embedded_sql_scans(
             // only for configured SQL shapes and a real executor selection.
             let catalog_embedded = *rule_id != "postgres-catalog-counts"
                 || catalog_counts_scans_embedded(rule, &profile);
-            if (*rule_id != "postgres-sql-statement-policy" || profile.selects_executors())
+            if (!matches!(
+                *rule_id,
+                "postgres-sql-statement-policy" | "postgres-explain-write-rollback"
+            ) || profile.selects_executors())
                 && catalog_embedded
             {
                 let annotation_seed = *rule_id == "postgres-require-query-annotation"
@@ -100,6 +103,7 @@ pub(super) fn embedded_profile(
         rule_id,
         "postgres-lock-written-rows-only" | "postgres-lock-inventory" | "postgres-lock-reason"
     );
+    profile.track_explain_write_rollback = rule_id == "postgres-explain-write-rollback";
     if rule_id == "postgres-lock-written-rows-only" {
         use crate::codebase::rules::postgres_lock_written_rows_only::{
             REDUNDANT_PRELOCK, SHARE_LOCK_THEN_WRITE,

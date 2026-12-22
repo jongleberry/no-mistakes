@@ -1,10 +1,10 @@
 //! Check whether a loop or switch body mutates transaction state.
 use super::flow::Analyzer;
 use super::sql::{tx_action, SqlTxAction};
+use crate::fx::FxHashSet;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{AssignmentExpression, AssignmentTarget, CallExpression, Expression, Statement};
 use oxc_ast_visit::{walk, Visit};
-use crate::fx::FxHashSet;
 
 pub(super) fn stmt_touches_tx(
     analyzer: &Analyzer<'_>,

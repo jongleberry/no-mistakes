@@ -36,12 +36,6 @@ pub(super) fn classify_cargo_trigger(
     if ctx.nested_workspace(path, owner.as_deref()) {
         return;
     }
-    if owner
-        .as_deref()
-        .is_some_and(|dir| !ctx.reaches_configured(dir))
-    {
-        return;
-    }
     if name == Some("Cargo.lock")
         || (view.workspace_config_fallback
             && facts.workspace_deps.workspace_manifests.contains(path))
@@ -50,6 +44,12 @@ pub(super) fn classify_cargo_trigger(
         if view.workspace_config_fallback {
             full_suite_reasons.push(format!("`{rel}` affects Cargo workspace dependencies"));
         }
+        return;
+    }
+    if owner
+        .as_deref()
+        .is_some_and(|dir| !ctx.reaches_configured(dir))
+    {
         return;
     }
 

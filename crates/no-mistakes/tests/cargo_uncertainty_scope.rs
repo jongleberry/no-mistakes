@@ -189,6 +189,26 @@ fn judgeable_upstream_code_does_not_widen_the_plan() {
 }
 
 #[test]
+fn workspace_metadata_reaches_a_configured_member_when_the_root_package_is_unselected() {
+    let root = cargo_workspace_fixture().with_file_name("workspace-root-unselected");
+    for changed in ["Cargo.toml", "Cargo.lock"] {
+        let plan = plan_cargo_in(&root, &["--changed-file", changed]);
+        assert_eq!(plan["fallback_triggered"], true, "{changed}: {plan:#}");
+        assert_eq!(
+            selected_files(&plan),
+            ["app/tests/a.rs", "app/tests/b.rs"],
+            "{changed}: {plan:#}"
+        );
+        assert!(
+            plan["fallback_reason"]
+                .as_str()
+                .is_some_and(|reason| reason.contains("affects Cargo workspace dependencies")),
+            "{changed}: {plan:#}"
+        );
+    }
+}
+
+#[test]
 fn patch_only_dependency_selects_configured_dependents() {
     let root = cargo_workspace_fixture().with_file_name("patched-reader");
     let plan = plan_cargo_in(&root, &["--changed-file", "tool/src/lib.rs"]);
@@ -201,6 +221,24 @@ fn patch_only_dependency_selects_configured_dependents() {
     assert_eq!(
         plan["fallback_reason"].as_str().unwrap(),
         "`tool/src/lib.rs` has an unresolved fixture read at line 1",
+        "{plan:#}"
+    );
+}
+
+#[test]
+fn transitive_path_patch_preserves_dependent_fallback() {
+    let root = cargo_workspace_fixture().with_file_name("patch-transitive");
+    let plan = plan_cargo_in(&root, &["--changed-file", "app/tests/a.rs"]);
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    assert_eq!(
+        selected_files(&plan),
+        ["app/tests/a.rs", "app/tests/b.rs"],
+        "{plan:#}"
+    );
+    assert!(
+        plan["fallback_reason"].as_str().is_some_and(|reason| {
+            reason.contains("`vendor/bar/src/lib.rs` has an unresolved fixture read")
+        }),
         "{plan:#}"
     );
 }

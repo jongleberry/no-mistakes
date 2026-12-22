@@ -1,0 +1,8 @@
+[workspace]
+members = ["app"]
+exclude = ["vendor"]
+resolver = "2"
+
+[patch.crates-io]
+foo = { path = "vendor/foo" }
+bar = { path = "vendor/bar" }

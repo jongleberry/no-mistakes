@@ -8,6 +8,8 @@ const LIMIT: usize = 64;
 
 use super::Recovered;
 use crate::embedded::walk::closed_values::domains::deferred::List;
+use crate::embedded::ImportKind;
+use no_mistakes_ts_facts::derived_arrays::StrPart;
 mod render;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Template {
@@ -21,6 +23,8 @@ struct Input {
     start: u32,
     base: Recovered,
     values: Vec<String>,
+    deferred_values: Option<Vec<Vec<StrPart>>>,
+    allow_empty: bool,
     count: usize,
     typed: bool,
     list: Option<List>,
@@ -56,24 +60,33 @@ pub(in crate::embedded::walk) fn expand(
         } else {
             expr
         };
-        let (id, values, count, typed, list) = if let Some(column) = visitor.domain_column(target) {
-            (column.id, column.values, column.count, column.typed, None)
-        } else if let Some((id, list)) = visitor.deferred_column(target) {
-            call.identifier_failure = visitor.missing_identifier(target);
-            (id, vec![], 0, list.find.is_none(), Some(list))
-        } else {
-            if let Some(reason) = visitor.missing_identifier(target) {
-                call.identifier_failure = Some(reason);
-            } else if visitor.loop_depth > 0
-                || matches!(target, Expression::ComputedMemberExpression(_))
-            {
-                let span = target.span();
-                let name = &visitor.source[span.start as usize..span.end as usize];
-                call.identifier_failure =
-                    Some(format!("cannot prove a closed identifier set for {name}"));
-            }
-            return false;
-        };
+        let (id, values, deferred_values, allow_empty, count, typed, list) =
+            if let Some(column) = visitor.domain_column(target) {
+                (
+                    column.id,
+                    column.values,
+                    column.deferred,
+                    column.allow_empty,
+                    column.count,
+                    column.typed,
+                    None,
+                )
+            } else if let Some((id, list)) = visitor.deferred_column(target) {
+                call.identifier_failure = visitor.missing_identifier(target);
+                (id, vec![], None, false, 0, list.find.is_none(), Some(list))
+            } else {
+                if let Some(reason) = visitor.missing_identifier(target) {
+                    call.identifier_failure = Some(reason);
+                } else if visitor.loop_depth > 0
+                    || matches!(target, Expression::ComputedMemberExpression(_))
+                {
+                    let span = target.span();
+                    let name = &visitor.source[span.start as usize..span.end as usize];
+                    call.identifier_failure =
+                        Some(format!("cannot prove a closed identifier set for {name}"));
+                }
+                return false;
+            };
         let condition = if let Some(c) = conditional {
             let Expression::BinaryExpression(b) = unwrap_ts_wrappers(&c.test) else {
                 return false;
@@ -123,6 +136,8 @@ pub(in crate::embedded::walk) fn expand(
             start,
             base: piece::member(visitor, None, start, ""),
             values,
+            deferred_values,
+            allow_empty,
             count,
             typed,
             list,
@@ -134,7 +149,11 @@ pub(in crate::embedded::walk) fn expand(
     }
     let pieces = t.quasis.iter().map(|q| piece::quasi(visitor, q)).collect();
     let template = Template { pieces, inputs };
-    if template.inputs.iter().any(|i| i.list.is_some()) {
+    if template
+        .inputs
+        .iter()
+        .any(|i| i.list.is_some() || i.deferred_values.is_some())
+    {
         call.deferred_template = Some(Box::new(template));
         return false;
     }
@@ -142,15 +161,20 @@ pub(in crate::embedded::walk) fn expand(
 }
 
 impl Template {
-    pub(in crate::embedded::walk) fn requests(
-        &self,
-        uses: &mut Vec<(String, crate::embedded::ImportKind)>,
-    ) {
-        uses.extend(
-            self.inputs
-                .iter()
-                .filter_map(|i| i.list.as_ref())
-                .map(|l| (l.name.clone(), l.kind)),
-        );
+    pub(in crate::embedded::walk) fn requests(&self, uses: &mut Vec<(String, ImportKind)>) {
+        for input in &self.inputs {
+            if let Some(list) = &input.list {
+                uses.push((list.name.clone(), list.kind));
+            }
+            if let Some(deferred) = &input.deferred_values {
+                for parts in deferred {
+                    for part in parts {
+                        if let StrPart::Import(name) = part {
+                            uses.push((name.clone(), ImportKind::Const));
+                        }
+                    }
+                }
+            }
+        }
     }
 }

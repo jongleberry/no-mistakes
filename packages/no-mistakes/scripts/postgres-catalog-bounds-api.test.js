@@ -443,3 +443,58 @@ test("SQL importer evidence preserves supplemental findings", { skip: !compiled 
     assert.deepEqual(catalog(mixed), expected);
   }
 });
+
+for (const kind of ["type", "query", "filter", "find"]) {
+  test(
+    `catalog resolves skipped ${kind} declarations across selections`,
+    { skip: !compiled },
+    async () => {
+      const { check } = require("../index.js");
+      const root = join(
+        __dirname,
+        "../../../test-cases/rules/postgres-catalog-counts",
+        kind + "-selection",
+      );
+      const cli =
+        process.env.NO_MISTAKES_TEST_CLI_PATH ||
+        join(
+          dirname(process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH),
+          process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes",
+        );
+      let expected;
+      for (const file of [".no-mistakes.yml", "graph.yml", "playwright.yml"]) {
+        const config = join(root, file);
+        const pending = check({ root, config, includeSqlVerdicts: true });
+        assert.ok(pending instanceof Promise);
+        const report = await pending;
+        const result = spawnSync(
+          cli,
+          [
+            "check",
+            "--root",
+            root,
+            "--config",
+            config,
+            "--format",
+            "json",
+            "--include-sql-verdicts",
+          ],
+          { encoding: "utf8" },
+        );
+        assert.equal(result.status, 1, result.stderr);
+        assert.deepEqual(JSON.parse(result.stdout), report);
+        const { rules, advisories, sqlVerdicts } = report;
+        assert.deepEqual(
+          rules.map((entry) => entry.target),
+          ["materialized"],
+        );
+        assert.deepEqual(
+          sqlVerdicts.map((entry) => entry.status),
+          ["abstain"],
+        );
+        expected ??= { rules, advisories, sqlVerdicts };
+        assert.deepEqual({ rules, advisories, sqlVerdicts }, expected, file);
+      }
+    },
+  );
+}

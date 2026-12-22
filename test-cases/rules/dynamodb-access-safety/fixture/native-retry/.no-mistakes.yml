@@ -1,0 +1,7 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      languages: [go, python]
+      warnings: report
+      maxTransactItems: 1

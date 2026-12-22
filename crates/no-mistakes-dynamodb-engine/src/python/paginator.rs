@@ -161,7 +161,7 @@ fn find_increment_counter(body: &[Stmt], prefix: &[&Stmt], scope: &Scope) -> Opt
         let id = name.id.as_str();
         (aug.op == Operator::Add
             && int_literal(&aug.value).is_some_and(|n| n > 0)
-            && scope.get(id) == Some(&Binding::IntVar)
+            && matches!(scope.get(id), Some(Binding::IntVar(_)))
             && !modified_in(body, Some(idx), id))
         .then(|| id.to_owned())
     })

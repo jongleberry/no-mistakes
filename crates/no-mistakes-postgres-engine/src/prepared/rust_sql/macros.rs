@@ -34,29 +34,56 @@ fn parse(input: ParseStream<'_>, typed: bool) -> Result<Expr> {
 }
 
 use super::Collector;
-use proc_macro2::TokenTree;
+use proc_macro2::{Span, TokenTree};
 use syn::{
     parse::{discouraged::Speculative, Parse, Parser},
+    spanned::Spanned,
     visit::Visit,
 };
 
-pub(super) fn visit_inputs(visitor: &mut Collector, invocation: &Macro) {
+/// One comma-separated input of a macro: a plain argument, or a `select!`
+/// arm (`pattern = future => handler`, or `else => handler`).
+pub(super) struct Input {
+    pub first: Span,
+    pub last: Span,
+    /// The expressions the input holds, in source order.
+    pub exprs: Vec<Expr>,
+    /// The comma after the input, if any.
+    pub separator: Option<Span>,
+}
+
+/// Splits a macro body into its inputs. The SQL collector and the sibling
+/// collector both use it so they agree on where each input starts and ends.
+/// `None` when the body is not a comma-separated expression list or a
+/// `select!` arm list.
+pub(super) fn inputs(invocation: &Macro) -> Option<Vec<Input>> {
     let expressions = invocation
         .parse_body_with(|input: ParseStream<'_>| input.parse_terminated(Expr::parse, Token![,]));
-    let args = expressions
-        .ok()
-        .map(|args| args.into_iter().collect())
-        .or_else(|| {
-            invocation
-                .path
-                .segments
-                .last()
-                .filter(|part| part.ident == "select")?;
-            invocation.parse_body_with(select_arms).ok()
+    if let Ok(list) = expressions {
+        let inputs = list.into_pairs().map(|pair| {
+            let (expr, comma) = pair.into_tuple();
+            let span = expr.span();
+            Input {
+                first: span,
+                last: span,
+                exprs: vec![expr],
+                separator: comma.map(|comma| comma.span()),
+            }
         });
-    if let Some(args) = args {
-        for arg in args {
-            visitor.visit_expr(&arg);
+        return Some(inputs.collect());
+    }
+    invocation
+        .path
+        .segments
+        .last()
+        .filter(|part| part.ident == "select")?;
+    invocation.parse_body_with(select_arms).ok()
+}
+
+pub(super) fn visit_inputs(visitor: &mut Collector, invocation: &Macro) {
+    if let Some(inputs) = inputs(invocation) {
+        for expr in inputs.iter().flat_map(|input| &input.exprs) {
+            visitor.visit_expr(expr);
         }
     } else {
         // A macro DSL can obscure argument boundaries. Preserve resolved calls
@@ -65,21 +92,33 @@ pub(super) fn visit_inputs(visitor: &mut Collector, invocation: &Macro) {
     }
 }
 
-fn select_arms(input: ParseStream<'_>) -> Result<Vec<Expr>> {
-    let mut expressions = Vec::new();
+fn select_arms(input: ParseStream<'_>) -> Result<Vec<Input>> {
+    let mut arms = Vec::new();
     while !input.is_empty() {
-        if input.peek(Token![else]) {
-            input.parse::<Token![else]>()?;
+        let mut exprs = Vec::new();
+        let first = if input.peek(Token![else]) {
+            input.parse::<Token![else]>()?.span
         } else {
-            syn::Pat::parse_multi(input)?;
+            let pattern = syn::Pat::parse_multi(input)?;
             input.parse::<Token![=]>()?;
-            expressions.push(input.parse()?);
-        }
+            exprs.push(input.parse()?);
+            pattern.span()
+        };
         input.parse::<Token![=>]>()?;
-        expressions.push(input.parse()?);
-        input.parse::<Option<Token![,]>>()?;
+        let handler: Expr = input.parse()?;
+        let last = handler.span();
+        exprs.push(handler);
+        let separator = input
+            .parse::<Option<Token![,]>>()?
+            .map(|comma| comma.span());
+        arms.push(Input {
+            first,
+            last,
+            exprs,
+            separator,
+        });
     }
-    Ok(expressions)
+    Ok(arms)
 }
 
 fn opaque(visitor: &mut Collector, input: ParseStream<'_>) -> Result<()> {

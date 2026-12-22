@@ -367,3 +367,110 @@ fn postgres_union_loop_preserves_row_pairs_and_order() {
         ))
     );
 }
+
+#[test]
+fn const_array_sql_expansion_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/const-array-sql-expansion");
+    let reports = check_json_snapshot::assert_saved_fixture_report(
+        "const_array_sql_expansion",
+        &[
+            ("cases", root.clone(), root.join("no-mistakes.yml")),
+            (
+                "recovery_proof",
+                root.clone(),
+                root.join("recovery-proof.yml"),
+            ),
+        ],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+    let report = &reports["cases"]["report"];
+    let rules = report["rules"].as_array().unwrap();
+    let verdicts = report["sqlVerdicts"].as_array().unwrap();
+    for clean in [
+        "src/property-keys-clean.mts",
+        "src/template-expansion-clean.mts",
+        "src/review-soundness-clean.mts",
+    ] {
+        assert!(
+            !rules.iter().any(|f| f["file"] == clean),
+            "clean fixture {clean} had rule findings: {rules:?}"
+        );
+        let file_verdicts: Vec<_> = verdicts.iter().filter(|v| v["file"] == clean).collect();
+        assert!(!file_verdicts.is_empty(), "no verdicts for {clean}");
+        for v in file_verdicts {
+            assert_eq!(v["status"], "proven-clear", "{clean}: {v:?}");
+            assert!(
+                v["evidence"] == "exhaustive-union" || v["evidence"] == "exact",
+                "{clean}: {v:?}"
+            );
+        }
+    }
+    for abstain in [
+        "src/property-keys-abstain.mts",
+        "src/template-expansion-abstain.mts",
+        "src/review-soundness-abstain.mts",
+    ] {
+        let inv_count = rules
+            .iter()
+            .filter(|f| {
+                f["file"] == abstain
+                    && f["rule"] == "postgres-lock-inventory"
+                    && f["target"] == "unanalyzable"
+            })
+            .count();
+        let pol_count = rules
+            .iter()
+            .filter(|f| f["file"] == abstain && f["rule"] == "postgres-sql-statement-policy")
+            .count();
+        let ord_v: Vec<_> = verdicts
+            .iter()
+            .filter(|v| v["file"] == abstain && v["rule"] == "postgres-lock-ordering")
+            .collect();
+        let pol_v: Vec<_> = verdicts
+            .iter()
+            .filter(|v| v["file"] == abstain && v["rule"] == "postgres-sql-statement-policy")
+            .collect();
+        assert!(inv_count > 0, "expected findings for {abstain}");
+        assert_eq!(inv_count, pol_count, "{abstain} inventory vs policy");
+        assert_eq!(
+            inv_count,
+            ord_v.len(),
+            "{abstain} inventory vs ordering verdicts"
+        );
+        assert_eq!(
+            inv_count,
+            pol_v.len(),
+            "{abstain} inventory vs policy verdicts"
+        );
+        for v in ord_v.into_iter().chain(pol_v) {
+            assert_eq!(v["status"], "abstain", "{abstain}: {v:?}");
+        }
+    }
+    let proof_rules = reports["recovery_proof"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(
+        proof_rules.len(),
+        5,
+        "expected exactly 1 banned OFFSET finding per recovery case: {proof_rules:?}"
+    );
+    for (finding, expected_member) in proof_rules.iter().zip([
+        "spec.table = 'catalogs'",
+        "plan.table = 'bins'",
+        "plan.table = 't63'",
+        "plan.table = 'bins'",
+        "spec.table = 'catalogs'",
+    ]) {
+        assert_eq!(finding["rule"], "postgres-no-offset");
+        assert_ne!(finding["target"], "unanalyzable");
+        assert!(
+            finding["message"]
+                .as_str()
+                .unwrap_or_default()
+                .contains(expected_member),
+            "expected {expected_member} in {finding:?}"
+        );
+    }
+}

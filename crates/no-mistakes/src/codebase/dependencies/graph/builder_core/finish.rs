@@ -36,6 +36,21 @@
         } else {
             Vec::new()
         };
+        let mut native_syntax_gaps = fx_map();
+        if plan.native_calls {
+            collect_native_call_edges(
+                &edge_inputs,
+                &edge_sources,
+                NativeCallOutputs {
+                    forward: &mut forward,
+                    reverse: &mut reverse,
+                    callable_nodes: &mut callable_nodes,
+                    resolved_call_sites: &mut resolved_call_sites,
+                    native_syntax_gaps: &mut native_syntax_gaps,
+                    parse_errors: &mut fact_diagnostics.parse_errors,
+                },
+            );
+        }
         callable_nodes.extend(entry_point_nodes(&resolved_call_sites, &call_interner));
         callable_nodes.sort();
         callable_nodes.dedup();
@@ -127,6 +142,7 @@
             vitest_setup_projects: Vec::new(),
             effective_edges: OnceLock::new(),
             go_interface_gaps: fact_diagnostics.go_interface_gaps,
+            native_syntax_gaps,
             parse_errors: fact_diagnostics.parse_errors,
             skipped_http_helpers: fact_diagnostics.skipped_http_helpers,
             resource_edge_details,

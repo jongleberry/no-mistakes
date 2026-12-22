@@ -18,7 +18,7 @@ pub(super) const IN_PLACE: [&str; 2] = ["sort", "reverse"];
 /// Links that take no callback, so they cannot write through an element.
 const NO_CALLBACK: [&str; 4] = ["slice", "concat", "sort", "reverse"];
 
-pub(super) fn chain_has_effects(spread: &Expression<'_>) -> bool {
+pub(in super::super) fn chain_has_effects(spread: &Expression<'_>) -> bool {
     let mut current = unwrap_ts_wrappers(spread);
     while let Expression::CallExpression(call) = current {
         if let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) {
@@ -52,7 +52,7 @@ pub(super) fn chain_has_effects(spread: &Expression<'_>) -> bool {
 /// that is not an arrow, or an arrow with a third parameter or a rest
 /// parameter, is handed the receiver and can write to it even when its
 /// elements are strings.
-pub(super) fn chain_reaches_receiver(spread: &Expression<'_>) -> bool {
+pub(in super::super) fn chain_reaches_receiver(spread: &Expression<'_>) -> bool {
     let mut current = unwrap_ts_wrappers(spread);
     while let Expression::CallExpression(call) = current {
         let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {

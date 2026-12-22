@@ -1,6 +1,6 @@
 use super::RULE_ID;
 use crate::codebase::check_facts::SqlFactContext;
-use crate::codebase::postgres::{SqlObligationVerdict, SqlVerdictStatus};
+use crate::codebase::rules::native_sql_advice::NativeSqlAdvice;
 use no_mistakes_postgres_rules::lock_ordering::CompiledOptions;
 use std::path::Path;
 
@@ -11,6 +11,7 @@ use std::path::Path;
 /// the caller skips it.
 pub(super) fn handle(
     facts: &dyn SqlFactContext,
+    sources: &crate::codebase::ts_source::SourceStore,
     path: &Path,
     opts: &CompiledOptions,
     rel: &str,
@@ -40,20 +41,17 @@ pub(super) fn handle(
             target: Some("unanalyzable".to_string()),
         });
     } else if opts.advise_unanalyzable {
-        facts.record_sql_advisory(SqlObligationVerdict {
-            profile: opts.embedded.clone(),
-            rule: RULE_ID.to_string(),
-            application: None,
-            subcheck: "rust-source".to_string(),
-            file: rel.to_string(),
-            span: (0, 0),
-            status: SqlVerdictStatus::Abstain,
-            advisory: true,
-            evidence: None,
-            known_prefix: None,
-            helper_lines: Vec::new(),
-            residual_reasons: vec!["rust-source-not-analyzed".to_string()],
-        });
+        let source =
+            no_mistakes_rule_kernel::source_access::read_language_source(sources, path)
+                .unwrap_or_default();
+        NativeSqlAdvice::new(&source).record_subcheck(
+            facts,
+            RULE_ID,
+            &opts.embedded,
+            rel,
+            1,
+            ("rust-source", "rust-source-not-analyzed"),
+        );
     }
     true
 }

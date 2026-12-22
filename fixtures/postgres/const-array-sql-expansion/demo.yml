@@ -1,0 +1,30 @@
+rules:
+  - name: lock inventory
+    rule: postgres-lock-inventory
+    scope: repository
+    severity: error
+    include: ['src/property-keys-clean.mts', 'src/template-expansion-clean.mts']
+    options:
+      importSpecifier: '@db/client'
+      executorFactoryNames: [beginTx]
+      executorTypeNames: [TxQuery]
+  - name: lock ordering
+    rule: postgres-lock-ordering
+    scope: repository
+    severity: error
+    include: ['src/property-keys-clean.mts', 'src/template-expansion-clean.mts']
+    options:
+      importSpecifier: '@db/client'
+      executorFactoryNames: [beginTx]
+      executorTypeNames: [TxQuery]
+  - name: sql statement policy
+    rule: postgres-sql-statement-policy
+    scope: repository
+    severity: error
+    include: ['src/property-keys-clean.mts', 'src/template-expansion-clean.mts']
+    options:
+      importSpecifier: '@db/client'
+      executorFactoryNames: [beginTx]
+      executorTypeNames: [TxQuery]
+      bannedStatements:
+        - truncate

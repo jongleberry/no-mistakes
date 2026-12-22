@@ -1,0 +1,12 @@
+on: push
+jobs:
+  build:
+    env: ${{ fromJSON('{}') }}
+    steps:
+      - run: echo ok
+  merge:
+    env:
+      <<: {MERGED_VALUE: value}
+      MERGE_SHAPE: value
+    steps:
+      - run: echo ok

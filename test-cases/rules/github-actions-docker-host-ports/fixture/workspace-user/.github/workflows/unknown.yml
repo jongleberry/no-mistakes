@@ -1,0 +1,17 @@
+on: push
+jobs:
+  dynamic-forms:
+    steps:
+      - run: $DOCKER run -v $PWD:/work image
+      - run: docker $ACTION -v $PWD:/work image
+      - run: docker run --mystery 1 -v $PWD:/work image
+      - run: docker run -v $CHECKOUT_DIR:/work image
+      - run: docker run --user $UID -v $PWD:/work image
+      - run: docker run --mount type=binds,source=$PWD,target=/work image
+      - run: docker run -v ../src:/work image
+      - run: docker run $IMAGE
+      - run: docker run -v /tmp/worktree:/work image
+      - run: eval "$SCRIPT"
+      - run: bash -c "$SCRIPT"
+      - working-directory: deploy
+        run: docker run -v $PWD:/work image

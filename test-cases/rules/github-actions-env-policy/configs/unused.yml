@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: github-actions-env-policy
+    scope: repository
+    options:
+      unanalyzable: report
+      unused:
+        allow:
+          - ALLOWED_UNUSED

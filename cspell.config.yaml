@@ -24,6 +24,7 @@ words:
   - elif
   - esac
   - shopt
+  - SHELLOPTS
   - coproc
   - conftest
   - mapfile
@@ -55,6 +56,16 @@ words:
   - asynq
   - boto
   - kwargs
+  - getenv
+  - asname
+  - asyncio
+  - execv
+  - spawnlp
+  - popen
+  - runpy
+  - ctypes
+  - CDLL
+  - pathlib
   - paginators
   - Basenames
   - baselined

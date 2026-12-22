@@ -1,10 +1,11 @@
+use super::flow::flow;
+use crate::carriers::Carry;
 use crate::native_retry::Path;
 use crate::python::{
     retry::{name, subset},
     syntax::int_literal,
 };
-use ruff_python_ast::{helpers::any_over_expr, CmpOp, Expr, Stmt, StmtIf, UnaryOp};
-use ruff_text_size::Ranged;
+use ruff_python_ast::{CmpOp, Expr, Stmt, StmtIf, UnaryOp};
 
 pub(super) fn empty(i: &StmtIf, pending: &str, out: &str, key: &str) -> bool {
     match i.test.as_ref() {
@@ -21,42 +22,17 @@ pub(super) fn empty(i: &StmtIf, pending: &str, out: &str, key: &str) -> bool {
     }
 }
 
-pub(super) fn replaces(target: Option<&Expr>, body: &[Stmt], start: u32, pending: &str) -> bool {
+// What `pending` still holds when the next chunk reaches its retry loop.
+pub(super) fn carried(target: Option<&Expr>, body: &[Stmt], start: u32, pending: &str) -> Carry {
     let binds_target = target.is_some_and(|t| {
         let mut names = Vec::new();
         super::super::collect_target(t, &mut names);
         names.contains(&pending)
     });
-    binds_target || replaces_in_body(body, start, pending)
-}
-
-fn replaces_in_body(body: &[Stmt], start: u32, pending: &str) -> bool {
-    let uses = |e: &Expr| any_over_expr(e, |x| name(x) == Some(pending));
-    for stmt in body {
-        if stmt.start().to_u32() >= start {
-            break;
-        }
-        if stmt.end().to_u32() >= start {
-            return match stmt {
-                Stmt::With(w) => replaces_in_body(&w.body, start, pending),
-                Stmt::Try(t) => replaces_in_body(&t.body, start, pending),
-                _ => false,
-            };
-        }
-        let replaced = match stmt {
-            Stmt::Assign(a) => {
-                a.targets.iter().any(|t| name(t) == Some(pending)) && !uses(&a.value)
-            }
-            Stmt::AnnAssign(a) => {
-                name(&a.target) == Some(pending) && a.value.as_deref().is_some_and(|v| !uses(v))
-            }
-            _ => false,
-        };
-        if replaced {
-            return true;
-        }
+    if binds_target {
+        return Carry::No;
     }
-    false
+    flow(body, start, pending)
 }
 
 #[derive(Clone, Copy)]

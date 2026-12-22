@@ -28,6 +28,8 @@ export interface GithubActionsRunCommandPolicy {
   requireAnyArgs?: GithubActionsRunCommandArg[];
   /** Forbidden regular expression patterns checked against arguments. */
   forbidArgPatterns?: GithubActionsRunCommandForbiddenPattern[];
+  /** Env names required on every matching invocation. */
+  requireEnv?: string[];
   /** Optional explanation appended to violations from this policy. */
   message?: string;
 }

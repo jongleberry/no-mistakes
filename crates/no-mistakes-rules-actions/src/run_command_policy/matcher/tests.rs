@@ -1,6 +1,6 @@
 use super::{evaluate_policy, match_command, MatchOutcome};
 use crate::download_integrity::words::parse_with_quoted_variadics;
-use crate::run_command_policy::judge::{scan_script, HitKind};
+use crate::run_command_policy::judge::{tests::scan_script, HitKind};
 use crate::run_command_policy::options::tests::{compile_yaml, default_policy};
 
 #[test]

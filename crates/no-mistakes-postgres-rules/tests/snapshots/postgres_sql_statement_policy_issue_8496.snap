@@ -80,6 +80,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "raw-sql-literal"
         },
         {
+          "file": "tests/edge.test.ts",
+          "line": 10,
+          "message": "tests/edge.test.ts:10: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const queries = ['SELECT count(*)', 'select now()', '(SELECT 1)'];",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/edge.test.ts",
+          "line": 10,
+          "message": "tests/edge.test.ts:10: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const queries = ['SELECT count(*)', 'select now()', '(SELECT 1)'];",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/edge.test.ts",
+          "line": 10,
+          "message": "tests/edge.test.ts:10: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const queries = ['SELECT count(*)', 'select now()', '(SELECT 1)'];",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/edge.test.ts",
+          "line": 3,
+          "message": "tests/edge.test.ts:3: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "expect(sql`SELECT 1`);",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/edge.test.ts",
+          "line": 6,
+          "message": "tests/edge.test.ts:6: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const dynamicQuery = 'SELECT 1; ' + `${suffix}`;",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/edge.test.ts",
+          "line": 8,
+          "message": "tests/edge.test.ts:8: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const variableQuery = 'SELECT 1; ' + suffix;",
+          "target": "raw-sql-literal"
+        },
+        {
           "file": "tests/exempt-calls.test.ts",
           "line": 43,
           "message": "tests/exempt-calls.test.ts:43: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",

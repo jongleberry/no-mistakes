@@ -1,0 +1,14 @@
+on: push
+env:
+  API_TOKEN: token
+  DEPLOY_TARGET: production
+jobs:
+  clean:
+    steps:
+      - run: deploy-tool production
+  env-wrapper-clean:
+    steps:
+      - run: env API_TOKEN=token DEPLOY_TARGET=production deploy-tool production
+  sudo-preserved-clean:
+    steps:
+      - run: sudo -E deploy-tool production

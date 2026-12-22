@@ -4,6 +4,8 @@ use super::super::{
 };
 use super::exit;
 use super::helpers::{empty, is_outer_binding};
+use super::overwrite::overwrites;
+use crate::carriers::Carry;
 use crate::native_retry::{after, branches, Exit, Path};
 use tree_sitter::Node;
 
@@ -12,7 +14,7 @@ pub(super) enum Tail<'a> {
     Loop {
         node: Node<'a>,
         label: Option<&'a str>,
-        replaces: bool,
+        pending: Carry,
         scopes_pending: bool,
     },
     Switch {
@@ -63,16 +65,12 @@ pub(super) fn finish(
             Tail::Loop {
                 node,
                 label,
-                replaces,
+                pending,
                 scopes_pending,
             } => {
                 let after_loop = t.next;
                 t.broken = after_loop;
-                t.continued = if replaces {
-                    after(false, Exit::Success)
-                } else {
-                    after_loop
-                };
+                t.continued = pending.next_chunk(after_loop);
                 t.next = t.continued;
                 uses.in_scope |= scopes_pending;
                 uses.outer_loop = Some(node);
@@ -126,15 +124,27 @@ impl<'a> Uses<'a> {
             .unwrap_or(Path::Preserve)
     }
 
+    fn is_outer(&self, outer: Node<'a>, n: Node<'a>, id: &str) -> bool {
+        id != "_"
+            && !self.names.iter().any(|(name, _)| *name == id)
+            && is_outer_binding(self.f, outer, n, self.s, id)
+    }
+
+    // The next failing chunk replaces what this one stored.
+    fn overwrites(&self, n: Node<'a>) -> bool {
+        self.outer_loop
+            .filter(|_| self.in_scope)
+            .is_some_and(|outer| {
+                let is_outer = |id: &str| self.is_outer(outer, n, id);
+                overwrites(self.f, n, self.s, &self.names, &is_outer)
+            })
+    }
+
     fn collects(&self, n: Node<'a>) -> bool {
         let Some(outer) = self.outer_loop.filter(|_| self.in_scope) else {
             return false;
         };
-        let is_outer = |id: &str| {
-            id != "_"
-                && !self.names.iter().any(|(name, _)| *name == id)
-                && is_outer_binding(self.f, outer, n, self.s, id)
-        };
+        let is_outer = |id: &str| self.is_outer(outer, n, id);
         super::collect::collects(n, self.s, &self.names, &is_outer)
     }
 
@@ -173,6 +183,7 @@ impl<'a> Uses<'a> {
             {
                 return Path::Return;
             }
+            _ if self.overwrites(n) => return t.next,
             _ if self.collects(n) => return Path::Checked,
             _ => {}
         }

@@ -131,6 +131,12 @@ pub fn rule_config_yaml(body: &str, rule_id: &str) -> String {
         if !matches!(lang.as_str(), "yaml" | "yml" | "") {
             continue;
         }
+        // A fence that starts with a path comment is a self-contained example
+        // carrying its own `.no-mistakes.yml`, not the page's documented
+        // configuration.
+        if starts_with_path_comment(&lang, &code) {
+            continue;
+        }
         if code.contains(&needle) {
             return synthesize_config(rule_id, &code);
         }

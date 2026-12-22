@@ -1,7 +1,10 @@
 use super::helpers;
+use super::input_type::InputType;
 use super::origin::{self, built};
 use crate::prepared::rust_sql::resolve;
 use std::collections::BTreeMap;
+mod pattern;
+pub(super) use pattern::{bind_pattern, let_patterns, with_pattern};
 use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 use syn::{Expr, Ident, Type};
@@ -21,6 +24,19 @@ pub(super) enum Handle {
     },
     Closed,
     Query(super::prove::Query),
+    Builder(super::builder::Builder),
+    Text {
+        /// `None` when a join saw two different identities or an opaque side:
+        /// the text alternatives stay, but no binding identity can be proven.
+        id: Option<u32>,
+        text: super::text::Text,
+    },
+    Input {
+        id: u32,
+        index: usize,
+        name: String,
+        ty: InputType,
+    },
     Value {
         id: u32,
     },
@@ -136,12 +152,21 @@ pub(super) fn classify(
         }
         super::place::Place::Reborrow(inner) => classify(scopes, bindings, locals, helpers, inner),
         super::place::Place::Other => {
+            if let Some(builder) = super::builder::new(bindings, locals, scopes, peeled) {
+                return Handle::Builder(builder);
+            }
             if let Some(chain) = built(peeled) {
                 if let Some(handle) =
                     super::prove::origins(bindings, locals, scopes, helpers, &chain)
                 {
                     return Handle::Query(handle);
                 }
+            }
+            if let Some((id, text)) = super::text::composition(scopes, peeled, bindings, locals) {
+                return Handle::Text {
+                    id: id.or(Some(origin::byte_start(peeled))),
+                    text,
+                };
             }
             Handle::Value {
                 id: origin::byte_start(peeled),

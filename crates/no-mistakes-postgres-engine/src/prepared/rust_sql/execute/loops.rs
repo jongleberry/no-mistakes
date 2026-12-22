@@ -4,10 +4,27 @@ use syn::visit::Visit;
 use syn::{ExprForLoop, ExprWhile};
 
 pub(super) fn visit_while(flow: &mut Flow, expr: &ExprWhile) {
+    let patterns = super::scope::let_patterns(&expr.cond);
+    let body = |flow: &mut Flow| {
+        let pushed = !patterns.is_empty();
+        if pushed {
+            flow.scopes.push(
+                patterns
+                    .iter()
+                    .flat_map(|pattern| super::mutations::bindings(pattern))
+                    .map(|name| (name.clone(), Handle::Unknown))
+                    .collect(),
+            );
+        }
+        flow.visit_block(&expr.body);
+        if pushed {
+            flow.scopes.pop();
+        }
+    };
     stabilize(flow, |flow| {
         flow.visit_expr(&expr.cond);
         if !flow.dead {
-            flow.visit_block(&expr.body);
+            body(flow);
         }
     });
     flow.nested(|flow| flow.visit_expr(&expr.cond));
@@ -15,7 +32,7 @@ pub(super) fn visit_while(flow: &mut Flow, expr: &ExprWhile) {
         flow.may_exit = true;
         return;
     }
-    control::isolate(flow, |flow| flow.visit_block(&expr.body));
+    control::isolate(flow, |flow| body(flow));
 }
 
 pub(super) fn visit_for(flow: &mut Flow, expr: &ExprForLoop) {

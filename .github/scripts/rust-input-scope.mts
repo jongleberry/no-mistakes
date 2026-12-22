@@ -72,6 +72,9 @@ const NATIVE_MARKDOWN_PREFIXES = [
   "test-cases/integration-tests/declared-deadlines/fixture/",
   "test-cases/rules/forbidden-dependencies/fixture/dotnet-nuget/",
   "test-cases/rules/github-actions-download-integrity/",
+  "test-cases/rules/github-actions-docker-host-ports/",
+  "test-cases/rules/github-actions-env-policy/",
+  "test-cases/rules/github-actions-run-command-policy/",
   "test-cases/rules/postgres-require-query-annotation/fixture/helper-tracing-excluded-roots/",
   "test-cases/rules/production-exports-only-used-by-tests/fixture/native/csharp/",
 ];

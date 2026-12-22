@@ -144,7 +144,7 @@ fn xargs_flag_takes_value(text: &str) -> bool {
 }
 
 /// `bash -c SCRIPT`, `sh -lc SCRIPT`, and `eval SCRIPT` hold a literal command.
-pub(super) fn shell_operand(words: &[Word], mut index: usize) -> Option<&Word> {
+pub(crate) fn shell_operand(words: &[Word], mut index: usize) -> Option<&Word> {
     let name = basename(command_name(&words.get(index)?.text));
     if name == "eval" {
         let operand = words.get(index + 1)?;

@@ -1,10 +1,12 @@
+mod variadic;
 use super::super::expansion::{take_expansion, ANSI_C};
 use super::super::shell_syntax::{
     is_ansi_c_start, is_dollar_expansion_starter, is_escaped, quoted_reference_len,
     quoted_special_len,
 };
-use super::super::{flush_word, push_char};
+use super::super::{push_char, Word};
 use super::Scan;
+use variadic::is_braced_variadic;
 
 impl Scan<'_> {
     pub(super) fn quoted(&mut self, ch: char) -> bool {
@@ -72,6 +74,11 @@ impl Scan<'_> {
             .flatten()
             .or_else(|| quoted_special_len(self.quoting, ch, self.chars.get(self.index + 1)))
             .map(|len| (self.word.len(), len));
+        if ch == '$' {
+            if let Some(reference) = reference {
+                self.word_parameter_expansions.push(reference);
+            }
+        }
         if self.quoting.is_none() {
             self.word_bare_expansion = self.word_bare_expansion.or(reference);
         } else {
@@ -100,6 +107,12 @@ impl Scan<'_> {
         let word_at = self.word.len();
         let (next, terminated) =
             take_expansion(self.chars, self.index, &mut self.word, &mut self.line);
+        if open == '{' {
+            let range = (word_at, self.word.len() - word_at);
+            if !self.word_parameter_expansions.contains(&range) {
+                self.word_parameter_expansions.push(range);
+            }
+        }
         if self.quoting.is_some() {
             let text = &self.word[word_at..];
             if self.quoted_variadics && self.quoting == Some('"') && open == '{' {
@@ -133,56 +146,26 @@ impl Scan<'_> {
             self.discard_word();
             return;
         }
-        flush_word(
-            &mut self.word,
-            &mut self.current,
-            self.word_line,
-            quoted,
-            &mut self.word_expansion_may_split,
-            &mut self.word_quoted_expansion,
-            &mut self.word_bare_expansion,
-        );
+        let expansion_may_split = std::mem::take(&mut self.word_expansion_may_split);
+        let quoted_expansion = self.word_quoted_expansion.take();
+        let bare_expansion = self.word_bare_expansion.take();
+        let parameter_expansions = std::mem::take(&mut self.word_parameter_expansions);
+        if quoted || !self.word.is_empty() {
+            self.current.words.push(Word {
+                text: std::mem::take(&mut self.word),
+                line: self.word_line,
+                expansion_may_split,
+                quoted_expansion,
+                bare_expansion,
+                parameter_expansions,
+            });
+        }
     }
     pub(super) fn discard_word(&mut self) {
         self.word.clear();
         self.word_expansion_may_split = false;
         self.word_quoted_expansion = None;
         self.word_bare_expansion = None;
+        self.word_parameter_expansions.clear();
     }
-}
-
-fn is_braced_variadic(expansion: &str, prefix: &str) -> bool {
-    let Some(body) = expansion
-        .strip_prefix("${")
-        .and_then(|body| body.strip_suffix('}'))
-    else {
-        return false;
-    };
-    let operator = if let Some(operator) = body.strip_prefix('@') {
-        operator
-    } else {
-        let Some((name, operator)) = body.split_once("[@]") else {
-            return false;
-        };
-        let name = name.strip_prefix('!').unwrap_or(name);
-        if name.is_empty()
-            || !name
-                .bytes()
-                .all(|ch| ch.is_ascii_alphanumeric() || ch == b'_')
-        {
-            return false;
-        }
-        operator
-    };
-    let alternate = operator
-        .strip_prefix(":+")
-        .or_else(|| operator.strip_prefix('+'));
-    // A literal prefix keeps the word present if the alternate is omitted.
-    !alternate.is_some_and(|value| {
-        !prefix.is_empty()
-            && prefix
-                .bytes()
-                .all(|ch| ch.is_ascii_alphanumeric() || b"-_.:/".contains(&ch))
-            && !value.contains(['$', '`', '\\', '"', '\''])
-    })
 }

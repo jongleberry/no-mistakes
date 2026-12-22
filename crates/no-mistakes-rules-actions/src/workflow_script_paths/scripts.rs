@@ -8,8 +8,8 @@ mod visit;
 pub use paths::resolve_rel_path;
 use pipeline::{PipelineSettings, UncertainOption};
 use scan::scan_nested;
-pub use syntax::scan_run;
 use syntax::shell_base;
+pub use syntax::{scan_run, scan_run_all};
 const MAX_NESTED_DEPTH: usize = 4;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum WorkingDir {
@@ -26,8 +26,15 @@ pub struct ScriptHit {
 
 #[derive(Debug)]
 pub enum ScriptHitKind {
-    Invocation { path: String, token: String },
-    Unanalyzable { token: String, detail: String },
+    Invocation {
+        path: String,
+        token: String,
+        dir: WorkingDir,
+    },
+    Unanalyzable {
+        token: String,
+        detail: String,
+    },
 }
 
 impl ScriptHit {
@@ -45,6 +52,7 @@ struct ScanState<'a> {
     depth: usize,
     pipeline: PipelineSettings,
     bash: bool,
+    all_scripts: bool,
 }
 
 pub(super) fn scan_script_in_shell(
@@ -52,6 +60,24 @@ pub(super) fn scan_script_in_shell(
     initial_dir: WorkingDir,
     script_dirs: &[String],
     shell: Option<&str>,
+) -> Vec<ScriptHit> {
+    scan_mode(script, initial_dir, script_dirs, shell, false)
+}
+
+pub fn scan_all_scripts_in_shell(
+    script: &str,
+    initial_dir: WorkingDir,
+    shell: Option<&str>,
+) -> Vec<ScriptHit> {
+    scan_mode(script, initial_dir, &[], shell, true)
+}
+
+fn scan_mode(
+    script: &str,
+    initial_dir: WorkingDir,
+    script_dirs: &[String],
+    shell: Option<&str>,
+    all_scripts: bool,
 ) -> Vec<ScriptHit> {
     let mut hits = Vec::new();
     let shell_info =
@@ -78,6 +104,7 @@ pub(super) fn scan_script_in_shell(
         depth: 0,
         bash: shell_info.as_ref().is_none_or(|(base, _)| base == "bash"),
         pipeline,
+        all_scripts,
     };
     scan_nested(script, initial_dir, &state, &mut hits);
     hits.sort_by_key(|hit| hit.line);

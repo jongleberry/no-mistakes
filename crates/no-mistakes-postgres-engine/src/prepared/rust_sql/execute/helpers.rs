@@ -1,5 +1,4 @@
-use super::origin::{self, built};
-use crate::prepared::rust_sql::{bindings::Bindings, function_name, resolve};
+use crate::prepared::rust_sql::{bindings::Bindings, function_name};
 use std::collections::BTreeMap;
 use syn::ext::IdentExt;
 use syn::visit::Visit;
@@ -11,6 +10,9 @@ pub(super) struct Returned {
     pub binds: Vec<Bind>,
     pub escaped: bool,
     pub ordering_only: bool,
+    pub text: Option<super::text::Text>,
+    /// The SQLx function the helper's own query root calls.
+    pub callee: Option<String>,
 }
 
 #[derive(Clone)]
@@ -59,98 +61,28 @@ fn returned_query(
         if prelude_drop && super::deferred::drops_future(statement) {
             continue;
         }
-        step_prefix_stmt(
+        super::helper_chain::step_prefix_stmt(
             statement,
             (bindings, &[], &params),
             &mut invalidated,
             &mut local_queries,
         );
     }
-    let (start, binds, chain_ordering_only) =
-        resolve_chain(expr, (bindings, &[], &params), &invalidated, &local_queries)?;
+    let (start, binds, chain_ordering_only) = super::helper_chain::resolve_chain(
+        expr,
+        (bindings, &[], &params),
+        &invalidated,
+        &local_queries,
+    )?;
+    let (text, callee) = super::helper_text::returned_text(signature, prefix, expr, bindings);
     Some(Returned {
         start,
         binds,
         escaped: !private || early_return,
         ordering_only: chain_ordering_only || !matches!(tail, Stmt::Expr(_, None)),
+        text,
+        callee,
     })
-}
-
-fn step_prefix_stmt(
-    statement: &Stmt,
-    ctx: (&Bindings, &[Bindings], &[String]),
-    invalidated: &mut super::mutations::Names,
-    local_queries: &mut BTreeMap<String, (u32, Vec<Bind>)>,
-) {
-    let binding = match statement {
-        Stmt::Local(local) => pat_name(&local.pat).zip(
-            local
-                .init
-                .as_ref()
-                .filter(|init| init.diverge.is_none())
-                .map(|i| &*i.expr),
-        ),
-        Stmt::Expr(Expr::Assign(assign), _) => {
-            super::scope::moved_name(&assign.left).map(|n| (n, &*assign.right))
-        }
-        _ => None,
-    };
-    if let Some((name, rhs)) = binding {
-        let mut expr_mutations = super::mutations::Names::default();
-        expr_mutations.visit_expr(rhs);
-        local_queries.retain(|key, _| !expr_mutations.contains(key));
-        invalidated.visit_expr(rhs);
-        match resolve_chain(rhs, ctx, invalidated, local_queries) {
-            Some((start, binds, _)) => {
-                local_queries.insert(name, (start, binds));
-            }
-            None => {
-                local_queries.remove(&name);
-            }
-        }
-        invalidated.preceding(statement);
-        return;
-    }
-    let mut mutated = super::mutations::Names::default();
-    mutated.preceding(statement);
-    local_queries.retain(|key, _| !mutated.contains(key));
-    invalidated.preceding(statement);
-}
-
-fn resolve_chain(
-    expr: &Expr,
-    (bindings, locals, params): (&Bindings, &[Bindings], &[String]),
-    invalidated: &super::mutations::Names,
-    local_queries: &BTreeMap<String, (u32, Vec<Bind>)>,
-) -> Option<(u32, Vec<Bind>, bool)> {
-    let built = built(expr)?;
-    let (start, mut binds, local_root) = match &built.root {
-        origin::Root::Sql { start, path }
-            if resolve(bindings, locals, path, true).is_some_and(|name| known_sql(&name)) =>
-        {
-            (*start, Vec::new(), false)
-        }
-        origin::Root::Call { start, path, .. }
-            if resolve(bindings, locals, path, false).is_some_and(|name| known_sql(&name)) =>
-        {
-            (*start, Vec::new(), false)
-        }
-        origin::Root::Local(name) => {
-            let (start, binds) = local_queries.get(&name.unraw().to_string())?.clone();
-            (start, binds, true)
-        }
-        _ => return None,
-    };
-    binds.extend(built.binds.into_iter().map(|bind| {
-        match bind.and_then(super::scope::moved_name) {
-            Some(name) if !invalidated.contains(&name) => params
-                .iter()
-                .position(|parameter| parameter == &name)
-                .map_or(Bind::Fixed(None), Bind::Param),
-            _ => Bind::Fixed(None),
-        }
-    }));
-    Some((start, binds, built.cloned || local_root))
 }
 
 fn has_early_return(statement: &Stmt) -> bool {
@@ -188,11 +120,19 @@ fn parameters(signature: &Signature) -> Vec<String> {
         .collect()
 }
 
-fn pat_name(pattern: &Pat) -> Option<String> {
+pub(super) fn pat_name(pattern: &Pat) -> Option<String> {
     match pattern {
         Pat::Ident(name) => Some(name.ident.unraw().to_string()),
         Pat::Type(inner) => pat_name(&inner.pat),
         Pat::Paren(inner) => pat_name(&inner.pat),
+        _ => None,
+    }
+}
+
+pub(super) fn path_ident(expr: &Expr) -> Option<String> {
+    match expr {
+        Expr::Path(path) => path.path.get_ident().map(|ident| ident.unraw().to_string()),
+        Expr::Paren(inner) => path_ident(&inner.expr),
         _ => None,
     }
 }

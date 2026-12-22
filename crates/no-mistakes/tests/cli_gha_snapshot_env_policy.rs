@@ -5,6 +5,20 @@ const RULE: &str = "github-actions-env-policy";
 #[test]
 fn github_actions_env_policy_json_matches_snapshot() {
     let policy = rules_path(RULE, "configs", "policy.yml");
+    let unused_fixture =
+        super::saved_fixture::materialize_path(&rules_path(RULE, "fixture", "unused"));
+    for args in [&["init", "--quiet"][..], &["add", "--force", "--", "."][..]] {
+        let output = std::process::Command::new("git")
+            .current_dir(unused_fixture.path())
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
     assert_saved_fixture(
         "github_actions_env_policy",
         &[
@@ -58,6 +72,11 @@ fn github_actions_env_policy_json_matches_snapshot() {
                 "disabled_file",
                 rules_path(RULE, "fixture", "suppressions"),
                 policy,
+            ),
+            (
+                "unused",
+                unused_fixture.path().to_path_buf(),
+                rules_path(RULE, "configs", "unused.yml"),
             ),
         ],
     );

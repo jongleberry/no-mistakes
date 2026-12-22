@@ -1,0 +1,77 @@
+on: push
+jobs:
+  gh:
+    env:
+      GH_TOKEN: value
+    steps:
+      - run: gh pr list
+  npm:
+    env:
+      NODE_AUTH_TOKEN: value
+    steps:
+      - run: npm publish
+  cargo:
+    env:
+      CARGO_TERM_COLOR: value
+    steps:
+      - run: cargo build
+  aws:
+    env:
+      AWS_REGION: value
+    steps:
+      - run: aws s3 ls
+  shell-read:
+    env:
+      BASH_ENV: value
+    steps:
+      - run: echo ok
+  wrapped:
+    env:
+      WRAPPED_TOKEN: value
+    steps:
+      - run: env gh pr list
+      - run: sudo gh pr list
+      - run: time gh pr list
+      - run: command gh pr list
+  substitution:
+    env:
+      SUBSTITUTION_TOKEN: value
+    steps:
+      - run: echo "$(gh pr list)"
+  pipe:
+    env:
+      PIPE_TOKEN: value
+    steps:
+      - run: gh pr list | cat
+  chain:
+    env:
+      CHAIN_TOKEN: value
+    steps:
+      - run: echo ok && gh pr list
+  conditional:
+    env:
+      CONDITIONAL_TOKEN: value
+    steps:
+      - run: if gh pr list; then echo ok; fi
+  composite:
+    env:
+      COMPOSITE_TOKEN: value
+    steps:
+      - uses: ./.github/actions/external-composite
+  control-unused:
+    env:
+      CONTROL_UNUSED: value
+    steps:
+      - run: |
+          echo hi
+          cd subdir
+          mkdir output
+  control-clean:
+    env:
+      CONTROL_USED: value
+    steps:
+      - run: |
+          echo hi
+          cd subdir
+          mkdir output
+          echo "$CONTROL_USED"

@@ -33,6 +33,7 @@ pub(super) fn files(
 ) -> Result<Vec<PathBuf>> {
     let mut demanded = BTreeSet::new();
     for (ordinal, rule) in config.rule_applications(consumer).into_iter().enumerate() {
+        let mut raw_sql = false;
         if matches!(
             consumer,
             "postgres-sql-statement-policy"
@@ -43,8 +44,15 @@ pub(super) fn files(
                 rules: vec![rule.clone()],
                 ..config.clone()
             };
-            if crate::codebase::postgres::configured_embedded_sql_options(&scoped, &[consumer])?
-                .is_empty()
+            raw_sql = consumer == "postgres-sql-statement-policy"
+                && rule
+                    .options
+                    .get("reportRawSqlLiterals")
+                    .and_then(serde_yaml::Value::as_bool)
+                    == Some(true);
+            if !raw_sql
+                && crate::codebase::postgres::configured_embedded_sql_options(&scoped, &[consumer])?
+                    .is_empty()
             {
                 continue;
             }
@@ -76,6 +84,11 @@ pub(super) fn files(
         } else {
             &[]
         });
+        let profile = if raw_sql {
+            profile.with_exact_constant_origins()
+        } else {
+            profile
+        };
         let effort = config.effective_rule_analysis(rule)?.effort;
         let low_syntax = effort == Effort::Low
             && [

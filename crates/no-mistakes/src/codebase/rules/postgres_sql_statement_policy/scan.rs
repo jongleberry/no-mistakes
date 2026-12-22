@@ -30,12 +30,15 @@ pub(super) fn scan(
         None
     };
     let mut plan_sites = std::collections::HashMap::new();
+    let mut covered_executor_sites = super::raw_sql::CoveredExecutorSites::default();
     let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);
     for file in &schema_facts {
         let rel = sql_rel(root, &file.path);
         findings.extend(evaluator::schema_findings(&rel, file, policy));
     }
     if !policy.embedded.selects_executors() {
+        super::raw_sql::append_findings(root, files, prepared, policy, &covered_executor_sites, &mut findings);
+        findings.sort();
         return Ok(findings);
     }
     let allowed = match &policy.plan_evidence {
@@ -106,26 +109,28 @@ pub(super) fn scan(
                 .into_iter()
                 .enumerate()
                 {
+                    let site = crate::codebase::postgres::statements::SqlFactSite::PlanQuery(i);
+                    if policy.report_raw_sql_literals {
+                        covered_executor_sites.record(root, &rel, embedded, file, site.clone());
+                    }
                     let marker = query.query.plan_scenario.clone().unwrap_or_default();
                     plan_sites
                         .entry((query.key.clone(), slot, marker))
                         .or_insert_with(|| {
                             crate::codebase::rules::VariantFindingDedup::for_root(root, sources)
                         })
-                        .push(
-                            &mut findings,
-                            file,
-                            crate::codebase::postgres::statements::SqlFactSite::PlanQuery(i),
-                            source.as_deref(),
-                            finding,
-                        );
+                        .push(&mut findings, file, site, source.as_deref(), finding);
                 }
             }
             for (site, finding) in evaluator::statement_findings(&rel, file, policy) {
+                if policy.report_raw_sql_literals {
+                    covered_executor_sites.record(root, &rel, embedded, file, site.clone());
+                }
                 dedup.push(&mut findings, file, site, source.as_deref(), finding);
             }
         }
     }
+    super::raw_sql::append_findings(root, files, prepared, policy, &covered_executor_sites, &mut findings);
     findings.sort();
     Ok(findings)
 }

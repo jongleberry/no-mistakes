@@ -23,6 +23,7 @@ impl Tok<'_> {
         }
         let body = self.slice(start, self.index);
         self.index += 1;
+        self.keep("`", &body, "`");
         self.absorb(&body, start_line);
         true
     }
@@ -31,7 +32,7 @@ impl Tok<'_> {
         if self.ch() != '$' || self.chars.get(self.index + 1) != Some(&'(') {
             return false;
         }
-        self.capture_balanced(2)
+        self.capture_balanced("$(")
     }
 
     pub(super) fn capture_process(&mut self) -> bool {
@@ -39,7 +40,7 @@ impl Tok<'_> {
         if self.open || (ch != '<' && ch != '>') || self.chars.get(self.index + 1) != Some(&'(') {
             return false;
         }
-        self.capture_balanced(2)
+        self.capture_balanced(if ch == '<' { "<(" } else { ">(" })
     }
 
     pub(super) fn skip_heredoc(&mut self) -> bool {
@@ -65,13 +66,14 @@ impl Tok<'_> {
         true
     }
 
-    fn capture_balanced(&mut self, opener: usize) -> bool {
+    fn capture_balanced(&mut self, prefix: &str) -> bool {
         self.mark_dynamic();
-        self.index += opener;
+        self.index += 2;
         let start = self.index;
         let start_line = self.line;
         if self.skip_until_close() {
             let body = self.slice(start, self.index.saturating_sub(1));
+            self.keep(prefix, &body, ")");
             self.absorb(&body, start_line);
         }
         true
@@ -87,9 +89,15 @@ impl Tok<'_> {
         }
     }
 
-    fn mark_dynamic(&mut self) {
+    pub(super) fn mark_dynamic(&mut self) {
         self.mark_open();
         self.word_dynamic = true;
+    }
+
+    fn keep(&mut self, open: &str, body: &str, close: &str) {
+        if self.keep_substitutions {
+            self.word.extend([open, body, close]);
+        }
     }
 
     fn slice(&self, start: usize, end: usize) -> String {
@@ -97,7 +105,7 @@ impl Tok<'_> {
     }
 
     fn absorb(&mut self, body: &str, start_line: usize) {
-        for mut command in commands(body) {
+        for mut command in commands(body, self.keep_substitutions) {
             for word in &mut command.words {
                 word.line = word.line.saturating_add(start_line.saturating_sub(1));
             }

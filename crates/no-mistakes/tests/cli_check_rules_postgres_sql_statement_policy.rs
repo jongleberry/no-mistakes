@@ -377,3 +377,100 @@ fn nested_options_include_skips_unparseable_sql_outside_scope() {
     assert_eq!(report["rules"], serde_json::json!([]), "{report}");
     assert_eq!(report["advisories"], serde_json::json!([]), "{report}");
 }
+
+#[test]
+fn issue_8496_raw_sql_literals_check_json_snapshot() {
+    use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+
+    let root = rules_path(RULE, "fixture", "issue-8496");
+    let cases = [
+        ("off", "issue-8496-off.yml"),
+        ("on", "issue-8496-on.yml"),
+        ("with_executors", "issue-8496-with-executors.yml"),
+        ("projects", "issue-8496-projects.yml"),
+        ("broken", "issue-8496-broken.yml"),
+        ("invalid_exempt", "issue-8496-invalid-exempt.yml"),
+    ]
+    .map(|(label, config)| (label, root.clone(), rules_path(RULE, "configs", config)));
+    let reports =
+        assert_saved_fixture_report("postgres_sql_statement_policy_issue_8496", &cases, &[], &[]);
+
+    assert_eq!(reports["off"]["exitCode"], 0);
+    assert_eq!(reports["off"]["report"]["rules"], serde_json::json!([]));
+    assert!(reports["off"]["report"].get("incomplete").is_none());
+
+    assert_eq!(reports["on"]["exitCode"], 1);
+    let on_findings = reports["on"]["report"]["rules"].as_array().unwrap();
+    assert!(
+        on_findings
+            .iter()
+            .all(|f| f["rule"] == RULE && f["target"] == "raw-sql-literal"),
+        "{on_findings:#?}"
+    );
+    assert!(
+        !on_findings.iter().any(|f| matches!(
+            f["file"].as_str(),
+            Some("tests/excluded.test.ts" | "src/runtime.ts" | "tests/suppressed-file.test.ts")
+        )),
+        "excluded or suppressed file reported: {on_findings:#?}"
+    );
+    assert!(reports["on"]["report"].get("incomplete").is_none());
+
+    assert_eq!(reports["with_executors"]["exitCode"], 1);
+    let exec_findings = reports["with_executors"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(exec_findings.len(), 6, "{exec_findings:#?}");
+    assert_eq!(
+        exec_findings
+            .iter()
+            .filter(|f| f["target"] == "raw-sql-literal")
+            .count(),
+        2,
+        "{exec_findings:#?}"
+    );
+
+    assert_eq!(reports["projects"]["exitCode"], 1);
+    let project_findings = reports["projects"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(project_findings.len(), 1, "{project_findings:#?}");
+    assert_eq!(project_findings[0]["file"], "packages/api/tests/api.test.ts");
+
+    assert_eq!(reports["broken"]["exitCode"], 1);
+    let incomplete = reports["broken"]["report"]["incomplete"]
+        .as_array()
+        .unwrap();
+    assert_eq!(incomplete.len(), 1, "{incomplete:#?}");
+    assert_eq!(incomplete[0]["consumer"], RULE);
+    assert_eq!(incomplete[0]["file"], "broken/unparseable.test.ts");
+
+    assert_eq!(reports["invalid_exempt"]["exitCode"], 2);
+    assert!(reports["invalid_exempt"]["report"].is_null());
+    assert!(reports["invalid_exempt"]["stderr"]
+        .as_str()
+        .unwrap()
+        .contains("rawSqlExemptCalls"));
+}
+
+#[test]
+fn issue_8496_raw_sql_literals_with_playwright_collection_snapshot() {
+    use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+
+    let root = rules_path(RULE, "fixture", "issue-8496-playwright");
+    let cases = [
+        ("off", "issue-8496-playwright-off.yml"),
+        ("on", "issue-8496-playwright-on.yml"),
+        ("unloadable_off", "issue-8496-playwright-unloadable-off.yml"),
+        ("unloadable_on", "issue-8496-playwright-unloadable-on.yml"),
+    ]
+    .map(|(label, config)| (label, root.clone(), rules_path(RULE, "configs", config)));
+    let name = "postgres_sql_statement_policy_issue_8496_playwright";
+    let reports = assert_saved_fixture_report(name, &cases, &[], &[]);
+
+    for label in ["on", "unloadable_on"] {
+        let findings = reports[label]["report"]["rules"].as_array().unwrap();
+        assert!(
+            findings.iter().any(|f| f["file"] == "src/queries.ts"),
+            "{label}: {findings:#?}"
+        );
+    }
+}

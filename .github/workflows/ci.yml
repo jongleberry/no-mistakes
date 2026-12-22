@@ -329,11 +329,16 @@ jobs:
               continue
             fi
 
-            # Preserve the exact binary input used by the source-decoding regression.
-            if [[ "$path" == fixtures/symbols/signature-impact-encoding/tolerated/binary.mts &&
-                  "$(git rev-parse --verify ":$path")" == e0563b2d6bce0d1f255e8f20befd1e8acd9ca2d9 ]]; then
-              continue
-            fi
+            # Preserve the exact binary inputs used by the source-decoding regressions.
+            case "$path:$(git rev-parse --verify ":$path")" in
+              fixtures/symbols/signature-impact-encoding/tolerated/binary.mts:e0563b2d6bce0d1f255e8f20befd1e8acd9ca2d9 | \
+              test-cases/dotnet-encoding/utf16-project/src/App/App.csproj:7b61ba834adc06a3dfa9d5fedef4b2ee025c18a2 | \
+              test-cases/dotnet-encoding/utf16-project/tests/App.Tests/App.Tests.csproj:f38558c4f93a60c4bb8008a2859bda7d8a2b7898 | \
+              test-cases/dotnet-encoding/utf16-props/Directory.Build.props:8ecf2a10034630655e45f93294a4e55219f25558 | \
+              test-cases/dotnet-encoding/utf16-props/eng/shared.props:22e7a22a83938345e99a392aa17b4257a65917b3)
+                continue
+                ;;
+            esac
 
             escaped_path="$(escape_workflow_command_property "$path")"
             printf '::error file=%s::Committed binary file detected; remove it from Git or replace it with a text placeholder.\n' "$escaped_path"

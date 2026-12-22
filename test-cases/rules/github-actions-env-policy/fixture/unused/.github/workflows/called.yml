@@ -1,0 +1,6 @@
+on:
+  workflow_call:
+jobs:
+  read:
+    steps:
+      - run: echo "$W_REUSABLE"

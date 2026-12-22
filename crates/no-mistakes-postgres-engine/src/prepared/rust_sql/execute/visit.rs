@@ -74,7 +74,14 @@ impl<'ast> Visit<'ast> for Flow<'_> {
 
     fn visit_local(&mut self, local: &'ast Local) {
         super::escape::allow_local(self, local);
-        syn::visit::visit_local(self, local);
+        if let Some(init) = &local.init {
+            self.visit_expr(&init.expr);
+            if let Some((_, diverge)) = &init.diverge {
+                // The else of a let-else exits: its dead end and its writes
+                // belong to that exiting path, not to the continuing one.
+                super::control::isolate(self, |flow| flow.visit_expr(diverge));
+            }
+        }
         if !self.dead {
             self.bind_local(local);
         }
@@ -127,6 +134,10 @@ impl<'ast> Visit<'ast> for Flow<'_> {
             }
         }
         super::scope::replace(&mut self.scopes, &key, handle);
+    }
+
+    fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
+        super::builder::visit_method_call(self, call);
     }
 
     fn visit_expr_call(&mut self, call: &'ast ExprCall) {
@@ -186,6 +197,20 @@ impl<'ast> Visit<'ast> for Flow<'_> {
         });
     }
 
+    fn visit_expr_reference(&mut self, expr: &'ast syn::ExprReference) {
+        syn::visit::visit_expr_reference(self, expr);
+        if expr.mutability.is_some() && self.in_fn && !self.dead {
+            super::text_mutation::mutable_borrow(self, &expr.expr);
+        }
+    }
+
+    fn visit_expr_macro(&mut self, expr: &'ast syn::ExprMacro) {
+        syn::visit::visit_expr_macro(self, expr);
+        if self.in_fn && !self.dead {
+            super::text_mutation::write_borrow(self, expr);
+        }
+    }
+
     fn visit_expr_binary(&mut self, expr: &'ast ExprBinary) {
         if matches!(expr.op, syn::BinOp::And(_) | syn::BinOp::Or(_)) {
             self.visit_expr(&expr.left);
@@ -195,6 +220,6 @@ impl<'ast> Visit<'ast> for Flow<'_> {
             return;
         }
         syn::visit::visit_expr_binary(self, expr);
-        super::control::compound_assign(self, expr);
+        super::compound::compound_assign(self, expr);
     }
 }

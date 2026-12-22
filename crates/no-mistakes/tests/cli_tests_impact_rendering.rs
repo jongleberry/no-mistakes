@@ -200,3 +200,16 @@ fn only_a_project_that_could_own_the_test_is_affected() {
     assert!(could_own("broken/widget.test.ts"));
     assert!(!could_own("web/foo.test.ts"));
 }
+
+#[test]
+fn tests_why_keeps_the_cargo_fallback_reason_before_the_dotnet_one() {
+    let output = why("broken/tests/balance.rs", "web/bar.ts", Some("cargo-fallback.json"));
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains(
+            "unresolved Cargo manifest change; .NET project(s) failed to load: broken/Broken.csproj:"
+        ),
+        "{stdout}"
+    );
+}

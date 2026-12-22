@@ -22,6 +22,8 @@ fn native_review_check_json_snapshot() {
         "retry-continuations",
         "retry-failures",
         "retry-chunked",
+        "retry-carried",
+        "retry-carried-issue",
         "native-unresolved",
         "native-outcomes",
         "go-item-policies",

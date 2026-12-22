@@ -9,6 +9,9 @@ pub(crate) struct CollectedCalls {
     pub(crate) lock_helper_summaries:
         crate::fx::FxHashMap<String, super::super::lock_helpers::Summary>,
     pub(crate) imported_lock_helpers: Vec<super::super::lock_helpers::Invocation>,
+    pub(crate) inventory_helpers: super::super::inventory_helpers::InventoryHelpers,
+    pub(crate) inventory_helper_invocations:
+        Vec<super::super::inventory_helpers::InventoryHelperInvocation>,
     pub(crate) transaction_callbacks: crate::embedded::scoped_bindings::TransactionCallbacks,
     pub(crate) undeclared_executor_types: Vec<UndeclaredExecutorType>,
     pub(crate) calls: Vec<EmbeddedSqlCall>,
@@ -68,6 +71,64 @@ pub(super) fn collect_functions<'a>(
             &options.raw_sql_tags,
         )
     }
+}
+
+pub(super) fn collect_helpers<'a>(
+    program: &'a oxc_ast::ast::Program<'a>,
+    source: &'a str,
+    bindings: &'a std::collections::HashSet<String>,
+    constant_namespaces: &'a crate::fx::FxHashSet<String>,
+    library: crate::fx::FxHashSet<String>,
+    options: &'a crate::embedded::EmbeddedSqlOptions,
+    functions: &'a super::super::resolve::LocalFunctions,
+) -> (
+    super::super::inventory_helpers::InventoryHelpers,
+    super::super::lock_helpers::LockHelpers,
+) {
+    let inventory = super::super::inventory_helpers::collect(
+        program,
+        bindings,
+        constant_namespaces,
+        library,
+        options,
+    );
+    let lock = super::super::lock_helpers::collect(
+        program,
+        options.track_transaction_helpers,
+        source,
+        bindings,
+        options,
+        functions,
+    );
+    (inventory, lock)
+}
+
+pub(super) fn finalize_pending(
+    visitor: &mut super::ScopeVisitor<'_>,
+) -> Vec<helpers::PendingImportedSql> {
+    let sites = std::mem::take(&mut *visitor.imported_sites.borrow_mut()).into_list();
+    let site_groups = visitor.site_groups.borrow().clone();
+    let mut pending = helpers::finalize::finalize(
+        helpers::finalize::Walked {
+            calls: &mut visitor.calls,
+            call_spans: &visitor.call_spans,
+            pending_calls: &mut visitor.pending_calls,
+            pending_spans: &visitor.pending_spans,
+            fragments: &mut visitor.fragments,
+            fragment_variants: &mut visitor.fragment_variants,
+        },
+        &sites,
+        &site_groups,
+    );
+    for (&span, call) in &mut visitor.inventory_helpers.queries {
+        pending.extend(helpers::finalize::take_pending(
+            call,
+            span,
+            &sites,
+            &site_groups,
+        ));
+    }
+    pending
 }
 
 // Project only helpers returning a factory imported from this profile.

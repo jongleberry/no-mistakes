@@ -98,6 +98,9 @@ pub(super) fn embedded_profile(
         profile = profile.with_exact_constant_origins();
         profile.preserve_sql_receiver_identity = true;
     }
+    if rule_id == "postgres-sql-statement-policy" && options.report_raw_sql_literals {
+        profile = profile.with_exact_constant_origins();
+    }
     profile = with_identifier_options(profile, rule_id, options);
     profile.track_transaction_helpers = matches!(
         rule_id,

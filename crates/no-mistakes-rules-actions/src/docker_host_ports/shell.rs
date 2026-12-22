@@ -13,5 +13,11 @@ pub(super) struct Command {
 mod tokenize;
 
 pub(super) fn commands(script: &str) -> Vec<Command> {
-    tokenize::commands(script)
+    tokenize::commands(script, false)
+}
+
+/// As [`commands`], but a word also keeps its command substitution text, so
+/// a `$(pwd)` mount source can be read.
+pub(super) fn commands_with_substitutions(script: &str) -> Vec<Command> {
+    tokenize::commands(script, true)
 }

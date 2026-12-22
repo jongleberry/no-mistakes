@@ -71,8 +71,33 @@ fn scan(
     let mut fragment_proofs = fragments::Proofs::new(graph, opts, facts, &bindings);
     let catalog_proof = catalogs::CatalogProof::new(graph, facts, &bindings);
     let mut detached = super::postgres_sql_cross_file::DetachedTemplateBinds::new(&bindings);
+    // In-scope Rust files come only from the graph universe: paths collected
+    // from call records would skip the rule's `exclude`/`projects` filtering.
+    let mut rust_files = std::collections::BTreeSet::new();
+    for path in facts.graph_file_universe() {
+        if path.extension().is_none_or(|extension| extension != "rs")
+            || !opts.includes(&crate::codebase::ts_source::relative_slash_path(root, path))
+            || !filter.is_match(path)
+        {
+            continue;
+        }
+        rust_files.insert(path.clone());
+    }
+    for file in rust_files {
+        candidates += 1;
+        let executions = facts
+            .embedded_sql(&file, &opts.embedded)
+            .map(|sql| sql.rust_sql_executions.as_slice())
+            .unwrap_or(&[]);
+        let found = rust::findings(root, &file, executions);
+        sinks += found.len() as u64;
+        findings.extend(found);
+    }
     for call in calls {
         if !filter.is_match(&call.file) {
+            continue;
+        }
+        if call.file.extension().is_some_and(|extension| extension == "rs") {
             continue;
         }
         candidates += 1;
@@ -148,3 +173,7 @@ mod fragments;
 mod fragments_tests;
 
 mod partial;
+mod rust;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod rust_tests;
+pub(crate) use rust::record_input_failures;

@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: postgres-lock-inventory
+    scope: repository
+    include: ['src/**/*.ts']
+    options:
+      importSpecifier: '@db'
+      executorFactoryNames: [beginTransaction]
+      executorTypeNames: [TransactionQuery]

@@ -98,7 +98,40 @@ fn a_sibling_followed_on_a_later_line_ends_at_its_expression() {
 }
 
 #[test]
-fn single_expressions_and_macro_arguments_have_no_siblings() {
-    assert!(sibling_text("fn f() { g(a()); (a(),); [a()]; if x { a() } }").is_empty());
-    assert!(sibling_text("fn f() { join!(a(), b()); vec![a(), b()]; }").is_empty());
+fn single_expressions_have_no_siblings() {
+    assert!(sibling_text("fn f() { g(a()); (a(),); [a()]; if x { a() } join!(a()); }").is_empty());
+}
+
+#[test]
+fn macro_inputs_are_siblings_split_as_the_sql_collector_splits_them() {
+    let cases = [
+        ("join", "fn f() { join!(a(), b()); }", "a()"),
+        (
+            "try_join",
+            "fn f() { tokio::try_join!(a() /* r */, b())?; }",
+            "a() /* r */",
+        ),
+        ("vec", "fn f() { vec![a(), b()]; }", "a()"),
+        (
+            "select",
+            "fn f() { select! { _ = a() => 1, _ = b() => 2 } }",
+            "_ = a() => 1",
+        ),
+        (
+            "select else",
+            "fn f() { select! { _ = a() => 1, else => 2 } }",
+            "_ = a() => 1",
+        ),
+    ];
+    for (name, source, first) in cases {
+        let found = sibling_text(source);
+        assert_eq!(found.len(), 1, "{name}");
+        assert_eq!(found[0].0, first, "{name}");
+        assert!(found[0].1, "{name}");
+    }
+}
+
+#[test]
+fn macro_bodies_that_are_not_lists_have_no_siblings() {
+    assert!(sibling_text("fn f() { dsl!(a() => b()); println!(); }").is_empty());
 }

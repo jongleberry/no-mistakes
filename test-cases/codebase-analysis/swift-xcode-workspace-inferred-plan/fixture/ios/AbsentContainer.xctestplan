@@ -1,0 +1,11 @@
+{
+  "testTargets": [
+    {
+      "enabled": true,
+      "target": {
+        "name": "AlphaTests"
+      }
+    }
+  ],
+  "version": 1
+}

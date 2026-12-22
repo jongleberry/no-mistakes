@@ -1,6 +1,8 @@
 extern crate std as std_alias;
 
 pub mod ambiguity_and_patterns;
+pub mod call_scopes;
+pub mod local_fn_syntax_gaps;
 pub mod review_findings;
 pub mod risky_api;
 pub mod safe_api;

@@ -1,0 +1,769 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "python-walker-demo": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "demo.py",
+          "import": "delay",
+          "line": 20,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "assert send_receipt.delay()",
+          "target": "send_receipt"
+        },
+        {
+          "file": "demo.py",
+          "import": "delay",
+          "line": 31,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "task_branch.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "demo.py",
+          "line": 18,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "assert client.scan(TableName=\"orders\")",
+          "target": "scan"
+        },
+        {
+          "file": "demo.py",
+          "line": 42,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "list(qpager.paginate(TableName=\"orders\", KeyConditionExpression=\"pk = :pk\", FilterExpression=Attr(\"active\").eq(True), PaginationConfig={\"MaxItems\": 1}))",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "demo.py",
+          "line": 42,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "list(qpager.paginate(TableName=\"orders\", KeyConditionExpression=\"pk = :pk\", FilterExpression=Attr(\"active\").eq(True), PaginationConfig={\"MaxItems\": 1}))",
+          "target": "unbounded-paginator"
+        }
+      ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-no-enqueue-in-transaction"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "python-walker-followups": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "binding_invalidation_celery.py",
+          "import": "delay",
+          "line": 107,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "t_try.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "binding_invalidation_celery.py",
+          "import": "delay",
+          "line": 115,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "t_except_as.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "binding_invalidation_celery.py",
+          "import": "delay",
+          "line": 122,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "t_match.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "binding_invalidation_celery.py",
+          "import": "delay",
+          "line": 129,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "t_match_cap.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "binding_invalidation_celery.py",
+          "import": "delay",
+          "line": 134,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "t_cond_walrus.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "binding_invalidation_celery.py",
+          "import": "delay",
+          "line": 139,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "t_imp.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "binding_invalidation_celery.py",
+          "import": "delay",
+          "line": 150,
+          "message": "Celery task `task_b` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "task_b.delay()",
+          "target": "task_b"
+        },
+        {
+          "file": "binding_invalidation_celery.py",
+          "import": "delay",
+          "line": 87,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "t_if.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "binding_invalidation_celery.py",
+          "import": "delay",
+          "line": 93,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "t_for.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "binding_invalidation_celery.py",
+          "import": "delay",
+          "line": 99,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "t_while.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "binding_invalidation_celery.py",
+          "import": "send_task",
+          "line": 145,
+          "message": "Cannot verify Celery `.send_task(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "a_if.send_task(\"audit.log\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "binding_invalidation_celery.py",
+          "import": "send_task",
+          "line": 151,
+          "message": "Celery task `billing.charge` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app.send_task(\"billing.charge\")",
+          "target": "billing.charge"
+        },
+        {
+          "file": "binding_invalidation_dynamo.py",
+          "line": 101,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c_try.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "binding_invalidation_dynamo.py",
+          "line": 108,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c_except_as.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "binding_invalidation_dynamo.py",
+          "line": 114,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c_match.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "binding_invalidation_dynamo.py",
+          "line": 120,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c_match_cap.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "binding_invalidation_dynamo.py",
+          "line": 124,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c_cond_walrus.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "binding_invalidation_dynamo.py",
+          "line": 129,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.scan(TableName=\"orders\")",
+          "target": "scan"
+        },
+        {
+          "file": "binding_invalidation_dynamo.py",
+          "line": 131,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "table.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "binding_invalidation_dynamo.py",
+          "line": 76,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c_for_dyn.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "binding_invalidation_dynamo.py",
+          "line": 84,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c_for_break.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "binding_invalidation_dynamo.py",
+          "line": 89,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "t_if.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "binding_invalidation_dynamo.py",
+          "line": 94,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c_while.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "coverage_edges.py",
+          "import": "delay",
+          "line": 118,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "maybe_task.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "coverage_edges.py",
+          "import": "delay",
+          "line": 119,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "maybe_app_task.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "coverage_edges.py",
+          "import": "delay",
+          "line": 86,
+          "message": "Celery task `local_t` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "_ = {local_t.delay() for _ in items}",
+          "target": "local_t"
+        },
+        {
+          "file": "coverage_edges.py",
+          "import": "delay",
+          "line": 87,
+          "message": "Celery task `local_t` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "_ = {k: local_t.delay() for k in items}",
+          "target": "local_t"
+        },
+        {
+          "file": "coverage_edges.py",
+          "import": "delay",
+          "line": 88,
+          "message": "Celery task `local_t` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "_ = (local_t.delay() for _ in items)",
+          "target": "local_t"
+        },
+        {
+          "file": "coverage_edges.py",
+          "import": "send_task",
+          "line": 102,
+          "message": "Cannot verify Celery `.send_task(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "a_u.sub.send_task(\"x\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "coverage_edges.py",
+          "import": "send_task",
+          "line": 103,
+          "message": "Cannot verify Celery `.send_task(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "a_u().send_task(\"y\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "coverage_edges.py",
+          "line": 45,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c.get_paginator(dyn_key)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "coverage_edges.py",
+          "line": 49,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c_fn(\"dynamodb\").scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "coverage_edges.py",
+          "line": 53,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "r.Table(\"orders\").scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "coverage_edges.py",
+          "line": 61,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "qpager.paginate(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "key_condition_aliases.py",
+          "line": 34,
+          "message": "KeyConditionExpression references `missing-key`, expected `tenant-id` or `order-ts`",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "tenant_orders.query(KeyConditionExpression=Key(\"missing-key\").eq(\"t1\"))",
+          "target": "invalid-key-condition"
+        },
+        {
+          "file": "key_condition_aliases.py",
+          "line": 35,
+          "message": "partition key `status` must use `=` equality in KeyConditionExpression",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "reserved.query(KeyConditionExpression=Key(\"status\").gt(\"open\"))",
+          "target": "invalid-key-condition"
+        },
+        {
+          "file": "key_condition_aliases.py",
+          "line": 36,
+          "message": "KeyConditionExpression clause `tenant-id = :t` is not a valid key condition",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "tenant_orders.query(KeyConditionExpression=\"tenant-id = :t\")",
+          "target": "invalid-key-condition"
+        },
+        {
+          "file": "paginator_max_items.py",
+          "line": 103,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "qpager.paginate(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_max_items.py",
+          "line": 110,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "qpager.paginate(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_max_items.py",
+          "line": 117,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "qpager.paginate(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_max_items.py",
+          "line": 124,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "qpager.paginate(",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "paginator_max_items.py",
+          "line": 124,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "qpager.paginate(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_max_items.py",
+          "line": 132,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "qpager.paginate(",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "paginator_max_items.py",
+          "line": 132,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "qpager.paginate(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_max_items.py",
+          "line": 140,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "qpager.paginate(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_max_items.py",
+          "line": 147,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "list(spager.paginate(TableName=\"orders\", PaginationConfig={\"MaxItems\": 1}))",
+          "target": "scan"
+        },
+        {
+          "file": "paginator_max_items.py",
+          "line": 149,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "spager.paginate(",
+          "target": "scan"
+        },
+        {
+          "file": "paginator_max_items.py",
+          "line": 149,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "spager.paginate(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_max_items.py",
+          "line": 156,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "spager.paginate(",
+          "target": "scan"
+        },
+        {
+          "file": "paginator_max_items.py",
+          "line": 156,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "spager.paginate(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_max_items.py",
+          "line": 163,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "qpager.paginate(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_max_items.py",
+          "line": 171,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "qpager.paginate(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_max_items.py",
+          "line": 179,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "qpager.paginate(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_max_items.py",
+          "line": 75,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "qpager.paginate(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_max_items.py",
+          "line": 82,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "qpager.paginate(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_max_items.py",
+          "line": 89,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "qpager.paginate(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "paginator_max_items.py",
+          "line": 96,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "qpager.paginate(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "traversal.py",
+          "import": "delay",
+          "line": 40,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "assert send_receipt.delay()",
+          "target": "send_receipt"
+        },
+        {
+          "file": "traversal.py",
+          "import": "delay",
+          "line": 41,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "assert cond, send_receipt.delay()",
+          "target": "send_receipt"
+        },
+        {
+          "file": "traversal.py",
+          "import": "delay",
+          "line": 43,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "raise RuntimeError(send_receipt.delay())",
+          "target": "send_receipt"
+        },
+        {
+          "file": "traversal.py",
+          "import": "delay",
+          "line": 45,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "raise RuntimeError(\"boom\") from send_receipt.delay()",
+          "target": "send_receipt"
+        },
+        {
+          "file": "traversal.py",
+          "import": "delay",
+          "line": 47,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "case x if send_receipt.delay():",
+          "target": "send_receipt"
+        },
+        {
+          "file": "traversal.py",
+          "import": "delay",
+          "line": 50,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "def inner_default(snap=send_receipt.delay()):",
+          "target": "send_receipt"
+        },
+        {
+          "file": "traversal.py",
+          "import": "delay",
+          "line": 53,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "deferred_default = lambda snap=send_receipt.delay(): snap",
+          "target": "send_receipt"
+        },
+        {
+          "file": "traversal.py",
+          "import": "delay",
+          "line": 55,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "class TxChild(send_receipt.delay()):",
+          "target": "send_receipt"
+        },
+        {
+          "file": "traversal.py",
+          "import": "delay",
+          "line": 59,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "x = send_receipt.delay()",
+          "target": "send_receipt"
+        },
+        {
+          "file": "traversal.py",
+          "import": "delay",
+          "line": 61,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "bucket[send_receipt.delay()] = 1",
+          "target": "send_receipt"
+        },
+        {
+          "file": "traversal.py",
+          "import": "delay",
+          "line": 62,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "del bucket[send_receipt.delay()]",
+          "target": "send_receipt"
+        },
+        {
+          "file": "traversal.py",
+          "import": "delay",
+          "line": 65,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "except (exc_cls, send_receipt.delay()):",
+          "target": "send_receipt"
+        },
+        {
+          "file": "traversal.py",
+          "import": "delay",
+          "line": 67,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "_ = [send_receipt.delay() for _ in items]",
+          "target": "send_receipt"
+        },
+        {
+          "file": "traversal.py",
+          "line": 13,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "assert client.scan(TableName=\"orders\")",
+          "target": "scan"
+        },
+        {
+          "file": "traversal.py",
+          "line": 14,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "assert cond, client.scan(TableName=\"orders\")",
+          "target": "scan"
+        },
+        {
+          "file": "traversal.py",
+          "line": 16,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "raise RuntimeError(client.scan(TableName=\"orders\"))",
+          "target": "scan"
+        },
+        {
+          "file": "traversal.py",
+          "line": 18,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "raise RuntimeError(\"boom\") from client.scan(TableName=\"orders\")",
+          "target": "scan"
+        },
+        {
+          "file": "traversal.py",
+          "line": 20,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "case x if client.scan(TableName=\"orders\"):",
+          "target": "scan"
+        },
+        {
+          "file": "traversal.py",
+          "line": 23,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "def def_default(snap=client.scan(TableName=\"orders\")):",
+          "target": "scan"
+        },
+        {
+          "file": "traversal.py",
+          "line": 26,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fn = lambda snap=client.scan(TableName=\"orders\"): snap",
+          "target": "scan"
+        },
+        {
+          "file": "traversal.py",
+          "line": 28,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "class Child(client.scan(TableName=\"orders\")):",
+          "target": "scan"
+        },
+        {
+          "file": "traversal.py",
+          "line": 32,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "bucket[client.scan(TableName=\"orders\")] = 1",
+          "target": "scan"
+        },
+        {
+          "file": "traversal.py",
+          "line": 33,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "del bucket[client.scan(TableName=\"orders\")]",
+          "target": "scan"
+        },
+        {
+          "file": "traversal.py",
+          "line": 36,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "except (exc_cls, client.scan(TableName=\"orders\")):",
+          "target": "scan"
+        }
+      ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-no-enqueue-in-transaction"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

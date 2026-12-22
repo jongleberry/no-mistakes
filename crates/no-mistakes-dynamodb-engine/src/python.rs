@@ -4,14 +4,17 @@ pub mod bindings;
 mod blocks;
 mod conditions;
 mod exprs;
+mod module_scope;
 mod operations;
 mod paginator;
 mod response;
 mod retry;
+pub mod scope_flow;
 pub mod syntax;
+mod uncertain;
 
 use crate::facts::{DynamoFileFacts, DynamoLanguage, DynamoPaginationState};
-use bindings::{Binding, Scope};
+use bindings::Scope;
 use operations::{build_operation, LoopState};
 use ruff_python_ast::{Expr, ExprCall, ModModule, Stmt};
 use ruff_text_size::Ranged;
@@ -37,11 +40,16 @@ pub fn extract(file: &str, source: &str, module: Option<&ModModule>) -> DynamoFi
         facts: &mut facts,
         handled_paginates: HashSet::new(),
         tainted_page_iters: HashSet::new(),
-        module_scope: blocks::collect_module_scope(&module.body),
+        module_scope: Scope::new(),
+        collect_only: true,
         in_function: false,
         loop_state: LoopState::None,
+        loop_exits: None,
+        try_states: None,
         retry: None,
     };
+    walker.collect_module_scope(&module.body);
+    walker.collect_only = false;
     walker.scope_body(&module.body, &mut bindings::initial_scope());
     facts.unresolved_send_lines.sort_unstable();
     facts.unresolved_send_lines.dedup();
@@ -55,8 +63,11 @@ pub(super) struct Walker<'a> {
     pub(super) handled_paginates: HashSet<u32>,
     pub(super) tainted_page_iters: HashSet<usize>,
     pub(super) module_scope: Scope,
+    pub(super) collect_only: bool,
     pub(super) in_function: bool,
     pub(super) loop_state: LoopState,
+    pub(super) loop_exits: Option<scope_flow::LoopExits<bindings::Binding>>,
+    pub(super) try_states: Option<Scope>,
     retry: Option<retry::Proof>,
 }
 
@@ -68,6 +79,10 @@ impl Walker<'_> {
             Stmt::Assign(_) | Stmt::AnnAssign(_) | Stmt::AugAssign(_) | Stmt::Delete(_) => {
                 self.visit_binding_stmt(stmt, scope);
             }
+            Stmt::TypeAlias(node) => {
+                // Deliberately skip lazy PEP 695 `value` and `type_params`.
+                scope_flow::hide_target(&node.name, scope);
+            }
             Stmt::FunctionDef(node) => self.visit_function(node, scope),
             Stmt::ClassDef(node) => self.visit_class(node, scope),
             Stmt::For(node) => self.visit_for(node, scope),
@@ -76,41 +91,40 @@ impl Walker<'_> {
             Stmt::With(node) => self.visit_with(node, scope),
             Stmt::Try(node) => self.visit_try(node, scope),
             Stmt::Match(node) => self.visit_match(node, scope),
-            Stmt::Expr(node) => self.expr(&node.value, scope),
+            Stmt::Expr(node) => self.eval_expr(&node.value, scope, false),
             Stmt::Return(node) => {
                 if let Some(val) = &node.value {
-                    self.expr(val, scope);
+                    self.eval_expr(val, scope, false);
                 }
             }
-            _ => {}
-        }
-    }
-
-    fn visit_binding_stmt(&mut self, stmt: &Stmt, scope: &mut Scope) {
-        match stmt {
-            Stmt::Assign(node) => {
-                let bound = self.resolve_assigned(&node.value, scope);
-                for target in &node.targets {
-                    blocks::assign_binding(target, bound.clone(), scope);
+            Stmt::Raise(node) => {
+                for expr in [node.exc.as_deref(), node.cause.as_deref()]
+                    .into_iter()
+                    .flatten()
+                {
+                    self.eval_expr(expr, scope, false);
                 }
             }
-            Stmt::AnnAssign(node) => {
-                let bound = node
-                    .value
-                    .as_ref()
-                    .and_then(|val| self.resolve_assigned(val, scope));
-                blocks::assign_binding(&node.target, bound, scope);
+            Stmt::Assert(node) => {
+                self.eval_expr(&node.test, scope, false);
+                if let Some(msg) = &node.msg {
+                    self.eval_expr(msg, scope, true);
+                }
             }
-            Stmt::AugAssign(node) => {
-                self.expr(&node.value, scope);
-                bindings::hide_target(&node.target, scope);
+            Stmt::Break(_) => {
+                if let Some(exits) = &mut self.loop_exits {
+                    exits.record_break(scope);
+                }
             }
-            Stmt::Delete(node) => node
-                .targets
-                .iter()
-                .for_each(|t| bindings::hide_target(t, scope)),
-            _ => {}
+            Stmt::Continue(_) => {
+                if let Some(exits) = &mut self.loop_exits {
+                    exits.record_continue(scope);
+                }
+            }
+            // Deliberately skipped: no executable expressions or local rebindings.
+            Stmt::Global(_) | Stmt::Nonlocal(_) | Stmt::Pass(_) | Stmt::IpyEscapeCommand(_) => {}
         }
+        scope_flow::record_if_active(&mut self.try_states, scope);
     }
 
     pub(super) fn in_loop(&mut self, state: LoopState, f: impl FnOnce(&mut Self)) {
@@ -118,16 +132,6 @@ impl Walker<'_> {
         self.loop_state = state;
         f(self);
         self.loop_state = prev;
-    }
-
-    fn resolve_assigned(&mut self, val: &Expr, scope: &Scope) -> Option<Binding> {
-        if let Some((kind, pcall)) = paginator::paginate_call(val, scope) {
-            let op_idx = self.record_paginate(pcall, kind, scope, true);
-            self.expr(val, scope);
-            return op_idx.map(Binding::PageIterator);
-        }
-        self.expr(val, scope);
-        bindings::resolve_expr(val, scope)
     }
 
     pub(super) fn finish_page_iter(&mut self, op_idx: usize, bounded: bool) {
@@ -150,6 +154,7 @@ impl Walker<'_> {
         scope: &Scope,
         unbounded: bool,
     ) -> Option<usize> {
+        let unbounded = unbounded && !paginator::is_max_items_capped(call);
         self.handled_paginates.insert(call.range().start().to_u32());
         match build_operation(
             self.file,
@@ -181,6 +186,8 @@ impl Walker<'_> {
     }
 
     pub(super) fn expr(&mut self, expr: &Expr, scope: &Scope) {
-        exprs::walk_expr(self, expr, scope);
+        if !self.collect_only {
+            exprs::walk_expr(self, expr, scope);
+        }
     }
 }

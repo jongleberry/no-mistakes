@@ -168,6 +168,12 @@ impl FileResolveCtx<'_> {
         }
     }
 
+    pub(super) fn is_ambiguous_local_fn(&self, block_id: usize, name: &str) -> bool {
+        self.locals_index.count_in_block(block_id, name, |b| {
+            matches!(b.kind, super::types::SwiftLocalKind::LocalFn { .. })
+        }) > 1
+    }
+
     pub(super) fn is_module_name(&self, name: &str) -> bool {
         self.visible_targets.iter().any(|t| t == name)
             || self

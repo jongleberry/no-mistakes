@@ -1,24 +1,30 @@
 use super::parse::{ParsedRustFile, RustUse};
 use syn::{Attribute, Item, UseTree};
 
+#[derive(Clone, Copy)]
+pub(super) struct UseFlags {
+    pub(super) is_reexport: bool,
+    pub(super) in_cfg_test: bool,
+    pub(super) is_cfg_gated: bool,
+}
+
 pub(super) fn collect_use_tree(
     tree: &UseTree,
     mod_path: &[String],
     scope: &[usize],
     prefix: &mut Vec<String>,
-    is_reexport: bool,
-    in_cfg_test: bool,
+    flags: UseFlags,
     out: &mut ParsedRustFile,
 ) {
     match tree {
         UseTree::Path(p) => {
             prefix.push(p.ident.to_string());
-            collect_use_tree(&p.tree, mod_path, scope, prefix, is_reexport, in_cfg_test, out);
+            collect_use_tree(&p.tree, mod_path, scope, prefix, flags, out);
             prefix.pop();
         }
         UseTree::Group(g) => {
             for item in &g.items {
-                collect_use_tree(item, mod_path, scope, prefix, is_reexport, in_cfg_test, out);
+                collect_use_tree(item, mod_path, scope, prefix, flags, out);
             }
         }
         UseTree::Name(n) => {
@@ -33,8 +39,9 @@ pub(super) fn collect_use_tree(
                     segments: segs,
                     alias: None,
                     is_glob: false,
-                    is_reexport,
-                    in_cfg_test,
+                    is_reexport: flags.is_reexport,
+                    in_cfg_test: flags.in_cfg_test,
+                    is_cfg_gated: flags.is_cfg_gated,
                     line: n.ident.span().start().line.max(1),
                 });
             }
@@ -51,8 +58,9 @@ pub(super) fn collect_use_tree(
                     segments: segs,
                     alias: Some(r.rename.to_string()),
                     is_glob: false,
-                    is_reexport,
-                    in_cfg_test,
+                    is_reexport: flags.is_reexport,
+                    in_cfg_test: flags.in_cfg_test,
+                    is_cfg_gated: flags.is_cfg_gated,
                     line: r.rename.span().start().line.max(1),
                 });
             }
@@ -64,15 +72,16 @@ pub(super) fn collect_use_tree(
                 segments: prefix.clone(),
                 alias: None,
                 is_glob: true,
-                is_reexport,
-                in_cfg_test,
+                is_reexport: flags.is_reexport,
+                in_cfg_test: flags.in_cfg_test,
+                is_cfg_gated: flags.is_cfg_gated,
                 line: g.star_token.span.start().line.max(1),
             });
         }
     }
 }
 
-pub(super) use super::parse_cfg::has_cfg_test;
+pub(super) use super::parse_cfg::{has_cfg_test, has_non_test_cfg, item_attrs, item_has_non_test_cfg};
 
 /// `#[cfg(test)]` or a test-runner attribute (`#[test]`, `#[tokio::test]`): the item only runs under test.
 pub(super) fn is_test_item(attrs: &[Attribute]) -> bool {
@@ -83,20 +92,7 @@ pub(super) fn is_test_item(attrs: &[Attribute]) -> bool {
 }
 
 pub(super) fn item_has_cfg_test(item: &Item) -> bool {
-    match item {
-        Item::Fn(i) => has_cfg_test(&i.attrs),
-        Item::Struct(i) => has_cfg_test(&i.attrs),
-        Item::Enum(i) => has_cfg_test(&i.attrs),
-        Item::Trait(i) => has_cfg_test(&i.attrs),
-        Item::Type(i) => has_cfg_test(&i.attrs),
-        Item::Const(i) => has_cfg_test(&i.attrs),
-        Item::Static(i) => has_cfg_test(&i.attrs),
-        Item::Mod(i) => has_cfg_test(&i.attrs),
-        Item::Use(i) => has_cfg_test(&i.attrs),
-        Item::Impl(i) => has_cfg_test(&i.attrs),
-        Item::Macro(i) => has_cfg_test(&i.attrs),
-        _ => false,
-    }
+    has_cfg_test(item_attrs(item))
 }
 
 pub(super) fn is_entrypoint(name: &str, attrs: &[Attribute], is_fn: bool) -> bool {

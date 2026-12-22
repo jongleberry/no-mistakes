@@ -1,6 +1,9 @@
 use super::super::super::targets::{self, TestExecutionTarget};
 use super::super::super::types::TestRunner;
 use super::super::super::DiscoveryRequest;
+use crate::codebase::swift::xcode::{
+    evaluate_file_against_binding, normalize_test_plan_name, XcodeFileTestPlanMatch,
+};
 use crate::codebase::swift::SwiftFactMap;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
@@ -39,6 +42,7 @@ pub(in crate::codebase::test_discovery) fn insert_project_targets(
             request.swift_facts,
             project.config.as_deref(),
             project.runner_project_arg.as_deref(),
+            Some(rel),
         )
     } else {
         Vec::new()
@@ -75,6 +79,7 @@ pub(in crate::codebase::test_discovery) fn resolve_xcode_target_args(
     swift_facts: Option<&SwiftFactMap>,
     container: Option<&str>,
     target_name: Option<&str>,
+    test_file: Option<&str>,
 ) -> Vec<XcodeTargetArgs> {
     let Some(container) = container else {
         return Vec::new();
@@ -84,7 +89,7 @@ pub(in crate::codebase::test_discovery) fn resolve_xcode_target_args(
     }
     let normalized = SwiftConfig::normalize_package_key(container);
     if let Some(facts) = swift_facts {
-        let found = find_xcode_bindings(root, facts, &normalized, target_name);
+        let found = find_xcode_bindings(root, facts, &normalized, target_name, test_file);
         if !found.is_empty() {
             return found;
         }
@@ -104,7 +109,7 @@ pub(in crate::codebase::test_discovery) fn resolve_xcode_target_args(
                 .as_deref()
                 .map(|s| s.trim().to_string())
                 .or_else(|| fallback_scheme.clone()),
-            test_plan: entry.test_plan.as_deref().map(normalize_plan_name),
+            test_plan: entry.test_plan.as_deref().map(normalize_test_plan_name),
         })
         .collect();
     if results.is_empty() {
@@ -121,11 +126,28 @@ fn find_xcode_bindings(
     facts: &SwiftFactMap,
     normalized_container: &str,
     target_name: Option<&str>,
+    test_file: Option<&str>,
 ) -> Vec<XcodeTargetArgs> {
+    let file_path = test_file.map(|rel| normalize_path(&RepoPath::resolve_os_path(root, rel)));
+    let file_facts = file_path.as_ref().and_then(|path| facts.files.get(path));
     let mut results = Vec::new();
-    for pkg in &facts.packages {
+    let owned = file_path
+        .as_ref()
+        .zip(target_name)
+        .filter(|_| !facts.xcode_target_owners.is_empty())
+        .map(|(p, n)| {
+            facts
+                .xcode_target_owners
+                .get(&(p.clone(), n.to_owned()))
+                .map_or(&[][..], Vec::as_slice)
+        });
+    for (idx, pkg) in facts.packages.iter().enumerate() {
         let Some(origin) = &pkg.xcode else { continue };
-        if target_name.is_some_and(|name| !pkg.targets.contains_key(name)) {
+        let keep = owned.map_or_else(
+            || target_name.is_none_or(|n| pkg.targets.contains_key(n)),
+            |ids| ids.contains(&idx),
+        );
+        if !keep {
             continue;
         }
         for binding in &origin.bindings {
@@ -134,7 +156,10 @@ fn find_xcode_bindings(
                 &binding.container_path,
             ));
             if rel != normalized_container
-                || target_name.is_some_and(|name| binding.is_test_target_disabled(name))
+                || target_name.is_some_and(|name| {
+                    evaluate_file_against_binding(binding, name, file_facts)
+                        == XcodeFileTestPlanMatch::AllExcluded
+                })
             {
                 continue;
             }
@@ -156,32 +181,17 @@ fn single_shared_scheme(root: &Path, container_rel: &str, files: &[PathBuf]) -> 
         .join("xcschemes");
     let mut found: Vec<String> = files
         .iter()
-        .filter(|path| {
-            path.parent() == Some(dir.as_path())
-                && path
-                    .extension()
+        .filter(|p| {
+            p.parent() == Some(dir.as_path())
+                && p.extension()
                     .and_then(|e| e.to_str())
                     .is_some_and(|e| e.eq_ignore_ascii_case("xcscheme"))
         })
-        .filter_map(|path| {
-            path.file_stem()
-                .and_then(|s| s.to_str())
-                .map(str::to_string)
-        })
+        .filter_map(|p| p.file_stem().and_then(|s| s.to_str()).map(str::to_string))
         .collect();
     found.sort();
     found.dedup();
     (found.len() == 1).then(|| found.remove(0))
-}
-
-fn normalize_plan_name(raw: &str) -> String {
-    let trimmed = raw.trim();
-    Path::new(trimmed)
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .filter(|_| trimmed.ends_with(".xctestplan"))
-        .unwrap_or(trimmed)
-        .to_string()
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

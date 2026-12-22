@@ -360,12 +360,12 @@ example `example.db` / `atomic`, or `django.db.transaction` / `atomic`) and
 or `send_task`. Optionally list imported task functions by `(module, export)`.
 The check inspects `with` / `async with` blocks and functions decorated with a
 configured transaction boundary. Unreadable or unparseable Python files are
-reported individually under the rule's `unanalyzable` policy. Calls to
-`.delay`, `.apply_async`, or `.send_task` on imported apps, `current_app`,
-factory-built apps, or relative task imports inside a transaction also follow
-the rule's `unanalyzable` policy; receivers traced to local unrelated objects
-stay clean. Signatures
-(`.s(...)`), deferred lambdas, and post-commit enqueues stay clean.
+reported individually under the rule's `unanalyzable` policy. Calls to `.delay`, `.apply_async`, or `.send_task` on imported apps, `current_app`,
+factory-built apps, relative task imports, or receivers conditionally rebound
+across branches inside a transaction also follow the rule's `unanalyzable`
+policy; receivers traced to local unrelated objects or unconditionally rebound
+before the call stay clean. Signatures (`.s(...)`), deferred lambdas, and
+post-commit enqueues stay clean.
 
 ## Native callbacks
 

@@ -1,0 +1,19 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	objectVersion = 56;
+	objects = {
+		R1 = { isa = PBXProject; mainGroup = G1; targets = (T_APP, T_TEST); };
+		G1 = { isa = PBXGroup; children = (F_APP, F_TEST); sourceTree = "<group>"; };
+		F_APP = { isa = PBXFileReference; path = BetaSources/Beta.swift; sourceTree = "<group>"; };
+		F_TEST = { isa = PBXFileReference; path = BetaTests/BetaTests.swift; sourceTree = "<group>"; };
+		B_APP = { isa = PBXBuildFile; fileRef = F_APP; };
+		B_TEST = { isa = PBXBuildFile; fileRef = F_TEST; };
+		P_APP = { isa = PBXSourcesBuildPhase; files = (B_APP); };
+		P_TEST = { isa = PBXSourcesBuildPhase; files = (B_TEST); };
+		D_APP = { isa = PBXTargetDependency; target = T_APP; };
+		T_APP = { isa = PBXNativeTarget; name = Beta; buildPhases = (P_APP); productType = "com.apple.product-type.framework"; };
+		T_TEST = { isa = PBXNativeTarget; name = BetaTests; buildPhases = (P_TEST); dependencies = (D_APP); productType = "com.apple.product-type.bundle.unit-test"; };
+	};
+	rootObject = R1;
+}

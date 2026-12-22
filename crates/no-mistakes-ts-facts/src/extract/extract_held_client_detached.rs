@@ -86,7 +86,7 @@ struct ReturnedCalls<'b> {
 }
 
 impl ReturnedCalls<'_> {
-    fn walk_call<'a>(&mut self, call: &CallExpression<'a>, awaited: bool) {
+    fn walk_call(&mut self, call: &CallExpression<'_>, awaited: bool) {
         if !awaited {
             self.detached.insert(call.span.start);
         }
@@ -135,7 +135,7 @@ impl ReturnedCalls<'_> {
         self.visit_arguments(&call.arguments);
     }
 
-    fn walk_expr<'a>(&mut self, expr: &Expression<'a>, awaited: bool) {
+    fn walk_expr(&mut self, expr: &Expression<'_>, awaited: bool) {
         match unwrap_ts_wrappers(expr) {
             Expression::AwaitExpression(wait) => self.walk_expr(&wait.argument, true),
             Expression::ConditionalExpression(cond) => {

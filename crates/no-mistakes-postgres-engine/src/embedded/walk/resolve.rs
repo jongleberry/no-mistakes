@@ -40,33 +40,7 @@ pub(super) fn for_each_bound_name<'a>(
     for_each_bound_identifier(pattern, &mut |ident| on_name(ident.name.as_str()));
 }
 
-pub(super) fn for_each_bound_identifier<'a>(
-    pattern: &BindingPattern<'a>,
-    on_name: &mut impl FnMut(&oxc_ast::ast::BindingIdentifier<'a>),
-) {
-    match pattern {
-        BindingPattern::BindingIdentifier(ident) => on_name(ident),
-        BindingPattern::ObjectPattern(object) => {
-            for property in &object.properties {
-                for_each_bound_identifier(&property.value, on_name);
-            }
-            if let Some(rest) = &object.rest {
-                for_each_bound_identifier(&rest.argument, on_name);
-            }
-        }
-        BindingPattern::ArrayPattern(array) => {
-            for element in array.elements.iter().filter_map(|e| e.as_binding_pattern()) {
-                for_each_bound_identifier(element, on_name);
-            }
-            if let Some(rest) = &array.rest {
-                for_each_bound_identifier(&rest.argument, on_name);
-            }
-        }
-        BindingPattern::AssignmentPattern(assignment) => {
-            for_each_bound_identifier(&assignment.left, on_name);
-        }
-    }
-}
+pub(super) use no_mistakes_ts_facts::ast::for_each_bound_identifier;
 
 pub(super) fn record_statements(statements: &[Statement<'_>], visitor: &mut ScopeVisitor<'_>) {
     visitor.record_namespace_types(statements);

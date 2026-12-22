@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: csp-allowed-origins
+    scope: repository
+    include:
+      - src/nested-clean.ts
+    options:
+      cspFiles:
+        - src/nested-headers.ts

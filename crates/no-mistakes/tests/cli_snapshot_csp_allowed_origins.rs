@@ -12,6 +12,7 @@ fn csp_allowed_origins_json_matches_snapshot() {
     let parse_error_target = rules_path("csp-allowed-origins", "fixture", "parse-error-target");
     let const_registries = rules_path("csp-allowed-origins", "fixture", "const-registries");
     let const_registry_edges = rules_path("csp-allowed-origins", "fixture", "const-registry-edges");
+    let finite_conditionals = rules_path("csp-allowed-origins", "fixture", "finite-conditionals");
     assert_saved_fixture(
         "csp_allowed_origins",
         &[
@@ -155,6 +156,116 @@ fn csp_allowed_origins_json_matches_snapshot() {
                 "const-registry-missing-module",
                 const_registry_edges.clone(),
                 const_registry_edges.join("missing-module.yml"),
+            ),
+            (
+                "finite-conditionals-issue-8428",
+                finite_conditionals.clone(),
+                finite_conditionals.join("issue-8428.yml"),
+            ),
+            (
+                "finite-conditionals-missing-branch",
+                finite_conditionals.clone(),
+                finite_conditionals.join("missing-branch.yml"),
+            ),
+            (
+                "finite-conditionals-nested-clean",
+                finite_conditionals.clone(),
+                finite_conditionals.join("nested-clean.yml"),
+            ),
+            (
+                "finite-conditionals-nested-violation",
+                finite_conditionals.clone(),
+                finite_conditionals.join("nested-violation.yml"),
+            ),
+            (
+                "finite-conditionals-imported-clean",
+                finite_conditionals.clone(),
+                finite_conditionals.join("imported-clean.yml"),
+            ),
+            (
+                "finite-conditionals-imported-violation",
+                finite_conditionals.clone(),
+                finite_conditionals.join("imported-violation.yml"),
+            ),
+            (
+                "finite-conditionals-shadowing",
+                finite_conditionals.clone(),
+                finite_conditionals.join("shadowing.yml"),
+            ),
+            (
+                "finite-conditionals-unanalyzable",
+                finite_conditionals.clone(),
+                finite_conditionals.join("unanalyzable-cases.yml"),
+            ),
+            (
+                "finite-conditionals-too-many-policy",
+                finite_conditionals.clone(),
+                finite_conditionals.join("too-many-policy.yml"),
+            ),
+            (
+                "finite-conditionals-deferred-url-edges",
+                finite_conditionals.clone(),
+                finite_conditionals.join("deferred-url-edges.yml"),
+            ),
+            (
+                "finite-conditionals-policy-forms-clean",
+                finite_conditionals.clone(),
+                finite_conditionals.join("policy-forms-clean.yml"),
+            ),
+            (
+                "finite-conditionals-policy-partial-invalid",
+                finite_conditionals.clone(),
+                finite_conditionals.join("policy-partial-invalid.yml"),
+            ),
+            (
+                "finite-conditionals-shadowing-scopes",
+                finite_conditionals.clone(),
+                finite_conditionals.join("shadowing-scopes.yml"),
+            ),
+            (
+                "finite-conditionals-parity-clean",
+                finite_conditionals.clone(),
+                finite_conditionals.join("parity-clean.yml"),
+            ),
+            (
+                "finite-conditionals-parity-edges",
+                finite_conditionals.clone(),
+                finite_conditionals.join("parity-edges.yml"),
+            ),
+            (
+                "finite-conditionals-imported-sinks-clean",
+                finite_conditionals.clone(),
+                finite_conditionals.join("imported-sinks-clean.yml"),
+            ),
+            (
+                "finite-conditionals-imported-sink-set-header",
+                finite_conditionals.clone(),
+                finite_conditionals.join("imported-sink-set-header.yml"),
+            ),
+            (
+                "finite-conditionals-imported-sink-header-object",
+                finite_conditionals.clone(),
+                finite_conditionals.join("imported-sink-header-object.yml"),
+            ),
+            (
+                "finite-conditionals-imported-sink-header-array",
+                finite_conditionals.clone(),
+                finite_conditionals.join("imported-sink-header-array.yml"),
+            ),
+            (
+                "finite-conditionals-imported-sink-bare-array",
+                finite_conditionals.clone(),
+                finite_conditionals.join("imported-sink-bare-array.yml"),
+            ),
+            (
+                "finite-conditionals-imported-sink-template-add-join",
+                finite_conditionals.clone(),
+                finite_conditionals.join("imported-sink-template-add-join.yml"),
+            ),
+            (
+                "finite-conditionals-imported-sinks-unanalyzable",
+                finite_conditionals.clone(),
+                finite_conditionals.join("imported-sinks-unanalyzable.yml"),
             ),
         ],
     );

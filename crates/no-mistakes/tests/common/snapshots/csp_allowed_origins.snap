@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
-assertion_line: 189
 ---
 {
   "const-registry-edge-syntax": {
@@ -26,14 +25,6 @@ assertion_line: 189
           "message": "Dynamic CSP policy expression in src/edges.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
           "rule": "csp-allowed-origins",
           "sourceLine": "void [\"connect-src 'self'\", , \"img-src 'self'\"].join(\"; \");",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/edges.ts",
-          "line": 43,
-          "message": "Dynamic CSP policy expression in src/edges.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "setHeader(\"Content-Security-Policy\", `connect-src 'self' ${unknownIdent}`);",
           "target": "unanalyzable"
         },
         {
@@ -451,6 +442,922 @@ assertion_line: 189
           "message": "Dynamic CSP policy expression in src/ternary.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
           "rule": "csp-allowed-origins",
           "sourceLine": "return isDev",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-deferred-url-edges": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/deferred-url-edges.ts",
+          "line": 10,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(MISSING);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/deferred-url-edges.ts",
+          "line": 7,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(`${GOOD}${tail}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/deferred-url-edges.ts",
+          "line": 8,
+          "message": "Malformed network URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a valid origin URL (for example 'https://example.com/path') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(`${BAD_URL}/${id}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/deferred-url-edges.ts",
+          "line": 9,
+          "message": "Malformed network URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a valid origin URL (for example 'https://example.com/path') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(BAD_URL);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-imported-clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-imported-sink-bare-array": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/sink-page.tsx",
+          "line": 3,
+          "message": "Origin 'https://img.example' used for img-src is not allowed by CSP in src/imported-sink-bare-array.ts. Add 'https://img.example' to img-src in src/imported-sink-bare-array.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "return <img src=\"https://img.example/logo.png\" />;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-imported-sink-header-array": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/sink-page.tsx",
+          "line": 3,
+          "message": "Origin 'https://img.example' used for img-src is not allowed by CSP in src/imported-sink-header-array.ts. Add 'https://img.example' to img-src in src/imported-sink-header-array.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "return <img src=\"https://img.example/logo.png\" />;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-imported-sink-header-object": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/sink-page.tsx",
+          "line": 3,
+          "message": "Origin 'https://img.example' used for img-src is not allowed by CSP in src/imported-sink-header-object.ts. Add 'https://img.example' to img-src in src/imported-sink-header-object.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "return <img src=\"https://img.example/logo.png\" />;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-imported-sink-set-header": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/sink-page.tsx",
+          "line": 3,
+          "message": "Origin 'https://img.example' used for img-src is not allowed by CSP in src/imported-sink-set-header.ts. Add 'https://img.example' to img-src in src/imported-sink-set-header.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "return <img src=\"https://img.example/logo.png\" />;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-imported-sink-template-add-join": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/sink-page.tsx",
+          "line": 3,
+          "message": "Origin 'https://img.example' used for img-src is not allowed by CSP in src/imported-sink-template-add-join.ts. Add 'https://img.example' to img-src in src/imported-sink-template-add-join.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "return <img src=\"https://img.example/logo.png\" />;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-imported-sinks-clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-imported-sinks-unanalyzable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 13,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", RUNTIME_POLICY);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 14,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "headers.set(\"Content-Security-Policy\", MISSING_POLICY);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 15,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", MUTABLE_POLICY);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 16,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", NOT_A_POLICY);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 19,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const objRuntime = { \"Content-Security-Policy\": RUNTIME_POLICY };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 20,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const objMissing = { key: \"Content-Security-Policy\", value: MISSING_POLICY };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 21,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const objMutable = { name: \"Content-Security-Policy\", value: MUTABLE_POLICY };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 24,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", [\"default-src 'self'\", RUNTIME_POLICY]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 27,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "value: [\"default-src 'self'\", MISSING_POLICY],",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 31,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const bareRuntime = [\"connect-src https://allowed.example\", RUNTIME_POLICY];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 32,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const bareTemplate = [\"connect-src https://allowed.example\", `${MISSING_POLICY}`];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 33,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const bareAdd = [\"connect-src https://allowed.example\", \"\" + MUTABLE_POLICY];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 36,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", `${RUNTIME_POLICY}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 37,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", \"\" + MISSING_POLICY);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 38,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", [RUNTIME_POLICY, MUTABLE_POLICY].join(\"; \"));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 41,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const cspCondRuntime = isProd ? \"default-src 'self'\" : RUNTIME_POLICY;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 42,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const cspCondMissing = isProd ? MISSING_POLICY : MUTABLE_POLICY;",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-imported-violation": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/imported-violation.ts",
+          "line": 4,
+          "message": "Origin 'https://c.example' used for connect-src is not allowed by CSP in src/imported-headers.ts. Add 'https://c.example' to connect-src in src/imported-headers.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(EXTRA_HOST);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-issue-8428": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-missing-branch": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/missing-branch.tsx",
+          "line": 4,
+          "message": "Origin 'https://c.example' used for connect-src is not allowed by CSP in src/headers.ts. Add 'https://c.example' to connect-src in src/headers.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(apiHost);"
+        },
+        {
+          "file": "src/missing-branch.tsx",
+          "line": 5,
+          "message": "Origin 'https://c.example' used for connect-src is not allowed by CSP in src/headers.ts. Add 'https://c.example' to connect-src in src/headers.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(`${apiHost}/v1/items`);"
+        },
+        {
+          "file": "src/missing-branch.tsx",
+          "line": 9,
+          "message": "Origin 'https://a.example' used for img-src is not allowed by CSP in src/headers.ts. Add 'https://a.example' to img-src in src/headers.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "return <img src=\"https://a.example/banner.png\" alt=\"\" />;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-nested-clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-nested-violation": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/nested-violation.ts",
+          "line": 5,
+          "message": "Origin 'https://bad.api.example' used for connect-src is not allowed by CSP in src/nested-headers.ts. Add 'https://bad.api.example' to connect-src in src/nested-headers.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(`${base}/v1`);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-parity-clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-parity-edges": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 10,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/parity-policy.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(location.hash ? \"https://evil-fetch.example/x\" : localUnknown);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 10,
+          "message": "Origin 'https://evil-fetch.example' used for connect-src is not allowed by CSP in src/parity-policy.ts. Add 'https://evil-fetch.example' to connect-src in src/parity-policy.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(location.hash ? \"https://evil-fetch.example/x\" : localUnknown);"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 11,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/parity-policy.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(location.hash ? \"https://evil-imp.example/x\" : runtimeUrl);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 11,
+          "message": "Origin 'https://evil-imp.example' used for connect-src is not allowed by CSP in src/parity-policy.ts. Add 'https://evil-imp.example' to connect-src in src/parity-policy.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(location.hash ? \"https://evil-imp.example/x\" : runtimeUrl);"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 12,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/parity-policy.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void new WebSocket(location.hash ? \"wss://evil-ws.example/s\" : localUnknown);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 12,
+          "message": "Origin 'wss://evil-ws.example' used for connect-src is not allowed by CSP in src/parity-policy.ts. Add 'wss://evil-ws.example' to connect-src in src/parity-policy.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void new WebSocket(location.hash ? \"wss://evil-ws.example/s\" : localUnknown);"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 13,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/parity-policy.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void new EventSource(location.hash ? \"https://evil-es.example/s\" : localUnknown);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 13,
+          "message": "Origin 'https://evil-es.example' used for connect-src is not allowed by CSP in src/parity-policy.ts. Add 'https://evil-es.example' to connect-src in src/parity-policy.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void new EventSource(location.hash ? \"https://evil-es.example/s\" : localUnknown);"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 17,
+          "message": "Dynamic URL used for img-src cannot be statically verified against CSP in src/parity-policy.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "<img src={location.hash ? \"https://evil-img.example/a.png\" : localUnknown} alt=\"\" />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 17,
+          "message": "Origin 'https://evil-img.example' used for img-src is not allowed by CSP in src/parity-policy.ts. Add 'https://evil-img.example' to img-src in src/parity-policy.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "<img src={location.hash ? \"https://evil-img.example/a.png\" : localUnknown} alt=\"\" />"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 20,
+          "message": "Dynamic URL used for style-src cannot be statically verified against CSP in src/parity-policy.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "href={location.hash ? \"https://evil-css.example/a.css\" : localUnknown}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 20,
+          "message": "Origin 'https://evil-css.example' used for style-src is not allowed by CSP in src/parity-policy.ts. Add 'https://evil-css.example' to style-src in src/parity-policy.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "href={location.hash ? \"https://evil-css.example/a.css\" : localUnknown}"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 22,
+          "message": "Origin 'https://a.example' used for img-src is not allowed by CSP in src/parity-policy.ts. Add 'https://a.example' to img-src in src/parity-policy.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "<img src=\"https://a.example/banner.png\" alt=\"\" />"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 8,
+          "message": "Origin 'https://unlisted-prefix.example' used for connect-src is not allowed by CSP in src/parity-policy.ts. Add 'https://unlisted-prefix.example' to connect-src in src/parity-policy.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(`https://unlisted-prefix.example/${runtimeId}`);"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 9,
+          "message": "Origin 'https://unlisted-concat.example' used for connect-src is not allowed by CSP in src/parity-policy.ts. Add 'https://unlisted-concat.example' to connect-src in src/parity-policy.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(\"https://unlisted-concat.example/\" + runtimeId);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-policy-forms-clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-policy-partial-invalid": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/policy-partial-invalid.ts",
+          "line": 1,
+          "message": "Dynamic CSP policy expression in src/policy-partial-invalid.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const partialPolicy = location.hash ? \"connect-src https://a.example\" : \"\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-shadowing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/shadowing.ts",
+          "line": 13,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(endpoint);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowing.ts",
+          "line": 18,
+          "message": "Origin 'https://evil.example' used for connect-src is not allowed by CSP in src/headers.ts. Add 'https://evil.example' to connect-src in src/headers.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(endpoint);"
+        },
+        {
+          "file": "src/shadowing.ts",
+          "line": 23,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(endpoint);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowing.ts",
+          "line": 8,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(endpoint);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-shadowing-scopes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/shadowing-scopes.ts",
+          "line": 27,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(String(endpoint));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowing-scopes.ts",
+          "line": 30,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(endpoint);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowing-scopes.ts",
+          "line": 33,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(endpoint);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowing-scopes.ts",
+          "line": 38,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(endpoint);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowing-scopes.ts",
+          "line": 43,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(String(endpoint));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowing-scopes.ts",
+          "line": 49,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(reassigned);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowing-scopes.ts",
+          "line": 56,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(endpoint as unknown as string);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowing-scopes.ts",
+          "line": 61,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(endpoint as unknown as string);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowing-scopes.ts",
+          "line": 67,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(endpoint);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowing-scopes.ts",
+          "line": 73,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(endpoint);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-too-many-policy": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/too-many-policy.ts",
+          "line": 12,
+          "message": "Dynamic CSP policy expression in src/too-many-policy.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const policy = `connect-src https://${p1}${p2}${p3}${p4}${p5}.example`;",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-unanalyzable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/unanalyzable-cases.ts",
+          "line": 11,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(mutableUrl);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable-cases.ts",
+          "line": 14,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(partial);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable-cases.ts",
+          "line": 22,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(tooMany);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable-cases.ts",
+          "line": 25,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(`${endpoint}${suffix}`);",
           "target": "unanalyzable"
         }
       ],

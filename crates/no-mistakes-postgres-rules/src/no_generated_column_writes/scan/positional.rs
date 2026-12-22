@@ -32,6 +32,7 @@ pub(super) enum UnprovenWrite {
     SchemaMove,
     MissingBaseline,
     SearchPath,
+    UnqualifiedSchema,
     GuardedColumn,
 }
 
@@ -96,6 +97,9 @@ trigger-maintained column can be ruled out, or set unanalyzableSql: ignore"
         UnprovenWrite::SearchPath => format!(
             "{file}:{line}: write to `{table}` may assign a generated or trigger-maintained column because search_path leaves the table schema unresolved; qualify the table name or set unanalyzableSql: ignore"
         ),
+        UnprovenWrite::UnqualifiedSchema => format!(
+            "{file}:{line}: write to `{table}` may assign a generated or trigger-maintained column on an unqualified table definition whose schema is unresolved; qualify the CREATE TABLE, supply schemaCatalogPath with a schema, or set unanalyzableSql: ignore"
+        ),
         UnprovenWrite::GuardedColumn => format!(
             "{file}:{line}: write to `{table}` cannot be checked because a later guarded ADD COLUMN leaves the earlier generated status uncertain; supply the earlier column definition or set unanalyzableSql: ignore"
         ),
@@ -131,6 +135,7 @@ fn advisory(
             | UnprovenWrite::SchemaMove
             | UnprovenWrite::MissingBaseline
             | UnprovenWrite::SearchPath
+            | UnprovenWrite::UnqualifiedSchema
             | UnprovenWrite::GuardedColumn => "generated-write",
         }
         .to_string(),
@@ -164,6 +169,9 @@ fn advisory(
             UnprovenWrite::SearchPath => {
                 format!("search_path leaves the schema of write target `{table}` unresolved")
             }
+            UnprovenWrite::UnqualifiedSchema => format!(
+                "the schema of the unqualified table definition matching `{table}` is unresolved"
+            ),
             UnprovenWrite::GuardedColumn => format!(
                 "a later guarded ADD COLUMN leaves generated status uncertain for `{table}`"
             ),

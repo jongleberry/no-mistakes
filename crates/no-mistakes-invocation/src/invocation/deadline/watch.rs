@@ -37,6 +37,10 @@ pub(super) fn watch_deadline(
             }
             crate::hooks::render_timeout_stderr(observer, message);
             crate::invocation::child::process_tree::terminate_registered_groups();
+            #[expect(
+                clippy::exit,
+                reason = "The CLI watchdog must stop a stalled command after child cleanup"
+            )]
             std::process::exit(124);
         }
         std::thread::sleep(

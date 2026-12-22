@@ -240,3 +240,177 @@ fn only_optional_table_lookup_can_leave_the_column_order_unknown() {
         assert!(!snapshot.uncertain_write_target(&snapshot.combined, &statement.writes[0]));
     }
 }
+
+#[test]
+fn qualified_missing_schema_does_not_inherit_unqualified_generated_columns() {
+    use super::super::{extend_writes, positional};
+    use no_mistakes_postgres_engine::extract_sql_statement_facts;
+    let mut columns = GeneratedTableColumns::default();
+    columns.insert_table(GeneratedTable {
+        name: "items".to_string(),
+        generated: ["created_at".to_string()].into_iter().collect(),
+        column_order: Some(vec![
+            "id".to_string(),
+            "created_at".to_string(),
+            "note".to_string(),
+        ]),
+    });
+    let mut known_tables = BTreeMap::new();
+    known_tables.insert("items".to_string(), true);
+    let snapshot = Catalogs {
+        base: std::sync::Arc::new(super::super::history::catalogs::CatalogBase {
+            catalog: columns.clone(),
+            combined: columns,
+            known_tables,
+            ..Default::default()
+        }),
+        search_path: None,
+    };
+    let missing = extract_sql_statement_facts("UPDATE missing.items SET created_at = now()");
+    let mut findings = Vec::new();
+    extend_writes(
+        "input.rs",
+        std::slice::from_ref(&missing),
+        &mut |_, _, _, f| findings.push(f),
+        &|_, _| &snapshot,
+        &positional::WriteScan {
+            source: None,
+            anchors: &[],
+            uncertainty: &positional::PositionalUncertainty::Report,
+        },
+    );
+    assert!(findings.is_empty(), "{findings:?}");
+    let verdict = judge("generated-write", &missing, &|_, _| &snapshot);
+    assert_eq!(verdict.status, SqlVerdictStatus::Abstain);
+    assert_eq!(verdict.reason, Some("unknown-relation-or-write-width"));
+
+    let bare_hit = extract_sql_statement_facts("UPDATE items SET created_at = now()");
+    assert_eq!(
+        judge("generated-write", &bare_hit, &|_, _| &snapshot).status,
+        SqlVerdictStatus::Violation
+    );
+    let bare_clear = extract_sql_statement_facts("UPDATE items SET note = $1");
+    assert_eq!(
+        judge("generated-write", &bare_clear, &|_, _| &snapshot).status,
+        SqlVerdictStatus::ProvenClear
+    );
+}
+
+#[test]
+fn qualified_writes_to_unqualified_ddl_tables_follow_unanalyzable_policy() {
+    use super::super::{extend_writes, positional};
+    use no_mistakes_postgres_engine::{extract_sql_statement_facts, EmbeddedSqlOptions};
+
+    let mut columns = GeneratedTableColumns::default();
+    columns.insert_table(GeneratedTable {
+        name: "items".to_string(),
+        generated: ["created_at".to_string()].into_iter().collect(),
+        column_order: Some(vec![
+            "id".to_string(),
+            "created_at".to_string(),
+            "note".to_string(),
+        ]),
+    });
+    columns.insert_table(GeneratedTable {
+        name: "\"audit.log\"".to_string(),
+        generated: ["created_at".to_string()].into_iter().collect(),
+        column_order: None,
+    });
+    let mut known_tables = BTreeMap::new();
+    known_tables.insert("items".to_string(), true);
+    known_tables.insert("\"audit.log\"".to_string(), true);
+    let ambient = Catalogs {
+        base: std::sync::Arc::new(super::super::history::catalogs::CatalogBase {
+            catalog: columns.clone(),
+            combined: columns.clone(),
+            known_tables: known_tables.clone(),
+            ambient_tables: ["items".to_string(), "\"audit.log\"".to_string()]
+                .into_iter()
+                .collect(),
+            ..Default::default()
+        }),
+        search_path: None,
+    };
+    let run = |sql: &str, snapshot: &Catalogs, uncertainty: &positional::PositionalUncertainty| {
+        let statement = extract_sql_statement_facts(sql);
+        let mut findings = Vec::new();
+        extend_writes(
+            "writes.sql",
+            std::slice::from_ref(&statement),
+            &mut |_, _, _, f| findings.push(f),
+            &|_, _| snapshot,
+            &positional::WriteScan {
+                source: Some(sql),
+                anchors: &[],
+                uncertainty,
+            },
+        );
+        findings
+    };
+
+    for sql in [
+        "UPDATE public.items SET created_at = now()",
+        "UPDATE missing.items SET created_at = now()",
+        "UPDATE public.\"audit.log\" SET created_at = now()",
+    ] {
+        let reported = run(sql, &ambient, &positional::PositionalUncertainty::Report);
+        assert_eq!(reported.len(), 1, "{sql}: {reported:?}");
+        assert_eq!(reported[0].target.as_deref(), Some("unanalyzable"));
+        assert!(reported[0]
+            .message
+            .contains("unqualified table definition whose schema is unresolved"));
+
+        let advisories = std::cell::RefCell::new(Vec::new());
+        let profile = EmbeddedSqlOptions::default();
+        let advised = run(
+            sql,
+            &ambient,
+            &positional::PositionalUncertainty::Advise(
+                &|verdict| advisories.borrow_mut().push(verdict),
+                &profile,
+            ),
+        );
+        assert!(advised.is_empty(), "{sql}: {advised:?}");
+        let verdicts = advisories.borrow();
+        assert_eq!(verdicts.len(), 1, "{sql}");
+        assert_eq!(verdicts[0].status, SqlVerdictStatus::Abstain);
+        assert_eq!(verdicts[0].subcheck, "generated-write");
+        assert!(verdicts[0].advisory);
+
+        assert!(run(sql, &ambient, &positional::PositionalUncertainty::Ignore).is_empty());
+
+        let stmt = extract_sql_statement_facts(sql);
+        let verdict = judge("generated-write", &stmt, &|_, _| &ambient);
+        assert_eq!(verdict.status, SqlVerdictStatus::Abstain);
+        assert_eq!(verdict.reason, Some("unknown-relation-or-write-width"));
+    }
+
+    for sql in [
+        "UPDATE public.items SET note = $1",
+        "UPDATE pg_temp.items SET created_at = now()",
+        "UPDATE pg_temp_2.items SET created_at = now()",
+    ] {
+        assert!(
+            run(sql, &ambient, &positional::PositionalUncertainty::Report).is_empty(),
+            "{sql}"
+        );
+    }
+
+    let with_view = Catalogs {
+        base: std::sync::Arc::new(super::super::history::catalogs::CatalogBase {
+            catalog: columns.clone(),
+            combined: columns,
+            known_tables,
+            occupied_views: ["public.items".to_string()].into_iter().collect(),
+            ambient_tables: ["items".to_string()].into_iter().collect(),
+            ..Default::default()
+        }),
+        search_path: None,
+    };
+    assert!(run(
+        "UPDATE public.items SET created_at = now()",
+        &with_view,
+        &positional::PositionalUncertainty::Report,
+    )
+    .is_empty());
+}

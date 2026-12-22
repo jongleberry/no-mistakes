@@ -98,6 +98,21 @@ fn default_dml_extensions() {
 }
 
 #[test]
+fn empty_include_selects_configured_sqlx_rust_only_when_allowed() {
+    let mut compiled = compile_options(&Options {
+        import_specifier: Some("sqlx".to_string()),
+        executor_names: vec!["query".to_string()],
+        ..Options::default()
+    })
+    .unwrap();
+    let root = Path::new(".");
+    let rust = Path::new("src/query.rs");
+    assert!(!compiled.includes_dml(root, rust));
+    compiled.allow_rust = true;
+    assert!(compiled.includes_dml(root, rust));
+}
+
+#[test]
 fn public_check_discovers_saved_schema_and_write_files() {
     let root = crate::codebase::ts_resolver::normalize_path(&unit_fixture("both-column-kinds"));
     let config = serde_yaml::from_str(include_str!(concat!(

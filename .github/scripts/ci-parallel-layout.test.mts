@@ -303,18 +303,13 @@ test("Linux CLI and addon share one build profile and publish separate artifacts
   const body = job("linux-runtime");
   assert.doesNotMatch(body, /strategy:/);
   const step = (name) => body.split(`- name: ${name}\n`)[1]?.split(/\n      - name:/)[0];
-  const cli = step("Build Linux CLI");
-  const addon = step("Build Linux N-API addon");
-  assert.match(cli, /if: \$\{\{ steps.build-artifact-source.outputs.reuse != 'true' \}\}/);
+  const build = step("Build Linux CLI and N-API addon");
+  assert.match(build, /if: \$\{\{ steps.build-artifact-source.outputs.reuse != 'true' \}\}/);
   assert.match(
-    cli,
-    /run: cargo build --locked -p no-mistakes --bin no-mistakes -p no-mistakes-napi --lib --config \.github\/ci-analysis-cli\.toml\s*$/,
+    build,
+    /cargo build --locked -p no-mistakes --bin no-mistakes -p no-mistakes-napi --lib --config \.github\/ci-analysis-cli\.toml\s+cp target\/debug\/libno_mistakes_napi\.so target\/debug\/no-mistakes\.node/,
   );
-  assert.match(addon, /if: \$\{\{ steps.build-artifact-source.outputs.reuse != 'true' \}\}/);
-  assert.match(
-    addon,
-    /cp target\/debug\/libno_mistakes_napi\.so target\/debug\/no-mistakes\.node/,
-  );
+  assert.equal([...body.matchAll(/cargo build/g)].length, 1);
   assert.doesNotMatch(body, /NO_MISTAKES_BUILD_NAPI/);
   assert.doesNotMatch(body, /--all-features|--no-default-features|--release|crate-type =/);
   assert.match(
@@ -334,16 +329,9 @@ test("Linux workspace caches restore content sidecars after shared dependencies 
   const dependency = body.indexOf("shared-key: linux-runtime-v1");
   const workspace = body.indexOf("id: linux-workspace-cache");
   const restore = body.indexOf("cargo-cache-inputs.mts restore");
-  const cli = body.indexOf("- name: Build Linux CLI");
-  const addon = body.indexOf("- name: Build Linux N-API addon");
+  const build = body.indexOf("- name: Build Linux CLI and N-API addon");
   const capture = body.indexOf("cargo-cache-inputs.mts capture");
-  assert.ok(
-    dependency < workspace &&
-      workspace < restore &&
-      restore < cli &&
-      cli < addon &&
-      addon < capture,
-  );
+  assert.ok(dependency < workspace && workspace < restore && restore < build && build < capture);
   assert.match(body, /cache-workspace-crates: false/);
   assert.match(body, /cache-on-failure: false/);
   assert.match(body, /workspaces: \. -> target/);

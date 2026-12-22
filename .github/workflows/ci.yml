@@ -784,14 +784,13 @@ jobs:
         timeout-minutes: 2
         shell: bash
         run: node .github/scripts/cargo-cache-inputs.mts restore "$GITHUB_WORKSPACE" "$RUNNER_TEMP/linux-cargo-inputs"
-      - name: Build Linux CLI
-        if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
-        timeout-minutes: 25
-        run: cargo build --locked -p no-mistakes --bin no-mistakes -p no-mistakes-napi --lib --config .github/ci-analysis-cli.toml
-      - name: Build Linux N-API addon
+      # One invocation, so the main library compiles once. Separate invocations
+      # differ in its `default` feature name alone and build it twice.
+      - name: Build Linux CLI and N-API addon
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 25
         run: |
+          cargo build --locked -p no-mistakes --bin no-mistakes -p no-mistakes-napi --lib --config .github/ci-analysis-cli.toml
           cp target/debug/libno_mistakes_napi.so target/debug/no-mistakes.node
       - name: Record verified Linux compiler inputs
         if: >-
@@ -2640,6 +2639,7 @@ jobs:
         timeout-minutes: 2
         run: bash .github/scripts/rust-disk-usage.sh "Rust coverage build failure" target
 
+  # Advisory: no job waits for this plan, and the Rust shards run every test.
   rust-test-plan:
     name: Plan Rust core tests
     needs: [changes, linux-runtime]

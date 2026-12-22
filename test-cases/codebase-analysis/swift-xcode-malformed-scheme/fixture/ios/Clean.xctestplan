@@ -1,0 +1,12 @@
+{
+  "testTargets": [
+    {
+      "enabled": true,
+      "target": {
+        "containerPath": "container:Clean.xcodeproj",
+        "name": "EngineTests"
+      }
+    }
+  ],
+  "version": 1
+}

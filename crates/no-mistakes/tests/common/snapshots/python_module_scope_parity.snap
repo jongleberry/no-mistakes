@@ -1,0 +1,563 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "python-module-scope-parity": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "celery_function.py",
+          "import": "delay",
+          "line": 36,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_receipt.delay()",
+          "target": "send_receipt"
+        },
+        {
+          "file": "celery_function.py",
+          "import": "send_task",
+          "line": 107,
+          "message": "Celery task `orders.match` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_match.send_task(\"orders.match\")",
+          "target": "orders.match"
+        },
+        {
+          "file": "celery_function.py",
+          "import": "send_task",
+          "line": 114,
+          "message": "Cannot verify Celery `.send_task(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_mixed.send_task(\"orders.mixed\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_function.py",
+          "import": "send_task",
+          "line": 37,
+          "message": "Celery task `orders.offline` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app.send_task(\"orders.offline\")",
+          "target": "orders.offline"
+        },
+        {
+          "file": "celery_function.py",
+          "import": "send_task",
+          "line": 50,
+          "message": "Celery task `orders.branch` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_branch.send_task(\"orders.branch\")",
+          "target": "orders.branch"
+        },
+        {
+          "file": "celery_function.py",
+          "import": "send_task",
+          "line": 59,
+          "message": "Celery task `orders.for` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_for.send_task(\"orders.for\")",
+          "target": "orders.for"
+        },
+        {
+          "file": "celery_function.py",
+          "import": "send_task",
+          "line": 65,
+          "message": "Celery task `orders.for_ne` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_for_ne.send_task(\"orders.for_ne\")",
+          "target": "orders.for_ne"
+        },
+        {
+          "file": "celery_function.py",
+          "import": "send_task",
+          "line": 74,
+          "message": "Celery task `orders.while` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_while.send_task(\"orders.while\")",
+          "target": "orders.while"
+        },
+        {
+          "file": "celery_function.py",
+          "import": "send_task",
+          "line": 87,
+          "message": "Celery task `orders.try` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_try.send_task(\"orders.try\")",
+          "target": "orders.try"
+        },
+        {
+          "file": "celery_function.py",
+          "import": "send_task",
+          "line": 89,
+          "message": "Celery task `orders.fin` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_fin.send_task(\"orders.fin\")",
+          "target": "orders.fin"
+        },
+        {
+          "file": "celery_function.py",
+          "import": "send_task",
+          "line": 96,
+          "message": "Celery task `orders.with` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_with.send_task(\"orders.with\")",
+          "target": "orders.with"
+        },
+        {
+          "file": "celery_module_top.py",
+          "import": "delay",
+          "line": 37,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_receipt.delay()",
+          "target": "send_receipt"
+        },
+        {
+          "file": "celery_module_top.py",
+          "import": "send_task",
+          "line": 108,
+          "message": "Celery task `orders.match` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_match.send_task(\"orders.match\")",
+          "target": "orders.match"
+        },
+        {
+          "file": "celery_module_top.py",
+          "import": "send_task",
+          "line": 115,
+          "message": "Cannot verify Celery `.send_task(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_mixed.send_task(\"orders.mixed\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_module_top.py",
+          "import": "send_task",
+          "line": 38,
+          "message": "Celery task `orders.offline` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app.send_task(\"orders.offline\")",
+          "target": "orders.offline"
+        },
+        {
+          "file": "celery_module_top.py",
+          "import": "send_task",
+          "line": 51,
+          "message": "Celery task `orders.branch` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_branch.send_task(\"orders.branch\")",
+          "target": "orders.branch"
+        },
+        {
+          "file": "celery_module_top.py",
+          "import": "send_task",
+          "line": 60,
+          "message": "Celery task `orders.for` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_for.send_task(\"orders.for\")",
+          "target": "orders.for"
+        },
+        {
+          "file": "celery_module_top.py",
+          "import": "send_task",
+          "line": 66,
+          "message": "Celery task `orders.for_ne` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_for_ne.send_task(\"orders.for_ne\")",
+          "target": "orders.for_ne"
+        },
+        {
+          "file": "celery_module_top.py",
+          "import": "send_task",
+          "line": 75,
+          "message": "Celery task `orders.while` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_while.send_task(\"orders.while\")",
+          "target": "orders.while"
+        },
+        {
+          "file": "celery_module_top.py",
+          "import": "send_task",
+          "line": 88,
+          "message": "Celery task `orders.try` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_try.send_task(\"orders.try\")",
+          "target": "orders.try"
+        },
+        {
+          "file": "celery_module_top.py",
+          "import": "send_task",
+          "line": 90,
+          "message": "Celery task `orders.fin` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_fin.send_task(\"orders.fin\")",
+          "target": "orders.fin"
+        },
+        {
+          "file": "celery_module_top.py",
+          "import": "send_task",
+          "line": 97,
+          "message": "Celery task `orders.with` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_with.send_task(\"orders.with\")",
+          "target": "orders.with"
+        },
+        {
+          "file": "celery_module_via_fn.py",
+          "import": "delay",
+          "line": 98,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_receipt.delay()",
+          "target": "send_receipt"
+        },
+        {
+          "file": "celery_module_via_fn.py",
+          "import": "send_task",
+          "line": 101,
+          "message": "Celery task `orders.branch` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_branch.send_task(\"orders.branch\")",
+          "target": "orders.branch"
+        },
+        {
+          "file": "celery_module_via_fn.py",
+          "import": "send_task",
+          "line": 103,
+          "message": "Celery task `orders.for` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_for.send_task(\"orders.for\")",
+          "target": "orders.for"
+        },
+        {
+          "file": "celery_module_via_fn.py",
+          "import": "send_task",
+          "line": 105,
+          "message": "Celery task `orders.for_ne` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_for_ne.send_task(\"orders.for_ne\")",
+          "target": "orders.for_ne"
+        },
+        {
+          "file": "celery_module_via_fn.py",
+          "import": "send_task",
+          "line": 107,
+          "message": "Celery task `orders.while` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_while.send_task(\"orders.while\")",
+          "target": "orders.while"
+        },
+        {
+          "file": "celery_module_via_fn.py",
+          "import": "send_task",
+          "line": 109,
+          "message": "Celery task `orders.try` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_try.send_task(\"orders.try\")",
+          "target": "orders.try"
+        },
+        {
+          "file": "celery_module_via_fn.py",
+          "import": "send_task",
+          "line": 111,
+          "message": "Celery task `orders.fin` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_fin.send_task(\"orders.fin\")",
+          "target": "orders.fin"
+        },
+        {
+          "file": "celery_module_via_fn.py",
+          "import": "send_task",
+          "line": 113,
+          "message": "Celery task `orders.with` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_with.send_task(\"orders.with\")",
+          "target": "orders.with"
+        },
+        {
+          "file": "celery_module_via_fn.py",
+          "import": "send_task",
+          "line": 115,
+          "message": "Celery task `orders.match` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_match.send_task(\"orders.match\")",
+          "target": "orders.match"
+        },
+        {
+          "file": "celery_module_via_fn.py",
+          "import": "send_task",
+          "line": 117,
+          "message": "Cannot verify Celery `.send_task(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app_mixed.send_task(\"orders.mixed\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_module_via_fn.py",
+          "import": "send_task",
+          "line": 99,
+          "message": "Celery task `orders.offline` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "app.send_task(\"orders.offline\")",
+          "target": "orders.offline"
+        },
+        {
+          "file": "dynamo_function.py",
+          "line": 28,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "orders.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_function.py",
+          "line": 37,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_branch.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_function.py",
+          "line": 43,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_for.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_function.py",
+          "line": 47,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_for_ne.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_function.py",
+          "line": 53,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_while.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_function.py",
+          "line": 62,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_try.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_function.py",
+          "line": 63,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_fin.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_function.py",
+          "line": 68,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_with.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_function.py",
+          "line": 76,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_match.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_function.py",
+          "line": 82,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_mixed.Table(\"orders\").query(KeyConditionExpression=Key(\"pk\").eq(\"1\"))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_module_top.py",
+          "line": 27,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "orders.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_module_top.py",
+          "line": 36,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_branch.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_module_top.py",
+          "line": 42,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_for.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_module_top.py",
+          "line": 46,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_for_ne.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_module_top.py",
+          "line": 52,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_while.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_module_top.py",
+          "line": 61,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_try.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_module_top.py",
+          "line": 62,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_fin.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_module_top.py",
+          "line": 67,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_with.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_module_top.py",
+          "line": 75,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_match.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_module_top.py",
+          "line": 81,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_mixed.Table(\"orders\").query(KeyConditionExpression=Key(\"pk\").eq(\"1\"))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_module_via_fn.py",
+          "line": 75,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "orders.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_module_via_fn.py",
+          "line": 76,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_branch.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_module_via_fn.py",
+          "line": 77,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_for.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_module_via_fn.py",
+          "line": 78,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_for_ne.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_module_via_fn.py",
+          "line": 79,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_while.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_module_via_fn.py",
+          "line": 80,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_try.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_module_via_fn.py",
+          "line": 81,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_fin.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_module_via_fn.py",
+          "line": 82,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_with.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_module_via_fn.py",
+          "line": 83,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_match.Table(\"orders\").scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_module_via_fn.py",
+          "line": 84,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ddb_mixed.Table(\"orders\").query(KeyConditionExpression=Key(\"pk\").eq(\"1\"))",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-no-enqueue-in-transaction"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

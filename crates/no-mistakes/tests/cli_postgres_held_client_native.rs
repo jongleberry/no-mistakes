@@ -1,0 +1,53 @@
+use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+
+const RULE: &str = no_mistakes::codebase::rules::postgres_held_client::RULE_ID;
+
+#[test]
+fn postgres_held_client_native_pools_json_matches_snapshot() {
+    let cases = [
+        ("native_go", "native-go", ".no-mistakes.yml"),
+        ("native_go_allowed", "native-go", "allow.yml"),
+        ("native_csharp", "native-csharp", ".no-mistakes.yml"),
+        ("native_swift", "native-swift", ".no-mistakes.yml"),
+        ("native_python", "native-python", ".no-mistakes.yml"),
+    ]
+    .map(|(label, dir, cfg)| {
+        let root = rules_path(RULE, "fixture", dir);
+        (label, root.clone(), root.join(cfg))
+    });
+    let reports =
+        assert_saved_fixture_report("postgres_held_client_native_pools", &cases, &[], &[]);
+
+    for (label, root, config_path) in &cases {
+        let cli_rules = reports[label]["report"]["rules"].as_array().unwrap();
+        assert!(!cli_rules.is_empty(), "{label} should report findings");
+        // Verify Rust library / N-API check_runner parity with CLI output.
+        let api_report = no_mistakes::check_runner::run_all_with_options(
+            root.clone(),
+            Some(config_path.clone()),
+            None,
+            false,
+            false,
+            no_mistakes::check_runner::AnalysisOptions::default(),
+        )
+        .unwrap();
+        let mut api_rules: Vec<_> = api_report
+            .rules
+            .iter()
+            .map(|f| (f.file.as_str(), f.line, f.target.as_deref()))
+            .collect();
+        let mut expected: Vec<_> = cli_rules
+            .iter()
+            .map(|f| {
+                (
+                    f["file"].as_str().unwrap(),
+                    f["line"].as_u64().unwrap() as usize,
+                    f["target"].as_str(),
+                )
+            })
+            .collect();
+        api_rules.sort();
+        expected.sort();
+        assert_eq!(api_rules, expected, "{label} API/CLI parity");
+    }
+}

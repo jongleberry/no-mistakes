@@ -1,5 +1,6 @@
 use super::assigns;
 use super::bindings::{self, Binding, Scope};
+pub(super) use super::conditions::is_max_items_capped;
 use super::syntax::int_literal;
 use crate::facts::DynamoOpKind;
 use ruff_python_ast::{CmpOp, ExceptHandler, Expr, ExprCall, Operator, Pattern, Stmt};

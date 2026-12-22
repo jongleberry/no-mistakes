@@ -1,3 +1,4 @@
+use super::test_plan_filter::parse_target_filter;
 use super::types::{
     ParsedXcodeTestPlan, SwiftXcodeDiagnostic, TestPlanContainer, XcodeTestPlanTarget,
 };
@@ -21,7 +22,7 @@ struct RawTestTarget {
     #[serde(default)]
     skipped_tests: Vec<String>,
     #[serde(default)]
-    selected_tests: Vec<String>,
+    selected_tests: Option<Vec<String>>,
     target: RawTargetRef,
 }
 
@@ -76,11 +77,13 @@ pub(super) fn parse_test_plan_source(
         .and_then(|stem| stem.to_str())
         .unwrap_or_default()
         .to_string();
+    let mut has_incomplete_entry = false;
     let targets = raw
         .test_targets
         .into_iter()
         .filter_map(|entry| {
             if entry.target.name.trim().is_empty() {
+                has_incomplete_entry = true;
                 diagnostics.push(SwiftXcodeDiagnostic {
                     path: plan_path.to_path_buf(),
                     message: "`.xctestplan` target entry has an empty target name".to_string(),
@@ -90,16 +93,27 @@ pub(super) fn parse_test_plan_source(
             let container_path = match entry.target.container_path.as_deref() {
                 None => TestPlanContainer::Absent,
                 Some(raw_path) => {
-                    resolve_container_path(plan_dir, raw_path, plan_path, diagnostics)
+                    let resolved =
+                        resolve_container_path(plan_dir, raw_path, plan_path, diagnostics);
+                    if matches!(resolved, TestPlanContainer::Unresolved) {
+                        has_incomplete_entry = true;
+                    }
+                    resolved
                 }
             };
+            let filter = parse_target_filter(
+                plan_path,
+                &entry.target.name,
+                entry.selected_tests.as_deref(),
+                &entry.skipped_tests,
+                diagnostics,
+            );
             Some(XcodeTestPlanTarget {
                 container_path,
                 name: entry.target.name,
                 identifier: entry.target.identifier,
                 enabled: entry.enabled,
-                skipped_tests: entry.skipped_tests,
-                selected_tests: entry.selected_tests,
+                filter,
             })
         })
         .collect();
@@ -107,6 +121,7 @@ pub(super) fn parse_test_plan_source(
         path: plan_path.to_path_buf(),
         name,
         targets,
+        has_incomplete_entry,
     })
 }
 

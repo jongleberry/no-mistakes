@@ -1,3 +1,4 @@
+use super::test_plan_filter::XcodeTargetTestFilter;
 use crate::codebase::ts_resolver::normalize_path;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -58,15 +59,21 @@ pub(crate) struct SwiftXcodeBinding {
     pub disabled_test_targets: BTreeSet<String>,
     /// Test targets explicitly enabled by a bound `.xctestplan`.
     pub plan_enabled_test_targets: BTreeSet<String>,
-    /// Whether a bound `.xctestplan` was loaded for this container.
-    pub has_test_plan: bool,
+    /// Whether unlisted targets are excluded: true when a complete bound `.xctestplan` was loaded.
+    pub excludes_unlisted_targets: bool,
+    /// Per-target `selectedTests` / `skippedTests` filters from the bound `.xctestplan`.
+    pub target_filters: BTreeMap<String, XcodeTargetTestFilter>,
 }
 
 impl SwiftXcodeBinding {
     /// Returns true when the bound `.xctestplan` disables or omits `name`.
     pub(crate) fn is_test_target_disabled(&self, name: &str) -> bool {
         self.disabled_test_targets.contains(name)
-            || (self.has_test_plan && !self.plan_enabled_test_targets.contains(name))
+            || (self.excludes_unlisted_targets && !self.plan_enabled_test_targets.contains(name))
+            || self
+                .target_filters
+                .get(name)
+                .is_some_and(XcodeTargetTestFilter::is_empty_selection)
     }
 }
 
@@ -76,6 +83,9 @@ pub(crate) struct ParsedXcodeTestPlan {
     pub path: PathBuf,
     pub name: String,
     pub targets: Vec<XcodeTestPlanTarget>,
+    /// True when any `testTargets` entry had a blank target name or an
+    /// unsupported `containerPath`; prevents excluding unlisted targets.
+    pub has_incomplete_entry: bool,
 }
 
 /// Resolution state of an `.xctestplan` target's `containerPath`.
@@ -120,8 +130,7 @@ pub(crate) struct XcodeTestPlanTarget {
     pub name: String,
     pub identifier: Option<String>,
     pub enabled: bool,
-    pub skipped_tests: Vec<String>,
-    pub selected_tests: Vec<String>,
+    pub filter: XcodeTargetTestFilter,
 }
 
 /// Cross-project target dependencies discovered inside a `project.pbxproj`.

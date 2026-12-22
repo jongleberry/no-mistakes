@@ -32,16 +32,18 @@ impl FileResolveCtx<'_> {
             lookup_local(invs, self.locals_index, inv.block_id, name, inv.start_byte)
         {
             return match &local.kind {
-                SwiftLocalKind::LocalFn { canonical_scope } => repo_target(
-                    &self.file.path,
-                    &self.file.path,
-                    None,
-                    canonical_scope,
-                    InvocationKind::Call,
-                ),
-                SwiftLocalKind::Value { .. } => {
-                    (ResolvedCallTarget::Unknown, None, InvocationKind::Call)
+                SwiftLocalKind::LocalFn { canonical_scope }
+                    if !self.is_ambiguous_local_fn(local.block_id, name) =>
+                {
+                    repo_target(
+                        &self.file.path,
+                        &self.file.path,
+                        None,
+                        canonical_scope,
+                        InvocationKind::Call,
+                    )
                 }
+                _ => (ResolvedCallTarget::Unknown, None, InvocationKind::Call),
             };
         }
         let expanded = expand_typealias(invs, self.typealiases_index, inv.block_id, name);

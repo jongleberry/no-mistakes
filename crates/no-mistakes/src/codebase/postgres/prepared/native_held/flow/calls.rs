@@ -1,0 +1,165 @@
+//! Call evaluation for native held-client flow.
+use super::super::model::{CallIr, NativeLang, Site, SiteKind};
+use super::state::{pools_overlap, HelperSummary, ParamKey, PoolTarget, State};
+
+pub(super) fn dedup_sites(sites: Vec<Site>) -> Vec<Site> {
+    let mut out = Vec::with_capacity(sites.len());
+    for site in sites {
+        if !out.contains(&site) {
+            out.push(site);
+        }
+    }
+    out
+}
+
+pub(super) fn resolve_call_arg<'a>(call: &'a CallIr, key: &'a ParamKey) -> Option<&'a str> {
+    match key {
+        ParamKey::Pos(idx, name) => {
+            call.arg_names
+                .get(*idx)
+                .and_then(Option::as_deref)
+                .or_else(|| {
+                    call.kw_args
+                        .iter()
+                        .find(|(k, _)| k == name)
+                        .and_then(|(_, v)| v.as_deref())
+                })
+        }
+        ParamKey::KwOnly(name) => call
+            .kw_args
+            .iter()
+            .find(|(k, _)| k == name)
+            .and_then(|(_, v)| v.as_deref()),
+        ParamKey::Global(name) => Some(name.as_str()),
+    }
+}
+
+pub(super) fn record_pool_conflict(
+    lang: NativeLang,
+    line: usize,
+    callee: &str,
+    target: &PoolTarget,
+    st: &State,
+    sites: &mut Vec<Site>,
+) {
+    match st.pool_conflicts(target) {
+        Some(true) => sites.push(Site {
+            lang,
+            line,
+            callee: callee.to_owned(),
+            kind: SiteKind::HeldPoolQuery,
+        }),
+        None => sites.push(Site {
+            lang,
+            line,
+            callee: callee.to_owned(),
+            kind: SiteKind::UncertainPool,
+        }),
+        Some(false) => {}
+    }
+}
+
+pub(super) fn eval_call(lang: NativeLang, call: &CallIr, st: &State, sites: &mut Vec<Site>) {
+    if let Some(local) = &call.local_name {
+        if let Some(summary) = st.helpers.get(local) {
+            check_aliased_pool_args(lang, call, summary, st, sites);
+        }
+    }
+    if st.held.is_empty() {
+        return;
+    }
+    let passes_held = call
+        .arg_names
+        .iter()
+        .flatten()
+        .chain(call.kw_args.iter().filter_map(|(_, v)| v.as_ref()))
+        .any(|arg| {
+            st.pools
+                .get(arg)
+                .is_some_and(|p| st.pool_conflicts(p) != Some(false))
+        });
+    if let Some(local) = &call.local_name {
+        if let Some(summary) = st.helpers.get(local) {
+            for key in &summary.pool_params {
+                if let Some(arg) = resolve_call_arg(call, key) {
+                    if let Some(target) = st.pools.get(arg) {
+                        record_pool_conflict(lang, call.line, &call.callee, target, st, sites);
+                    }
+                }
+            }
+            if !summary.external_modules.is_empty() {
+                sites.push(Site {
+                    lang,
+                    line: call.line,
+                    callee: call.callee.clone(),
+                    kind: SiteKind::External {
+                        modules: summary.external_modules.clone(),
+                        passes_held_pool: passes_held,
+                    },
+                });
+            }
+            if summary.has_unresolved && passes_held {
+                sites.push(Site {
+                    lang,
+                    line: call.line,
+                    callee: call.callee.clone(),
+                    kind: SiteKind::UnresolvedHelper,
+                });
+            }
+            return;
+        }
+    }
+    if !call.external_modules.is_empty() {
+        sites.push(Site {
+            lang,
+            line: call.line,
+            callee: call.callee.clone(),
+            kind: SiteKind::External {
+                modules: call.external_modules.clone(),
+                passes_held_pool: passes_held,
+            },
+        });
+    } else if passes_held {
+        sites.push(Site {
+            lang,
+            line: call.line,
+            callee: call.callee.clone(),
+            kind: SiteKind::UnresolvedHelper,
+        });
+    }
+}
+
+fn check_aliased_pool_args(
+    lang: NativeLang,
+    call: &CallIr,
+    summary: &HelperSummary,
+    st: &State,
+    sites: &mut Vec<Site>,
+) {
+    for (k1, k2) in &summary.internal_pool_pairs {
+        if k1 == k2 {
+            continue;
+        }
+        let (Some(a1), Some(a2)) = (resolve_call_arg(call, k1), resolve_call_arg(call, k2)) else {
+            continue;
+        };
+        let (Some(t1), Some(t2)) = (st.pools.get(a1), st.pools.get(a2)) else {
+            continue;
+        };
+        match pools_overlap(t1, t2) {
+            Some(true) => sites.push(Site {
+                lang,
+                line: call.line,
+                callee: call.callee.clone(),
+                kind: SiteKind::HeldPoolQuery,
+            }),
+            None => sites.push(Site {
+                lang,
+                line: call.line,
+                callee: call.callee.clone(),
+                kind: SiteKind::UncertainPool,
+            }),
+            Some(false) => {}
+        }
+    }
+}

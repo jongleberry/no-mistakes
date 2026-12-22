@@ -83,8 +83,18 @@ fn apply_read_options(op: &mut DynamoOperationFact, call: &ExprCall, scope: &Sco
             bool_literal(consistent).map_or(StaticValue::Unknown, StaticValue::Known);
         op.consistent_read_uncertain = op.consistent_read.known().is_none();
     }
+    if let Some(names) = kwarg(call, "ExpressionAttributeNames") {
+        match dict_string_map(names) {
+            Some((map, uncertain)) => {
+                op.expression_attribute_names = map;
+                op.expression_attribute_names_uncertain = uncertain;
+            }
+            None => op.expression_attribute_names_uncertain = true,
+        }
+    }
     if let Some(kce) = kwarg(call, "KeyConditionExpression") {
-        op.key_condition_expression = conditions::key_condition_expr(kce, scope);
+        op.key_condition_expression =
+            conditions::key_condition_expr(kce, scope, &mut op.expression_attribute_names);
     }
     if let Some(filter) = kwarg(call, "FilterExpression") {
         if let Some(text) = str_literal(filter) {
@@ -96,15 +106,6 @@ fn apply_read_options(op: &mut DynamoOperationFact, call: &ExprCall, scope: &Sco
     }
     if let Some(limit) = kwarg(call, "Limit").and_then(int_literal) {
         op.limit = StaticValue::Known(limit);
-    }
-    if let Some(names) = kwarg(call, "ExpressionAttributeNames") {
-        match dict_string_map(names) {
-            Some((map, uncertain)) => {
-                op.expression_attribute_names = map;
-                op.expression_attribute_names_uncertain = uncertain;
-            }
-            None => op.expression_attribute_names_uncertain = true,
-        }
     }
 }
 

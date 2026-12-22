@@ -1,10 +1,11 @@
 use super::parse_bindings::{
-    extract_type_path, record_closure_parameters, record_let_binding, record_pattern_bindings,
+    record_closure_parameters, record_let_binding, record_pattern_bindings,
 };
 use super::parse_scope::rust_node_scope;
-use super::parse_use::{clean_ident, collect_extern_crate, collect_use_declaration};
+use super::parse_use::{collect_extern_crate, collect_use_declaration};
 use super::types::RustFileInvocations;
 use crate::codebase::lang_frontends::native_syntax_gaps::collect_tree_syntax_gaps;
+use crate::fx::{fx_map, FxHashMap};
 use tree_sitter::{Node, Parser};
 
 pub(super) fn parse_rust_file(source: &str) -> RustFileInvocations {
@@ -17,8 +18,7 @@ pub(super) fn parse_rust_file(source: &str) -> RustFileInvocations {
     };
     let mut out = RustFileInvocations::default();
     out.block_parents.push(None);
-    out.syntax_gaps =
-        collect_tree_syntax_gaps(tree.root_node(), |node| rust_node_scope(node, source));
+    let mut decl_scopes = fx_map();
     let mut ctx = WalkCtx {
         source,
         mod_path: Vec::new(),
@@ -26,9 +26,12 @@ pub(super) fn parse_rust_file(source: &str) -> RustFileInvocations {
         caller_scope: None,
         block_id: 0,
         in_expr_block: false,
+        decl_scopes: &mut decl_scopes,
         out: &mut out,
     };
     ctx.walk(tree.root_node());
+    out.syntax_gaps =
+        collect_tree_syntax_gaps(tree.root_node(), |node| rust_node_scope(node, &decl_scopes));
     out
 }
 
@@ -39,6 +42,7 @@ pub(super) struct WalkCtx<'a> {
     pub(super) caller_scope: Option<String>,
     pub(super) block_id: usize,
     pub(super) in_expr_block: bool,
+    pub(super) decl_scopes: &'a mut FxHashMap<usize, String>,
     pub(super) out: &'a mut RustFileInvocations,
 }
 
@@ -81,38 +85,10 @@ impl WalkCtx<'_> {
                 self.block_id,
                 &mut self.out.uses,
             ),
-            "struct_item" | "enum_item" | "type_item" => {
-                if let Some(name) = node
-                    .child_by_field_name("name")
-                    .map(|n| clean_ident(&self.source[n.byte_range()]))
-                    .filter(|s| !s.is_empty())
-                {
-                    self.out.types.push((self.mod_path.clone(), name));
-                }
-                self.walk_children(node);
-            }
-            "trait_item" => {
-                let name = node
-                    .child_by_field_name("name")
-                    .map(|n| clean_ident(&self.source[n.byte_range()]))
-                    .filter(|s| !s.is_empty());
-                if let Some(ref ty) = name {
-                    self.out.types.push((self.mod_path.clone(), ty.clone()));
-                }
-                let prev = std::mem::replace(&mut self.impl_type, name);
-                self.walk_children(node);
-                self.impl_type = prev;
-            }
+            "struct_item" | "enum_item" | "type_item" => self.walk_type_item(node),
+            "trait_item" => self.walk_trait_item(node),
             "mod_item" => self.walk_mod_item(node),
-            "impl_item" => {
-                let ty = node
-                    .child_by_field_name("type")
-                    .and_then(|t| extract_type_path(t, self.source))
-                    .map(|s| s.join("::"));
-                let prev = std::mem::replace(&mut self.impl_type, ty);
-                self.walk_children(node);
-                self.impl_type = prev;
-            }
+            "impl_item" => self.walk_impl_item(node),
             "function_item" => self.walk_function_item(node),
             "block" => {
                 let (prev, prev_in) = (

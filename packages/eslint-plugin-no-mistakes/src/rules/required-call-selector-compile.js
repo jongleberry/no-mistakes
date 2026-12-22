@@ -31,10 +31,22 @@ function globSegment(value) {
   return value.replaceAll("%", "%25").replaceAll("/", "%2F");
 }
 
+function parseDynamicSuffix(pattern) {
+  const segments = pattern.split(".");
+  if (segments.length < 2 || segments[0] !== "**") return null;
+  const suffix = segments.slice(1);
+  if (suffix.some((segment) => !segment || segment.includes("*") || segment.includes("?"))) {
+    return null;
+  }
+  return suffix;
+}
+
 // Globs use `.` as a segment separator. `/regex/` is tested against the dotted path.
 function compileDottedPattern(pattern) {
   if (typeof pattern !== "string" || !pattern) return null;
-  return compileSelectorPattern(pattern, globSegment(pattern).replaceAll(".", "/"));
+  const compiled = compileSelectorPattern(pattern, globSegment(pattern).replaceAll(".", "/"));
+  if (!compiled) return null;
+  return { ...compiled, dynamicSuffix: compiled.glob ? parseDynamicSuffix(pattern) : null };
 }
 
 function compileDottedPatterns(patterns) {
@@ -46,6 +58,21 @@ function matchesDotted(path, patterns) {
   const slashed = segments.map(globSegment).join("/");
   const dotted = segments.join(".");
   return patterns.some((pattern) => pattern.regex.test(pattern.glob ? slashed : dotted));
+}
+
+function matchesDynamicSuffix(parts, suffix) {
+  if (!suffix || parts.length < suffix.length) return false;
+  const offset = parts.length - suffix.length;
+  for (let index = 0; index < suffix.length; index += 1) {
+    if (parts[offset + index] !== suffix[index]) return false;
+  }
+  return true;
+}
+
+function matchesReceiver(receiver, patterns) {
+  if (!receiver) return false;
+  if (receiver.kind === "static") return matchesDotted(receiver.path, patterns);
+  return patterns.some((pattern) => matchesDynamicSuffix(receiver.suffix, pattern.dynamicSuffix));
 }
 
 function selectorTarget(target, requiredProperties, forbiddenSiblingOptions) {
@@ -61,17 +88,19 @@ function selectorTarget(target, requiredProperties, forbiddenSiblingOptions) {
 
 function compileCallSelectors(options) {
   const globals = [];
+  const locals = [];
   const members = [];
   for (const target of options.targets || []) {
-    // Import targets keep today's matcher. Global and receiver kinds cannot share a target.
+    // Import targets keep today's matcher. Global, local, and receiver kinds cannot share a target.
     if (!target || Array.isArray(target.sourceSpecifierPatterns)) continue;
     const hasGlobal = Array.isArray(target.globalNamePatterns);
+    const hasLocal = Array.isArray(target.localNamePatterns);
     const hasReceiver = Array.isArray(target.receiverPatterns);
     const optionsPosition = target.optionsPosition;
     const names = normalizeRequiredProperties(target.requiredProperties);
     const forbiddenSiblingOptions = compileForbiddenSiblingOptions(target.forbiddenSiblingOptions);
     if (
-      hasGlobal === hasReceiver ||
+      Number(hasGlobal) + Number(hasLocal) + Number(hasReceiver) !== 1 ||
       !Number.isInteger(optionsPosition) ||
       optionsPosition < 1 ||
       (names.length === 0 && !forbiddenSiblingOptions)
@@ -85,12 +114,18 @@ function compileCallSelectors(options) {
       globals.push({ ...base, globalNamePatterns });
       continue;
     }
+    if (hasLocal) {
+      const localNamePatterns = compileNamePatterns(target.localNamePatterns);
+      if (localNamePatterns.length === 0) continue;
+      locals.push({ ...base, localNamePatterns });
+      continue;
+    }
     const receiverPatterns = compileDottedPatterns(target.receiverPatterns);
     const calleeNamePatterns = compileNamePatterns(target.calleeNamePatterns);
     if (receiverPatterns.length === 0 || calleeNamePatterns.length === 0) continue;
     members.push({ ...base, receiverPatterns, calleeNamePatterns });
   }
-  return { globals, members };
+  return { globals, locals, members };
 }
 
 function shouldCheckOptionsFile(filename, options) {
@@ -105,5 +140,6 @@ function shouldCheckOptionsFile(filename, options) {
 module.exports = {
   compileCallSelectors,
   matchesDotted,
+  matchesReceiver,
   shouldCheckOptionsFile,
 };

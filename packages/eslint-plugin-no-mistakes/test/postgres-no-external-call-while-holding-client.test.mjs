@@ -15,6 +15,16 @@ const configured = [
     transactionHelpers: ["withTransaction"],
   },
 ];
+const factoryOptions = [
+  {
+    checkoutHelpers: ["borrowClient"],
+    transactionHelpers: ["runWithTransaction"],
+    transactionFactories: [
+      { module: "./db", export: "beginTransaction" },
+      { module: "./db", export: "openCustomTransaction", endMethods: ["finish", "abort"] },
+    ],
+  },
+];
 
 function externalCase(name, options) {
   return {
@@ -86,12 +96,41 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
         { externalModules: ["service"], allowModules: ["service"] },
       ]),
       externalCase("shadowed-imports.ts", [{ externalModules: ["service"] }]),
+      externalCase("factory-after-commit.ts", factoryOptions),
+      externalCase("factory-issue-8475-clean.ts", factoryOptions),
+      externalCase("factory-const-endings-clean.ts", factoryOptions),
+      externalCase("factory-unconfigured-same-name.ts", factoryOptions),
+      externalCase("checkout-helper-imported-pool-clean.ts", factoryOptions),
+      externalCase("factory-concise-arrow-helpers-clean.ts", factoryOptions),
+      externalCase("factory-returned-value-shapes-clean.ts", factoryOptions),
+      externalCase("factory-finally-abrupt-clean.ts", factoryOptions),
+      externalCase("factory-shadowed-helpers-clean.ts", factoryOptions),
+      externalCase("factory-loop-switch-label-clean.ts", factoryOptions),
+      externalCase("pool-connect-in-if-and-try.ts"),
+      externalCase("pool-connect-in-if-and-try.ts", factoryOptions),
+      externalCase("after-exit-declarations-clean.ts"),
+      externalCase("after-exit-declarations-clean.ts", factoryOptions),
+      externalCase("factory-issue-8472.ts"),
     ],
     invalid: [
       externalCase("straight-fetch.js"),
       externalCase("straight-sdk.js"),
       externalCase("import-equals-external.ts", [{ externalModules: ["service"] }]),
       externalCase("esm-direct-external.ts", [{ externalModules: ["service"] }]),
+      externalCase("after-exit-declarations.ts"),
+      externalCase("after-exit-declarations.ts", factoryOptions),
+      externalCase("factory-issue-8472.ts", factoryOptions),
+      externalCase("factory-issue-8475.ts", factoryOptions),
+      externalCase("factory-const-endings.ts", factoryOptions),
+      externalCase("factory-control-flow.ts", factoryOptions),
+      externalCase("factory-aliases-and-helpers.ts", factoryOptions),
+      externalCase("factory-concise-arrow-helpers.ts", factoryOptions),
+      externalCase("factory-returned-value-shapes.ts", factoryOptions),
+      externalCase("factory-finally-abrupt.ts", factoryOptions),
+      externalCase("factory-shadowed-helpers.ts", factoryOptions),
+      externalCase("factory-loop-switch-label.ts", factoryOptions),
+      externalCase("factory-edge-coverage.ts", factoryOptions),
+      externalCase("checkout-helper-imported-pool.ts", factoryOptions),
     ],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(
@@ -112,6 +151,20 @@ it("validates external-call options", () => {
   expect(() => messages(code, rule, { externalModules: "bullmq" })).toThrow(/should be array/);
   expect(() => messages(code, rule, { extraModules: [true] })).toThrow(/should be string/);
   expect(() => messages(code, rule, { poolFactories: "createPool" })).toThrow(/should be array/);
+  expect(() => messages(code, rule, { checkoutHelpers: "borrowClient" })).toThrow(
+    /should be array/,
+  );
+  expect(() => messages(code, rule, { transactionFactories: "beginTransaction" })).toThrow(
+    /should be array/,
+  );
+  expect(() => messages(code, rule, { transactionFactories: [{ module: "./db" }] })).toThrow(
+    /required property 'export'/,
+  );
+  expect(() =>
+    messages(code, rule, {
+      transactionFactories: [{ module: "./db", export: "beginTransaction", endMethods: [""] }],
+    }),
+  ).toThrow(/must NOT have fewer than 1|should NOT be shorter than 1/);
   expect(() => messages(code, rule, { transactionHelpers: [1] })).toThrow(/should be string/);
   expect(() => messages(code, rule, { modules: ["pg"] })).toThrow(/unexpected property/i);
 });

@@ -67,16 +67,21 @@ allowed). For a conditional workspace package export, Node16/NodeNext uses
 the importing file's emitted format: explicit `.mts`/`.mjs` files import,
 explicit `.cts`/`.cjs` files require, and otherwise the nearest package
 manifest `type` decides. The allowed ids are the union of those arrays, so a
-domain manifest can compose leaf arrays. A listed id needs no JSON plan file,
-and `directory` may be omitted when that list is the only plan check. A
-computed binding outside that form, including `Object.values(...).flat()`,
-another call, a member access, a `let` or reassigned binding, an import that
-does not resolve, a cycle between bindings, a re-export, or a mutation of an
-array in the chain, including a nested row-field write or delete, a nested
-mutating call, passing a mutable row or array to another function, a mutating
-computed or type-wrapped receiver, or a type-wrapped mutating member callee
-(such as `(LEAF["pop"] as () => string)()` or `(LEAF.pop as () => string)()`),
-is reported as incomplete and the message names the file and binding.
+domain manifest can compose leaf arrays. A binding, or a spread inside an array,
+may also be `Object.values(X).flat()` (or `.flat(1)`) when `Object` is the real
+global, neither `Object` nor `Array` is modified in the module, and `X` is a
+static object (or exported alias to one, local or imported) whose values are
+all static arrays of string literals or names of static string arrays. A listed
+id needs no JSON plan file, and `directory` may be omitted when that list is
+the only plan check. A computed binding outside that form, including another
+call, a shadowed `Object`, a `.flat(...)` argument other than `1`, a member
+access, a `let` or reassigned binding, an import that does not resolve, a cycle
+between bindings, a re-export, or a mutation of an array or object in the
+chain, including a nested row-field write or delete, a nested mutating call,
+passing a mutable row, array or object to another function, a mutating computed
+or type-wrapped receiver, or a type-wrapped mutating member callee (such as
+`(LEAF["pop"] as () => string)()` or `(LEAF.pop as () => string)()`), is
+reported as incomplete and the message names the file and binding.
 Type-wrapped call arguments (such as `receive(LEAF as readonly string[])`) and
 type-wrapped member writes (such as `(LEAF as string[]).length = 0`) are
 intentionally rejected conservatively as incomplete because the analyzer cannot

@@ -6,8 +6,10 @@ Enable `postgres-held-client-imported-calls` in `check` to report a pool query,
 a pool checkout, an awaited external call, or a same-file or imported helper
 that does one of those, while a node-postgres client is held. The hold follows
 branches, loops, and `try`/`finally`. Declare transaction callbacks under
-`transactionHelpers` (`module`, `export`, `poolArgument`, `callbackArgument`)
-and optional `extraModules`.
+`transactionHelpers` (`module`, `export`, `callbackArgument`, optional
+`poolArgument`), transaction factories under `transactionFactories` (`module`,
+`export`, optional `poolArgument`, optional `endMethods` defaulting to
+`["commit", "rollback"]`), and optional `extraModules`.
 
 This rule is off by default.
 
@@ -51,11 +53,15 @@ through nested destructuring. Releasing the inner binding leaves the outer
 checkout held. A `var` checkout or alias stays in scope after its block ends.
 
 While a client from a pool may still be checked out — inside a configured
-`transactionHelpers` callback, or after `const client = await pool.connect()`
-until every path has released that client — the rule reports a direct
-`pool.query` or `pool.connect` on that pool, an awaited direct external call,
-and a same-file or imported helper that does one of those. It also reports a
-call whose resolved callee is a repository function when:
+`transactionHelpers` callback, after a configured `transactionFactories` call
+until its awaited ending method (`commit`/`rollback` by default), `release()`,
+disposer (`[Symbol.asyncDispose]()` awaited or `[Symbol.dispose]()`), or scope
+exit for `await using`, or after `const client = await pool.connect()` until
+every path has released that client — the rule reports a direct `pool.query` or
+`pool.connect` on that pool, an awaited direct external call, and a same-file or
+imported helper that does one of those. A query on the returned transaction
+handle is never reported as an external call or a pool-level query. It also
+reports a call whose resolved callee is a repository function when:
 
 - **Held pool query (`target: "held-pool-query"`)**:
   - The call passes the held pool to a parameter on which the helper (directly
@@ -336,6 +342,10 @@ rules:
           export: withTransaction
           poolArgument: 0
           callbackArgument: 1
+      transactionFactories:
+        - module: src/db.ts
+          export: beginTransaction
+          endMethods: [commit, rollback]
       extraModules:
         - "@example/pg"
       externalModules:
@@ -345,12 +355,24 @@ rules:
 ```
 
 - `transactionHelpers` (default `[]`): array of `{ module, export,
-  callbackArgument, poolArgument }` entries. `module` may be a package specifier
-  (for example `"@example/tx"`) or a repository-relative file path (for example
-  `"src/tx.ts"`), resolved through the import graph and re-exports.
-  `callbackArgument` and `poolArgument` are distinct zero-based argument
-  positions. `pool.connect()` / `client.release()` checkouts are tracked across
-  branches, loops, and `try`/`finally` even when `transactionHelpers` is empty.
+  callbackArgument, poolArgument? }` entries. `module` may be a package
+  specifier (for example `"@example/tx"`) or a repository-relative file path
+  (for example `"src/tx.ts"`), resolved through the import graph and re-exports.
+  `callbackArgument` is a zero-based argument position; `poolArgument` is
+  optional when the helper owns its own pool internally (and must differ from
+  `callbackArgument` when set). `pool.connect()` / `client.release()` checkouts
+  are tracked across branches, loops, and `try`/`finally` even when
+  `transactionHelpers` is empty.
+- `transactionFactories` (default `[]`): array of `{ module, export,
+  poolArgument?, endMethods? }` entries naming functions that return a held
+  transaction handle (for `await using` or plain `const`/`let`). `module` and
+  `export` resolve through imports, aliases, namespace imports, and re-exports.
+  `endMethods` defaults to `["commit", "rollback"]` and ends the hold only when
+  awaited; `release()`, `await tx[Symbol.asyncDispose]()`, `tx[Symbol.dispose]()`,
+  and `await using` scope exit also end the hold. An ending method on only one
+  branch leaves the hold active on the other. When `poolArgument` is omitted,
+  repository factories infer held pools from their summary so pool-level writes
+  report `held-pool-query`.
 - `extraModules` (default `[]`): additional module specifiers whose `Pool`
   export counts like `"pg"`. Modules listed here (and `"pg"`) are never treated
   as external modules.
@@ -365,9 +387,9 @@ rules:
   module list. Adding `"bun"` disables the built-in `Bun.redis` and `"bun"`
   Redis client checks (and reports `unused-allow-entry` if none are held).
 
-Unknown option keys, empty `module`/`export`/`extraModules`/`externalModules`/
-`allowModules` entries, duplicate `module`+`export` pairs, or equal
-`callbackArgument` and `poolArgument` values fail configuration validation.
+Unknown option keys, empty `module`/`export`/`endMethods`/`extraModules`/
+`externalModules`/`allowModules` entries, duplicate `module`+`export` pairs, or
+equal `callbackArgument` and `poolArgument` values fail configuration validation.
 
 ## Fix
 

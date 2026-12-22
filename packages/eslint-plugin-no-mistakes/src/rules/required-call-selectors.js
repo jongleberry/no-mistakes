@@ -4,38 +4,24 @@ const { unwrapExpression } = require("./async-ast");
 const { expandSelectorAlias } = require("./required-call-selector-aliases");
 const { logicalCall } = require("./module-mock-helpers");
 const { matchesAny } = require("./async-patterns");
-const { isReassigned, memberPropertyName, resolveVariable } = require("./async-target-bindings");
+const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { staticPropertyName } = require("./imported-call-options");
 const { bindingIdentifier, hasLocalBinding } = require("./no-global-fetch-outside-helper-bindings");
-const { compileCallSelectors, matchesDotted } = require("./required-call-selector-compile");
+const { compileCallSelectors, matchesReceiver } = require("./required-call-selector-compile");
+const {
+  resolveLocalCalleeNames,
+  resolveReceiver,
+  staticMemberName,
+} = require("./required-call-selector-match");
 
 const GLOBAL_ROOTS = new Set(["globalThis", "window", "self", "global"]);
-
-function staticMemberName(member) {
-  if (member?.type !== "MemberExpression") return null;
-  if (!member.computed && member.property?.type !== "Identifier") return null;
-  return memberPropertyName(member);
-}
-
-function staticReceiverPath(node) {
-  const parts = [];
-  let current = unwrapExpression(node);
-  while (current?.type === "MemberExpression") {
-    const name = staticMemberName(current);
-    if (!name) return null;
-    parts.unshift(name);
-    current = unwrapExpression(current.object);
-  }
-  if (current?.type !== "Identifier") return null;
-  parts.unshift(current.name);
-  return parts;
-}
 
 function createCallSelectors(context, options) {
   const compiled = compileCallSelectors(options);
   const globalAliases = new Map();
   const memberAliases = new Map();
-  const hasTargets = compiled.globals.length > 0 || compiled.members.length > 0;
+  const needsWalk = compiled.globals.length > 0 || compiled.members.length > 0;
+  const hasTargets = needsWalk || compiled.locals.length > 0;
 
   function isGlobalRoot(node) {
     const current = unwrapExpression(node);
@@ -49,8 +35,8 @@ function createCallSelectors(context, options) {
   function recordDeclarator(node) {
     if (!node.init || node.id?.type !== "ObjectPattern") return;
     const globalRoot = isGlobalRoot(node.init);
-    const receiverPath = staticReceiverPath(node.init);
-    if (!globalRoot && !receiverPath) return;
+    const receiver = resolveReceiver(node.init);
+    if (!globalRoot && !receiver) return;
     for (const property of node.id.properties) {
       if (property.type !== "Property" || property.value.type === "AssignmentPattern") continue;
       const name = staticPropertyName(property);
@@ -64,14 +50,14 @@ function createCallSelectors(context, options) {
         globalAliases.set(variable, name);
       }
       if (
-        receiverPath &&
+        receiver &&
         compiled.members.some(
           (target) =>
             matchesAny(name, target.calleeNamePatterns) &&
-            matchesDotted(receiverPath, target.receiverPatterns),
+            matchesReceiver(receiver, target.receiverPatterns),
         )
       ) {
-        memberAliases.set(variable, { receiverPath, calleeName: name });
+        memberAliases.set(variable, { receiver, calleeName: name });
       }
     }
   }
@@ -107,6 +93,17 @@ function createCallSelectors(context, options) {
     }
   }
 
+  function pushLocals(callee, found) {
+    if (compiled.locals.length === 0) return;
+    const names = resolveLocalCalleeNames(callee, context);
+    if (!names) return;
+    for (const target of compiled.locals) {
+      const matched = names.find((name) => matchesAny(name, target.localNamePatterns));
+      if (!matched) continue;
+      found.push({ target, resolved: { source: "local", calleeName: matched } });
+    }
+  }
+
   function pushMembers(callee, found) {
     if (callee?.type === "Identifier") {
       const variable = resolveVariable(callee, context);
@@ -115,35 +112,35 @@ function createCallSelectors(context, options) {
       for (const target of compiled.members) {
         if (
           !matchesAny(aliased.calleeName, target.calleeNamePatterns) ||
-          !matchesDotted(aliased.receiverPath, target.receiverPatterns)
+          !matchesReceiver(aliased.receiver, target.receiverPatterns)
         ) {
           continue;
         }
         found.push({
           target,
-          resolved: { source: aliased.receiverPath.join("."), calleeName: aliased.calleeName },
+          resolved: { source: aliased.receiver.source, calleeName: aliased.calleeName },
         });
       }
       return;
     }
     const terminal = staticMemberName(callee);
-    const receiverPath = terminal ? staticReceiverPath(callee.object) : null;
-    if (!terminal || !receiverPath) return;
+    const receiver = terminal ? resolveReceiver(callee.object) : null;
+    if (!terminal || !receiver) return;
     for (const target of compiled.members) {
       if (
         !matchesAny(terminal, target.calleeNamePatterns) ||
-        !matchesDotted(receiverPath, target.receiverPatterns)
+        !matchesReceiver(receiver, target.receiverPatterns)
       ) {
         continue;
       }
-      found.push({ target, resolved: { source: receiverPath.join("."), calleeName: terminal } });
+      found.push({ target, resolved: { source: receiver.source, calleeName: terminal } });
     }
   }
 
   return {
     hasTargets,
     record(program) {
-      if (!hasTargets) return;
+      if (!needsWalk) return;
       walk(program);
     },
     matches(node) {
@@ -151,22 +148,28 @@ function createCallSelectors(context, options) {
       const collect = (callee, args) => {
         const found = [];
         pushGlobals(callee, found);
+        pushLocals(callee, found);
         pushMembers(callee, found);
         if (!found.length) {
           const expanded = expandSelectorAlias(callee, context, (candidate, asReceiver) => {
             const literal = [];
             pushGlobals(candidate, literal);
+            pushLocals(candidate, literal);
             pushMembers(candidate, literal);
-            const path = staticReceiverPath(candidate);
+            const receiver = asReceiver ? resolveReceiver(candidate) : null;
             return (
               literal.length > 0 ||
-              (asReceiver &&
-                path &&
-                compiled.members.some((target) => matchesDotted(path, target.receiverPatterns)))
+              Boolean(
+                receiver &&
+                compiled.members.some((target) =>
+                  matchesReceiver(receiver, target.receiverPatterns),
+                ),
+              )
             );
           });
           if (expanded) {
             pushGlobals(expanded, found);
+            pushLocals(expanded, found);
             pushMembers(expanded, found);
           }
         }

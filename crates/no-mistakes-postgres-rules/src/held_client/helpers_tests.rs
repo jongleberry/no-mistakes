@@ -149,7 +149,7 @@ fn helper_resolver_handles_reexports_stars_packages_aliases_and_cycles() {
         .map(|(m, e)| TransactionHelperOption {
             module: m.to_owned(),
             export: e.to_owned(),
-            pool_argument: 0,
+            pool_argument: Some(0),
             callback_argument: 1,
         })
         .collect(),

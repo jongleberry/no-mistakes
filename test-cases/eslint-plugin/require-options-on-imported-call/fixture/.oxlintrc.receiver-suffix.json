@@ -1,0 +1,24 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": { "correctness": "off" },
+  "rules": {
+    "no-mistakes/require-options-on-imported-call": [
+      "error",
+      {
+        "targets": [
+          {
+            "receiverPatterns": ["**.responses"],
+            "calleeNamePatterns": ["create"],
+            "optionsPosition": 1,
+            "requiredProperties": ["safety_identifier"]
+          }
+        ]
+      }
+    ]
+  }
+}

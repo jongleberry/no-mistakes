@@ -32,6 +32,7 @@ pub(crate) fn extract_import_facts_with_forwarders(
         scoped_transaction_handles: plan.scoped_transaction_handles,
         held_client_facts: plan.held_client_facts,
         checkout_methods: context.checkout_methods.clone(),
+        factory_end_groups: context.factory_end_groups.clone(),
     };
     let mut facts = extract_import_facts_with_prepared_mapper_bindings(
         program,

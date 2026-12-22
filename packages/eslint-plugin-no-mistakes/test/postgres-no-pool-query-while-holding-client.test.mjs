@@ -130,11 +130,19 @@ it("snapshots pool checkouts taken while a client is held", async () => {
       poolCase("do-while-labeled-break-abrupt.js"),
       poolCase("object-method-connect-callback-quiet.js"),
       poolCase("shadowed-pg-import.ts"),
+      poolCase("transaction-callback-pool-query-clean.js", configured),
+      poolCase("bare-block-pool-query-clean.js"),
+      poolCase("after-exit-declarations-clean.js"),
+      poolCase("pool-connect-in-if-and-try.js"),
+      poolCase("pool-connect-in-if-and-try.js", configured),
     ],
     invalid: [
       poolCase("straight-query.js"),
       poolCase("straight-arrows.js"),
       poolCase("import-equals-pool.ts"),
+      poolCase("transaction-callback-pool-query.js", configured),
+      poolCase("bare-block-pool-query.js"),
+      poolCase("after-exit-declarations.js"),
     ],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(

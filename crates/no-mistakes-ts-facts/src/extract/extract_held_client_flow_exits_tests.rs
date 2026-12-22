@@ -11,6 +11,8 @@ fn hold(names: &[&str]) -> Hold {
         connect_call_end: 2,
         start: 3,
         end: 4,
+        factory_end_methods: None,
+        scoped_id: None,
     }
 }
 

@@ -7,10 +7,9 @@ const { compileReporters, schema } = require("./no-fixed-string-catch-report-sch
 const {
   catchUsesError,
   collectCatchCalls,
-  createAliasIndex,
   hasOnlyFixedStringArgs,
-  resolveReportedCall,
-} = require("./no-fixed-string-catch-report-match");
+} = require("./no-fixed-string-catch-report-analysis");
+const { createAliasIndex, resolveReportedCall } = require("./no-fixed-string-catch-report-match");
 
 module.exports = rule(
   {

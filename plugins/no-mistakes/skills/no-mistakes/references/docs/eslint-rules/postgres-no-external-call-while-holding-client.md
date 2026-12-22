@@ -7,11 +7,15 @@ A checked-out node-postgres client keeps one pooled connection until
 holds that connection for the whole round trip. Under load the pool runs out
 of connections and later checkouts wait.
 
-The rule is best effort on a single file. It reports only an awaited external
-call that sits in the same statement list as `const client = await pool.connect()`,
-before `client.release()`, with no branch, loop, `try`, or nested block between
-them. A call it cannot place on that straight line is skipped. Branches, loops,
-`try`/`finally`, and helpers belong to the Rust rule
+The rule is best effort on a single file. It reports awaited external calls
+while a client is held from a straight-line `const client = await pool.connect()`,
+a configured `checkoutHelpers` call (including when its pool is imported), a
+configured `transactionHelpers` callback, or a configured `transactionFactories`
+call (`await using` or plain `const`/`let`, ending on scope exit for
+`await using`, an awaited ending method defaulting to `commit`/`rollback`,
+`release()`, or the disposer). Queries on the returned transaction handle stay
+quiet; same-file helpers that await external calls are reported at the call site.
+Cross-file helpers, loops, and pool-level write tracking belong to the Rust rule
 [`postgres-held-client-imported-calls`](../../rules/postgres-held-client-imported-calls.md).
 
 ## Disallowed
@@ -166,6 +170,10 @@ export async function publishOrder(id: string, audit: { flush(id: string): Promi
     "error",
     {
       transactionHelpers: ["withTransaction"],
+      transactionFactories: [
+        { module: "./db", export: "beginTransaction", endMethods: ["commit", "rollback"] },
+      ],
+      checkoutHelpers: ["borrowClient"],
       externalModules: ["@example/metrics", "@example/logger"],
       allowModules: ["@example/logger"],
       allowReceivers: ["audit"],
@@ -184,6 +192,10 @@ names that stay quiet, such as `fetch` or a local logger, including inside a
 same-file helper. A receiver passed into that helper is matched by the
 argument's name. Default `[]`.
 
+`checkoutHelpers` is an optional array of call names that check out a client
+from a local or imported pool and return that client until `release()`. Default
+`[]`.
+
 `extraModules` is an optional array of exact module names whose `Pool`
 constructor counts as node-postgres. It adds to the built-in `pg` module.
 Default `[]`.
@@ -196,6 +208,15 @@ Default `[]`.
 `poolFactories` is an optional array of call names that return a pool,
 including a factory imported from another file. A same-file function that
 returns `new Pool()` is recognized without this option. Default `[]`.
+
+`transactionFactories` is an optional array of entries with `module`, `export`,
+optional `endMethods`, and optional `poolArgument` naming imported functions
+that return a held transaction handle. The
+hold runs from the awaited call to the end of the scope for `await using`, to
+an awaited ending method (default `["commit", "rollback"]`), or to `release()`
+or the disposer (`await tx[Symbol.asyncDispose]()` / `tx[Symbol.dispose]()`) for
+a plain `const`/`let`. An ending method on only one branch leaves the hold live
+on the other. Default `[]`.
 
 `transactionHelpers` is an optional array of call names whose callback holds a
 client. The callback's first parameter is that client. Default `[]`, so
@@ -213,12 +234,12 @@ helper return and release its client before starting the awaited external call.
 
 ## Limits
 
-The rule follows directly awaited calls in a single statement list, including
-calls to a configured external import, methods on its directly constructed
-clients, and global `fetch`. It skips stored promises, helper bodies called
-from the checkout, and callbacks passed to transaction helpers. Use
+The rule follows directly awaited calls to global `fetch`, configured external
+imports, methods on directly constructed external clients, and same-file helpers
+called while a transaction handle or callback client is held. It skips stored
+promises, loops, and imported helper bodies (it does not read other files). Use
 [`postgres-held-client-imported-calls`](../../rules/postgres-held-client-imported-calls.md)
-for control flow and helper analysis.
+for cross-module helper and pool-level write analysis.
 
 ## Suppression
 

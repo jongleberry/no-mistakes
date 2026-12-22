@@ -67,6 +67,25 @@ async function verifyAddon(addonPath) {
     const expected = JSON.parse(readFileSync(join(fixtureRoot, "expected.json"), "utf8"));
     const actual = await cjsApi.dependencies({ root: fixtureRoot, files: ["entry.ts"] });
     assert.deepEqual(actual, expected);
+
+    const txRoot = join(
+      repository,
+      "test-cases/rules/postgres-held-client-imported-calls/fixture/transaction-factories",
+    );
+    const txReport = await cjsApi.check({ root: txRoot });
+    assert.ok(
+      txReport.rules.some((finding) => finding.target === "external-call"),
+      "async check() should report external-call for configured transactionFactories",
+    );
+    assert.ok(
+      txReport.rules.some((finding) => finding.target === "held-pool-query"),
+      "async check() should report held-pool-query for configured transactionFactories",
+    );
+    const txWithoutOption = await cjsApi.check({
+      root: txRoot,
+      config: join(txRoot, "without-option.yml"),
+    });
+    assert.deepEqual(txWithoutOption.rules, []);
   } finally {
     if (previousAddonPath === undefined) delete process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH;
     else process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH = previousAddonPath;

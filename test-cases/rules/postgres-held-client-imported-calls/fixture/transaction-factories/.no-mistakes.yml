@@ -1,0 +1,26 @@
+rules:
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    include:
+      - src/**/*.ts
+    exclude:
+      - src/db.ts
+      - src/other-db.ts
+    options:
+      transactionHelpers:
+        - module: src/db.ts
+          export: runWithTransaction
+          callbackArgument: 1
+      transactionFactories:
+        - module: src/db.ts
+          export: beginTransaction
+        - module: src/db.ts
+          export: openCustomTransaction
+          endMethods:
+            - finish
+            - abort
+        - module: src/db.ts
+          export: borrowClient
+          poolArgument: 0
+        - module: "@example/tx-kit"
+          export: startExternalTransaction

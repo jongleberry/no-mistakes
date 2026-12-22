@@ -6,11 +6,8 @@ const { rooted } = require("./forbidden-member-chains-match");
 const { importFact } = require("./import-resolution");
 const { logicalCall } = require("./module-mock-helpers");
 const {
-  catchUsesError,
-  collectCatchCalls,
   findVariable,
   hasLaterWrite,
-  hasOnlyFixedStringArgs,
   memberKey,
   staticKey,
 } = require("./no-fixed-string-catch-report-analysis");
@@ -199,9 +196,6 @@ function resolveReportedCall(callNode, reporters, context, aliases) {
 }
 
 module.exports = {
-  catchUsesError,
-  collectCatchCalls,
   createAliasIndex,
-  hasOnlyFixedStringArgs,
   resolveReportedCall,
 };

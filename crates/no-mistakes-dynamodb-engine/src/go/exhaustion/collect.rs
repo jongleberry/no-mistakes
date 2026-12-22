@@ -89,11 +89,22 @@ fn transfers(node: Node<'_>, s: &str, is_val: &dyn Fn(&str) -> bool) -> bool {
             node.named_child(0).is_some_and(|c| transfers(c, s, is_val))
         }
         "call_expression" => {
-            node.child_by_field_name("function")
+            let append_call = node
+                .child_by_field_name("function")
                 .is_some_and(|f| f.kind() == "identifier" && text(f, s) == "append")
                 && node
                     .child_by_field_name("arguments")
-                    .is_some_and(|a| children(a).skip(1).any(|e| transfers(e, s, is_val)))
+                    .is_some_and(|a| children(a).skip(1).any(|e| transfers(e, s, is_val)));
+            let stdlib_call = match selector(node, s) {
+                Some(("slices", "Concat")) => node
+                    .child_by_field_name("arguments")
+                    .is_some_and(|a| children(a).any(|e| transfers(e, s, is_val))),
+                Some(("slices", "Collect") | ("maps", "Values")) => {
+                    arg(node, 0).is_some_and(|a| transfers(a, s, is_val))
+                }
+                _ => false,
+            };
+            append_call || stdlib_call
         }
         "composite_literal" | "literal_value" | "literal_element" | "keyed_element" => {
             children(node).any(|c| transfers(c, s, is_val))

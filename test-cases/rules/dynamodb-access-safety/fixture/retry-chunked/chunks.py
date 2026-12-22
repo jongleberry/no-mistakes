@@ -1,4 +1,5 @@
 import boto3
+import itertools
 import logging
 import time
 
@@ -363,3 +364,108 @@ def keep_conditional_write(chunks):
                 break
             time.sleep(2 ** attempt)
     return pending
+
+
+def keep_collect_gen_comp(chunks):
+    failed = []
+    for chunk in chunks:
+        pending = chunk
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+        if pending:
+            failed.extend(r["PutRequest"]["Item"] for r in pending["posts"])
+    return failed
+
+
+def keep_collect_list_comp(chunks):
+    failed = []
+    for chunk in chunks:
+        pending = chunk
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+        if pending:
+            failed.extend([r for r in pending["posts"]])
+    return failed
+
+
+def keep_collect_aug_comp(chunks):
+    failed = []
+    for chunk in chunks:
+        pending = chunk
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+        if pending:
+            failed += [r for r in pending]
+    return failed
+
+
+def keep_collect_dict_comp(chunks):
+    failed = {}
+    for chunk in chunks:
+        pending = chunk
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+        if pending:
+            failed.update({k: v for k, v in pending.items()})
+    return failed
+
+
+def keep_collect_chain(chunks):
+    failed = []
+    for chunk in chunks:
+        pending = chunk
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+        if pending:
+            failed.extend(itertools.chain.from_iterable(pending.values()))
+    return failed
+
+
+def lose_filtered_comp(chunks):
+    failed = []
+    for chunk in chunks:
+        pending = chunk
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+        if pending:
+            failed.extend([r for r in pending if r])
+    return failed
+
+
+def lose_len_comp(chunks):
+    failed = []
+    for chunk in chunks:
+        pending = chunk
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+        if pending:
+            failed.extend([len(r) for r in pending])
+    return failed

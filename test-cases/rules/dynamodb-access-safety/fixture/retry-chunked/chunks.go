@@ -4,6 +4,7 @@ import (
     "context"
     "errors"
     "maps"
+    "slices"
     "time"
     "github.com/aws/aws-sdk-go-v2/aws"
     db "github.com/aws/aws-sdk-go-v2/service/dynamodb"
@@ -445,4 +446,42 @@ func keepConditionalWrite(ctx context.Context, cfg aws.Config, chunks []Batch) (
         }
     }
     return pending, nil
+}
+
+func keepCollectSlicesConcat(ctx context.Context, cfg aws.Config, chunks []Batch) ([]types.WriteRequest, error) {
+    client := db.NewFromConfig(cfg)
+    var all []types.WriteRequest
+    for _, chunk := range chunks {
+        pending := chunk
+        for attempt := 0; attempt < 4; attempt++ {
+            out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
+            if err != nil { return nil, err }
+            pending = out.UnprocessedItems
+            if len(pending) == 0 { break }
+            time.Sleep(time.Duration(1 << attempt) * time.Millisecond)
+        }
+        if len(pending) > 0 {
+            all = slices.Concat(all, pending["posts"])
+        }
+    }
+    return all, nil
+}
+
+func keepCollectSlicesCollectValues(ctx context.Context, cfg aws.Config, chunks []Batch) ([][]types.WriteRequest, error) {
+    client := db.NewFromConfig(cfg)
+    var all [][]types.WriteRequest
+    for _, chunk := range chunks {
+        pending := chunk
+        for attempt := 0; attempt < 4; attempt++ {
+            out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
+            if err != nil { return nil, err }
+            pending = out.UnprocessedItems
+            if len(pending) == 0 { break }
+            time.Sleep(time.Duration(1 << attempt) * time.Millisecond)
+        }
+        if len(pending) > 0 {
+            all = append(all, slices.Collect(maps.Values(pending))...)
+        }
+    }
+    return all, nil
 }

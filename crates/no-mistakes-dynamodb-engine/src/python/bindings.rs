@@ -1,4 +1,8 @@
 use super::syntax::{pos_or_kwarg, str_literal};
+use super::uncertain::{
+    resolve_uncertain_attr, resolve_uncertain_callee_call, resolve_uncertain_method_call,
+    DynamoUncertain,
+};
 use crate::facts::{DynamoOpKind, StaticValue};
 use ruff_python_ast::{Expr, ExprCall, Number, Operator, StmtImport, StmtImportFrom, UnaryOp};
 use std::collections::BTreeMap;
@@ -26,30 +30,7 @@ pub(crate) enum Binding {
     Paginator(DynamoOpKind),
     PageIterator(usize),
     IntVar,
-    Uncertain,
-}
-
-pub(crate) fn uncertain_binding(binding: &Binding) -> Option<Binding> {
-    match binding {
-        Binding::Boto3Module
-        | Binding::Boto3SessionModule
-        | Binding::Boto3ClientFn
-        | Binding::Boto3ResourceFn
-        | Binding::Boto3SessionCls
-        | Binding::Session
-        | Binding::Client
-        | Binding::Resource
-        | Binding::Table(_)
-        | Binding::Paginator(_)
-        | Binding::PageIterator(_)
-        | Binding::Uncertain => Some(Binding::Uncertain),
-        Binding::Boto3DynamoDbModule
-        | Binding::ConditionsModule
-        | Binding::KeyCls
-        | Binding::AttrCls
-        | Binding::Condition
-        | Binding::IntVar => None,
-    }
+    Uncertain(DynamoUncertain),
 }
 
 pub(crate) fn apply_import(import: &StmtImport, scope: &mut Scope) {
@@ -109,25 +90,35 @@ pub(crate) fn resolve_expr(expr: &Expr, scope: &Scope) -> Option<Binding> {
         Expr::Attribute(attr) => resolve_attribute(&attr.value, attr.attr.as_str(), scope),
         Expr::Call(call) => resolve_call(call, scope),
         Expr::NumberLiteral(num) if matches!(num.value, Number::Int(_)) => Some(Binding::IntVar),
-        Expr::UnaryOp(un)
-            if un.op == UnaryOp::Invert
-                && resolve_expr(&un.operand, scope) == Some(Binding::Condition) =>
-        {
-            Some(Binding::Condition)
+        Expr::UnaryOp(un) if un.op == UnaryOp::Invert => {
+            combine_condition(resolve_expr(&un.operand, scope), None)
         }
-        Expr::BinOp(bin)
-            if matches!(bin.op, Operator::BitAnd | Operator::BitOr)
-                && (resolve_expr(&bin.left, scope) == Some(Binding::Condition)
-                    || resolve_expr(&bin.right, scope) == Some(Binding::Condition)) =>
-        {
-            Some(Binding::Condition)
+        Expr::BinOp(bin) if matches!(bin.op, Operator::BitAnd | Operator::BitOr) => {
+            combine_condition(
+                resolve_expr(&bin.left, scope),
+                resolve_expr(&bin.right, scope),
+            )
         }
         _ => None,
     }
 }
 
+fn combine_condition(lhs: Option<Binding>, rhs: Option<Binding>) -> Option<Binding> {
+    if matches!(lhs, Some(Binding::Condition)) || matches!(rhs, Some(Binding::Condition)) {
+        return Some(Binding::Condition);
+    }
+    let is_unc = |b: &Option<Binding>| matches!(b, Some(Binding::Uncertain(u)) if u.condition);
+    (is_unc(&lhs) || is_unc(&rhs)).then(|| {
+        Binding::Uncertain(DynamoUncertain {
+            condition: true,
+            ..Default::default()
+        })
+    })
+}
+
 fn resolve_attribute(value: &Expr, attr: &str, scope: &Scope) -> Option<Binding> {
     match (resolve_expr(value, scope)?, attr) {
+        (Binding::Uncertain(u), attr) => resolve_uncertain_attr(&u, attr),
         (Binding::Boto3Module, "session") => Some(Binding::Boto3SessionModule),
         (Binding::Boto3Module, "dynamodb") => Some(Binding::Boto3DynamoDbModule),
         (Binding::Boto3DynamoDbModule, "conditions") => Some(Binding::ConditionsModule),
@@ -154,9 +145,7 @@ fn resolve_call(call: &ExprCall, scope: &Scope) -> Option<Binding> {
             }
             Binding::Boto3SessionCls => Some(Binding::Session),
             Binding::AttrCls | Binding::KeyCls => Some(Binding::Condition),
-            Binding::Uncertain if service().as_deref() == Some("dynamodb") => {
-                Some(Binding::Uncertain)
-            }
+            Binding::Uncertain(u) => resolve_uncertain_callee_call(&u, service().as_deref()),
             _ => None,
         };
     }
@@ -171,10 +160,9 @@ fn resolve_call(call: &ExprCall, scope: &Scope) -> Option<Binding> {
         (Binding::Session, "resource") if service().as_deref() == Some("dynamodb") => {
             Some(Binding::Resource)
         }
-        (Binding::Uncertain, "client" | "resource") if service().as_deref() == Some("dynamodb") => {
-            Some(Binding::Uncertain)
+        (Binding::Uncertain(u), method) => {
+            resolve_uncertain_method_call(&u, method, call, service().as_deref())
         }
-        (Binding::Uncertain, "Table" | "get_paginator") => Some(Binding::Uncertain),
         (Binding::Resource, "Table") => {
             let table = pos_or_kwarg(call, 0, "name")
                 .and_then(str_literal)

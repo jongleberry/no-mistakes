@@ -9,6 +9,7 @@ mod operations;
 mod paginator;
 pub mod scope_flow;
 pub mod syntax;
+mod uncertain;
 
 use crate::facts::{DynamoFileFacts, DynamoLanguage, DynamoPaginationState};
 use bindings::Scope;

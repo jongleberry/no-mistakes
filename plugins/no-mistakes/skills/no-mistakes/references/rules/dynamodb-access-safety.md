@@ -12,8 +12,9 @@ Add `python` to `options.languages` for `boto3` low-level clients, sessions,
 paginators, and `Table` resources. Structured `Key("...")` expressions support
 hyphenated and reserved attribute names via collision-free aliases. Unfiltered
 paginators with a static positive integer `PaginationConfig={"MaxItems": N}`
-are treated as capped (`PageSize`, `Limit`, zero/dynamic `MaxItems`, and
-filtered paginators stay flagged). Dynamic `**kwargs` calls, dynamic
+are treated as capped (`PageSize`, `Limit`, zero/dynamic `MaxItems`,
+`Select="COUNT"`/dynamic `Select`, and `FilterExpression`/`ScanFilter`/`QueryFilter`
+paginators stay flagged). Dynamic `**kwargs` calls, dynamic
 `get_paginator` operation names, untraced receivers using DynamoDB keyword
 arguments, and receivers conditionally rebound across branches are reported as
 unanalyzable. Python parse failures are reported only for files mentioning

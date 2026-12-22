@@ -45,6 +45,26 @@ def max_items_clean(extra):
         )
     )
 
+    list(
+        qpager.paginate(
+            TableName="orders",
+            KeyConditionExpression="pk = :pk",
+            QueryFilter=None,
+            Select="ALL_ATTRIBUTES",
+            PaginationConfig={"MaxItems": 2},
+        )
+    )
+
+    list(
+        qpager.paginate(
+            TableName="orders",
+            KeyConditionExpression="pk = :pk",
+            ScanFilter=None,
+            Select=None,
+            PaginationConfig={"MaxItems": 2},
+        )
+    )
+
 
 def max_items_reported(dyn_max, extra):
     client = boto3.client("dynamodb")
@@ -129,6 +149,37 @@ def max_items_reported(dyn_max, extra):
         spager.paginate(
             TableName="orders",
             FilterExpression="active = :yes",
+            PaginationConfig={"MaxItems": 1},
+        )
+    )
+    list(
+        spager.paginate(
+            TableName="orders",
+            ScanFilter={"active": {"ComparisonOperator": "EQ"}},
+            PaginationConfig={"MaxItems": 1},
+        )
+    )
+    list(
+        qpager.paginate(
+            TableName="orders",
+            KeyConditionExpression="pk = :pk",
+            QueryFilter={"active": {"ComparisonOperator": "EQ"}},
+            PaginationConfig={"MaxItems": 1},
+        )
+    )
+    list(
+        qpager.paginate(
+            TableName="orders",
+            KeyConditionExpression="pk = :pk",
+            Select="COUNT",
+            PaginationConfig={"MaxItems": 1},
+        )
+    )
+    list(
+        qpager.paginate(
+            TableName="orders",
+            KeyConditionExpression="pk = :pk",
+            Select=dyn_max,
             PaginationConfig={"MaxItems": 1},
         )
     )

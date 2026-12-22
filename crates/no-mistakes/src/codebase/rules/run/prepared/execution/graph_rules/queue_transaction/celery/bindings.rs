@@ -1,3 +1,5 @@
+pub(super) use super::scope::tx_boundary_state;
+use super::scope::{resolve_uncertain_attr, resolve_uncertain_call, CeleryUncertain};
 use no_mistakes_dynamodb_engine::python::syntax::{kwarg, str_literal};
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options::Targets;
 use ruff_python_ast::{Decorator, Expr, StmtImport, StmtImportFrom};
@@ -16,7 +18,7 @@ pub(super) enum Binding {
     TxBoundary,
     External,
     ExternalSharedTask,
-    Uncertain,
+    Uncertain(CeleryUncertain),
 }
 
 impl Binding {
@@ -94,7 +96,7 @@ pub(super) fn resolve_expr(expr: &Expr, scope: &Scope) -> Option<Binding> {
         Expr::Attribute(attr) => match resolve_expr(&attr.value, scope)? {
             Binding::Module(prefix) => Some(Binding::Module(format!("{prefix}.{}", attr.attr))),
             Binding::CeleryModule if attr.attr.as_str() == "current_app" => Some(Binding::External),
-            Binding::Uncertain => Some(Binding::Uncertain),
+            Binding::Uncertain(u) => resolve_uncertain_attr(&u, attr.attr.as_str()),
             b if b.is_external() => Some(Binding::External),
             _ => None,
         },
@@ -115,14 +117,14 @@ fn resolve_call(call: &ruff_python_ast::ExprCall, scope: &Scope) -> Option<Bindi
             Some(Binding::CeleryApp)
         }
         func => match resolve_expr(func, scope) {
-            Some(Binding::Uncertain) => Some(Binding::Uncertain),
+            Some(Binding::Uncertain(u)) => resolve_uncertain_call(&u),
             Some(b) if b.is_external() => Some(Binding::External),
             _ => None,
         },
     }
 }
 
-fn resolve_export(
+pub(super) fn resolve_export(
     expr: &Expr,
     scope: &Scope,
     has_pair: impl Fn(&(&str, &str)) -> bool,
@@ -142,15 +144,6 @@ fn resolve_export(
         },
         _ => None,
     }
-}
-
-pub(super) fn is_tx_boundary(expr: &Expr, scope: &Scope, targets: &Targets<'_>) -> bool {
-    let target = match expr {
-        Expr::Call(call) => call.func.as_ref(),
-        other => other,
-    };
-    matches!(target, Expr::Name(n) if scope.get(n.id.as_str()) == Some(&Binding::TxBoundary))
-        || resolve_export(target, scope, |p| targets.begins.contains(p)).is_some()
 }
 
 pub(super) fn task_target(expr: &Expr, scope: &Scope, targets: &Targets<'_>) -> Option<String> {
@@ -178,13 +171,17 @@ pub(super) fn task_decorator_binding(
             Expr::Name(n) => match scope.get(n.id.as_str()) {
                 Some(Binding::SharedTask) => return task(exp),
                 Some(Binding::ExternalSharedTask) => unanalyzable = true,
-                Some(Binding::Uncertain) => uncertain = true,
+                Some(Binding::Uncertain(u)) if u.shared_task || u.external => uncertain = true,
                 _ => {}
             },
             Expr::Attribute(a) => match (resolve_expr(&a.value, scope), a.attr.as_str()) {
                 (Some(Binding::CeleryApp), "task")
                 | (Some(Binding::CeleryModule), "task" | "shared_task") => return task(exp),
-                (Some(Binding::Uncertain), "task" | "shared_task") => uncertain = true,
+                (Some(Binding::Uncertain(u)), "task" | "shared_task")
+                    if u.celery_app || u.celery_module || u.external =>
+                {
+                    uncertain = true;
+                }
                 (Some(b), "task" | "shared_task") if b.is_external() => unanalyzable = true,
                 _ => {}
             },
@@ -192,7 +189,10 @@ pub(super) fn task_decorator_binding(
         }
     }
     if uncertain {
-        Some(Binding::Uncertain)
+        Some(Binding::Uncertain(CeleryUncertain {
+            task: true,
+            ..Default::default()
+        }))
     } else {
         unanalyzable.then_some(Binding::External)
     }

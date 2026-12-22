@@ -1,4 +1,4 @@
-use super::{as_comprehension, classify_expr, hide_target, visit_defaults, ExprKind};
+use super::{as_comprehension, classify_expr, hide_target, visit_defaults, ExprKind, ScopeBinding};
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Comprehension, Expr};
 use std::collections::{BTreeMap, HashSet};
@@ -15,16 +15,16 @@ pub fn collect_target_names(target: &Expr, out: &mut HashSet<String>) {
     }
 }
 
-pub fn apply_walrus<B: Clone + PartialEq>(
+pub fn apply_walrus<B: ScopeBinding>(
     expr: &Expr,
     scope: &mut BTreeMap<String, B>,
     conditional: bool,
-    uncertain: impl Fn(&B) -> Option<B> + Copy,
+    resolve: impl Fn(&Expr, &BTreeMap<String, B>) -> Option<B> + Copy,
 ) {
     WalrusWalker {
         scope,
         conditional,
-        uncertain,
+        resolve,
     }
     .visit_expr(expr);
 }
@@ -56,10 +56,10 @@ pub fn collect_walrus(expr: &Expr, out: &mut HashSet<String>) {
 struct WalrusWalker<'a, B, F> {
     scope: &'a mut BTreeMap<String, B>,
     conditional: bool,
-    uncertain: F,
+    resolve: F,
 }
 
-impl<'ast, B: Clone + PartialEq, F: Fn(&B) -> Option<B> + Copy> Visitor<'ast>
+impl<'ast, B: ScopeBinding, F: Fn(&Expr, &BTreeMap<String, B>) -> Option<B> + Copy> Visitor<'ast>
     for WalrusWalker<'_, B, F>
 {
     fn visit_expr(&mut self, expr: &'ast Expr) {
@@ -67,8 +67,11 @@ impl<'ast, B: Clone + PartialEq, F: Fn(&B) -> Option<B> + Copy> Visitor<'ast>
             ExprKind::Named => {
                 if let Expr::Named(n) = expr {
                     self.visit_expr(&n.value);
+                    let rhs = (self.resolve)(&n.value, self.scope);
                     if self.conditional {
-                        mark_target_uncertain(&n.target, self.scope, self.uncertain);
+                        mark_target_uncertain(&n.target, rhs, self.scope);
+                    } else if let (Expr::Name(name), Some(binding)) = (n.target.as_ref(), rhs) {
+                        self.scope.insert(name.id.to_string(), binding);
                     } else {
                         hide_target(&n.target, self.scope);
                     }
@@ -106,7 +109,9 @@ impl<'ast, B: Clone + PartialEq, F: Fn(&B) -> Option<B> + Copy> Visitor<'ast>
     }
 }
 
-impl<B: Clone + PartialEq, F: Fn(&B) -> Option<B> + Copy> WalrusWalker<'_, B, F> {
+impl<B: ScopeBinding, F: Fn(&Expr, &BTreeMap<String, B>) -> Option<B> + Copy>
+    WalrusWalker<'_, B, F>
+{
     fn visit_slice(&mut self, values: &[Expr]) {
         if let Some((first, rest)) = values.split_first() {
             self.visit_expr(first);
@@ -143,20 +148,24 @@ impl<B: Clone + PartialEq, F: Fn(&B) -> Option<B> + Copy> WalrusWalker<'_, B, F>
     }
 }
 
-fn mark_target_uncertain<B>(
+fn mark_target_uncertain<B: ScopeBinding>(
     target: &Expr,
+    rhs: Option<B>,
     scope: &mut BTreeMap<String, B>,
-    uncertain: impl Fn(&B) -> Option<B> + Copy,
 ) {
     // Python grammar restricts walrus (`:=`) targets to simple names.
     if let Expr::Name(name) = target {
-        match scope.get(name.id.as_str()).and_then(uncertain) {
-            Some(value) => {
-                scope.insert(name.id.to_string(), value);
-            }
-            None => {
-                scope.remove(name.id.as_str());
-            }
+        let old = scope.get(name.id.as_str());
+        if old == rhs.as_ref() {
+            return;
+        }
+        if let Some(combined) = [old, rhs.as_ref()]
+            .into_iter()
+            .flatten()
+            .map(ScopeBinding::to_uncertain)
+            .reduce(ScopeBinding::combine_uncertain)
+        {
+            scope.insert(name.id.to_string(), combined);
         }
     }
 }

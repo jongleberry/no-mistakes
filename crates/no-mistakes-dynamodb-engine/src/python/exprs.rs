@@ -1,7 +1,7 @@
 use super::bindings::{self, Binding, Scope};
 use super::operations::{build_operation, op_kind, LoopState};
 use super::scope_flow::{as_comprehension, classify_expr, ExprKind};
-use super::{syntax, Walker};
+use super::{syntax, uncertain, Walker};
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Comprehension, Expr, ExprCall, ExprContext};
 use ruff_text_size::Ranged;
@@ -32,10 +32,16 @@ impl<'ast> Visitor<'ast> for ExprWalker<'_, '_> {
             ExprKind::Name => {
                 if let Expr::Name(name) = expr {
                     if matches!(name.ctx, ExprContext::Load) {
-                        if let Some(Binding::PageIterator(op_idx)) =
-                            self.scope.get(name.id.as_str())
-                        {
-                            self.walker.taint_page_iter(*op_idx);
+                        match self.scope.get(name.id.as_str()) {
+                            Some(Binding::PageIterator(op_idx)) => {
+                                self.walker.taint_page_iter(*op_idx);
+                            }
+                            Some(Binding::Uncertain(u)) => {
+                                for &op_idx in &u.page_iter_ops {
+                                    self.walker.taint_page_iter(op_idx);
+                                }
+                            }
+                            _ => {}
                         }
                     }
                 }
@@ -118,17 +124,11 @@ impl ExprWalker<'_, '_> {
         };
         let method = attr.attr.as_str();
         if let Some(binding) = bindings::resolve_expr(&attr.value, self.scope) {
-            if binding == Binding::Uncertain {
-                if syntax::DYNAMO_METHODS.contains(&method)
-                    || method == "paginate"
-                    || (method == "get_paginator"
-                        && syntax::pos_or_kwarg(call, 0, "operation_name")
-                            .and_then(syntax::str_literal)
-                            .is_none())
-                {
+            if let Binding::Uncertain(ref u) = binding {
+                if uncertain::is_uncertain_send(u, method, call) {
                     self.push_unresolved(call);
+                    return;
                 }
-                return;
             }
             if let Some(kind) = op_kind(&binding, method) {
                 let bound_table = match binding {

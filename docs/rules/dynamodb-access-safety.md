@@ -17,7 +17,8 @@ colliding with caller `ExpressionAttributeNames` and evaluated against the
 configured schema, including hyphenated and reserved attribute names.
 Unfiltered paginators with a statically known positive integer
 `PaginationConfig.MaxItems` are treated as capped, while zero, negative,
-dynamic, or filtered paginators remain unbounded. Dynamic `**kwargs` calls,
+dynamic, `Select="COUNT"`/dynamic `Select`, or filtered (`FilterExpression`,
+`ScanFilter`, `QueryFilter`) paginators remain unbounded. Dynamic `**kwargs` calls,
 dynamic `get_paginator` names, untraced receivers using DynamoDB keyword
 arguments, and receivers conditionally rebound across branches are reported as
 unanalyzable.

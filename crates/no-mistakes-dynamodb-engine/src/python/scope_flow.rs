@@ -150,10 +150,12 @@ pub fn contains_break(stmts: &[Stmt]) -> bool {
     })
 }
 
-pub fn merge_scopes<B: Clone + PartialEq>(
-    paths: &[BTreeMap<String, B>],
-    uncertain: impl Fn(&B) -> Option<B>,
-) -> BTreeMap<String, B> {
+pub trait ScopeBinding: Clone + PartialEq {
+    fn to_uncertain(&self) -> Self;
+    fn combine_uncertain(self, other: Self) -> Self;
+}
+
+pub fn merge_scopes<B: ScopeBinding>(paths: &[BTreeMap<String, B>]) -> BTreeMap<String, B> {
     let mut keys = BTreeSet::new();
     paths
         .iter()
@@ -167,12 +169,13 @@ pub fn merge_scopes<B: Clone + PartialEq>(
             if let Some(binding) = head {
                 merged.insert(key.to_owned(), binding.clone());
             }
-        } else if let Some(u) = paths
+        } else if let Some(combined) = paths
             .iter()
             .filter_map(|path| path.get(key))
-            .find_map(&uncertain)
+            .map(ScopeBinding::to_uncertain)
+            .reduce(ScopeBinding::combine_uncertain)
         {
-            merged.insert(key.to_owned(), u);
+            merged.insert(key.to_owned(), combined);
         }
     }
     merged

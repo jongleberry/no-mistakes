@@ -1,6 +1,6 @@
 use super::bindings::{self as b, Scope};
 use super::calls::{find_calls, FindingKind};
-use super::scope::uncertain_binding;
+use super::scope::TxState;
 use no_mistakes_dynamodb_engine::python::scope_flow::{
     apply_walrus, hide_params, hide_target, visit_target_subexprs,
 };
@@ -23,10 +23,10 @@ pub(super) fn violations(
         out: Vec::new(),
     };
     let mut module_scope = Scope::new();
-    walker.stmts(&module.body, &mut module_scope, false);
+    walker.stmts(&module.body, &mut module_scope, TxState::None);
     walker.module_scope = module_scope;
     walker.collect_only = false;
-    walker.stmts(&module.body, &mut Scope::new(), false);
+    walker.stmts(&module.body, &mut Scope::new(), TxState::None);
     walker.out.sort();
     walker.out.dedup();
     walker.out
@@ -42,24 +42,24 @@ pub(super) struct Walker<'a, 'b> {
 }
 
 impl Walker<'_, '_> {
-    pub(super) fn stmts(&mut self, body: &[Stmt], scope: &mut Scope, in_tx: bool) {
+    pub(super) fn stmts(&mut self, body: &[Stmt], scope: &mut Scope, in_tx: TxState) {
         for stmt in body {
             self.stmt(stmt, scope, in_tx);
         }
     }
 
-    pub(super) fn eval_expr(&mut self, expr: &Expr, scope: &mut Scope, in_tx: bool, cond: bool) {
-        if in_tx {
-            self.expr(expr, scope);
+    pub(super) fn eval_expr(&mut self, expr: &Expr, scope: &mut Scope, in_tx: TxState, cond: bool) {
+        if in_tx.is_active() {
+            self.expr(expr, scope, in_tx);
         }
-        apply_walrus(expr, scope, cond, uncertain_binding);
+        apply_walrus(expr, scope, cond, b::resolve_expr);
     }
 
     pub(super) fn eval_target(
         &mut self,
         target: &Expr,
         scope: &mut Scope,
-        in_tx: bool,
+        in_tx: TxState,
         cond: bool,
     ) {
         let mut subexprs = Vec::new();
@@ -69,7 +69,7 @@ impl Walker<'_, '_> {
         }
     }
 
-    fn stmt(&mut self, stmt: &Stmt, scope: &mut Scope, in_tx: bool) {
+    fn stmt(&mut self, stmt: &Stmt, scope: &mut Scope, in_tx: TxState) {
         match stmt {
             Stmt::Import(node) => b::apply_import(node, scope, self.targets),
             Stmt::ImportFrom(node) => b::apply_import_from(node, scope, self.targets),
@@ -122,7 +122,7 @@ impl Walker<'_, '_> {
         &mut self,
         node: &ruff_python_ast::StmtFunctionDef,
         scope: &mut Scope,
-        in_tx: bool,
+        in_tx: TxState,
     ) {
         let task_binding = b::task_decorator_binding(&node.decorator_list, &node.name, scope);
         for dec in &node.decorator_list {
@@ -135,11 +135,10 @@ impl Walker<'_, '_> {
         {
             self.eval_expr(default, scope, in_tx, false);
         }
-        if !self.collect_only && !in_tx {
-            let tx = node
-                .decorator_list
-                .iter()
-                .any(|d| b::is_tx_boundary(&d.expression, scope, self.targets));
+        if !self.collect_only && !in_tx.is_active() {
+            let tx = node.decorator_list.iter().fold(TxState::None, |acc, d| {
+                acc.enter(b::tx_boundary_state(&d.expression, scope, self.targets))
+            });
             let mut inner = if self.in_function {
                 scope.clone()
             } else {
@@ -161,7 +160,7 @@ impl Walker<'_, '_> {
         &mut self,
         node: &ruff_python_ast::StmtClassDef,
         scope: &mut Scope,
-        in_tx: bool,
+        in_tx: TxState,
     ) {
         for dec in &node.decorator_list {
             self.eval_expr(&dec.expression, scope, in_tx, false);
@@ -181,9 +180,9 @@ impl Walker<'_, '_> {
         scope.remove(node.name.as_str());
     }
 
-    pub(super) fn expr(&mut self, expr: &Expr, scope: &Scope) {
+    pub(super) fn expr(&mut self, expr: &Expr, scope: &Scope, in_tx: TxState) {
         if !self.collect_only {
-            find_calls(self.source, self.targets, expr, scope, &mut self.out);
+            find_calls(self.source, self.targets, expr, scope, in_tx, &mut self.out);
         }
     }
 }

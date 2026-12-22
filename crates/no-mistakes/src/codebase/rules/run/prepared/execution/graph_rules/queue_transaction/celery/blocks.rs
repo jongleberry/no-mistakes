@@ -1,5 +1,5 @@
 use super::bindings::{self as b, Scope};
-use super::scope::{self, uncertain_binding};
+use super::scope::{self, TxState};
 use super::walk::Walker;
 use no_mistakes_dynamodb_engine::python::scope_flow::{
     apply_walrus, contains_break, hide_pattern, hide_target, is_irrefutable_pattern,
@@ -10,7 +10,7 @@ use ruff_python_ast::{
 };
 
 impl Walker<'_, '_> {
-    pub(super) fn visit_binding_stmt(&mut self, stmt: &Stmt, scope: &mut Scope, in_tx: bool) {
+    pub(super) fn visit_binding_stmt(&mut self, stmt: &Stmt, scope: &mut Scope, in_tx: TxState) {
         match stmt {
             Stmt::Assign(node) => {
                 let bound = b::resolve_expr(&node.value, scope);
@@ -44,23 +44,29 @@ impl Walker<'_, '_> {
         }
     }
 
-    pub(super) fn visit_with(&mut self, node: &StmtWith, scope: &mut Scope, in_tx: bool) {
+    pub(super) fn visit_with(&mut self, node: &StmtWith, scope: &mut Scope, in_tx: TxState) {
         let mut enters_tx = in_tx;
         for item in &node.items {
-            if enters_tx {
-                self.expr(&item.context_expr, scope);
+            if enters_tx.is_active() {
+                self.expr(&item.context_expr, scope, enters_tx);
             }
-            enters_tx |= b::is_tx_boundary(&item.context_expr, scope, self.targets);
-            apply_walrus(&item.context_expr, scope, false, uncertain_binding);
+            let tx = b::tx_boundary_state(&item.context_expr, scope, self.targets);
+            enters_tx = enters_tx.enter(tx);
+            apply_walrus(&item.context_expr, scope, false, b::resolve_expr);
             if let Some(var) = &item.optional_vars {
                 self.eval_target(var, scope, enters_tx, false);
                 hide_target(var, scope);
             }
         }
-        self.stmts(&node.body, scope, !self.collect_only && enters_tx);
+        let body_tx = if self.collect_only {
+            TxState::None
+        } else {
+            enters_tx
+        };
+        self.stmts(&node.body, scope, body_tx);
     }
 
-    pub(super) fn visit_if(&mut self, node: &StmtIf, scope: &mut Scope, in_tx: bool) {
+    pub(super) fn visit_if(&mut self, node: &StmtIf, scope: &mut Scope, in_tx: TxState) {
         self.eval_expr(&node.test, scope, in_tx, false);
         let mut then_scope = scope.clone();
         self.stmts(&node.body, &mut then_scope, in_tx);
@@ -82,16 +88,16 @@ impl Walker<'_, '_> {
         if !has_else {
             paths.push(fallthrough);
         }
-        *scope = merge_scopes(&paths, uncertain_binding);
+        *scope = merge_scopes(&paths);
     }
 
-    pub(super) fn visit_try(&mut self, node: &StmtTry, scope: &mut Scope, in_tx: bool) {
+    pub(super) fn visit_try(&mut self, node: &StmtTry, scope: &mut Scope, in_tx: TxState) {
         let before_try = scope.clone();
         let mut body_scope = before_try.clone();
         self.stmts(&node.body, &mut body_scope, in_tx);
         let mut normal_scope = body_scope.clone();
         self.stmts(&node.orelse, &mut normal_scope, in_tx);
-        let except_entry = merge_scopes(&[before_try, body_scope], uncertain_binding);
+        let except_entry = merge_scopes(&[before_try, body_scope]);
         let mut paths = vec![normal_scope];
         for handler in &node.handlers {
             let ExceptHandler::ExceptHandler(h) = handler;
@@ -108,12 +114,12 @@ impl Walker<'_, '_> {
             }
             paths.push(inner);
         }
-        let mut post_try = merge_scopes(&paths, uncertain_binding);
+        let mut post_try = merge_scopes(&paths);
         self.stmts(&node.finalbody, &mut post_try, in_tx);
         *scope = post_try;
     }
 
-    pub(super) fn visit_match(&mut self, node: &StmtMatch, scope: &mut Scope, in_tx: bool) {
+    pub(super) fn visit_match(&mut self, node: &StmtMatch, scope: &mut Scope, in_tx: TxState) {
         self.eval_expr(&node.subject, scope, in_tx, false);
         let mut paths = Vec::new();
         let mut exhaustive = false;
@@ -121,11 +127,11 @@ impl Walker<'_, '_> {
             let mut case_scope = scope.clone();
             hide_pattern(&case.pattern, &mut case_scope);
             if let Some(guard) = &case.guard {
-                if in_tx {
-                    self.expr(guard, &case_scope);
+                if in_tx.is_active() {
+                    self.expr(guard, &case_scope, in_tx);
                 }
-                apply_walrus(guard, &mut case_scope, false, uncertain_binding);
-                apply_walrus(guard, scope, true, uncertain_binding);
+                apply_walrus(guard, &mut case_scope, false, b::resolve_expr);
+                apply_walrus(guard, scope, true, b::resolve_expr);
             }
             self.stmts(&case.body, &mut case_scope, in_tx);
             paths.push(case_scope);
@@ -136,10 +142,10 @@ impl Walker<'_, '_> {
         if !exhaustive {
             paths.push(scope.clone());
         }
-        *scope = merge_scopes(&paths, uncertain_binding);
+        *scope = merge_scopes(&paths);
     }
 
-    pub(super) fn visit_for(&mut self, node: &StmtFor, scope: &mut Scope, in_tx: bool) {
+    pub(super) fn visit_for(&mut self, node: &StmtFor, scope: &mut Scope, in_tx: TxState) {
         self.eval_expr(&node.iter, scope, in_tx, false);
         let non_empty = is_non_empty_iter(&node.iter);
         self.eval_target(&node.target, scope, in_tx, !non_empty);
@@ -152,7 +158,7 @@ impl Walker<'_, '_> {
             let mut else_scope = if non_empty {
                 body_scope.clone()
             } else {
-                merge_scopes(&[scope.clone(), body_scope.clone()], uncertain_binding)
+                merge_scopes(&[scope.clone(), body_scope.clone()])
             };
             self.stmts(&node.orelse, &mut else_scope, in_tx);
             vec![else_scope]
@@ -167,17 +173,16 @@ impl Walker<'_, '_> {
                 paths.push(body_scope);
             }
         }
-        *scope = merge_scopes(&paths, uncertain_binding);
+        *scope = merge_scopes(&paths);
     }
 
-    pub(super) fn visit_while(&mut self, node: &StmtWhile, scope: &mut Scope, in_tx: bool) {
+    pub(super) fn visit_while(&mut self, node: &StmtWhile, scope: &mut Scope, in_tx: TxState) {
         self.eval_expr(&node.test, scope, in_tx, false);
         let mut body_scope = scope.clone();
         self.stmts(&node.body, &mut body_scope, in_tx);
         let has_break = contains_break(&node.body);
         let paths = if !node.orelse.is_empty() {
-            let mut else_scope =
-                merge_scopes(&[scope.clone(), body_scope.clone()], uncertain_binding);
+            let mut else_scope = merge_scopes(&[scope.clone(), body_scope.clone()]);
             self.stmts(&node.orelse, &mut else_scope, in_tx);
             let mut out = vec![else_scope];
             if has_break {
@@ -188,6 +193,6 @@ impl Walker<'_, '_> {
         } else {
             vec![scope.clone(), body_scope]
         };
-        *scope = merge_scopes(&paths, uncertain_binding);
+        *scope = merge_scopes(&paths);
     }
 }

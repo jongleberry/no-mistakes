@@ -1,5 +1,5 @@
 use super::bindings::{self, Binding, Scope};
-use super::syntax::{int_literal, kwarg, pos_or_kwarg, str_literal};
+use super::syntax::{has_kwargs_unpack, int_literal, kwarg, pos_or_kwarg, str_literal};
 use crate::facts::StaticValue;
 use ruff_python_ast::{Expr, ExprCall, Operator};
 use std::collections::BTreeMap;
@@ -8,13 +8,33 @@ pub(super) fn is_filter_present(expr: &Expr, scope: &Scope) -> bool {
     match expr {
         Expr::NoneLiteral(_) => false,
         Expr::FString(_) => true,
-        _ => bindings::resolve_expr(expr, scope) == Some(Binding::Condition),
+        _ => match bindings::resolve_expr(expr, scope) {
+            Some(Binding::Condition) => true,
+            Some(Binding::Uncertain(u)) => u.condition,
+            _ => false,
+        },
     }
 }
 
 pub(super) fn is_max_items_capped(call: &ExprCall) -> bool {
-    if kwarg(call, "FilterExpression").is_some_and(|e| !matches!(e, Expr::NoneLiteral(_))) {
+    if has_kwargs_unpack(call) {
         return false;
+    }
+    if ["FilterExpression", "ScanFilter", "QueryFilter"]
+        .into_iter()
+        .any(|name| kwarg(call, name).is_some_and(|e| !matches!(e, Expr::NoneLiteral(_))))
+    {
+        return false;
+    }
+    if let Some(select) = kwarg(call, "Select") {
+        if !matches!(select, Expr::NoneLiteral(_))
+            && !matches!(
+                str_literal(select).as_deref(),
+                Some("ALL_ATTRIBUTES" | "ALL_PROJECTED_ATTRIBUTES" | "SPECIFIC_ATTRIBUTES")
+            )
+        {
+            return false;
+        }
     }
     let Some(Expr::Dict(dict)) = kwarg(call, "PaginationConfig") else {
         return false;

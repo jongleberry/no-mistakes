@@ -96,33 +96,81 @@ t = (w11 := 1) and (w12 := 2)
     }
     assert!(!names.contains("w_ignored"));
 
-    let mut scope: BTreeMap<String, &'static str> = BTreeMap::from([
-        ("w1".into(), "known"),
-        ("w2".into(), "known"),
-        ("w3".into(), "known"),
-        ("w9".into(), "known"),
-        ("w11".into(), "known"),
-        ("w12".into(), "known"),
-    ]);
-    let unc = |v: &&'static str| (*v == "known").then_some("uncertain");
-    for stmt in &stmts {
-        if let Stmt::Assign(a) = stmt {
-            apply_walrus(&a.value, &mut scope, false, unc);
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum TestBind {
+        Known,
+        Other,
+        Uncertain(u8),
+    }
+    impl ScopeBinding for TestBind {
+        fn to_uncertain(&self) -> Self {
+            match self {
+                Self::Known => Self::Uncertain(1),
+                Self::Other => Self::Uncertain(2),
+                Self::Uncertain(bits) => Self::Uncertain(*bits),
+            }
+        }
+        fn combine_uncertain(self, other: Self) -> Self {
+            let (Self::Uncertain(a), Self::Uncertain(b)) =
+                (self.to_uncertain(), other.to_uncertain())
+            else {
+                unreachable!()
+            };
+            Self::Uncertain(a | b)
         }
     }
-    assert_eq!(scope.get("w1"), Some(&"uncertain"));
-    assert_eq!(scope.get("w2"), Some(&"uncertain"));
-    assert_eq!(scope.get("w3"), Some(&"uncertain"));
+    let resolve = |e: &Expr, _s: &BTreeMap<String, TestBind>| match e {
+        Expr::Name(n) if n.id.as_str() == "same" => Some(TestBind::Known),
+        Expr::Name(n) if n.id.as_str() == "alt" => Some(TestBind::Other),
+        _ => None,
+    };
+
+    let mut scope: BTreeMap<String, TestBind> = BTreeMap::from([
+        ("w1".into(), TestBind::Known),
+        ("w2".into(), TestBind::Known),
+        ("w3".into(), TestBind::Known),
+        ("w9".into(), TestBind::Known),
+        ("w11".into(), TestBind::Known),
+        ("w12".into(), TestBind::Known),
+    ]);
+    for stmt in &stmts {
+        if let Stmt::Assign(a) = stmt {
+            apply_walrus(&a.value, &mut scope, false, resolve);
+        }
+    }
+    assert_eq!(scope.get("w1"), Some(&TestBind::Uncertain(1)));
+    assert_eq!(scope.get("w2"), Some(&TestBind::Uncertain(1)));
+    assert_eq!(scope.get("w3"), Some(&TestBind::Uncertain(1)));
     assert!(!scope.contains_key("w9"));
     assert!(!scope.contains_key("w11"));
-    assert_eq!(scope.get("w12"), Some(&"uncertain"));
+    assert_eq!(scope.get("w12"), Some(&TestBind::Uncertain(1)));
 
-    let mut name_scope: BTreeMap<String, &'static str> = BTreeMap::from([("p".into(), "known")]);
-    let Stmt::Expr(e) = &parse_stmts("cond and (p := vals)")[0] else {
-        panic!("expected expr");
-    };
-    apply_walrus(&e.value, &mut name_scope, false, unc);
-    assert_eq!(name_scope.get("p"), Some(&"uncertain"));
+    let mut name_scope: BTreeMap<String, TestBind> =
+        BTreeMap::from([("p".into(), TestBind::Known), ("q".into(), TestBind::Known)]);
+    for src in [
+        "cond and (p := alt)",
+        "cond and (q := same)",
+        "cond and (r := alt)",
+    ] {
+        let Stmt::Expr(e) = &parse_stmts(src)[0] else {
+            panic!("expected expr");
+        };
+        apply_walrus(&e.value, &mut name_scope, false, resolve);
+    }
+    assert_eq!(name_scope.get("p"), Some(&TestBind::Uncertain(3)));
+    assert_eq!(name_scope.get("q"), Some(&TestBind::Known));
+    assert_eq!(name_scope.get("r"), Some(&TestBind::Uncertain(2)));
+
+    let merged_ab = merge_scopes(&[
+        BTreeMap::from([("x".into(), TestBind::Known)]),
+        BTreeMap::from([("x".into(), TestBind::Other)]),
+    ]);
+    let merged_ba = merge_scopes(&[
+        BTreeMap::from([("x".into(), TestBind::Other)]),
+        BTreeMap::from([("x".into(), TestBind::Known)]),
+    ]);
+    assert_eq!(merged_ab, merged_ba);
+    assert_eq!(merged_ab.get("x"), Some(&TestBind::Uncertain(3)));
 }
 
 #[test]

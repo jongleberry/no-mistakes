@@ -30,7 +30,7 @@ impl Walker<'_> {
 
     pub(super) fn eval_expr(&mut self, expr: &Expr, scope: &mut Scope, conditional: bool) {
         self.expr(expr, scope);
-        scope_flow::apply_walrus(expr, scope, conditional, bindings::uncertain_binding);
+        scope_flow::apply_walrus(expr, scope, conditional, bindings::resolve_expr);
     }
 
     pub(super) fn eval_target(&mut self, target: &Expr, scope: &mut Scope, conditional: bool) {

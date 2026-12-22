@@ -2,8 +2,8 @@ use crate::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_repo
 use serde_json::Value;
 use std::path::PathBuf;
 
-fn file_findings(report: &Value, file: &str) -> Vec<(String, String)> {
-    let mut out = report["python-module-scope-parity"]["report"]["rules"]
+fn file_findings(report: &Value, key: &str, file: &str) -> Vec<(String, String)> {
+    let mut out = report[key]["report"]["rules"]
         .as_array()
         .expect("rules array")
         .iter()
@@ -56,16 +56,32 @@ fn python_module_scope_parity_check_json_snapshot() {
         &[],
         &[],
     );
-    let d_top = file_findings(&report, "dynamo_module_top.py");
-    let d_via_fn = file_findings(&report, "dynamo_module_via_fn.py");
-    let d_fn = file_findings(&report, "dynamo_function.py");
+    let d_top = file_findings(
+        &report,
+        "python-module-scope-parity",
+        "dynamo_module_top.py",
+    );
+    let d_via_fn = file_findings(
+        &report,
+        "python-module-scope-parity",
+        "dynamo_module_via_fn.py",
+    );
+    let d_fn = file_findings(&report, "python-module-scope-parity", "dynamo_function.py");
     assert!(!d_top.is_empty(), "expected DynamoDB findings");
     assert_eq!(d_top, d_via_fn, "module top vs module via fn parity");
     assert_eq!(d_top, d_fn, "module vs function parity for DynamoDB");
 
-    let c_top = file_findings(&report, "celery_module_top.py");
-    let c_via_fn = file_findings(&report, "celery_module_via_fn.py");
-    let c_fn = file_findings(&report, "celery_function.py");
+    let c_top = file_findings(
+        &report,
+        "python-module-scope-parity",
+        "celery_module_top.py",
+    );
+    let c_via_fn = file_findings(
+        &report,
+        "python-module-scope-parity",
+        "celery_module_via_fn.py",
+    );
+    let c_fn = file_findings(&report, "python-module-scope-parity", "celery_function.py");
     assert!(!c_top.is_empty(), "expected Celery findings");
     assert_eq!(c_top, c_via_fn, "module top vs module via fn parity");
     assert_eq!(c_top, c_fn, "module vs function parity for Celery");
@@ -76,10 +92,33 @@ fn python_module_scope_parity_check_json_snapshot() {
         "celery_clean_module.py",
         "celery_clean_function.py",
     ] {
+        let got = file_findings(&report, "python-module-scope-parity", clean);
+        assert!(got.is_empty(), "expected no findings for {clean}: {got:?}");
+    }
+}
+
+#[test]
+fn python_uncertain_bindings_check_json_snapshot() {
+    let uncertain = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/python-uncertain-bindings");
+    let report = assert_saved_fixture_report(
+        "python_uncertain_bindings",
+        &[(
+            "python-uncertain-bindings",
+            uncertain.clone(),
+            uncertain.join(".no-mistakes.yml"),
+        )],
+        &[],
+        &[],
+    );
+    for reported in ["dynamo_reported.py", "celery_reported.py"] {
         assert!(
-            file_findings(&report, clean).is_empty(),
-            "expected no findings for {clean}: {:?}",
-            file_findings(&report, clean)
+            !file_findings(&report, "python-uncertain-bindings", reported).is_empty(),
+            "expected findings for {reported}"
         );
+    }
+    for clean in ["dynamo_clean.py", "celery_clean.py"] {
+        let got = file_findings(&report, "python-uncertain-bindings", clean);
+        assert!(got.is_empty(), "expected no findings for {clean}: {got:?}");
     }
 }

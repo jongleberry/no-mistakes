@@ -37,7 +37,7 @@ impl Walker<'_> {
         if !has_else {
             paths.push(fallthrough);
         }
-        *scope = scope_flow::merge_scopes(&paths, bindings::uncertain_binding);
+        *scope = scope_flow::merge_scopes(&paths);
     }
 
     pub(super) fn visit_with(&mut self, node: &StmtWith, scope: &mut Scope) {
@@ -61,8 +61,7 @@ impl Walker<'_> {
         self.stmts(&node.body, &mut body_scope);
         let mut normal_scope = body_scope.clone();
         self.stmts(&node.orelse, &mut normal_scope);
-        let except_entry =
-            scope_flow::merge_scopes(&[before_try, body_scope], bindings::uncertain_binding);
+        let except_entry = scope_flow::merge_scopes(&[before_try, body_scope]);
         let mut paths = vec![normal_scope];
         for handler in &node.handlers {
             let ExceptHandler::ExceptHandler(h) = handler;
@@ -79,7 +78,7 @@ impl Walker<'_> {
             }
             paths.push(inner);
         }
-        let mut post_try = scope_flow::merge_scopes(&paths, bindings::uncertain_binding);
+        let mut post_try = scope_flow::merge_scopes(&paths);
         self.stmts(&node.finalbody, &mut post_try);
         *scope = post_try;
     }
@@ -93,13 +92,8 @@ impl Walker<'_> {
             scope_flow::hide_pattern(&case.pattern, &mut case_scope);
             if let Some(guard) = &case.guard {
                 self.expr(guard, &case_scope);
-                scope_flow::apply_walrus(
-                    guard,
-                    &mut case_scope,
-                    false,
-                    bindings::uncertain_binding,
-                );
-                scope_flow::apply_walrus(guard, scope, true, bindings::uncertain_binding);
+                scope_flow::apply_walrus(guard, &mut case_scope, false, bindings::resolve_expr);
+                scope_flow::apply_walrus(guard, scope, true, bindings::resolve_expr);
             }
             self.stmts(&case.body, &mut case_scope);
             paths.push(case_scope);
@@ -110,7 +104,7 @@ impl Walker<'_> {
         if !exhaustive {
             paths.push(scope.clone());
         }
-        *scope = scope_flow::merge_scopes(&paths, bindings::uncertain_binding);
+        *scope = scope_flow::merge_scopes(&paths);
     }
 
     pub(super) fn visit_for(&mut self, node: &StmtFor, scope: &mut Scope) {
@@ -129,7 +123,7 @@ impl Walker<'_> {
                 self.expr(&node.iter, scope);
             }
         }
-        scope_flow::apply_walrus(&node.iter, scope, false, bindings::uncertain_binding);
+        scope_flow::apply_walrus(&node.iter, scope, false, bindings::resolve_expr);
         let non_empty = scope_flow::is_non_empty_iter(&node.iter);
         self.eval_target(&node.target, scope, !non_empty);
         let mut target_scope = scope.clone();
@@ -141,10 +135,7 @@ impl Walker<'_> {
             let mut else_scope = if non_empty {
                 body_scope.clone()
             } else {
-                scope_flow::merge_scopes(
-                    &[scope.clone(), body_scope.clone()],
-                    bindings::uncertain_binding,
-                )
+                scope_flow::merge_scopes(&[scope.clone(), body_scope.clone()])
             };
             self.stmts(&node.orelse, &mut else_scope);
             vec![else_scope]
@@ -159,7 +150,7 @@ impl Walker<'_> {
                 paths.push(body_scope);
             }
         }
-        *scope = scope_flow::merge_scopes(&paths, bindings::uncertain_binding);
+        *scope = scope_flow::merge_scopes(&paths);
     }
 
     pub(super) fn visit_while(&mut self, node: &StmtWhile, scope: &mut Scope) {
@@ -168,10 +159,7 @@ impl Walker<'_> {
         self.in_loop(LoopState::While, |w| w.stmts(&node.body, &mut body_scope));
         let has_break = scope_flow::contains_break(&node.body);
         let paths = if !node.orelse.is_empty() {
-            let mut else_scope = scope_flow::merge_scopes(
-                &[scope.clone(), body_scope.clone()],
-                bindings::uncertain_binding,
-            );
+            let mut else_scope = scope_flow::merge_scopes(&[scope.clone(), body_scope.clone()]);
             self.stmts(&node.orelse, &mut else_scope);
             let mut out = vec![else_scope];
             if has_break {
@@ -182,6 +170,6 @@ impl Walker<'_> {
         } else {
             vec![scope.clone(), body_scope]
         };
-        *scope = scope_flow::merge_scopes(&paths, bindings::uncertain_binding);
+        *scope = scope_flow::merge_scopes(&paths);
     }
 }

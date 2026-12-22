@@ -17,7 +17,7 @@ impl<'a> NavFrame<'a> {
                                 match seg {
                                     TemplateSegment::Known(text) => push_known(&mut segments, text),
                                     TemplateSegment::Unknown => {
-                                        segments.push(TemplateSegment::Unknown)
+                                        segments.push(TemplateSegment::Unknown);
                                     }
                                 }
                             }

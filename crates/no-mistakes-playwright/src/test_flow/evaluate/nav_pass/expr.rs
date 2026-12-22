@@ -114,7 +114,7 @@ impl<'a> NavPass<'a, '_, '_> {
     }
 }
 
-impl<'a> NavFrame<'a> {
+impl NavFrame<'_> {
     pub(super) fn references_fixture(&self, references: &ContainerReferences) -> bool {
         (references.uses_this && self.object.is_some())
             || references

@@ -159,9 +159,9 @@ pub(super) fn classify(
                     return Handle::Query(handle);
                 }
             }
-            if let Some(text) = super::text::composition(scopes, peeled, bindings, locals) {
+            if let Some((id, text)) = super::text::composition(scopes, peeled, bindings, locals) {
                 return Handle::Text {
-                    id: Some(origin::byte_start(peeled)),
+                    id: id.or(Some(origin::byte_start(peeled))),
                     text,
                 };
             }

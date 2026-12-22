@@ -51,7 +51,23 @@ pub(super) fn match_literals(
         if values.iter().all(|value| value == &values[0]) {
             return Text::literal(&values[0]);
         }
-        return Text::from_parts(vec![Part::Hole(Source::Unknown)]);
+        // Differing literal arms keep each literal as an alternative, as
+        // if/else does. Above the alternative limit the match collapses to
+        // one opaque hole rather than an incomplete entry: it is bounded.
+        let mut distinct: Vec<&String> = Vec::new();
+        for value in &values {
+            if !distinct.contains(&value) {
+                distinct.push(value);
+            }
+        }
+        if distinct.len() > super::ALTERNATIVE_LIMIT {
+            return Text::from_parts(vec![Part::Hole(Source::Unknown)]);
+        }
+        let mut out = Text::literal(distinct[0]);
+        for value in &distinct[1..] {
+            out.union(&Text::literal(value));
+        }
+        return out;
     }
     let mut out: Option<Text> = None;
     for arm in &matched.arms {

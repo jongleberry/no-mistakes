@@ -176,8 +176,14 @@ fn a_match_over_literals_validates_the_rebound_parameter() {
         }
         "#,
     );
-    assert_eq!(found.len(), 1, "{found:#?}");
-    assert!(found[0].identifier_origins.is_empty(), "{found:#?}");
+    // Each literal arm is its own alternative now, and every one is bounded.
+    assert_eq!(found.len(), 2, "{found:#?}");
+    assert!(
+        found
+            .iter()
+            .all(|execution| execution.identifier_origins.is_empty()),
+        "{found:#?}"
+    );
 }
 
 #[test]

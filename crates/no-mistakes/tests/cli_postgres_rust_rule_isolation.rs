@@ -2,7 +2,7 @@
 //! what every other PostgreSQL rule reports over the saved Rust fixtures: each
 //! fixture runs twice, once with the rule configured and once without, and the
 //! findings, advisories and incomplete entries of every other rule must be
-//! identical. The rust-sqlx-sort-direction fixture adds the review's
+//! identical. The rust-sqlx-sort-direction fixture adds the
 //! `ORDER BY id {direction} FOR UPDATE` case to the sweep.
 use serde_json::Value;
 use std::path::{Path, PathBuf};

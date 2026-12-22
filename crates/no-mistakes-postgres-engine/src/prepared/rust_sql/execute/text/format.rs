@@ -151,7 +151,7 @@ fn argument(
     if let Ok(index) = name.parse::<usize>() {
         return arguments.positional(scopes, index, bindings, locals);
     }
-    if name.chars().all(|c| c == '_' || c.is_ascii_alphanumeric()) {
+    if name.chars().all(|c| c == '_' || c.is_alphanumeric()) {
         if let Some(expr) = arguments.named.get(name) {
             return expression(scopes, expr, bindings, locals);
         }

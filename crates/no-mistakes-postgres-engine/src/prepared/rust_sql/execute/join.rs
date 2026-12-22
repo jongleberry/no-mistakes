@@ -58,6 +58,14 @@ fn weaken(handle: &Handle) -> Handle {
 }
 
 fn disagree(left: &Handle, right: &Handle) -> Handle {
+    // A parameter reads as its text on either side of the join: one parameter
+    // hole that keeps the parameter's binding id. Two different parameters
+    // then keep both holes as alternatives with no shared identity, exactly
+    // like any other pair of differing compositions.
+    let left_text = input_text(left);
+    let right_text = input_text(right);
+    let left = left_text.as_ref().unwrap_or(left);
+    let right = right_text.as_ref().unwrap_or(right);
     match (left, right) {
         (Handle::Query(a), Handle::Query(b)) => {
             let mut query = a.clone();
@@ -167,4 +175,12 @@ fn opaque(handle: &Handle) -> bool {
         handle,
         Handle::Text { .. } | Handle::Builder(_) | Handle::Query(_)
     )
+}
+
+/// A parameter handle as text; every other handle stays as it is.
+fn input_text(handle: &Handle) -> Option<Handle> {
+    if !matches!(handle, Handle::Input { .. }) {
+        return None;
+    }
+    super::text::handle_text(handle).map(|(id, text)| Handle::Text { id, text })
 }

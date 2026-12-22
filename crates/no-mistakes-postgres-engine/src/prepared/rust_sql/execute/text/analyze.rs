@@ -59,16 +59,19 @@ pub(crate) fn expression(
 }
 
 /// Analyze syntax that is visibly textual. Opaque values stay ordinary values,
-/// so opaque SQL cannot acquire unsafe identifier provenance by accident.
+/// so opaque SQL cannot acquire unsafe identifier provenance by accident. A
+/// copy of a parameter or of tracked text keeps the copied binding's identity;
+/// anything composite carries no identity of its own here, so the caller
+/// assigns the expression's.
 pub(crate) fn composition(
     scopes: &[BTreeMap<String, Handle>],
     expr: &Expr,
     bindings: &crate::prepared::rust_sql::bindings::Bindings,
     locals: &[crate::prepared::rust_sql::bindings::Bindings],
-) -> Option<Text> {
+) -> Option<(Option<u32>, Text)> {
     let expr = peel(expr);
     if environment_key(expr).is_some() {
-        return Some(expression(scopes, expr, bindings, locals));
+        return Some((None, expression(scopes, expr, bindings, locals)));
     }
     match expr {
         Expr::Lit(ExprLit {
@@ -76,18 +79,16 @@ pub(crate) fn composition(
         })
         | Expr::Match(_)
         | Expr::If(_)
-        | Expr::Macro(_) => Some(expression(scopes, expr, bindings, locals)),
+        | Expr::Macro(_) => Some((None, expression(scopes, expr, bindings, locals))),
         Expr::Binary(binary) if matches!(binary.op, BinOp::Add(_)) => {
-            Some(expression(scopes, expr, bindings, locals))
+            Some((None, expression(scopes, expr, bindings, locals)))
         }
         Expr::Path(path) => path.path.get_ident().and_then(|ident| {
-            match scope::lookup(scopes, &ident.to_string()) {
-                Some(Handle::Text { .. }) => Some(expression(scopes, expr, bindings, locals)),
-                _ => None,
-            }
+            let handle = scope::lookup(scopes, &ident.to_string())?;
+            super::handle_text(&handle)
         }),
         Expr::Call(_) if assert_sql_safe(expr, bindings, locals).is_some() => {
-            Some(expression(scopes, expr, bindings, locals))
+            Some((None, expression(scopes, expr, bindings, locals)))
         }
         _ => None,
     }
@@ -115,15 +116,10 @@ fn assert_sql_safe<'a>(
 
 pub(crate) fn named(scopes: &[BTreeMap<String, Handle>], name: &str) -> Text {
     match scope::lookup(scopes, name) {
-        Some(Handle::Text { text, .. }) => text,
-        Some(Handle::Input {
-            index, name, ty, ..
-        }) => Text::from_parts(vec![Part::Hole(Source::Parameter {
-            index,
-            name,
-            bounded: ty.bounded(),
-        })]),
-        _ => Text::unknown(),
+        Some(handle) => super::handle_text(&handle)
+            .map(|(_, text)| text)
+            .unwrap_or_else(Text::unknown),
+        None => Text::unknown(),
     }
 }
 
@@ -135,7 +131,7 @@ pub(super) fn peel(expr: &Expr) -> &Expr {
         Expr::MethodCall(call)
             if matches!(
                 call.method.to_string().as_str(),
-                "unwrap" | "as_str" | "to_owned" | "to_string" | "clone"
+                "unwrap" | "as_str" | "to_owned" | "to_string" | "clone" | "leak"
             ) && call.args.is_empty() =>
         {
             peel(&call.receiver)
@@ -144,8 +140,25 @@ pub(super) fn peel(expr: &Expr) -> &Expr {
         Expr::MethodCall(call) if call.method == "expect" && call.args.len() == 1 => {
             peel(&call.receiver)
         }
+        // `String::from(x)` is a copy of `x`.
+        Expr::Call(call)
+            if call.args.len() == 1 && string_from(&call.func) =>
+        {
+            peel(call.args.first().expect("one argument"))
+        }
         _ => expr,
     }
+}
+
+fn string_from(func: &Expr) -> bool {
+    let Expr::Path(path) = func else { return false };
+    let segments: Vec<_> = path
+        .path
+        .segments
+        .iter()
+        .map(|segment| segment.ident.to_string())
+        .collect();
+    matches!(segments.as_slice(), [.., string, from] if string == "String" && from == "from")
 }
 
 fn environment_key(expr: &Expr) -> Option<Option<String>> {

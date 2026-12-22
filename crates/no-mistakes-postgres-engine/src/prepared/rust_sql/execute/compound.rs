@@ -29,9 +29,8 @@ pub(super) fn compound_assign(flow: &mut Flow, expr: &ExprBinary) {
                 &flow.bindings,
                 &flow.locals,
             ));
-            // `+=` rebinds the local to a changed value: a new identity, as
-            // main's reassignment handling produced. `push_str` mutates in
-            // place and keeps it.
+            // `+=` rebinds the local to a changed value: a new identity.
+            // `push_str` mutates in place and keeps it.
             scope::replace(
                 &mut flow.scopes,
                 &name,

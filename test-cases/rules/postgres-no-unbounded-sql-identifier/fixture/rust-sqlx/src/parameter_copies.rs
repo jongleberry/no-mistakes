@@ -1,0 +1,413 @@
+// A parameter reaches the SQL text through every kind of local: each case
+// must report the parameter or list it as incomplete, never stay silent.
+
+async fn pcopy_let_copy_straight(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let table = p;
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_let_copy_if_lit_first(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = "items";
+        if flag { table = p; }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_let_copy_if_param_first(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = p;
+        if flag { table = "items"; }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_let_copy_match_arm(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = "items";
+        match flag {
+            true => { table = p; }
+            false => {}
+        }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_let_copy_loop(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = "items";
+        while flag {
+            table = p;
+            break;
+        }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_assign_straight(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = "items";
+        table = p;
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_assign_if_lit_first(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = "items";
+        if flag { table = p; }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_assign_if_param_first(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = p;
+        if flag { table = "items"; }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_assign_match_arm(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = "items";
+        match flag {
+            true => { table = p; }
+            false => {}
+        }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_assign_loop(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = "items";
+        while flag {
+            table = p;
+            break;
+        }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_to_string_straight(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let table = p.to_string();
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_to_string_if_lit_first(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = "items".to_string();
+        if flag { table = p.to_string(); }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_to_string_if_param_first(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = p.to_string();
+        if flag { table = "items".to_string(); }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_to_string_match_arm(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = "items".to_string();
+        match flag {
+            true => { table = p.to_string(); }
+            false => {}
+        }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_to_string_loop(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = "items".to_string();
+        while flag {
+            table = p.to_string();
+            break;
+        }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_to_owned_straight(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let table = p.to_owned();
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_to_owned_if_lit_first(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = "items".to_owned();
+        if flag { table = p.to_owned(); }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_to_owned_if_param_first(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = p.to_owned();
+        if flag { table = "items".to_owned(); }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_to_owned_match_arm(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = "items".to_owned();
+        match flag {
+            true => { table = p.to_owned(); }
+            false => {}
+        }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_to_owned_loop(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = "items".to_owned();
+        while flag {
+            table = p.to_owned();
+            break;
+        }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_clone_straight(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let table = p.clone();
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_clone_if_lit_first(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = "items";
+        if flag { table = p.clone(); }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_clone_if_param_first(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = p.clone();
+        if flag { table = "items"; }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_clone_match_arm(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = "items";
+        match flag {
+            true => { table = p.clone(); }
+            false => {}
+        }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_clone_loop(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = "items";
+        while flag {
+            table = p.clone();
+            break;
+        }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_as_str_straight(db: &::sqlx::PgPool, p: String, flag: bool) -> Result<(), ::sqlx::Error> {
+    let table = p.as_str();
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_as_str_if_lit_first(db: &::sqlx::PgPool, p: String, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = "items";
+        if flag { table = p.as_str(); }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_as_str_if_param_first(db: &::sqlx::PgPool, p: String, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = p.as_str();
+        if flag { table = "items"; }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_as_str_match_arm(db: &::sqlx::PgPool, p: String, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = "items";
+        match flag {
+            true => { table = p.as_str(); }
+            false => {}
+        }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_as_str_loop(db: &::sqlx::PgPool, p: String, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = "items";
+        while flag {
+            table = p.as_str();
+            break;
+        }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_string_from_straight(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let table = String::from(p);
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_string_from_if_lit_first(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = String::from("items");
+        if flag { table = String::from(p); }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_string_from_if_param_first(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = String::from(p);
+        if flag { table = String::from("items"); }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_string_from_match_arm(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = String::from("items");
+        match flag {
+            true => { table = String::from(p); }
+            false => {}
+        }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_string_from_loop(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    let mut table = String::from("items");
+        while flag {
+            table = String::from(p);
+            break;
+        }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+async fn pcopy_two_params_joined(
+    db: &::sqlx::PgPool,
+    first_table: &str,
+    second_table: &str,
+    flag: bool,
+) -> Result<(), ::sqlx::Error> {
+    let mut table = first_table;
+    if flag {
+        table = second_table;
+    }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(&sql).execute(db).await?;
+    Ok(())
+}
+
+fn pcopy_helper_build_straight(
+    sql_in: &str,
+    flag: bool,
+) -> ::sqlx::query::Query<'static, ::sqlx::Postgres, ::sqlx::postgres::PgArguments> {
+    let table = sql_in.to_string();
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(sql.leak())
+}
+
+async fn pcopy_helper_straight(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    pcopy_helper_build_straight(p, flag).execute(db).await?;
+    Ok(())
+}
+
+fn pcopy_helper_build_if_lit_first(
+    sql_in: &str,
+    flag: bool,
+) -> ::sqlx::query::Query<'static, ::sqlx::Postgres, ::sqlx::postgres::PgArguments> {
+    let mut table = "items".to_string();
+        if flag { table = sql_in.to_string(); }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(sql.leak())
+}
+
+async fn pcopy_helper_if_lit_first(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    pcopy_helper_build_if_lit_first(p, flag).execute(db).await?;
+    Ok(())
+}
+
+fn pcopy_helper_build_if_param_first(
+    sql_in: &str,
+    flag: bool,
+) -> ::sqlx::query::Query<'static, ::sqlx::Postgres, ::sqlx::postgres::PgArguments> {
+    let mut table = sql_in.to_string();
+        if flag { table = "items".to_string(); }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(sql.leak())
+}
+
+async fn pcopy_helper_if_param_first(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    pcopy_helper_build_if_param_first(p, flag).execute(db).await?;
+    Ok(())
+}
+
+fn pcopy_helper_build_match_arm(
+    sql_in: &str,
+    flag: bool,
+) -> ::sqlx::query::Query<'static, ::sqlx::Postgres, ::sqlx::postgres::PgArguments> {
+    let mut table = "items".to_string();
+        match flag {
+            true => { table = sql_in.to_string(); }
+            false => {}
+        }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(sql.leak())
+}
+
+async fn pcopy_helper_match_arm(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    pcopy_helper_build_match_arm(p, flag).execute(db).await?;
+    Ok(())
+}
+
+fn pcopy_helper_build_loop(
+    sql_in: &str,
+    flag: bool,
+) -> ::sqlx::query::Query<'static, ::sqlx::Postgres, ::sqlx::postgres::PgArguments> {
+    let mut table = "items".to_string();
+        while flag {
+            table = sql_in.to_string();
+            break;
+        }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(sql.leak())
+}
+
+async fn pcopy_helper_loop(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    pcopy_helper_build_loop(p, flag).execute(db).await?;
+    Ok(())
+}

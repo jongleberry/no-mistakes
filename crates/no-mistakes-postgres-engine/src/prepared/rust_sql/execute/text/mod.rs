@@ -44,6 +44,30 @@ pub(super) enum Source {
     },
 }
 
+/// The one place a handle is read as text. Tracked text keeps its composition
+/// and identity; a parameter becomes text with one parameter hole and keeps
+/// its binding id, so a copy of it is the same value for row-key identity.
+/// Anything else is not text.
+pub(super) fn handle_text(handle: &Handle) -> Option<(Option<u32>, Text)> {
+    match handle {
+        Handle::Text { id, text } => Some((*id, text.clone())),
+        Handle::Input {
+            id,
+            index,
+            name,
+            ty,
+        } => Some((
+            Some(*id),
+            Text::from_parts(vec![Part::Hole(Source::Parameter {
+                index: *index,
+                name: name.clone(),
+                bounded: ty.bounded(),
+            })]),
+        )),
+        _ => None,
+    }
+}
+
 impl Default for Text {
     fn default() -> Self {
         Self {

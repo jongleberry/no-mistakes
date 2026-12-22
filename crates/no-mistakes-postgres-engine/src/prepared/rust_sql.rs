@@ -30,6 +30,8 @@ mod text_incomplete_tests;
 #[cfg(test)]
 mod text_input_type_tests;
 #[cfg(test)]
+mod text_parameter_copy_tests;
+#[cfg(test)]
 mod text_mutation_tests;
 #[cfg(test)]
 mod text_origin_tests;

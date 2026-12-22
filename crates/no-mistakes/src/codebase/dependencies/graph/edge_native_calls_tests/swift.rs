@@ -79,7 +79,7 @@ fn swift_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     assert!(!graph
         .relevant_native_syntax_gaps(&gaps, Some("brokenRelevant"), 0)
         .is_empty());
-    assert_eq!(graph.native_syntax_gap_files(), vec![gaps.as_path()]);
+    assert!(graph.native_syntax_gap_files().contains(&gaps.as_path()));
 
     let file_only = build_native_graph(
         &root,

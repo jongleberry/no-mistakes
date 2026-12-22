@@ -68,6 +68,7 @@ impl WalkCtx<'_> {
         let locals_before = self.out.locals.len();
         let decls_before = self.out.decls.len();
         let parent_err = node_in_syntax_error(node);
+        let mut macro_decl_scopes = crate::fx::fx_map();
         let mut sub = WalkCtx {
             source: &wrapped,
             mod_path: self.mod_path.clone(),
@@ -75,6 +76,7 @@ impl WalkCtx<'_> {
             caller_scope: self.caller_scope.clone(),
             block_id: self.block_id,
             in_expr_block: true,
+            decl_scopes: &mut macro_decl_scopes,
             out: self.out,
         };
         if let Some(body) = tree

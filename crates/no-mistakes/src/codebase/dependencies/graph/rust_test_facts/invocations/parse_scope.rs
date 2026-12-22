@@ -1,37 +1,78 @@
+use super::parse::WalkCtx;
 use super::parse_bindings::extract_type_path;
 use super::parse_use::clean_ident;
+use crate::fx::FxHashMap;
 use tree_sitter::Node;
 
-pub(super) fn rust_node_scope(node: Node<'_>, source: &str) -> (Option<String>, bool) {
-    let (mut parts, mut inside_body, mut current) = (Vec::new(), false, node.parent());
+impl WalkCtx<'_> {
+    pub(super) fn record_container_scope(&mut self, node_id: usize, name: &str) {
+        if self.caller_scope.is_none() && !self.in_expr_block {
+            let mut parts = self.mod_path.clone();
+            parts.push(name.to_string());
+            self.decl_scopes.insert(node_id, parts.join("::"));
+        }
+    }
+
+    pub(super) fn walk_type_item(&mut self, node: Node<'_>) {
+        if let Some(name) = node
+            .child_by_field_name("name")
+            .map(|n| clean_ident(&self.source[n.byte_range()]))
+            .filter(|s| !s.is_empty())
+        {
+            self.record_container_scope(node.id(), &name);
+            self.out.types.push((self.mod_path.clone(), name));
+        }
+        self.walk_children(node);
+    }
+
+    pub(super) fn walk_trait_item(&mut self, node: Node<'_>) {
+        let name = node
+            .child_by_field_name("name")
+            .map(|n| clean_ident(&self.source[n.byte_range()]))
+            .filter(|s| !s.is_empty());
+        if let Some(ref ty) = name {
+            self.record_container_scope(node.id(), ty);
+            self.out.types.push((self.mod_path.clone(), ty.clone()));
+        }
+        let prev = std::mem::replace(&mut self.impl_type, name);
+        self.walk_children(node);
+        self.impl_type = prev;
+    }
+
+    pub(super) fn walk_impl_item(&mut self, node: Node<'_>) {
+        let ty = node
+            .child_by_field_name("type")
+            .and_then(|t| extract_type_path(t, self.source))
+            .map(|s| s.join("::"));
+        if let Some(ref name) = ty {
+            self.record_container_scope(node.id(), name);
+        }
+        let prev = std::mem::replace(&mut self.impl_type, ty);
+        self.walk_children(node);
+        self.impl_type = prev;
+    }
+}
+
+pub(super) fn rust_node_scope(
+    node: Node<'_>,
+    decl_scopes: &FxHashMap<usize, String>,
+) -> (Option<String>, bool) {
+    let (mut inside_body, mut current) = (false, node.parent());
     while let Some(parent) = current {
         match parent.kind() {
             "block" | "declaration_list" | "field_declaration_list" | "enum_variant_list" => {
                 inside_body = true;
             }
-            "function_item" | "mod_item" | "struct_item" | "enum_item" | "trait_item" => {
-                if let Some(n) = parent.child_by_field_name("name") {
-                    parts.push(clean_ident(&source[n.byte_range()]));
-                }
-            }
-            "impl_item" => {
-                if let Some(ty) = parent
-                    .child_by_field_name("type")
-                    .and_then(|t| extract_type_path(t, source))
-                {
-                    parts.push(ty.join("::"));
-                }
-            }
             "use_declaration" | "extern_crate_declaration" => return (None, true),
-            _ => {}
+            _ => {
+                if let Some(scope) = decl_scopes.get(&parent.id()) {
+                    return (Some(scope.clone()), !inside_body);
+                }
+            }
         }
         current = parent.parent();
     }
-    if parts.is_empty() {
-        return (None, true);
-    }
-    parts.reverse();
-    (Some(parts.join("::")), !inside_body)
+    (None, true)
 }
 
 pub(super) fn extract_mod_path_attr(node: Node<'_>, source: &str) -> Option<String> {

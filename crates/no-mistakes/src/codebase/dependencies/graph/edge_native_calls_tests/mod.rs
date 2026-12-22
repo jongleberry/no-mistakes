@@ -6,6 +6,7 @@ mod ambiguity;
 mod call_parity;
 mod csharp;
 mod demand;
+mod local_fn_syntax_gaps;
 mod rust;
 mod rust_call_scopes;
 mod rust_targets;
@@ -151,7 +152,7 @@ fn native_syntax_gap_relevance_matches_file_range_and_ancestor_scopes() {
     assert!(range_gap.is_relevant_to(Some("Other"), 60));
     assert!(range_gap.is_relevant_to(Some("Outer::inner"), 100));
     assert!(range_gap.is_relevant_to(Some("Outer.inner"), 100));
-    assert!(range_gap.is_relevant_to(Some("Outer#b3"), 100));
+    assert!(!range_gap.is_relevant_to(Some("Outer#2"), 100));
     assert!(!range_gap.is_relevant_to(Some("OuterSibling"), 100));
     assert!(!range_gap.is_relevant_to(None, 100));
 

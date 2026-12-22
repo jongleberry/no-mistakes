@@ -1,10 +1,30 @@
 use super::parse::WalkCtx;
 use super::parse_helpers::{clean_ident, extract_type_name};
+use super::parse_nav::extract_call_kind;
 use super::parse_patterns::{collect_pattern_names, push_swift_local, record_pattern_bindings};
-use super::types::{SwiftLocalBinding, SwiftLocalKind};
+use super::types::{SwiftInvocation, SwiftLocalBinding, SwiftLocalKind};
+use crate::codebase::lang_frontends::native_syntax_gaps::node_in_syntax_error;
 use tree_sitter::Node;
 
 impl WalkCtx<'_> {
+    pub(super) fn record_call(&mut self, node: Node<'_>) {
+        let Some(callee) = node.named_child(0) else {
+            return;
+        };
+        let (source_callee, kind) = extract_call_kind(callee, self.source);
+        self.out.invocations.push(SwiftInvocation {
+            start_byte: node.start_byte(),
+            end_byte: node.end_byte(),
+            line: node.start_position().row as u32 + 1,
+            owner_type: self.current_type(),
+            caller_scope: self.caller_scope.clone(),
+            block_id: self.block_id,
+            source_callee,
+            kind,
+            in_error_node: node_in_syntax_error(node),
+        });
+    }
+
     pub(super) fn walk_expr_stmt(&mut self, node: Node<'_>) {
         let prev_in = std::mem::replace(&mut self.in_expr_block, true);
         match node.kind() {

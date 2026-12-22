@@ -163,20 +163,13 @@ pub(super) fn record_parameters(
 
 pub(super) fn unique_local_scope(
     base: String,
-    decls: &[super::types::SwiftCallableDecl],
+    counts: &mut crate::fx::FxHashMap<String, usize>,
 ) -> String {
-    let existing = decls
-        .iter()
-        .filter(|d| {
-            d.canonical_scope == base
-                || d.canonical_scope
-                    .strip_prefix(&base)
-                    .is_some_and(|rest| rest.starts_with('#'))
-        })
-        .count();
-    if existing == 0 {
+    let count = counts.entry(base.clone()).or_insert(0);
+    *count += 1;
+    if *count == 1 {
         base
     } else {
-        format!("{base}#{}", existing + 1)
+        format!("{base}#{}", *count)
     }
 }

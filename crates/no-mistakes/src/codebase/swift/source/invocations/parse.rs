@@ -2,38 +2,41 @@ use super::parse_helpers::{
     clean_ident, extract_type_name, record_import, record_parameters, record_typealias,
     unique_local_scope,
 };
-use super::parse_nav::{extract_call_kind, record_property, swift_node_scope};
-use super::types::{
-    SwiftCallableDecl, SwiftFileInvocations, SwiftInvocation, SwiftLocalBinding, SwiftLocalKind,
-};
-use crate::codebase::lang_frontends::native_syntax_gaps::{
-    collect_tree_syntax_gaps, node_in_syntax_error,
-};
+use super::parse_nav::{record_property, swift_node_scope};
+use super::types::{SwiftCallableDecl, SwiftFileInvocations, SwiftLocalBinding, SwiftLocalKind};
+use crate::codebase::lang_frontends::native_syntax_gaps::collect_tree_syntax_gaps;
+use crate::fx::{fx_map, FxHashMap};
 use tree_sitter::{Node, Tree};
 
 pub(crate) fn extract_swift_invocations(tree: &Tree, source: &str) -> SwiftFileInvocations {
     let mut out = SwiftFileInvocations::default();
     out.block_parents.push(None);
-    out.syntax_gaps =
-        collect_tree_syntax_gaps(tree.root_node(), |node| swift_node_scope(node, source));
+    let mut decl_scopes = fx_map();
     let mut ctx = WalkCtx {
         source,
         types: Vec::new(),
         caller_scope: None,
         block_id: 0,
         in_expr_block: false,
+        local_scope_counts: fx_map(),
+        decl_scopes: &mut decl_scopes,
         out: &mut out,
     };
     ctx.walk(tree.root_node());
+    out.syntax_gaps = collect_tree_syntax_gaps(tree.root_node(), |node| {
+        swift_node_scope(node, &decl_scopes)
+    });
     out
 }
 
 pub(super) struct WalkCtx<'a> {
     pub(super) source: &'a str,
     types: Vec<String>,
-    caller_scope: Option<String>,
+    pub(super) caller_scope: Option<String>,
     pub(super) block_id: usize,
     pub(super) in_expr_block: bool,
+    local_scope_counts: FxHashMap<String, usize>,
+    decl_scopes: &'a mut FxHashMap<usize, String>,
     pub(super) out: &'a mut SwiftFileInvocations,
 }
 
@@ -46,11 +49,11 @@ impl WalkCtx<'_> {
         prev
     }
 
-    fn current_type(&self) -> Option<String> {
+    pub(super) fn current_type(&self) -> Option<String> {
         (!self.types.is_empty()).then(|| self.types.join("."))
     }
 
-    fn canonical_scope(&self, name: &str, is_local_fn: bool) -> String {
+    fn canonical_scope(&mut self, name: &str, is_local_fn: bool) -> String {
         let leaf = if is_local_fn {
             format!("{name}#b{}", self.block_id)
         } else {
@@ -65,7 +68,7 @@ impl WalkCtx<'_> {
             }
         };
         if is_local_fn {
-            unique_local_scope(base, &self.out.decls)
+            unique_local_scope(base, &mut self.local_scope_counts)
         } else {
             base
         }
@@ -133,6 +136,9 @@ impl WalkCtx<'_> {
         };
         self.types.push(name);
         if let Some(ty) = self.current_type() {
+            if self.caller_scope.is_none() {
+                self.decl_scopes.insert(node.id(), ty.clone());
+            }
             self.out.type_decls.push(ty);
         }
         let prev_block = self.push_block();
@@ -144,18 +150,19 @@ impl WalkCtx<'_> {
     fn walk_callable(&mut self, node: Node<'_>) {
         let is_init = node.kind() == "init_declaration";
         let name = if is_init {
-            "init".to_string()
+            Some("init".to_string())
         } else {
-            let Some(n) = node.child_by_field_name("name") else {
-                return;
-            };
-            clean_ident(&self.source[n.byte_range()])
+            node.child_by_field_name("name")
+                .map(|n| clean_ident(&self.source[n.byte_range()]))
+                .filter(|s| !s.is_empty())
         };
-        if name.is_empty() {
+        let Some(name) = name else {
+            self.walk_children(node);
             return;
-        }
+        };
         let is_local_fn = (self.caller_scope.is_some() || self.in_expr_block) && !is_init;
         let scope = self.canonical_scope(&name, is_local_fn);
+        self.decl_scopes.insert(node.id(), scope.clone());
         if is_local_fn {
             self.out.locals.push(SwiftLocalBinding {
                 block_id: self.block_id,
@@ -177,23 +184,5 @@ impl WalkCtx<'_> {
         record_parameters(node, self.source, self.block_id, &mut self.out.locals);
         self.walk_children(node);
         (self.block_id, self.caller_scope) = (prev_block, prev_caller);
-    }
-
-    fn record_call(&mut self, node: Node<'_>) {
-        let Some(callee) = node.named_child(0) else {
-            return;
-        };
-        let (source_callee, kind) = extract_call_kind(callee, self.source);
-        self.out.invocations.push(SwiftInvocation {
-            start_byte: node.start_byte(),
-            end_byte: node.end_byte(),
-            line: node.start_position().row as u32 + 1,
-            owner_type: self.current_type(),
-            caller_scope: self.caller_scope.clone(),
-            block_id: self.block_id,
-            source_callee,
-            kind,
-            in_error_node: node_in_syntax_error(node),
-        });
     }
 }

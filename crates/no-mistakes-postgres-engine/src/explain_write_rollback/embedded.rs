@@ -12,6 +12,7 @@ mod flow_control;
 mod helpers;
 pub mod sql;
 mod state;
+mod touches_tx;
 
 use crate::embedded::EmbeddedSqlFileFacts;
 use crate::fx::FxHashMap;

@@ -181,6 +181,14 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     assert!(embedded_files.contains(&("src/write-kinds.ts", "SELECT INTO")));
     assert!(embedded_files.contains(&("src/write-kinds.ts", "CREATE TABLE AS")));
     assert!(embedded_files.contains(&("src/loops.ts", "DELETE")));
+    assert!(embedded_files.contains(&("src/loops.ts", "UPDATE")));
+    assert!(embedded_files.contains(&("src/loops.ts", "INSERT")));
+    let loop_lines: Vec<_> = embedded_rules
+        .iter()
+        .filter(|f| f["file"] == "src/loops.ts")
+        .map(|f| f["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(loop_lines, [117, 126, 138, 147, 160, 176]);
     assert!(embedded_files.contains(&("src/variants.ts", "DELETE")));
     assert!(embedded_files.contains(&("src/nested/probe.ts", "DELETE")));
     assert!(embedded_files.contains(&("src/probe.js", "DELETE")));

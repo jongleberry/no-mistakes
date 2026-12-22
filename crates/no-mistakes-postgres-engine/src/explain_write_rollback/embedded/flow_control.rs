@@ -1,6 +1,7 @@
-//! Control-flow statement dispatch (if, try/catch/finally, loops, declarations).
+//! Control-flow statement dispatch (if, try/catch/finally, loops, switch, declarations).
 use super::expr::eval_expr;
 use super::flow::{Analyzer, ExitStates, FlowState};
+use super::touches_tx::{stmt_touches_tx, stmts_touch_tx};
 use crate::fx::FxHashMap;
 use oxc_ast::ast::{Declaration, Statement};
 
@@ -41,24 +42,56 @@ impl<'a> Analyzer<'a> {
                 test.join(cons).join(alt)
             }
             Statement::TryStatement(try_stmt) => self.eval_try(try_stmt, state),
-            Statement::ForOfStatement(f) => {
-                self.eval_isolated_loop(&f.body);
-                ExitStates::normal_only(state)
-            }
+            Statement::ForOfStatement(f) => self.eval_loop(&f.body, state),
+            Statement::ForInStatement(f) => self.eval_loop(&f.body, state),
+            Statement::ForStatement(f) => self.eval_loop(&f.body, state),
+            Statement::WhileStatement(w) => self.eval_loop(&w.body, state),
+            Statement::DoWhileStatement(dw) => self.eval_loop(&dw.body, state),
+            Statement::SwitchStatement(sw) => self.eval_switch(sw, state),
             Statement::ExportDeclaration(exp) => self.eval_declaration(&exp.declaration, state),
             _ => ExitStates::normal_only(state),
         }
     }
 
-    /// Analyze a loop body in isolation so a transaction is proven to roll back
-    /// only when BEGIN, EXPLAIN ANALYZE, and ROLLBACK are all in the same loop body.
-    fn eval_isolated_loop(&mut self, body: &Statement<'a>) {
+    fn eval_loop(&mut self, body: &Statement<'a>, mut state: FlowState) -> ExitStates {
+        if !stmt_touches_tx(self, &state.in_tx, body) {
+            let ran = self.eval_statement(body, state.clone());
+            return ExitStates::normal_only(state).join(ran);
+        }
         self.scopes.push(FxHashMap::default());
         match body {
             Statement::BlockStatement(block) => self.analyze_body(&block.body, None),
             other => self.analyze_body(std::slice::from_ref(other), None),
         }
         self.scopes.pop();
+        state.in_tx.clear();
+        ExitStates::normal_only(state)
+    }
+
+    fn eval_switch(
+        &mut self,
+        sw: &oxc_ast::ast::SwitchStatement<'a>,
+        mut state: FlowState,
+    ) -> ExitStates {
+        let touches = sw
+            .cases
+            .iter()
+            .any(|c| stmts_touch_tx(self, &state.in_tx, &c.consequent));
+        if !touches {
+            let mut exits = ExitStates::normal_only(state.clone());
+            for case in &sw.cases {
+                let ran = self.eval_statements(&case.consequent, state.clone());
+                exits = exits.join(ran);
+            }
+            return exits;
+        }
+        for case in &sw.cases {
+            self.scopes.push(FxHashMap::default());
+            self.analyze_body(&case.consequent, None);
+            self.scopes.pop();
+        }
+        state.in_tx.clear();
+        ExitStates::normal_only(state)
     }
 
     fn eval_declaration(&mut self, decl: &Declaration<'a>, state: FlowState) -> ExitStates {

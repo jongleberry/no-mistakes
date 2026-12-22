@@ -3,7 +3,8 @@ use sqlparser::ast::{Ident, ObjectNamePart, Reset, ResetStatement};
 use sqlparser::tokenizer::Token;
 
 /// One-word PostgreSQL runtime configuration parameters (no `_` or `.`),
-/// from PostgreSQL's `postgres --describe-config` (Chapter 19) plus `role`.
+/// from PostgreSQL's `postgres --describe-config` (Chapter 19), plus `role` and
+/// `seed`, which `SET` documents but `--describe-config` hides.
 const POSTGRES_ONE_WORD_SETTINGS: &[&str] = &[
     "autovacuum",
     "bonjour",
@@ -14,6 +15,7 @@ const POSTGRES_ONE_WORD_SETTINGS: &[&str] = &[
     "jit",
     "port",
     "role",
+    "seed",
     "ssl",
     "timezone",
     "xmlbinary",

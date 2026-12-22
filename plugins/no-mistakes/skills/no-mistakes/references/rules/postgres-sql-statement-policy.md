@@ -441,8 +441,8 @@ non-PostgreSQL forms stay quiet:
   `RESET` report when the target contains `_` or `.` (excluding synthetic
   template/concat holes unless marked with SQL casing/punctuation), is `ALL`,
   is one of PostgreSQL's one-word settings (`autovacuum`, `bonjour`,
-  `datestyle`, `fsync`, `geqo`, `intervalstyle`, `jit`, `port`, `role`, `ssl`,
-  `timezone`, `xmlbinary`, `xmloption`), or is `SHOW TIME ZONE`, `SHOW
+  `datestyle`, `fsync`, `geqo`, `intervalstyle`, `jit`, `port`, `role`, `seed`,
+  `ssl`, `timezone`, `xmlbinary`, `xmloption`), or is `SHOW TIME ZONE`, `SHOW
   TRANSACTION ISOLATION LEVEL`, or `RESET SESSION AUTHORIZATION`.
 - Bare two-word PostgreSQL commands (`TRUNCATE`, `CLOSE`, `TABLE`, `RELEASE`,
   `LOCK`, `LISTEN`, `UNLISTEN`, `NOTIFY`, `EXECUTE`, `DISCARD`, `ANALYZE`,

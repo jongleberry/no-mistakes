@@ -376,6 +376,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "raw-sql-literal"
         },
         {
+          "file": "tests/short-prose.test.ts",
+          "line": 74,
+          "message": "tests/short-prose.test.ts:74: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const realShowSeed = 'SHOW seed';",
+          "target": "raw-sql-literal"
+        },
+        {
           "file": "tests/syntax-forms.test.ts",
           "line": 13,
           "message": "tests/syntax-forms.test.ts:13: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",

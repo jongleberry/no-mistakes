@@ -71,6 +71,7 @@ const realResetDot = 'RESET app.tenant';
 const realResetAll = 'RESET ALL';
 const realCall = 'CALL refresh_stats()';
 const realExplain = 'EXPLAIN SELECT 1';
+const realShowSeed = 'SHOW seed';
 
 // Exempt real SQL twin stays quiet inside exempt call
 expect(captured).toContain('SHOW search_path');
@@ -103,4 +104,5 @@ export {
   realResetAll,
   realCall,
   realExplain,
+  realShowSeed,
 };

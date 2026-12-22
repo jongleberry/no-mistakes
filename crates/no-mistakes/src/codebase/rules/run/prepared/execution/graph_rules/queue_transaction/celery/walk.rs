@@ -2,7 +2,7 @@ use super::bindings::{self as b, Scope};
 use super::calls::{find_calls, FindingKind};
 use super::scope::TxState;
 use no_mistakes_dynamodb_engine::python::scope_flow::{
-    apply_walrus, hide_params, hide_target, visit_target_subexprs,
+    apply_walrus, hide_params, hide_target, record_if_active, LoopExits,
 };
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options::Targets;
 use ruff_python_ast::{Expr, ModModule, Stmt};
@@ -10,26 +10,28 @@ use ruff_python_ast::{Expr, ModModule, Stmt};
 pub(super) type Violation = (usize, &'static str, FindingKind);
 
 pub(super) fn violations(
-    module: &ModModule,
+    mod_ast: &ModModule,
     source: &str,
     targets: &Targets<'_>,
 ) -> Vec<Violation> {
-    let mut walker = Walker {
+    let mut w = Walker {
         source,
         targets,
         module_scope: Scope::new(),
         collect_only: true,
         in_function: false,
+        loop_exits: None,
+        try_states: None,
         out: Vec::new(),
     };
-    let mut module_scope = Scope::new();
-    walker.stmts(&module.body, &mut module_scope, TxState::None);
-    walker.module_scope = module_scope;
-    walker.collect_only = false;
-    walker.stmts(&module.body, &mut Scope::new(), TxState::None);
-    walker.out.sort();
-    walker.out.dedup();
-    walker.out
+    let mut mod_scope = Scope::new();
+    w.stmts(&mod_ast.body, &mut mod_scope, TxState::None);
+    w.module_scope = mod_scope;
+    w.collect_only = false;
+    w.stmts(&mod_ast.body, &mut Scope::new(), TxState::None);
+    w.out.sort();
+    w.out.dedup();
+    w.out
 }
 
 pub(super) struct Walker<'a, 'b> {
@@ -38,6 +40,8 @@ pub(super) struct Walker<'a, 'b> {
     pub(super) module_scope: Scope,
     pub(super) collect_only: bool,
     pub(super) in_function: bool,
+    pub(super) loop_exits: Option<LoopExits<b::Binding>>,
+    pub(super) try_states: Option<Scope>,
     pub(super) out: Vec<Violation>,
 }
 
@@ -53,20 +57,6 @@ impl Walker<'_, '_> {
             self.expr(expr, scope, in_tx);
         }
         apply_walrus(expr, scope, cond, b::resolve_expr);
-    }
-
-    pub(super) fn eval_target(
-        &mut self,
-        target: &Expr,
-        scope: &mut Scope,
-        in_tx: TxState,
-        cond: bool,
-    ) {
-        let mut subexprs = Vec::new();
-        visit_target_subexprs(target, &mut |e| subexprs.push(e));
-        for expr in subexprs {
-            self.eval_expr(expr, scope, in_tx, cond);
-        }
     }
 
     fn stmt(&mut self, stmt: &Stmt, scope: &mut Scope, in_tx: TxState) {
@@ -108,14 +98,20 @@ impl Walker<'_, '_> {
                     self.eval_expr(msg, scope, in_tx, true);
                 }
             }
+            Stmt::Break(_) => {
+                if let Some(exits) = &mut self.loop_exits {
+                    exits.record_break(scope);
+                }
+            }
+            Stmt::Continue(_) => {
+                if let Some(exits) = &mut self.loop_exits {
+                    exits.record_continue(scope);
+                }
+            }
             // Deliberately skipped: no executable expressions or local rebindings.
-            Stmt::Global(_)
-            | Stmt::Nonlocal(_)
-            | Stmt::Pass(_)
-            | Stmt::Break(_)
-            | Stmt::Continue(_)
-            | Stmt::IpyEscapeCommand(_) => {}
+            Stmt::Global(_) | Stmt::Nonlocal(_) | Stmt::Pass(_) | Stmt::IpyEscapeCommand(_) => {}
         }
+        record_if_active(&mut self.try_states, scope);
     }
 
     fn visit_function(
@@ -128,12 +124,12 @@ impl Walker<'_, '_> {
         for dec in &node.decorator_list {
             self.eval_expr(&dec.expression, scope, in_tx, false);
         }
-        for default in node
+        for d in node
             .parameters
             .iter_non_variadic_params()
             .filter_map(|p| p.default.as_deref())
         {
-            self.eval_expr(default, scope, in_tx, false);
+            self.eval_expr(d, scope, in_tx, false);
         }
         if !self.collect_only && !in_tx.is_active() {
             let tx = node.decorator_list.iter().fold(TxState::None, |acc, d| {
@@ -146,8 +142,10 @@ impl Walker<'_, '_> {
             };
             hide_params(&node.parameters, &mut inner);
             let prev_fn = self.in_function;
+            let (prev_loop, prev_try) = (self.loop_exits.take(), self.try_states.take());
             self.in_function = true;
             self.stmts(&node.body, &mut inner, tx);
+            (self.loop_exits, self.try_states) = (prev_loop, prev_try);
             self.in_function = prev_fn;
         }
         scope.remove(node.name.as_str());
@@ -175,7 +173,9 @@ impl Walker<'_, '_> {
         }
         if !self.collect_only {
             let mut inner = scope.clone();
+            let (prev_loop, prev_try) = (self.loop_exits.take(), self.try_states.take());
             self.stmts(&node.body, &mut inner, in_tx);
+            (self.loop_exits, self.try_states) = (prev_loop, prev_try);
         }
         scope.remove(node.name.as_str());
     }

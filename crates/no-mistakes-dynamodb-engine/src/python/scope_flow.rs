@@ -1,13 +1,15 @@
 //! Shared Python scope-flow, capture, and binding-invalidation helpers.
+mod control;
 mod expr_kind;
 #[cfg(test)]
 mod tests;
 mod walrus;
 
+pub use control::{finish_loop, loop_else_entry, merge_into, record_if_active, LoopExits};
 pub use expr_kind::{as_comprehension, classify_expr, visit_defaults, ExprKind};
 pub use walrus::{apply_walrus, collect_target_names, collect_walrus};
 
-use ruff_python_ast::{Expr, Parameters, Pattern, Stmt};
+use ruff_python_ast::{Expr, Parameters, Pattern};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 pub fn hide_params<T>(params: &Parameters, scope: &mut BTreeMap<String, T>) {
@@ -101,46 +103,6 @@ pub fn is_non_empty_iter(expr: &Expr) -> bool {
         Expr::BytesLiteral(b) => !b.value.is_empty(),
         _ => false,
     }
-}
-
-pub fn contains_break(stmts: &[Stmt]) -> bool {
-    stmts.iter().any(|stmt| match stmt {
-        Stmt::Break(_) => true,
-        Stmt::If(n) => {
-            contains_break(&n.body) || n.elif_else_clauses.iter().any(|c| contains_break(&c.body))
-        }
-        Stmt::With(n) => contains_break(&n.body),
-        Stmt::Try(n) => {
-            contains_break(&n.body)
-                || contains_break(&n.orelse)
-                || contains_break(&n.finalbody)
-                || n.handlers.iter().any(|h| {
-                    let ruff_python_ast::ExceptHandler::ExceptHandler(inner) = h;
-                    contains_break(&inner.body)
-                })
-        }
-        Stmt::Match(n) => n.cases.iter().any(|c| contains_break(&c.body)),
-        Stmt::For(_)
-        | Stmt::While(_)
-        | Stmt::FunctionDef(_)
-        | Stmt::ClassDef(_)
-        | Stmt::Return(_)
-        | Stmt::Delete(_)
-        | Stmt::TypeAlias(_)
-        | Stmt::Assign(_)
-        | Stmt::AugAssign(_)
-        | Stmt::AnnAssign(_)
-        | Stmt::Raise(_)
-        | Stmt::Assert(_)
-        | Stmt::Import(_)
-        | Stmt::ImportFrom(_)
-        | Stmt::Global(_)
-        | Stmt::Nonlocal(_)
-        | Stmt::Expr(_)
-        | Stmt::Pass(_)
-        | Stmt::Continue(_)
-        | Stmt::IpyEscapeCommand(_) => false,
-    })
 }
 
 pub trait ScopeBinding: Clone + PartialEq {

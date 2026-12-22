@@ -92,8 +92,10 @@ impl Walker<'_> {
             };
             bindings::hide_params(&node.parameters, &mut inner);
             let prev_fn = self.in_function;
+            let (prev_loop, prev_try) = (self.loop_exits.take(), self.try_states.take());
             self.in_function = true;
             self.in_loop(LoopState::None, |w| w.scope_body(&node.body, &mut inner));
+            (self.loop_exits, self.try_states) = (prev_loop, prev_try);
             self.in_function = prev_fn;
         }
         scope.remove(node.name.as_str());
@@ -113,7 +115,9 @@ impl Walker<'_> {
         }
         if !self.collect_only {
             let mut inner = scope.clone();
+            let (prev_loop, prev_try) = (self.loop_exits.take(), self.try_states.take());
             self.in_loop(LoopState::None, |w| w.scope_body(&node.body, &mut inner));
+            (self.loop_exits, self.try_states) = (prev_loop, prev_try);
         }
         scope.remove(node.name.as_str());
     }

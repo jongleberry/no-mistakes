@@ -44,6 +44,8 @@ pub fn extract(file: &str, source: &str, module: Option<&ModModule>) -> DynamoFi
         collect_only: true,
         in_function: false,
         loop_state: LoopState::None,
+        loop_exits: None,
+        try_states: None,
         retry: None,
     };
     walker.collect_module_scope(&module.body);
@@ -64,6 +66,8 @@ pub(super) struct Walker<'a> {
     pub(super) collect_only: bool,
     pub(super) in_function: bool,
     pub(super) loop_state: LoopState,
+    pub(super) loop_exits: Option<scope_flow::LoopExits<bindings::Binding>>,
+    pub(super) try_states: Option<Scope>,
     retry: Option<retry::Proof>,
 }
 
@@ -107,14 +111,20 @@ impl Walker<'_> {
                     self.eval_expr(msg, scope, true);
                 }
             }
+            Stmt::Break(_) => {
+                if let Some(exits) = &mut self.loop_exits {
+                    exits.record_break(scope);
+                }
+            }
+            Stmt::Continue(_) => {
+                if let Some(exits) = &mut self.loop_exits {
+                    exits.record_continue(scope);
+                }
+            }
             // Deliberately skipped: no executable expressions or local rebindings.
-            Stmt::Global(_)
-            | Stmt::Nonlocal(_)
-            | Stmt::Pass(_)
-            | Stmt::Break(_)
-            | Stmt::Continue(_)
-            | Stmt::IpyEscapeCommand(_) => {}
+            Stmt::Global(_) | Stmt::Nonlocal(_) | Stmt::Pass(_) | Stmt::IpyEscapeCommand(_) => {}
         }
+        scope_flow::record_if_active(&mut self.try_states, scope);
     }
 
     pub(super) fn in_loop(&mut self, state: LoopState, f: impl FnOnce(&mut Self)) {

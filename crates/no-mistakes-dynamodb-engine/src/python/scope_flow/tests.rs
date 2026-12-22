@@ -1,6 +1,7 @@
 use super::*;
 use crate::python::assigns::collect_assigned;
 use crate::python::syntax::parse;
+use ruff_python_ast::Stmt;
 use std::collections::{BTreeMap, HashSet};
 
 fn parse_stmts(src: &str) -> Vec<Stmt> {
@@ -45,7 +46,7 @@ match subject:
 }
 
 #[test]
-fn non_empty_iter_and_contains_break_cover_variants() {
+fn non_empty_iter_and_control_exits_cover_variants() {
     for src in ["[1]", "(1,)", "{1}", "{'k': 1}", "'ab'", "b'ab'"] {
         let Stmt::Expr(e) = &parse_stmts(src)[0] else {
             panic!("expected expr");
@@ -59,16 +60,66 @@ fn non_empty_iter_and_contains_break_cover_variants() {
         assert!(!is_non_empty_iter(&e.value), "{src}");
     }
 
-    assert!(contains_break(&parse_stmts("with ctx():\n    break")));
-    assert!(contains_break(&parse_stmts(
-        "try:\n    pass\nexcept E:\n    break"
-    )));
-    assert!(contains_break(&parse_stmts(
-        "match x:\n    case 1:\n        break"
-    )));
-    assert!(!contains_break(&parse_stmts("for _ in xs:\n    break")));
-    assert!(!contains_break(&parse_stmts("while c:\n    break")));
-    assert!(!contains_break(&parse_stmts("def f():\n    break")));
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum Bind {
+        A,
+        B,
+        Unc(u8),
+    }
+    impl ScopeBinding for Bind {
+        fn to_uncertain(&self) -> Self {
+            match self {
+                Self::A => Self::Unc(1),
+                Self::B => Self::Unc(2),
+                Self::Unc(bits) => Self::Unc(*bits),
+            }
+        }
+        fn combine_uncertain(self, other: Self) -> Self {
+            let (Self::Unc(a), Self::Unc(b)) = (self.to_uncertain(), other.to_uncertain()) else {
+                unreachable!()
+            };
+            Self::Unc(a | b)
+        }
+    }
+
+    let mut try_slot: Option<BTreeMap<String, Bind>> = None;
+    let s_a = BTreeMap::from([("x".to_owned(), Bind::A)]);
+    let s_b = BTreeMap::from([("x".to_owned(), Bind::B)]);
+    let s_empty: BTreeMap<String, Bind> = BTreeMap::new();
+    record_if_active(&mut try_slot, &s_a);
+    assert!(try_slot.is_none());
+    try_slot = Some(s_a.clone());
+    record_if_active(&mut try_slot, &s_a);
+    assert_eq!(try_slot.as_ref(), Some(&s_a));
+    record_if_active(&mut try_slot, &s_b);
+    assert_eq!(
+        try_slot.as_ref().and_then(|m| m.get("x")),
+        Some(&Bind::Unc(3))
+    );
+
+    let mut exits = LoopExits::default();
+    exits.record_continue(&s_a);
+    exits.record_continue(&s_a);
+    exits.record_continue(&s_empty);
+    assert_eq!(
+        exits.continued.as_ref().and_then(|m| m.get("x")),
+        Some(&Bind::Unc(1))
+    );
+
+    let lit_else = loop_else_entry(&s_a, &s_empty, &exits, true);
+    assert_eq!(lit_else.get("x"), Some(&Bind::Unc(1)));
+    assert_eq!(
+        finish_loop(lit_else.clone(), s_empty.clone(), exits, false),
+        lit_else
+    );
+
+    let mut brk_exits = LoopExits::default();
+    brk_exits.record_break(&s_b);
+    brk_exits.record_continue(&s_a);
+    let dyn_else = loop_else_entry(&s_empty, &s_empty, &brk_exits, false);
+    assert_eq!(dyn_else.get("x"), Some(&Bind::Unc(1)));
+    let after_else = finish_loop(s_empty.clone(), s_empty, brk_exits, true);
+    assert_eq!(after_else.get("x"), Some(&Bind::Unc(3)));
 }
 
 #[test]

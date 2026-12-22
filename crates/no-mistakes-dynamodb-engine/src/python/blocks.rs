@@ -57,12 +57,17 @@ impl Walker<'_> {
     }
 
     pub(super) fn visit_try(&mut self, node: &StmtTry, scope: &mut Scope) {
-        let before_try = scope.clone();
-        let mut body_scope = before_try.clone();
+        let mut body_scope = scope.clone();
+        let prev_try = self.try_states.replace(scope.clone());
         self.stmts(&node.body, &mut body_scope);
-        let mut normal_scope = body_scope.clone();
+        let mut except_entry = self.try_states.take().unwrap_or_else(|| body_scope.clone());
+        if except_entry != body_scope {
+            except_entry = scope_flow::merge_scopes(&[except_entry, body_scope.clone()]);
+        }
+        self.try_states = prev_try;
+        scope_flow::record_if_active(&mut self.try_states, &except_entry);
+        let mut normal_scope = body_scope;
         self.stmts(&node.orelse, &mut normal_scope);
-        let except_entry = scope_flow::merge_scopes(&[before_try, body_scope]);
         let mut paths = vec![normal_scope];
         for handler in &node.handlers {
             let ExceptHandler::ExceptHandler(h) = handler;
@@ -139,29 +144,17 @@ impl Walker<'_> {
                 Some(&node.target),
             );
         }
+        let prev_exits = self.loop_exits.replace(scope_flow::LoopExits::default());
         self.in_loop(LoopState::For, |w| w.stmts(&node.body, &mut body_scope));
+        let exits = self.loop_exits.take().unwrap_or_default();
+        self.loop_exits = prev_exits;
         self.retry = prev_retry;
-        let has_break = scope_flow::contains_break(&node.body);
-        let mut paths = if !node.orelse.is_empty() {
-            let mut else_scope = if non_empty {
-                body_scope.clone()
-            } else {
-                scope_flow::merge_scopes(&[scope.clone(), body_scope.clone()])
-            };
-            self.stmts(&node.orelse, &mut else_scope);
-            vec![else_scope]
-        } else if non_empty {
-            vec![body_scope.clone()]
-        } else {
-            vec![scope.clone(), body_scope.clone()]
-        };
-        if has_break {
-            paths.push(target_scope);
-            if !node.orelse.is_empty() {
-                paths.push(body_scope);
-            }
+        let has_else = !node.orelse.is_empty();
+        let mut normal_end = scope_flow::loop_else_entry(scope, &body_scope, &exits, non_empty);
+        if has_else {
+            self.stmts(&node.orelse, &mut normal_end);
         }
-        *scope = scope_flow::merge_scopes(&paths);
+        *scope = scope_flow::finish_loop(normal_end, body_scope, exits, has_else);
     }
 
     pub(super) fn visit_while(&mut self, node: &StmtWhile, scope: &mut Scope) {
@@ -171,21 +164,16 @@ impl Walker<'_> {
         if !self.collect_only {
             self.retry = retry::inside(&node.body, false, &body_scope, None);
         }
+        let prev_exits = self.loop_exits.replace(scope_flow::LoopExits::default());
         self.in_loop(LoopState::While, |w| w.stmts(&node.body, &mut body_scope));
+        let exits = self.loop_exits.take().unwrap_or_default();
+        self.loop_exits = prev_exits;
         self.retry = prev_retry;
-        let has_break = scope_flow::contains_break(&node.body);
-        let paths = if !node.orelse.is_empty() {
-            let mut else_scope = scope_flow::merge_scopes(&[scope.clone(), body_scope.clone()]);
-            self.stmts(&node.orelse, &mut else_scope);
-            let mut out = vec![else_scope];
-            if has_break {
-                out.push(scope.clone());
-                out.push(body_scope);
-            }
-            out
-        } else {
-            vec![scope.clone(), body_scope]
-        };
-        *scope = scope_flow::merge_scopes(&paths);
+        let has_else = !node.orelse.is_empty();
+        let mut normal_end = scope_flow::loop_else_entry(scope, &body_scope, &exits, false);
+        if has_else {
+            self.stmts(&node.orelse, &mut normal_end);
+        }
+        *scope = scope_flow::finish_loop(normal_end, body_scope, exits, has_else);
     }
 }

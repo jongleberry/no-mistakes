@@ -2,14 +2,23 @@ use super::bindings::{self as b, Scope};
 use super::scope::{self, TxState};
 use super::walk::Walker;
 use no_mistakes_dynamodb_engine::python::scope_flow::{
-    apply_walrus, contains_break, hide_pattern, hide_target, is_irrefutable_pattern,
-    is_non_empty_iter, merge_scopes,
+    apply_walrus, finish_loop, hide_pattern, hide_target, is_irrefutable_pattern,
+    is_non_empty_iter, loop_else_entry, merge_scopes, record_if_active, visit_target_subexprs,
+    LoopExits,
 };
 use ruff_python_ast::{
-    ExceptHandler, Stmt, StmtFor, StmtIf, StmtMatch, StmtTry, StmtWhile, StmtWith,
+    ExceptHandler, Expr, Stmt, StmtFor, StmtIf, StmtMatch, StmtTry, StmtWhile, StmtWith,
 };
 
 impl Walker<'_, '_> {
+    fn eval_target(&mut self, target: &Expr, scope: &mut Scope, in_tx: TxState, cond: bool) {
+        let mut subexprs = Vec::new();
+        visit_target_subexprs(target, &mut |e| subexprs.push(e));
+        for expr in subexprs {
+            self.eval_expr(expr, scope, in_tx, cond);
+        }
+    }
+
     pub(super) fn visit_binding_stmt(&mut self, stmt: &Stmt, scope: &mut Scope, in_tx: TxState) {
         match stmt {
             Stmt::Assign(node) => {
@@ -92,12 +101,17 @@ impl Walker<'_, '_> {
     }
 
     pub(super) fn visit_try(&mut self, node: &StmtTry, scope: &mut Scope, in_tx: TxState) {
-        let before_try = scope.clone();
-        let mut body_scope = before_try.clone();
+        let mut body_scope = scope.clone();
+        let prev_try = self.try_states.replace(scope.clone());
         self.stmts(&node.body, &mut body_scope, in_tx);
-        let mut normal_scope = body_scope.clone();
+        let mut except_entry = self.try_states.take().unwrap_or_else(|| body_scope.clone());
+        if except_entry != body_scope {
+            except_entry = merge_scopes(&[except_entry, body_scope.clone()]);
+        }
+        self.try_states = prev_try;
+        record_if_active(&mut self.try_states, &except_entry);
+        let mut normal_scope = body_scope;
         self.stmts(&node.orelse, &mut normal_scope, in_tx);
-        let except_entry = merge_scopes(&[before_try, body_scope]);
         let mut paths = vec![normal_scope];
         for handler in &node.handlers {
             let ExceptHandler::ExceptHandler(h) = handler;
@@ -152,47 +166,30 @@ impl Walker<'_, '_> {
         let mut target_scope = scope.clone();
         hide_target(&node.target, &mut target_scope);
         let mut body_scope = target_scope.clone();
+        let prev_exits = self.loop_exits.replace(LoopExits::default());
         self.stmts(&node.body, &mut body_scope, in_tx);
-        let has_break = contains_break(&node.body);
-        let mut paths = if !node.orelse.is_empty() {
-            let mut else_scope = if non_empty {
-                body_scope.clone()
-            } else {
-                merge_scopes(&[scope.clone(), body_scope.clone()])
-            };
-            self.stmts(&node.orelse, &mut else_scope, in_tx);
-            vec![else_scope]
-        } else if non_empty {
-            vec![body_scope.clone()]
-        } else {
-            vec![scope.clone(), body_scope.clone()]
-        };
-        if has_break {
-            paths.push(target_scope);
-            if !node.orelse.is_empty() {
-                paths.push(body_scope);
-            }
+        let exits = self.loop_exits.take().unwrap_or_default();
+        self.loop_exits = prev_exits;
+        let has_else = !node.orelse.is_empty();
+        let mut normal_end = loop_else_entry(scope, &body_scope, &exits, non_empty);
+        if has_else {
+            self.stmts(&node.orelse, &mut normal_end, in_tx);
         }
-        *scope = merge_scopes(&paths);
+        *scope = finish_loop(normal_end, body_scope, exits, has_else);
     }
 
     pub(super) fn visit_while(&mut self, node: &StmtWhile, scope: &mut Scope, in_tx: TxState) {
         self.eval_expr(&node.test, scope, in_tx, false);
         let mut body_scope = scope.clone();
+        let prev_exits = self.loop_exits.replace(LoopExits::default());
         self.stmts(&node.body, &mut body_scope, in_tx);
-        let has_break = contains_break(&node.body);
-        let paths = if !node.orelse.is_empty() {
-            let mut else_scope = merge_scopes(&[scope.clone(), body_scope.clone()]);
-            self.stmts(&node.orelse, &mut else_scope, in_tx);
-            let mut out = vec![else_scope];
-            if has_break {
-                out.push(scope.clone());
-                out.push(body_scope);
-            }
-            out
-        } else {
-            vec![scope.clone(), body_scope]
-        };
-        *scope = merge_scopes(&paths);
+        let exits = self.loop_exits.take().unwrap_or_default();
+        self.loop_exits = prev_exits;
+        let has_else = !node.orelse.is_empty();
+        let mut normal_end = loop_else_entry(scope, &body_scope, &exits, false);
+        if has_else {
+            self.stmts(&node.orelse, &mut normal_end, in_tx);
+        }
+        *scope = finish_loop(normal_end, body_scope, exits, has_else);
     }
 }

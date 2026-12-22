@@ -122,3 +122,29 @@ fn python_uncertain_bindings_check_json_snapshot() {
         assert!(got.is_empty(), "expected no findings for {clean}: {got:?}");
     }
 }
+
+#[test]
+fn python_control_flow_exits_check_json_snapshot() {
+    let exits = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/python-control-flow-exits");
+    let report = assert_saved_fixture_report(
+        "python_control_flow_exits",
+        &[(
+            "python-control-flow-exits",
+            exits.clone(),
+            exits.join(".no-mistakes.yml"),
+        )],
+        &[],
+        &[],
+    );
+    for reported in ["dynamo_reported.py", "celery_reported.py"] {
+        assert!(
+            !file_findings(&report, "python-control-flow-exits", reported).is_empty(),
+            "expected findings for {reported}"
+        );
+    }
+    for clean in ["dynamo_clean.py", "celery_clean.py"] {
+        let got = file_findings(&report, "python-control-flow-exits", clean);
+        assert!(got.is_empty(), "expected no findings for {clean}: {got:?}");
+    }
+}

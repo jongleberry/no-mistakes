@@ -90,3 +90,28 @@ fn metadata_and_terminators_do_not_hide_independent_readers() {
         assert_eq!(pair[1].sql_text.as_deref(), Some("SELECT 1"));
     }
 }
+
+#[test]
+fn member_bodies_and_initializers_preserve_literal_pairs() {
+    let calls = super::extract(include_str!(
+        "../../../../../test-cases/csharp-npgsql/Members.cs"
+    ))
+    .unwrap();
+    assert_eq!(calls.len(), 40);
+    let (calls, dead) = calls.split_at(38);
+    assert!(dead.iter().all(|call| call.sql_text.is_none()));
+    for [bad, clean] in calls.as_chunks::<2>().0 {
+        assert_eq!(
+            bad.sql_text.as_deref(),
+            Some("SELECT 1 OFFSET 1"),
+            "line {}",
+            bad.line
+        );
+        assert_eq!(
+            clean.sql_text.as_deref(),
+            Some("SELECT 1"),
+            "line {}",
+            clean.line
+        );
+    }
+}

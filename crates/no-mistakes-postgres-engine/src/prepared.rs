@@ -52,3 +52,6 @@ pub(crate) fn parse_embedded(
     let (calls, syntax_names) = collect(tree.root_node(), source);
     Ok((calls, tree, syntax_names))
 }
+
+#[cfg(test)]
+mod executor_inventory;

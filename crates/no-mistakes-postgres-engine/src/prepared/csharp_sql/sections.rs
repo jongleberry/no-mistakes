@@ -65,6 +65,15 @@ impl Collector<'_> {
             let Some(state) = state else {
                 if child.kind() == "local_function_statement" {
                     self.walk_element(child, usings, entry.clone());
+                } else {
+                    // Inventory dead calls without giving unreachable SQL a live path.
+                    let start = self.state.calls.len();
+                    self.walk_expr(child, usings, &mut Scope::new());
+                    for call in &mut self.state.calls[start..] {
+                        call.sql_text = None;
+                        call.sql_source_positions.clear();
+                        call.kind = crate::EmbeddedSqlKind::Dynamic;
+                    }
                 }
                 continue;
             };

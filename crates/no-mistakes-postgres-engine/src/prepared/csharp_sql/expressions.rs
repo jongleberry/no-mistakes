@@ -51,6 +51,12 @@ impl Collector<'_> {
     }
 
     pub(super) fn walk_expr(&mut self, node: Node<'_>, usings: &UsingScope, scope: &mut Scope) {
+        if matches!(
+            node.kind(),
+            "attribute_list" | "attribute" | "preproc_if_in_attribute_list"
+        ) {
+            return;
+        }
         if super::scope::by_reference(node) {
             super::scope::invalidate_mutations(node, self.state.source, scope);
         }
@@ -61,6 +67,13 @@ impl Collector<'_> {
             "invocation_expression" => {
                 self.uncertain.invalidate(scope);
                 if let Some(call) = executed_call(node, self.state.source, usings, scope) {
+                    #[cfg(test)]
+                    assert!(
+                        self.state.calls.iter().all(|prior| prior.execution_range
+                            != (node.start_byte() as u32, node.end_byte() as u32)),
+                        "duplicate executor visit at {:?}",
+                        node.range()
+                    );
                     self.state.calls.extend(call);
                 }
                 let mut cursor = node.walk();

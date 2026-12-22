@@ -167,3 +167,6 @@ busMap.get("a")?.send({ event: "created" });
 pool.get("east").send(dynamicCmd);
 escapedArg.get("east")!.send(dynamicCmd);
 letPool.get("east")!.send(dynamicCmd);
+const basePool = new Map([["east", new DynamoDBClient({})]]);
+const copiedPool = new Map(basePool);
+copiedPool.get("east")!.send(dynamicCmd);

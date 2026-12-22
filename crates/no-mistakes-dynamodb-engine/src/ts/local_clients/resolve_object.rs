@@ -1,166 +1,154 @@
+struct ObjAcc {
+    obj: ResolvedObject,
+    valid: bool,
+    wrapper_agree: Option<Option<String>>,
+    safe_methods: FxHashSet<String>,
+}
+
 impl Resolver {
     fn resolve_object(&mut self, bid: u32) -> ResolvedBinding {
         let (is_const, has_bad_write, init_props, writes) = {
             let decl = &self.data.objects[&bid];
-            let init_props = decl
-                .init_props
-                .iter()
-                .map(|p| match p {
-                    ObjInitProp::Spread(m) => ObjInitProp::Spread(m.clone()),
-                    ObjInitProp::Method(k) => ObjInitProp::Method(k.clone()),
-                    ObjInitProp::Data { key, value, mentions } => {
-                        ObjInitProp::Data { key: key.clone(), value: value.clone(), mentions: mentions.clone() }
-                    }
-                })
-                .collect::<Vec<_>>();
-            let writes = decl
-                .writes
-                .iter()
-                .map(|w| super::collect::ObjectWrite {
-                    prop: w.prop.clone(),
-                    value: w.value.clone(),
-                    mentions: w.mentions.clone(),
-                    safe_op: w.safe_op,
-                    is_delete: w.is_delete,
-                })
-                .collect::<Vec<_>>();
-            (decl.is_const, decl.has_bad_write, init_props, writes)
+            (
+                decl.is_const,
+                decl.has_bad_write,
+                clone_init_props(&decl.init_props),
+                clone_writes(&decl.writes),
+            )
         };
-        let mut valid = is_const
-            && self.single_stable(bid)
-            && !self.data.exported.contains(&bid)
-            && !self.data.escaped.contains(&bid)
-            && !has_bad_write;
-        let mut obj = ResolvedObject {
-            static_props: FxHashMap::default(),
-            static_non_client: FxHashSet::default(),
-            homogeneous: true,
-            homogeneous_wrapper: None,
-            has_dynamic_writes: false,
-            has_any_client: false,
+        let mut acc = ObjAcc {
+            obj: ResolvedObject {
+                static_props: FxHashMap::default(),
+                static_non_client: FxHashSet::default(),
+                homogeneous: true,
+                homogeneous_wrapper: None,
+                has_dynamic_writes: false,
+                has_any_client: false,
+            },
+            valid: is_const
+                && self.single_stable(bid)
+                && !self.data.exported.contains(&bid)
+                && !self.data.escaped.contains(&bid)
+                && !has_bad_write,
+            wrapper_agree: None,
+            safe_methods: FxHashSet::default(),
         };
-        let mut wrapper_agree: Option<Option<String>> = None;
-        let mut mentions = false;
-        self.apply_object_init(&init_props, &mut obj, &mut valid, &mut wrapper_agree, &mut mentions);
-        self.apply_object_writes(&writes, &mut obj, &mut valid, &mut wrapper_agree, &mut mentions);
-        if !valid {
-            return if mentions || obj.has_any_client {
+        self.apply_object_init(&init_props, &mut acc);
+        self.apply_object_writes(&writes, &mut acc);
+        if let Some(calls) = self.data.obj_method_calls.get(&bid) {
+            if calls
+                .iter()
+                .any(|c| !c.as_deref().is_some_and(|k| acc.safe_methods.contains(k)))
+            {
+                acc.valid = false;
+            }
+        }
+        if !acc.valid {
+            return if acc.obj.has_any_client {
                 ResolvedBinding::UnprovenObject
             } else {
                 ResolvedBinding::Unrelated
             };
         }
-        if !obj.has_any_client {
+        if !acc.obj.has_any_client {
             return ResolvedBinding::Unrelated;
         }
-        obj.homogeneous_wrapper = if obj.homogeneous { wrapper_agree.flatten() } else { None };
-        ResolvedBinding::Object(obj)
+        acc.obj.homogeneous_wrapper = if acc.obj.homogeneous {
+            acc.wrapper_agree.flatten()
+        } else {
+            None
+        };
+        ResolvedBinding::Object(acc.obj)
     }
 
-    fn apply_object_init(
-        &mut self,
-        init_props: &[ObjInitProp],
-        obj: &mut ResolvedObject,
-        valid: &mut bool,
-        wrapper_agree: &mut Option<Option<String>>,
-        mentions: &mut bool,
-    ) {
+    fn apply_object_init(&mut self, init_props: &[ObjInitProp], acc: &mut ObjAcc) {
         for prop in init_props {
             match prop {
-                ObjInitProp::Spread(m) => {
-                    *valid = false;
-                    *mentions |= self.mentions_client(m);
-                }
-                ObjInitProp::Method(key) => {
-                    obj.homogeneous = false;
-                    if let Some(k) = key {
-                        obj.static_props.remove(k);
+                ObjInitProp::Spread(ir) => {
+                    acc.valid = false;
+                    acc.safe_methods.clear();
+                    if self.spread_may_hold_client(ir) {
+                        acc.obj.has_any_client = true;
                     }
                 }
-                ObjInitProp::Data { key, value, mentions: prop_mentions } => {
-                    let slot = self.eval_ir(value);
-                    let client_ish = slot.state != ClientValue::Unrelated || self.mentions_client(prop_mentions);
-                    *mentions |= client_ish;
-                    let Some(k) = key else {
-                        obj.homogeneous = false;
-                        if client_ish {
-                            obj.has_any_client = true;
-                            *valid &= slot.state == ClientValue::Client;
+                ObjInitProp::Method { key, this_safe } => {
+                    acc.obj.homogeneous = false;
+                    match key {
+                        Some(k) => {
+                            acc.obj.static_props.remove(k);
+                            acc.obj.static_non_client.insert(k.clone());
+                            if *this_safe {
+                                acc.safe_methods.insert(k.clone());
+                            } else {
+                                acc.safe_methods.remove(k);
+                            }
                         }
-                        continue;
-                    };
-                    if slot.state == ClientValue::Client {
-                        obj.has_any_client = true;
-                        merge_wrapper(wrapper_agree, slot.wrapper.clone());
-                        obj.static_non_client.remove(k);
-                        obj.static_props.insert(k.clone(), slot);
-                    } else {
-                        obj.homogeneous = false;
-                        if client_ish {
-                            obj.has_any_client = true;
-                            obj.static_non_client.remove(k);
-                            obj.static_props.insert(k.clone(), ClientSlot::unproven());
-                        } else {
-                            obj.static_props.remove(k);
-                            obj.static_non_client.insert(k.clone());
+                        None => {
+                            downgrade_static_props(&mut acc.obj);
+                            acc.safe_methods.clear();
                         }
                     }
                 }
+                ObjInitProp::Getter {
+                    key,
+                    returns,
+                    this_safe,
+                } => self.apply_obj_getter(key.as_deref(), returns, *this_safe, acc),
+                ObjInitProp::Setter { this_safe } => {
+                    acc.obj.homogeneous = false;
+                    if !*this_safe {
+                        acc.valid = false;
+                    }
+                }
+                ObjInitProp::Data {
+                    key,
+                    value,
+                    this_safe_method,
+                } => self.apply_obj_data(key.as_deref(), value, *this_safe_method, acc),
             }
         }
     }
 
-    fn apply_object_writes(
+    fn apply_obj_getter(
         &mut self,
-        writes: &[super::collect::ObjectWrite],
-        obj: &mut ResolvedObject,
-        valid: &mut bool,
-        wrapper_agree: &mut Option<Option<String>>,
-        mentions: &mut bool,
+        key: Option<&str>,
+        returns: &[ClientIr],
+        this_safe: bool,
+        acc: &mut ObjAcc,
     ) {
-        for write in writes {
-            if write.is_delete || !write.safe_op {
-                obj.homogeneous = false;
-                match &write.prop {
-                    Some(k) if obj.static_props.contains_key(k) => {
-                        obj.static_props.insert(k.clone(), ClientSlot::unproven());
-                        obj.has_any_client = true;
-                    }
-                    None => *valid = false,
-                    _ => {}
-                }
-                continue;
-            }
-            let Some(val) = &write.value else {
-                *valid = false;
-                continue;
-            };
-            let slot = self.eval_ir(val);
-            let client_ish = slot.state != ClientValue::Unrelated || self.mentions_client(&write.mentions);
-            *mentions |= client_ish;
-            if let Some(k) = &write.prop {
-                if slot.state == ClientValue::Client {
-                    obj.has_any_client = true;
-                    merge_wrapper(wrapper_agree, slot.wrapper.clone());
-                    obj.static_non_client.remove(k);
-                    obj.static_props
-                        .entry(k.clone())
-                        .or_insert_with(|| ClientSlot::maybe_with_wrapper(slot.wrapper));
+        acc.obj.homogeneous = false;
+        if !this_safe {
+            acc.valid = false;
+        }
+        let client_ish = returns
+            .iter()
+            .any(|r| self.eval_ir(r).state != ClientValue::Unrelated);
+        match key {
+            Some(k) => {
+                acc.safe_methods.remove(k);
+                if client_ish {
+                    acc.obj.has_any_client = true;
+                    acc.obj.static_non_client.remove(k);
+                    acc.obj
+                        .static_props
+                        .insert(k.to_owned(), ClientSlot::unproven());
                 } else {
-                    obj.homogeneous = false;
-                    if obj.static_props.contains_key(k) || client_ish {
-                        obj.has_any_client = true;
-                        obj.static_non_client.remove(k);
-                        obj.static_props.insert(k.clone(), ClientSlot::unproven());
-                    }
+                    acc.obj.static_props.remove(k);
+                    acc.obj.static_non_client.insert(k.to_owned());
                 }
-            } else if slot.state == ClientValue::Client {
-                obj.has_dynamic_writes = true;
-                obj.has_any_client = true;
-                merge_wrapper(wrapper_agree, slot.wrapper);
-            } else {
-                *valid = false;
+            }
+            None => {
+                acc.safe_methods.clear();
+                if client_ish {
+                    acc.obj.has_any_client = true;
+                    acc.obj.static_non_client.clear();
+                    acc.valid = false;
+                } else {
+                    downgrade_static_props(&mut acc.obj);
+                }
             }
         }
     }
 }
+
+include!("resolve_object_data.rs");

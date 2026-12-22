@@ -1,17 +1,20 @@
 use super::helpers::eval_object_slot;
 use super::{
-    is_direct_client_init, is_sdk_client_class, static_member_key, unwrap_keep_non_null,
-    ClientSlot, ClientValue, LocalClientIndex, ResolvedBinding,
+    is_direct_client_init, is_global_id, is_sdk_client_class, static_member_key,
+    unwrap_keep_non_null, ClientSlot, ClientValue, LocalClientIndex, ResolvedBinding,
 };
 use crate::ts::imports::TsDynamoImports;
 use crate::ts::literals::prop_key_name;
 use crate::ts::member_callee_path;
 use crate::ts::visit::TsCollector;
 use oxc_ast::ast::{
-    CallExpression, ChainElement, Expression, IdentifierReference, ObjectExpression,
-    ObjectPropertyKind,
+    ArrowFunctionExpression, CallExpression, ChainElement, Class, Expression, Function,
+    IdentifierReference, ObjectExpression, ObjectMethodKind, ObjectMethodProperty,
+    ObjectPropertyKind, ReturnStatement, TSType,
 };
+use oxc_ast_visit::Visit;
 use oxc_syntax::operator::LogicalOperator;
+use oxc_syntax::scope::ScopeFlags;
 
 struct EvalCtx<'a> {
     imports: &'a TsDynamoImports,
@@ -32,6 +35,10 @@ impl EvalCtx<'_> {
                     ClientSlot::unrelated()
                 }
             }
+            Expression::SequenceExpression(seq) => seq
+                .expressions
+                .last()
+                .map_or_else(ClientSlot::unrelated, |last| self.eval(last)),
             Expression::NewExpression(_) => {
                 if is_direct_client_init(expr, self.imports, &self.index.bindings) {
                     ClientSlot::sdk_client()
@@ -134,6 +141,18 @@ impl EvalCtx<'_> {
             {
                 return ClientSlot::sdk_client().downgrade_optional(optional || m.optional);
             }
+            if m.property.name == "resolve"
+                && matches!(unwrap_keep_non_null(&m.object), Expression::Identifier(o)
+                    if o.name == "Promise" && is_global_id(o, &self.index.bindings))
+            {
+                if let Some(arg) = call.arguments.first().and_then(|a| a.as_expression()) {
+                    return if self.eval(arg).state != ClientValue::Unrelated {
+                        ClientSlot::unproven()
+                    } else {
+                        ClientSlot::unrelated()
+                    };
+                }
+            }
             if m.property.name == "get" {
                 if let Expression::Identifier(pool) = unwrap_keep_non_null(&m.object) {
                     return match self.index.resolve_ref(pool) {
@@ -158,43 +177,3 @@ impl EvalCtx<'_> {
 }
 
 include!("eval_members.rs");
-
-impl TsCollector<'_> {
-    pub(in crate::ts) fn eval_client_expr(&self, expr: &Expression<'_>) -> ClientSlot {
-        EvalCtx {
-            imports: &self.imports,
-            index: &self.local_clients,
-            collector: Some(self),
-        }
-        .eval(expr)
-    }
-
-    pub(super) fn eval_object_member(
-        &self,
-        object: &Expression<'_>,
-        key: Option<&str>,
-        opt: bool,
-    ) -> ClientSlot {
-        EvalCtx {
-            imports: &self.imports,
-            index: &self.local_clients,
-            collector: Some(self),
-        }
-        .eval_member(object, key, opt)
-    }
-}
-
-pub(super) fn eval_with_index(
-    index: &LocalClientIndex,
-    imports: &TsDynamoImports,
-    init: &Expression<'_>,
-    span_start: u32,
-) -> ClientSlot {
-    EvalCtx {
-        imports,
-        index,
-        collector: None,
-    }
-    .eval(init)
-    .with_binding(index.binding_id(span_start))
-}

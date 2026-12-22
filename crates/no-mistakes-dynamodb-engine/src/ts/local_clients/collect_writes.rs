@@ -8,8 +8,27 @@ impl Collector<'_> {
 
     fn record_assignment_write(&mut self, assign: &AssignmentExpression<'_>) {
         let safe_op = is_safe_assign_op(assign.operator);
-        let value = Some(lower_expr(&assign.right, self.imports, self.bindings));
-        let mentions = collect_expr_mentions(&assign.right, self.imports, self.bindings);
+        let value = lower_expr(&assign.right, self.imports, self.bindings);
+        if let Some(id_start) = unwrapped_assign_id(&assign.left) {
+            let bid = self.bid(id_start);
+            self.assigned_values.entry(bid).or_default().push(value);
+            let extra_returns = match unwrap_keep_non_null(&assign.right) {
+                Expression::ArrowFunctionExpression(f) => {
+                    self.lower_factory_body(f.body.as_expression(), f.body.as_function_body()).1
+                }
+                Expression::FunctionExpression(f) => {
+                    self.lower_factory_body(None, f.body.as_deref()).1
+                }
+                _ => Vec::new(),
+            };
+            if !extra_returns.is_empty() {
+                self.assigned_factory_returns
+                    .entry(bid)
+                    .or_default()
+                    .extend(extra_returns);
+            }
+            return;
+        }
         match &assign.left {
             AssignmentTarget::StaticMemberExpression(m) => {
                 if let Expression::Identifier(id) = unwrap_keep_non_null(&m.object) {
@@ -17,8 +36,7 @@ impl Collector<'_> {
                         id,
                         ObjectWrite {
                             prop: Some(m.property.name.as_str().to_owned()),
-                            value,
-                            mentions,
+                            value: Some(value),
                             safe_op,
                             is_delete: false,
                         },
@@ -31,8 +49,7 @@ impl Collector<'_> {
                         id,
                         ObjectWrite {
                             prop: static_member_key(&m.expression),
-                            value,
-                            mentions,
+                            value: Some(value),
                             safe_op,
                             is_delete: false,
                         },
@@ -52,7 +69,6 @@ impl Collector<'_> {
                         ObjectWrite {
                             prop: Some(m.property.name.as_str().to_owned()),
                             value: None,
-                            mentions: MentionSet::default(),
                             safe_op: false,
                             is_delete: true,
                         },
@@ -83,13 +99,26 @@ impl Collector<'_> {
         for id in decl.id.get_binding_identifiers() {
             self.record_decl(id.span.start);
         }
-        if let (BindingPattern::BindingIdentifier(id), Some(init)) = (&decl.id, &decl.init) {
-            let bid = self.bid(id.span.start);
-            self.record_init_candidate(bid, is_const, init);
-        } else if let (BindingPattern::ObjectPattern(obj), Some(init)) = (&decl.id, &decl.init) {
-            if obj.rest.is_none() {
+        match (&decl.id, &decl.init) {
+            (BindingPattern::BindingIdentifier(id), Some(init)) => {
+                let bid = self.bid(id.span.start);
+                self.record_init_candidate(bid, is_const, init);
+            }
+            (BindingPattern::BindingIdentifier(id), None) => {
+                let bid = self.bid(id.span.start);
+                self.const_inits.insert(
+                    bid,
+                    ConstInit {
+                        is_const: false,
+                        alias_target: None,
+                        value: ClientIr::Other,
+                    },
+                );
+            }
+            (BindingPattern::ObjectPattern(obj), Some(init)) if obj.rest.is_none() => {
                 self.mark_obj_safe_id(init);
             }
+            _ => {}
         }
         walk::walk_variable_declarator(self, decl);
     }

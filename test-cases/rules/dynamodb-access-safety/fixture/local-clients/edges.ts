@@ -80,9 +80,11 @@ nonClientMut.east.send(new GetItemCommand({ TableName: "Books", Key: { id: { S: 
 export async function awaitedConst() {
   const awaitedClient = await Promise.resolve(raw);
   awaitedClient.send(new GetItemCommand({ TableName: "Books", Key: { id: { S: "24" } } }));
+  awaitedClient.send(dynamicCmd);
 }
 const asyncMap = new Map([["east", raw]]);
 async function getAsyncClient() {
   return await asyncMap.get("east");
 }
 void getAsyncClient;
+declare const dynamicCmd: unknown;

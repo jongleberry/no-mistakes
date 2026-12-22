@@ -9,14 +9,14 @@ impl<'a> Visit<'a> for Collector<'_> {
     fn visit_function(&mut self, func: &Function<'a>, flags: ScopeFlags) {
         let id_bid = func.id.as_ref().map(|id| self.record_decl(id.span.start));
         if let (Some(bid), true) = (id_bid, func.is_declaration()) {
-            let (linear_ret, mentions) = self.lower_factory_body(None, func.body.as_deref());
+            let (linear_ret, return_exprs) = self.lower_factory_body(None, func.body.as_deref());
             self.factories.insert(
                 bid,
                 FactoryDecl {
                     is_async: func.r#async,
                     is_generator: func.generator,
                     linear_ret,
-                    mentions,
+                    return_exprs,
                 },
             );
         }
@@ -76,6 +76,9 @@ impl<'a> Visit<'a> for Collector<'_> {
             self.has_eval_or_with = true;
         }
         if let Expression::StaticMemberExpression(m) = callee {
+            if let Expression::Identifier(id) = unwrap_keep_non_null(&m.object) {
+                self.record_obj_method_call(id, Some(m.property.name.as_str().to_owned()));
+            }
             let prop = m.property.name.as_str();
             if matches!(prop, "keys" | "hasOwn")
                 && matches!(unwrap_keep_non_null(&m.object), Expression::Identifier(o)
@@ -88,6 +91,10 @@ impl<'a> Visit<'a> for Collector<'_> {
                 self.mark_map_safe_id(&m.object);
             } else if prop == "set" {
                 self.record_map_set(call);
+            }
+        } else if let Expression::ComputedMemberExpression(m) = callee {
+            if let Expression::Identifier(id) = unwrap_keep_non_null(&m.object) {
+                self.record_obj_method_call(id, static_member_key(&m.expression));
             }
         }
         walk::walk_call_expression(self, call);

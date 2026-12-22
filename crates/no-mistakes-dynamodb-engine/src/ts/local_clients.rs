@@ -1,10 +1,10 @@
 mod bind;
 mod collect;
 mod eval;
+mod fn_body;
 mod guards;
 mod helpers;
 mod ir;
-mod mentions;
 mod resolve;
 
 pub(in crate::ts) use guards::extract_client_guard;

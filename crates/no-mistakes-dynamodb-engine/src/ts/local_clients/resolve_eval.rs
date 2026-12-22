@@ -9,8 +9,8 @@ impl Resolver {
                 _ => ClientSlot::unrelated(),
             },
             ClientIr::NonNull(inner) => self.eval_ir(inner).non_null(),
-            ClientIr::Await(inner, mentions) => {
-                if self.eval_ir(inner).state != ClientValue::Unrelated || self.mentions_client(mentions) {
+            ClientIr::Await(inner) => {
+                if self.eval_ir(inner).state != ClientValue::Unrelated {
                     ClientSlot::unproven()
                 } else {
                     ClientSlot::unrelated()
@@ -28,7 +28,9 @@ impl Resolver {
                 Some(ResolvedBinding::UnprovenMap) => ClientSlot::unproven(),
                 _ => ClientSlot::unrelated(),
             },
-            ClientIr::Member { obj, key, optional } => self.eval_ir_member(obj, key.as_deref(), *optional),
+            ClientIr::Member { obj, key, optional } => {
+                self.eval_ir_member(obj, key.as_deref(), *optional)
+            }
             ClientIr::InlineObj(_) | ClientIr::Other => ClientSlot::unrelated(),
             ClientIr::Coalesce(l, r) => self.eval_ir(l).coalesce(self.eval_ir(r)),
             ClientIr::Cond(c, a) => self.eval_ir(c).join(&self.eval_ir(a)),
@@ -49,52 +51,108 @@ impl Resolver {
                 Some(ResolvedBinding::UnprovenObject) => ClientSlot::unproven(),
                 _ => ClientSlot::unrelated(),
             },
-            ClientIr::InlineObj(entries) => {
-                let Some(k) = key else { return ClientSlot::unrelated() };
-                let mut matched = ClientSlot::unrelated();
-                for (ek, ev) in entries {
-                    match ek {
-                        Some(name) if name == k => matched = self.eval_ir(ev),
-                        None => matched = ClientSlot::unrelated(),
-                        Some(_) => {}
-                    }
-                }
-                matched.downgrade_optional(optional)
-            }
+            ClientIr::InlineObj(entries) => self.eval_inline_entries(entries, key, optional),
             _ => ClientSlot::unrelated(),
         }
     }
 
-    fn mentions_client(&self, mentions: &MentionSet) -> bool {
-        let mut seen = FxHashSet::default();
-        self.mentions_inner(mentions, &mut seen)
+    fn eval_inline_entries(
+        &mut self,
+        entries: &[InlineObjEntry],
+        key: Option<&str>,
+        optional: bool,
+    ) -> ClientSlot {
+        let Some(k) = key else {
+            return if entries.iter().any(|e| self.inline_entry_has_client(e)) {
+                ClientSlot::unproven()
+            } else {
+                ClientSlot::unrelated()
+            };
+        };
+        let mut matched = ClientSlot::unrelated();
+        for entry in entries {
+            matched = self.step_inline_entry(matched, entry, k);
+        }
+        matched.downgrade_optional(optional)
     }
 
-    fn mentions_inner(&self, mentions: &MentionSet, seen: &mut FxHashSet<u32>) -> bool {
-        mentions.direct || mentions.bids.iter().any(|&bid| self.bid_mentions(bid, seen))
+    fn step_inline_entry(
+        &mut self,
+        matched: ClientSlot,
+        entry: &InlineObjEntry,
+        k: &str,
+    ) -> ClientSlot {
+        match entry {
+            InlineObjEntry::Prop { key: Some(n), value } if n == k => self.eval_ir(value),
+            InlineObjEntry::Prop { key: None, value } => matched.join(&self.eval_ir(value)),
+            InlineObjEntry::Method(Some(n)) if n == k => ClientSlot::unrelated(),
+            InlineObjEntry::Method(None) => matched.join(&ClientSlot::unrelated()),
+            InlineObjEntry::Getter { key: Some(n), returns } if n == k => {
+                if self.any_ir_client(returns) {
+                    ClientSlot::unproven()
+                } else {
+                    ClientSlot::unrelated()
+                }
+            }
+            InlineObjEntry::Getter { key: None, returns } => {
+                if self.any_ir_client(returns) {
+                    ClientSlot::unproven()
+                } else {
+                    matched.join(&ClientSlot::unrelated())
+                }
+            }
+            InlineObjEntry::Spread(ir) => {
+                if self.spread_may_hold_client(ir) {
+                    ClientSlot::unproven()
+                } else {
+                    matched.join(&ClientSlot::unrelated())
+                }
+            }
+            _ => matched,
+        }
     }
 
-    fn bid_mentions(&self, bid: u32, seen: &mut FxHashSet<u32>) -> bool {
-        if let Some(res) = self.resolved.get(&bid) {
-            return !matches!(res, ResolvedBinding::Unrelated);
+    fn any_ir_client(&mut self, list: &[ClientIr]) -> bool {
+        list.iter()
+            .any(|ir| self.eval_ir(ir).state != ClientValue::Unrelated)
+    }
+
+    fn inline_entry_has_client(&mut self, entry: &InlineObjEntry) -> bool {
+        match entry {
+            InlineObjEntry::Prop { value, .. } => self.eval_ir(value).state != ClientValue::Unrelated,
+            InlineObjEntry::Getter { returns, .. } => self.any_ir_client(returns),
+            InlineObjEntry::Spread(ir) => self.spread_may_hold_client(ir),
+            InlineObjEntry::Method(_) => false,
         }
-        if !seen.insert(bid) {
-            return false;
+    }
+
+    fn spread_may_hold_client(&mut self, ir: &ClientIr) -> bool {
+        match ir {
+            ClientIr::Ident(bid) => match self.resolve(*bid) {
+                Some(ResolvedBinding::Object(_) | ResolvedBinding::UnprovenObject) => true,
+                Some(ResolvedBinding::Client(slot)) => slot.state != ClientValue::Unrelated,
+                _ => false,
+            },
+            ClientIr::InlineObj(entries) => entries.iter().any(|e| self.inline_entry_has_client(e)),
+            ClientIr::Cond(a, b) | ClientIr::Coalesce(a, b) => {
+                self.spread_may_hold_client(a) || self.spread_may_hold_client(b)
+            }
+            ClientIr::And(r) | ClientIr::NonNull(r) => self.spread_may_hold_client(r),
+            _ => false,
         }
-        if let Some(f) = self.data.factories.get(&bid) {
-            return self.mentions_inner(&f.mentions, seen);
+    }
+
+    fn ir_may_be_map(&mut self, ir: &ClientIr) -> bool {
+        match ir {
+            ClientIr::Ident(bid) => matches!(
+                self.resolve(*bid),
+                Some(ResolvedBinding::Map(_) | ResolvedBinding::UnprovenMap)
+            ),
+            ClientIr::Cond(a, b) | ClientIr::Coalesce(a, b) => {
+                self.ir_may_be_map(a) || self.ir_may_be_map(b)
+            }
+            ClientIr::And(r) | ClientIr::NonNull(r) => self.ir_may_be_map(r),
+            _ => false,
         }
-        if let Some(m) = self.data.maps.get(&bid) {
-            return self.mentions_inner(&m.init_mentions, seen)
-                || m.sets.iter().any(|s| self.mentions_inner(&s.mentions, seen));
-        }
-        if let Some(o) = self.data.objects.get(&bid) {
-            let init_hit = o.init_props.iter().any(|p| match p {
-                ObjInitProp::Spread(m) | ObjInitProp::Data { mentions: m, .. } => self.mentions_inner(m, seen),
-                ObjInitProp::Method(_) => false,
-            });
-            return init_hit || o.writes.iter().any(|w| self.mentions_inner(&w.mentions, seen));
-        }
-        self.data.const_inits.get(&bid).is_some_and(|c| self.mentions_inner(&c.mentions, seen))
     }
 }

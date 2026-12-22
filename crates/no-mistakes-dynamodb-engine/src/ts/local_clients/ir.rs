@@ -1,12 +1,27 @@
-use super::{is_sdk_client_class, static_member_key, unwrap_keep_non_null};
+use super::fn_body::collect_fn_return_exprs;
+use super::{is_global_id, is_sdk_client_class, static_member_key, unwrap_keep_non_null};
 use crate::ts::imports::TsDynamoImports;
 use crate::ts::literals::prop_key_name;
 use crate::ts::member_callee_path;
-use oxc_ast::ast::{ChainElement, Expression, ObjectExpression, ObjectPropertyKind};
+use oxc_ast::ast::{
+    ChainElement, Expression, ObjectExpression, ObjectMethodKind, ObjectPropertyKind,
+};
 use oxc_syntax::operator::LogicalOperator;
 use rustc_hash::FxHashMap;
 
-pub(super) use super::mentions::{collect_expr_mentions, collect_stmt_mentions, MentionSet};
+#[derive(Clone, Debug)]
+pub(super) enum InlineObjEntry {
+    Spread(ClientIr),
+    Prop {
+        key: Option<String>,
+        value: ClientIr,
+    },
+    Method(Option<String>),
+    Getter {
+        key: Option<String>,
+        returns: Vec<ClientIr>,
+    },
+}
 
 #[derive(Clone, Debug)]
 pub(super) enum ClientIr {
@@ -15,7 +30,7 @@ pub(super) enum ClientIr {
     Wrapper(String),
     Ident(u32),
     NonNull(Box<Self>),
-    Await(Box<Self>, MentionSet),
+    Await(Box<Self>),
     CallIdent {
         callee: u32,
         optional: bool,
@@ -28,7 +43,7 @@ pub(super) enum ClientIr {
         key: Option<String>,
         optional: bool,
     },
-    InlineObj(Vec<(Option<String>, Self)>),
+    InlineObj(Vec<InlineObjEntry>),
     Coalesce(Box<Self>, Box<Self>),
     Cond(Box<Self>, Box<Self>),
     And(Box<Self>),
@@ -46,10 +61,13 @@ pub(super) fn lower_expr(
             ClientIr::NonNull(Box::new(lower_expr(&n.expression, imports, bindings)))
         }
         Expression::ChainExpression(c) => lower_chain(&c.expression, false, imports, bindings),
-        Expression::AwaitExpression(a) => ClientIr::Await(
-            Box::new(lower_expr(&a.argument, imports, bindings)),
-            collect_expr_mentions(&a.argument, imports, bindings),
-        ),
+        Expression::AwaitExpression(a) => {
+            ClientIr::Await(Box::new(lower_expr(&a.argument, imports, bindings)))
+        }
+        Expression::SequenceExpression(seq) => seq
+            .expressions
+            .last()
+            .map_or(ClientIr::Other, |last| lower_expr(last, imports, bindings)),
         Expression::NewExpression(_) => {
             if super::is_direct_client_init(expr, imports, bindings) {
                 ClientIr::SdkClient
@@ -102,81 +120,4 @@ pub(super) fn lower_expr(
     }
 }
 
-fn lower_chain(
-    chain: &ChainElement<'_>,
-    opt: bool,
-    imports: &TsDynamoImports,
-    bindings: &FxHashMap<u32, u32>,
-) -> ClientIr {
-    match chain {
-        ChainElement::TSNonNullExpression(n) => {
-            ClientIr::NonNull(Box::new(lower_expr(&n.expression, imports, bindings)))
-        }
-        ChainElement::CallExpression(call) => {
-            lower_call(call, opt || call.optional, imports, bindings)
-        }
-        ChainElement::StaticMemberExpression(m) => ClientIr::Member {
-            obj: Box::new(lower_expr(&m.object, imports, bindings)),
-            key: Some(m.property.name.as_str().to_owned()),
-            optional: opt || m.optional,
-        },
-        ChainElement::ComputedMemberExpression(m) => ClientIr::Member {
-            obj: Box::new(lower_expr(&m.object, imports, bindings)),
-            key: static_member_key(&m.expression),
-            optional: opt || m.optional,
-        },
-        ChainElement::PrivateFieldExpression(_) => ClientIr::Other,
-    }
-}
-
-fn lower_call(
-    call: &oxc_ast::ast::CallExpression<'_>,
-    optional: bool,
-    imports: &TsDynamoImports,
-    bindings: &FxHashMap<u32, u32>,
-) -> ClientIr {
-    let callee = unwrap_keep_non_null(&call.callee);
-    if let Expression::StaticMemberExpression(m) = callee {
-        if m.property.name == "from" && is_sdk_client_class(&m.object, imports, bindings) {
-            return if optional || m.optional {
-                ClientIr::MaybeSdkClient
-            } else {
-                ClientIr::SdkClient
-            };
-        }
-        if m.property.name == "get" {
-            if let Expression::Identifier(pool) = unwrap_keep_non_null(&m.object) {
-                if let Some(&map) = bindings.get(&pool.span.start) {
-                    return ClientIr::MapGet { map };
-                }
-            }
-        }
-    }
-    if let Expression::Identifier(id) = callee {
-        if let Some(&callee) = bindings.get(&id.span.start) {
-            return ClientIr::CallIdent { callee, optional };
-        }
-    }
-    ClientIr::Other
-}
-
-fn lower_inline_obj(
-    obj: &ObjectExpression<'_>,
-    imports: &TsDynamoImports,
-    bindings: &FxHashMap<u32, u32>,
-) -> ClientIr {
-    let mut entries = Vec::new();
-    for prop in &obj.properties {
-        match prop {
-            ObjectPropertyKind::ObjectProperty(p) => {
-                entries.push((
-                    prop_key_name(&p.key),
-                    lower_expr(&p.value, imports, bindings),
-                ));
-            }
-            ObjectPropertyKind::SpreadProperty(_) => entries.push((None, ClientIr::Other)),
-            ObjectPropertyKind::MethodProperty(_) => {}
-        }
-    }
-    ClientIr::InlineObj(entries)
-}
+include!("ir_lower.rs");

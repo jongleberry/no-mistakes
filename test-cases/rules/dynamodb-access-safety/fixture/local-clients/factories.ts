@@ -153,3 +153,17 @@ async function dynamicOnUnproven() {
   reassignedMake().send(dynamicCmd);
 }
 void dynamicOnUnproven();
+
+// Additional unproven value-flow cases with dynamicCmd
+function condAssignFactory() {
+  let c;
+  if (flag) c = new DynamoDBClient({});
+  return c;
+}
+let flipFactory: () => { send(cmd: unknown): void } = () => bus;
+flipFactory = () => new DynamoDBClient({});
+const pingRec = (): { send(cmd: unknown): void } => (flag ? new DynamoDBClient({}) : pongRec());
+const pongRec = (): { send(cmd: unknown): void } => pingRec();
+condAssignFactory()!.send(dynamicCmd);
+flipFactory().send(dynamicCmd);
+pongRec().send(dynamicCmd);

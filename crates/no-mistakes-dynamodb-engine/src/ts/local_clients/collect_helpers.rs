@@ -47,6 +47,12 @@ impl Collector<'_> {
         }
     }
 
+    fn record_obj_method_call(&mut self, id: &IdentifierReference<'_>, method: Option<String>) {
+        if let Some(&bid) = self.bindings.get(&id.span.start) {
+            self.obj_method_calls.entry(bid).or_default().push(method);
+        }
+    }
+
     fn record_map_set(&mut self, call: &CallExpression<'_>) {
         let Expression::StaticMemberExpression(m) = unwrap_keep_non_null(&call.callee) else { return };
         if m.property.name != "set" { return; }
@@ -55,20 +61,17 @@ impl Collector<'_> {
         let valid_shape = !call.optional && !m.optional && call.arguments.len() == 2 && !has_spread;
         let val_expr = call.arguments.get(1).and_then(Argument::as_expression);
         let value = val_expr.map(|e| lower_expr(e, self.imports, self.bindings));
-        let mentions = val_expr
-            .map(|e| collect_expr_mentions(e, self.imports, self.bindings))
-            .unwrap_or_default();
         self.maps
             .entry(root_bid)
             .or_insert_with(|| MapDecl {
                 is_const: false,
                 init_ok: true,
                 init_values: Vec::new(),
-                init_mentions: MentionSet::default(),
+                init_sources: Vec::new(),
                 sets: Vec::new(),
             })
             .sets
-            .push(MapSet { value, valid_shape, mentions });
+            .push(MapSet { value, valid_shape });
     }
 
     fn root_set_receiver(&self, expr: &Expression<'_>) -> Option<u32> {
@@ -107,20 +110,20 @@ impl Collector<'_> {
     fn record_init_candidate(&mut self, bid: u32, is_const: bool, init: &Expression<'_>) {
         match unwrap_keep_non_null(init) {
             Expression::ArrowFunctionExpression(f) => {
-                let (linear_ret, mentions) = self.lower_factory_body(f.body.as_expression(), f.body.as_function_body());
-                self.factories.insert(bid, FactoryDecl { is_async: f.r#async, is_generator: false, linear_ret, mentions });
+                let (linear_ret, return_exprs) = self.lower_factory_body(f.body.as_expression(), f.body.as_function_body());
+                self.factories.insert(bid, FactoryDecl { is_async: f.r#async, is_generator: false, linear_ret, return_exprs });
             }
             Expression::FunctionExpression(f) => {
-                let (linear_ret, mentions) = self.lower_factory_body(None, f.body.as_deref());
-                self.factories.insert(bid, FactoryDecl { is_async: f.r#async, is_generator: f.generator, linear_ret, mentions });
+                let (linear_ret, return_exprs) = self.lower_factory_body(None, f.body.as_deref());
+                self.factories.insert(bid, FactoryDecl { is_async: f.r#async, is_generator: f.generator, linear_ret, return_exprs });
             }
             Expression::NewExpression(new) if matches!(unwrap_keep_non_null(&new.callee), Expression::Identifier(id) if id.name == "Map" && is_global_id(id, self.bindings)) => {
-                let (init_ok, init_values, init_mentions) = self.lower_map_init(new);
-                let entry = self.maps.entry(bid).or_insert_with(|| MapDecl { is_const, init_ok, init_values: Vec::new(), init_mentions: MentionSet::default(), sets: Vec::new() });
+                let (init_ok, init_values, init_sources) = self.lower_map_init(new);
+                let entry = self.maps.entry(bid).or_insert_with(|| MapDecl { is_const, init_ok, init_values: Vec::new(), init_sources: Vec::new(), sets: Vec::new() });
                 entry.is_const = is_const;
                 entry.init_ok = init_ok;
                 entry.init_values = init_values;
-                entry.init_mentions = init_mentions;
+                entry.init_sources = init_sources;
             }
             Expression::ObjectExpression(obj) => self.set_object_decl(bid, is_const, Some(obj)),
             Expression::CallExpression(call) => {
@@ -145,7 +148,6 @@ impl Collector<'_> {
                 is_const,
                 alias_target,
                 value: lower_expr(init, self.imports, self.bindings),
-                mentions: collect_expr_mentions(init, self.imports, self.bindings),
             },
         );
     }

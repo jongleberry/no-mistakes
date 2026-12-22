@@ -95,3 +95,48 @@ export function writeThroughOpaqueFieldAbstain(query: TxQuery, name: string) {
   if (!row) throw new Error('unknown row')
   return query(`SELECT count(*) FROM ${row.table}`, [])
 }
+
+declare function dynamicFlag(name: string): string
+const bins = ['bins', 'shelves'] as const
+const opaqueGuardPlans = bins.map(table => ({
+  table,
+  flag: table === 'bins' ? dynamicFlag(table) : 'yes',
+}))
+
+export function opaqueGuardFieldAbstain(query: TxQuery, name: string) {
+  const plan = opaqueGuardPlans.find(entry => entry.table === name)
+  if (!plan) throw new Error('unknown plan')
+  if (plan.flag === 'yes') {
+    return query(`SELECT count(*) FROM ${plan.table}`, [])
+  }
+  return null
+}
+
+const dupKeyRows = [
+  { key: 'x', other: 'no', table: 'ledgers' },
+  { key: 'x', other: 'x', table: 'catalogs' },
+] as const
+
+export function rowDependentKeyAbstain(query: TxQuery) {
+  const row = dupKeyRows.find(e => e.key === e.other)
+  if (!row) throw new Error('unknown row')
+  return query(`SELECT count(*) FROM ${row.table}`, [])
+}
+
+export function rowDependentKeyReversedAbstain(query: TxQuery) {
+  const row = dupKeyRows.find(e => e.other === e.key)
+  if (!row) throw new Error('unknown row')
+  return query(`SELECT count(*) FROM ${row.table}`, [])
+}
+
+export function rowDependentDestructuredAbstain(query: TxQuery) {
+  const row = dupKeyRows.find(({ key, other }) => key === other)
+  if (!row) throw new Error('unknown row')
+  return query(`SELECT count(*) FROM ${row.table}`, [])
+}
+
+export function selfComparisonKeyAbstain(query: TxQuery) {
+  const table = bins.find(e => e === e)
+  if (!table) throw new Error('unknown table')
+  return query(`SELECT count(*) FROM ${table}`, [])
+}

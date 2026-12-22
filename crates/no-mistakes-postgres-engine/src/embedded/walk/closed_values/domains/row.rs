@@ -89,3 +89,14 @@ impl Rows {
         }
     }
 }
+
+// Dead code is analyzed as if executed. If every row was excluded, preserve
+// the whole domain, including for imports joined after the walk.
+pub(super) fn survivors<T>(items: &[T], keep: impl Fn(&T) -> bool) -> Vec<&T> {
+    let selected: Vec<_> = items.iter().filter(|item| keep(item)).collect();
+    if selected.is_empty() {
+        items.iter().collect()
+    } else {
+        selected
+    }
+}

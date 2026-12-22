@@ -1,7 +1,9 @@
 //! A const array built from spreads of `.map`, `.flatMap` and `.filter` over
-//! closed arrays is a closed set when every callback is a pure arrow expression
-//! over its own element: literals, templates of literals and closed fields, and
-//! conditionals on closed fields. Anything else abstains and names the callback.
+//! closed arrays is a closed set when every callback is a pure arrow expression:
+//! literals, templates of closed strings (element fields and `const` strings,
+//! local or imported) and conditionals on closed fields. An object property that
+//! cannot be evaluated is opaque and fails only its readers. Anything else
+//! abstains and names the callback.
 use crate::fx::FxHashMap;
 use crate::syntax_helpers::unwrap_ts_wrappers;
 use bind::bind;

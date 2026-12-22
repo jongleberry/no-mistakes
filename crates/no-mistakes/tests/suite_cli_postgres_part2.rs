@@ -374,7 +374,14 @@ fn const_array_sql_expansion_check_json_snapshot() {
         .join("../../fixtures/postgres/const-array-sql-expansion");
     let reports = check_json_snapshot::assert_saved_fixture_report(
         "const_array_sql_expansion",
-        &[("cases", root.clone(), root.join("no-mistakes.yml"))],
+        &[
+            ("cases", root.clone(), root.join("no-mistakes.yml")),
+            (
+                "recovery_proof",
+                root.clone(),
+                root.join("recovery-proof.yml"),
+            ),
+        ],
         &[],
         &["--include-sql-verdicts"],
     );
@@ -440,5 +447,30 @@ fn const_array_sql_expansion_check_json_snapshot() {
         for v in ord_v.into_iter().chain(pol_v) {
             assert_eq!(v["status"], "abstain", "{abstain}: {v:?}");
         }
+    }
+    let proof_rules = reports["recovery_proof"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(
+        proof_rules.len(),
+        5,
+        "expected exactly 1 banned OFFSET finding per recovery case: {proof_rules:?}"
+    );
+    for (finding, expected_member) in proof_rules.iter().zip([
+        "spec.table = 'catalogs'",
+        "plan.table = 'bins'",
+        "plan.table = 't63'",
+        "plan.table = 'bins'",
+        "spec.table = 'catalogs'",
+    ]) {
+        assert_eq!(finding["rule"], "postgres-no-offset");
+        assert_ne!(finding["target"], "unanalyzable");
+        assert!(
+            finding["message"]
+                .as_str()
+                .unwrap_or_default()
+                .contains(expected_member),
+            "expected {expected_member} in {finding:?}"
+        );
     }
 }

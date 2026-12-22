@@ -85,10 +85,15 @@ impl ScopeVisitor<'_> {
             return rows.clone();
         };
         let key_field = active.field.as_deref().unwrap_or("");
-        let guarded = self.guarded_rows(active);
+        if active.rows.opaque_fields.contains_key(key_field) {
+            return rows.clone();
+        }
+        let Some(guarded) = self.guarded_rows(active) else {
+            return rows.clone();
+        };
         if guarded
             .iter()
-            .any(|row| row.deferred.contains_key(key_field))
+            .any(|row| row.deferred.contains_key(key_field) || !row.contains_key(key_field))
         {
             return rows.clone();
         }

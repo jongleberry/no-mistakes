@@ -68,3 +68,18 @@ export function opaqueFieldNoWriteClean(query: TxQuery, name: string) {
   if (!row) throw new Error('unknown row')
   return query(`SELECT count(*) FROM ${row.table}`, [])
 }
+
+const bins = ['bins', 'shelves'] as const
+const literalGuardPlans = bins.map(table => ({
+  table,
+  flag: table === 'bins' ? 'no' : 'yes',
+}))
+
+export function literalGuardOnClosedFieldClean(query: TxQuery, name: string) {
+  const plan = literalGuardPlans.find(entry => entry.table === name)
+  if (!plan) throw new Error('unknown plan')
+  if (plan.flag === 'yes') {
+    return query(`SELECT count(*) FROM ${plan.table}`, [])
+  }
+  return null
+}

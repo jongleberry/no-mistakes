@@ -101,6 +101,8 @@ impl ScopeVisitor<'_> {
             return;
         };
         if rows.items.iter().all(|row| row.has_field(field)) {
+            // When any row defers the lookup key (imported const), keep all rows
+            // including potential duplicates as a sound over-approximation.
             let has_deferred = rows
                 .items
                 .iter()

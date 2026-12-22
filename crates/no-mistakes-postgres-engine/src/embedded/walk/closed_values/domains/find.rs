@@ -61,8 +61,7 @@ fn rhs_keys(
         Expression::Identifier(key) if key.name != param => {
             Some(resolve(key.name.as_str()).map(|s| vec![s]))
         }
-        Expression::Identifier(_) => Some(None),
-        other if member_root(other).is_some() => Some(None),
+        other if member_root(other).is_some_and(|root| root.name != param) => Some(None),
         _ => None,
     }
 }

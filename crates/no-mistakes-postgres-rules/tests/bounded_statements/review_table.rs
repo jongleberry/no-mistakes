@@ -26,12 +26,14 @@ fn repeated_quoted_table_arms_do_not_consume_tokens_twice() {
         "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/temporary-table-quoted-repeat.sql"
     ));
     let facts = no_mistakes_postgres_engine::extract_sql_statement_facts(sql);
-    let statements: Vec<_> = facts
-        .bounds
-        .iter()
-        .filter(|fact| fact.statement_start == Some((fact.line, fact.column)))
-        .collect();
-    assert_eq!(statements.len(), 3);
+    assert_eq!(
+        facts
+            .bounds
+            .iter()
+            .filter(|fact| fact.statement_start == Some((fact.line, fact.column)))
+            .count(),
+        3
+    );
 }
 
 #[test]
@@ -41,12 +43,14 @@ fn skipped_create_table_arm_cannot_supply_a_later_query_identity() {
         "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/temporary-table-quoted-skipped.sql"
     ));
     let facts = no_mistakes_postgres_engine::extract_sql_statement_facts(sql);
-    let statements: Vec<_> = facts
-        .bounds
-        .iter()
-        .filter(|fact| fact.statement_start == Some((fact.line, fact.column)))
-        .collect();
-    assert_eq!(statements.len(), 1);
+    assert_eq!(
+        facts
+            .bounds
+            .iter()
+            .filter(|fact| fact.statement_start == Some((fact.line, fact.column)))
+            .count(),
+        1
+    );
 }
 
 #[test]
@@ -56,12 +60,14 @@ fn ignored_scalar_table_arm_cannot_supply_an_outer_arm_identity() {
         "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/temporary-table-quoted-nested.sql"
     ));
     let facts = no_mistakes_postgres_engine::extract_sql_statement_facts(sql);
-    let statements: Vec<_> = facts
-        .bounds
-        .iter()
-        .filter(|fact| fact.statement_start == Some((fact.line, fact.column)))
-        .collect();
-    assert_eq!(statements.len(), 1);
+    assert_eq!(
+        facts
+            .bounds
+            .iter()
+            .filter(|fact| fact.statement_start == Some((fact.line, fact.column)))
+            .count(),
+        1
+    );
 }
 
 #[test]
@@ -105,12 +111,14 @@ fn ignored_projection_table_arm_cannot_mask_a_derived_relation() {
     ));
     let facts = no_mistakes_postgres_engine::extract_sql_statement_facts(sql);
     assert!(!facts.parse_failed);
-    let statements: Vec<_> = facts
-        .bounds
-        .iter()
-        .filter(|fact| fact.statement_start == Some((fact.line, fact.column)))
-        .collect();
-    assert_eq!(statements.len(), 1);
+    assert_eq!(
+        facts
+            .bounds
+            .iter()
+            .filter(|fact| fact.statement_start == Some((fact.line, fact.column)))
+            .count(),
+        1
+    );
 }
 
 #[test]
@@ -121,10 +129,12 @@ fn ignored_projection_table_arm_cannot_rename_a_direct_derived_relation() {
     ));
     let facts = no_mistakes_postgres_engine::extract_sql_statement_facts(sql);
     assert!(!facts.parse_failed);
-    let statements: Vec<_> = facts
-        .bounds
-        .iter()
-        .filter(|fact| fact.statement_start == Some((fact.line, fact.column)))
-        .collect();
-    assert_eq!(statements.len(), 1);
+    assert_eq!(
+        facts
+            .bounds
+            .iter()
+            .filter(|fact| fact.statement_start == Some((fact.line, fact.column)))
+            .count(),
+        1
+    );
 }

@@ -308,46 +308,30 @@ fn test_of_edges_do_not_make_source_depend_on_test() {
     );
 
     // forward: test→src only (test depends on source)
-    let test_fwd: Vec<_> = forward
-        .get(&NodeId::file(test.clone()))
-        .unwrap_or(&vec![])
-        .iter()
-        .map(|(n, _)| n.clone())
-        .collect();
     assert!(
-        test_fwd.contains(&NodeId::file(src.clone())),
+        forward
+            .get(&NodeId::file(test.clone()))
+            .is_some_and(|edges| edges.iter().any(|(n, _)| *n == NodeId::file(src.clone()))),
         "forward test→src"
     );
-    let src_fwd: Vec<_> = forward
-        .get(&NodeId::file(src.clone()))
-        .unwrap_or(&vec![])
-        .iter()
-        .map(|(n, _)| n.clone())
-        .collect();
     assert!(
-        !src_fwd.contains(&NodeId::file(test.clone())),
+        !forward
+            .get(&NodeId::file(src.clone()))
+            .is_some_and(|edges| edges.iter().any(|(n, _)| *n == NodeId::file(test.clone()))),
         "forward src→test must NOT exist"
     );
 
     // reverse: src→test only (source is tested by test file)
-    let src_rev: Vec<_> = reverse
-        .get(&NodeId::file(src.clone()))
-        .unwrap_or(&vec![])
-        .iter()
-        .map(|(n, _)| n.clone())
-        .collect();
     assert!(
-        src_rev.contains(&NodeId::file(test.clone())),
+        reverse
+            .get(&NodeId::file(src.clone()))
+            .is_some_and(|edges| edges.iter().any(|(n, _)| *n == NodeId::file(test.clone()))),
         "reverse src→test"
     );
-    let test_rev: Vec<_> = reverse
-        .get(&NodeId::file(test.clone()))
-        .unwrap_or(&vec![])
-        .iter()
-        .map(|(n, _)| n.clone())
-        .collect();
     assert!(
-        !test_rev.contains(&NodeId::file(src.clone())),
+        !reverse
+            .get(&NodeId::file(test.clone()))
+            .is_some_and(|edges| edges.iter().any(|(n, _)| *n == NodeId::file(src.clone()))),
         "reverse test→src must NOT exist"
     );
 }

@@ -86,13 +86,7 @@ fn test_plan_swift_manifest_without_global_opt_in_does_not_expand_to_package_tes
     );
     let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
     assert_eq!(plan["fallback_triggered"], false);
-    let selected: Vec<&str> = plan["selected_tests"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|test| test["test_file"].as_str().unwrap())
-        .collect();
-    assert!(selected.is_empty());
+    assert!(plan["selected_tests"].as_array().unwrap().is_empty());
 }
 
 #[test]

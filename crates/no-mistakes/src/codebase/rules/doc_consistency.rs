@@ -20,9 +20,6 @@ pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<super::RuleFi
         let files: Vec<PathBuf> = target_roots
             .iter()
             .flat_map(|root| discover_files(root, skip))
-            .collect();
-        let files: Vec<_> = files
-            .into_iter()
             .filter(|path| filter.is_match(path))
             .collect();
         findings.extend(scan::scan(root, &opts, &files)?);
@@ -56,11 +53,8 @@ pub(crate) fn check_with_files_and_sources(
         let files: Vec<PathBuf> = all_files
             .iter()
             .filter(|path| super::file_allowed_by_roots_and_skip(root, &skip, path, &target_roots))
-            .cloned()
-            .collect();
-        let files: Vec<_> = files
-            .into_iter()
             .filter(|path| filter.is_match(path))
+            .cloned()
             .collect();
         findings.extend(scan::scan_with_sources(root, &opts, &files, sources)?);
     }

@@ -7,6 +7,7 @@ use std::time::Duration;
 
 pub struct FinalizeInput<'a> {
     pub root: &'a std::path::Path,
+    pub graph_plan: Option<no_mistakes::codebase::dependencies::graph::GraphBuildPlan>,
     pub facts: &'a no_mistakes::codebase::check_facts::CheckFactMap,
     pub runner_config_deadlines:
         Option<Vec<no_mistakes::integration_tests::RunnerConfigDeadlineEvidence>>,
@@ -55,4 +56,10 @@ pub struct CheckResults {
         Vec<no_mistakes::codebase::postgres_analysis::UnprovenMemberQuerySite>,
     pub accepted_bounds: Vec<no_mistakes::codebase::check_facts::AcceptedStatementBound>,
     pub skipped_rules: Vec<no_mistakes::codebase::rules::rule_selectors::SkippedRule>,
+}
+
+impl CheckResults {
+    pub fn has_blocking_incomplete(&self) -> bool {
+        self.incomplete.iter().any(|failure| failure.is_blocking())
+    }
 }

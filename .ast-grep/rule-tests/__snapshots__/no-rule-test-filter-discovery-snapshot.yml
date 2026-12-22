@@ -1,0 +1,24 @@
+id: no-rule-test-filter-discovery
+snapshots:
+  "fn check() { TestFileFilter::new(root, config); }":
+    labels:
+    - source: TestFileFilter::new(root, config)
+      style: primary
+      start: 13
+      end: 46
+    - source: TestFileFilter::new
+      style: secondary
+      start: 13
+      end: 32
+  "fn check() { crate::codebase::testing_analysis::test_filter::TestFileFilter::new(root, config); }":
+    labels:
+    - source: >-
+        crate::codebase::testing_analysis::test_filter::TestFileFilter::new(root,
+        config)
+      style: primary
+      start: 13
+      end: 94
+    - source: crate::codebase::testing_analysis::test_filter::TestFileFilter::new
+      style: secondary
+      start: 13
+      end: 80

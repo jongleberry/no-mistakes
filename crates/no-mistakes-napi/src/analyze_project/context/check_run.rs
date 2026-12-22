@@ -158,6 +158,7 @@ impl SharedCheckContext {
         let completed = results::retain_domain_checks(&session, domain_checks);
         let mut results = results::finalize_domain_checks(results::FinalizeInput {
             root: &self.root,
+            graph_plan: self.graph_plan,
             facts,
             runner_config_deadlines,
             config,

@@ -13,6 +13,7 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::InvalidExtends => "tsconfig-invalid-extends",
         TsConfigDiagnosticKind::InvalidReference => "tsconfig-invalid-reference",
         TsConfigDiagnosticKind::UnresolvedPlaywrightProjects => WARNING_TYPE,
+        TsConfigDiagnosticKind::DotnetMsbuildFallback => "dotnet-msbuild-fallback",
         TsConfigDiagnosticKind::UnanalyzableGoSource => "unanalyzable-go-source",
     }
 }

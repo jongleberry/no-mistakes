@@ -1,0 +1,38 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": { "correctness": "off" },
+  "rules": {
+    "no-mistakes/forbidden-member-chains": [
+      "error",
+      {
+        "chains": [
+          {
+            "path": "process.env",
+            "mode": "mutation",
+            "message": "Do not mutate process.env."
+          },
+          {
+            "path": "flags.debug",
+            "mode": "mutation",
+            "message": "Do not mutate flags.debug."
+          },
+          {
+            "path": "*.panel.open",
+            "mode": "mutation",
+            "message": "Do not mutate panel.open."
+          },
+          {
+            "path": "caches.*.delete",
+            "mode": "mutation",
+            "message": "Do not mutate cache delete."
+          }
+        ]
+      }
+    ]
+  }
+}

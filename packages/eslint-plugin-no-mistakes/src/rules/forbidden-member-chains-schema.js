@@ -32,7 +32,11 @@ function chain(properties, required) {
     type: "object",
     additionalProperties: false,
     required,
-    properties: { message: text(512), ...properties },
+    properties: {
+      message: text(512),
+      mode: { type: "string", enum: ["all", "mutation"] },
+      ...properties,
+    },
   };
 }
 
@@ -120,11 +124,13 @@ function compile(entry) {
   }
   const display = body.join(".");
   const path = wildcard ? `*.${display}` : display;
+  const mode = entry.mode === "mutation" ? "mutation" : "all";
   return {
     wildcard,
     parts: body.map((part) => (part === "*" ? WILDCARD : part)),
     message: entry.message,
     path,
+    mode,
   };
 }
 

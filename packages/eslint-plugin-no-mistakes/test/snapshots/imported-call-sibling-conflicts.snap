@@ -1,0 +1,27 @@
+8:forbiddenSiblingOption: Option 'deduplication.ttl' cannot be set on 'enqueue' when 'deduplication.mode' is "debounce".
+11:forbiddenSiblingOption: Option 'job.deduplication.ttl' cannot be set on 'enqueue' when 'job.deduplication.mode' is "debounce".
+14:forbiddenSiblingOption: Option 'ttl' cannot be set on 'enqueue' when 'mode' is "debounce".
+17:forbiddenSiblingOption: Option 'deduplication.ttl' cannot be set on 'enqueue' when 'deduplication.mode' is "debounce".
+18:forbiddenSiblingOption: Option 'deduplication.ttl' cannot be set on 'enqueue' when 'deduplication.mode' is "debounce".
+19:forbiddenSiblingOption: Option 'deduplication.ttl' cannot be set on 'enqueue' when 'deduplication.mode' is "debounce".
+20:forbiddenSiblingOption: Option 'deduplication.ttl' cannot be set on 'enqueue' when 'deduplication.mode' is "debounce".
+23:forbiddenSiblingOption: Option 'deduplication.ttl' cannot be set on 'enqueue' when 'deduplication.mode' is "debounce".
+27:forbiddenSiblingOption: Option 'deduplication.ttl' cannot be set on 'enqueue' when 'deduplication.mode' is "debounce".
+28:forbiddenSiblingOption: Option 'deduplication.ttl' cannot be set on 'enqueue' when 'deduplication.mode' is "debounce".
+31:forbiddenSiblingOption: Option 'legacyFlag' cannot be set on 'enqueue' when 'version' is 2.
+32:forbiddenSiblingOption: Option 'cursor' cannot be set on 'enqueue' when 'offset' is -1.
+33:forbiddenSiblingOption: Option 'callbackUrl' cannot be set on 'enqueue' when 'sync' is true.
+34:forbiddenSiblingOption: Option 'inherited' cannot be set on 'enqueue' when 'parentId' is null.
+37:forbiddenSiblingOption: Option 'deduplication.ttl' cannot be set on 'enqueue' when 'deduplication.mode' is "debounce".
+40:forbiddenSiblingOption: Option 'deduplication.ttl' cannot be set on 'enqueue' when 'deduplication.mode' is "debounce".
+43:forbiddenSiblingOption: Option 'deduplication.ttl' cannot be set on 'enqueue' when 'deduplication.mode' is "debounce".
+44:forbiddenSiblingOption: Option 'deduplication.ttl' cannot be set on 'enqueue' when 'deduplication.mode' is "debounce".
+45:forbiddenSiblingOption: Option 'deduplication.ttl' cannot be set on 'enqueue' when 'deduplication.mode' is "debounce".
+49:forbiddenSiblingOption: Option 'deduplication.ttl' cannot be set on 'enqueue' when 'deduplication.mode' is "debounce".
+54:forbiddenSiblingOption: Option 'deduplication.ttl' cannot be set on 'enqueue' when 'deduplication.mode' is "debounce".
+61:forbiddenSiblingOption: Option 'deduplication.ttl' cannot be set on 'enqueue' when 'deduplication.mode' is "debounce".
+66:forbiddenSiblingOption: Option 'ttl' cannot be set on 'dispatchGlobal' when 'mode' is "debounce".
+67:forbiddenSiblingOption: Option 'ttl' cannot be set on 'create' when 'mode' is "debounce".
+70:customOptions: Do not set priority in debounce mode.
+73:forbiddenSiblingOption: Option 'deduplication.ttl' cannot be set on 'submitWithReq' when 'deduplication.mode' is "debounce".
+73:missingOptions: Call 'submitWithReq' from '@fixture/jobs' must pass a statically visible options object at argument 1 containing any of: name.

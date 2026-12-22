@@ -1,198 +1,130 @@
 use super::super::literal_sql::CallCollector;
-use super::scope::{collect_file_shadows, invalidate_mutations, retain_unchanged};
-use super::types::{annotation_binding, clean_ident, Binding, Scope, ScopeEntry, UsingScope};
-use crate::EmbeddedSqlCall;
+use super::scope::invalidate_mutations;
+use super::sections::Flow;
+use super::types::{Scope, UsingScope};
 use tree_sitter::Node;
 
 pub(super) struct Collector<'a> {
     pub(super) state: CallCollector<'a>,
+    pub(super) uncertain: super::fallback::Writes,
 }
 
-impl<'a> Collector<'a> {
-    pub(super) fn new(source: &'a str) -> Self {
-        Self {
-            state: CallCollector::new(source),
-        }
-    }
+pub(super) enum Action {
+    Sequence,
+    Break,
+    Continue,
+    Exit,
+    Yield,
+    Loop,
+    Choice,
+    Local,
+    Eval,
+    Declare,
+    Skip,
+    Unknown,
+}
 
-    pub(super) fn into_calls(self) -> Vec<EmbeddedSqlCall> {
-        self.state.into_calls()
-    }
+// Each grammar statement has an explicit transfer. None is reserved for
+// non-statement children such as the expression in a lock header.
+pub(super) fn action(kind: &str) -> Option<Action> {
+    Some(match kind {
+        "block"
+        | "checked_statement"
+        | "using_statement"
+        | "lock_statement"
+        | "local_declaration_statement" => Action::Sequence,
+        "break_statement" => Action::Break,
+        "continue_statement" => Action::Continue,
+        "return_statement" | "throw_statement" => Action::Exit,
+        "yield_statement" => Action::Yield,
+        "do_statement" | "for_statement" | "foreach_statement" | "while_statement" => Action::Loop,
+        "if_statement" | "switch_statement" | "try_statement" => Action::Choice,
+        "local_function_statement" => Action::Local,
+        "expression_statement" | "empty_statement" => Action::Eval,
+        "fixed_statement" | "goto_statement" | "labeled_statement" | "preproc_if"
+        | "unsafe_statement" => Action::Unknown,
+        _ => return None,
+    })
+}
 
-    pub(super) fn run(&mut self, root: Node<'_>) {
-        let mut usings = UsingScope::default();
-        collect_file_shadows(root, self.state.source, &mut usings);
-        self.walk_container(root, &mut usings, &mut Scope::new());
+// Only statement actions can invalidate a method. Modifiers, types and
+// declaration metadata are not executable, even when the grammar grows.
+pub(super) fn element(kind: &str) -> Action {
+    if let Some(transfer) = action(kind) {
+        return transfer;
     }
-
-    pub(super) fn next_stamp(&mut self) -> u32 {
-        self.state.next_stamp()
+    match kind {
+        "switch_section" | "catch_clause" | "global_statement" => Action::Sequence,
+        "variable_declaration" => Action::Declare,
+        "identifier"
+        | "generic_name"
+        | "this"
+        | "base"
+        | "interpolated_string_expression"
+        | "catch_filter_clause"
+        | "when_clause"
+        | "switch_expression_arm"
+        | "arrow_expression_clause" => Action::Eval,
+        k if k.ends_with("_expression") || k.ends_with("_literal") => Action::Eval,
+        _ => Action::Skip,
     }
+}
 
-    fn walk_container(&mut self, node: Node<'_>, usings: &mut UsingScope, scope: &mut Scope) {
-        let saved_usings = usings.clone();
-        let mut cursor = node.walk();
-        for child in node.named_children(&mut cursor) {
-            match child.kind() {
-                "using_directive" => usings.record_using(child, self.state.source),
-                "namespace_declaration"
-                | "file_scoped_namespace_declaration"
-                | "declaration_list"
-                | "class_declaration"
-                | "struct_declaration"
-                | "record_declaration"
-                | "interface_declaration" => {
-                    self.walk_container(child, usings, &mut Scope::new());
-                }
-                "method_declaration"
-                | "constructor_declaration"
-                | "local_function_statement"
-                | "accessor_declaration" => {
-                    let mut fn_scope = Scope::new();
-                    self.bind_parameters(child, usings, &mut fn_scope);
-                    self.walk_function_body(child, usings, &mut fn_scope);
-                }
-                _ => self.walk_stmt(child, usings, scope),
-            }
-        }
-        *usings = saved_usings;
-    }
-
-    fn bind_parameters(&mut self, node: Node<'_>, usings: &UsingScope, scope: &mut Scope) {
-        let Some(params) = node.child_by_field_name("parameters") else {
-            return;
-        };
-        let mut cursor = params.walk();
-        for param in params
-            .named_children(&mut cursor)
-            .filter(|child| child.kind() == "parameter")
-        {
-            let Some(name_node) = param.child_by_field_name("name") else {
-                continue;
-            };
-            let name = clean_ident(
-                self.state
-                    .source
-                    .get(name_node.byte_range())
-                    .unwrap_or_default(),
-            );
-            if name.is_empty() {
-                continue;
-            }
-            let ty = param
-                .child_by_field_name("type")
-                .and_then(|ty| self.state.source.get(ty.byte_range()));
-            let binding = ty
-                .and_then(|raw| annotation_binding(raw, usings))
-                .or_else(|| ty.map(|_| Binding::Declared));
-            scope.remove(name);
-            if let Some(binding) = binding {
-                let stamp = self.next_stamp();
-                scope.insert(
-                    name.to_owned(),
-                    ScopeEntry {
-                        binding,
-                        stamp,
-                        static_type: ty.map(|raw| raw.trim().to_owned()),
-                    },
-                );
-            }
-        }
-    }
-
-    fn walk_function_body(&mut self, node: Node<'_>, usings: &mut UsingScope, scope: &mut Scope) {
-        for child in node.named_children(&mut node.walk()) {
-            if child.kind() == "constructor_initializer" {
-                self.walk_expr(child, usings, scope);
-            }
-        }
-        if let Some(body) = node.child_by_field_name("body") {
-            self.walk_stmt(body, usings, scope);
-        } else if let Some(expr) = node.child_by_field_name("expression") {
-            self.walk_expr(expr, usings, scope);
-        }
-    }
-
+impl Collector<'_> {
     pub(super) fn walk_stmt(&mut self, node: Node<'_>, usings: &mut UsingScope, scope: &mut Scope) {
-        match node.kind() {
-            "block" => {
-                let mut inner = scope.clone();
-                let mut cursor = node.walk();
-                for child in node.named_children(&mut cursor) {
-                    self.walk_stmt(child, usings, &mut inner);
+        if let Some(next) = self.walk_element(node, usings, scope.clone()).next {
+            *scope = next;
+        }
+    }
+
+    pub(super) fn walk_element(
+        &mut self,
+        node: Node<'_>,
+        usings: &mut UsingScope,
+        mut state: Scope,
+    ) -> Flow {
+        let transfer = element(node.kind());
+        match transfer {
+            Action::Skip => {}
+            Action::Declare => self.walk_var_decl(node, usings, &mut state),
+            Action::Break => {
+                return Flow {
+                    breaks: Some(state),
+                    ..Flow::default()
                 }
-                retain_unchanged(scope, &inner);
             }
-            "local_declaration_statement" => {
-                let mut cursor = node.walk();
-                for child in node.named_children(&mut cursor) {
-                    if child.kind() == "variable_declaration" {
-                        self.walk_var_decl(child, usings, scope);
-                    }
+            Action::Continue => {
+                return Flow {
+                    continues: Some(state),
+                    ..Flow::default()
                 }
             }
-            "using_statement" => self.walk_using_stmt(node, usings, scope),
-            "if_statement" => self.walk_if(node, usings, scope),
-            "for_statement" | "foreach_statement" | "while_statement" | "do_statement" => {
-                self.walk_loop(node, usings, scope);
+            Action::Exit | Action::Yield => {
+                self.walk_expr(node, usings, &mut state);
+                if matches!(transfer, Action::Exit)
+                    || node.children(&mut node.walk()).any(|c| c.kind() == "break")
+                {
+                    return Flow::default();
+                }
             }
-            "try_statement" | "switch_statement" => self.walk_try_or_switch(node, usings, scope),
-            "local_function_statement" => {
-                invalidate_mutations(node, self.state.source, scope);
-                let mut fn_scope = Scope::new();
+            Action::Sequence => return self.sequence(node, usings, state),
+            Action::Choice => return self.choice(node, usings, state),
+            Action::Loop => return self.walk_loop(node, usings, state),
+            Action::Local => {
+                invalidate_mutations(node, self.state.source, &mut state);
+                let mut fn_scope = state.clone();
+                fn_scope
+                    .retain(|_, entry| matches!(entry.binding, super::types::Binding::Connection));
                 self.bind_parameters(node, usings, &mut fn_scope);
                 self.walk_function_body(node, usings, &mut fn_scope);
             }
-            _ => self.walk_expr(node, usings, scope),
-        }
-    }
-
-    fn walk_using_stmt(&mut self, node: Node<'_>, usings: &mut UsingScope, scope: &mut Scope) {
-        let mut inner = scope.clone();
-        let mut cursor = node.walk();
-        for child in node.named_children(&mut cursor) {
-            if child.kind() == "variable_declaration" {
-                self.walk_var_decl(child, usings, &mut inner);
-            } else if child.kind() == "block" || Some(child) == node.child_by_field_name("body") {
-                self.walk_stmt(child, usings, &mut inner);
-            } else {
-                self.walk_expr(child, usings, &mut inner);
+            Action::Eval => self.walk_expr(node, usings, &mut state),
+            Action::Unknown => {
+                self.uncertain.record(node, self.state.source, &state);
+                self.uncertain.invalidate(&mut state);
+                self.walk_expr(node, usings, &mut state.clone());
             }
         }
-        retain_unchanged(scope, &inner);
-    }
-
-    fn walk_try_or_switch(&mut self, node: Node<'_>, usings: &mut UsingScope, scope: &mut Scope) {
-        invalidate_mutations(node, self.state.source, scope);
-        let mut cursor = node.walk();
-        for child in node.named_children(&mut cursor) {
-            let mut branch = scope.clone();
-            self.walk_stmt(child, usings, &mut branch);
-        }
-    }
-
-    fn walk_if(&mut self, node: Node<'_>, usings: &mut UsingScope, scope: &mut Scope) {
-        if let Some(cond) = node.child_by_field_name("condition") {
-            self.walk_expr(cond, usings, scope);
-        }
-        let mut consequence_scope = scope.clone();
-        if let Some(consequence) = node.child_by_field_name("consequence") {
-            self.walk_stmt(consequence, usings, &mut consequence_scope);
-        }
-        if let Some(alternative) = node.child_by_field_name("alternative") {
-            let mut alt_scope = scope.clone();
-            self.walk_stmt(alternative, usings, &mut alt_scope);
-            retain_unchanged(scope, &alt_scope);
-        }
-        retain_unchanged(scope, &consequence_scope);
-    }
-
-    fn walk_loop(&mut self, node: Node<'_>, usings: &mut UsingScope, scope: &mut Scope) {
-        invalidate_mutations(node, self.state.source, scope);
-        let mut inner = scope.clone();
-        let mut cursor = node.walk();
-        for child in node.named_children(&mut cursor) {
-            self.walk_stmt(child, usings, &mut inner);
-        }
+        Flow::through(state)
     }
 }

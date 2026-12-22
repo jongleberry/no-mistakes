@@ -13,6 +13,7 @@ it("checks the exported rule option types", () => {
       resolve(__dirname, "option-types-postgres-correlated.ts"),
       resolve(__dirname, "option-types-playwright-absence.ts"),
       resolve(__dirname, "option-types-unfailable.ts"),
+      resolve(__dirname, "option-types-member-bans.ts"),
     ],
     {
       noEmit: true,

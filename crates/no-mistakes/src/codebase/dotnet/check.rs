@@ -33,8 +33,25 @@ pub fn msbuild_failures(
     } else {
         "dotnet-test-filter"
     };
-    let configured = super::configured_projects(root, &config.tests.dotnet)
-        .into_iter()
+    let projects = super::configured_projects(root, &config.tests.dotnet);
+    project_failures(
+        root,
+        errors,
+        &projects,
+        if exports { files } else { &[] },
+        consumer,
+    )
+}
+
+pub(crate) fn project_failures(
+    root: &Path,
+    errors: impl Iterator<Item = (std::path::PathBuf, String)>,
+    projects: &[super::DotnetConfigProject],
+    additional: &[std::path::PathBuf],
+    consumer: &str,
+) -> Vec<CheckFailure> {
+    let configured = projects
+        .iter()
         .map(|project| {
             super::normalize_path(&crate::config::resolve(root, Path::new(&project.project)))
         })
@@ -42,7 +59,7 @@ pub fn msbuild_failures(
     let mut failures = Vec::new();
     let mut missing = Vec::new();
     for (path, reason) in errors {
-        if !(configured.contains(&path) || exports && files.contains(&path)) {
+        if !(configured.contains(&path) || additional.contains(&path)) {
             continue;
         }
         let file = path.strip_prefix(root).unwrap_or(&path);

@@ -1,6 +1,7 @@
 "use strict";
 
 const { valueOptionExtras } = require("./imported-call-values");
+const { compileForbiddenSiblingOptions } = require("./imported-call-sibling-conflicts");
 const { patternToRegExp } = require("./async-patterns");
 const { normalizeRequiredProperties } = require("./imported-call-options");
 const { repoRelativeFilename, stringMatches } = require("./module-mock-helpers");
@@ -47,13 +48,14 @@ function matchesDotted(path, patterns) {
   return patterns.some((pattern) => pattern.regex.test(pattern.glob ? slashed : dotted));
 }
 
-function selectorTarget(target, requiredProperties) {
+function selectorTarget(target, requiredProperties, forbiddenSiblingOptions) {
   const compiled = {
     optionsPosition: target.optionsPosition,
     requiredProperties,
     propertyMatch: target.propertyMatch === "all" ? "all" : "any",
   };
   if (typeof target.message === "string" && target.message) compiled.message = target.message;
+  if (forbiddenSiblingOptions) compiled.forbiddenSiblingOptions = forbiddenSiblingOptions;
   return Object.assign(compiled, valueOptionExtras(target));
 }
 
@@ -67,15 +69,16 @@ function compileCallSelectors(options) {
     const hasReceiver = Array.isArray(target.receiverPatterns);
     const optionsPosition = target.optionsPosition;
     const names = normalizeRequiredProperties(target.requiredProperties);
+    const forbiddenSiblingOptions = compileForbiddenSiblingOptions(target.forbiddenSiblingOptions);
     if (
       hasGlobal === hasReceiver ||
       !Number.isInteger(optionsPosition) ||
       optionsPosition < 1 ||
-      names.length === 0
+      (names.length === 0 && !forbiddenSiblingOptions)
     ) {
       continue;
     }
-    const base = selectorTarget(target, names);
+    const base = selectorTarget(target, names, forbiddenSiblingOptions);
     if (hasGlobal) {
       const globalNamePatterns = compileNamePatterns(target.globalNamePatterns);
       if (globalNamePatterns.length === 0) continue;

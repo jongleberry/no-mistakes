@@ -82,17 +82,10 @@ jobs:
         run: echo ok
 ```
 
-With `unused` enabled in its own configuration, a workflow whose variables are
-all read in visible code stays clean:
+With `unused` enabled, a workflow whose variables are all read in visible code
+stays clean:
 
 ```yaml
-# .no-mistakes.yml
-rules:
-  - rule: github-actions-env-policy
-    scope: repository
-    options:
-      unused: true
-
 # .github/workflows/ci.yml
 on: push
 jobs:
@@ -122,13 +115,6 @@ jobs:
 With `unused` enabled, a variable no visible reader uses is reported:
 
 ```yaml
-# .no-mistakes.yml
-rules:
-  - rule: github-actions-env-policy
-    scope: repository
-    options:
-      unused: true
-
 # .github/workflows/ci.yml
 on: push
 jobs:
@@ -137,6 +123,10 @@ jobs:
       STALE_TOKEN: value
     steps:
       - run: echo hello
+```
+
+```text
+.github/workflows/ci.yml: job "build" sets env `STALE_TOKEN`, but no step, action input, or tracked script in its scope reads it. Remove `STALE_TOKEN` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.
 ```
 
 A step that starts `gh`, `npm`, `cargo` or any other program is opaque instead:

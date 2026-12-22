@@ -7,8 +7,12 @@ workspace list so installs and graph analysis agree.
 
 ## What it catches
 
-It reports selected package directories omitted from configured workspace globs
-or workspace entries that do not correspond to a package directory. `*` does
+It reports selected package directories omitted from configured workspace globs,
+workspace entries that do not correspond to a package directory, and
+`packageRoots` entries that match no package. `packageRoots` entries are literal
+directories relative to the repository: a glob such as `services/*` and the
+repository root (`.`) select nothing and are reported; write `services` instead.
+`*` does
 not match across `/`, so `packages/*` covers `packages/api` and leaves
 `packages/group/app` uncovered. Workspace globs also support numeric brace
 ranges (such as `shards/shard-{1..2}`) and extglob patterns (such as

@@ -7,8 +7,9 @@ workspace list so installs and graph analysis agree.
 
 ## What it catches
 
-It reports selected package directories omitted from configured workspace globs
-or workspace entries that do not correspond to a package directory. `*` does
+It reports selected package directories omitted from configured workspace globs,
+workspace entries that do not correspond to a package directory, and
+`packageRoots` entries that match no package. `*` does
 not match across `/`, so `packages/*` covers `packages/api` and leaves
 `packages/group/app` uncovered. Each non-negated pattern is checked on its
 own: a pattern that matches a package directory is not "unmatched" when a
@@ -32,8 +33,11 @@ guess which list wins. Coverage is still judged against the root file's own
 
 ## Options and defaults
 
-`packageRoots` selects package directories, `allowlist` names intentional
-non-workspace package manifests, and `requireNamedPackage` defaults to `false`.
+`packageRoots` selects package directories as literal directories relative to
+the repository (a glob such as `services/*` and the repository root `.` select
+nothing and are reported; write `services` instead), `allowlist` names
+intentional non-workspace package manifests, and `requireNamedPackage` defaults
+to `false`.
 The rule reads the repository workspace configuration; it has no
 `workspaceFile` or `workspaceField` rule options. Shared rule `include`/`exclude`
 filters still apply.

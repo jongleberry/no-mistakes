@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: binding identity integration coverage spans the scope, apply, join and record modules end-to-end
 use crate::prepared::rust_sql::calls;
 
 use super::tests::call;

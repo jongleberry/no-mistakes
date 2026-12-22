@@ -6,6 +6,7 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     let example = rules_path(rule, "fixture", "example");
     let cases = rules_path(rule, "fixture", "cases");
     let utility = rules_path(rule, "fixture", "utility");
+    let embedded = rules_path(rule, "fixture", "embedded");
     let reports = assert_saved_fixture_report(
         "postgres_explain_write_rollback",
         &[
@@ -20,6 +21,21 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
                 cases.join(".no-mistakes.yml"),
             ),
             ("utility", utility, cases.join(".no-mistakes.yml")),
+            (
+                "embedded",
+                embedded.clone(),
+                embedded.join(".no-mistakes.yml"),
+            ),
+            (
+                "embedded_report",
+                embedded.clone(),
+                rules_path(rule, "configs", "embedded-unanalyzable-report.yml"),
+            ),
+            (
+                "embedded_scoped",
+                embedded,
+                rules_path(rule, "configs", "embedded-include-exclude.yml"),
+            ),
             (
                 "unanalyzable_report",
                 cases.clone(),
@@ -108,7 +124,7 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     assert!(advisories
         .iter()
         .any(|item| item["file"] == "benchmarks/unparsed.sql"));
-    assert_eq!(findings.len(), 25);
+    assert_eq!(findings.len(), 27);
     let report_findings = reports["unanalyzable_report"]["report"]["rules"]
         .as_array()
         .unwrap();
@@ -147,6 +163,80 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
         .is_empty());
     assert_eq!(reports["disabled"]["exitCode"], 0);
     assert_eq!(reports["no_rule"]["exitCode"], 0);
+    assert_eq!(reports["embedded"]["exitCode"], 1);
+    let embedded_rules = reports["embedded"]["report"]["rules"].as_array().unwrap();
+    let embedded_advisories = reports["embedded"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    let embedded_files: Vec<_> = embedded_rules
+        .iter()
+        .map(|f| (f["file"].as_str().unwrap(), f["target"].as_str().unwrap()))
+        .collect();
+    assert!(!embedded_files.iter().any(|(file, _)| *file == "src/quiet.ts"));
+    assert!(embedded_files.contains(&("src/literals.ts", "DELETE")));
+    assert!(embedded_files.contains(&("src/literals.ts", "UPDATE")));
+    assert!(embedded_files.contains(&("src/literals.ts", "INSERT")));
+    assert!(embedded_files.contains(&("src/object-arg.ts", "MERGE")));
+    assert!(embedded_files.contains(&("src/write-kinds.ts", "DELETE")));
+    assert!(embedded_files.contains(&("src/write-kinds.ts", "SELECT INTO")));
+    assert!(embedded_files.contains(&("src/write-kinds.ts", "CREATE TABLE AS")));
+    assert!(embedded_files.contains(&("src/loops.ts", "DELETE")));
+    assert!(embedded_files.contains(&("src/loops.ts", "UPDATE")));
+    assert!(embedded_files.contains(&("src/loops.ts", "INSERT")));
+    let loop_lines: Vec<_> = embedded_rules
+        .iter()
+        .filter(|f| f["file"] == "src/loops.ts")
+        .map(|f| f["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(
+        loop_lines,
+        [117, 126, 138, 147, 160, 176, 188, 201, 215, 228, 241, 254, 271, 283, 295, 326, 357]
+    );
+    let mut expr_lines: Vec<_> = embedded_rules
+        .iter()
+        .filter(|f| f["file"] == "src/expressions.ts")
+        .map(|f| f["line"].as_u64().unwrap())
+        .collect();
+    expr_lines.sort_unstable();
+    assert_eq!(expr_lines, [24, 45, 62, 79, 96, 111, 126, 141, 156]);
+    let mut fn_lines: Vec<_> = embedded_rules
+        .iter()
+        .filter(|f| f["file"] == "src/functions.ts")
+        .map(|f| f["line"].as_u64().unwrap())
+        .collect();
+    fn_lines.sort_unstable();
+    assert_eq!(fn_lines, [16, 41, 51, 67, 84, 100, 123, 142]);
+    let mut multi_lines: Vec<_> = embedded_rules
+        .iter()
+        .filter(|f| f["file"] == "src/multi-stmt.ts")
+        .map(|f| f["line"].as_u64().unwrap())
+        .collect();
+    multi_lines.sort_unstable();
+    assert_eq!(multi_lines, [14, 33, 49]);
+    let mut helper_lines: Vec<_> = embedded_rules
+        .iter()
+        .filter(|f| f["file"] == "src/helpers.ts")
+        .map(|f| f["line"].as_u64().unwrap())
+        .collect();
+    helper_lines.sort_unstable();
+    assert_eq!(helper_lines, [13, 21, 35, 45]);
+    assert!(embedded_files.contains(&("src/variants.ts", "DELETE")));
+    assert!(embedded_files.contains(&("src/nested/probe.ts", "DELETE")));
+    assert!(embedded_files.contains(&("src/probe.js", "DELETE")));
+    assert_eq!(embedded_advisories.len(), 3);
+    assert!(embedded_advisories
+        .iter()
+        .all(|item| item["file"] == "src/dynamic.ts" && item["target"] == "unanalyzable"));
+    let embedded_report_rules = reports["embedded_report"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(embedded_report_rules.len(), embedded_rules.len() + 3);
+    let scoped_rules = reports["embedded_scoped"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert!(!scoped_rules
+        .iter()
+        .any(|f| f["file"] == "src/unsafe-forms.ts" || f["file"] == "src/probe.js"));
 }
 
 #[test]

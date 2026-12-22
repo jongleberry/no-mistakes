@@ -1,0 +1,15 @@
+version: 2
+projects:
+  clean:
+    root: packages/wildcard-object-pass
+    type: library
+rules:
+  - rule: structured-config-policy
+    projects: [clean]
+    options:
+      policies:
+        - files: ["packages/*/package.json"]
+          when:
+            - keyPath: [exports, "./*"]
+              kind: object
+          requiredKeys: [publishConfig.access]

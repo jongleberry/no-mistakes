@@ -123,6 +123,41 @@ fn package_json_workspace_coverage_json_matches_snapshot() {
                 root("bun-brace-extglob-unmatched"),
                 config("bun-brace-extglob-uncovered.yml"),
             ),
+            (
+                "stale_roots_pass",
+                root("stale-roots"),
+                config("stale-roots-pass.yml"),
+            ),
+            (
+                "stale_roots_fail",
+                root("stale-roots"),
+                config("stale-roots-fail.yml"),
+            ),
+            (
+                "stale_roots_pkg_json",
+                root("stale-roots-pkg-json"),
+                config("stale-roots-pkg-json.yml"),
+            ),
+            (
+                "stale_roots_exclude_owner",
+                root("stale-roots"),
+                config("stale-roots-exclude-owner.yml"),
+            ),
+            (
+                "stale_roots_exclude_pkg_dir",
+                root("stale-roots"),
+                config("stale-roots-exclude-pkg-dir.yml"),
+            ),
+            (
+                "stale_roots_projects",
+                root("stale-roots"),
+                config("stale-roots-projects.yml"),
+            ),
+            (
+                "stale_roots_allowlisted",
+                root("stale-roots-allowlisted"),
+                config("stale-roots-allowlisted.yml"),
+            ),
         ],
     );
 }

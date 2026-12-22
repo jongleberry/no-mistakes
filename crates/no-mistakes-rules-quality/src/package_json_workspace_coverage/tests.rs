@@ -1,4 +1,7 @@
-use super::patterns::{build_workspace_globset, normalize_relative_path, unmatched_patterns};
+use super::patterns::{
+    build_workspace_globset, normalize_relative_path, package_root_matches,
+    unmatched_package_roots, unmatched_patterns,
+};
 #[test]
 fn workspace_globset_builder_splits_includes_and_excludes() {
     let patterns = vec![
@@ -63,4 +66,28 @@ fn unnamed_manifest_package_name_is_absent() {
 fn malformed_json_package_name_is_absent() {
     let root = fixture_root("invalid-package-json");
     assert_eq!(package_name(&root.join("packages/bad/package.json")), None);
+}
+
+#[test]
+fn unmatched_package_roots_rejects_missing_empty_and_prefix_collisions() {
+    assert!(package_root_matches("packages/api", "packages"));
+    assert!(package_root_matches("services", "services"));
+    assert!(!package_root_matches("packages-extra/api", "packages"));
+    assert!(!package_root_matches("", ""));
+    let missing = unmatched_package_roots(
+        &[
+            "./packages/".to_string(),
+            "services".to_string(),
+            "apps".to_string(),
+            "apps".to_string(),
+            ".".to_string(),
+        ],
+        &[
+            String::new(),
+            "packages/api".to_string(),
+            "services".to_string(),
+            "apps-extra/web".to_string(),
+        ],
+    );
+    assert_eq!(missing, vec![".".to_string(), "apps".to_string()]);
 }

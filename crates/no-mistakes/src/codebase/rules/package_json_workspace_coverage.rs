@@ -93,7 +93,7 @@ fn scan(
         mut findings,
         workspace_globs,
         workspace_dirs,
-    } = coverage_scope::resolve_workspace(root, files, all_files, sources)?;
+    } = coverage_scope::resolve_workspace(root, files, all_files, sources, &opts.package_roots)?;
     let covered_workspace_dirs = covered_workspace_dirs(root, files, &workspace_globs)?;
     let allowlist = HashSet::new();
 

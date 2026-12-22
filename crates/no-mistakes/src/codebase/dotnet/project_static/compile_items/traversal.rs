@@ -127,7 +127,7 @@ impl Items<'_> {
                 items_applied,
             },
         );
-        let Some(xml) = SourceStore::read_optional(self.sources, &path) else {
+        let Some(xml) = SourceStore::read_msbuild(self.sources, &path).ok() else {
             self.note_skipped_import(&path, "it could not be read", phase);
             return;
         };

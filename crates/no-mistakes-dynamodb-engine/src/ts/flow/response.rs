@@ -31,10 +31,7 @@ impl FlowIndex {
                 Expression::StringLiteral(key) => {
                     Binding::PropertyKey(mask(key.value.as_str().unwrap_or_default()))
                 }
-                Expression::NumericLiteral(n) => {
-                    self.timers.remember_number(id.span.start, n.value);
-                    Binding::NumericConstant
-                }
+                Expression::NumericLiteral(_) => Binding::NumericConstant,
                 _ => continue,
             };
             self.bind_value(id.name.to_string(), Some(binding));

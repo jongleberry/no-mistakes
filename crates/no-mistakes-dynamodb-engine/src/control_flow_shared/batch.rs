@@ -79,19 +79,10 @@ impl FlowIndex {
             });
         match proof {
             Some(BatchProof::Subset { backoff }) => {
-                if scope.bounded && fact.language == crate::facts::DynamoLanguage::TypeScript {
-                    use crate::native_retry::{subset, Delay, Path};
-                    let path = match (&scope.exhaustion, response.requests.as_slice()) {
-                        (Some((id, p)), [Some(r)]) if id == r => *p,
-                        _ => Path::Preserve,
-                    };
-                    let delay = if backoff {
-                        Delay::Literal
-                    } else {
-                        Delay::Immediate
-                    };
-                    subset(true, delay, path).apply(fact);
-                    return fact.unprocessed;
+                if matches!((&scope.discarded_request, response.requests.as_slice()),
+                    (Some(id), [Some(request)]) if id == request)
+                {
+                    fact.retry_exhaustion = Some(Batch::Discarded);
                 }
                 fact.retry = retry_with_backoff(scope, backoff);
                 Batch::HandledOnlyUnprocessed

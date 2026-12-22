@@ -42,6 +42,18 @@ empty, then use exponential backoff with jitter (for example, Python's
 delay unconditional on the retry path. Handle any remaining entries after
 exhaustion. Indirect updates and conditional delays remain unproven.
 
+In TypeScript, await an imported timer from `node:timers/promises` or a
+promise that calls the global `setTimeout` with its resolver. The check
+recognizes the wait on the retry path without proving the duration positive.
+Capped, computed and configured durations all work. Supply a positive
+duration in production, since zero and omitted durations also match the
+timer check. In Go and Python, use a positive literal or a same-file
+constant for the base delay when the duration cannot be proven.
+
+After a bounded retry in any of the three languages, return the remaining
+subset or response, or surface a failure if entries remain. A success return
+or function end can lose items even after a valid wait.
+
 ## Setup
 
 Enable the opt-in rule with `scope: repository` or `projects:`:

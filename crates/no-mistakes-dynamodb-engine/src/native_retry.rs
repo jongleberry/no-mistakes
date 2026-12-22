@@ -74,9 +74,7 @@ pub(crate) enum Delay {
 pub(crate) fn subset(bounded: bool, delay: Delay, path: Path) -> Path {
     use Delay::{Computed, Immediate, Unknown};
     match (delay, path) {
-        (_, Path::Delay) | (Unknown, Path::Checked | Path::Return) if bounded => {
-            return Path::Delay
-        }
+        (Unknown, Path::Checked | Path::Return) if bounded => return Path::Delay,
         (Unknown, Path::Discard) if bounded => return Path::Discard,
         // For opaque uses keep the pre-existing proof, which accepted only literal waits.
         (Computed, Path::Preserve | Path::Uncertain) | (Unknown, _) => return Path::Uncertain,

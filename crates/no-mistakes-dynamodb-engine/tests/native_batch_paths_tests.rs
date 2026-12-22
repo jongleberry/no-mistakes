@@ -203,7 +203,7 @@ fn exhaustion_and_delay_agree_across_languages() {
         assert!(facts.unresolved_send_lines.is_empty());
         assert!(facts.operations.len() >= 6);
         for (index, op) in facts.operations.iter().take(6).enumerate() {
-            if !matches!(index, 2 | 5) {
+            if ext == "ts" || !matches!(index, 2 | 5) {
                 assert_eq!(op.retry, Retry::BoundedWithBackoff, "{ext}:{index}");
                 assert_eq!(
                     op.retry_exhaustion,
@@ -211,5 +211,19 @@ fn exhaustion_and_delay_agree_across_languages() {
                 );
             }
         }
+    }
+}
+
+#[test]
+fn native_batch_typescript_timer_duration_does_not_change_exhaustion() {
+    let facts = review_facts("retry-exhaustion/timers.ts");
+    assert!(facts.unresolved_send_lines.is_empty());
+    assert_eq!(facts.operations.len(), 14);
+    for pair in facts.operations.as_chunks::<2>().0 {
+        for op in pair {
+            assert_eq!(op.retry, Retry::BoundedWithBackoff, "line {}", op.line);
+        }
+        assert_eq!(pair[0].retry_exhaustion, None);
+        assert_eq!(pair[1].retry_exhaustion, Some(Batch::Discarded));
     }
 }

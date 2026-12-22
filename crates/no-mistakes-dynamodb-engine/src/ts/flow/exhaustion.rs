@@ -1,4 +1,3 @@
-use super::delay::{counter, while_counter};
 use crate::ts::literals::unwrap_ast;
 use crate::{
     flow_index::{Binding, FlowIndex},
@@ -17,7 +16,7 @@ impl FlowIndex {
     ) {
         for (i, stmt) in body.iter().enumerate() {
             outer.push(&body[i + 1..]);
-            self.record_nested(stmt, outer, body[..i].last());
+            self.record_nested(stmt, outer);
             outer.pop();
         }
     }
@@ -26,20 +25,17 @@ impl FlowIndex {
         &mut self,
         stmt: &'b Statement<'a>,
         outer: &mut Vec<&'b [Statement<'a>]>,
-        prior: Option<&Statement<'_>>,
     ) {
-        let (start, body, counter) = match stmt {
-            Statement::ForStatement(f) => (f.span.start, &f.body, counter(f)),
-            Statement::WhileStatement(w) => (w.span.start, &w.body, while_counter(prior, &w.test)),
-            Statement::DoWhileStatement(w) => {
-                (w.span.start, &w.body, while_counter(prior, &w.test))
-            }
-            Statement::LabeledStatement(l) => return self.record_nested(&l.body, outer, prior),
+        let start = match stmt {
+            Statement::ForStatement(f) => f.span.start,
+            Statement::WhileStatement(w) => w.span.start,
+            Statement::DoWhileStatement(w) => w.span.start,
+            Statement::LabeledStatement(l) => return self.record_nested(&l.body, outer),
             Statement::BlockStatement(b) => return self.record_tails(&b.body, outer),
             Statement::IfStatement(i) => {
-                self.record_nested(&i.consequent, outer, None);
+                self.record_nested(&i.consequent, outer);
                 if let Some(a) = &i.alternate {
-                    self.record_nested(a, outer, None);
+                    self.record_nested(a, outer);
                 }
                 return;
             }
@@ -95,17 +91,14 @@ impl FlowIndex {
             response,
             found: false,
         };
-        let mut path = outer
+        let path = outer
             .iter()
             .rev()
             .flat_map(|tail| tail.iter())
             .find_map(|s| uses.statement(self, s))
             .unwrap_or(Path::Discard);
-        if matches!(path, Path::Return | Path::Checked) && self.unknown_delay(body, counter) {
-            path = Path::Delay;
-        }
         if let Some(scope) = self.loops.get_mut(&(start as usize)) {
-            scope.exhaustion = Some((request, path));
+            scope.discarded_request = matches!(path, Path::Discard).then_some(request);
         }
     }
 }

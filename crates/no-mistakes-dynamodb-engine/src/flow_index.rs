@@ -50,7 +50,7 @@ pub(crate) struct CountedUpdate {
 #[derive(Default)]
 pub(crate) struct Loop {
     pub batch_paths: batch_paths::BatchPaths,
-    pub exhaustion: Option<(Request, crate::native_retry::Path)>,
+    pub discarded_request: Option<Request>,
     pub exits_after_update: bool,
     pub counted_update: Option<CountedUpdate>,
     parent: Option<usize>,

@@ -35,6 +35,7 @@ pub(super) fn has_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {
 pub(super) fn project(
     files: &mut FileIdMap<CheckFileFacts>,
     sources: &SourceStore,
+    support: &FileIdMap<CheckFileFacts>,
     resolve: impl Fn(&str, &Path) -> Option<PathBuf>,
 ) {
     let mut pending = Vec::new();
@@ -45,7 +46,7 @@ pub(super) fn project(
                     .requests
                     .iter()
                     .filter_map(|request| {
-                        let found = follow(files, path, request, &resolve)?;
+                        let found = follow(files, support, path, request, &resolve)?;
                         Some((request.clone(), found))
                     })
                     .collect();
@@ -79,12 +80,12 @@ pub(super) fn project(
     let written_strings = if string_lists.is_empty() {
         BTreeSet::new()
     } else {
-        written_exporters(files, sources, &string_lists, true, &resolve)
+        written_exporters(files, sources, support, &string_lists, true, &resolve)
     };
     let written_objects = if object_lists.is_empty() {
         BTreeSet::new()
     } else {
-        written_exporters(files, sources, &object_lists, false, &resolve)
+        written_exporters(files, sources, support, &object_lists, false, &resolve)
     };
     for (path, profile, found) in pending {
         let mut literals = ImportedLiterals::default();
@@ -117,12 +118,13 @@ pub(super) fn project(
             }
         }
     }
-    export_trust::project(files, sources, resolve);
+    export_trust::project(files, sources, support, resolve);
 }
 
 /// Join what the fact pass read from each module along the re-export chain.
 fn follow(
     files: &FileIdMap<CheckFileFacts>,
+    support: &FileIdMap<CheckFileFacts>,
     from: &Path,
     request: &ImportRequest,
     resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
@@ -130,7 +132,12 @@ fn follow(
     let mut path = resolve(&request.specifier, from)?;
     let mut name = request.imported.clone();
     for _ in 0..DEPTH {
-        let evidence = files.get(&path)?.postgres().importer_evidence.as_ref()?;
+        let evidence = files
+            .get(&path)
+            .or_else(|| support.get(&path))?
+            .postgres()
+            .importer_evidence
+            .as_ref()?;
         match evidence.literals.get(&name, request.kind)? {
             ExportedLiterals::Values(values) => {
                 return Some((path, name, Resolved::Values(values.clone())));

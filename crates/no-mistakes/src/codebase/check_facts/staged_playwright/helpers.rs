@@ -34,6 +34,7 @@ pub(super) fn with_imports(mut plan: CheckFactPlan) -> CheckFactPlan {
 pub(super) fn graph_plan(plan: &CheckFactPlan) -> CheckFactPlan {
     CheckFactPlan {
         forbidden_call_arguments: plan.forbidden_call_arguments.clone(),
+        postgres_importer_evidence: plan.needs_sql_importers(),
         graph: plan.graph,
         call_site_paths: plan.call_site_paths.clone(),
         nested_control_paths: plan.nested_control_paths.clone(),
@@ -62,8 +63,7 @@ pub(super) fn needs_scoped_facts(plan: &CheckFactPlan) -> bool {
         || !plan.test_body_paths.is_empty()
         || plan.imports
         || plan.forbidden_call_arguments.is_some()
-        || plan.query_annotation
-        || plan.query_annotation_heads
+        || plan.needs_sql_program()
         || !plan.sql_identifier_profiles.is_empty()
         || plan.symbols
         || plan.react

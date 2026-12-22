@@ -130,7 +130,8 @@ fn matched_receiver_names(
     (factories.into_iter().collect(), types.into_iter().collect())
 }
 
-/// Comment spans and helper call sites from the parse and lex already done for Rust SQL.
+/// Comment spans and helper call sites. Only the `syn` parse is reused from the Rust SQL
+/// extraction; the lexer pass for comments and semicolons runs here.
 fn rust_source(
     input: &NonTsInput<'_>,
 ) -> Option<(

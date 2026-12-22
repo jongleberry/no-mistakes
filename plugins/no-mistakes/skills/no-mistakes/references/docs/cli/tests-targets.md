@@ -31,7 +31,9 @@ commands`) and `testsTargets()` resolves. When any requested file has no owner
 and at least one configured .NET project failed to load, that failed project
 could be its owner: `tests targets dotnet` exits `2` (`testsTargets()` rejects)
 with an error naming the unowned file(s) and the failed project(s) with their
-reasons instead of emitting `unmatched-test`.
+reasons instead of emitting `unmatched-test`. The generic `dotnet test` target
+given to a test-named file when no loaded project is a test project does not
+count as an owner there; fix the failed project, or mark the owner `test: true`.
 
 Swift targets use `["swift", "test"]` unless `tests.swift.baseCommands` sets a
 literal argv for that declared package. `--package-path` and `--filter` are

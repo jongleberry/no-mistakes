@@ -11,6 +11,9 @@ use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+mod imports;
+use imports::report_import_errors;
+
 pub(super) fn check(ctx: &NativeContext<'_>) -> Result<AnalysisDiagnostics> {
     let mut diagnostics = AnalysisDiagnostics::default();
     let projects = discover_projects(ctx);
@@ -26,14 +29,7 @@ pub(super) fn check(ctx: &NativeContext<'_>) -> Result<AnalysisDiagnostics> {
             );
             uncertain_csproj.insert(proj_path.clone());
         }
-        for (import_path, err) in &proj.import_xml_errors {
-            if seen_import_errors.insert(import_path.clone()) {
-                let msg = format!(
-                    "failed to parse imported MSBuild file `{}`: {err}",
-                    relative_slash_path(ctx.root, import_path)
-                );
-                diagnostics.unanalyzable(ctx.policy, native_uncertain(ctx, import_path, 1, &msg));
-            }
+        if report_import_errors(ctx, proj, &mut seen_import_errors, &mut diagnostics) {
             uncertain_csproj.insert(proj_path.clone());
         }
         if !proj.unresolved_compile_includes.is_empty() {

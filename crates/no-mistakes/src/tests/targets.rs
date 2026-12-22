@@ -93,7 +93,13 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
     for raw in &args.files {
         let abs = resolve_input_file(&root, raw);
         let rel = relative_slash(&root, &abs);
-        if let Some(targets) = by_path.get(&abs) {
+        // A .NET target with no project is the file-name fallback, not an owner.
+        // A project that failed to load could be the owner it stands in for.
+        let targets = by_path.get(&abs).filter(|targets| {
+            discovered.failed_projects.is_empty()
+                || targets.iter().any(|target| target.config.is_some())
+        });
+        if let Some(targets) = targets {
             if args.framework == TestFramework::Cargo && targets.is_empty() {
                 warnings.push(TargetWarning {
                     r#type: "cargo-target-unresolved".into(),

@@ -327,6 +327,18 @@ fn dotnet_tests_targets_warns_for_owned_files_and_exits_2_when_unowned_file_has_
 }
 
 #[test]
+fn dotnet_file_name_fallback_is_not_an_owner_beside_a_failed_project() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/server-route-client-boundary/dotnet-unreadable-projects");
+    let file = "missing/Tests/MissingTests.cs";
+    let args = ["tests", "targets", "dotnet", file, "--format", "json"];
+    let failed = run_cli(&root, &root.join("missing.yml"), true, &args);
+    assert_eq!(failed.status.code(), Some(2));
+    let clean = run_cli(&root, &root.join("fallback-targets.yml"), true, &args);
+    assert!(clean.status.success());
+}
+
+#[test]
 fn dotnet_other_discovery_callers_never_drop_project_failures_silently() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/server-route-client-boundary/dotnet-unreadable-projects");

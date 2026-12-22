@@ -3,12 +3,14 @@ use crate::prepared::rust_sql::{bindings::Bindings, function_name, resolve};
 use std::collections::BTreeMap;
 use syn::ext::IdentExt;
 use syn::visit::Visit;
-use syn::{Block, Expr, ExprClosure, ExprReturn, FnArg, Item, Pat, Signature, Stmt};
+use syn::{Block, Expr, ExprClosure, ExprReturn, FnArg, Item, Pat, Signature, Stmt, Visibility};
 
 #[derive(Clone)]
 pub(super) struct Returned {
     pub start: u32,
     pub binds: Vec<Bind>,
+    pub escaped: bool,
+    pub ordering_only: bool,
 }
 
 #[derive(Clone)]
@@ -22,7 +24,8 @@ pub(super) fn collect(items: &[Item]) -> BTreeMap<String, Returned> {
     let bindings = Bindings::collect(items);
     for item in items {
         if let Item::Fn(item) = item {
-            if let Some(returned) = returned_query(&item.sig, &item.block, &bindings, &[]) {
+            let private = matches!(item.vis, Visibility::Inherited);
+            if let Some(returned) = returned_query(&item.sig, &item.block, &bindings, private) {
                 helpers.insert(item.sig.ident.unraw().to_string(), returned);
             }
         }
@@ -42,13 +45,11 @@ fn returned_query(
     signature: &Signature,
     block: &Block,
     bindings: &Bindings,
-    locals: &[Bindings],
+    private: bool,
 ) -> Option<Returned> {
-    let (_, prefix) = block.stmts.split_last()?;
+    let (tail, prefix) = block.stmts.split_last()?;
     let expr = tail_expr(block)?;
-    if prefix.iter().any(has_early_return) {
-        return None;
-    }
+    let early_return = prefix.iter().any(has_early_return);
     let fn_locals = Bindings::function(signature, block);
     let params = parameters(signature);
     let mut invalidated = super::mutations::Names::default();
@@ -60,18 +61,19 @@ fn returned_query(
         }
         step_prefix_stmt(
             statement,
-            (bindings, locals, &params),
+            (bindings, &[], &params),
             &mut invalidated,
             &mut local_queries,
         );
     }
-    let (start, binds) = resolve_chain(
-        expr,
-        (bindings, locals, &params),
-        &invalidated,
-        &local_queries,
-    )?;
-    Some(Returned { start, binds })
+    let (start, binds, chain_ordering_only) =
+        resolve_chain(expr, (bindings, &[], &params), &invalidated, &local_queries)?;
+    Some(Returned {
+        start,
+        binds,
+        escaped: !private || early_return,
+        ordering_only: chain_ordering_only || !matches!(tail, Stmt::Expr(_, None)),
+    })
 }
 
 fn step_prefix_stmt(
@@ -99,8 +101,8 @@ fn step_prefix_stmt(
         local_queries.retain(|key, _| !expr_mutations.contains(key));
         invalidated.visit_expr(rhs);
         match resolve_chain(rhs, ctx, invalidated, local_queries) {
-            Some(resolved) => {
-                local_queries.insert(name, resolved);
+            Some((start, binds, _)) => {
+                local_queries.insert(name, (start, binds));
             }
             None => {
                 local_queries.remove(&name);
@@ -120,20 +122,23 @@ fn resolve_chain(
     (bindings, locals, params): (&Bindings, &[Bindings], &[String]),
     invalidated: &super::mutations::Names,
     local_queries: &BTreeMap<String, (u32, Vec<Bind>)>,
-) -> Option<(u32, Vec<Bind>)> {
+) -> Option<(u32, Vec<Bind>, bool)> {
     let built = built(expr)?;
-    let (start, mut binds) = match &built.root {
+    let (start, mut binds, local_root) = match &built.root {
         origin::Root::Sql { start, path }
             if resolve(bindings, locals, path, true).is_some_and(|name| known_sql(&name)) =>
         {
-            (*start, Vec::new())
+            (*start, Vec::new(), false)
         }
         origin::Root::Call { start, path, .. }
             if resolve(bindings, locals, path, false).is_some_and(|name| known_sql(&name)) =>
         {
-            (*start, Vec::new())
+            (*start, Vec::new(), false)
         }
-        origin::Root::Local(name) => local_queries.get(&name.unraw().to_string())?.clone(),
+        origin::Root::Local(name) => {
+            let (start, binds) = local_queries.get(&name.unraw().to_string())?.clone();
+            (start, binds, true)
+        }
         _ => return None,
     };
     binds.extend(built.binds.into_iter().map(|bind| {
@@ -145,7 +150,7 @@ fn resolve_chain(
             _ => Bind::Fixed(None),
         }
     }));
-    Some((start, binds))
+    Some((start, binds, built.cloned || local_root))
 }
 
 fn has_early_return(statement: &Stmt) -> bool {

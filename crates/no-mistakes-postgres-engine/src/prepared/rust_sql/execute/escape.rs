@@ -56,7 +56,7 @@ pub(super) fn check_expr(flow: &mut Flow<'_>, expr: &Expr) {
             };
             let key = ident.unraw().to_string();
             if let Some(Handle::Query(query)) = scope::lookup(&flow.scopes, &key) {
-                for &start in &query.starts {
+                for &(start, _) in &query.starts {
                     flow.calls.escape(start);
                 }
             } else if unshadowed_helper(flow, &key) {

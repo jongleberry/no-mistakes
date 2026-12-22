@@ -1161,7 +1161,9 @@ The extractor skips relative names when an import or a same-name binding
 in the containing function or module makes attribution ambiguous. A glob
 import can obscure all relative names in that scope. The extractor does not
 expand macros, follow re-exports across files, or read files named by the
-`query_file!` family.
+`query_file!` family. Macro arguments are not parsed for query escapes, so a
+query binding or helper passed inside a macro is unseen by deferred `.await`
+waiver checks.
 A confirmed call whose SQL argument cannot be recovered follows the rule's
 `unanalyzableSql` policy. Use an ordinary or raw Rust string literal. Inline
 SQLx macros also accept strings joined with `+`. Findings point to the

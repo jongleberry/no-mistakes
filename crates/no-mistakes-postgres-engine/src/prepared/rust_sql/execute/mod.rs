@@ -119,7 +119,8 @@ impl Flow<'_> {
         if allow_helper_tail
             && self
                 .helpers
-                .contains_key(&signature.ident.unraw().to_string())
+                .get(&signature.ident.unraw().to_string())
+                .is_some_and(|returned| !returned.escaped)
         {
             if let Some(tail) = helpers::tail_expr(block) {
                 origin::allow_chain(&mut self.allowed, tail);

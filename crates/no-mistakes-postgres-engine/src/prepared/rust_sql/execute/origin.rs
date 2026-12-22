@@ -18,6 +18,7 @@ pub(super) enum Root<'a> {
 pub(super) struct Built<'a> {
     pub root: Root<'a>,
     pub binds: Vec<Option<&'a Expr>>,
+    pub cloned: bool,
     mutations: super::mutations::Names,
 }
 
@@ -38,7 +39,9 @@ pub(super) fn built(expr: &Expr) -> Option<Built<'_>> {
                 built.mutations.visit_expr(argument);
                 Some(built)
             } else if method == "clone" && call.args.is_empty() {
-                built(&call.receiver)
+                let mut built = built(&call.receiver)?;
+                built.cloned = true;
+                Some(built)
             } else {
                 None
             }
@@ -46,7 +49,8 @@ pub(super) fn built(expr: &Expr) -> Option<Built<'_>> {
         Expr::Call(call) => {
             let path = super::super::callee::path(&call.func)?;
             if let Some(inner) = clone_call_target(path, &call.args) {
-                if let Some(built) = built(inner) {
+                if let Some(mut built) = built(inner) {
+                    built.cloned = true;
                     return Some(built);
                 }
             }
@@ -57,6 +61,7 @@ pub(super) fn built(expr: &Expr) -> Option<Built<'_>> {
                     args: &call.args,
                 },
                 binds: Vec::new(),
+                cloned: false,
                 mutations: Default::default(),
             })
         }
@@ -66,11 +71,13 @@ pub(super) fn built(expr: &Expr) -> Option<Built<'_>> {
                 path: &invocation.mac.path,
             },
             binds: Vec::new(),
+            cloned: false,
             mutations: Default::default(),
         }),
         Expr::Path(path) => path.path.get_ident().map(|name| Built {
             root: Root::Local(name),
             binds: Vec::new(),
+            cloned: false,
             mutations: Default::default(),
         }),
         _ => None,

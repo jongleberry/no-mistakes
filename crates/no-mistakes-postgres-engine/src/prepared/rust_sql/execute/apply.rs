@@ -45,20 +45,28 @@ pub(super) fn note_await(flow: &mut Flow<'_>, unconditional: bool, waited: &Expr
     };
     origin::allow_chain(&mut flow.allowed, &call.receiver);
     let single_origin = !found.unknown_alternative && found.starts.len() == 1;
-    let unconditional = unconditional && single_origin;
+    let main_count = found
+        .starts
+        .iter()
+        .filter(|&&(_, ord_only)| !ord_only)
+        .count();
+    let unconditional = unconditional
+        && !found.unknown_alternative
+        && !found.weakened_by_ordering_only
+        && main_count == 1;
     let exec = call
         .args
         .first()
         .map(|arg| executor(&flow.scopes, arg))
         .unwrap_or(Exec::Unknown);
-    for start in found.starts {
+    for (start, ordering_only) in found.starts {
         super::prove::record(
             &mut flow.calls,
             start,
             found.binds.clone(),
             waited,
             flow.function,
-            (unconditional, single_origin, flow.discarded),
+            (unconditional, single_origin, ordering_only, flow.discarded),
             exec.clone(),
         );
     }

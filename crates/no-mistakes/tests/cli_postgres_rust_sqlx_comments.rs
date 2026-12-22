@@ -306,7 +306,7 @@ fn ordering_deferred_await_waivers_snapshot() {
             ("src/builders_and_clones.rs", &[26, 62, 69][..]),
             (
                 "src/helpers_and_forwarding.rs",
-                &[12, 16, 21, 23, 52, 72, 76][..],
+                &[12, 16, 21, 23, 52, 72, 76, 84, 88, 102][..],
             ),
             (
                 "src/same_statement.rs",
@@ -328,7 +328,7 @@ fn ordering_deferred_await_waivers_snapshot() {
         let verdicts = report["ordering"]["report"]["sqlVerdicts"]
             .as_array()
             .unwrap();
-        assert_eq!(verdicts.len(), 56, "{rule}");
+        assert_eq!(verdicts.len(), 61, "{rule}");
         let count = |status: &str, evidence: Option<&str>| {
             verdicts
                 .iter()
@@ -339,11 +339,11 @@ fn ordering_deferred_await_waivers_snapshot() {
         };
         assert_eq!(
             count("proven-clear", Some("policy-exemption")),
-            27,
+            29,
             "{rule}"
         );
         assert_eq!(count("proven-clear", Some("exact")), 1, "{rule}");
-        assert_eq!(count("violation", Some("exact")), 27, "{rule}");
+        assert_eq!(count("violation", Some("exact")), 30, "{rule}");
         assert_eq!(count("abstain", None), 1, "{rule}");
     }
 }

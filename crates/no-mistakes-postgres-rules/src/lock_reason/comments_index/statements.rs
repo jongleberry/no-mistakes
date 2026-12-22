@@ -2,8 +2,9 @@ use super::CommentIndex;
 
 impl CommentIndex {
     /// The innermost statement containing `offset` as `(start, end, cut)`, in
-    /// bytes. `end` stops at the first control-flow body opening after `offset`
-    /// (`cut`), so a comment inside or after a body never covers a header call.
+    /// bytes. For ordering, `end` stops at the first control-flow body opening
+    /// after `offset` (`cut`); the lock-reason fallback stops at any nested
+    /// block opening, so a body comment never covers a header call.
     pub(super) fn statement_at(&self, offset: u32) -> Option<(u32, u32, bool)> {
         if !self.ordering_statements.is_empty() {
             return self.ordering_statement_at(offset);

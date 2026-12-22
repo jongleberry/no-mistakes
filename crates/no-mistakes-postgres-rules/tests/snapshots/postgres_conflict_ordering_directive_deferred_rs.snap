@@ -45,6 +45,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/helpers_and_forwarding.rs",
+          "line": 102,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\")",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/helpers_and_forwarding.rs",
           "line": 12,
           "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
           "rule": "postgres-conflict-ordering",
@@ -97,6 +105,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
           "rule": "postgres-conflict-ordering",
           "sourceLine": "let escaped_batch = ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\");",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/helpers_and_forwarding.rs",
+          "line": 84,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\")",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/helpers_and_forwarding.rs",
+          "line": 88,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\")",
           "target": "missing-canonical-order"
         },
         {
@@ -289,8 +313,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-conflict-ordering",
           "span": [
-            2960,
-            2984
+            2737,
+            2849
           ],
           "status": "violation",
           "subcheck": "canonical-conflict-order"
@@ -314,8 +338,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-conflict-ordering",
           "span": [
-            3259,
-            3283
+            3289,
+            3314
           ],
           "status": "violation",
           "subcheck": "canonical-conflict-order"
@@ -341,31 +365,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             1198,
             1310
-          ],
-          "status": "violation",
-          "subcheck": "canonical-conflict-order"
-        },
-        {
-          "advisory": false,
-          "application": {
-            "index": 0
-          },
-          "evidence": "exact",
-          "file": "src/helpers_and_forwarding.rs",
-          "profile": {
-            "executorFactoryNames": [],
-            "executorNames": [
-              "query",
-              "query_with"
-            ],
-            "executorTypeNames": [],
-            "importSpecifier": "sqlx",
-            "trustedSqlTags": []
-          },
-          "rule": "postgres-conflict-ordering",
-          "span": [
-            1322,
-            1434
           ],
           "status": "violation",
           "subcheck": "canonical-conflict-order"
@@ -439,6 +438,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-conflict-ordering",
           "span": [
+            1998,
+            2046
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
             2581,
             2693
           ],
@@ -489,8 +513,83 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-conflict-ordering",
           "span": [
-            4033,
-            4063
+            3798,
+            3910
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            5560,
+            5612
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            5736,
+            5782
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            5869,
+            5921
           ],
           "status": "violation",
           "subcheck": "canonical-conflict-order"
@@ -964,8 +1063,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-conflict-ordering",
           "span": [
-            2063,
-            2087
+            1913,
+            2025
           ],
           "status": "proven-clear",
           "subcheck": "canonical-conflict-order"
@@ -989,8 +1088,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-conflict-ordering",
           "span": [
-            2339,
-            2363
+            2144,
+            2256
           ],
           "status": "proven-clear",
           "subcheck": "canonical-conflict-order"
@@ -1014,8 +1113,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-conflict-ordering",
           "span": [
-            2642,
-            2666
+            2424,
+            2536
           ],
           "status": "proven-clear",
           "subcheck": "canonical-conflict-order"
@@ -1064,8 +1163,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-conflict-ordering",
           "span": [
-            3579,
-            3603
+            3660,
+            3685
           ],
           "status": "proven-clear",
           "subcheck": "canonical-conflict-order"
@@ -1164,8 +1263,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-conflict-ordering",
           "span": [
-            1763,
-            1793
+            2190,
+            2302
           ],
           "status": "proven-clear",
           "subcheck": "canonical-conflict-order"
@@ -1216,6 +1315,56 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             3352,
             3464
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            5927,
+            5979
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            6052,
+            6100
           ],
           "status": "proven-clear",
           "subcheck": "canonical-conflict-order"

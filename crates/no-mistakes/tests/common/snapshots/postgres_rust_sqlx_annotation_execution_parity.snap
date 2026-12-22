@@ -1,0 +1,50 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "annotation": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/queries.rs",
+          "line": 29,
+          "message": "src/queries.rs:29: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "let direct_unannotated = sqlx::query(\"SELECT id FROM accounts WHERE id = $1\").bind(account_id);",
+          "target": "annotation"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 39,
+          "message": "src/queries.rs:39: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "sqlx::query(\"SELECT id FROM accounts WHERE active = true\")",
+          "target": "annotation"
+        },
+        {
+          "file": "src/queries.rs",
+          "line": 9,
+          "message": "src/queries.rs:9: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "sqlx::query(\"SELECT id FROM accounts\")",
+          "target": "annotation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-query-annotation"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

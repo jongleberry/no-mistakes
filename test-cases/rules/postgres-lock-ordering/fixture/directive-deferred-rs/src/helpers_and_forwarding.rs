@@ -79,3 +79,41 @@ async fn passed_to_function_cases() {
     local_copy.fetch_all(db).await;
     dispatch_batch(db, escaped_batch).await;
 }
+
+pub fn pub_helper_caller_waived() -> ::sqlx::query::Query<'static, ::sqlx::Postgres, ::sqlx::postgres::PgArguments> {
+    ::sqlx::query("SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE")
+}
+
+pub(crate) fn pub_crate_helper_caller_waived() -> ::sqlx::query::Query<'static, ::sqlx::Postgres, ::sqlx::postgres::PgArguments> {
+    ::sqlx::query("SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE")
+}
+
+pub fn pub_helper_construction_waived() -> ::sqlx::query::Query<'static, ::sqlx::Postgres, ::sqlx::postgres::PgArguments> {
+    /* deadlock-safe: public helper documents caller ordering contract */
+    ::sqlx::query("SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE")
+}
+
+fn private_twin_caller_waived() -> ::sqlx::query::Query<'static, ::sqlx::Postgres, ::sqlx::postgres::PgArguments> {
+    ::sqlx::query("SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE")
+}
+
+mod scoped_helpers {
+    pub(super) fn pub_super_helper_caller_waived() -> ::sqlx::query::Query<'static, ::sqlx::Postgres, ::sqlx::postgres::PgArguments> {
+        ::sqlx::query("SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE")
+    }
+
+    async fn run_scoped() {
+        /* deadlock-safe: local caller sorts keys, but pub(super) escapes module */
+        pub_super_helper_caller_waived().fetch_all(db).await;
+    }
+}
+
+async fn run_visibility_cases() {
+    /* deadlock-safe: local caller sorts keys, but pub fn escapes crate */
+    pub_helper_caller_waived().fetch_all(db).await;
+    /* deadlock-safe: local caller sorts keys, but pub(crate) fn escapes file */
+    pub_crate_helper_caller_waived().fetch_all(db).await;
+    pub_helper_construction_waived().fetch_all(db).await;
+    /* deadlock-safe: private helper has a single waived caller */
+    private_twin_caller_waived().fetch_all(db).await;
+}

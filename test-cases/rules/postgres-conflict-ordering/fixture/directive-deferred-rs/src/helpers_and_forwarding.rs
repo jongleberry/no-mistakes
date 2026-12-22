@@ -79,3 +79,41 @@ async fn passed_to_function_cases() {
     local_copy.fetch_all(db).await;
     dispatch_batch(db, escaped_batch).await;
 }
+
+pub fn pub_helper_caller_waived() -> ::sqlx::query::Query<'static, ::sqlx::Postgres, ::sqlx::postgres::PgArguments> {
+    ::sqlx::query("INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING")
+}
+
+pub(crate) fn pub_crate_helper_caller_waived() -> ::sqlx::query::Query<'static, ::sqlx::Postgres, ::sqlx::postgres::PgArguments> {
+    ::sqlx::query("INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING")
+}
+
+pub fn pub_helper_construction_waived() -> ::sqlx::query::Query<'static, ::sqlx::Postgres, ::sqlx::postgres::PgArguments> {
+    /* deadlock-safe: public helper documents caller ordering contract */
+    ::sqlx::query("INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING")
+}
+
+fn private_twin_caller_waived() -> ::sqlx::query::Query<'static, ::sqlx::Postgres, ::sqlx::postgres::PgArguments> {
+    ::sqlx::query("INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING")
+}
+
+mod scoped_helpers {
+    pub(super) fn pub_super_helper_caller_waived() -> ::sqlx::query::Query<'static, ::sqlx::Postgres, ::sqlx::postgres::PgArguments> {
+        ::sqlx::query("INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING")
+    }
+
+    async fn run_scoped() {
+        /* deadlock-safe: local caller sorts keys, but pub(super) escapes module */
+        pub_super_helper_caller_waived().fetch_all(db).await;
+    }
+}
+
+async fn run_visibility_cases() {
+    /* deadlock-safe: local caller sorts keys, but pub fn escapes crate */
+    pub_helper_caller_waived().fetch_all(db).await;
+    /* deadlock-safe: local caller sorts keys, but pub(crate) fn escapes file */
+    pub_crate_helper_caller_waived().fetch_all(db).await;
+    pub_helper_construction_waived().fetch_all(db).await;
+    /* deadlock-safe: private helper has a single waived caller */
+    private_twin_caller_waived().fetch_all(db).await;
+}

@@ -16,7 +16,7 @@ pub struct LockReasonSyntax {
     pub semicolons: Vec<u32>,
     pub declarations: crate::fx::FxHashMap<u32, u32>,
     pub call_ends: crate::fx::FxHashMap<u32, u32>,
-    /// TS statement and control-flow body ranges for ordering only.
+    /// Statement and control-flow body ranges for ordering only.
     pub ordering_statements: Vec<OrderingStatement>,
     pub statements: Vec<(u32, u32)>,
     /// Rust block openings truncate header comment windows.

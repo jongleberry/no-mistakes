@@ -45,6 +45,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/helpers_and_forwarding.rs",
+          "line": 102,
+          "message": "src/helpers_and_forwarding.rs:102: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\")",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/helpers_and_forwarding.rs",
           "line": 12,
           "message": "src/helpers_and_forwarding.rs:12: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
           "rule": "postgres-lock-ordering",
@@ -97,6 +105,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/helpers_and_forwarding.rs:76: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
           "rule": "postgres-lock-ordering",
           "sourceLine": "let escaped_batch = ::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\");",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/helpers_and_forwarding.rs",
+          "line": 84,
+          "message": "src/helpers_and_forwarding.rs:84: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\")",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/helpers_and_forwarding.rs",
+          "line": 88,
+          "message": "src/helpers_and_forwarding.rs:88: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\")",
           "target": "lock-ordering"
         },
         {
@@ -289,8 +313,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-lock-ordering",
           "span": [
-            2555,
-            2579
+            2374,
+            2444
           ],
           "status": "violation",
           "subcheck": "row-lock-order"
@@ -314,8 +338,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-lock-ordering",
           "span": [
-            2815,
-            2839
+            2845,
+            2870
           ],
           "status": "violation",
           "subcheck": "row-lock-order"
@@ -341,31 +365,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             1033,
             1103
-          ],
-          "status": "violation",
-          "subcheck": "row-lock-order"
-        },
-        {
-          "advisory": false,
-          "application": {
-            "index": 0
-          },
-          "evidence": "exact",
-          "file": "src/helpers_and_forwarding.rs",
-          "profile": {
-            "executorFactoryNames": [],
-            "executorNames": [
-              "query",
-              "query_with"
-            ],
-            "executorTypeNames": [],
-            "importSpecifier": "sqlx",
-            "trustedSqlTags": []
-          },
-          "rule": "postgres-lock-ordering",
-          "span": [
-            1115,
-            1185
           ],
           "status": "violation",
           "subcheck": "row-lock-order"
@@ -439,6 +438,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-lock-ordering",
           "span": [
+            1758,
+            1806
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
             2305,
             2375
           ],
@@ -489,8 +513,83 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-lock-ordering",
           "span": [
-            3547,
-            3577
+            3354,
+            3424
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            4864,
+            4916
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            5040,
+            5086
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            5173,
+            5225
           ],
           "status": "violation",
           "subcheck": "row-lock-order"
@@ -964,8 +1063,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-lock-ordering",
           "span": [
-            1778,
-            1802
+            1670,
+            1740
           ],
           "status": "proven-clear",
           "subcheck": "row-lock-order"
@@ -989,8 +1088,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-lock-ordering",
           "span": [
-            2015,
-            2039
+            1859,
+            1929
           ],
           "status": "proven-clear",
           "subcheck": "row-lock-order"
@@ -1014,8 +1113,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-lock-ordering",
           "span": [
-            2279,
-            2303
+            2100,
+            2170
           ],
           "status": "proven-clear",
           "subcheck": "row-lock-order"
@@ -1064,8 +1163,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-lock-ordering",
           "span": [
-            3096,
-            3120
+            3180,
+            3205
           ],
           "status": "proven-clear",
           "subcheck": "row-lock-order"
@@ -1164,8 +1263,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           },
           "rule": "postgres-lock-ordering",
           "span": [
-            1520,
-            1550
+            1950,
+            2020
           ],
           "status": "proven-clear",
           "subcheck": "row-lock-order"
@@ -1216,6 +1315,56 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             2992,
             3062
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            5231,
+            5283
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/helpers_and_forwarding.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "query_with"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            5356,
+            5404
           ],
           "status": "proven-clear",
           "subcheck": "row-lock-order"

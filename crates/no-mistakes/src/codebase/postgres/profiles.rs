@@ -15,9 +15,10 @@ pub use no_mistakes_postgres_engine::profiles::SCHEMA_CATALOG_RULE_IDS;
 // not opt into a new Rust executor surface through that fallback.
 fn non_ts_effort(config: &NoMistakesConfig, rule: &RuleDef) -> Result<bool> {
     let analysis = match rule.rule.as_str() {
-        "postgres-conflict-ordering" | "postgres-idempotent-insert" => {
-            config.requested_rule_analysis(rule)?
-        }
+        "postgres-conflict-ordering"
+        | "postgres-idempotent-insert"
+        | "postgres-no-generated-column-writes"
+        | "postgres-json-relation-ids" => config.requested_rule_analysis(rule)?,
         _ => config.effective_rule_analysis(rule)?,
     };
     Ok(analysis.effort != crate::config::v2::Effort::Low)

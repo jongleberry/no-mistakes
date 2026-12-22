@@ -194,3 +194,91 @@ fn positional_writes_on_runtime_tables_use_template_ordinals_for_allow_and_table
         "public.mix_04 uses notes rather than details"
     );
 }
+
+#[test]
+fn unresolved_qualified_targets_keep_schema_and_do_not_borrow_fk_ordinals_or_allowances() {
+    let bare = SchemaCatalog::from_json(
+        r#"{"formatVersion": 2, "coverage": "complete",
+            "tables": {
+                "accounts": {"columns": {"id": {"dataType": "uuid"}}},
+                "orders": {
+                    "columns": {
+                        "id": {"dataType": "uuid", "ordinalPosition": 1},
+                        "account_id": {"dataType": "uuid", "ordinalPosition": 2},
+                        "details": {"dataType": "jsonb", "ordinalPosition": 3}
+                    },
+                    "foreignKeys": {
+                        "orders_account_fkey": {
+                            "columns": ["account_id"],
+                            "referencedTable": "accounts",
+                            "referencedColumns": ["id"]
+                        }
+                    }
+                }
+            }}"#,
+    )
+    .unwrap();
+    let opts = compile(
+        "idKeyPattern: 'Id$'\nkeyColumnMap: {accountId: account_id}\nallow:\n  - {object: 'column:orders.details', reason: reviewed}\n  - {object: 'table:orders', reason: reviewed}",
+    );
+    let details_missing =
+        "UPDATE missing.orders AS o SET details = jsonb_build_object('accountId', $1)";
+    let fk_missing =
+        "UPDATE missing.orders AS o SET account_id = $1, details = jsonb_build_object('accountId', $1)";
+    let positional_missing =
+        "INSERT INTO missing.orders VALUES ($1, $2, '{\"accountId\":\"a1\"}'::jsonb)";
+    let bare_findings = eval_sql("writes.sql", details_missing, &opts, Some(&bare));
+    assert_eq!(
+        bare_findings[0].target.as_deref(),
+        Some("column:missing.orders.details")
+    );
+    let fk_findings = eval_sql("writes.sql", fk_missing, &opts, Some(&bare));
+    assert_eq!(
+        fk_findings[0].target.as_deref(),
+        Some("column:missing.orders.details")
+    );
+    let pos_findings = eval_sql("writes.sql", positional_missing, &opts, Some(&bare));
+    assert_eq!(
+        pos_findings[0].target.as_deref(),
+        Some("table:missing.orders")
+    );
+    assert!(pos_findings[0]
+        .message
+        .contains("positional column 3 of missing.orders"));
+
+    let allow_missing = compile(
+        "idKeyPattern: 'Id$'\nkeyColumnMap: {accountId: account_id}\nallow: [{object: 'column:missing.orders.details', reason: reviewed}]",
+    );
+    assert!(eval_sql("writes.sql", details_missing, &allow_missing, Some(&bare)).is_empty());
+
+    let explicit_public = SchemaCatalog::from_json(
+        r#"{"formatVersion": 2, "coverage": "complete", "schema": "public",
+            "tables": {
+                "accounts": {"columns": {"id": {"dataType": "uuid"}}},
+                "orders": {
+                    "columns": {
+                        "id": {"dataType": "uuid", "ordinalPosition": 1},
+                        "account_id": {"dataType": "uuid", "ordinalPosition": 2},
+                        "details": {"dataType": "jsonb", "ordinalPosition": 3}
+                    },
+                    "foreignKeys": {
+                        "orders_account_fkey": {
+                            "columns": ["account_id"],
+                            "referencedTable": "accounts",
+                            "referencedColumns": ["id"]
+                        }
+                    }
+                }
+            }}"#,
+    )
+    .unwrap();
+    let fk_public =
+        "UPDATE public.orders AS o SET account_id = $1, details = jsonb_build_object('accountId', $1)";
+    assert!(eval_sql("writes.sql", fk_public, &opts, Some(&explicit_public)).is_empty());
+    assert_eq!(
+        eval_sql("writes.sql", fk_missing, &opts, Some(&explicit_public))[0]
+            .target
+            .as_deref(),
+        Some("column:missing.orders.details")
+    );
+}

@@ -157,3 +157,10 @@ unique key and is reported. Confirm that row references also have relational
 keys; use a reasoned `allow` entry for an intentional content-deduplication key.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-json-relation-ids.md).
+
+A schema-qualified write matches a bare catalog table only when the catalog
+declares that schema. Unresolved qualified targets retain their
+schema-qualified identity and cannot inherit foreign keys, column ordinals, or
+allowances from another relation with the same bare name. For configured
+max-effort Rust SQLx calls, the rule shares the prepared statement facts and
+reports unparseable selected Rust files as incomplete.

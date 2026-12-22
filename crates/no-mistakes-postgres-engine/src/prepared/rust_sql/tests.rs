@@ -60,8 +60,8 @@ fn macro_inputs() {
 }
 
 // Execution collection is opt-in: a configuration without the
-// unbounded-identifier rule collects the same calls but never runs the flow
-// analysis, so the other Rust SQL rules do not pay for it.
+// unbounded-identifier rule collects the same calls but skips the execution
+// records, so the other Rust SQL rules do not pay for them.
 #[test]
 fn executions_are_collected_only_when_requested() {
     let source = r#"

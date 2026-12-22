@@ -15,16 +15,17 @@ mod detect;
 mod eval;
 mod join;
 mod policy_value;
+mod shape;
 
 use binary::eval_csp_binary;
 pub(super) use builders::{is_dynamic_policy_candidate, try_collect_call, try_collect_object};
-use detect::template_contains_csp_fragment;
-pub(super) use detect::{
-    expr_contains_csp_fragment, is_csp_identifier, is_static_csp_policy_string,
-};
+pub(super) use detect::is_csp_identifier;
+pub(in crate::csp_allowed_origins) use detect::is_static_csp_policy_string;
 pub(super) use eval::eval_static_string;
 use eval::{eval_csp_array_elements, eval_csp_template, CspEval};
 use join::collect_array_policies;
+pub(super) use shape::expr_has_csp_policy_shape;
+use shape::{expr_contains_csp_string_fragment, template_contains_csp_fragment};
 
 pub(super) enum CspExprResult {
     Resolved,
@@ -53,8 +54,8 @@ pub(super) fn try_collect_binary(
     if expr.operator != BinaryOperator::Addition {
         return CspExprResult::Ignored;
     }
-    let has_fragment =
-        expr_contains_csp_fragment(&expr.left) || expr_contains_csp_fragment(&expr.right);
+    let has_fragment = expr_contains_csp_string_fragment(&expr.left)
+        || expr_contains_csp_string_fragment(&expr.right);
     if let Some(combined) = eval_csp_binary(expr, arrays, scopes) {
         return record_csp_eval(combined, has_fragment, expr.span.start, source, out);
     }
@@ -84,7 +85,7 @@ pub(super) fn try_collect_template(
 }
 
 pub(super) fn try_collect_conditional(cond: &ConditionalExpression<'_>) -> CspExprResult {
-    if expr_contains_csp_fragment(&cond.consequent) || expr_contains_csp_fragment(&cond.alternate) {
+    if expr_has_csp_policy_shape(&cond.consequent) || expr_has_csp_policy_shape(&cond.alternate) {
         CspExprResult::Unanalyzable(cond.span.start)
     } else {
         CspExprResult::Ignored
@@ -92,7 +93,7 @@ pub(super) fn try_collect_conditional(cond: &ConditionalExpression<'_>) -> CspEx
 }
 
 pub(super) fn try_collect_logical(logical: &LogicalExpression<'_>) -> CspExprResult {
-    if expr_contains_csp_fragment(&logical.left) || expr_contains_csp_fragment(&logical.right) {
+    if expr_has_csp_policy_shape(&logical.left) || expr_has_csp_policy_shape(&logical.right) {
         CspExprResult::Unanalyzable(logical.span.start)
     } else {
         CspExprResult::Ignored

@@ -3,11 +3,9 @@ use super::super::super::findings::{
 };
 use super::super::registries::{ConstArrays, RegistryJoin};
 use super::super::scopes::LexicalScopes;
-use super::detect::{array_contains_csp_fragment, is_static_csp_policy_string};
-use super::eval::{
-    combine_csp_parts, eval_csp_array_elements, eval_static_string, unwrap_join_array_target,
-    CspEval,
-};
+use super::detect::{is_static_csp_policy_string, unwrap_join_array_target};
+use super::eval::{combine_csp_parts, eval_csp_array_elements, eval_static_string, CspEval};
+use super::shape::{array_has_csp_policy_shape, join_array_contains_csp_fragment};
 use super::{has_overlapping_directives, CspExprResult};
 use no_mistakes_ts_analysis::text::line_number;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -29,7 +27,7 @@ pub(super) fn collect_array_policies(
 ) -> CspExprResult {
     let has_unknown = evals.iter().any(Option::is_none);
     let is_policy_array =
-        array_contains_csp_fragment(array) || evals.iter().flatten().any(eval_has_policy);
+        array_has_csp_policy_shape(array) || evals.iter().flatten().any(eval_has_policy);
     if has_unknown {
         if is_policy_array {
             return CspExprResult::Unanalyzable(array.span.start);
@@ -163,7 +161,7 @@ pub(super) fn try_eval_join_call(
     };
     let evals = eval_csp_array_elements(array, arrays, scopes);
     let allow_array = !require_csp_fragment
-        || array_contains_csp_fragment(array)
+        || join_array_contains_csp_fragment(array)
         || evals.iter().flatten().any(eval_has_policy);
     if unfiltered {
         if let (Some(sep), Some(items)) = (separator, evals.into_iter().collect::<Option<Vec<_>>>())

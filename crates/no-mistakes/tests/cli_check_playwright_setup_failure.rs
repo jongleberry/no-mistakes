@@ -153,3 +153,12 @@ fn disable_comment_audit_keeps_its_rule_scope() {
         "enforced.yml",
     );
 }
+
+#[test]
+fn postgres_unparseable_statement_is_not_duplicated() {
+    assert_unchanged(
+        "playwright_setup_failure_postgres_unparseable",
+        "test-cases/rules/postgres-ddl-unanalyzable/fixture/partial-mode",
+        "enforced.yml",
+    );
+}

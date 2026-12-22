@@ -1,0 +1,224 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  ".no-mistakes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/unknown.ts",
+          "line": 4,
+          "message": "src/unknown.ts:4: postgres-catalog-counts application #0 has unresolved SQL for sql-counts: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; known SQL prefix \"WITH sample AS MATERIALIZED (SELECT * FROM sql_placeholder_1) SELECT * FROM sample\"",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "query(`WITH sample AS MATERIALIZED (SELECT * FROM ${shelf}) SELECT * FROM sample`);",
+          "target": "sql-counts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/run.ts",
+          "line": 5,
+          "message": "materialized: count increased from 0 to 1; added objects: src/run.ts:5#1",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "query(`WITH sample AS MATERIALIZED (SELECT * FROM ${shelf}) SELECT * FROM sample`);",
+          "target": "materialized"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/unknown.ts",
+          "knownPrefix": "WITH sample AS MATERIALIZED (SELECT * FROM sql_placeholder_1) SELECT * FROM sample",
+          "profile": {
+            "executorFactoryNames": [
+              "transaction"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely"
+          ],
+          "rule": "postgres-catalog-counts",
+          "span": [
+            148,
+            230
+          ],
+          "status": "abstain",
+          "subcheck": "sql-counts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "graph": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/unknown.ts",
+          "line": 4,
+          "message": "src/unknown.ts:4: postgres-catalog-counts application #0 has unresolved SQL for sql-counts: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; known SQL prefix \"WITH sample AS MATERIALIZED (SELECT * FROM sql_placeholder_1) SELECT * FROM sample\"",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "query(`WITH sample AS MATERIALIZED (SELECT * FROM ${shelf}) SELECT * FROM sample`);",
+          "target": "sql-counts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/run.ts",
+          "line": 5,
+          "message": "materialized: count increased from 0 to 1; added objects: src/run.ts:5#1",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "query(`WITH sample AS MATERIALIZED (SELECT * FROM ${shelf}) SELECT * FROM sample`);",
+          "target": "materialized"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/unknown.ts",
+          "knownPrefix": "WITH sample AS MATERIALIZED (SELECT * FROM sql_placeholder_1) SELECT * FROM sample",
+          "profile": {
+            "executorFactoryNames": [
+              "transaction"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely"
+          ],
+          "rule": "postgres-catalog-counts",
+          "span": [
+            148,
+            230
+          ],
+          "status": "abstain",
+          "subcheck": "sql-counts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "playwright": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/unknown.ts",
+          "line": 4,
+          "message": "src/unknown.ts:4: postgres-catalog-counts application #0 has unresolved SQL for sql-counts: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; known SQL prefix \"WITH sample AS MATERIALIZED (SELECT * FROM sql_placeholder_1) SELECT * FROM sample\"",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "query(`WITH sample AS MATERIALIZED (SELECT * FROM ${shelf}) SELECT * FROM sample`);",
+          "target": "sql-counts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/run.ts",
+          "line": 5,
+          "message": "materialized: count increased from 0 to 1; added objects: src/run.ts:5#1",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "query(`WITH sample AS MATERIALIZED (SELECT * FROM ${shelf}) SELECT * FROM sample`);",
+          "target": "materialized"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/unknown.ts",
+          "knownPrefix": "WITH sample AS MATERIALIZED (SELECT * FROM sql_placeholder_1) SELECT * FROM sample",
+          "profile": {
+            "executorFactoryNames": [
+              "transaction"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely"
+          ],
+          "rule": "postgres-catalog-counts",
+          "span": [
+            148,
+            230
+          ],
+          "status": "abstain",
+          "subcheck": "sql-counts"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

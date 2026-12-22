@@ -295,3 +295,25 @@ fn catalog_supplemental_check_json_snapshot() {
         11
     );
 }
+
+#[test]
+fn catalog_literal_selection_check_json_snapshot() {
+    for kind in ["type", "query", "filter", "find"] {
+        let root = rules_path("postgres-catalog-counts", &format!("{kind}-selection"), "");
+        let report = assert_saved_fixture_report(
+            &format!("catalog_{kind}_selection"),
+            &[".no-mistakes", "graph", "playwright"]
+                .map(|case| (case, root.clone(), root.join(format!("{case}.yml")))),
+            &[],
+            &["--include-sql-verdicts"],
+        );
+        let alone = &report[".no-mistakes"]["report"];
+        assert_eq!(alone["rules"].as_array().unwrap().len(), 1, "{kind}");
+        assert_eq!(alone["sqlVerdicts"].as_array().unwrap().len(), 1, "{kind}");
+        for field in ["rules", "advisories", "sqlVerdicts"] {
+            for case in ["graph", "playwright"] {
+                assert_eq!(alone[field], report[case]["report"][field], "{kind} {case}");
+            }
+        }
+    }
+}

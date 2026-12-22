@@ -1,5 +1,6 @@
 mod close;
 pub(super) mod consts;
+mod objects;
 use super::derived::{self, Ctx, Vals};
 use super::export_trust;
 use super::filtered;
@@ -10,7 +11,7 @@ use super::{
     Expression, Program, ScopeVisitor, Statement,
 };
 use crate::fx::{FxHashMap, FxHashSet};
-use close::close;
+use close::close_all;
 use oxc_ast_visit::Visit;
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn collect_domains(&mut self, program: &Program<'_>) {
@@ -25,7 +26,9 @@ impl ScopeVisitor<'_> {
         let mut strings = FxHashSet::default();
         let mut speculative = Vals::default();
         let mut const_strings = FxHashMap::default();
+        let mut speculative_objects = FxHashMap::default();
         let import_names = consts::collect_import_names(program);
+        let object_shadowed = objects::program_shadows_object(program);
         for stmt in &program.body {
             let decl = match stmt {
                 Statement::VariableDeclaration(v) => v,
@@ -48,10 +51,29 @@ impl ScopeVisitor<'_> {
                 let Some(init) = item.init.as_ref().map(unwrap_ts_wrappers) else {
                     continue;
                 };
-                if let Expression::CallExpression(call) = init {
+                if let Expression::ObjectExpression(_) = init {
+                    if !matches!(stmt, Statement::ExportDeclaration(_)) {
+                        let env = objects::ObjectContext {
+                            vals: &speculative,
+                            strings: &const_strings,
+                            imports: &import_names,
+                            object_shadowed,
+                            source,
+                        };
+                        objects::maybe_record_const_object(
+                            item,
+                            env,
+                            &mut speculative_objects,
+                            &mut uses.safe,
+                            &mut spreads,
+                        );
+                    }
+                } else if let Expression::CallExpression(call) = init {
                     let ctx = Ctx::new(&speculative, source)
                         .with_const_strings(&const_strings)
-                        .with_import_names(&import_names);
+                        .with_const_objects(&speculative_objects)
+                        .with_import_names(&import_names)
+                        .with_object_shadowed(object_shadowed);
                     let values = match derived::expression_values(init, &ctx) {
                         Ok(values) => values,
                         Err(reason) => {
@@ -99,14 +121,17 @@ impl ScopeVisitor<'_> {
                         &mut uses.safe,
                         &mut spreads,
                     );
+                    let c = consts::Consts {
+                        strings: &const_strings,
+                        objects: &speculative_objects,
+                        imports: &import_names,
+                        object_shadowed,
+                    };
                     let shared = derived::shared_roots(
                         array,
                         &name,
                         &mut speculative,
-                        consts::Consts {
-                            strings: &const_strings,
-                            imports: &import_names,
-                        },
+                        c,
                         source,
                         &mut uses.safe,
                         chains,
@@ -142,45 +167,22 @@ impl ScopeVisitor<'_> {
             .collect();
         let unsafe_names = uses.finish(domains, spreads, &speculative, &mut exports);
         domains.deferred.filtered = super::filters::collect(program, &unsafe_names);
-        let mut vals = Vals::default();
-        let mut derived_sets = FxHashSet::default();
-        let mut candidates = candidates.into_iter().peekable();
-        derived::walk_module_order(
+        let safe_objects: FxHashMap<_, _> = speculative_objects
+            .into_iter()
+            .filter(|(k, _)| !unsafe_names.contains(k))
+            .collect();
+        let vals = close_all(
             program,
-            source,
-            &mut vals,
-            &mut |event, vals, active_consts| match event {
-                derived::ModuleEvent::Candidate(start) => {
-                    let vals = vals.expect("candidate event carries vals");
-                    if let Some(candidate) = candidates.next_if(|c| c.1.span().start == start) {
-                        if unsafe_names.contains(&candidate.0) {
-                            let ctx = Ctx::new(vals, source)
-                                .with_const_strings(active_consts)
-                                .with_import_names(&import_names);
-                            let _ = derived::expression_values(candidate.1, &ctx);
-                            let _ = close::check_projections(ctx, domains, &exports);
-                        } else {
-                            close(
-                                candidate,
-                                vals,
-                                consts::Consts {
-                                    strings: active_consts,
-                                    imports: &import_names,
-                                },
-                                &mut derived_sets,
-                                source,
-                                domains,
-                                &exports,
-                            );
-                        }
-                    }
-                }
-                derived::ModuleEvent::PureJoin(ctx, end) => {
-                    if close::check_projections(ctx, domains, &exports).is_none() {
-                        domains.reassigned.effects.remove(&end);
-                    }
-                }
+            candidates,
+            close::CloseInputs {
+                unsafe_names: &unsafe_names,
+                safe_objects: &safe_objects,
+                import_names: &import_names,
+                object_shadowed,
+                source,
+                exports: &exports,
             },
+            domains,
         );
         domains.filtered = filtered::values(program, &vals, &unsafe_names, source)
             .into_iter()
@@ -188,5 +190,7 @@ impl ScopeVisitor<'_> {
         domains.collect_loop_joins(program, source);
         domains.values = vals;
         domains.module_const_strings = const_strings;
+        domains.module_const_objects = safe_objects;
+        domains.object_global_shadowed = object_shadowed;
     }
 }

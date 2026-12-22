@@ -99,6 +99,7 @@ impl ScopeVisitor<'_> {
             return;
         };
         let mut fields = Vec::new();
+        let mut relation_fields = Vec::new();
         for signature in &literal.members {
             let TSSignature::TSPropertySignature(property) = signature else {
                 continue;
@@ -114,15 +115,23 @@ impl ScopeVisitor<'_> {
             let Some(identity) = stable.fields.get(key.as_ref()) else {
                 continue;
             };
-            let Some(values) = property.type_annotation.as_ref().and_then(|annotation| {
-                super::types::strings(self, &annotation.type_annotation, 8, false)
-            }) else {
+            let Some(annotation) = property.type_annotation.as_ref() else {
                 continue;
             };
-            fields.push((
-                member_key(*identity),
-                arms(values.into_iter().map(Node::Text), *identity),
-            ));
+            let ty = &annotation.type_annotation;
+            if let Some(values) = super::types::strings(self, ty, 8, false) {
+                fields.push((
+                    member_key(*identity),
+                    arms(values.into_iter().map(Node::Text), *identity),
+                ));
+            } else if let Some(values) = super::types::strings(self, ty, 8, true) {
+                relation_fields.push((
+                    member_key(*identity),
+                    arms(values.into_iter().map(Node::Text), *identity),
+                ));
+            } else if let Some(indices) = super::lookup_keys::parameter_indices(ty, 8) {
+                relation_fields.push((member_key(*identity), arms(indices, *identity)));
+            }
         }
         self.literal_objects
             .closed
@@ -130,12 +139,37 @@ impl ScopeVisitor<'_> {
             .last_mut()
             .expect("closed value scope")
             .extend(fields);
+        self.literal_objects
+            .closed
+            .relation_frames
+            .last_mut()
+            .expect("closed relation value scope")
+            .extend(relation_fields);
     }
 }
 
 pub(super) fn recover_member(
     visitor: &ScopeVisitor<'_>,
     member: &StaticMemberExpression<'_>,
+) -> Option<Vec<Arm>> {
+    recover_from(visitor, member, &visitor.literal_objects.closed.frames)
+}
+
+pub(super) fn recover_relation_member(
+    visitor: &ScopeVisitor<'_>,
+    member: &StaticMemberExpression<'_>,
+) -> Option<Vec<Arm>> {
+    recover_from(
+        visitor,
+        member,
+        &visitor.literal_objects.closed.relation_frames,
+    )
+}
+
+fn recover_from(
+    visitor: &ScopeVisitor<'_>,
+    member: &StaticMemberExpression<'_>,
+    frames: &[crate::fx::FxHashMap<String, Vec<Arm>>],
 ) -> Option<Vec<Arm>> {
     let Expression::Identifier(root) = unwrap_ts_wrappers(&member.object) else {
         return None;
@@ -156,11 +190,5 @@ pub(super) fn recover_member(
         return None;
     }
     let identity = parameter.fields.get(member.property.name.as_str())?;
-    visitor
-        .literal_objects
-        .closed
-        .frames
-        .get(scope)?
-        .get(&member_key(*identity))
-        .cloned()
+    frames.get(scope)?.get(&member_key(*identity)).cloned()
 }

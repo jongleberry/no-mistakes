@@ -1,0 +1,49 @@
+on: push
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          d=kit
+          d=kit
+          cd "$d"
+          bash pack.sh
+      - run: |
+          d=kit
+          cd "$d"
+          bash pack.sh
+          d=other
+      - run: |
+          x="$(git rev-parse HEAD)"
+          cd "$x"
+          bash pack.sh
+      - run: |
+          arr=(kit)
+          cd "$arr"
+          bash pack.sh
+      - run: |
+          x=$((1+2))
+          cd "$x"
+          bash pack.sh
+      - run: |
+          empty=
+          cd "$empty"
+          bash pack.sh
+      - run: |
+          x+=kit
+          cd "$x"
+          bash pack.sh
+      - run: |
+          CDPATH=other
+          d=kit
+          cd "$d"
+          bash pack.sh
+      - run: |
+          CDPATH=other && d=kit && cd "$d" && bash pack.sh
+      - run: |
+          FOO=1 true
+          d=kit
+          cd "$d"
+          bash pack.sh
+      - run: |
+          FOO=1 true && d=kit && cd "$d" && bash pack.sh

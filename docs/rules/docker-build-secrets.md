@@ -30,8 +30,12 @@ When enabled, `docker-build-secrets` scans:
 
 A workflow that sets `folder=kit` and then runs `cd "$folder" && sh pack.sh`
 can expose a secret in `kit/pack.sh`. The rule follows a single literal
-assignment in straight-line shell code. A directory supplied by the environment,
-a conditional assignment, or a runtime command remains unresolved.
+assignment in straight-line shell code, and in an invoked script reached by a
+known path it follows a static script-relative folder derived from
+`BASH_SOURCE` or `$0` with `dirname`, `cd`, and `pwd` (when `cd` cannot fail
+without stopping the command substitution or script). A directory supplied by an unknown
+variable, an argument, another command's output, a conditional assignment, or a
+`cd` that can fail without stopping remains unresolved.
 
 A quoted test such as `[ "$1" = apple ]` in a continued `RUN` is shell code.
 It leaves later `ARG` and `ENV` declarations visible to the rule.

@@ -5,7 +5,7 @@ use super::options::CompiledOptions;
 use super::policy::finding;
 use super::ContainerHost;
 use super::RULE_ID;
-use crate::container_image_policy::dockerfile_document::DockerfileDocument;
+use crate::dockerfile_document::DockerfileDocument;
 use no_mistakes_rule_kernel::allow_usage::AuditContext;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
@@ -40,10 +40,7 @@ pub(super) fn scan_dockerfile_with_custom_message(
         }
     };
     let document = sources.dockerfile_document(path, content);
-    let complete = document
-        .tree
-        .as_ref()
-        .is_some_and(|tree| !tree.root_node().has_error());
+    let complete = document.tree.is_some() && document.syntax_error_line.is_none();
     let index = sources.suppression_index_for_path(path);
     let index = index.as_ref().map(|index| index as &dyn SuppressionIndex);
     let walked = scan_document(rel, &document, opts, &mut diagnostics, index, audit);
@@ -74,8 +71,7 @@ fn scan_document(
     };
     let normalized = document.source.as_ref();
     let root_node = tree.root_node();
-    if root_node.has_error() {
-        let error_line = first_error_line(root_node).unwrap_or(1);
+    if let Some(error_line) = document.syntax_error_line {
         diagnostics.unanalyzable(
             audit.unanalyzable,
             finding(
@@ -127,16 +123,6 @@ fn collect_literal_stage_names(root: Node<'_>, source: &str) -> rustc_hash::FxHa
         }
     }
     names
-}
-
-fn first_error_line(mut node: Node<'_>) -> Option<usize> {
-    while !node.is_error() && !node.is_missing() {
-        let mut cursor = node.walk();
-        node = node
-            .children(&mut cursor)
-            .find(|child| child.is_missing() || child.has_error())?;
-    }
-    Some(node.start_position().row + 1)
 }
 
 #[cfg(test)]

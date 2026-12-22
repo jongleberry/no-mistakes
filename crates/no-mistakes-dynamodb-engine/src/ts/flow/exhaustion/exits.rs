@@ -1,40 +1,63 @@
+mod helpers;
 use super::Tail;
 use crate::flow_index::FlowIndex;
 use crate::native_retry::{after, branches, Exit, Path};
 use crate::ts::literals::unwrap_ast;
+use helpers::{empty, nonempty, reject, replaces, scopes_pending, Targets};
 use oxc_ast::ast::{Expression, Statement};
 use oxc_ast_visit::Visit;
-
-// Evaluate each suffix once. A throw resumes at the nearest handler, while
-// a switch break resumes after the switch, even inside a nested block.
-#[derive(Clone, Copy)]
-struct Targets {
-    next: Path,
-    thrown: Path,
-    broken: Path,
-}
 
 pub(super) fn finish(
     flow: &FlowIndex,
     pending: &str,
+    pending_decl: Option<usize>,
     response: Option<&str>,
+    retry_start: usize,
     outer: &[Tail<'_, '_>],
 ) -> Path {
+    let scoped = outer
+        .iter()
+        .any(|t| matches!(t, Tail::Loop { stmt, .. } if scopes_pending(stmt, pending_decl)));
     let mut uses = Uses {
         flow,
         pending,
         response,
+        in_scope: !scoped,
         found: false,
+        labels: Vec::new(),
     };
     let mut targets = Targets {
         next: after(false, Exit::Success),
         thrown: after(false, Exit::Failure),
         broken: Path::Preserve,
+        continued: Path::Preserve,
     };
     for tail in outer {
         match tail {
             Tail::Body(body) => targets.next = uses.block(body, targets),
+            Tail::Finally(body) => targets = uses.finally(body, targets),
             Tail::Catch(body) => targets.thrown = uses.block(body, targets),
+            Tail::Switch { label } => {
+                targets.broken = targets.next;
+                if let Some(name) = label {
+                    uses.labels.push((name, targets.broken, None));
+                }
+            }
+            Tail::Loop { stmt, label } => {
+                let after_loop = targets.next;
+                targets.broken = after_loop;
+                targets.continued = if replaces(stmt, pending, pending_decl, retry_start) {
+                    after(false, Exit::Success)
+                } else {
+                    after_loop
+                };
+                targets.next = targets.continued;
+                uses.in_scope |= scopes_pending(stmt, pending_decl);
+                if let Some(name) = label {
+                    uses.labels
+                        .push((name, targets.broken, Some(targets.continued)));
+                }
+            }
         }
     }
     targets.next
@@ -44,7 +67,9 @@ struct Uses<'a> {
     flow: &'a FlowIndex,
     pending: &'a str,
     response: Option<&'a str>,
+    in_scope: bool,
     found: bool,
+    labels: Vec<(&'a str, Path, Option<Path>)>,
 }
 
 impl<'a> Visit<'a> for Uses<'_> {
@@ -54,6 +79,31 @@ impl<'a> Visit<'a> for Uses<'_> {
 }
 
 impl Uses<'_> {
+    fn finally(&mut self, body: &[Statement<'_>], t: Targets) -> Targets {
+        let mut run = |next| self.block(body, Targets { next, ..t });
+        Targets {
+            next: run(t.next),
+            broken: run(t.broken),
+            continued: run(t.continued),
+            ..t
+        }
+    }
+
+    fn jump(
+        &self,
+        label: Option<&oxc_ast::ast::LabelIdentifier<'_>>,
+        unlabeled: Path,
+        is_continue: bool,
+    ) -> Path {
+        let Some(l) = label else { return unlabeled };
+        self.labels
+            .iter()
+            .rev()
+            .find(|(name, _, _)| *name == l.name.as_str())
+            .and_then(|(_, b, c)| if is_continue { *c } else { Some(*b) })
+            .unwrap_or(Path::Preserve)
+    }
+
     fn block(&mut self, body: &[Statement<'_>], mut targets: Targets) -> Path {
         for stmt in body.iter().rev() {
             targets.next = self.statement(stmt, targets);
@@ -61,46 +111,59 @@ impl Uses<'_> {
         targets.next
     }
 
+    fn switch_stmt(&mut self, s: &oxc_ast::ast::SwitchStatement<'_>, t: Targets) -> Path {
+        let mut arm = Targets {
+            broken: t.next,
+            ..t
+        };
+        let mut result = None;
+        for case in s.cases.iter().rev() {
+            arm.next = self.block(&case.consequent, arm);
+            result = Some(result.map_or(arm.next, |other| branches(arm.next, other)));
+        }
+        let path = result.unwrap_or(t.next);
+        if s.cases.iter().any(|c| c.test.is_none()) {
+            path
+        } else {
+            branches(path, t.next)
+        }
+    }
+
     fn statement(&mut self, stmt: &Statement<'_>, t: Targets) -> Path {
         let exit = match stmt {
             Statement::ThrowStatement(_) => return t.thrown,
-            Statement::BreakStatement(b) if b.label.is_none() => return t.broken,
+            Statement::BreakStatement(b) => return self.jump(b.label.as_ref(), t.broken, false),
+            Statement::ContinueStatement(c) => {
+                return self.jump(c.label.as_ref(), t.continued, true)
+            }
             Statement::BlockStatement(b) => return self.block(&b.body, t),
             Statement::TryStatement(b) => {
-                let mut inner = t;
-                if let Some(f) = &b.finalizer {
-                    inner.next = self.block(&f.body, t);
-                }
+                let mut inner = match &b.finalizer {
+                    Some(f) => self.finally(&f.body, t),
+                    None => t,
+                };
                 if let Some(c) = &b.handler {
                     inner.thrown = self.block(&c.body.body, inner);
                 }
                 return self.block(&b.block.body, inner);
             }
-            Statement::SwitchStatement(s) => {
-                let mut arm = Targets {
-                    broken: t.next,
-                    ..t
-                };
-                let mut result = None;
-                for case in s.cases.iter().rev() {
-                    arm.next = self.block(&case.consequent, arm);
-                    result = Some(result.map_or(arm.next, |other| branches(arm.next, other)));
-                }
-                let path = result.unwrap_or(t.next);
-                return if s.cases.iter().any(|c| c.test.is_none()) {
-                    path
-                } else {
-                    branches(path, t.next)
-                };
-            }
+            Statement::SwitchStatement(s) => return self.switch_stmt(s, t),
             Statement::IfStatement(i) => {
-                if nonempty(self.flow, &i.test, self.pending) {
+                if self.in_scope && nonempty(self.flow, &i.test, self.pending) {
                     return self.statement(&i.consequent, t);
                 }
-                self.found = false;
-                self.visit_expression(&i.test);
-                if self.found {
-                    return Path::Preserve;
+                if self.in_scope && empty(self.flow, &i.test, self.pending) {
+                    return i
+                        .alternate
+                        .as_ref()
+                        .map_or(t.next, |a| self.statement(a, t));
+                }
+                if self.in_scope {
+                    self.found = false;
+                    self.visit_expression(&i.test);
+                    if self.found {
+                        return Path::Preserve;
+                    }
                 }
                 return branches(
                     self.statement(&i.consequent, t),
@@ -111,9 +174,10 @@ impl Uses<'_> {
             }
             Statement::ReturnStatement(r) => match r.argument.as_ref().map(unwrap_ast) {
                 Some(Expression::Identifier(v))
-                    if v.name == self.pending || Some(v.name.as_str()) == self.response =>
+                    if self.in_scope
+                        && (v.name == self.pending || Some(v.name.as_str()) == self.response) =>
                 {
-                    return Path::Return
+                    return Path::Return;
                 }
                 Some(Expression::CallExpression(c)) if reject(self.flow, &c.callee) => {
                     Exit::Failure
@@ -122,39 +186,11 @@ impl Uses<'_> {
             },
             _ => Exit::Next(t.next),
         };
+        if !self.in_scope {
+            return after(false, exit);
+        }
         self.found = false;
         self.visit_statement(stmt);
         after(self.found, exit)
-    }
-}
-
-fn reject(flow: &FlowIndex, callee: &Expression<'_>) -> bool {
-    let Expression::StaticMemberExpression(member) = unwrap_ast(callee) else {
-        return false;
-    };
-    member.property.name == "reject" && flow.timers.global(unwrap_ast(&member.object), "Promise")
-}
-
-fn nonempty(flow: &FlowIndex, test: &Expression<'_>, id: &str) -> bool {
-    use oxc_syntax::operator::{BinaryOperator, LogicalOperator};
-    match unwrap_ast(test) {
-        Expression::Identifier(v) => v.name == id,
-        Expression::LogicalExpression(e) if e.operator == LogicalOperator::And => {
-            nonempty(flow, &e.left, id) && nonempty(flow, &e.right, id)
-        }
-        Expression::BinaryExpression(e)
-            if e.operator == BinaryOperator::GreaterThan
-                && matches!(&e.right,Expression::NumericLiteral(n) if n.value==0.) =>
-        {
-            matches!(unwrap_ast(&e.left), Expression::StaticMemberExpression(_))
-                && nonempty(flow, &e.left, id)
-        }
-        Expression::StaticMemberExpression(m) if m.property.name == "length" => {
-            matches!(unwrap_ast(&m.object), Expression::CallExpression(c)
-                if matches!(unwrap_ast(&c.callee),Expression::StaticMemberExpression(keys)
-                    if keys.property.name=="keys" && flow.timers.global(&keys.object,"Object"))
-                && matches!(c.arguments.as_slice(),[arg] if arg.as_expression().is_some_and(|e|e.is_specific_id(id))))
-        }
-        _ => false,
     }
 }

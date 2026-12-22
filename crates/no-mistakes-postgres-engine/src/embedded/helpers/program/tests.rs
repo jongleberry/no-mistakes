@@ -88,6 +88,7 @@ fn render(outcome: &Outcome) -> String {
         Ret::Void => "void".to_string(),
         Ret::Str(value, _) => format!("str:{value}"),
         Ret::Sql(text) => format!("sql:{}", published(&text.sql)),
+        Ret::TextObj(text) => format!("textobj:{}", published(&text.sql)),
         Ret::Param(index) => format!("param{index}"),
     };
     let suffixes: Vec<String> = outcome

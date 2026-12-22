@@ -92,14 +92,29 @@ fn changed_unowned_uncertainty_selects_the_configured_suite_with_lines() {
     }
 }
 
-
-
 #[test]
 fn judgeable_upstream_code_does_not_widen_the_plan() {
     let root = cargo_workspace_fixture().with_file_name("uncertainty-clean");
     let plan = plan_cargo_in(&root, &["--changed-file", "app/tests/a.rs"]);
     assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
     assert_eq!(selected_files(&plan), ["app/tests/a.rs"], "{plan:#}");
+}
+
+#[test]
+fn patch_only_dependency_selects_configured_dependents() {
+    let root = cargo_workspace_fixture().with_file_name("patched-reader");
+    let plan = plan_cargo_in(&root, &["--changed-file", "tool/src/lib.rs"]);
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    assert_eq!(
+        selected_files(&plan),
+        ["app/tests/a.rs", "app/tests/b.rs"],
+        "{plan:#}"
+    );
+    assert_eq!(
+        plan["fallback_reason"].as_str().unwrap(),
+        "`tool/src/lib.rs` has an unresolved fixture read at line 1",
+        "{plan:#}"
+    );
 }
 
 #[test]

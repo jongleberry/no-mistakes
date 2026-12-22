@@ -148,21 +148,21 @@ pub(super) fn combine_csp_parts(parts: Vec<CspEval>) -> Option<CspEval> {
     Some(CspEval::Resolved(acc))
 }
 
-pub(super) fn csp_array_evals(
+pub(super) fn eval_csp_array_elements(
     array: &ArrayExpression<'_>,
     arrays: &ConstArrays,
     scopes: &LexicalScopes,
-) -> Option<Vec<CspEval>> {
-    let mut items = Vec::with_capacity(array.elements.len());
-    for element in &array.elements {
-        let ArrayExpressionElement::SpreadElement(_) = element else {
-            let expr = element.as_expression()?;
-            items.push(eval_csp_expr(expr, arrays, scopes)?);
-            continue;
-        };
-        return None;
-    }
-    Some(items)
+) -> Vec<Option<CspEval>> {
+    array
+        .elements
+        .iter()
+        .map(|element| match element {
+            ArrayExpressionElement::SpreadElement(_) => None,
+            other => other
+                .as_expression()
+                .and_then(|expr| eval_csp_expr(expr, arrays, scopes)),
+        })
+        .collect()
 }
 
 pub(super) fn unwrap_join_array_target<'a>(

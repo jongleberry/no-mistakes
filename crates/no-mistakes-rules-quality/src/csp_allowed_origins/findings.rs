@@ -36,6 +36,8 @@ pub struct CollectedOrigins {
     pub(crate) csp_unanalyzable: Vec<usize>,
     /// Policies whose origin lists or finite constants come from a named import.
     pub(crate) deferred_policies: Vec<DeferredPolicy>,
+    /// Bare arrays containing deferred imported values that may be policy arrays.
+    pub(crate) deferred_policy_arrays: Vec<DeferredPolicyArray>,
     /// URLs whose origin expressions depend on a named import.
     pub(crate) deferred_urls: Vec<DeferredUrl>,
     /// Sound `export const` string arrays in this module, keyed by export name.
@@ -48,6 +50,12 @@ pub(crate) struct DeferredPolicy {
     pub(crate) line: usize,
     pub(crate) parts: Vec<DeferredPart>,
     pub(crate) require_policy: bool,
+}
+
+pub(crate) struct DeferredPolicyArray {
+    pub(crate) line: usize,
+    pub(crate) deferred_elements: Vec<Vec<DeferredPart>>,
+    pub(crate) has_unknown: bool,
 }
 
 #[derive(Clone)]

@@ -1,0 +1,17 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      checkSharedPrimaryKeys: true
+      sharedPrimaryKeys:
+        - object: column:external_accounts.id
+          reason: externally assigned account identifier
+        - pattern: ^mirror_.*\.id$
+          reason: mirrored tables share upstream identifiers
+        - object: column:ordered_items.id
+          reason: stale exception on a generated primary key
+        - pattern: ^does_not_exist_.*\.id$
+          reason: stale pattern matching nothing

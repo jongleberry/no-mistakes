@@ -1,0 +1,7 @@
+name: CleanGhApi
+on: push
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh api -X GET "repos/a/b/issues" -F page=2

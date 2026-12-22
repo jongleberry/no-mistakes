@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      checkJson: false
+      opaqueJson:
+        - object: column:orders.note
+          reason: conflicts with checkJson false

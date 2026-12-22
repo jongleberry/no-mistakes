@@ -362,6 +362,7 @@ test("check rule options compile from the package root", () => {
       join(repositoryRoot, "fixtures/node-api/github-actions-env-policy/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-no-poll-wait-job/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-run-command-policy/public.mts"),
+      join(repositoryRoot, "fixtures/node-api/gh-api-argument-safety/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-step-timeouts/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-workflow-script-paths/public.mts"),
       join(repositoryRoot, "fixtures/node-api/postgres-lock-inventory/public.mts"),
@@ -851,18 +852,25 @@ test("relational storage options export named type and column exception contract
   for (const name of [
     "PostgresRelationalStorageTypeEntry",
     "PostgresRelationalStorageColumnEntry",
+    "PostgresRelationalStoragePatternEntry",
     "PostgresRelationalStorageOptions",
   ]) {
     assert.match(declarations, new RegExp(`export interface ${name}\\b`));
   }
+  assert.match(declarations, /export type PostgresRelationalStorageExceptionEntry\b/);
   assert.match(declarations, /schemaCatalogPath\?: string;/);
   assert.match(declarations, /allowedTypes\?: PostgresRelationalStorageTypeEntry\[\];/);
   assert.match(declarations, /encodedIdTypes\?: PostgresRelationalStorageTypeEntry\[\];/);
-  assert.match(declarations, /aliases\?: PostgresRelationalStorageColumnEntry\[\];/);
-  assert.match(declarations, /opaqueIds\?: PostgresRelationalStorageColumnEntry\[\];/);
-  assert.match(declarations, /opaqueJson\?: PostgresRelationalStorageColumnEntry\[\];/);
+  assert.match(declarations, /encodedIdNamePatterns\?: PostgresRelationalStoragePatternEntry\[\];/);
+  assert.match(declarations, /aliases\?: PostgresRelationalStorageExceptionEntry\[\];/);
+  assert.match(declarations, /opaqueIds\?: PostgresRelationalStorageExceptionEntry\[\];/);
+  assert.match(declarations, /opaqueJson\?: PostgresRelationalStorageExceptionEntry\[\];/);
+  assert.match(declarations, /checkJson\?: boolean;/);
+  assert.match(declarations, /checkSharedPrimaryKeys\?: boolean;/);
+  assert.match(declarations, /sharedPrimaryKeys\?: PostgresRelationalStorageExceptionEntry\[\];/);
   assert.match(declarations, /type: string;/);
   assert.match(declarations, /object: string;/);
+  assert.match(declarations, /pattern: string;/);
   assert.match(declarations, /reason: string;/);
   assert.ok(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8").includes(
@@ -1103,6 +1111,22 @@ test("GitHub Actions docker host ports exports named option types", () => {
   assert.match(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
     /export type \* from "\.\/github-actions-docker-host-ports-types";/,
+  );
+});
+
+test("gh-api-argument-safety exports named option types", () => {
+  const declarations = readFileSync(join(packageRoot, "gh-api-argument-safety-types.d.ts"), "utf8");
+  assert.match(declarations, /export (?:type|interface) GhApiArgumentSafetyOptions\b/);
+  for (const field of [
+    "methodMessage?: string;",
+    "shellQuotingMessage?: string;",
+    "unanalyzable?: Unanalyzable;",
+  ]) {
+    assert.ok(declarations.includes(field), `missing ${field}`);
+  }
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export type \* from "\.\/gh-api-argument-safety-types";/,
   );
 });
 

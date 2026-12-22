@@ -1,0 +1,10 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      sharedPrimaryKeys:
+        - object: column:profiles.id
+          reason: requires checkSharedPrimaryKeys true

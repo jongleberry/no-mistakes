@@ -4,7 +4,7 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
 pub use no_mistakes_postgres_rules::relational_storage::{
-    compile, evaluate, Compiled, ObjectEntry, Options, TypeEntry, RULE_ID,
+    compile, evaluate, Compiled, ObjectEntry, Options, PatternEntry, TypeEntry, RULE_ID,
 };
 
 super::prepared_rule_entrypoints!(super::check_prepared_schema_rule, compile_applications);

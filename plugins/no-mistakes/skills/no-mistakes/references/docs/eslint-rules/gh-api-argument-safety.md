@@ -1,3 +1,5 @@
+<!-- cspell:ignore execa -->
+
 # `no-mistakes/gh-api-argument-safety`
 
 ## Why
@@ -5,6 +7,12 @@
 An endpoint query string can mix interpolated data with query syntax. Field flags
 also make `gh api` default to POST unless a method is explicit. Use structured
 fields and an explicit HTTP method to keep the intended request visible.
+
+In addition to direct `execFile`/`execFileSync`/`spawn`/`spawnSync` calls and
+configured wrappers, this rule follows same-file `promisify(execFile)` and
+`promisify(spawn)` wrappers (including aliases), `execa`/`execaSync`, and
+single-file `const` argument arrays when every reference is a plain read as the
+launcher's argument.
 
 ## Disallowed
 
@@ -103,7 +111,9 @@ reports definite endpoint queries and omits the missing-method diagnostic when
 that structure is uncertain. A template with a fixed leading REST prefix and a
 fixed slash, such as `repos/${repo}/labels`, cannot become a flag or the exact
 `graphql` endpoint, so its field flags still require an explicit method. The
-rule inspects argv syntax without executing arrays or following argv aliases.
+rule inspects argv syntax without executing arrays; a single-file `const`
+argument array is resolved only when every reference is a plain read as the
+launcher's argument.
 Configure wrappers only for APIs with this argv protocol.
 
 Same-file `child_process` namespace members, a default import of that module, a single `const` alias, a string or expression-free template member, an optional call, and a comma callee are the same call. `execFile.call` and a literal-array `execFile.apply` shift the arguments. A spread `.call` or a non-literal `.apply` is not read as argv.
@@ -130,6 +140,9 @@ suppression remains available when running ESLint.
 
 ## Related rules
 
+- [`gh-api-argument-safety`](../../rules/gh-api-argument-safety.md) is the
+  `no-mistakes check` rule for `gh api` quoting and explicit methods in shell
+  scripts and workflow `run:` blocks.
 - [`require-options-on-imported-call`](require-options-on-imported-call.md)
   checks configured calls for visible options properties.
 - [`async-call-disposition`](async-call-disposition.md) checks promise handling.

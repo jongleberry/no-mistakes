@@ -1,0 +1,16 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      checkJson: false
+      encodedIdNamePatterns:
+        - pattern: _key$
+          reason: text columns ending in _key store encoded entity identifiers
+        - pattern: ^unused_id$
+          reason: stale name pattern matching no text column
+      opaqueIds:
+        - pattern: \.lease_key$
+          reason: opaque lease key, not a row reference

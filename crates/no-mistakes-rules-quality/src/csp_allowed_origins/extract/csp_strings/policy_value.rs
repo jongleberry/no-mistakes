@@ -2,7 +2,7 @@ use super::super::super::findings::{CollectedOrigins, DeferredPart, DeferredPoli
 use super::super::registries::ConstArrays;
 use super::super::scopes::LexicalScopes;
 use super::detect::is_static_csp_policy_string;
-use super::eval::{csp_array_evals, eval_csp_expr, CspEval};
+use super::eval::{eval_csp_array_elements, eval_csp_expr, CspEval};
 use super::join::{try_eval_join_call, JoinEval};
 use super::{has_overlapping_directives, CspExprResult};
 use no_mistakes_ts_analysis::text::line_number;
@@ -82,7 +82,10 @@ fn eval_policy_array(
     arrays: &ConstArrays,
     scopes: &LexicalScopes,
 ) -> PolicyValue {
-    let Some(items) = csp_array_evals(array, arrays, scopes) else {
+    let Some(items) = eval_csp_array_elements(array, arrays, scopes)
+        .into_iter()
+        .collect::<Option<Vec<_>>>()
+    else {
         return PolicyValue::Unanalyzable;
     };
     if items.is_empty() {

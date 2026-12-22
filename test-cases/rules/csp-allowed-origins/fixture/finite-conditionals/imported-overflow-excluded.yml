@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: csp-allowed-origins
+    scope: repository
+    include:
+      - src/imported-overflow-violation.tsx
+      - src/imported-overflow-clean.tsx
+      - src/overflow-hosts.ts
+    exclude:
+      - src/imported-overflow-violation.tsx
+    options:
+      cspFiles:
+        - src/overflow-policy.ts

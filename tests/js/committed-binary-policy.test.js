@@ -53,6 +53,19 @@ test("binary gate accepts the exact saved source-decoding fixture", () => {
   assert.equal(result.stdout, "");
 });
 
+test("binary gate accepts the exact saved UTF-16 MSBuild fixtures", () => {
+  const paths = [
+    "utf16-project/src/App/App.csproj",
+    "utf16-project/tests/App.Tests/App.Tests.csproj",
+    "utf16-props/Directory.Build.props",
+    "utf16-props/eng/shared.props",
+  ].map((path) => `test-cases/dotnet-encoding/${path}`);
+  const result = checkPolicy((copy) => {
+    for (const path of paths) copy(path, join(repoRoot, path));
+  });
+  assert.equal(result.status, 0, result.stdout);
+});
+
 test("binary gate rejects the same saved bytes at another path", () => {
   const result = checkPolicy((copy) => copy("unexpected.mts"));
   assert.equal(result.status, 1, result.stderr);

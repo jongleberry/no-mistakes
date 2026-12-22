@@ -1,4 +1,5 @@
-use crate::tests::plan::generate_plan;
+use crate::tests::plan::generate_plan_with_prepared;
+use crate::tests::prepared_plan::PreparedTestPlanRequest;
 use crate::tests::{ImpactEdgeDetail, TestPlan};
 use crate::tests::{PlanArgs, WhyArgs, WhyFormat};
 use anyhow::{Context, Result};
@@ -109,17 +110,21 @@ fn why_context(args: &WhyArgs) -> Result<WhyContext> {
 
 fn why_steps_with_context(args: &WhyArgs, context: &WhyContext) -> Result<WhyStepsByChangedFile> {
     // Read the given plan, or otherwise run live analysis.
-    let (plan, changed) = match args.plan {
+    let (plan, changed, prepared) = match args.plan {
         Some(ref plan_path) => (
             read_plan(plan_path)?,
             args.changed
                 .as_ref()
                 .map(|p| relative_path_str(&context.root, p)),
+            None,
         ),
-        None => (run_live_analysis(args, &context.root)?, None),
+        None => {
+            let (plan, prepared) = run_live_analysis(args, &context.root)?;
+            (plan, None, Some(prepared))
+        }
     };
     let steps = steps_from_plan(&plan, &context.test_rel, changed.as_deref());
-    with_dotnet_failures(args, context, &plan, steps)
+    with_dotnet_failures(args, context, &plan, prepared.as_ref(), steps)
 }
 
 fn read_plan(plan_path: &Path) -> Result<TestPlan> {

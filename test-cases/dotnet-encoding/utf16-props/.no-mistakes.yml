@@ -1,0 +1,7 @@
+tests:
+  dotnet:
+    projects:
+      app:
+        project: src/App/App.csproj
+      app-tests:
+        project: tests/App.Tests/App.Tests.csproj

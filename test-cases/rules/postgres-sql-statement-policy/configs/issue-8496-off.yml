@@ -1,0 +1,8 @@
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    include: ["tests/**/*.test.ts", "tests/**/*.test.tsx", "tests/**/*.test.cjs"]
+    exclude: ["tests/excluded.test.ts"]
+    options:
+      bannedStatements: []
+      reportRawSqlLiterals: false

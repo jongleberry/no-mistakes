@@ -35,6 +35,10 @@ pub(crate) struct PostgresFileFacts {
     pub(crate) query_annotation_heads: Option<Arc<query_annotation::heads::AnnotationHeads>>,
     pub(crate) lock_reason_syntax: Option<LockReasonSyntax>,
     pub(crate) sql_identifier_syntax: sql_identifier_syntax::FileFacts,
+    pub(crate) raw_sql_literals: Vec<(
+        Vec<no_mistakes_postgres_rules::sql_statement_policy::RawSqlExemptCall>,
+        Vec<super::super::raw_sql_literals::RawSqlLiteralSite>,
+    )>,
     /// `None` when the module's program was not read for it.
     pub(crate) importer_evidence: Option<importer_evidence::Evidence>,
 }

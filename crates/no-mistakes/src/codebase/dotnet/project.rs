@@ -36,7 +36,7 @@ pub(in crate::codebase::dotnet) fn parse_project(
     let project_dir = project_path.parent().unwrap_or(&root).to_path_buf();
     let label = crate::codebase::ts_source::relative_slash_path(&root, &project_path);
     let mut warnings = Vec::new();
-    let source = match SourceStore::read_prepared_or_open(sources, &project_path) {
+    let source = match SourceStore::read_msbuild(sources, &project_path) {
         Ok(source) => source,
         Err(error) => {
             let reason = format!(

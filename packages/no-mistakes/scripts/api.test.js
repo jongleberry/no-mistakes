@@ -20,7 +20,6 @@ require("./api-tests/declarations-postgres");
 require("./api-tests/declarations-postgres-executors");
 require("./api-tests/declarations-postgres-catalog-facts");
 require("./api-tests/postgres-idempotent-insert");
-require("./api-tests/postgres-idempotent-insert-parity");
 require("./api-tests/postgres-lock-inventory");
 require("./api-tests/declarations-grouping");
 require("./api-tests/declarations-duplicate-keyed-lookups");

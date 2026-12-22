@@ -82,3 +82,4 @@ require("./production-exports-test-only-api.test.js");
 require("./postgres-column-check-constraints-api.test.js");
 require("./postgres-polymorphic-target-api.test.js");
 require("./postgres-relational-storage-api.test.js");
+require("./api-tests/postgres-idempotent-insert-parity");

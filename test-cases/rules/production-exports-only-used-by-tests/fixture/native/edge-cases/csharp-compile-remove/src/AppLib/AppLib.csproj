@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>AppLib</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="ExcludedSample.cs" />
+    <Compile Remove="ExcludedSampleTests.cs" />
+  </ItemGroup>
+</Project>

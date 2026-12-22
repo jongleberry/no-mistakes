@@ -72,8 +72,9 @@ export async function batchWriteWithBackoffRetry(tenantId: string, orderPk: stri
     );
     pending = res.UnprocessedItems;
     if (!pending || Object.keys(pending).length === 0) break;
-    await new Promise((r) => setTimeout(r, 50 * (attempt + 1)));
+    await new Promise((r) => setTimeout(r, 2 ** attempt + Math.random()));
   }
+  return pending;
 }
 
 export async function boundedPaginatorWithPutInBody(pk: string) {

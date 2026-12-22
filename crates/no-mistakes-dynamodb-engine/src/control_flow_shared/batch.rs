@@ -79,6 +79,12 @@ impl FlowIndex {
             });
         match proof {
             Some(BatchProof::Subset { backoff }) => {
+                if let Some((id, path)) = &scope.exhaustion {
+                    if matches!(response.requests.as_slice(),[Some(r)] if r==id) {
+                        crate::native_retry::subset(true, backoff, || *path).apply(fact);
+                        return fact.unprocessed;
+                    }
+                }
                 fact.retry = retry_with_backoff(scope, backoff);
                 Batch::HandledOnlyUnprocessed
             }

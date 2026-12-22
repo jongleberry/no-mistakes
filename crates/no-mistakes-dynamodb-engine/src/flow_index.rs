@@ -3,7 +3,6 @@ pub(crate) mod batch_paths;
 mod children;
 mod continuing;
 mod fields;
-
 pub(crate) use fields::{response_mask, subset_mask, Fields, CURSOR, ITEMS, KEYS};
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -51,6 +50,7 @@ pub(crate) struct CountedUpdate {
 #[derive(Default)]
 pub(crate) struct Loop {
     pub batch_paths: batch_paths::BatchPaths,
+    pub exhaustion: Option<(Request, crate::native_retry::Path)>,
     pub exits_after_update: bool,
     pub counted_update: Option<CountedUpdate>,
     parent: Option<usize>,

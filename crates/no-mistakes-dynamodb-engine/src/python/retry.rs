@@ -85,7 +85,7 @@ pub(super) fn bounded(expr: &Expr, scope: &Scope) -> bool {
         && bound.is_some_and(|n| n > 1)
 }
 
-fn sleep(stmt: &Stmt, scope: &Scope) -> bool {
+fn sleep(stmt: &Stmt, scope: &Scope, counter: Option<&Expr>) -> bool {
     let Stmt::Expr(e) = stmt else { return false };
     let Expr::Call(c) = e.value.as_ref() else {
         return false;
@@ -99,7 +99,7 @@ fn sleep(stmt: &Stmt, scope: &Scope) -> bool {
             Some(Binding::TimeModule)
         )
         && c.arguments.keywords.is_empty()
-        && matches!(&*c.arguments.args,[n] if int_literal(n).is_some_and(|v|v>0)
+        && matches!(&*c.arguments.args,[n] if exponential(n,counter,scope) || int_literal(n).is_some_and(|v|v>0)
         || matches!(n,Expr::NumberLiteral(l) if matches!(l.value,Number::Float(v) if v>0. && v.is_finite())))
 }
 
@@ -108,12 +108,13 @@ pub(super) fn inside(
     bounded: bool,
     scope: &Scope,
     counter: Option<&Expr>,
+    exhaustion: impl FnOnce(&str, &str, &str) -> Path,
 ) -> Option<Proof> {
     let (response, value) = assignment(body.first()?)?;
     let call = value.as_call_expr()?;
     let pending = name(kwarg(call, "RequestItems")?)?;
     let key = key(call)?;
-    if counter.is_some_and(|c| name(c).is_none_or(|id| id == pending))
+    if counter.is_some_and(|c| name(c).is_none_or(|id| id == pending || id == response))
         || pending == response
         || matches!(scope.get(response), Some(Binding::TimeModule))
         || matches!(scope.get(pending), Some(Binding::TimeModule))
@@ -122,7 +123,9 @@ pub(super) fn inside(
     }
     let proof = |path| Some(Proof(call.start().to_u32(), path));
     let Some((target, rhs)) = body.get(1).and_then(assignment) else {
-        return if bounded && (body.len() == 1 || (body.len() == 2 && sleep(&body[1], scope))) {
+        return if bounded
+            && (body.len() == 1 || (body.len() == 2 && sleep(&body[1], scope, counter)))
+        {
             proof(Path::Full)
         } else {
             None
@@ -141,10 +144,12 @@ pub(super) fn inside(
     }
     let delay = match tail {
         [] => false,
-        [stmt] if sleep(stmt, scope) => true,
+        [stmt] if sleep(stmt, scope, counter) => true,
         _ => return None,
     };
-    proof(Path::Subset { bounded, delay })
+    proof(crate::native_retry::subset(bounded, delay, || {
+        exhaustion(pending, response, key)
+    }))
 }
 
 pub(super) fn returned_call(expr: &Expr) -> Option<&ExprCall> {
@@ -161,4 +166,31 @@ pub(super) fn returned_call(expr: &Expr) -> Option<&ExprCall> {
     };
     let call = receiver.as_call_expr()?;
     (str_literal(k)?.as_str() == key(call)?).then_some(call)
+}
+
+fn exponential(expr: &Expr, counter: Option<&Expr>, scope: &Scope) -> bool {
+    use ruff_python_ast::Operator;
+    let Some(id) = counter.and_then(name) else {
+        return false;
+    };
+    let Expr::BinOp(b) = expr else { return false };
+    match b.op {
+        Operator::Pow => int_literal(&b.left) == Some(2) && name(&b.right) == Some(id),
+        Operator::Add => {
+            let Expr::Call(c) = b.right.as_ref() else {
+                return false;
+            };
+            let Expr::Attribute(a) = c.func.as_ref() else {
+                return false;
+            };
+            a.attr.as_str() == "random"
+                && c.arguments.is_empty()
+                && matches!(
+                    name(&a.value).and_then(|v| scope.get(v)),
+                    Some(Binding::RandomModule)
+                )
+                && exponential(&b.left, counter, scope)
+        }
+        _ => false,
+    }
 }

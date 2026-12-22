@@ -37,7 +37,8 @@ attempt limit. Use a counted loop (Go
 `for i := 0; i < 4; i++`, Python `for i in range(4)`). Pass a local
 `RequestItems` variable, assign it directly from the response's
 `UnprocessedKeys` for gets or `UnprocessedItems` for writes, break or return if
-empty, then call `time.Sleep(time.Second)` or `time.sleep(1)`. Keep the
+empty, then use exponential backoff with jitter (for example, Python's
+`time.sleep(2 ** attempt + random.random())`). Keep the
 delay unconditional on the retry path. Handle any remaining entries after
 exhaustion. Indirect updates and conditional delays remain unproven.
 

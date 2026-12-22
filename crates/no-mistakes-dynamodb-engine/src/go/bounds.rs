@@ -46,30 +46,23 @@ fn value(spec: Node<'_>, s: &str) -> Option<u32> {
 }
 
 pub(super) fn bounded(n: Node<'_>, s: &str) -> bool {
-    let Some(clause) = children(n).find(|c| c.kind() == "for_clause") else {
-        return false;
-    };
-    let (Some(init), Some(test), Some(step)) = (
-        clause.child_by_field_name("initializer"),
-        clause.child_by_field_name("condition"),
-        clause.child_by_field_name("update"),
-    ) else {
-        return false;
-    };
-    let (Some(id), Some(limit)) = (
-        init.child_by_field_name("left"),
-        test.child_by_field_name("right"),
-    ) else {
-        return false;
-    };
+    counter(n, s).is_some()
+}
+pub(super) fn counter<'a>(n: Node<'_>, s: &'a str) -> Option<(&'a str, u32)> {
+    let clause = children(n).find(|c| c.kind() == "for_clause")?;
+    let init = clause.child_by_field_name("initializer")?;
+    let test = clause.child_by_field_name("condition")?;
+    let step = clause.child_by_field_name("update")?;
+    let id = init.child_by_field_name("left")?;
+    let limit = test.child_by_field_name("right")?;
     let id = text(id, s);
-    compact(init, s) == format!("{id}:=0")
+    let valid = compact(init, s) == format!("{id}:=0")
         && compact(step, s) == format!("{id}++")
-        && compact(test, s) == format!("{id}<{}", text(limit, s))
-        && match limit.kind() {
-            "int_literal" => text(limit, s).parse().ok(),
-            "identifier" => constant(limit, s, text(limit, s)),
-            _ => None,
-        }
-        .is_some_and(|v| v > 1)
+        && compact(test, s) == format!("{id}<{}", text(limit, s));
+    let max = match limit.kind() {
+        "int_literal" => text(limit, s).parse().ok(),
+        "identifier" => constant(limit, s, text(limit, s)),
+        _ => None,
+    }?;
+    (valid && max > 1).then_some((id, max))
 }

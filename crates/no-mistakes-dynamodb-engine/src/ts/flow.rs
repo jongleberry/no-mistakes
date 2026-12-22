@@ -1,5 +1,6 @@
 mod branches;
 mod exception_responses;
+mod exhaustion;
 mod expressions;
 mod guarded_cursor;
 mod guards;
@@ -11,7 +12,6 @@ mod returns;
 mod switch_responses;
 pub(crate) use {exception_responses::CursorCatch, switch_responses::CursorSwitch};
 mod var_scope;
-
 use crate::flow_index::FlowIndex;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BlockStatement, CallExpression,

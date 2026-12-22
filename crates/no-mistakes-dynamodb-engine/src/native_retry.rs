@@ -19,6 +19,7 @@ pub(crate) enum Path {
     Checked,
     Full,
     Subset {
+        exhaustion: Option<Batch>,
         bounded: bool,
         delay: bool,
     },
@@ -33,16 +34,40 @@ impl Path {
             Self::Return => (Batch::ReturnedToCaller, Retry::None),
             Self::Full => (Batch::RetriedFullBatch, Retry::RetryingFullBatch),
             Self::Uncertain => (Batch::Unknown, Retry::Unknown),
-            Self::Subset { bounded, delay } => (
-                Batch::HandledOnlyUnprocessed,
-                if !bounded {
-                    Retry::Unknown
-                } else if delay {
-                    Retry::BoundedWithBackoff
-                } else {
-                    Retry::BoundedImmediate
-                },
-            ),
+            Self::Subset {
+                bounded,
+                delay,
+                exhaustion,
+            } => {
+                op.retry_exhaustion = exhaustion;
+                (
+                    Batch::HandledOnlyUnprocessed,
+                    if !bounded {
+                        Retry::Unknown
+                    } else if delay {
+                        Retry::BoundedWithBackoff
+                    } else {
+                        Retry::BoundedImmediate
+                    },
+                )
+            }
         };
+    }
+}
+
+pub(crate) fn subset(bounded: bool, delay: bool, exhaustion: impl FnOnce() -> Path) -> Path {
+    let exhaustion = if bounded {
+        match exhaustion() {
+            Path::Return | Path::Checked => None,
+            Path::Discard => Some(Batch::Discarded),
+            _ => Some(Batch::Unknown),
+        }
+    } else {
+        None
+    };
+    Path::Subset {
+        bounded,
+        delay,
+        exhaustion,
     }
 }

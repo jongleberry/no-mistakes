@@ -31,6 +31,7 @@ pub(crate) enum Binding {
     PageIterator(usize),
     IntVar(Option<u64>),
     TimeModule,
+    RandomModule,
     BuiltinRange,
     Uncertain(DynamoUncertain),
 }
@@ -45,6 +46,7 @@ pub(crate) fn apply_import(import: &StmtImport, scope: &mut Scope) {
         scope.remove(local);
         let binding = match (alias.asname.as_ref(), orig) {
             (_, "time") => Some(Binding::TimeModule),
+            (_, "random") => Some(Binding::RandomModule),
             (None, s) if s == "boto3" || s.starts_with("boto3.") => Some(Binding::Boto3Module),
             (Some(_), "boto3") => Some(Binding::Boto3Module),
             (Some(_), "boto3.session") => Some(Binding::Boto3SessionModule),

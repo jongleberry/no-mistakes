@@ -195,3 +195,21 @@ fn nonempty_batch_exits_and_receiver_origins() {
         assert_eq!(receivers.unresolved_send_lines.len(), unresolved, "{ext}");
     }
 }
+
+#[test]
+fn exhaustion_and_delay_agree_across_languages() {
+    for ext in ["go", "py", "ts"] {
+        let facts = review_facts(&format!("retry-exhaustion/batch.{ext}"));
+        assert!(facts.unresolved_send_lines.is_empty());
+        assert!(facts.operations.len() >= 6);
+        for (index, op) in facts.operations.iter().take(6).enumerate() {
+            if !matches!(index, 2 | 5) {
+                assert_eq!(op.retry, Retry::BoundedWithBackoff, "{ext}:{index}");
+                assert_eq!(
+                    op.retry_exhaustion,
+                    (index == 0).then_some(Batch::Discarded)
+                );
+            }
+        }
+    }
+}

@@ -126,8 +126,61 @@ impl Walker<'_> {
             self.retry = prev
                 .filter(|proof| stmt.range().contains(proof.0.into()))
                 .or_else(|| outside(&body[index..], whole_scope));
+            if let Stmt::For(f) = stmt {
+                let mut inner = scope.clone();
+                super::bindings::hide_target(&f.target, &mut inner);
+                self.retry = super::retry::inside(
+                    &f.body,
+                    super::retry::bounded(&f.iter, scope),
+                    &inner,
+                    Some(&f.target),
+                    |pending, out, key| {
+                        if !f.orelse.is_empty() {
+                            return Path::Uncertain;
+                        }
+                        exhaustion(&body[index + 1..], pending, out, key, whole_scope)
+                    },
+                );
+            }
             self.stmt(stmt, scope);
             self.retry = prev;
         }
+    }
+}
+
+fn exhaustion(tail: &[Stmt], pending: &str, out: &str, key: &str, whole: bool) -> Path {
+    for stmt in tail {
+        match stmt {
+            Stmt::Return(r) => {
+                return match r.value.as_deref() {
+                    None | Some(Expr::NoneLiteral(_)) => Path::Discard,
+                    Some(v)
+                        if name(v) == Some(pending)
+                            || name(v) == Some(out)
+                            || subset(v, out, key) =>
+                    {
+                        Path::Return
+                    }
+                    _ => Path::Uncertain,
+                }
+            }
+            Stmt::Raise(_) => return Path::Checked,
+            Stmt::If(i) if name(&i.test) == Some(pending) => return leftovers(i, pending, key),
+            Stmt::If(i) if nonempty(i, out, key) => return leftovers(i, out, key),
+            Stmt::Expr(_) | Stmt::Assign(_) => {}
+            _ => return Path::Uncertain,
+        }
+        for id in [pending, out] {
+            let mut reads = Reads { id, found: false };
+            reads.visit_stmt(stmt);
+            if reads.found {
+                return Path::Uncertain;
+            }
+        }
+    }
+    if whole {
+        Path::Discard
+    } else {
+        Path::Uncertain
     }
 }

@@ -32,6 +32,11 @@ pub(super) fn apply(
         .iter()
         .find(|(id, path)| *path == "time" && stable(function, s, id, None))
         .map(|p| p.0);
+    let rand = packages
+        .iter()
+        .find(|(id, path)| *path == "math/rand" && stable(function, s, id, None))
+        .map(|p| p.0);
+    let time = time.map(|pkg| (pkg, rand));
     let path =
         batch::get(body, "RequestItems", s).and_then(|req| prove(c, req, loop_node, key, s, time));
     path.unwrap_or_else(fallback).apply(op);
@@ -41,8 +46,10 @@ pub(super) fn compact(n: Node<'_>, s: &str) -> String {
     text(n, s).split_whitespace().collect()
 }
 
-fn sleep(stmt: Node<'_>, s: &str, time: Option<&str>) -> bool {
-    let Some(pkg) = time else { return false };
+fn sleep(stmt: Node<'_>, s: &str, time: Option<(&str, Option<&str>)>, n: Node<'_>) -> bool {
+    let Some((pkg, rand)) = time else {
+        return false;
+    };
     let Some(c) = call(stmt).filter(|c| selector(*c, s) == Some((pkg, "Sleep"))) else {
         return false;
     };
@@ -52,7 +59,14 @@ fn sleep(stmt: Node<'_>, s: &str, time: Option<&str>) -> bool {
         .iter()
         .any(|unit| {
             let suffix = format!("{pkg}.{unit}");
-            duration == suffix
+            super::bounds::counter(n, s).is_some_and(|(id, max)| {
+                max <= 34
+                    && (duration == format!("{pkg}.Duration(1<<{id})*{suffix}")
+                        || duration == format!("{suffix}<<{id}")
+                        || rand.is_some_and(|r| {
+                            duration == format!("{pkg}.Duration(1<<{id}+{r}.Intn(10))*{suffix}")
+                        }))
+            }) || duration == suffix
                 || duration
                     .strip_suffix(&format!("*{suffix}"))
                     .and_then(|v| v.parse::<u32>().ok())
@@ -66,7 +80,7 @@ fn prove(
     n: Node<'_>,
     key: &str,
     s: &str,
-    time: Option<&str>,
+    time: Option<(&str, Option<&str>)>,
 ) -> Option<Path> {
     let stmts = statements(n).collect::<Vec<_>>();
     let (first, mut tail) = stmts.split_first()?;
@@ -105,7 +119,7 @@ fn prove(
     let Some((update, rest)) = tail.split_first() else {
         return full();
     };
-    if sleep(*update, s, time) && rest.is_empty() {
+    if sleep(*update, s, time, n) && rest.is_empty() {
         return full();
     }
     if response == "_"
@@ -122,11 +136,12 @@ fn prove(
     }
     let delay = match tail {
         [] => false,
-        [stmt] if stmt.kind() == "expression_statement" && sleep(*stmt, s, time) => true,
+        [stmt] if stmt.kind() == "expression_statement" && sleep(*stmt, s, time, n) => true,
         _ => return None,
     };
-    Some(Path::Subset {
-        bounded: super::bounds::bounded(n, s),
+    Some(crate::native_retry::subset(
+        super::bounds::bounded(n, s),
         delay,
-    })
+        || super::response::exhaustion(n, s, pending),
+    ))
 }

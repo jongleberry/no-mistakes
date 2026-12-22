@@ -65,6 +65,9 @@ fn is_command_phrase(words: &[&str]) -> bool {
     let verb = words.first().copied().unwrap_or_default();
     let rest = words.get(1..).unwrap_or_default();
     let next = rest.first().copied().unwrap_or_default();
+    if second_words(verb).contains(&next) {
+        return true;
+    }
     let has = |clauses: &[&str]| rest.iter().any(|w| clauses.contains(w));
     match verb {
         // A second `select` is a set operation, `case` ... `end` an expression.
@@ -74,39 +77,55 @@ fn is_command_phrase(words: &[&str]) -> bool {
                 || is_literal_select(rest)
         }
         "table" => has(&["order", "limit"]),
-        "delete" => next == "from",
-        "insert" | "merge" => next == "into",
         "copy" => rest
             .windows(2)
             .any(|pair| matches!(pair[0], "from" | "to") && matches!(pair[1], "stdin" | "stdout")),
-        "truncate" => {
-            matches!(next, "table" | "only") || has(&["cascade", "restrict", "restart", "continue"])
-        }
-        "lock" => next == "table" || has(&["mode", "nowait"]),
-        "release" => next == "savepoint",
-        "deallocate" => next == "prepare",
-        "vacuum" => matches!(next, "full" | "freeze" | "verbose"),
-        "analyze" => matches!(next, "table" | "verbose"),
+        "truncate" => has(&["cascade", "restrict", "restart", "continue"]),
+        "lock" => has(&["mode", "nowait"]),
         "create" | "drop" | "alter" => rest.iter().take(4).any(|w| is_object_kind(w)),
-        "begin" | "start" | "commit" | "rollback" | "end" | "abort" => matches!(
-            next,
-            "transaction" | "work" | "isolation" | "read" | "deferrable" | "not" | "and" | "to"
-        ),
-        "set" => {
-            matches!(
-                next,
-                "local" | "session" | "role" | "constraints" | "transaction" | "time"
-            ) || is_one_word_setting(next)
-        }
+        "set" => is_one_word_setting(next),
         // The parameter is already checked; an unknown template value is not one.
         "show" | "reset" => !next.starts_with("__nm_hole_"),
-        "grant" => rest.contains(&"to"),
-        "revoke" => rest.contains(&"from"),
-        "comment" => next == "on",
-        "refresh" => next == "materialized",
-        "fetch" => rest.contains(&"from") || rest.contains(&"in"),
-        "prepare" | "declare" => rest.contains(&"select"),
+        "grant" => has(&["to"]),
+        "revoke" => has(&["from"]),
+        "fetch" => has(&["from", "in"]),
+        "prepare" | "declare" => has(&["select"]),
         _ => false,
+    }
+}
+
+/// The words that make a command phrase when they directly follow `verb`.
+fn second_words(verb: &str) -> &'static [&'static str] {
+    match verb {
+        "delete" => &["from"],
+        "insert" | "merge" => &["into"],
+        "truncate" => &["table", "only"],
+        "lock" => &["table"],
+        "release" => &["savepoint"],
+        "deallocate" => &["prepare"],
+        "vacuum" => &["full", "freeze", "verbose"],
+        "analyze" => &["table", "verbose"],
+        "begin" | "start" | "commit" | "rollback" | "end" | "abort" => &[
+            "transaction",
+            "work",
+            "isolation",
+            "read",
+            "deferrable",
+            "not",
+            "and",
+            "to",
+        ],
+        "set" => &[
+            "local",
+            "session",
+            "role",
+            "constraints",
+            "transaction",
+            "time",
+        ],
+        "comment" => &["on"],
+        "refresh" => &["materialized"],
+        _ => &[],
     }
 }
 

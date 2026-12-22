@@ -66,3 +66,22 @@ pub(super) fn check_diagnostics_with_resolver(
 mod allow;
 mod execution;
 use execution::check_rule;
+
+use crate::codebase::testing_analysis::test_filter::TestFileFilter;
+use std::sync::Arc;
+
+fn story_filter(
+    root: &Path,
+    config: &NoMistakesConfig,
+    shared: &CheckFactMap,
+    sources: &crate::codebase::ts_source::SourceStore,
+    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
+) -> Arc<TestFileFilter> {
+    let paths = shared.graph_file_universe();
+    if let Some(session) = session {
+        return session.test_file_filter_with_visible(root, config, Some(paths));
+    }
+    Arc::new(TestFileFilter::from_visible_with_sources(
+        root, config, paths, Some(sources),
+    ))
+}

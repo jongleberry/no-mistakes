@@ -61,6 +61,7 @@ impl ScopeBinding for Binding {
     fn to_uncertain(&self) -> Self {
         let mut u = DynamoUncertain::default();
         match self {
+            Self::Local => {}
             Self::Boto3Module => u.boto3_module = true,
             Self::Boto3SessionModule => u.session_module = true,
             Self::Boto3DynamoDbModule => u.dynamodb_module = true,

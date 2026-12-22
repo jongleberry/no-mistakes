@@ -110,47 +110,47 @@ fn outside(body: &[Stmt], whole_scope: bool) -> Option<Proof> {
 }
 
 impl Walker<'_> {
-    pub(super) fn stmts(&mut self, body: &[Stmt], scope: &mut Scope) {
-        self.walk_body(body, scope, false);
+    pub(super) fn stmts(&mut self, body: &[Stmt], scope: &mut Scope) -> bool {
+        self.walk_body(body, scope, false)
     }
     pub(super) fn scope_body(&mut self, body: &[Stmt], scope: &mut Scope) {
         super::tails::record(body, &mut Vec::new(), &mut self.tails);
         self.walk_body(body, scope, true);
     }
-    fn walk_body(&mut self, body: &[Stmt], scope: &mut Scope, whole_scope: bool) {
+    fn walk_body(&mut self, body: &[Stmt], scope: &mut Scope, whole_scope: bool) -> bool {
         for (index, stmt) in body.iter().enumerate() {
-            if self.collect_only {
-                self.stmt(stmt, scope);
-                continue;
-            }
             let prev = self.retry;
-            self.retry = prev
-                .filter(|proof| stmt.range().contains(proof.0.into()))
-                .or_else(|| outside(&body[index..], whole_scope));
-            if let Stmt::For(f) = stmt {
-                let mut inner = scope.clone();
-                super::bindings::hide_target(&f.target, &mut inner);
-                self.retry = super::retry::inside(
-                    &f.body,
-                    super::retry::bounded(&f.iter, scope),
-                    &inner,
-                    Some(&f.target),
-                    |pending, out, key| {
-                        if !f.orelse.is_empty() {
-                            return Path::Uncertain;
-                        }
-                        self.tails
-                            .get(&f.start().to_u32())
-                            .copied()
-                            .unwrap_or_else(|| {
+            if !self.collect_only {
+                self.retry = prev
+                    .filter(|proof| stmt.range().contains(proof.0.into()))
+                    .or_else(|| outside(&body[index..], whole_scope));
+                if let Stmt::For(f) = stmt {
+                    let mut inner = scope.clone();
+                    super::bindings::hide_target(&f.target, &mut inner);
+                    self.retry = super::retry::inside(
+                        &f.body,
+                        super::retry::bounded(&f.iter, scope),
+                        &inner,
+                        Some(&f.target),
+                        |pending, out, key| {
+                            if !f.orelse.is_empty() {
+                                return Path::Uncertain;
+                            }
+                            let path = self.tails.get(&f.start().to_u32());
+                            path.copied().unwrap_or_else(|| {
                                 exhaustion(body[index + 1..].iter(), pending, out, key, whole_scope)
                             })
-                    },
-                );
+                        },
+                    );
+                }
             }
-            self.stmt(stmt, scope);
+            let live = self.stmt(stmt, scope);
             self.retry = prev;
+            if !live {
+                return false;
+            }
         }
+        true
     }
 }
 

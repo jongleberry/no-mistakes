@@ -76,7 +76,8 @@ impl CheckResults {
         mut coverage: BaselineCoverage,
     ) -> Result<()> {
         if let Some(baseline) = baseline {
-            if !self.incomplete.is_empty() || self.warnings.len() != self.analysis_warning_count {
+            if self.has_blocking_incomplete() || self.warnings.len() != self.analysis_warning_count
+            {
                 coverage = BaselineCoverage::Incomplete;
             }
             coverage.set_incomplete_unused_directive_paths(std::mem::take(

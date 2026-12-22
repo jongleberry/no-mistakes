@@ -3,6 +3,7 @@ use super::blocks::assign_binding;
 use super::operations::LoopState;
 use super::{paginator, scope_flow, Walker};
 use ruff_python_ast::{Expr, Stmt, StmtClassDef, StmtFunctionDef};
+use ruff_text_size::Ranged;
 
 impl Walker<'_> {
     pub(super) fn collect_module_scope(&mut self, body: &[Stmt]) {
@@ -12,16 +13,21 @@ impl Walker<'_> {
     }
 
     pub(super) fn resolve_assigned(&mut self, val: &Expr, scope: &mut Scope) -> Option<Binding> {
-        if !self.collect_only {
-            if let Some((kind, pcall)) = paginator::paginate_call(val, scope) {
-                let capped = paginator::is_max_items_capped(pcall);
-                let op_idx = self.record_paginate(pcall, kind, scope, !capped);
-                self.eval_expr(val, scope, false);
-                return (!capped)
-                    .then_some(op_idx)
+        if let Some((kind, pcall)) = paginator::paginate_call(val, scope) {
+            let capped = paginator::is_max_items_capped(pcall);
+            let op_idx = if self.collect_only {
+                self.handled_paginates
+                    .get(&pcall.start().to_u32())
+                    .copied()
                     .flatten()
-                    .map(Binding::PageIterator);
-            }
+            } else {
+                self.record_paginate(pcall, kind, scope, !capped)
+            };
+            self.eval_expr(val, scope, false);
+            return (!capped)
+                .then_some(op_idx)
+                .flatten()
+                .map(Binding::PageIterator);
         }
         let bound = bindings::resolve_expr(val, scope);
         self.eval_expr(val, scope, false);
@@ -29,8 +35,11 @@ impl Walker<'_> {
     }
 
     pub(super) fn eval_expr(&mut self, expr: &Expr, scope: &mut Scope, conditional: bool) {
-        self.expr(expr, scope);
-        scope_flow::apply_walrus(expr, scope, conditional, bindings::resolve_expr);
+        if self.collect_only {
+            scope_flow::apply_walrus(expr, scope, conditional, bindings::resolve_expr);
+        } else {
+            super::exprs::inspect_expr(self, expr, scope, conditional);
+        }
     }
 
     pub(super) fn eval_target(&mut self, target: &Expr, scope: &mut Scope, conditional: bool) {
@@ -90,9 +99,10 @@ impl Walker<'_> {
             } else {
                 self.module_scope.clone()
             };
-            bindings::hide_params(&node.parameters, &mut inner);
+            bindings::bind_params(&node.parameters, &mut inner, Binding::Local);
             let prev_fn = self.in_function;
-            let (prev_loop, prev_try) = (self.loop_exits.take(), self.try_states.take());
+            let (prev_loop, prev_try) =
+                (self.loop_exits.take(), std::mem::take(&mut self.try_states));
             self.in_function = true;
             self.in_loop(LoopState::None, |w| w.scope_body(&node.body, &mut inner));
             (self.loop_exits, self.try_states) = (prev_loop, prev_try);
@@ -115,7 +125,8 @@ impl Walker<'_> {
         }
         if !self.collect_only {
             let mut inner = scope.clone();
-            let (prev_loop, prev_try) = (self.loop_exits.take(), self.try_states.take());
+            let (prev_loop, prev_try) =
+                (self.loop_exits.take(), std::mem::take(&mut self.try_states));
             self.in_loop(LoopState::None, |w| w.scope_body(&node.body, &mut inner));
             (self.loop_exits, self.try_states) = (prev_loop, prev_try);
         }

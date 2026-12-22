@@ -106,20 +106,14 @@ fn non_empty_iter_and_control_exits_cover_variants() {
         Some(&Bind::Unc(1))
     );
 
-    let lit_else = loop_else_entry(&s_a, &s_empty, &exits, true);
+    let lit_else = loop_else_entry(&s_a, Some(s_empty.clone()), &exits, true).unwrap();
     assert_eq!(lit_else.get("x"), Some(&Bind::Unc(1)));
-    assert_eq!(
-        finish_loop(lit_else.clone(), s_empty.clone(), exits, false),
-        lit_else
-    );
-
     let mut brk_exits = LoopExits::default();
     brk_exits.record_break(&s_b);
+    assert!(loop_else_entry(&s_empty, None, &brk_exits, true).is_none());
     brk_exits.record_continue(&s_a);
-    let dyn_else = loop_else_entry(&s_empty, &s_empty, &brk_exits, false);
+    let dyn_else = loop_else_entry(&s_empty, None, &brk_exits, false).unwrap();
     assert_eq!(dyn_else.get("x"), Some(&Bind::Unc(1)));
-    let after_else = finish_loop(s_empty.clone(), s_empty, brk_exits, true);
-    assert_eq!(after_else.get("x"), Some(&Bind::Unc(3)));
 }
 
 #[test]

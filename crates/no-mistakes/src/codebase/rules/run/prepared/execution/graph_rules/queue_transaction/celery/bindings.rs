@@ -9,6 +9,7 @@ pub(super) type Scope = BTreeMap<String, Binding>;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Binding {
+    Local,
     CeleryModule,
     CeleryCls,
     SharedTask,
@@ -92,6 +93,7 @@ pub(super) fn apply_import_from(import: &StmtImportFrom, scope: &mut Scope, targ
 
 pub(super) fn resolve_expr(expr: &Expr, scope: &Scope) -> Option<Binding> {
     match expr {
+        Expr::Named(n) => resolve_expr(&n.value, scope),
         Expr::Name(name) => scope.get(name.id.as_str()).cloned(),
         Expr::Attribute(attr) => match resolve_expr(&attr.value, scope)? {
             Binding::Module(prefix) => Some(Binding::Module(format!("{prefix}.{}", attr.attr))),
@@ -147,10 +149,8 @@ pub(super) fn resolve_export(
 }
 
 pub(super) fn task_target(expr: &Expr, scope: &Scope, targets: &Targets<'_>) -> Option<String> {
-    if let Expr::Name(n) = expr {
-        if let Some(Binding::Task(task)) = scope.get(n.id.as_str()) {
-            return Some(task.clone());
-        }
+    if let Some(Binding::Task(task)) = resolve_expr(expr, scope) {
+        return Some(task);
     }
     resolve_export(expr, scope, |p| targets.publishers.contains(p))
 }

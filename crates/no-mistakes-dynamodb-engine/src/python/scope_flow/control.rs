@@ -51,36 +51,16 @@ pub fn record_if_active<B: ScopeBinding>(
 
 pub fn loop_else_entry<B: ScopeBinding>(
     before: &BTreeMap<String, B>,
-    body_end: &BTreeMap<String, B>,
+    body_end: Option<BTreeMap<String, B>>,
     exits: &LoopExits<B>,
     non_empty: bool,
-) -> BTreeMap<String, B> {
-    let mut paths = Vec::with_capacity(3);
+) -> Option<BTreeMap<String, B>> {
+    let mut normal = body_end;
     if !non_empty {
-        paths.push(before.clone());
+        merge_into(&mut normal, before);
     }
-    paths.push(body_end.clone());
     if let Some(continued) = &exits.continued {
-        paths.push(continued.clone());
+        merge_into(&mut normal, continued);
     }
-    merge_scopes(&paths)
-}
-
-pub fn finish_loop<B: ScopeBinding>(
-    normal_end: BTreeMap<String, B>,
-    body_end: BTreeMap<String, B>,
-    exits: LoopExits<B>,
-    has_else: bool,
-) -> BTreeMap<String, B> {
-    let Some(broken) = exits.broken else {
-        return normal_end;
-    };
-    let mut paths = vec![normal_end, broken];
-    if has_else {
-        paths.push(body_end);
-        if let Some(continued) = exits.continued {
-            paths.push(continued);
-        }
-    }
-    merge_scopes(&paths)
+    normal
 }

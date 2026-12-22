@@ -25,7 +25,9 @@ pub(crate) enum Binding {
     Table(StaticValue<String>),
     Paginator(DynamoOpKind),
     PageIterator(usize),
-    IntVar,
+    IntVar(Option<u64>),
+    TimeModule,
+    BuiltinRange,
 }
 
 pub(crate) fn apply_import(import: &StmtImport, scope: &mut Scope) {
@@ -37,6 +39,7 @@ pub(crate) fn apply_import(import: &StmtImport, scope: &mut Scope) {
         );
         scope.remove(local);
         let binding = match (alias.asname.as_ref(), orig) {
+            (_, "time") => Some(Binding::TimeModule),
             (None, s) if s == "boto3" || s.starts_with("boto3.") => Some(Binding::Boto3Module),
             (Some(_), "boto3") => Some(Binding::Boto3Module),
             (Some(_), "boto3.session") => Some(Binding::Boto3SessionModule),
@@ -84,7 +87,9 @@ pub(crate) fn resolve_expr(expr: &Expr, scope: &Scope) -> Option<Binding> {
         Expr::Name(name) => scope.get(name.id.as_str()).cloned(),
         Expr::Attribute(attr) => resolve_attribute(&attr.value, attr.attr.as_str(), scope),
         Expr::Call(call) => resolve_call(call, scope),
-        Expr::NumberLiteral(num) if matches!(num.value, Number::Int(_)) => Some(Binding::IntVar),
+        Expr::NumberLiteral(num) if matches!(num.value, Number::Int(_)) => {
+            Some(Binding::IntVar(super::syntax::int_literal(expr)))
+        }
         Expr::UnaryOp(un)
             if un.op == UnaryOp::Invert
                 && resolve_expr(&un.operand, scope) == Some(Binding::Condition) =>
@@ -187,4 +192,8 @@ pub fn hide_target<T>(target: &Expr, scope: &mut BTreeMap<String, T>) {
         Expr::Starred(starred) => hide_target(&starred.value, scope),
         _ => {}
     }
+}
+
+pub(super) fn initial_scope() -> Scope {
+    Scope::from([("range".to_owned(), Binding::BuiltinRange)])
 }

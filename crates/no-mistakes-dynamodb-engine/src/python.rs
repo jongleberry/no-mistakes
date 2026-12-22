@@ -6,6 +6,8 @@ mod conditions;
 mod exprs;
 mod operations;
 mod paginator;
+mod response;
+mod retry;
 pub mod syntax;
 
 use crate::facts::{DynamoFileFacts, DynamoLanguage, DynamoPaginationState};
@@ -38,8 +40,9 @@ pub fn extract(file: &str, source: &str, module: Option<&ModModule>) -> DynamoFi
         module_scope: blocks::collect_module_scope(&module.body),
         in_function: false,
         loop_state: LoopState::None,
+        retry: None,
     };
-    walker.stmts(&module.body, &mut Scope::new());
+    walker.scope_body(&module.body, &mut bindings::initial_scope());
     facts.unresolved_send_lines.sort_unstable();
     facts.unresolved_send_lines.dedup();
     facts
@@ -54,16 +57,11 @@ pub(super) struct Walker<'a> {
     pub(super) module_scope: Scope,
     pub(super) in_function: bool,
     pub(super) loop_state: LoopState,
+    retry: Option<retry::Proof>,
 }
 
 impl Walker<'_> {
-    pub(super) fn stmts(&mut self, body: &[Stmt], scope: &mut Scope) {
-        for stmt in body {
-            self.stmt(stmt, scope);
-        }
-    }
-
-    fn stmt(&mut self, stmt: &Stmt, scope: &mut Scope) {
+    pub(super) fn stmt(&mut self, stmt: &Stmt, scope: &mut Scope) {
         match stmt {
             Stmt::Import(node) => bindings::apply_import(node, scope),
             Stmt::ImportFrom(node) => bindings::apply_import_from(node, scope),

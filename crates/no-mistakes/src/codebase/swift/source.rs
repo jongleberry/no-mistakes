@@ -4,6 +4,7 @@ use std::path::Path;
 mod aliases;
 mod extract;
 pub(super) mod http;
+pub(crate) mod invocations;
 mod patterns;
 mod test_declarations;
 use extract::{extract_declarations, extract_references};
@@ -17,6 +18,7 @@ pub(super) fn parse_swift_file_with_sources(
     path: &Path,
     target: Option<(String, bool)>,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
+    include_invocations: bool,
 ) -> Option<SwiftFileFacts> {
     let source = crate::codebase::ts_source::SourceStore::read_optional(sources, path)?;
     let code_mask = crate::codebase::rules::swift_code_mask(&source);
@@ -38,6 +40,9 @@ pub(super) fn parse_swift_file_with_sources(
     };
     let tree = parse_tree(&source);
     http::collect(&tree, &source, &mut file);
+    if include_invocations {
+        file.invocations = invocations::extract_swift_invocations(&tree, &source);
+    }
     if test_target || source.contains("typealias") {
         file.is_support = test_declarations::collect(&tree, &source, &mut file, test_target);
     }

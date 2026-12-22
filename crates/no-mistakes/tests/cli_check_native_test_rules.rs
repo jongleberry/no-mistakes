@@ -1,6 +1,15 @@
 use super::check_json_snapshot::{assert_saved_fixture, rules_path};
 
 #[test]
+fn test_no_skips_mounts_check_json_snapshot() {
+    let root = rules_path("test-no-skips", "mounts", "");
+    assert_saved_fixture(
+        "test_no_skips_mounts",
+        &[("default", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
 fn test_no_skips_identity_check_json_snapshot() {
     let root = rules_path("test-no-skips", "identity", "");
     assert_saved_fixture(

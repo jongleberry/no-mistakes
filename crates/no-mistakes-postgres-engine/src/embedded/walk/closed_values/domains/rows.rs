@@ -26,10 +26,7 @@ pub(super) fn rows(
 ) -> Option<(Rows, Option<FxHashSet<String>>)> {
     let mut widened = FxHashSet::default();
     let mut exact_elements = true;
-    let mut rows = Rows {
-        items: vec![],
-        count: 0,
-    };
+    let mut rows = Rows::plain(vec![], 0);
     for element in &array.elements {
         if let ArrayExpressionElement::SpreadElement(spread) = element {
             let Expression::Identifier(id) = runtime(&spread.argument, &mut exact_elements) else {

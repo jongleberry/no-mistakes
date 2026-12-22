@@ -28,6 +28,7 @@ mod barrel_index;
 mod barrel_reverse_bfs;
 #[doc(hidden)]
 pub mod rust_test_facts;
+pub use crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap;
 pub use barrel_import_edge::is_barrel_import_edge;
 pub use barrel_index::BarrelReexportIndex;
 pub use barrel_reverse_bfs::ReverseDependencyPaths;
@@ -82,6 +83,7 @@ include!("edge_correspondence_subjects.rs");
 include!("edge_lang_domains.rs");
 include!("edge_lang_ref_query.rs");
 include!("edge_lang_queues.rs");
+include!("edge_native_calls.rs");
 #[cfg(feature = "test-instrumentation")]
 include!("edge_lang_frontends_bench.rs");
 include!("builder_entrypoints.rs");

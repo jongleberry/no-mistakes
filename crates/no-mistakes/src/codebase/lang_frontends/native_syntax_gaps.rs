@@ -75,9 +75,10 @@ pub(crate) fn collect_tree_syntax_gaps(
             });
             continue;
         }
-        let mut cursor = node.walk();
-        for child in node.children(&mut cursor).rev() {
-            stack.push(child);
+        for idx in (0..node.child_count()).rev() {
+            if let Some(child) = node.child(idx as u32) {
+                stack.push(child);
+            }
         }
     }
     gaps.sort_by(|a, b| {

@@ -59,6 +59,31 @@ impl ScopeVisitor<'_> {
         }
     }
 
+    pub(super) fn defer_loop(&mut self, id: &BindingIdentifier<'_>, name: &str) {
+        if self.domain_scope(name).is_some_and(|scope| scope != 0)
+            || !self.domains().import_names.contains(name)
+        {
+            return;
+        }
+        let list = List {
+            name: name.to_owned(),
+            kind: ImportKind::Filter,
+            guards: vec![],
+            predicates: vec![],
+            find: None,
+        };
+        if let Some(frame) = self
+            .literal_objects
+            .closed
+            .domains
+            .deferred
+            .bindings
+            .last_mut()
+        {
+            frame.insert(id.name.to_string(), (id.span.start, list));
+        }
+    }
+
     pub(super) fn defer_find(
         &mut self,
         id: &BindingIdentifier<'_>,

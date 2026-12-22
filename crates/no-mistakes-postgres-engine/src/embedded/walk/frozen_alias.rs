@@ -20,7 +20,12 @@ pub(super) fn note(
         return;
     };
     let local = id.name.as_str();
-    if call.optional || visitor.shadowed_locally(local) || !visitor.imported_names.contains(local) {
+    let local_builder =
+        visitor.functions.has_program(local) && visitor.functions.frozen_object(local).is_none();
+    if call.optional
+        || visitor.shadowed_locally(local)
+        || !(visitor.imported_names.contains(local) || local_builder)
+    {
         return;
     }
     let Some(args) = imported::clause_args(visitor, call) else {

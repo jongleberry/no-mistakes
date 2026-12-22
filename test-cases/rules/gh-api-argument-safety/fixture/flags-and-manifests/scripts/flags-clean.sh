@@ -34,6 +34,10 @@ gh api repos/o/r/issues --raw-field "body=$B" -X POST
 gh api repos/o/r/issues --raw-field=body=hi --method=POST
 gh api repos/o/r/issues --raw-field=body="$B" --method=POST
 # Non-field value flags in both spellings, static and dynamic, before and after endpoint
+gh api -X=GET -F page=2 repos/o/r/issues
+gh api repos/o/r/issues -X=GET -F page=2
+gh api -X=GET -f=a=1 repos/o/r/issues
+gh api repos/o/r/issues -F=n=1 -X=GET
 gh api --jq .name repos/o/r/issues
 gh api --jq "$FILTER" repos/o/r/issues
 gh api --jq=.name repos/o/r/issues
@@ -43,9 +47,30 @@ gh api repos/o/r/issues --jq "$FILTER"
 gh api repos/o/r/issues --jq=.name
 gh api repos/o/r/issues --jq="$FILTER"
 gh api -q .name repos/o/r/issues
+gh api -q.name repos/o/r/issues
+gh api -q=.name repos/o/r/issues
 gh api -q"$FILTER" repos/o/r/issues
+gh api -q="$FILTER" repos/o/r/issues
+gh api repos/o/r/issues -q .name
+gh api repos/o/r/issues -q.name
+gh api repos/o/r/issues -q=.name
+gh api repos/o/r/issues -q="$FILTER"
+gh api -t '{{.}}' repos/o/r/issues
+gh api -t'{{.}}' repos/o/r/issues
+gh api -t='{{.}}' repos/o/r/issues
+gh api -t="$TPL" repos/o/r/issues
+gh api repos/o/r/issues -t '{{.}}'
+gh api repos/o/r/issues -t'{{.}}'
+gh api repos/o/r/issues -t='{{.}}'
+gh api repos/o/r/issues -t="$TPL"
+gh api -H 'X-Test: 1' repos/o/r/issues
+gh api -H'X-Test: 1' repos/o/r/issues
+gh api -H='X-Test: 1' repos/o/r/issues
+gh api -H="$HDR" repos/o/r/issues
 gh api repos/o/r/issues -H "X-Test: 1"
 gh api repos/o/r/issues -H"X-Test: $VAL"
+gh api repos/o/r/issues -H='X-Test: 1'
+gh api repos/o/r/issues -H="$HDR"
 gh api repos/o/r/issues --header="X-Test: $VAL"
 # Quoted dynamic endpoint alone and with recognized flags
 gh api "$ENDPOINT"

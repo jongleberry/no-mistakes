@@ -51,112 +51,128 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "scripts/flags-unsafe.sh",
-          "line": 37,
-          "message": "scripts/flags-unsafe.sh:37: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "line": 47,
+          "message": "scripts/flags-unsafe.sh:47: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
           "rule": "gh-api-argument-safety",
           "sourceLine": "gh api -X \"$METHOD\" -f a=1 repos/o/r/issues",
           "target": "unanalyzable"
         },
         {
           "file": "scripts/flags-unsafe.sh",
-          "line": 38,
-          "message": "scripts/flags-unsafe.sh:38: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "line": 48,
+          "message": "scripts/flags-unsafe.sh:48: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
           "rule": "gh-api-argument-safety",
           "sourceLine": "gh api -X\"$METHOD\" -f a=1 repos/o/r/issues",
           "target": "unanalyzable"
         },
         {
           "file": "scripts/flags-unsafe.sh",
-          "line": 39,
-          "message": "scripts/flags-unsafe.sh:39: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "line": 49,
+          "message": "scripts/flags-unsafe.sh:49: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -X=\"$METHOD\" -f a=1 repos/o/r/issues",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 50,
+          "message": "scripts/flags-unsafe.sh:50: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
           "rule": "gh-api-argument-safety",
           "sourceLine": "gh api --method \"$METHOD\" -f a=1 repos/o/r/issues",
           "target": "unanalyzable"
         },
         {
           "file": "scripts/flags-unsafe.sh",
-          "line": 40,
-          "message": "scripts/flags-unsafe.sh:40: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "line": 51,
+          "message": "scripts/flags-unsafe.sh:51: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
           "rule": "gh-api-argument-safety",
           "sourceLine": "gh api --method=\"$METHOD\" -f a=1 repos/o/r/issues",
           "target": "unanalyzable"
         },
         {
           "file": "scripts/flags-unsafe.sh",
-          "line": 41,
-          "message": "scripts/flags-unsafe.sh:41: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "line": 52,
+          "message": "scripts/flags-unsafe.sh:52: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
           "rule": "gh-api-argument-safety",
           "sourceLine": "gh api repos/o/r/issues -f a=1 -X \"$METHOD\"",
           "target": "unanalyzable"
         },
         {
           "file": "scripts/flags-unsafe.sh",
-          "line": 42,
-          "message": "scripts/flags-unsafe.sh:42: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "line": 53,
+          "message": "scripts/flags-unsafe.sh:53: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
           "rule": "gh-api-argument-safety",
           "sourceLine": "gh api repos/o/r/issues -f a=1 -X\"$METHOD\"",
           "target": "unanalyzable"
         },
         {
           "file": "scripts/flags-unsafe.sh",
-          "line": 43,
-          "message": "scripts/flags-unsafe.sh:43: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "line": 54,
+          "message": "scripts/flags-unsafe.sh:54: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f a=1 -X=\"$METHOD\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 55,
+          "message": "scripts/flags-unsafe.sh:55: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
           "rule": "gh-api-argument-safety",
           "sourceLine": "gh api repos/o/r/issues -f a=1 --method \"$METHOD\"",
           "target": "unanalyzable"
         },
         {
           "file": "scripts/flags-unsafe.sh",
-          "line": 44,
-          "message": "scripts/flags-unsafe.sh:44: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "line": 56,
+          "message": "scripts/flags-unsafe.sh:56: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
           "rule": "gh-api-argument-safety",
           "sourceLine": "gh api repos/o/r/issues -f a=1 --method=\"$METHOD\"",
           "target": "unanalyzable"
         },
         {
           "file": "scripts/flags-unsafe.sh",
-          "line": 46,
-          "message": "scripts/flags-unsafe.sh:46: cannot verify gh api arguments (cannot prove whether `gh api` with field flags targets `graphql` or sets `--method`).",
+          "line": 58,
+          "message": "scripts/flags-unsafe.sh:58: cannot verify gh api arguments (cannot prove whether `gh api` with field flags targets `graphql` or sets `--method`).",
           "rule": "gh-api-argument-safety",
           "sourceLine": "gh api \"$ENDPOINT\" -F page=2",
           "target": "unanalyzable"
         },
         {
           "file": "scripts/flags-unsafe.sh",
-          "line": 48,
-          "message": "scripts/flags-unsafe.sh:48: cannot verify gh api arguments (shell expansion in `gh api` arguments can expand into additional flags).",
+          "line": 60,
+          "message": "scripts/flags-unsafe.sh:60: cannot verify gh api arguments (shell expansion in `gh api` arguments can expand into additional flags).",
           "rule": "gh-api-argument-safety",
           "sourceLine": "gh api repos/o/r/issues \"$@\"",
           "target": "unanalyzable"
         },
         {
           "file": "scripts/flags-unsafe.sh",
-          "line": 49,
-          "message": "scripts/flags-unsafe.sh:49: cannot verify gh api arguments (shell expansion in `gh api` arguments can expand into additional flags).",
+          "line": 61,
+          "message": "scripts/flags-unsafe.sh:61: cannot verify gh api arguments (shell expansion in `gh api` arguments can expand into additional flags).",
           "rule": "gh-api-argument-safety",
           "sourceLine": "gh api repos/o/r/issues \"${args[@]}\"",
           "target": "unanalyzable"
         },
         {
           "file": "scripts/flags-unsafe.sh",
-          "line": 51,
-          "message": "scripts/flags-unsafe.sh:51: cannot verify gh api arguments (unknown or clustered `gh api` flag `-iF` cannot be checked statically).",
+          "line": 63,
+          "message": "scripts/flags-unsafe.sh:63: cannot verify gh api arguments (unknown or clustered `gh api` flag `-iF` cannot be checked statically).",
           "rule": "gh-api-argument-safety",
           "sourceLine": "gh api repos/o/r/issues -iF page=2",
           "target": "unanalyzable"
         },
         {
           "file": "scripts/flags-unsafe.sh",
-          "line": 52,
-          "message": "scripts/flags-unsafe.sh:52: cannot verify gh api arguments (unknown or clustered `gh api` flag `-é` cannot be checked statically).",
+          "line": 64,
+          "message": "scripts/flags-unsafe.sh:64: cannot verify gh api arguments (unknown or clustered `gh api` flag `-é` cannot be checked statically).",
           "rule": "gh-api-argument-safety",
           "sourceLine": "gh api repos/o/r/issues -é",
           "target": "unanalyzable"
         },
         {
           "file": "scripts/flags-unsafe.sh",
-          "line": 53,
-          "message": "scripts/flags-unsafe.sh:53: cannot verify gh api arguments (unknown or clustered `gh api` flag `-–paginate` cannot be checked statically).",
+          "line": 65,
+          "message": "scripts/flags-unsafe.sh:65: cannot verify gh api arguments (unknown or clustered `gh api` flag `-–paginate` cannot be checked statically).",
           "rule": "gh-api-argument-safety",
           "sourceLine": "gh api repos/o/r/issues -–paginate",
           "target": "unanalyzable"
@@ -377,10 +393,90 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "scripts/flags-unsafe.sh",
+          "line": 36,
+          "message": "scripts/flags-unsafe.sh:36: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -f=a=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 37,
+          "message": "scripts/flags-unsafe.sh:37: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -f=\"a=$V\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 38,
+          "message": "scripts/flags-unsafe.sh:38: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f=a=1",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 39,
+          "message": "scripts/flags-unsafe.sh:39: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f=\"a=$V\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
           "line": 4,
           "message": "scripts/flags-unsafe.sh:4: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
           "rule": "gh-api-argument-safety",
           "sourceLine": "gh api -f a=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 40,
+          "message": "scripts/flags-unsafe.sh:40: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -F=n=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 41,
+          "message": "scripts/flags-unsafe.sh:41: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -F=\"n=$N\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 42,
+          "message": "scripts/flags-unsafe.sh:42: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F=n=1",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 43,
+          "message": "scripts/flags-unsafe.sh:43: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F=\"n=$N\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 44,
+          "message": "scripts/flags-unsafe.sh:44: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -X= -F page=2 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 45,
+          "message": "scripts/flags-unsafe.sh:45: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F page=2 -X=",
           "target": "missingMethod"
         },
         {
@@ -685,27 +781,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "scripts/flags-unsafe.sh",
-          "line": 37,
-          "message": "scripts/flags-unsafe.sh:37: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "line": 36,
+          "message": "scripts/flags-unsafe.sh:36: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
           "rule": "gh-api-argument-safety",
-          "sourceLine": "gh api -X \"$METHOD\" -f a=1 repos/o/r/issues",
-          "target": "unanalyzable"
+          "sourceLine": "gh api -f=a=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 37,
+          "message": "scripts/flags-unsafe.sh:37: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -f=\"a=$V\" repos/o/r/issues",
+          "target": "missingMethod"
         },
         {
           "file": "scripts/flags-unsafe.sh",
           "line": 38,
-          "message": "scripts/flags-unsafe.sh:38: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "message": "scripts/flags-unsafe.sh:38: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
           "rule": "gh-api-argument-safety",
-          "sourceLine": "gh api -X\"$METHOD\" -f a=1 repos/o/r/issues",
-          "target": "unanalyzable"
+          "sourceLine": "gh api repos/o/r/issues -f=a=1",
+          "target": "missingMethod"
         },
         {
           "file": "scripts/flags-unsafe.sh",
           "line": 39,
-          "message": "scripts/flags-unsafe.sh:39: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "message": "scripts/flags-unsafe.sh:39: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
           "rule": "gh-api-argument-safety",
-          "sourceLine": "gh api --method \"$METHOD\" -f a=1 repos/o/r/issues",
-          "target": "unanalyzable"
+          "sourceLine": "gh api repos/o/r/issues -f=\"a=$V\"",
+          "target": "missingMethod"
         },
         {
           "file": "scripts/flags-unsafe.sh",
@@ -718,65 +822,73 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "scripts/flags-unsafe.sh",
           "line": 40,
-          "message": "scripts/flags-unsafe.sh:40: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "message": "scripts/flags-unsafe.sh:40: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
           "rule": "gh-api-argument-safety",
-          "sourceLine": "gh api --method=\"$METHOD\" -f a=1 repos/o/r/issues",
-          "target": "unanalyzable"
+          "sourceLine": "gh api -F=n=1 repos/o/r/issues",
+          "target": "missingMethod"
         },
         {
           "file": "scripts/flags-unsafe.sh",
           "line": 41,
-          "message": "scripts/flags-unsafe.sh:41: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "message": "scripts/flags-unsafe.sh:41: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
           "rule": "gh-api-argument-safety",
-          "sourceLine": "gh api repos/o/r/issues -f a=1 -X \"$METHOD\"",
-          "target": "unanalyzable"
+          "sourceLine": "gh api -F=\"n=$N\" repos/o/r/issues",
+          "target": "missingMethod"
         },
         {
           "file": "scripts/flags-unsafe.sh",
           "line": 42,
-          "message": "scripts/flags-unsafe.sh:42: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "message": "scripts/flags-unsafe.sh:42: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
           "rule": "gh-api-argument-safety",
-          "sourceLine": "gh api repos/o/r/issues -f a=1 -X\"$METHOD\"",
-          "target": "unanalyzable"
+          "sourceLine": "gh api repos/o/r/issues -F=n=1",
+          "target": "missingMethod"
         },
         {
           "file": "scripts/flags-unsafe.sh",
           "line": 43,
-          "message": "scripts/flags-unsafe.sh:43: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "message": "scripts/flags-unsafe.sh:43: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
           "rule": "gh-api-argument-safety",
-          "sourceLine": "gh api repos/o/r/issues -f a=1 --method \"$METHOD\"",
-          "target": "unanalyzable"
+          "sourceLine": "gh api repos/o/r/issues -F=\"n=$N\"",
+          "target": "missingMethod"
         },
         {
           "file": "scripts/flags-unsafe.sh",
           "line": 44,
-          "message": "scripts/flags-unsafe.sh:44: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "message": "scripts/flags-unsafe.sh:44: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
           "rule": "gh-api-argument-safety",
-          "sourceLine": "gh api repos/o/r/issues -f a=1 --method=\"$METHOD\"",
-          "target": "unanalyzable"
+          "sourceLine": "gh api -X= -F page=2 repos/o/r/issues",
+          "target": "missingMethod"
         },
         {
           "file": "scripts/flags-unsafe.sh",
-          "line": 46,
-          "message": "scripts/flags-unsafe.sh:46: cannot verify gh api arguments (cannot prove whether `gh api` with field flags targets `graphql` or sets `--method`).",
+          "line": 45,
+          "message": "scripts/flags-unsafe.sh:45: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
           "rule": "gh-api-argument-safety",
-          "sourceLine": "gh api \"$ENDPOINT\" -F page=2",
+          "sourceLine": "gh api repos/o/r/issues -F page=2 -X=",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 47,
+          "message": "scripts/flags-unsafe.sh:47: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -X \"$METHOD\" -f a=1 repos/o/r/issues",
           "target": "unanalyzable"
         },
         {
           "file": "scripts/flags-unsafe.sh",
           "line": 48,
-          "message": "scripts/flags-unsafe.sh:48: cannot verify gh api arguments (shell expansion in `gh api` arguments can expand into additional flags).",
+          "message": "scripts/flags-unsafe.sh:48: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
           "rule": "gh-api-argument-safety",
-          "sourceLine": "gh api repos/o/r/issues \"$@\"",
+          "sourceLine": "gh api -X\"$METHOD\" -f a=1 repos/o/r/issues",
           "target": "unanalyzable"
         },
         {
           "file": "scripts/flags-unsafe.sh",
           "line": 49,
-          "message": "scripts/flags-unsafe.sh:49: cannot verify gh api arguments (shell expansion in `gh api` arguments can expand into additional flags).",
+          "message": "scripts/flags-unsafe.sh:49: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
           "rule": "gh-api-argument-safety",
-          "sourceLine": "gh api repos/o/r/issues \"${args[@]}\"",
+          "sourceLine": "gh api -X=\"$METHOD\" -f a=1 repos/o/r/issues",
           "target": "unanalyzable"
         },
         {
@@ -789,26 +901,66 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "scripts/flags-unsafe.sh",
-          "line": 51,
-          "message": "scripts/flags-unsafe.sh:51: cannot verify gh api arguments (unknown or clustered `gh api` flag `-iF` cannot be checked statically).",
+          "line": 50,
+          "message": "scripts/flags-unsafe.sh:50: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
           "rule": "gh-api-argument-safety",
-          "sourceLine": "gh api repos/o/r/issues -iF page=2",
+          "sourceLine": "gh api --method \"$METHOD\" -f a=1 repos/o/r/issues",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 51,
+          "message": "scripts/flags-unsafe.sh:51: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --method=\"$METHOD\" -f a=1 repos/o/r/issues",
           "target": "unanalyzable"
         },
         {
           "file": "scripts/flags-unsafe.sh",
           "line": 52,
-          "message": "scripts/flags-unsafe.sh:52: cannot verify gh api arguments (unknown or clustered `gh api` flag `-é` cannot be checked statically).",
+          "message": "scripts/flags-unsafe.sh:52: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
           "rule": "gh-api-argument-safety",
-          "sourceLine": "gh api repos/o/r/issues -é",
+          "sourceLine": "gh api repos/o/r/issues -f a=1 -X \"$METHOD\"",
           "target": "unanalyzable"
         },
         {
           "file": "scripts/flags-unsafe.sh",
           "line": 53,
-          "message": "scripts/flags-unsafe.sh:53: cannot verify gh api arguments (unknown or clustered `gh api` flag `-–paginate` cannot be checked statically).",
+          "message": "scripts/flags-unsafe.sh:53: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
           "rule": "gh-api-argument-safety",
-          "sourceLine": "gh api repos/o/r/issues -–paginate",
+          "sourceLine": "gh api repos/o/r/issues -f a=1 -X\"$METHOD\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 54,
+          "message": "scripts/flags-unsafe.sh:54: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f a=1 -X=\"$METHOD\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 55,
+          "message": "scripts/flags-unsafe.sh:55: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f a=1 --method \"$METHOD\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 56,
+          "message": "scripts/flags-unsafe.sh:56: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f a=1 --method=\"$METHOD\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 58,
+          "message": "scripts/flags-unsafe.sh:58: cannot verify gh api arguments (cannot prove whether `gh api` with field flags targets `graphql` or sets `--method`).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api \"$ENDPOINT\" -F page=2",
           "target": "unanalyzable"
         },
         {
@@ -818,6 +970,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "gh-api-argument-safety",
           "sourceLine": "gh api -fa=1 repos/o/r/issues",
           "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 60,
+          "message": "scripts/flags-unsafe.sh:60: cannot verify gh api arguments (shell expansion in `gh api` arguments can expand into additional flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues \"$@\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 61,
+          "message": "scripts/flags-unsafe.sh:61: cannot verify gh api arguments (shell expansion in `gh api` arguments can expand into additional flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues \"${args[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 63,
+          "message": "scripts/flags-unsafe.sh:63: cannot verify gh api arguments (unknown or clustered `gh api` flag `-iF` cannot be checked statically).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -iF page=2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 64,
+          "message": "scripts/flags-unsafe.sh:64: cannot verify gh api arguments (unknown or clustered `gh api` flag `-é` cannot be checked statically).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -é",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 65,
+          "message": "scripts/flags-unsafe.sh:65: cannot verify gh api arguments (unknown or clustered `gh api` flag `-–paginate` cannot be checked statically).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -–paginate",
+          "target": "unanalyzable"
         },
         {
           "file": "scripts/flags-unsafe.sh",
@@ -1083,10 +1275,90 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "scripts/flags-unsafe.sh",
+          "line": 36,
+          "message": "scripts/flags-unsafe.sh:36: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -f=a=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 37,
+          "message": "scripts/flags-unsafe.sh:37: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -f=\"a=$V\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 38,
+          "message": "scripts/flags-unsafe.sh:38: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f=a=1",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 39,
+          "message": "scripts/flags-unsafe.sh:39: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -f=\"a=$V\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
           "line": 4,
           "message": "scripts/flags-unsafe.sh:4: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
           "rule": "gh-api-argument-safety",
           "sourceLine": "gh api -f a=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 40,
+          "message": "scripts/flags-unsafe.sh:40: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -F=n=1 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 41,
+          "message": "scripts/flags-unsafe.sh:41: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -F=\"n=$N\" repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 42,
+          "message": "scripts/flags-unsafe.sh:42: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F=n=1",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 43,
+          "message": "scripts/flags-unsafe.sh:43: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F=\"n=$N\"",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 44,
+          "message": "scripts/flags-unsafe.sh:44: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api -X= -F page=2 repos/o/r/issues",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/flags-unsafe.sh",
+          "line": 45,
+          "message": "scripts/flags-unsafe.sh:45: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/o/r/issues -F page=2 -X=",
           "target": "missingMethod"
         },
         {

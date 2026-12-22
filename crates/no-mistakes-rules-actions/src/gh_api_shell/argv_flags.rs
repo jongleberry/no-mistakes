@@ -79,7 +79,7 @@ pub(super) fn consume_flag(
         if VALUE_FLAGS.contains(&flag) {
             if FIELD_FLAGS.contains(&flag) {
                 *has_field = true;
-            } else if flag == "--method" {
+            } else if matches!(flag, "-X" | "--method") {
                 *method = if parts.is_dynamic {
                     MethodState::Dynamic
                 } else {

@@ -33,13 +33,25 @@ gh api repos/o/r/issues --raw-field body=hi
 gh api repos/o/r/issues --raw-field "body=$B"
 gh api repos/o/r/issues --raw-field=body=hi
 gh api repos/o/r/issues --raw-field=body="$B"
+gh api -f=a=1 repos/o/r/issues
+gh api -f="a=$V" repos/o/r/issues
+gh api repos/o/r/issues -f=a=1
+gh api repos/o/r/issues -f="a=$V"
+gh api -F=n=1 repos/o/r/issues
+gh api -F="n=$N" repos/o/r/issues
+gh api repos/o/r/issues -F=n=1
+gh api repos/o/r/issues -F="n=$N"
+gh api -X= -F page=2 repos/o/r/issues
+gh api repos/o/r/issues -F page=2 -X=
 # Dynamic method flags in separate and attached spellings, before and after endpoint
 gh api -X "$METHOD" -f a=1 repos/o/r/issues
 gh api -X"$METHOD" -f a=1 repos/o/r/issues
+gh api -X="$METHOD" -f a=1 repos/o/r/issues
 gh api --method "$METHOD" -f a=1 repos/o/r/issues
 gh api --method="$METHOD" -f a=1 repos/o/r/issues
 gh api repos/o/r/issues -f a=1 -X "$METHOD"
 gh api repos/o/r/issues -f a=1 -X"$METHOD"
+gh api repos/o/r/issues -f a=1 -X="$METHOD"
 gh api repos/o/r/issues -f a=1 --method "$METHOD"
 gh api repos/o/r/issues -f a=1 --method="$METHOD"
 # Quoted dynamic endpoint with field flag (cannot prove not graphql)

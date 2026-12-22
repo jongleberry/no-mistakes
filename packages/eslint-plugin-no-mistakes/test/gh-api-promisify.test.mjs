@@ -48,4 +48,49 @@ describe("gh-api-argument-safety promisify, execa, and const arrays", () => {
     const diagnostics = JSON.parse(result.stdout).diagnostics.filter((d) => d.code.includes(id));
     assert.equal(diagnostics.length, 10);
   });
+
+  it("handles every SHORT_VALUE_FLAGS flag in all three spellings with oxlint parity", () => {
+    const file = resolve(fixtureRoot, "short-flag-spellings.mjs");
+    const messages = lint(
+      fixture(`${id}/short-flag-spellings.mjs`),
+      { [`no-mistakes/${id}`]: ["error", {}] },
+      file,
+    );
+    const expected = [
+      [7, "missingMethod"],
+      [8, "missingMethod"],
+      [9, "missingMethod"],
+      [10, "missingMethod"],
+      [11, "missingMethod"],
+      [12, "missingMethod"],
+      [13, "missingMethod"],
+      [14, "missingMethod"],
+      [15, "missingMethod"],
+      [16, "missingMethod"],
+      [17, "missingMethod"],
+      [18, "missingMethod"],
+      [20, "missingMethod"],
+      [21, "missingMethod"],
+    ];
+    assert.deepEqual(
+      messages.map((m) => [m.line, m.messageId]),
+      expected,
+    );
+
+    const result = spawnSync(
+      process.execPath,
+      [
+        resolve(__dirname, "../../../node_modules/oxlint/bin/oxlint"),
+        "--config",
+        resolve(fixtureRoot, ".oxlintrc.json"),
+        "--format",
+        "json",
+        file,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 1, result.stderr);
+    const diagnostics = JSON.parse(result.stdout).diagnostics.filter((d) => d.code.includes(id));
+    assert.equal(diagnostics.length, expected.length);
+  });
 });

@@ -1,6 +1,6 @@
 use super::extract::url::{is_guaranteed_non_third_party_prefix, static_origin_prefix};
 use super::findings::{origin_finding, unanalyzable_finding};
-use super::finite::{DeferredUrl, FiniteExpr, PrefixExpand};
+use super::finite::{DeferredUrl, ExpandResult, FiniteExpr, PrefixExpand};
 use super::load::LoadedPolicy;
 use super::{Application, CspFacts, ParsedOrigin, UnanalyzableReason, UnanalyzableRef};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
@@ -52,12 +52,18 @@ pub(super) fn append_deferred_url_diagnostics(
 impl<F: CspFacts> EvalCtx<'_, F> {
     fn evaluate(&mut self, expr: &FiniteExpr, prefix_only: bool, origins: &mut Vec<ParsedOrigin>) {
         if let FiniteExpr::Choice(arms) = expr {
-            if let Some(values) = expr.expand(self.facts) {
-                self.record_values(&values, prefix_only, origins);
-                return;
-            }
-            for arm in arms {
-                self.evaluate(arm, prefix_only, origins);
+            match expr.expand_status(self.facts) {
+                ExpandResult::Values(values) => {
+                    self.record_values(&values, prefix_only, origins);
+                }
+                ExpandResult::Overflow => {
+                    self.emit_reason(UnanalyzableReason::DynamicUrl(self.item.directive));
+                }
+                ExpandResult::Unknown => {
+                    for arm in arms {
+                        self.evaluate(arm, prefix_only, origins);
+                    }
+                }
             }
             return;
         }

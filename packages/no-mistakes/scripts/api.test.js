@@ -865,18 +865,25 @@ test("relational storage options export named type and column exception contract
   for (const name of [
     "PostgresRelationalStorageTypeEntry",
     "PostgresRelationalStorageColumnEntry",
+    "PostgresRelationalStoragePatternEntry",
     "PostgresRelationalStorageOptions",
   ]) {
     assert.match(declarations, new RegExp(`export interface ${name}\\b`));
   }
+  assert.match(declarations, /export type PostgresRelationalStorageExceptionEntry\b/);
   assert.match(declarations, /schemaCatalogPath\?: string;/);
   assert.match(declarations, /allowedTypes\?: PostgresRelationalStorageTypeEntry\[\];/);
   assert.match(declarations, /encodedIdTypes\?: PostgresRelationalStorageTypeEntry\[\];/);
-  assert.match(declarations, /aliases\?: PostgresRelationalStorageColumnEntry\[\];/);
-  assert.match(declarations, /opaqueIds\?: PostgresRelationalStorageColumnEntry\[\];/);
-  assert.match(declarations, /opaqueJson\?: PostgresRelationalStorageColumnEntry\[\];/);
+  assert.match(declarations, /encodedIdNamePatterns\?: PostgresRelationalStoragePatternEntry\[\];/);
+  assert.match(declarations, /aliases\?: PostgresRelationalStorageExceptionEntry\[\];/);
+  assert.match(declarations, /opaqueIds\?: PostgresRelationalStorageExceptionEntry\[\];/);
+  assert.match(declarations, /opaqueJson\?: PostgresRelationalStorageExceptionEntry\[\];/);
+  assert.match(declarations, /checkJson\?: boolean;/);
+  assert.match(declarations, /checkSharedPrimaryKeys\?: boolean;/);
+  assert.match(declarations, /sharedPrimaryKeys\?: PostgresRelationalStorageExceptionEntry\[\];/);
   assert.match(declarations, /type: string;/);
   assert.match(declarations, /object: string;/);
+  assert.match(declarations, /pattern: string;/);
   assert.match(declarations, /reason: string;/);
   assert.ok(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8").includes(

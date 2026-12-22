@@ -1,7 +1,6 @@
 use super::csp_strings::{
     is_csp_identifier, is_static_csp_policy_string, try_collect_array, try_collect_binary,
-    try_collect_call, try_collect_conditional, try_collect_logical, try_collect_object,
-    try_collect_template, CspExprResult,
+    try_collect_call, try_collect_logical, try_collect_object, try_collect_template, CspExprResult,
 };
 use super::jsx::record_jsx_element;
 use super::url::is_global_or_bare;
@@ -74,10 +73,7 @@ impl<'a> Visit<'a> for OriginVisitor<'_> {
     }
 
     fn visit_conditional_expression(&mut self, expr: &ConditionalExpression<'a>) {
-        self.visit_csp_expr(
-            |_| try_collect_conditional(expr),
-            |this| walk::walk_conditional_expression(this, expr),
-        );
+        self.visit_scoped_conditional(expr);
     }
 
     fn visit_logical_expression(&mut self, expr: &LogicalExpression<'a>) {

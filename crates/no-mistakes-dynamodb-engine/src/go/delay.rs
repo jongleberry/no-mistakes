@@ -35,8 +35,12 @@ impl Delay<'_> {
         match node.kind() {
             "parenthesized_expression" => self.bounds(children(node).next()?),
             "identifier" => {
-                let (id, max) = self.counter?;
-                (text(node, s) == id).then_some((0, i64::from(max) - 1))
+                let name = text(node, s);
+                if let Some((_, max)) = self.counter.filter(|(id, _)| *id == name) {
+                    return Some((0, i64::from(max) - 1));
+                }
+                let v = i64::from(super::bounds::constant(node, s, name)?);
+                Some((v, v))
             }
             "int_literal" => {
                 let v = text(node, s).replace('_', "").parse().ok()?;

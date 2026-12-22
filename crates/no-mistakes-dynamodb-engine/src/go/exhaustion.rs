@@ -1,119 +1,124 @@
 use super::{
     response::{leftovers, mentions},
-    retry::compact,
     syntax::{children, text},
 };
-use crate::native_retry::Path;
+use crate::native_retry::{after, branches, Path};
 use tree_sitter::Node;
+
+fn function(node: Node<'_>) -> Option<Node<'_>> {
+    std::iter::successors(node.parent(), Node::parent).find(|n| {
+        matches!(
+            n.kind(),
+            "function_declaration" | "method_declaration" | "func_literal"
+        )
+    })
+}
+
+// A bare return forwards the named result only if the loop writes that binding.
+fn declares(n: Node<'_>, s: &str, id: &str) -> bool {
+    children(n).any(|p| children(p).any(|v| v.kind() == "identifier" && text(v, s) == id))
+}
+
+fn local(f: Node<'_>, node: Node<'_>, s: &str, id: &str, named: bool) -> bool {
+    super::syntax::executable(f, true)
+        .take_while(|v| v.start_byte() < node.start_byte())
+        .filter(|v| super::scope_end(*v) >= node.end_byte())
+        // In the function block, a short declaration reuses the result.
+        .filter(|n| !named || n.parent().and_then(|p| p.parent()) != f.child_by_field_name("body"))
+        .any(|n| match n.kind() {
+            "short_var_declaration" => n
+                .child_by_field_name("left")
+                .is_some_and(|v| mentions(v, s, id)),
+            "var_spec" => children(n).any(|v| v.kind() == "identifier" && text(v, s) == id),
+            _ => false,
+        })
+}
+
+pub(super) fn named_result(n: Node<'_>, s: &str, id: &str) -> bool {
+    function(n).is_some_and(|f| {
+        f.child_by_field_name("result")
+            .is_some_and(|r| declares(r, s, id))
+            && !local(f, n, s, id, true)
+    })
+}
+
 pub(super) fn exhaustion(
-    mut node: Node<'_>,
+    node: Node<'_>,
     s: &str,
     pending: &str,
     forward: Option<(&str, &str)>,
 ) -> Path {
-    loop {
-        while let Some(next) = node.next_named_sibling() {
-            if next.kind() == "return_statement"
-                && children(next).next().is_none()
-                && (named_result(next, s, pending)
-                    || forward.is_some_and(|(out, _)| named_result(next, s, out)))
-            {
-                return Path::Return;
-            }
-            node = next;
-            if let Some(path) = leftovers(next, s, pending, pending) {
+    let Some(f) = function(node) else {
+        return Path::Preserve;
+    };
+    if f.kind() == "func_literal"
+        && !["parameters", "result"]
+            .iter()
+            .filter_map(|k| f.child_by_field_name(k))
+            .any(|v| declares(v, s, pending))
+        && !local(f, node, s, pending, false)
+    {
+        return Path::Preserve;
+    }
+    let field = forward.map(|(id, key)| format!("{id}.{key}"));
+    let mut names = vec![(pending, pending)];
+    if let Some(((id, _), field)) = forward.zip(field.as_deref()) {
+        names.push((id, field));
+    }
+    let forwards = names.iter().any(|(id, _)| named_result(node, s, id));
+    let uses = Uses { s, names, forwards };
+    for n in std::iter::successors(Some(node), Node::parent).take_while(|n| *n != f) {
+        if n != node && n.kind() == "for_statement" {
+            return Path::Preserve;
+        }
+        if n.parent().is_some_and(|p| p.kind() == "statement_list") {
+            let mut tail = std::iter::successors(n.next_named_sibling(), Node::next_named_sibling);
+            if let Some(path) = tail.find_map(|v| uses.statement(v)) {
                 return path;
             }
-            if let Some((out, key)) = forward {
-                let field = format!("{out}.{key}");
-                if let Some(path) = leftovers(next, s, out, &field) {
-                    return path;
-                }
-                if next.kind() == "return_statement"
-                    && children(next)
-                        .flat_map(children)
-                        .any(|v| text(v, s) == out || compact(v, s) == field)
-                {
-                    return Path::Return;
-                }
-                if mentions(next, s, out) {
-                    return Path::Uncertain;
-                }
-            }
-            if next.kind() == "return_statement" {
-                if children(next).flat_map(children).any(|v| {
-                    v.kind() == "call_expression"
-                        && matches!(
-                            super::selector(v, s),
-                            Some(("fmt", "Errorf") | ("errors", "New"))
-                        )
-                }) {
-                    return Path::Checked;
-                }
-                if children(next)
-                    .flat_map(children)
-                    .any(|v| text(v, s) == pending)
-                {
-                    return Path::Return;
-                }
-                if matches!(
-                    compact(next, s).as_str(),
-                    "returnnil" | "returnnil,nil" | "return"
-                ) {
-                    return Path::Discard;
-                }
-            }
-            if mentions(next, s, pending) {
-                return Path::Uncertain;
-            }
-            if !matches!(
-                next.kind(),
-                "comment"
-                    | "expression_statement"
-                    | "short_var_declaration"
-                    | "assignment_statement"
-            ) {
-                return Path::Preserve;
-            }
         }
-        let Some(block) = node.parent().and_then(|list| list.parent()) else {
-            return Path::Preserve;
-        };
-        let Some(owner) = block.parent() else {
-            return Path::Preserve;
-        };
-        node = match owner.kind() {
-            "function_declaration" | "method_declaration" | "func_literal" => return Path::Discard,
-            "if_statement" => {
-                let mut outer = owner;
-                while let Some(parent) = outer.parent().filter(|p| p.kind() == "if_statement") {
-                    outer = parent;
-                }
-                outer
-            }
-            "statement_list" => block,
-            _ => return Path::Preserve,
-        };
     }
+    Path::Discard
 }
 
-pub(super) fn named_result(node: Node<'_>, s: &str, name: &str) -> bool {
-    let Some(result) = std::iter::successors(node.parent(), Node::parent)
-        .find(|n| {
-            matches!(
-                n.kind(),
-                "function_declaration" | "method_declaration" | "func_literal"
-            )
-        })
-        .and_then(|f| f.child_by_field_name("result"))
-    else {
-        return false;
-    };
-    children(result).any(|p| {
-        let mut cursor = p.walk();
-        let found = p
-            .children_by_field_name("name", &mut cursor)
-            .any(|id| text(id, s) == name);
-        found
-    })
+struct Uses<'a> {
+    s: &'a str,
+    names: Vec<(&'a str, &'a str)>,
+    forwards: bool,
+}
+impl Uses<'_> {
+    fn statement(&self, n: Node<'_>) -> Option<Path> {
+        let s = self.s;
+        let reads = |v| self.names.iter().any(|(id, _)| mentions(v, s, id));
+        match n.kind() {
+            "block" | "statement_list" => return children(n).find_map(|c| self.statement(c)),
+            "if_statement" => {
+                if let Some(path) = self
+                    .names
+                    .iter()
+                    .find_map(|(id, field)| leftovers(n, s, id, field))
+                {
+                    return Some(path);
+                }
+                if children(n).take_while(|v| v.kind() != "block").any(reads) {
+                    return Some(Path::Preserve);
+                }
+                let arm = |k: &str| n.child_by_field_name(k).and_then(|v| self.statement(v));
+                return branches(arm("consequence"), arm("alternative"));
+            }
+            "return_statement" if self.forwards && children(n).next().is_none() => {
+                return Some(Path::Return)
+            }
+            "return_statement"
+                if self
+                    .names
+                    .iter()
+                    .any(|(id, field)| super::response::forwards(n, s, id, field)) =>
+            {
+                return Some(Path::Return)
+            }
+            _ => {}
+        }
+        after(reads(n), n.kind() == "return_statement")
+    }
 }

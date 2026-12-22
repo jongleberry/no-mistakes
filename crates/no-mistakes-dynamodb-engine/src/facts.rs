@@ -80,6 +80,8 @@ pub struct DynamoOperationFact {
     pub unprocessed: DynamoBatchUnprocessedState,
     #[serde(skip)]
     pub unproven_counted_retry: bool,
+    #[serde(skip)]
+    pub unproven_delay: bool,
     // Exhaustion is independent of which entries reached each retry.
     #[serde(skip)]
     pub retry_exhaustion: Option<DynamoBatchUnprocessedState>,

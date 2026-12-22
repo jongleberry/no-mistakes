@@ -2,7 +2,7 @@ use super::retry::compact;
 use super::syntax::{children, text};
 use tree_sitter::Node;
 
-fn constant(node: Node<'_>, s: &str, id: &str) -> Option<u32> {
+pub(super) fn constant(node: Node<'_>, s: &str, id: &str) -> Option<u32> {
     let function = std::iter::successors(node.parent(), Node::parent)
         .find(|p| matches!(p.kind(), "function_declaration" | "method_declaration"))?;
     let mut stack = vec![function];

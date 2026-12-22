@@ -12,6 +12,10 @@ pub(super) fn sign(expr: &Expr, id: Option<&str>, scope: &Scope) -> Option<bool>
             _ => int_literal(expr).map(|v| v > 0),
         },
         Expr::Name(_) if id.is_some() && name(expr) == id => Some(false),
+        Expr::Name(n) => match scope.get(n.id.as_str()) {
+            Some(Binding::IntVar(Some(v))) => Some(*v > 0),
+            _ => None,
+        },
         Expr::BinOp(b) => match b.op {
             Operator::Pow
                 if int_literal(&b.left) == Some(2) && id.is_some() && name(&b.right) == id =>

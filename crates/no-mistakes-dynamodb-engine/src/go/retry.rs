@@ -1,9 +1,11 @@
 use super::{
-    arg, batch, children, selector, stable,
+    arg, batch, children,
+    response::{guard, mentions},
+    selector, stable,
     syntax::{call, statements},
     text, DynamoOperationFact, Node,
 };
-use crate::native_retry::{field, Path};
+use crate::native_retry::{field, Delay, Path};
 
 pub(super) fn apply(
     op: &mut DynamoOperationFact,
@@ -20,23 +22,18 @@ pub(super) fn apply(
     let Some(loop_node) = std::iter::successors(c.parent(), Node::parent)
         .take_while(|n| *n != function && n.kind() != "func_literal")
         .find(|n| n.kind() == "for_statement")
+        .filter(|n| !children(*n).any(|c| c.kind() == "range_clause"))
     else {
         fallback().apply(op);
         return;
     };
-    if children(loop_node).any(|child| child.kind() == "range_clause") {
-        fallback().apply(op);
-        return;
-    }
-    let time = packages
-        .iter()
-        .find(|(id, path)| *path == "time" && stable(function, s, id, None))
-        .map(|p| p.0);
-    let rand = packages
-        .iter()
-        .find(|(id, path)| *path == "math/rand" && stable(function, s, id, None))
-        .map(|p| p.0);
-    let time = time.map(|pkg| (pkg, rand));
+    let package = |path: &str| {
+        packages
+            .iter()
+            .find(|(id, p)| *p == path && stable(function, s, id, None))
+            .map(|p| p.0)
+    };
+    let time = package("time").map(|pkg| (pkg, package("math/rand")));
     let path =
         batch::get(body, "RequestItems", s).and_then(|req| prove(c, req, loop_node, key, s, time));
     path.unwrap_or_else(fallback).apply(op);
@@ -46,15 +43,32 @@ pub(super) fn compact(n: Node<'_>, s: &str) -> String {
     text(n, s).split_whitespace().collect()
 }
 
-fn sleep(stmt: Node<'_>, s: &str, time: Option<(&str, Option<&str>)>, n: Node<'_>) -> bool {
-    let Some((pkg, rand)) = time else {
-        return false;
+fn sleep(
+    stmt: Node<'_>,
+    s: &str,
+    time: Option<(&str, Option<&str>)>,
+    n: Node<'_>,
+) -> Option<Delay> {
+    let (pkg, rand) = time?;
+    let c = call(stmt).filter(|c| selector(*c, s) == Some((pkg, "Sleep")))?;
+    let v = arg(c, 0)?;
+    if !super::delay::positive(v, s, pkg, rand, super::bounds::counter(n, s)) {
+        return Some(Delay::Unknown);
+    }
+    let literal = match v.kind() {
+        "selector_expression" => true,
+        "binary_expression" => {
+            v.child_by_field_name("left")?.kind() == "int_literal"
+                && text(v.child_by_field_name("operator")?, s) == "*"
+                && v.child_by_field_name("right")?.kind() == "selector_expression"
+        }
+        _ => false,
     };
-    let Some(c) = call(stmt).filter(|c| selector(*c, s) == Some((pkg, "Sleep"))) else {
-        return false;
-    };
-    let Some(delay) = arg(c, 0) else { return false };
-    super::delay::positive(delay, s, pkg, rand, super::bounds::counter(n, s))
+    Some(if literal {
+        Delay::Literal
+    } else {
+        Delay::Computed
+    })
 }
 
 fn prove(
@@ -82,56 +96,34 @@ fn prove(
     if req.kind() != "identifier" || response == pending || err == pending {
         return None;
     }
-    if let [guard, rest @ ..] = tail {
-        if super::response::guard(*guard, s, &format!("{err}!=nil")) {
+    let bounded = super::bounds::bounded(n, s);
+    if let [v, rest @ ..] = tail {
+        if guard(*v, s, &format!("{err}!=nil")) {
             tail = rest;
         }
     }
-    let full = || {
-        // A for-clause may rebind or index the request between calls.
+    if tail.is_empty() || matches!(tail,[v] if sleep(*v,s,time,n).is_some_and(|d|d!=Delay::Unknown))
+    {
         let header = children(n).find(|c| c.kind() == "for_clause")?;
-        let mut stack = vec![header];
-        while let Some(part) = stack.pop() {
-            if part.kind() == "identifier" && text(part, s) == pending {
-                return None;
-            }
-            stack.extend(children(part));
-        }
-        super::bounds::bounded(n, s).then_some(Path::Full)
-    };
-    let Some((update, rest)) = tail.split_first() else {
-        return full();
-    };
-    if sleep(*update, s, time, n) && rest.is_empty() {
-        return full();
+        return (bounded && !mentions(header, s, pending)).then_some(Path::Full);
     }
+    let (update, rest) = tail.split_first()?;
     if response == "_"
         || update.kind() != "assignment_statement"
         || compact(*update, s) != format!("{pending}={response}.{key}")
     {
         return None;
     }
-    tail = rest;
-    if let [guard, rest @ ..] = tail {
-        if super::response::guard(*guard, s, &format!("len({pending})==0")) {
-            tail = rest;
-        }
-    }
+    tail = match rest {
+        [v, more @ ..] if guard(*v, s, &format!("len({pending})==0")) => more,
+        _ => rest,
+    };
     let delay = match tail {
-        [] => false,
-        [stmt] if stmt.kind() == "expression_statement" && sleep(*stmt, s, time, n) => true,
+        [] => Delay::Immediate,
+        [stmt] if stmt.kind() == "expression_statement" => sleep(*stmt, s, time, n)?,
         _ => return None,
     };
-    Some(crate::native_retry::subset(
-        super::bounds::bounded(n, s),
-        delay,
-        || {
-            super::exhaustion::exhaustion(
-                n,
-                s,
-                pending,
-                (first.kind() == "assignment_statement").then_some((response, key)),
-            )
-        },
-    ))
+    let forward = (first.kind() == "assignment_statement").then_some((response, key));
+    let path = super::exhaustion::exhaustion(n, s, pending, forward);
+    Some(crate::native_retry::subset(bounded, delay, path))
 }

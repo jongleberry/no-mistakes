@@ -4,7 +4,7 @@ use super::{
 };
 use crate::{
     facts::DynamoOperationFact,
-    native_retry::{field, Path},
+    native_retry::{field, Delay, Path},
 };
 use ruff_python_ast::{Expr, ExprCall, Stmt, UnaryOp};
 use ruff_text_size::Ranged;
@@ -85,21 +85,26 @@ pub(super) fn bounded(expr: &Expr, scope: &Scope) -> bool {
         && bound.is_some_and(|n| n > 1)
 }
 
-fn sleep(stmt: &Stmt, scope: &Scope, counter: Option<&Expr>) -> bool {
-    let Stmt::Expr(e) = stmt else { return false };
-    let Expr::Call(c) = e.value.as_ref() else {
-        return false;
+fn sleep(stmt: &Stmt, scope: &Scope, counter: Option<&Expr>) -> Option<Delay> {
+    let call = stmt.as_expr_stmt()?.value.as_call_expr()?;
+    let a = call.func.as_attribute_expr()?;
+    let [n] = &*call.arguments.args else {
+        return None;
     };
-    let Expr::Attribute(a) = c.func.as_ref() else {
-        return false;
-    };
-    a.attr.as_str() == "sleep"
-        && matches!(
-            name(&a.value).and_then(|n| scope.get(n)),
-            Some(Binding::TimeModule)
-        )
-        && c.arguments.keywords.is_empty()
-        && matches!(&*c.arguments.args,[n] if super::sign::sign(n,counter.and_then(name),scope)==Some(true))
+    if a.attr.as_str() != "sleep"
+        || !matches!(scope.get(name(&a.value)?), Some(Binding::TimeModule))
+        || !call.arguments.keywords.is_empty()
+    {
+        return None;
+    }
+    if super::sign::sign(n, counter.and_then(name), scope) != Some(true) {
+        return Some(Delay::Unknown);
+    }
+    Some(if n.is_number_literal_expr() {
+        Delay::Literal
+    } else {
+        Delay::Computed
+    })
 }
 
 pub(super) fn inside(
@@ -107,7 +112,7 @@ pub(super) fn inside(
     bounded: bool,
     scope: &Scope,
     counter: Option<&Expr>,
-    exhaustion: impl FnOnce(&str, &str, &str) -> Path,
+    exhaustion: Path,
 ) -> Option<Proof> {
     let (response, value) = assignment(body.first()?)?;
     let call = value.as_call_expr()?;
@@ -124,15 +129,14 @@ pub(super) fn inside(
     {
         return None;
     }
-    let proof = |path| Some(Proof(call.start().to_u32(), path));
+    let start = call.start().to_u32();
     let Some((target, rhs)) = body.get(1).and_then(assignment) else {
-        return if bounded
-            && (body.len() == 1 || (body.len() == 2 && sleep(&body[1], scope, counter)))
-        {
-            proof(Path::Full)
-        } else {
-            None
+        let full = match &body[1..] {
+            [] => true,
+            [s] => sleep(s, scope, counter)? != Delay::Unknown,
+            _ => false,
         };
+        return (full && bounded).then_some(Proof(start, Path::Full));
     };
     if target != pending || !subset(rhs, response, key) {
         return None;
@@ -146,13 +150,12 @@ pub(super) fn inside(
         }
     }
     let delay = match tail {
-        [] => false,
-        [stmt] if sleep(stmt, scope, counter) => true,
+        [] => Delay::Immediate,
+        [stmt] => sleep(stmt, scope, counter)?,
         _ => return None,
     };
-    proof(crate::native_retry::subset(bounded, delay, || {
-        exhaustion(pending, response, key)
-    }))
+    let path = crate::native_retry::subset(bounded, delay, exhaustion);
+    Some(Proof(start, path))
 }
 
 pub(super) fn returned_call(expr: &Expr) -> Option<&ExprCall> {

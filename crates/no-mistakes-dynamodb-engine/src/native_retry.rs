@@ -18,13 +18,29 @@ pub(crate) enum Path {
     Return,
     Checked,
     Full,
-    Subset {
-        exhaustion: Option<Batch>,
-        bounded: bool,
-        delay: bool,
-    },
+    Subset(Retry, Option<Batch>),
+    Delay,
     Uncertain,
     Preserve,
+}
+
+// A use we cannot classify ends the proof, including the creation of an alias.
+// An unrelated statement only ends it if it leaves the function.
+pub(crate) fn after(mentions: bool, exits: bool) -> Option<Path> {
+    if mentions {
+        Some(Path::Preserve)
+    } else {
+        exits.then_some(Path::Discard)
+    }
+}
+
+// One losing branch suffices. Otherwise keep scanning if either arm falls through.
+pub(crate) fn branches(a: Option<Path>, b: Option<Path>) -> Option<Path> {
+    match (a, b) {
+        (Some(Path::Discard), _) | (_, Some(Path::Discard)) => Some(Path::Discard),
+        (Some(Path::Preserve), Some(_)) | (Some(_), Some(Path::Preserve)) => Some(Path::Preserve),
+        (a, b) => a.and(b),
+    }
 }
 
 impl Path {
@@ -35,43 +51,49 @@ impl Path {
             Self::Return => (Batch::ReturnedToCaller, Retry::None),
             Self::Full => (Batch::RetriedFullBatch, Retry::RetryingFullBatch),
             Self::Preserve => return,
-            Self::Uncertain => (Batch::Unknown, Retry::Unknown),
-            Self::Subset {
-                bounded,
-                delay,
-                exhaustion,
-            } => {
+            Self::Delay | Self::Uncertain => {
+                op.unproven_delay = matches!(self, Self::Delay);
+                (Batch::Unknown, Retry::Unknown)
+            }
+            Self::Subset(retry, exhaustion) => {
                 op.retry_exhaustion = exhaustion;
-                (
-                    Batch::HandledOnlyUnprocessed,
-                    if !bounded {
-                        Retry::Unknown
-                    } else if delay {
-                        Retry::BoundedWithBackoff
-                    } else {
-                        Retry::BoundedImmediate
-                    },
-                )
+                (Batch::HandledOnlyUnprocessed, retry)
             }
         };
     }
 }
 
-pub(crate) fn subset(bounded: bool, delay: bool, exhaustion: impl FnOnce() -> Path) -> Path {
-    let exhaustion = if bounded {
-        match exhaustion() {
-            Path::Return | Path::Checked | Path::Preserve => None,
-            Path::Discard => Some(Batch::Discarded),
-            _ => Some(Batch::Unknown),
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Delay {
+    Immediate,
+    Literal,
+    Computed,
+    Unknown,
+}
+
+pub(crate) fn subset(bounded: bool, delay: Delay, path: Path) -> Path {
+    use Delay::{Computed, Immediate, Unknown};
+    match (delay, path) {
+        (_, Path::Delay) | (Unknown, Path::Checked | Path::Return) if bounded => {
+            return Path::Delay
         }
-    } else {
-        None
-    };
-    Path::Subset {
-        bounded,
-        delay,
-        exhaustion,
+        (Unknown, Path::Discard) if bounded => return Path::Discard,
+        // For opaque uses keep the pre-existing proof, which accepted only literal waits.
+        (Computed, Path::Preserve | Path::Uncertain) | (Unknown, _) => return Path::Uncertain,
+        _ => {}
     }
+    if !bounded {
+        return Path::Subset(Retry::Unknown, None);
+    }
+    let retry = if delay == Immediate {
+        Retry::BoundedImmediate
+    } else {
+        Retry::BoundedWithBackoff
+    };
+    Path::Subset(
+        retry,
+        matches!(path, Path::Discard).then_some(Batch::Discarded),
+    )
 }
 
 // Some(false) is nonnegative and may be zero, None has no sign proof.

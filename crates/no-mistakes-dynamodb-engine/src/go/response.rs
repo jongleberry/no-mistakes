@@ -41,23 +41,9 @@ pub(super) fn leftovers(stmt: Node<'_>, s: &str, out: &str, field: &str) -> Opti
             if children(last).next().is_none() && super::exhaustion::named_result(last, s, out) {
                 return Some(Path::Return);
             }
-            let values = children(last).flat_map(children);
-            let mut empty = true;
-            for v in values {
-                if text(v, s) == out || compact(v, s) == field {
-                    return Some(Path::Checked);
-                }
-                if v.kind() == "call_expression"
-                    && matches!(
-                        super::selector(v, s),
-                        Some(("fmt", "Errorf") | ("errors", "New"))
-                    )
-                {
-                    return Some(Path::Checked);
-                }
-                empty &= v.kind() == "nil";
-            }
-            Some(if only && empty {
+            Some(if forwards(last, s, out, field) {
+                Path::Checked
+            } else if only && children(last).flat_map(children).all(|v| v.kind() == "nil") {
                 Path::Discard
             } else {
                 Path::Uncertain
@@ -72,6 +58,17 @@ pub(super) fn leftovers(stmt: Node<'_>, s: &str, out: &str, field: &str) -> Opti
         }
         _ => Some(Path::Uncertain),
     }
+}
+
+pub(super) fn forwards(stmt: Node<'_>, s: &str, out: &str, field: &str) -> bool {
+    children(stmt).flat_map(children).any(|v| {
+        text(v, s) == out
+            || compact(v, s) == field
+            || matches!(
+                super::selector(v, s),
+                Some(("fmt", "Errorf") | ("errors", "New"))
+            )
+    })
 }
 
 pub(super) fn mentions(node: Node<'_>, s: &str, id: &str) -> bool {
@@ -108,18 +105,15 @@ fn assigned(c: Node<'_>, s: &str, key: &str) -> Option<Path> {
                 return Some(path);
             }
         }
-        if straight
-            && next.kind() == "return_statement"
-            && children(next).next().is_none()
-            && super::exhaustion::named_result(next, s, out)
-        {
-            return Some(Path::Return);
-        }
-        if straight
-            && next.kind() == "return_statement"
-            && children(next.named_child(0)?).any(|v| text(v, s) == out || compact(v, s) == field)
-        {
-            return Some(Path::Return);
+        if straight && next.kind() == "return_statement" {
+            let bare = children(next).next().is_none();
+            if bare && super::exhaustion::named_result(stmt, s, out)
+                || children(next)
+                    .flat_map(children)
+                    .any(|v| text(v, s) == out || compact(v, s) == field)
+            {
+                return Some(Path::Return);
+            }
         }
         if mentions(next, s, out) {
             return None;

@@ -122,6 +122,11 @@ fn check_batch_and_retry(
             fact.line,
             "Cannot prove the retry limit. Use a counted loop with a literal or same-file constant bound.".to_owned(),
         ),
+        DynamoBatchUnprocessedState::Unknown if fact.unproven_delay => emit(
+            "unproven-batch-handling",
+            fact.line,
+            "Cannot prove the retry delay is positive. Use a positive literal or same-file constant as the base delay, including on the first attempt.".to_owned(),
+        ),
         DynamoBatchUnprocessedState::Unknown if native_batch || fact.retry_exhaustion.is_some() => emit(
             "unproven-batch-handling",
             fact.line,

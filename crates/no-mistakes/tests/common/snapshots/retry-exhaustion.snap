@@ -14,7 +14,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "batch.go",
           "line": 103,
-          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "message": "Cannot prove the retry delay is positive. Use a positive literal or same-file constant as the base delay, including on the first attempt.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})",
           "target": "unproven-batch-handling"
@@ -38,7 +38,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "batch.go",
           "line": 40,
-          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "message": "Cannot prove the retry delay is positive. Use a positive literal or same-file constant as the base delay, including on the first attempt.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})",
           "target": "unproven-batch-handling"
@@ -46,7 +46,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "batch.go",
           "line": 79,
-          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "message": "Cannot prove the retry delay is positive. Use a positive literal or same-file constant as the base delay, including on the first attempt.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})",
           "target": "unproven-batch-handling"
@@ -70,7 +70,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "batch.py",
           "line": 132,
-          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "message": "Cannot prove the retry delay is positive. Use a positive literal or same-file constant as the base delay, including on the first attempt.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "response = client.batch_write_item(RequestItems=pending)",
           "target": "unproven-batch-handling"
@@ -78,7 +78,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "batch.py",
           "line": 141,
-          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "message": "Cannot prove the retry delay is positive. Use a positive literal or same-file constant as the base delay, including on the first attempt.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "response = client.batch_write_item(RequestItems=pending)",
           "target": "unproven-batch-handling"
@@ -94,7 +94,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "batch.py",
           "line": 164,
-          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "message": "Cannot prove the retry delay is positive. Use a positive literal or same-file constant as the base delay, including on the first attempt.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "response = client.batch_write_item(RequestItems=pending)",
           "target": "unproven-batch-handling"
@@ -102,7 +102,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "batch.py",
           "line": 27,
-          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "message": "Cannot prove the retry delay is positive. Use a positive literal or same-file constant as the base delay, including on the first attempt.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "response = client.batch_write_item(RequestItems=pending)",
           "target": "unproven-batch-handling"
@@ -110,7 +110,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "batch.py",
           "line": 57,
-          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "message": "Cannot prove the retry delay is positive. Use a positive literal or same-file constant as the base delay, including on the first attempt.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "response = client.batch_write_item(RequestItems=pending)",
           "target": "unproven-batch-handling"
@@ -126,7 +126,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "batch.py",
           "line": 75,
-          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "message": "Cannot prove the retry delay is positive. Use a positive literal or same-file constant as the base delay, including on the first attempt.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "response = client.batch_write_item(RequestItems=pending)",
           "target": "unproven-batch-handling"
@@ -149,16 +149,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "batch.ts",
-          "line": 110,
-          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
-          "rule": "dynamodb-access-safety",
-          "sourceLine": "const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));",
-          "target": "unproven-batch-handling"
-        },
-        {
-          "file": "batch.ts",
           "line": 119,
-          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "message": "Cannot prove the retry delay is positive. Use a positive literal or same-file constant as the base delay, including on the first attempt.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));",
           "target": "unproven-batch-handling"
@@ -166,7 +158,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "batch.ts",
           "line": 128,
-          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "message": "Cannot prove the retry delay is positive. Use a positive literal or same-file constant as the base delay, including on the first attempt.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));",
           "target": "unproven-batch-handling"
@@ -174,7 +166,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "batch.ts",
           "line": 25,
-          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "message": "Cannot prove the retry delay is positive. Use a positive literal or same-file constant as the base delay, including on the first attempt.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));",
           "target": "unproven-batch-handling"
@@ -182,15 +174,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "batch.ts",
           "line": 54,
-          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
-          "rule": "dynamodb-access-safety",
-          "sourceLine": "const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));",
-          "target": "unproven-batch-handling"
-        },
-        {
-          "file": "batch.ts",
-          "line": 63,
-          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "message": "Cannot prove the retry delay is positive. Use a positive literal or same-file constant as the base delay, including on the first attempt.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));",
           "target": "unproven-batch-handling"
@@ -206,7 +190,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "batch.ts",
           "line": 72,
-          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "message": "Cannot prove the retry delay is positive. Use a positive literal or same-file constant as the base delay, including on the first attempt.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));",
           "target": "unproven-batch-handling"

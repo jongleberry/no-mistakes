@@ -26,7 +26,7 @@ pub fn source_waivers(
     let rust = file.rust.as_ref().map(|facts| LockReasonSyntax {
         function_scope_changes: facts.function_scope_changes.clone(),
         statements: facts.statements.clone(),
-        block_opens: facts.block_opens.clone(),
+        ordering_statements: facts.ordering_statements.clone(),
         siblings: facts.siblings.clone(),
         semicolons: facts.semicolons.clone(),
         ..Default::default()
@@ -39,10 +39,11 @@ pub fn source_waivers(
     let syntax = rust.as_ref().or(syntax)?;
     let mut index = CommentIndex::for_ts(source, syntax, &file.source_comment_spans, &lock_sites);
     // Lock reasons retain their call/declaration windows. Only ordering uses
-    // the whole enclosing statement for both leading and trailing markers.
-    if !is_rust {
-        index.statements.clone_from(&syntax.ordering_statements);
-    }
+    // control-body-aware statement spans for both leading and trailing markers.
+    index
+        .ordering_statements
+        .clone_from(&syntax.ordering_statements);
+    index.block_opens.clear();
     index.call_ends.clear();
     index.declarations.clear();
     let mut calls = sites::site_spans(&index, file, is_rust);
@@ -69,11 +70,16 @@ impl CommentIndex {
     ) -> bool {
         let (offset, _) = call;
         let statement = self.statement_at(offset);
-        let calls = statement.map_or(calls, |(start, end, _)| {
-            let first = calls.partition_point(|&(pos, _)| pos < start);
-            let last = calls.partition_point(|&(pos, _)| pos < end);
-            &calls[first..last]
-        });
+        let scoped_calls: Vec<(u32, u32)> = statement
+            .map_or(calls, |(start, end, _)| {
+                let first = calls.partition_point(|&(pos, _)| pos < start);
+                let last = calls.partition_point(|&(pos, _)| pos < end);
+                &calls[first..last]
+            })
+            .iter()
+            .copied()
+            .filter(|&(other, _)| !self.in_foreign_body(offset, other))
+            .collect();
         let scope = self.function_scope_at(offset);
         let start = self.position(offset as usize);
         let (inline, above) = self.ts_comments(start, offset);
@@ -82,6 +88,9 @@ impl CommentIndex {
                 return false;
             }
             let byte = (self.line_starts[c.start_line - 1] + c.start_col - 1) as u32;
+            if self.in_foreign_body(offset, byte) {
+                return false;
+            }
             let stop = self.line_starts[c.end_line - 1] + c.end_col - 1;
             let sibling_end = self
                 .siblings
@@ -90,7 +99,7 @@ impl CommentIndex {
                 .map(|s| s.end)
                 .min();
             comment_contains_directive(&source[byte as usize..stop], directive)
-                && owns_marker(call, byte, calls, sibling_end)
+                && owns_marker(call, byte, &scoped_calls, sibling_end)
         };
         if inline.into_iter().any(owns)
             || above.into_iter().flatten().any(|line| {

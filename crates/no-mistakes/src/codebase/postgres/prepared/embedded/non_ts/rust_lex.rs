@@ -34,6 +34,7 @@ pub(super) fn facts(file: &syn::File, semicolons: Vec<u32>) -> RustSourceFacts {
         call_sites: call_sites::call_sites(file),
         semicolons,
         statements: call_sites::statements(file),
+        ordering_statements: call_sites::ordering_statements(file),
         block_opens: call_sites::block_opens(file),
         siblings: call_sites::siblings(file),
     }

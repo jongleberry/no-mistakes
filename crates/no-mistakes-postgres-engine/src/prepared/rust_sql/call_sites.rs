@@ -1,7 +1,9 @@
 use syn::{ext::IdentExt, spanned::Spanned, visit::Visit, ExprCall, ExprMethodCall};
 
+mod ordering;
 mod siblings;
 mod statements;
+pub use ordering::ordering_statements;
 pub use siblings::{siblings, Sibling};
 pub use statements::{block_opens, statements};
 
@@ -25,6 +27,8 @@ pub struct RustSourceFacts {
     pub semicolons: Vec<u32>,
     /// Statement byte ranges (start, end before its `;`), sorted by start.
     pub statements: Vec<(u32, u32)>,
+    /// Control-flow-aware statement and body ranges for ordering rules.
+    pub ordering_statements: Vec<crate::lock_reason::OrderingStatement>,
     /// Offsets of nested block `{`, sorted; see `block_opens`.
     pub block_opens: Vec<u32>,
     /// Non-last sibling expressions; see `siblings`.

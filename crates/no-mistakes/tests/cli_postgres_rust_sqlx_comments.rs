@@ -347,3 +347,80 @@ fn ordering_deferred_await_waivers_snapshot() {
         assert_eq!(count("abstain", None), 1, "{rule}");
     }
 }
+
+#[test]
+fn ordering_control_header_waivers_snapshot() {
+    let ts_files: &[(&str, &[u64])] = &[
+        (
+            "src/headers.ts",
+            &[4, 9, 24, 29, 44, 49, 64, 69, 84, 89, 104, 111],
+        ),
+        ("src/with.ts", &[4, 9, 22]),
+        (
+            "src/branches_and_unbraced.ts",
+            &[
+                7, 12, 14, 31, 41, 47, 54, 64, 87, 95, 116, 118, 124, 126, 128, 130,
+            ],
+        ),
+    ];
+    let rs_files: &[(&str, &[u64])] = &[
+        (
+            "src/headers.rs",
+            &[2, 7, 22, 27, 42, 47, 62, 67, 82, 87, 102, 110, 128, 133],
+        ),
+        (
+            "src/branches_and_callbacks.rs",
+            &[2, 12, 18, 25, 32, 42, 64, 70, 78, 98, 111],
+        ),
+    ];
+    for (rule, violation) in [
+        ("postgres-lock-ordering", "lock-ordering"),
+        ("postgres-conflict-ordering", "missing-canonical-order"),
+    ] {
+        for (lang, expected_files, (total, waived, violations)) in [
+            ("ts", ts_files, (55_usize, 23_usize, 31_usize)),
+            ("rs", rs_files, (48_usize, 22_usize, 25_usize)),
+        ] {
+            let fixture = format!("directive-control-{lang}");
+            let root = rules_path(rule, "fixture", &fixture);
+            let report = assert_saved_fixture_report(
+                &format!("{rule}_{fixture}").replace('-', "_"),
+                &[("ordering", root.clone(), root.join(".no-mistakes.yml"))],
+                &[],
+                &["--include-sql-verdicts"],
+            );
+            let mut expected = Vec::new();
+            for &(file, lines) in expected_files {
+                for &line in lines {
+                    expected.push((file.to_owned(), line, violation.to_owned()));
+                }
+            }
+            expected.sort();
+            assert_eq!(findings(&report["ordering"]), expected, "{rule} ({lang})");
+
+            let verdicts = report["ordering"]["report"]["sqlVerdicts"]
+                .as_array()
+                .unwrap();
+            assert_eq!(verdicts.len(), total, "{rule} ({lang})");
+            let count = |status: &str, evidence: Option<&str>| {
+                verdicts
+                    .iter()
+                    .filter(|v| {
+                        v["status"].as_str() == Some(status) && v["evidence"].as_str() == evidence
+                    })
+                    .count()
+            };
+            assert_eq!(
+                count("proven-clear", Some("policy-exemption")),
+                waived,
+                "{rule} ({lang})"
+            );
+            assert_eq!(count("proven-clear", Some("exact")), 1, "{rule} ({lang})");
+            assert_eq!(
+                count("violation", Some("exact")),
+                violations,
+                "{rule} ({lang})"
+            );
+        }
+    }
+}

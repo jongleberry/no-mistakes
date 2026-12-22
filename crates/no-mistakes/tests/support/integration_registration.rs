@@ -106,7 +106,7 @@ fn collect_undeclared_suite_files(
         }
         if path
             .extension()
-            .is_some_and(|extension| extension == "snap")
+            .is_some_and(|extension| extension == "snap" || extension == "new")
         {
             continue;
         }

@@ -1,4 +1,8 @@
 const assert = require("node:assert/strict");
+const { spawnSync } = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const test = globalThis.test || require("node:test").test;
 
 const summary = (passed) =>
@@ -62,4 +66,21 @@ test("rule-snapshots requires a filter", async () => {
   assert.equal(code, 2);
   assert.deepEqual(calls, []);
   assert.match(stderr, /usage: pnpm run snapshots/);
+});
+
+test("rule-snapshots runs when its checkout is reached through a symlink", () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "rule-snapshots-"));
+  try {
+    const checkout = path.join(directory, "checkout");
+    fs.symlinkSync(path.resolve(__dirname, "../.."), checkout, "dir");
+    const result = spawnSync(
+      process.execPath,
+      [path.join(checkout, "scripts/rule-snapshots.mjs")],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /usage: pnpm run snapshots/);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
 });

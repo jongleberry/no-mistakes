@@ -271,18 +271,23 @@ fn unknown_native_extension_returns_empty_facts() {
     assert!(facts.client_call_lines.is_empty());
 }
 
-#[test]
-fn standalone_check_detects_native_boundary_violations() {
+fn check_fixture(name: &str) -> (std::path::PathBuf, Vec<super::super::RuleFinding>) {
     let root = crate::codebase::ts_resolver::normalize_path(
         &Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/rules/server-route-client-boundary/native"),
+            .join("../../test-cases/rules/server-route-client-boundary").join(name),
     );
-    let config = crate::config::v2::load_v2_config(&root, Some(&root.join("default.yml")))
-        .expect("load native boundary config");
-    let findings = super::super::check(&root, &config).expect("standalone native boundary check");
-    assert!(findings.iter().any(|f| f.file == "rust-api/src/routes/client.rs"));
-    assert!(findings.iter().any(|f| f.file == "dotnet-api/Routes/OrdersClient.cs"));
-    assert!(findings.iter().any(|f| f.file == "swift-api/Sources/Api/Routes/ItemsClient.swift"));
+    let config = crate::config::v2::load_v2_config(&root, Some(&root.join("default.yml"))).unwrap();
+    let findings = super::super::check(&root, &config).unwrap();
+    (root, findings)
+}
+
+#[test]
+fn standalone_check_detects_native_boundary_violations() {
+    let (_, findings) = check_fixture("native");
+    for path in ["rust-api/src/routes/client.rs", "dotnet-api/Routes/OrdersClient.cs",
+                 "swift-api/Sources/Api/Routes/ItemsClient.swift"] {
+        assert!(findings.iter().any(|f| f.file == path), "{path}");
+    }
 }
 
 #[test]
@@ -397,13 +402,7 @@ fn application_builder_endpoint_callback() {
 
 #[test]
 fn global_mvc_import_only_enables_routes_in_its_project() {
-    let root = crate::codebase::ts_resolver::normalize_path(
-        &Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/rules/server-route-client-boundary/global"),
-    );
-    let config = crate::config::v2::load_v2_config(&root, Some(&root.join("default.yml")))
-        .expect("load global import config");
-    let findings = super::super::check(&root, &config).expect("check global import");
+    let (_, findings) = check_fixture("global");
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert_eq!(findings[0].file, "Api/Routes/Handler.cs");
 }
@@ -442,27 +441,15 @@ fn native_route_receivers_require_evidence() {
 
 #[test]
 fn typed_client_parameters_in_route_folders() {
-    let root = crate::codebase::ts_resolver::normalize_path(
-        &Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/rules/server-route-client-boundary/native-shadow/clients"),
-    );
-    let config = crate::config::v2::load_v2_config(&root, Some(&root.join("default.yml")))
-        .expect("load client parameter config");
-    let findings = super::super::check(&root, &config).expect("check client parameters");
+    let (_, findings) = check_fixture("native-shadow/clients");
     let mut files: Vec<_> = findings.iter().map(|finding| finding.file.as_str()).collect();
     files.sort_unstable();
     assert_eq!(files, ["dotnet-api/Routes/Items.cs", "rust-api/src/routes/client.rs"]);
 }
 
-
 #[test]
 fn external_receivers_and_project_imports() {
-    let root = crate::codebase::ts_resolver::normalize_path(
-        &Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/rules/server-route-client-boundary/receivers"),
-    );
-    let config = crate::config::v2::load_v2_config(&root, Some(&root.join("default.yml"))).unwrap();
-    let findings = super::super::check(&root, &config).unwrap();
+    let (root, findings) = check_fixture("receivers");
     let mut files: Vec<_> = findings.iter().map(|f| f.file.as_str()).collect();
     files.sort_unstable();
     assert_eq!(files, [
@@ -485,4 +472,29 @@ fn external_receivers_and_project_imports() {
             assert_eq!(facts.client_call_lines, [7], "{name}");
         }
     }
+}
+
+#[test]
+fn boundary_reuses_msbuild_between_scope_and_diagnostics() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/server-route-client-boundary/native")
+        .canonicalize()
+        .unwrap();
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let _guard = crate::diagnostics::InvocationGuard::install(observer.clone());
+    crate::ast::with_request_parse_cache(|| {
+        crate::check_runner::run_all_with_evidence(
+            root.clone(),
+            Some(root.join("dotnet.yml")),
+            None,
+            false,
+            false,
+        )
+    })
+    .unwrap();
+
+    // One configured project, requested by both phases in this check.
+    let work = observer.snapshot().work;
+    assert_eq!(work.get("msbuild.evaluations"), Some(&1));
+    assert_eq!(work.get("msbuild.requests"), Some(&2));
 }

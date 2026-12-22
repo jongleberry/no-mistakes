@@ -3,7 +3,7 @@ use oxc_ast::ast::{
     Argument, AssignmentTarget, CallExpression, Expression, IdentifierReference, NewExpression,
     Program, UnaryExpression, UnaryOperator, UpdateExpression, VariableDeclarator,
 };
-use oxc_ast_visit::Visit;
+use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{Scoping, SymbolId};
 use std::collections::{HashMap, HashSet};
 use targets::{call_receiver, chain_root, simple_target, target, target_identifier};
@@ -22,37 +22,45 @@ mod shape;
 mod targets;
 
 pub(super) fn propagated_names(program: &Program<'_>, scoping: &Scoping) -> Mutations {
-    scan(program, scoping, true)
+    scan(program, scoping, true, true)
 }
 
-/// Module-scope names that are assigned to, or mutated through a member write
-/// or an array-mutating call, anywhere in the module: export declarations,
-/// initializers, nested blocks, conditionals, loops and function bodies.
-/// Whether such code runs is undecidable, so any occurrence disqualifies the
-/// binding. A parameter or block-local variable that only shares the spelling
-/// of a module binding is a different symbol and does not count. A module
-/// binding, or part of one, passed as a call argument does count, because the
-/// callee may mutate it. `shared` is the subset whose write can reach values
-/// shared with an array this binding was copied or derived from.
+pub(super) fn importer_mutated_bindings(program: &Program<'_>) -> HashSet<String> {
+    let semantic = oxc_semantic::SemanticBuilder::new().build(program).semantic;
+    scan(program, semantic.scoping(), true, false).mutated
+}
+
+/// Module-scope names written, mutated, or passed to a callee anywhere in the
+/// module. Shadowed local bindings do not count. `shared` is the subset whose
+/// write can reach values shared with an array this binding was copied from.
 #[derive(Default)]
 pub(super) struct Mutations {
     pub mutated: HashSet<String>,
+    pub mutated_globals: HashSet<String>,
     pub shared: HashSet<String>,
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 pub(super) fn mutated_names(program: &Program<'_>, scoping: &Scoping) -> Mutations {
-    scan(program, scoping, false)
+    scan(program, scoping, false, true)
 }
 
-fn scan(program: &Program<'_>, scoping: &Scoping, propagate: bool) -> Mutations {
+fn scan(program: &Program<'_>, scoping: &Scoping, propagate: bool, for_manifest: bool) -> Mutations {
+    let safe_object_values = if for_manifest {
+        super::object_values_spans::safe_object_values_spans(program, scoping)
+    } else {
+        HashSet::new()
+    };
+    let mut links = links::Links::default();
+    links.object_patterns = for_manifest;
     let mut scan = Scan {
-        links: links::Links::default(),
+        links,
         copied: HashMap::new(),
         scoping,
         mutations: Mutations::default(),
         row_params: HashMap::new(),
         array_params: HashMap::new(),
+        safe_object_values,
     };
     scan.visit_program(program);
     if propagate {
@@ -66,11 +74,9 @@ struct Scan<'s> {
     mutations: Mutations,
     links: links::Links,
     copied: HashMap<SymbolId, u32>,
-    // Parameter provenance survives transformations independently of shape.
     row_params: HashMap<SymbolId, SymbolId>,
-    /// The module binding behind each callback array parameter, which is the
-    /// receiver array itself, so writes use the receiver's own depth rule.
     array_params: HashMap<SymbolId, SymbolId>,
+    safe_object_values: HashSet<u32>,
 }
 
 impl Scan<'_> {
@@ -80,19 +86,16 @@ impl Scan<'_> {
         };
         let reference = self.scoping.get_reference(identifier.reference_id());
         let Some(symbol) = reference.symbol_id() else {
+            if matches!(identifier.name.as_str(), "Object" | "Array") {
+                self.mutations.mutated_globals.insert(identifier.name.to_string());
+            }
             return;
         };
         if !shared || depth > 0 {
             self.links.shapes.remove(&symbol);
         }
-        // A subsequent assignment may reattach the original receiver.
-        if depth == 0
-            && !shared
-            && self
-                .copied
-                .get(&symbol)
-                .is_some_and(|end| identifier.span.start >= *end)
-        {
+        let copied_before = |end: &u32| identifier.span.start >= *end;
+        if depth == 0 && !shared && self.copied.get(&symbol).is_some_and(copied_before) {
             self.copied.remove(&symbol);
         }
         if depth > 0 || shared {
@@ -108,12 +111,7 @@ impl Scan<'_> {
             let row = self.row_params.get(&symbol);
             if let Some(&receiver) = row.or_else(|| self.array_params.get(&symbol)) {
                 let shared = shared || row.is_some();
-                if !shared
-                    && self
-                        .copied
-                        .get(&symbol)
-                        .is_some_and(|end| identifier.span.start >= *end)
-                {
+                if !shared && self.copied.get(&symbol).is_some_and(copied_before) {
                     return;
                 }
                 self.links.writes.push((receiver, shared));
@@ -130,20 +128,19 @@ impl Scan<'_> {
 impl<'a> Visit<'a> for Scan<'_> {
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
         self.links.record(decl, self.scoping);
-        oxc_ast_visit::walk::walk_variable_declarator(self, decl);
+        walk::walk_variable_declarator(self, decl);
     }
 
     fn visit_new_expression(&mut self, expr: &NewExpression<'a>) {
         for arg in &expr.arguments {
             self.escape(arg);
         }
-        oxc_ast_visit::walk::walk_new_expression(self, expr);
+        walk::walk_new_expression(self, expr);
     }
 
     fn visit_assignment_expression(&mut self, expr: &oxc_ast::ast::AssignmentExpression<'a>) {
         self.assignment(expr);
-        oxc_ast_visit::walk::walk_assignment_expression(self, expr);
-        // Record selected shapes after the target walk invalidates old bindings.
+        walk::walk_assignment_expression(self, expr);
         if expr.left.is_assignment_target_pattern() {
             self.links.pattern(&expr.left, &expr.right, self.scoping);
         }
@@ -152,7 +149,7 @@ impl<'a> Visit<'a> for Scan<'_> {
     fn visit_assignment_target(&mut self, left: &AssignmentTarget<'a>) {
         let target = target(left);
         self.note(target, target.is_some_and(|(_, depth)| depth > 1));
-        oxc_ast_visit::walk::walk_assignment_target(self, left);
+        walk::walk_assignment_target(self, left);
     }
 
     // Oxc represents ({ rows } = value) without an AssignmentTarget for rows.
@@ -161,14 +158,14 @@ impl<'a> Visit<'a> for Scan<'_> {
         property: &oxc_ast::ast::AssignmentTargetPropertyIdentifier<'a>,
     ) {
         self.note(Some((&property.binding, 0)), false);
-        oxc_ast_visit::walk::walk_assignment_target_property_identifier(self, property);
+        walk::walk_assignment_target_property_identifier(self, property);
     }
 
     fn visit_update_expression(&mut self, expr: &UpdateExpression<'a>) {
         let target = simple_target(&expr.argument);
         let shared = target.is_some_and(|(_, depth)| depth > 1);
         self.note(target, shared);
-        oxc_ast_visit::walk::walk_update_expression(self, expr);
+        walk::walk_update_expression(self, expr);
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
@@ -176,13 +173,12 @@ impl<'a> Visit<'a> for Scan<'_> {
         let shared = receiver.is_some_and(|(_, depth)| depth > 0);
         self.note(receiver.map(|(id, depth)| (id, depth + 1)), shared);
         self.note_row_params(call);
-        // A callee can mutate a row or array it is handed, and tracing it is
-        // out of scope, so part of a module binding passed as an argument is
-        // not provably static. Even the root array carries its rows with it.
-        for argument in &call.arguments {
-            self.escape(argument);
+        if !self.safe_object_values.contains(&call.span.start) {
+            for argument in &call.arguments {
+                self.escape(argument);
+            }
         }
-        oxc_ast_visit::walk::walk_call_expression(self, call);
+        walk::walk_call_expression(self, call);
     }
 
     fn visit_unary_expression(&mut self, expr: &UnaryExpression<'a>) {
@@ -191,7 +187,7 @@ impl<'a> Visit<'a> for Scan<'_> {
             let shared = target.is_some_and(|(_, depth)| depth > 1);
             self.note(target, shared);
         }
-        oxc_ast_visit::walk::walk_unary_expression(self, expr);
+        walk::walk_unary_expression(self, expr);
     }
 }
 

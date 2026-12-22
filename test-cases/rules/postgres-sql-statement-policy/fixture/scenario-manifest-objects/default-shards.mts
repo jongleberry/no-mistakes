@@ -1,0 +1,6 @@
+const SHARD_SCENARIO_IDS = {
+  feeds: ["feed-home", "feed-topic"],
+  posts: ["post-detail"],
+} as const;
+
+export default SHARD_SCENARIO_IDS as const;

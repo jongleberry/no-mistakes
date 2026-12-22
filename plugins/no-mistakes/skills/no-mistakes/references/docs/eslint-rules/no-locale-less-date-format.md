@@ -139,7 +139,10 @@ stay unknown under the default `unknownValues: "ignore"` and report findings
 when `unknownValues: "finding"` is enabled. Aliases and other dynamic locale
 expressions are accepted; the rule does not prove their runtime value or validate
 locale tags. A binding named `undefined` is resolved in its lexical scope rather
-than assumed to be the global value. No TypeScript program is required.
+than assumed to be the global value; free unresolved `undefined` and configured
+global constructor references (including under Oxlint `env` configurations that
+omit declared builtin globals) are treated as globals. No TypeScript program
+is required.
 
 ## Fix
 

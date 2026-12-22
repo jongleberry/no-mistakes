@@ -1,0 +1,189 @@
+[
+  {
+    "column": 67,
+    "endColumn": 85,
+    "endLine": 21,
+    "file": "server-require-nullable-fetch-wrapper/react-cache.ts",
+    "line": 21,
+    "message": "Wrap nullable entity fetch 'api.get' in nullableEntity so missing entities map to null consistently.",
+    "messageId": "wrapper",
+    "ruleId": "no-mistakes/server-require-nullable-fetch-wrapper",
+    "severity": 2
+  },
+  {
+    "column": 70,
+    "endColumn": 88,
+    "endLine": 22,
+    "file": "server-require-nullable-fetch-wrapper/react-cache.ts",
+    "line": 22,
+    "message": "Wrap nullable entity fetch 'api.get' in nullableEntity so missing entities map to null consistently.",
+    "messageId": "wrapper",
+    "ruleId": "no-mistakes/server-require-nullable-fetch-wrapper",
+    "severity": 2
+  },
+  {
+    "column": 78,
+    "endColumn": 96,
+    "endLine": 23,
+    "file": "server-require-nullable-fetch-wrapper/react-cache.ts",
+    "line": 23,
+    "message": "Wrap nullable entity fetch 'api.get' in nullableEntity so missing entities map to null consistently.",
+    "messageId": "wrapper",
+    "ruleId": "no-mistakes/server-require-nullable-fetch-wrapper",
+    "severity": 2
+  },
+  {
+    "column": 37,
+    "endColumn": 55,
+    "endLine": 25,
+    "file": "server-require-nullable-fetch-wrapper/react-cache.ts",
+    "line": 25,
+    "message": "Wrap nullable entity fetch 'api.get' in nullableEntity so missing entities map to null consistently.",
+    "messageId": "wrapper",
+    "ruleId": "no-mistakes/server-require-nullable-fetch-wrapper",
+    "severity": 2
+  },
+  {
+    "column": 67,
+    "endColumn": 85,
+    "endLine": 27,
+    "file": "server-require-nullable-fetch-wrapper/react-cache.ts",
+    "line": 27,
+    "message": "Wrap nullable entity fetch 'api.get' in nullableEntity so missing entities map to null consistently.",
+    "messageId": "wrapper",
+    "ruleId": "no-mistakes/server-require-nullable-fetch-wrapper",
+    "severity": 2
+  },
+  {
+    "column": 77,
+    "endColumn": 95,
+    "endLine": 28,
+    "file": "server-require-nullable-fetch-wrapper/react-cache.ts",
+    "line": 28,
+    "message": "Wrap nullable entity fetch 'api.get' in nullableEntity so missing entities map to null consistently.",
+    "messageId": "wrapper",
+    "ruleId": "no-mistakes/server-require-nullable-fetch-wrapper",
+    "severity": 2
+  },
+  {
+    "column": 10,
+    "endColumn": 28,
+    "endLine": 30,
+    "file": "server-require-nullable-fetch-wrapper/react-cache.ts",
+    "line": 30,
+    "message": "Wrap nullable entity fetch 'api.get' in nullableEntity so missing entities map to null consistently.",
+    "messageId": "wrapper",
+    "ruleId": "no-mistakes/server-require-nullable-fetch-wrapper",
+    "severity": 2
+  },
+  {
+    "column": 38,
+    "endColumn": 56,
+    "endLine": 33,
+    "file": "server-require-nullable-fetch-wrapper/react-cache.ts",
+    "line": 33,
+    "message": "Wrap nullable entity fetch 'api.get' in nullableEntity so missing entities map to null consistently.",
+    "messageId": "wrapper",
+    "ruleId": "no-mistakes/server-require-nullable-fetch-wrapper",
+    "severity": 2
+  },
+  {
+    "column": 37,
+    "endColumn": 55,
+    "endLine": 36,
+    "file": "server-require-nullable-fetch-wrapper/react-cache.ts",
+    "line": 36,
+    "message": "Wrap nullable entity fetch 'api.get' in nullableEntity so missing entities map to null consistently.",
+    "messageId": "wrapper",
+    "ruleId": "no-mistakes/server-require-nullable-fetch-wrapper",
+    "severity": 2
+  },
+  {
+    "column": 37,
+    "endColumn": 56,
+    "endLine": 39,
+    "file": "server-require-nullable-fetch-wrapper/react-cache.ts",
+    "line": 39,
+    "message": "Wrap nullable entity fetch 'api.get' in nullableEntity so missing entities map to null consistently.",
+    "messageId": "wrapper",
+    "ruleId": "no-mistakes/server-require-nullable-fetch-wrapper",
+    "severity": 2
+  },
+  {
+    "column": 37,
+    "endColumn": 56,
+    "endLine": 43,
+    "file": "server-require-nullable-fetch-wrapper/react-cache.ts",
+    "line": 43,
+    "message": "Wrap nullable entity fetch 'api.get' in nullableEntity so missing entities map to null consistently.",
+    "messageId": "wrapper",
+    "ruleId": "no-mistakes/server-require-nullable-fetch-wrapper",
+    "severity": 2
+  },
+  {
+    "column": 37,
+    "endColumn": 56,
+    "endLine": 46,
+    "file": "server-require-nullable-fetch-wrapper/react-cache.ts",
+    "line": 46,
+    "message": "Wrap nullable entity fetch 'api.get' in nullableEntity so missing entities map to null consistently.",
+    "messageId": "wrapper",
+    "ruleId": "no-mistakes/server-require-nullable-fetch-wrapper",
+    "severity": 2
+  },
+  {
+    "column": 78,
+    "endColumn": 97,
+    "endLine": 48,
+    "file": "server-require-nullable-fetch-wrapper/react-cache.ts",
+    "line": 48,
+    "message": "Wrap nullable entity fetch 'api.get' in nullableEntity so missing entities map to null consistently.",
+    "messageId": "wrapper",
+    "ruleId": "no-mistakes/server-require-nullable-fetch-wrapper",
+    "severity": 2
+  },
+  {
+    "column": 67,
+    "endColumn": 86,
+    "endLine": 49,
+    "file": "server-require-nullable-fetch-wrapper/react-cache.ts",
+    "line": 49,
+    "message": "Wrap nullable entity fetch 'api.get' in nullableEntity so missing entities map to null consistently.",
+    "messageId": "wrapper",
+    "ruleId": "no-mistakes/server-require-nullable-fetch-wrapper",
+    "severity": 2
+  },
+  {
+    "column": 56,
+    "endColumn": 75,
+    "endLine": 51,
+    "file": "server-require-nullable-fetch-wrapper/react-cache.ts",
+    "line": 51,
+    "message": "Wrap nullable entity fetch 'api.get' in nullableEntity so missing entities map to null consistently.",
+    "messageId": "wrapper",
+    "ruleId": "no-mistakes/server-require-nullable-fetch-wrapper",
+    "severity": 2
+  },
+  {
+    "column": 65,
+    "endColumn": 84,
+    "endLine": 52,
+    "file": "server-require-nullable-fetch-wrapper/react-cache.ts",
+    "line": 52,
+    "message": "Wrap nullable entity fetch 'api.get' in nullableEntity so missing entities map to null consistently.",
+    "messageId": "wrapper",
+    "ruleId": "no-mistakes/server-require-nullable-fetch-wrapper",
+    "severity": 2
+  },
+  {
+    "column": 55,
+    "endColumn": 74,
+    "endLine": 53,
+    "file": "server-require-nullable-fetch-wrapper/react-cache.ts",
+    "line": 53,
+    "message": "Wrap nullable entity fetch 'api.get' in nullableEntity so missing entities map to null consistently.",
+    "messageId": "wrapper",
+    "ruleId": "no-mistakes/server-require-nullable-fetch-wrapper",
+    "severity": 2
+  }
+]

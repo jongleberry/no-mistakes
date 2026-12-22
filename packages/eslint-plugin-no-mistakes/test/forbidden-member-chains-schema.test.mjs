@@ -19,31 +19,34 @@ function accept(path, receiver) {
 function reject(path, receiver) {
   assert.throws(
     () => accept(path, receiver),
-    /segment|maximum|malformed|required|schema|anyOf|pattern/i,
+    /segment|maximum|malformed|required|schema|anyOf|pattern|wildcard/i,
   );
 }
 
 describe(`${id} schema`, () => {
   it("rejects malformed paths instead of dropping them", () => {
     for (const path of [
-      "records.*.entry",
+      "records.*",
+      "*.panel.*",
       "records..entry",
       "records.",
       ".entry",
       "*",
       "*.",
       "*.*",
-      "*.*.entry",
+      "*.*.*",
       dotted(17),
       starDotted(16),
     ]) {
       reject(path);
     }
-    reject(["records", "*", "entry"]);
+    reject(["records", "*"]);
     reject(["*"]);
     reject(["*", "*"]);
     reject(Array.from({ length: 17 }, (_, index) => `s${index}`));
     reject("*", "*");
+    reject("*.*", "*");
+    reject(["*", "*"], "*");
     reject(dotted(16), "root");
     reject(starDotted(16), "root");
     reject(
@@ -51,16 +54,17 @@ describe(`${id} schema`, () => {
       "root",
     );
     reject(["entry", "*"], "root");
+    reject("*.*", "root");
     // A bad sibling must fail the whole list, not leave the valid chain active.
     assert.throws(
       () =>
         check("named.mjs", {
           chains: [
-            { path: "records.*.entry", message: "middle" },
+            { path: "*.*", message: "wildcards" },
             { path: "records.entry", message: entry },
           ],
         }),
-      /segment|maximum|malformed|schema|anyOf|pattern/i,
+      /segment|maximum|malformed|schema|anyOf|pattern|wildcard/i,
     );
   });
 
@@ -82,6 +86,12 @@ describe(`${id} schema`, () => {
 
   it("accepts receiver wildcards, named roots, and the 16-segment budget", () => {
     accept("records.entry");
+    accept("caches.*.delete");
+    accept(["caches", "*", "delete"]);
+    accept("*.caches.*.delete");
+    accept("*.*.missing");
+    accept(["caches", "*", "delete"], "*");
+    accept("*.*.delete", "caches");
     accept("*.panel.open");
     accept("*.#slot");
     accept("matrix.1");
@@ -118,6 +128,7 @@ describe(`${id} schema`, () => {
       ".oxlintrc.malformed-star.json",
       ".oxlintrc.malformed-gap.json",
       ".oxlintrc.malformed-array.json",
+      ".oxlintrc.malformed-trailing-star.json",
     ]) {
       const result = spawnSync(
         process.execPath,

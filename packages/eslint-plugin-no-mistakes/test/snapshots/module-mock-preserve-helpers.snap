@@ -1,0 +1,182 @@
+{
+  "imported": [
+    {
+      "column": 1,
+      "endColumn": 41,
+      "endLine": 38,
+      "file": "module-mock-preserve-exports/helper-imported.test.ts",
+      "line": 38,
+      "message": "Module mock factory must spread the real module to preserve exports.",
+      "messageId": "preserve",
+      "ruleId": "no-mistakes/module-mock-preserve-exports",
+      "severity": 2
+    },
+    {
+      "column": 1,
+      "endColumn": 45,
+      "endLine": 39,
+      "file": "module-mock-preserve-exports/helper-imported.test.ts",
+      "line": 39,
+      "message": "Module mock factory must spread the real module to preserve exports.",
+      "messageId": "preserve",
+      "ruleId": "no-mistakes/module-mock-preserve-exports",
+      "severity": 2
+    },
+    {
+      "column": 1,
+      "endColumn": 60,
+      "endLine": 40,
+      "file": "module-mock-preserve-exports/helper-imported.test.ts",
+      "line": 40,
+      "message": "Module mock factory must spread the real module to preserve exports.",
+      "messageId": "preserve",
+      "ruleId": "no-mistakes/module-mock-preserve-exports",
+      "severity": 2
+    },
+    {
+      "column": 1,
+      "endColumn": 3,
+      "endLine": 44,
+      "file": "module-mock-preserve-exports/helper-imported.test.ts",
+      "line": 41,
+      "message": "Module mock factory must spread the real module to preserve exports.",
+      "messageId": "preserve",
+      "ruleId": "no-mistakes/module-mock-preserve-exports",
+      "severity": 2
+    }
+  ],
+  "sameFile": [
+    {
+      "column": 1,
+      "endColumn": 41,
+      "endLine": 114,
+      "file": "module-mock-preserve-exports/helper-same-file.test.ts",
+      "line": 114,
+      "message": "Module mock factory must spread the real module to preserve exports.",
+      "messageId": "preserve",
+      "ruleId": "no-mistakes/module-mock-preserve-exports",
+      "severity": 2
+    },
+    {
+      "column": 1,
+      "endColumn": 48,
+      "endLine": 115,
+      "file": "module-mock-preserve-exports/helper-same-file.test.ts",
+      "line": 115,
+      "message": "Module mock factory must spread the real module to preserve exports.",
+      "messageId": "preserve",
+      "ruleId": "no-mistakes/module-mock-preserve-exports",
+      "severity": 2
+    },
+    {
+      "column": 1,
+      "endColumn": 43,
+      "endLine": 116,
+      "file": "module-mock-preserve-exports/helper-same-file.test.ts",
+      "line": 116,
+      "message": "Module mock factory must spread the real module to preserve exports.",
+      "messageId": "preserve",
+      "ruleId": "no-mistakes/module-mock-preserve-exports",
+      "severity": 2
+    },
+    {
+      "column": 1,
+      "endColumn": 4,
+      "endLine": 120,
+      "file": "module-mock-preserve-exports/helper-same-file.test.ts",
+      "line": 117,
+      "message": "Module mock factory must spread the real module to preserve exports.",
+      "messageId": "preserve",
+      "ruleId": "no-mistakes/module-mock-preserve-exports",
+      "severity": 2
+    },
+    {
+      "column": 1,
+      "endColumn": 44,
+      "endLine": 121,
+      "file": "module-mock-preserve-exports/helper-same-file.test.ts",
+      "line": 121,
+      "message": "Module mock factory must spread the real module to preserve exports.",
+      "messageId": "preserve",
+      "ruleId": "no-mistakes/module-mock-preserve-exports",
+      "severity": 2
+    },
+    {
+      "column": 1,
+      "endColumn": 43,
+      "endLine": 122,
+      "file": "module-mock-preserve-exports/helper-same-file.test.ts",
+      "line": 122,
+      "message": "Module mock factory must spread the real module to preserve exports.",
+      "messageId": "preserve",
+      "ruleId": "no-mistakes/module-mock-preserve-exports",
+      "severity": 2
+    },
+    {
+      "column": 1,
+      "endColumn": 43,
+      "endLine": 123,
+      "file": "module-mock-preserve-exports/helper-same-file.test.ts",
+      "line": 123,
+      "message": "Module mock factory must spread the real module to preserve exports.",
+      "messageId": "preserve",
+      "ruleId": "no-mistakes/module-mock-preserve-exports",
+      "severity": 2
+    },
+    {
+      "column": 1,
+      "endColumn": 37,
+      "endLine": 124,
+      "file": "module-mock-preserve-exports/helper-same-file.test.ts",
+      "line": 124,
+      "message": "Module mock factory must spread the real module to preserve exports.",
+      "messageId": "preserve",
+      "ruleId": "no-mistakes/module-mock-preserve-exports",
+      "severity": 2
+    },
+    {
+      "column": 1,
+      "endColumn": 93,
+      "endLine": 125,
+      "file": "module-mock-preserve-exports/helper-same-file.test.ts",
+      "line": 125,
+      "message": "Module mock factory must spread the real module to preserve exports.",
+      "messageId": "preserve",
+      "ruleId": "no-mistakes/module-mock-preserve-exports",
+      "severity": 2
+    },
+    {
+      "column": 1,
+      "endColumn": 3,
+      "endLine": 129,
+      "file": "module-mock-preserve-exports/helper-same-file.test.ts",
+      "line": 126,
+      "message": "Module mock factory must spread the real module to preserve exports.",
+      "messageId": "preserve",
+      "ruleId": "no-mistakes/module-mock-preserve-exports",
+      "severity": 2
+    },
+    {
+      "column": 1,
+      "endColumn": 46,
+      "endLine": 130,
+      "file": "module-mock-preserve-exports/helper-same-file.test.ts",
+      "line": 130,
+      "message": "Module mock factory must spread the real module to preserve exports.",
+      "messageId": "preserve",
+      "ruleId": "no-mistakes/module-mock-preserve-exports",
+      "severity": 2
+    },
+    {
+      "column": 1,
+      "endColumn": 41,
+      "endLine": 131,
+      "file": "module-mock-preserve-exports/helper-same-file.test.ts",
+      "line": 131,
+      "message": "Module mock factory must spread the real module to preserve exports.",
+      "messageId": "preserve",
+      "ruleId": "no-mistakes/module-mock-preserve-exports",
+      "severity": 2
+    }
+  ]
+}

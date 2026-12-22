@@ -46,12 +46,14 @@ fn sqlx_input_failures_are_recorded_before_the_identifier_rule_runs() {
         ],
         ..Default::default()
     };
-    let mut shared = crate::codebase::check_facts::CheckFactMap::default();
-    shared.postgres_payload = PostgresMapFacts {
-        prepared,
+    let shared = crate::codebase::check_facts::CheckFactMap {
+        postgres_payload: PostgresMapFacts {
+            prepared,
+            ..Default::default()
+        }
+        .into_payload(),
         ..Default::default()
-    }
-    .into_payload();
+    };
     let graph = crate::codebase::dependencies::graph::test_support::from_raw_maps(
         root.to_path_buf(),
         HashMap::new(),

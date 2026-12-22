@@ -90,13 +90,15 @@ fn application_scan_reports_rust_identifier_origins() {
         )]),
         ..Default::default()
     };
-    let mut facts = CheckFactMap::default();
-    facts.files.push(file.clone());
-    facts.postgres_payload = PostgresMapFacts {
-        prepared,
+    let facts = CheckFactMap {
+        files: vec![file.clone()],
+        postgres_payload: PostgresMapFacts {
+            prepared,
+            ..Default::default()
+        }
+        .into_payload(),
         ..Default::default()
-    }
-    .into_payload();
+    };
     let mut config = crate::config::v2::NoMistakesConfig::default();
     config.rules.push(RuleDef {
         rule: RULE_ID.into(),

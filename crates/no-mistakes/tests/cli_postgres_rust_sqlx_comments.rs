@@ -200,3 +200,28 @@ fn rust_sqlx_lock_reason_needs_a_reason_for_each_sibling_snapshot() {
     expected.sort();
     assert_eq!(findings(&report["reasons"]), expected);
 }
+
+#[test]
+fn ordering_directive_binding_snapshot() {
+    for rule in ["postgres-lock-ordering", "postgres-conflict-ordering"] {
+        for language in ["rs", "ts"] {
+            let name = format!("directive-binding-{language}");
+            let root = rules_path(rule, "fixture", &name);
+            let report = assert_saved_fixture_report(
+                &format!("{rule}-{name}").replace('-', "_"),
+                &[("ordering", root.clone(), root.join(".no-mistakes.yml"))],
+                &[],
+                &["--include-sql-verdicts"],
+            );
+            let lines: Vec<_> = findings(&report["ordering"])
+                .into_iter()
+                .map(|(_, line, _)| line)
+                .collect();
+            let shift = u64::from(language == "ts");
+            assert_eq!(
+                lines,
+                [4, 7, 10, 20, 25, 29, 32, 38].map(|line| line + shift)
+            );
+        }
+    }
+}

@@ -13,6 +13,9 @@ Its unique keys cannot contend across sessions, so the rule skips that insert
 even when the catalog lacks the temporary index. An unqualified `candidates`
 can resolve to a shared table and still needs an ordering proof.
 
+A `deadlock-safe` comment explains one executor call. Nearby calls still
+need their own ordering proof, even on the same line or in a nested function.
+
 ## What it catches
 
 See [details](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-conflict-ordering-proof.md). Sources that provably yield at most

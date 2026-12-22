@@ -19,6 +19,7 @@ pub struct RustCallSite {
 /// Lexical facts from one Rust parse, beside the executor calls.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RustSourceFacts {
+    pub function_scope_changes: Vec<(u32, Option<u32>)>,
     pub call_sites: Vec<RustCallSite>,
     /// Byte offsets of `;` tokens, which end the statements that own a comment.
     pub semicolons: Vec<u32>,
@@ -80,3 +81,38 @@ impl<'ast> Visit<'ast> for Collector {
 
 #[cfg(test)]
 mod tests;
+
+/// Function boundaries for executor waivers, including expression closures
+/// with no block or statement of their own.
+pub fn function_scope_changes(file: &syn::File) -> Vec<(u32, Option<u32>)> {
+    let mut scopes = FunctionScopes::default();
+    scopes.visit_file(file);
+    scopes.changes
+}
+
+#[derive(Default)]
+struct FunctionScopes {
+    current: Option<u32>,
+    changes: Vec<(u32, Option<u32>)>,
+}
+
+impl FunctionScopes {
+    fn within(&mut self, node: &impl Spanned, visit: impl FnOnce(&mut Self)) {
+        let span = node.span().byte_range();
+        let outer = self.current.replace(span.start as u32);
+        self.changes.push((span.start as u32, self.current));
+        visit(self);
+        self.current = outer;
+        self.changes.push((span.end as u32, outer));
+    }
+}
+
+impl<'ast> Visit<'ast> for FunctionScopes {
+    fn visit_expr_closure(&mut self, node: &'ast syn::ExprClosure) {
+        self.within(node, |this| syn::visit::visit_expr_closure(this, node));
+    }
+
+    fn visit_item_fn(&mut self, node: &'ast syn::ItemFn) {
+        self.within(node, |this| syn::visit::visit_item_fn(this, node));
+    }
+}

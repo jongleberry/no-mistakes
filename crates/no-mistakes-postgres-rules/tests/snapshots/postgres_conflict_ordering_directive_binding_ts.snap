@@ -1,0 +1,621 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "ordering": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/batches.ts",
+          "line": 11,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "const pair = [query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\"), query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\")];",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/batches.ts",
+          "line": 21,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\");",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/batches.ts",
+          "line": 26,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\");",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/batches.ts",
+          "line": 30,
+          "message": "keep executor SQL statically recoverable so canonical ON CONFLICT ordering can be checked",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(runtimeSql);",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/batches.ts",
+          "line": 33,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "const nested = () => query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\");",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/batches.ts",
+          "line": 39,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "const others = [query(/* deadlock-safe: caller sorts keys */ \"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\"), query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\")];",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/batches.ts",
+          "line": 5,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\");",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/batches.ts",
+          "line": 8,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\"); query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\");",
+          "target": "missing-canonical-order"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-conflict-ordering"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/batches.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1438,
+            1542
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/batches.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1608,
+            1712
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/batches.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1889,
+            1993
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/batches.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            223,
+            327
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/batches.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            2328,
+            2432
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/batches.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            491,
+            595
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/batches.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            773,
+            877
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/batches.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1043,
+            1194
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/batches.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            113,
+            217
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/batches.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1201,
+            1352
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/batches.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1770,
+            1787
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/batches.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            2000,
+            2160
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/batches.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            2183,
+            2326
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/batches.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            385,
+            489
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/batches.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            667,
+            771
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/batches.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            885,
+            989
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/batches.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1793,
+            1810
+          ],
+          "status": "abstain",
+          "subcheck": "canonical-conflict-order"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

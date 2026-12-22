@@ -77,10 +77,11 @@ pub(crate) fn collect_program(
         }
         let lock_reason_syntax = embedded_sql
             .iter()
-            .any(|(_, file)| {
-                file.postgres_rule_ids
-                    .iter()
-                    .any(|id| id == "postgres-lock-reason")
+            .flat_map(|(_, file)| &file.postgres_rule_ids)
+            .any(|id| {
+                id == "postgres-lock-reason"
+                    || id == "postgres-lock-ordering"
+                    || id == "postgres-conflict-ordering"
             })
             .then(|| LockReasonSyntax::collect(source, program));
         let (ratchet_profiles, ratchet_calls) = ratchet_facts(

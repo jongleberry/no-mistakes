@@ -4,6 +4,7 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 mod comment;
 pub use comment::DEFAULT_MARKER;
 mod comments_index;
+pub use comments_index::ordering::source_waivers;
 mod embedded;
 pub mod findings;
 mod gaps;

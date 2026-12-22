@@ -44,9 +44,9 @@ impl CommentIndex {
     }
 
     /// Where the earlier siblings of the lock at `offset`, in the same group,
-    /// hold their own text, from their start to their separator. A comment
-    /// there belongs to that sibling, so it never covers this lock. A comment
-    /// before the first sibling covers the whole group.
+    /// hold their own text: from their start to their separator when the next
+    /// sibling is on the same line, otherwise to the expression's end. A
+    /// comment starting there never covers this lock.
     pub(super) fn earlier_sibling_spans(
         &self,
         offset: u32,

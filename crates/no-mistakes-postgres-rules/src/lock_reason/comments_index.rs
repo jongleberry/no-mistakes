@@ -4,6 +4,7 @@ use std::path::Path;
 
 mod lexers;
 mod lookup;
+pub(super) mod ordering;
 mod scan;
 mod statements;
 #[cfg(test)]

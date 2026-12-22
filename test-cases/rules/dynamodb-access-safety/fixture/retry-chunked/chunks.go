@@ -3,6 +3,7 @@ package sample
 import (
     "context"
     "errors"
+    "maps"
     "time"
     "github.com/aws/aws-sdk-go-v2/aws"
     db "github.com/aws/aws-sdk-go-v2/service/dynamodb"
@@ -10,6 +11,14 @@ import (
 )
 
 type Batch = map[string][]types.WriteRequest
+
+type batchLogger interface {
+    Printf(string, ...any)
+}
+
+type writer struct {
+    logger batchLogger
+}
 
 var errExhausted = errors.New("retries exhausted")
 
@@ -312,4 +321,128 @@ func localCollectInLoop(ctx context.Context, cfg aws.Config, chunks []Batch) err
         _ = local
     }
     return nil
+}
+
+func (w *writer) loseReceiverLogger(ctx context.Context, cfg aws.Config, chunks []Batch) error {
+    client := db.NewFromConfig(cfg)
+    for _, chunk := range chunks {
+        pending := chunk
+        for attempt := 0; attempt < 4; attempt++ {
+            out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
+            if err != nil { return err }
+            pending = out.UnprocessedItems
+            if len(pending) == 0 { break }
+            time.Sleep(time.Duration(1 << attempt) * time.Millisecond)
+        }
+        if len(pending) > 0 {
+            w.logger.Printf("left %v", pending)
+        }
+    }
+    return nil
+}
+
+func loseParamPrintf(ctx context.Context, cfg aws.Config, logger batchLogger, chunks []Batch) error {
+    client := db.NewFromConfig(cfg)
+    for _, chunk := range chunks {
+        pending := chunk
+        for attempt := 0; attempt < 4; attempt++ {
+            out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
+            if err != nil { return err }
+            pending = out.UnprocessedItems
+            if len(pending) == 0 { break }
+            time.Sleep(time.Duration(1 << attempt) * time.Millisecond)
+        }
+        if len(pending) > 0 {
+            logger.Printf("left %v", pending)
+        }
+    }
+    return nil
+}
+
+func loseLenCounter(ctx context.Context, cfg aws.Config, chunks []Batch) (int, error) {
+    client := db.NewFromConfig(cfg)
+    total := 0
+    for _, chunk := range chunks {
+        pending := chunk
+        for attempt := 0; attempt < 4; attempt++ {
+            out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
+            if err != nil { return total, err }
+            pending = out.UnprocessedItems
+            if len(pending) == 0 { break }
+            time.Sleep(time.Duration(1 << attempt) * time.Millisecond)
+        }
+        total += len(pending)
+    }
+    return total, nil
+}
+
+func (w *writer) loseLoopLogsEachItem(ctx context.Context, cfg aws.Config, chunks []Batch) error {
+    client := db.NewFromConfig(cfg)
+    for _, chunk := range chunks {
+        pending := chunk
+        for attempt := 0; attempt < 4; attempt++ {
+            out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
+            if err != nil { return err }
+            pending = out.UnprocessedItems
+            if len(pending) == 0 { break }
+            time.Sleep(time.Duration(1 << attempt) * time.Millisecond)
+        }
+        for table, items := range pending {
+            w.logger.Printf("left %s: %d", table, len(items))
+        }
+    }
+    return nil
+}
+
+func keepCollectMapsCopy(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
+    client := db.NewFromConfig(cfg)
+    failed := Batch{}
+    for _, chunk := range chunks {
+        pending := chunk
+        for attempt := 0; attempt < 4; attempt++ {
+            out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
+            if err != nil { return nil, err }
+            pending = out.UnprocessedItems
+            if len(pending) == 0 { break }
+            time.Sleep(time.Duration(1 << attempt) * time.Millisecond)
+        }
+        if len(pending) > 0 {
+            maps.Copy(failed, pending)
+        }
+    }
+    return failed, nil
+}
+
+func keepMergeCarry(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
+    client := db.NewFromConfig(cfg)
+    pending := Batch{}
+    for _, chunk := range chunks {
+        pending = mergePending(pending, chunk)
+        for attempt := 0; attempt < 4; attempt++ {
+            out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
+            if err != nil { return nil, err }
+            pending = out.UnprocessedItems
+            if len(pending) == 0 { break }
+            time.Sleep(time.Duration(1 << attempt) * time.Millisecond)
+        }
+    }
+    return pending, nil
+}
+
+func keepConditionalWrite(ctx context.Context, cfg aws.Config, chunks []Batch) (Batch, error) {
+    client := db.NewFromConfig(cfg)
+    var pending Batch
+    for _, chunk := range chunks {
+        if len(pending) == 0 {
+            pending = chunk
+        }
+        for attempt := 0; attempt < 4; attempt++ {
+            out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
+            if err != nil { return nil, err }
+            pending = out.UnprocessedItems
+            if len(pending) == 0 { break }
+            time.Sleep(time.Duration(1 << attempt) * time.Millisecond)
+        }
+    }
+    return pending, nil
 }

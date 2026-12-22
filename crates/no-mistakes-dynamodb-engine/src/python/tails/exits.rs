@@ -1,3 +1,4 @@
+mod collect;
 mod helpers;
 use super::Tail;
 use crate::native_retry::{after, branches, Exit, Path};
@@ -95,13 +96,12 @@ impl<'a> Uses<'a> {
     }
 
     fn collects(&self, stmt: &Stmt) -> bool {
-        let mentions = |e: &Expr| name(e).is_some_and(|id| id == self.out || id == self.pending);
         let is_outer = |id: &str| {
             id != self.pending
                 && id != self.out
                 && self.outer.is_some_and(|bindings| bindings.contains(&id))
         };
-        helpers::collects(stmt, &mentions, &is_outer)
+        collect::collects(stmt, self.pending, self.out, self.key, &is_outer)
     }
 
     fn step(&mut self, stmt: &'a Stmt, t: Targets) -> Path {

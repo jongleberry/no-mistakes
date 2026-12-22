@@ -3,27 +3,8 @@ use crate::python::{
     retry::{name, subset},
     syntax::int_literal,
 };
-use ruff_python_ast::{
-    helpers::{any_over_expr, any_over_stmt},
-    CmpOp, Expr, Stmt, StmtIf, UnaryOp,
-};
+use ruff_python_ast::{helpers::any_over_expr, CmpOp, Expr, Stmt, StmtIf, UnaryOp};
 use ruff_text_size::Ranged;
-
-pub(super) fn collects(
-    stmt: &Stmt,
-    mentions: &impl Fn(&Expr) -> bool,
-    is_outer: &impl Fn(&str) -> bool,
-) -> bool {
-    match stmt {
-        Stmt::For(f) => {
-            any_over_expr(&f.iter, mentions) && f.body.iter().any(|s| writes_outer(s, is_outer))
-        }
-        Stmt::Expr(_) | Stmt::Assign(_) | Stmt::AugAssign(_) => {
-            any_over_stmt(stmt, mentions) && writes_outer(stmt, is_outer)
-        }
-        _ => false,
-    }
-}
 
 pub(super) fn empty(i: &StmtIf, pending: &str, out: &str, key: &str) -> bool {
     match i.test.as_ref() {
@@ -40,42 +21,42 @@ pub(super) fn empty(i: &StmtIf, pending: &str, out: &str, key: &str) -> bool {
     }
 }
 
-fn root_name(mut expr: &Expr) -> Option<&str> {
-    loop {
-        match expr {
-            Expr::Name(n) => return Some(n.id.as_str()),
-            Expr::Attribute(a) => expr = &a.value,
-            Expr::Subscript(s) => expr = &s.value,
-            Expr::Call(c) => expr = &c.func,
-            _ => return None,
+pub(super) fn replaces(target: Option<&Expr>, body: &[Stmt], start: u32, pending: &str) -> bool {
+    let binds_target = target.is_some_and(|t| {
+        let mut names = Vec::new();
+        super::super::collect_target(t, &mut names);
+        names.contains(&pending)
+    });
+    binds_target || replaces_in_body(body, start, pending)
+}
+
+fn replaces_in_body(body: &[Stmt], start: u32, pending: &str) -> bool {
+    let uses = |e: &Expr| any_over_expr(e, |x| name(x) == Some(pending));
+    for stmt in body {
+        if stmt.start().to_u32() >= start {
+            break;
+        }
+        if stmt.end().to_u32() >= start {
+            return match stmt {
+                Stmt::With(w) => replaces_in_body(&w.body, start, pending),
+                Stmt::Try(t) => replaces_in_body(&t.body, start, pending),
+                _ => false,
+            };
+        }
+        let replaced = match stmt {
+            Stmt::Assign(a) => {
+                a.targets.iter().any(|t| name(t) == Some(pending)) && !uses(&a.value)
+            }
+            Stmt::AnnAssign(a) => {
+                name(&a.target) == Some(pending) && a.value.as_deref().is_some_and(|v| !uses(v))
+            }
+            _ => false,
+        };
+        if replaced {
+            return true;
         }
     }
-}
-
-fn writes_outer(stmt: &Stmt, is_outer: &impl Fn(&str) -> bool) -> bool {
-    any_over_stmt(stmt, |e| match e {
-        Expr::Call(c) => c
-            .func
-            .as_attribute_expr()
-            .and_then(|a| root_name(&a.value))
-            .is_some_and(is_outer),
-        Expr::Name(n) if n.ctx.is_store() => is_outer(n.id.as_str()),
-        Expr::Subscript(s) if s.ctx.is_store() => root_name(&s.value).is_some_and(is_outer),
-        _ => false,
-    })
-}
-
-pub(super) fn replaces(target: Option<&Expr>, body: &[Stmt], start: u32, pending: &str) -> bool {
-    let writes = |e: &Expr| {
-        e.as_name_expr().is_some_and(|n| {
-            n.ctx.is_store() && n.id.as_str() == pending && n.start().to_u32() < start
-        })
-    };
-    target.is_some_and(|t| any_over_expr(t, writes))
-        || body
-            .iter()
-            .take_while(|s| s.start().to_u32() < start)
-            .any(|s| any_over_stmt(s, writes))
+    false
 }
 
 #[derive(Clone, Copy)]

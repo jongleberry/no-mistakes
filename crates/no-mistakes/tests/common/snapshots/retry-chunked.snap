@@ -13,7 +13,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "chunks.go",
-          "line": 105,
+          "line": 114,
           "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})",
@@ -21,7 +21,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "chunks.go",
-          "line": 138,
+          "line": 147,
           "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})",
@@ -29,7 +29,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "chunks.go",
-          "line": 172,
+          "line": 181,
           "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})",
@@ -37,7 +37,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "chunks.go",
-          "line": 189,
+          "line": 198,
           "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})",
@@ -45,7 +45,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "chunks.go",
-          "line": 206,
+          "line": 215,
           "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})",
@@ -53,7 +53,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "chunks.go",
-          "line": 243,
+          "line": 252,
           "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})",
@@ -61,7 +61,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "chunks.go",
-          "line": 273,
+          "line": 282,
           "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})",
@@ -69,7 +69,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "chunks.go",
-          "line": 288,
+          "line": 297,
           "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})",
@@ -77,7 +77,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "chunks.go",
-          "line": 305,
+          "line": 314,
           "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})",
@@ -85,7 +85,39 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "chunks.go",
-          "line": 40,
+          "line": 331,
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})",
+          "target": "unproven-batch-handling"
+        },
+        {
+          "file": "chunks.go",
+          "line": 349,
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})",
+          "target": "unproven-batch-handling"
+        },
+        {
+          "file": "chunks.go",
+          "line": 368,
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})",
+          "target": "unproven-batch-handling"
+        },
+        {
+          "file": "chunks.go",
+          "line": 384,
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})",
+          "target": "unproven-batch-handling"
+        },
+        {
+          "file": "chunks.go",
+          "line": 49,
           "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})",
@@ -93,7 +125,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "chunks.go",
-          "line": 74,
+          "line": 83,
           "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})",
@@ -157,11 +189,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "chunks.py",
+          "line": 250,
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "out = client.batch_write_item(RequestItems=pending)",
+          "target": "unproven-batch-handling"
+        },
+        {
+          "file": "chunks.py",
+          "line": 262,
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "out = client.batch_write_item(RequestItems=pending)",
+          "target": "unproven-batch-handling"
+        },
+        {
+          "file": "chunks.py",
           "line": 27,
           "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "out = client.batch_write_item(RequestItems=pending)",
           "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "chunks.py",
+          "line": 276,
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "out = client.batch_write_item(RequestItems=pending)",
+          "target": "unproven-batch-handling"
         },
         {
           "file": "chunks.py",

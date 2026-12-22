@@ -345,3 +345,61 @@ export async function opaqueInLoop(chunks) {
     deliver(pending);
   }
 }
+
+export async function keepMergeArraySpread(chunks) {
+  let pending = [];
+  for (const chunk of chunks) {
+    pending = [...pending, ...chunk];
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
+      pending = out.UnprocessedItems;
+      if (!pending || Object.keys(pending).length === 0) break;
+      await pause(2 ** attempt);
+    }
+  }
+  return pending;
+}
+
+export async function keepMergeObjectSpread(chunks) {
+  let pending = {};
+  for (const chunk of chunks) {
+    pending = { ...pending, ...chunk };
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
+      pending = out.UnprocessedItems;
+      if (!pending || Object.keys(pending).length === 0) break;
+      await pause(2 ** attempt);
+    }
+  }
+  return pending;
+}
+
+export async function keepConditionalWrite(chunks) {
+  let pending;
+  for (const chunk of chunks) {
+    if (!pending || Object.keys(pending).length === 0) {
+      pending = chunk;
+    }
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
+      pending = out.UnprocessedItems;
+      if (!pending || Object.keys(pending).length === 0) break;
+      await pause(2 ** attempt);
+    }
+  }
+  return pending;
+}
+
+export async function keepNullishAssign(chunks) {
+  let pending;
+  for (const chunk of chunks) {
+    pending ??= chunk;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const out = await client.send(new BatchWriteItemCommand({ RequestItems: pending }));
+      pending = out.UnprocessedItems;
+      if (!pending || Object.keys(pending).length === 0) break;
+      await pause(2 ** attempt);
+    }
+  }
+  return pending;
+}

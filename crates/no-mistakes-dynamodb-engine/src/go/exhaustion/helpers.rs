@@ -1,7 +1,7 @@
 use super::super::{
     response::mentions,
     retry::compact,
-    syntax::{call, children, executable, text},
+    syntax::{children, executable, text},
 };
 use tree_sitter::Node;
 
@@ -27,10 +27,14 @@ fn declares_node(n: Node<'_>, s: &str, id: &str) -> bool {
         "range_clause" => {
             n.child_by_field_name("left")
                 .is_some_and(|v| mentions(v, s, id))
-                && (0..n.child_count()).any(|i| n.child(i).is_some_and(|c| c.kind() == ":="))
+                && has_token(n, ":=")
         }
         _ => false,
     }
+}
+
+pub(super) fn has_token(n: Node<'_>, token: &str) -> bool {
+    (0..n.child_count()).any(|i| n.child(i).is_some_and(|c| c.kind() == token))
 }
 
 pub(super) fn local(f: Node<'_>, node: Node<'_>, s: &str, id: &str, named: bool) -> bool {
@@ -64,24 +68,66 @@ pub(super) fn is_outer_binding(
 
 pub(super) fn replaces_pending(outer: Node<'_>, retry: Node<'_>, s: &str, id: &str) -> bool {
     let header = children(outer).any(|c| match c.kind() {
-        "range_clause" => c
-            .child_by_field_name("left")
-            .is_some_and(|v| mentions(v, s, id)),
-        "for_clause" => ["initializer", "update"]
-            .iter()
-            .filter_map(|k| c.child_by_field_name(k))
-            .any(|v| mentions(v, s, id)),
+        "range_clause" => {
+            c.child_by_field_name("left")
+                .is_some_and(|v| mentions(v, s, id))
+                && c.child_by_field_name("right")
+                    .is_none_or(|v| !mentions(v, s, id))
+        }
+        "for_clause" => c
+            .child_by_field_name("initializer")
+            .is_some_and(|v| replaces_stmt(v, s, id)),
         _ => false,
     });
     header
-        || executable(outer, true)
-            .take_while(|v| v.start_byte() < retry.start_byte())
-            .any(|n| match n.kind() {
-                "assignment_statement" => n
-                    .child_by_field_name("left")
-                    .is_some_and(|v| mentions(v, s, id)),
-                _ => declares_node(n, s, id),
-            })
+        || outer
+            .child_by_field_name("body")
+            .is_some_and(|body| replaces_in_block(body, retry, s, id))
+}
+
+fn replaces_in_block(block: Node<'_>, retry: Node<'_>, s: &str, id: &str) -> bool {
+    let list = children(block)
+        .find(|c| c.kind() == "statement_list")
+        .unwrap_or(block);
+    for stmt in children(list) {
+        if stmt.start_byte() >= retry.start_byte() {
+            break;
+        }
+        if stmt.end_byte() >= retry.end_byte() {
+            return stmt.kind() == "block" && replaces_in_block(stmt, retry, s, id);
+        }
+        if replaces_stmt(stmt, s, id) {
+            return true;
+        }
+    }
+    false
+}
+
+fn replaces_stmt(stmt: Node<'_>, s: &str, id: &str) -> bool {
+    let rhs_clean = |n: Node<'_>| {
+        n.child_by_field_name("right")
+            .is_none_or(|r| !mentions(r, s, id))
+    };
+    match stmt.kind() {
+        "short_var_declaration" => {
+            stmt.child_by_field_name("left")
+                .is_some_and(|l| children(l).any(|v| v.kind() == "identifier" && text(v, s) == id))
+                && rhs_clean(stmt)
+        }
+        "assignment_statement" if has_token(stmt, "=") => {
+            stmt.child_by_field_name("left")
+                .is_some_and(|l| children(l).any(|v| v.kind() == "identifier" && text(v, s) == id))
+                && rhs_clean(stmt)
+        }
+        "var_declaration" => children(stmt).any(|spec| {
+            spec.kind() == "var_spec"
+                && children(spec).any(|v| v.kind() == "identifier" && text(v, s) == id)
+                && spec
+                    .child_by_field_name("value")
+                    .is_none_or(|v| !mentions(v, s, id))
+        }),
+        _ => false,
+    }
 }
 
 pub(super) fn declared_in(outer: Node<'_>, retry: Node<'_>, s: &str, id: &str) -> bool {
@@ -100,13 +146,6 @@ pub(super) fn empty(stmt: Node<'_>, s: &str, field: &str) -> bool {
             .is_some_and(|c| compact(c, s) == format!("len({field})==0"))
 }
 
-pub(super) fn method_root<'a>(c: Node<'a>, s: &'a str) -> Option<&'a str> {
-    let func = c.child_by_field_name("function")?;
-    (func.kind() == "selector_expression")
-        .then(|| root_ident(func.child_by_field_name("operand")?, s))
-        .flatten()
-}
-
 pub(super) fn root_ident<'a>(mut node: Node<'a>, s: &'a str) -> Option<&'a str> {
     loop {
         match node.kind() {
@@ -117,45 +156,5 @@ pub(super) fn root_ident<'a>(mut node: Node<'a>, s: &'a str) -> Option<&'a str> 
             "parenthesized_expression" => node = node.named_child(0)?,
             _ => return None,
         }
-    }
-}
-
-pub(super) fn collects(
-    n: Node<'_>,
-    s: &str,
-    reads: &impl Fn(Node<'_>) -> bool,
-    is_outer: &impl Fn(&str) -> bool,
-) -> bool {
-    match n.kind() {
-        "assignment_statement" => {
-            n.child_by_field_name("right").is_some_and(reads)
-                && n.child_by_field_name("left")
-                    .is_some_and(|l| children(l).any(|t| root_ident(t, s).is_some_and(is_outer)))
-        }
-        "expression_statement" => call(n).is_some_and(|c| {
-            c.child_by_field_name("arguments").is_some_and(reads)
-                && method_root(c, s).is_some_and(is_outer)
-        }),
-        "for_statement" => {
-            children(n)
-                .find(|c| c.kind() == "range_clause")
-                .and_then(|r| r.child_by_field_name("right"))
-                .is_some_and(reads)
-                && n.child_by_field_name("body")
-                    .is_some_and(|b| writes_outer(b, s, is_outer))
-        }
-        _ => false,
-    }
-}
-
-fn writes_outer(node: Node<'_>, s: &str, is_outer: &impl Fn(&str) -> bool) -> bool {
-    match node.kind() {
-        "assignment_statement" => node
-            .child_by_field_name("left")
-            .is_some_and(|l| children(l).any(|t| root_ident(t, s).is_some_and(is_outer))),
-        "expression_statement" => {
-            call(node).is_some_and(|c| method_root(c, s).is_some_and(is_outer))
-        }
-        _ => children(node).any(|c| writes_outer(c, s, is_outer)),
     }
 }

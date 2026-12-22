@@ -66,9 +66,13 @@ or function end can lose items even after a valid wait.
   there still loses the items.
 - When the retry loop sits inside an outer chunking loop, reaching the next
   iteration (falling through or executing `continue`) with leftovers still
-  drops them. Collect the leftovers into a variable declared outside the
-  outer loop, return them, fail, or `break` to a continuation after the
-  outer loop that returns them or fails.
+  drops them when the outer loop unconditionally replaces `pending`. Store,
+  append, or merge the leftover values themselves into a variable declared
+  outside the outer loop (logging, formatting, or counting `len(pending)`
+  leaves handling unproven), return them, fail, or `break` to a continuation
+  after the outer loop that returns them or fails. Carrying leftovers into
+  the next chunk (merging or conditional refill) stays clean when the final
+  leftovers are handled after the outer loop.
 
 ## Setup
 

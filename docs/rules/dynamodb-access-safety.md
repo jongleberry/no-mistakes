@@ -39,9 +39,13 @@ A caller can return the response after an error guard. When leftovers
 are nonempty, surface a failure (raise, panic or return an error), return
 the leftovers or retry them. When a bounded retry sits inside an outer
 chunking loop, reaching the next iteration or executing `continue` with
-leftovers still drops them; collect leftovers into a variable declared
-outside the outer loop, return them, fail, or `break` into a continuation
-that returns or fails. A break, continue, bare return or return of
+leftovers still drops them when the next iteration unconditionally replaces
+the pending variable; store, append, or merge the leftover values themselves
+into a variable declared outside the outer loop (logging or counting
+`len(pending)` does not save them), return them, fail, or `break` into a
+continuation that returns or fails. Merging carried leftovers into the next
+chunk or conditionally assigning the next chunk preserves them across
+iterations as long as they are handled after the loop. A break, continue, bare return or return of
 nil or None alone drops the work. When the pending set is empty, breaking
 or returning safely ends the retry loop. An unused result is a
 discard. Passing the result to an opaque helper leaves its handling unproven.

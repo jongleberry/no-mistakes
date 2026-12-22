@@ -1,3 +1,4 @@
+mod collect;
 mod exits;
 mod helpers;
 use super::syntax::{call, children, selector, text};

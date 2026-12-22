@@ -135,7 +135,7 @@ impl<'a> Uses<'a> {
                 && !self.names.iter().any(|(name, _)| *name == id)
                 && is_outer_binding(self.f, outer, n, self.s, id)
         };
-        super::helpers::collects(n, self.s, &|v| self.reads(v), &is_outer)
+        super::collect::collects(n, self.s, &self.names, &is_outer)
     }
 
     fn statement(&self, n: Node<'a>, t: Targets) -> Path {

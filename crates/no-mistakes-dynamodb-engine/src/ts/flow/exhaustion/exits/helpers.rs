@@ -1,10 +1,10 @@
 use crate::flow_index::FlowIndex;
 use crate::native_retry::Path;
 use crate::ts::literals::unwrap_ast;
-use oxc_ast::ast::{Expression, Statement, VariableDeclarationKind};
+use oxc_ast::ast::{Expression, ForStatementLeft, Statement, VariableDeclarationKind};
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
-use oxc_syntax::operator::{BinaryOperator, LogicalOperator, UnaryOperator};
+use oxc_syntax::operator::{AssignmentOperator, BinaryOperator, LogicalOperator, UnaryOperator};
 
 #[derive(Clone, Copy)]
 pub(super) struct Targets {
@@ -121,35 +121,80 @@ pub(super) fn replaces(
     pending_decl: Option<usize>,
     retry_start: usize,
 ) -> bool {
-    let span = stmt.span();
-    if pending_decl.is_some_and(|d| d >= span.start as usize && d < retry_start) {
+    if pending_decl.is_some_and(|d| d >= stmt.span().start as usize && d < retry_start)
+        && scopes_pending(stmt, pending_decl)
+    {
         return true;
     }
-    let mut finder = WriteBefore {
-        pending,
-        before: retry_start,
-        found: false,
+    let (header, body) = match stmt {
+        Statement::ForOfStatement(f) => (
+            left_assigns(&f.left, pending) && !mentions_id(&f.right, pending),
+            &f.body,
+        ),
+        Statement::ForInStatement(f) => (
+            left_assigns(&f.left, pending) && !mentions_id(&f.right, pending),
+            &f.body,
+        ),
+        Statement::ForStatement(f) => (false, &f.body),
+        Statement::WhileStatement(w) => (false, &w.body),
+        Statement::DoWhileStatement(w) => (false, &w.body),
+        _ => return false,
     };
-    finder.visit_statement(stmt);
-    finder.found
+    header || replaces_in_stmt(body, pending, retry_start)
 }
 
-struct WriteBefore<'a> {
-    pending: &'a str,
-    before: usize,
-    found: bool,
+fn left_assigns(left: &ForStatementLeft<'_>, pending: &str) -> bool {
+    left.as_assignment_target()
+        .and_then(|t| t.get_identifier_name())
+        .is_some_and(|id| id == pending)
 }
 
-impl<'a> Visit<'a> for WriteBefore<'_> {
-    fn visit_simple_assignment_target(
-        &mut self,
-        target: &oxc_ast::ast::SimpleAssignmentTarget<'a>,
-    ) {
-        if let oxc_ast::ast::SimpleAssignmentTarget::AssignmentTargetIdentifier(id) = target {
-            if (id.span.start as usize) < self.before && id.name == self.pending {
-                self.found = true;
-            }
-        }
-        walk::walk_simple_assignment_target(self, target);
+fn replaces_in_stmt(stmt: &Statement<'_>, pending: &str, retry_start: usize) -> bool {
+    match stmt {
+        Statement::BlockStatement(b) => replaces_in_list(&b.body, pending, retry_start),
+        Statement::TryStatement(t) => replaces_in_list(&t.block.body, pending, retry_start),
+        _ => false,
     }
+}
+
+fn replaces_in_list(body: &[Statement<'_>], pending: &str, retry_start: usize) -> bool {
+    for stmt in body {
+        let span = stmt.span();
+        if span.start as usize >= retry_start {
+            break;
+        }
+        if span.end as usize >= retry_start {
+            return replaces_in_stmt(stmt, pending, retry_start);
+        }
+        let replaced = match stmt {
+            Statement::ExpressionStatement(e) => {
+                matches!(unwrap_ast(&e.expression), Expression::AssignmentExpression(a)
+                    if a.operator == AssignmentOperator::Assign
+                        && a.left.get_identifier_name().is_some_and(|id| id == pending)
+                        && !mentions_id(&a.right, pending))
+            }
+            Statement::VariableDeclaration(v) => v.declarations.iter().any(|d| {
+                d.id.get_binding_identifier()
+                    .is_some_and(|id| id.name == pending)
+                    && d.init.as_ref().is_none_or(|e| !mentions_id(e, pending))
+            }),
+            _ => false,
+        };
+        if replaced {
+            return true;
+        }
+    }
+    false
+}
+
+fn mentions_id(expr: &Expression<'_>, target: &str) -> bool {
+    struct Finder<'a>(&'a str, bool);
+    impl<'a> Visit<'a> for Finder<'_> {
+        fn visit_identifier_reference(&mut self, id: &oxc_ast::ast::IdentifierReference<'a>) {
+            self.1 |= id.name == self.0;
+        }
+    }
+    let mut f = Finder(target, false);
+    f.visit_expression(expr);
+    f.1
 }

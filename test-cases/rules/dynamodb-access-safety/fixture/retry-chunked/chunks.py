@@ -237,3 +237,129 @@ def local_collect_in_loop(chunks):
                 break
             time.sleep(2 ** attempt)
         local.append(pending)
+
+
+class Writer:
+    def __init__(self, logger):
+        self.logger = logger
+
+    def lose_logger_method(self, chunks):
+        for chunk in chunks:
+            pending = chunk
+            for attempt in range(4):
+                out = client.batch_write_item(RequestItems=pending)
+                pending = out["UnprocessedItems"]
+                if not pending:
+                    break
+                time.sleep(2 ** attempt)
+            if pending:
+                self.logger.warning("left %s", pending)
+
+    def lose_loop_logs_each_item(self, chunks):
+        for chunk in chunks:
+            pending = chunk
+            for attempt in range(4):
+                out = client.batch_write_item(RequestItems=pending)
+                pending = out["UnprocessedItems"]
+                if not pending:
+                    break
+                time.sleep(2 ** attempt)
+            for table, items in pending.items():
+                self.logger.info("left %s: %d", table, len(items))
+
+
+def lose_len_counter(chunks):
+    total = 0
+    for chunk in chunks:
+        pending = chunk
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+        total += len(pending)
+    return total
+
+
+def keep_collect_aug_assign(chunks):
+    leftovers = []
+    for chunk in chunks:
+        pending = chunk
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+        if pending:
+            leftovers += [pending]
+    return leftovers
+
+
+def keep_collect_dict_merge(chunks):
+    failed = {}
+    for chunk in chunks:
+        pending = chunk
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+        if pending:
+            failed |= pending
+    return failed
+
+
+def keep_merge_aug_add(chunks):
+    pending = []
+    for chunk in chunks:
+        pending += chunk
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+    return pending
+
+
+def keep_merge_extend(chunks):
+    pending = []
+    for chunk in chunks:
+        pending.extend(chunk)
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+    return pending
+
+
+def keep_merge_dict_unpack(chunks):
+    pending = {}
+    for chunk in chunks:
+        pending = {**pending, **chunk}
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+    return pending
+
+
+def keep_conditional_write(chunks):
+    pending = {}
+    for chunk in chunks:
+        if not pending:
+            pending = chunk
+        for attempt in range(4):
+            out = client.batch_write_item(RequestItems=pending)
+            pending = out["UnprocessedItems"]
+            if not pending:
+                break
+            time.sleep(2 ** attempt)
+    return pending

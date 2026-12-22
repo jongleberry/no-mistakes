@@ -507,6 +507,38 @@
       }
     },
     {
+      "files": ["eslint-snippets/fixture/restricted-jsx/issue-examples.tsx"],
+      "rules": {
+        "no-mistakes/restricted-jsx": [
+          "error",
+          {
+            "targets": [
+              {
+                "element": "main",
+                "message": "The layout already owns <main>."
+              },
+              {
+                "element": "input",
+                "message": "Use Field from @acme/ui instead of raw <input>."
+              },
+              {
+                "element": "script",
+                "attribute": "type",
+                "value": "application/ld+json",
+                "message": "Use JsonLd from @acme/seo instead of a raw JSON-LD <script>."
+              },
+              {
+                "source": "@acme/ui",
+                "imported": "Markdown",
+                "requiredProp": "lang",
+                "message": "Pass lang on <Markdown> from @acme/ui."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["eslint-plugin/server-require-nullable-fetch-wrapper/fixture/invalid.ts"],
       "rules": {
         "no-mistakes/server-require-nullable-fetch-wrapper": [

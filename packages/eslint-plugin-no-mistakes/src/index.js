@@ -3,6 +3,7 @@
 const rules = {
   "restricted-member-reads": require("./rules/restricted-member-reads"),
   "restricted-factory-usage": require("./rules/restricted-factory-usage"),
+  "restricted-jsx": require("./rules/restricted-jsx"),
   "no-eager-promise-fanout": require("./rules/no-eager-promise-fanout"),
   "pagination-no-exact-limit-has-next": require("./rules/pagination-no-exact-limit-has-next"),
   "no-sequential-independent-awaits": require("./rules/no-sequential-independent-awaits"),

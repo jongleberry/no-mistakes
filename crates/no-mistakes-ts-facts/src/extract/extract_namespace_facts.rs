@@ -39,6 +39,11 @@ pub struct ImportMetaGlob {
     pub eager: bool,
     pub exhaustive: bool,
     pub base: Option<String>,
+    /// Patterns and `base` that only a tsconfig alias can root. The graph, which
+    /// has the tsconfig, reports the ones no alias names.
+    pub alias_inputs: Vec<String>,
+    /// 1-based line of the call.
+    pub line: u32,
 }
 
 /// Namespace declarations and the uses of their names in one file.

@@ -4,8 +4,9 @@ use super::super::finite::{DeferredUrl, FiniteExpr};
 use super::super::{
     CollectedOrigins, CspDirective, OriginRef, ParsedOrigin, UnanalyzableReason, UnanalyzableRef,
 };
-use super::scopes::LexicalScopes;
+use super::scopes::{FiniteEval, LexicalScopes};
 use no_mistakes_ts_analysis::text::line_number;
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
 use oxc_span::GetSpan;
 
@@ -22,18 +23,34 @@ pub(super) fn record_url_expr(
     scopes: &LexicalScopes,
 ) {
     let span = expr.span().start;
-    if let Some(finite) = scopes.eval_finite(expr) {
-        match finite {
-            FiniteExpr::Values(values) => {
-                record_static_urls(collected, source, span, directive, &values);
-            }
-            deferred => collected.deferred_urls.push(DeferredUrl {
+    match scopes.eval_finite_status(expr) {
+        FiniteEval::Finite(FiniteExpr::Values(values)) => {
+            record_static_urls(collected, source, span, directive, &values);
+            return;
+        }
+        FiniteEval::Finite(deferred) => {
+            collected.deferred_urls.push(DeferredUrl {
                 line: line_number(source, span),
                 directive,
                 expr: deferred,
                 prefix_only: false,
-            }),
+            });
+            return;
         }
+        FiniteEval::Overflow => {
+            record_unanalyzable(
+                collected,
+                source,
+                span,
+                UnanalyzableReason::DynamicUrl(directive),
+            );
+            return;
+        }
+        FiniteEval::Unknown => {}
+    }
+    if let Expression::ConditionalExpression(cond) = unwrap_ts_wrappers(expr) {
+        record_url_expr(collected, source, &cond.consequent, directive, scopes);
+        record_url_expr(collected, source, &cond.alternate, directive, scopes);
         return;
     }
     if let Some(prefix) = prefix::finite_url_prefix(expr, scopes) {

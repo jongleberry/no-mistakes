@@ -643,6 +643,150 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "finite-conditionals-parity-clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-parity-edges": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 10,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/parity-policy.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(location.hash ? \"https://evil-fetch.example/x\" : localUnknown);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 10,
+          "message": "Origin 'https://evil-fetch.example' used for connect-src is not allowed by CSP in src/parity-policy.ts. Add 'https://evil-fetch.example' to connect-src in src/parity-policy.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(location.hash ? \"https://evil-fetch.example/x\" : localUnknown);"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 11,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/parity-policy.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(location.hash ? \"https://evil-imp.example/x\" : runtimeUrl);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 11,
+          "message": "Origin 'https://evil-imp.example' used for connect-src is not allowed by CSP in src/parity-policy.ts. Add 'https://evil-imp.example' to connect-src in src/parity-policy.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(location.hash ? \"https://evil-imp.example/x\" : runtimeUrl);"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 12,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/parity-policy.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void new WebSocket(location.hash ? \"wss://evil-ws.example/s\" : localUnknown);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 12,
+          "message": "Origin 'wss://evil-ws.example' used for connect-src is not allowed by CSP in src/parity-policy.ts. Add 'wss://evil-ws.example' to connect-src in src/parity-policy.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void new WebSocket(location.hash ? \"wss://evil-ws.example/s\" : localUnknown);"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 13,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/parity-policy.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void new EventSource(location.hash ? \"https://evil-es.example/s\" : localUnknown);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 13,
+          "message": "Origin 'https://evil-es.example' used for connect-src is not allowed by CSP in src/parity-policy.ts. Add 'https://evil-es.example' to connect-src in src/parity-policy.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void new EventSource(location.hash ? \"https://evil-es.example/s\" : localUnknown);"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 17,
+          "message": "Dynamic URL used for img-src cannot be statically verified against CSP in src/parity-policy.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "<img src={location.hash ? \"https://evil-img.example/a.png\" : localUnknown} alt=\"\" />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 17,
+          "message": "Origin 'https://evil-img.example' used for img-src is not allowed by CSP in src/parity-policy.ts. Add 'https://evil-img.example' to img-src in src/parity-policy.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "<img src={location.hash ? \"https://evil-img.example/a.png\" : localUnknown} alt=\"\" />"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 20,
+          "message": "Dynamic URL used for style-src cannot be statically verified against CSP in src/parity-policy.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "href={location.hash ? \"https://evil-css.example/a.css\" : localUnknown}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 20,
+          "message": "Origin 'https://evil-css.example' used for style-src is not allowed by CSP in src/parity-policy.ts. Add 'https://evil-css.example' to style-src in src/parity-policy.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "href={location.hash ? \"https://evil-css.example/a.css\" : localUnknown}"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 22,
+          "message": "Origin 'https://a.example' used for img-src is not allowed by CSP in src/parity-policy.ts. Add 'https://a.example' to img-src in src/parity-policy.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "<img src=\"https://a.example/banner.png\" alt=\"\" />"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 8,
+          "message": "Origin 'https://unlisted-prefix.example' used for connect-src is not allowed by CSP in src/parity-policy.ts. Add 'https://unlisted-prefix.example' to connect-src in src/parity-policy.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(`https://unlisted-prefix.example/${runtimeId}`);"
+        },
+        {
+          "file": "src/parity-urls.tsx",
+          "line": 9,
+          "message": "Origin 'https://unlisted-concat.example' used for connect-src is not allowed by CSP in src/parity-policy.ts. Add 'https://unlisted-concat.example' to connect-src in src/parity-policy.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(\"https://unlisted-concat.example/\" + runtimeId);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "finite-conditionals-policy-forms-clean": {
     "exitCode": 0,
     "report": {
@@ -747,7 +891,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "src/shadowing-scopes.ts",
-          "line": 29,
+          "line": 27,
           "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
           "rule": "csp-allowed-origins",
           "sourceLine": "void fetch(String(endpoint));",
@@ -755,7 +899,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/shadowing-scopes.ts",
-          "line": 32,
+          "line": 30,
           "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
           "rule": "csp-allowed-origins",
           "sourceLine": "void fetch(endpoint);",
@@ -763,7 +907,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/shadowing-scopes.ts",
-          "line": 35,
+          "line": 33,
           "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
           "rule": "csp-allowed-origins",
           "sourceLine": "void fetch(endpoint);",
@@ -771,7 +915,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/shadowing-scopes.ts",
-          "line": 40,
+          "line": 38,
           "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
           "rule": "csp-allowed-origins",
           "sourceLine": "void fetch(endpoint);",
@@ -779,7 +923,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/shadowing-scopes.ts",
-          "line": 45,
+          "line": 43,
           "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
           "rule": "csp-allowed-origins",
           "sourceLine": "void fetch(String(endpoint));",
@@ -787,7 +931,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/shadowing-scopes.ts",
-          "line": 51,
+          "line": 49,
           "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
           "rule": "csp-allowed-origins",
           "sourceLine": "void fetch(reassigned);",
@@ -795,15 +939,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/shadowing-scopes.ts",
-          "line": 52,
-          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "void fetch(bumped);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/shadowing-scopes.ts",
-          "line": 59,
+          "line": 56,
           "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
           "rule": "csp-allowed-origins",
           "sourceLine": "void fetch(endpoint as unknown as string);",
@@ -811,7 +947,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/shadowing-scopes.ts",
-          "line": 64,
+          "line": 61,
           "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
           "rule": "csp-allowed-origins",
           "sourceLine": "void fetch(endpoint as unknown as string);",
@@ -819,7 +955,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/shadowing-scopes.ts",
-          "line": 70,
+          "line": 67,
           "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
           "rule": "csp-allowed-origins",
           "sourceLine": "void fetch(endpoint);",
@@ -827,7 +963,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/shadowing-scopes.ts",
-          "line": 76,
+          "line": 73,
           "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
           "rule": "csp-allowed-origins",
           "sourceLine": "void fetch(endpoint);",

@@ -52,7 +52,10 @@ pub(crate) struct DeferredPolicy {
 #[derive(Clone)]
 pub(crate) enum DeferredPart {
     Text(String),
-    Finite(FiniteExpr),
+    Finite {
+        expr: FiniteExpr,
+        nonce_slot: bool,
+    },
     Origins {
         module: PathBuf,
         export_name: String,

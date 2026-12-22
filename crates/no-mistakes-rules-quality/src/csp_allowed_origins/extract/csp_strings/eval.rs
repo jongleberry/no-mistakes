@@ -2,7 +2,9 @@ use super::super::super::findings::DeferredPart;
 use super::super::super::finite::{combine_concat, FiniteExpr};
 use super::super::registries::{ConstArrays, RegistryJoin};
 use super::super::scopes::LexicalScopes;
-use super::binary::{eval_csp_binary, is_csp_nonce_or_hash_slot, update_trailing};
+use super::binary::{
+    eval_csp_binary, is_csp_nonce_or_hash_slot, mark_deferred_nonce_slot, update_trailing,
+};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     ArrayExpression, ArrayExpressionElement, BinaryOperator, Expression, TemplateLiteral,
@@ -88,7 +90,18 @@ pub(super) fn eval_csp_template(
         let Some(expr) = template.expressions.get(idx) else {
             break;
         };
-        if let Some(eval) = eval_csp_expr(expr, arrays, scopes) {
+        if let Some(mut eval) = eval_csp_expr(expr, arrays, scopes) {
+            let in_nonce_slot = template
+                .quasis
+                .get(idx + 1)
+                .filter(|q| q.value.cooked.is_some())
+                .is_some_and(|next_quasi| {
+                    let next_text = no_mistakes_ts_facts::ast::template_quasi_text(next_quasi);
+                    is_csp_nonce_or_hash_slot(&trailing, &next_text)
+                });
+            if in_nonce_slot {
+                mark_deferred_nonce_slot(&mut eval);
+            }
             update_trailing(&mut trailing, &eval);
             parts.push(eval);
             continue;
@@ -115,7 +128,10 @@ pub(super) fn combine_csp_parts(parts: Vec<CspEval>) -> Option<CspEval> {
                     out.push(DeferredPart::Text(vals.remove(0)));
                 }
                 CspEval::Resolved(vals) => {
-                    out.push(DeferredPart::Finite(FiniteExpr::Values(vals)));
+                    out.push(DeferredPart::Finite {
+                        expr: FiniteExpr::Values(vals),
+                        nonce_slot: false,
+                    });
                 }
                 CspEval::Deferred(more) => out.extend(more),
             }
@@ -174,6 +190,9 @@ pub(super) fn unwrap_join_array_target<'a>(
 fn finite_to_csp_eval(expr: FiniteExpr) -> CspEval {
     match expr {
         FiniteExpr::Values(values) => CspEval::Resolved(values),
-        other => CspEval::Deferred(vec![DeferredPart::Finite(other)]),
+        other => CspEval::Deferred(vec![DeferredPart::Finite {
+            expr: other,
+            nonce_slot: false,
+        }]),
     }
 }

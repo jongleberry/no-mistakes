@@ -22,7 +22,8 @@ pub(super) use detect::{
     expr_contains_csp_fragment, is_csp_identifier, is_static_csp_policy_string,
 };
 pub(super) use eval::eval_static_string;
-use eval::{combine_csp_parts, csp_array_evals, eval_csp_template, CspEval};
+use eval::{csp_array_evals, eval_csp_template, CspEval};
+use join::collect_array_element_policies;
 
 pub(super) enum CspExprResult {
     Resolved,
@@ -62,22 +63,7 @@ pub(super) fn try_collect_array(
             }
             return CspExprResult::Resolved;
         }
-        let mut joined_parts = Vec::new();
-        for (idx, item) in items.into_iter().enumerate() {
-            if idx > 0 {
-                joined_parts.push(CspEval::Resolved(vec!["; ".to_owned()]));
-            }
-            joined_parts.push(item);
-        }
-        if let Some(combined) = combine_csp_parts(joined_parts) {
-            return record_csp_eval(
-                combined,
-                array_contains_csp_fragment(array),
-                array.span.start,
-                source,
-                out,
-            );
-        }
+        return collect_array_element_policies(array, items, source, out);
     }
     if array_contains_csp_fragment(array) {
         CspExprResult::Unanalyzable(array.span.start)

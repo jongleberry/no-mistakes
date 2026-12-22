@@ -7,11 +7,10 @@ use oxc_ast::ast::{
 };
 use oxc_ast_visit::walk;
 use oxc_syntax::scope::ScopeFlags;
-use std::collections::HashSet;
 
 impl OriginVisitor<'_> {
     pub(super) fn visit_scoped_catch(&mut self, clause: &CatchClause<'_>) {
-        self.scopes.push_scope(HashSet::new());
+        self.scopes.push_scope();
         if let Some(param) = &clause.param {
             self.scopes.define_unknown_pattern(&param.pattern);
         }
@@ -20,7 +19,7 @@ impl OriginVisitor<'_> {
     }
 
     pub(super) fn visit_scoped_for(&mut self, stmt: &ForStatement<'_>) {
-        self.scopes.push_scope(HashSet::new());
+        self.scopes.push_scope();
         if let Some(ForStatementInit::VariableDeclaration(decl)) = &stmt.init {
             for d in &decl.declarations {
                 self.scopes.define_unknown_pattern(&d.id);
@@ -31,7 +30,7 @@ impl OriginVisitor<'_> {
     }
 
     pub(super) fn visit_scoped_for_in(&mut self, stmt: &ForInStatement<'_>) {
-        self.scopes.push_scope(HashSet::new());
+        self.scopes.push_scope();
         if let ForStatementLeft::VariableDeclaration(decl) = &stmt.left {
             for d in &decl.declarations {
                 self.scopes.define_unknown_pattern(&d.id);
@@ -42,7 +41,7 @@ impl OriginVisitor<'_> {
     }
 
     pub(super) fn visit_scoped_for_of(&mut self, stmt: &ForOfStatement<'_>) {
-        self.scopes.push_scope(HashSet::new());
+        self.scopes.push_scope();
         if let ForStatementLeft::VariableDeclaration(decl) = &stmt.left {
             for d in &decl.declarations {
                 self.scopes.define_unknown_pattern(&d.id);
@@ -53,7 +52,7 @@ impl OriginVisitor<'_> {
     }
 
     pub(super) fn visit_scoped_switch(&mut self, stmt: &SwitchStatement<'_>) {
-        self.scopes.push_scope(HashSet::new());
+        self.scopes.push_scope();
         let mut names = Vec::new();
         for case in &stmt.cases {
             super::scopes::collect_direct_lexical_names(&case.consequent, &mut names);

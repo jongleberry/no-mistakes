@@ -1,7 +1,5 @@
 use super::csp_strings::{is_dynamic_policy_candidate, CspExprResult};
-use super::scopes::{
-    collect_direct_lexical_names, collect_hoisted_vars, collect_unshadowed_writes,
-};
+use super::scopes::{collect_direct_lexical_names, collect_hoisted_vars};
 use super::url::{record_unanalyzable, record_url_expr};
 use super::OriginVisitor;
 use crate::csp_allowed_origins::finite::FiniteExpr;
@@ -13,8 +11,7 @@ use oxc_span::GetSpan;
 
 impl OriginVisitor<'_> {
     pub(super) fn push_statement_scope(&mut self, stmts: &[Statement<'_>], hoist_vars: bool) {
-        let reassigned = collect_unshadowed_writes(stmts);
-        self.scopes.push_scope(reassigned);
+        self.scopes.push_scope();
         let mut names = Vec::new();
         if hoist_vars {
             collect_hoisted_vars(stmts, &mut names);
@@ -65,9 +62,10 @@ impl OriginVisitor<'_> {
                         crate::csp_allowed_origins::findings::DeferredPolicy {
                             line: line_number(self.source, decl.span.start),
                             parts: vec![
-                                crate::csp_allowed_origins::findings::DeferredPart::Finite(
-                                    deferred,
-                                ),
+                                crate::csp_allowed_origins::findings::DeferredPart::Finite {
+                                    expr: deferred,
+                                    nonce_slot: false,
+                                },
                             ],
                         },
                     );
@@ -105,7 +103,7 @@ impl OriginVisitor<'_> {
     pub(super) fn walk_csp_arrow(&mut self, arrow: &ArrowFunctionExpression<'_>) {
         if let Some(expr) = arrow.body.as_expression() {
             let prev = std::mem::replace(&mut self.in_csp_fn, false);
-            self.scopes.push_scope(std::collections::HashSet::new());
+            self.scopes.push_scope();
             self.scopes.define_unknown_params(&arrow.params);
             self.walk_csp_value_expr(expr);
             self.scopes.pop_scope();

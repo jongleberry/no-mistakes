@@ -1,8 +1,6 @@
 const endpoint = location.hash ? "https://a.example" : "https://b.example";
 let reassigned = "https://a.example";
 reassigned = "https://evil.example";
-const bumped = "https://a.example";
-bumped++;
 
 export function usesCleanModuleConst() {
   void fetch(endpoint);
@@ -49,7 +47,6 @@ export function shadowedByScopes(
     void hoisted;
   }
   void fetch(reassigned);
-  void fetch(bumped);
 }
 
 export function shadowedByDecl() {

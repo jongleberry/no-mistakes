@@ -1,5 +1,4 @@
-use super::CspDirective;
-use super::CspFacts;
+use super::{CspDirective, CspFacts};
 use std::path::PathBuf;
 
 /// Matches the repository's finite-variant ceiling (`MAX_EMBEDDED_SQL_VARIANTS`).
@@ -15,6 +14,12 @@ pub(crate) enum FiniteExpr {
     },
     Concat(Vec<FiniteExpr>),
     Choice(Vec<FiniteExpr>),
+}
+
+pub(crate) enum PrefixExpand {
+    Full(Vec<String>),
+    PartialPrefix(Vec<String>),
+    Failed,
 }
 
 pub(crate) struct DeferredUrl {
@@ -76,6 +81,34 @@ impl FiniteExpr {
 
     pub(crate) fn expand(&self, facts: &impl CspFacts) -> Option<Vec<String>> {
         self.expand_inner(facts, 0)
+    }
+
+    /// Expands a `Concat` left-to-right, preserving any finite prefix accumulated
+    /// before an unresolvable imported part so static origin prefixes are still checked.
+    pub(crate) fn expand_with_prefix_fallback(&self, facts: &impl CspFacts) -> PrefixExpand {
+        let Self::Concat(parts) = self else {
+            return match self.expand(facts) {
+                Some(values) => PrefixExpand::Full(values),
+                None => PrefixExpand::Failed,
+            };
+        };
+        let mut acc = vec![String::new()];
+        let mut any_resolved = false;
+        for part in parts {
+            let Some(next) = part.expand_inner(facts, 1) else {
+                return if any_resolved {
+                    PrefixExpand::PartialPrefix(acc)
+                } else {
+                    PrefixExpand::Failed
+                };
+            };
+            let Some(combined) = combine_concat(&acc, &next) else {
+                return PrefixExpand::Failed;
+            };
+            acc = combined;
+            any_resolved = true;
+        }
+        PrefixExpand::Full(acc)
     }
 
     fn expand_inner(&self, facts: &impl CspFacts, depth: usize) -> Option<Vec<String>> {

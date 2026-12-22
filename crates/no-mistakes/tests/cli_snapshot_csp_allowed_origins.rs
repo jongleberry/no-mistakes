@@ -222,6 +222,16 @@ fn csp_allowed_origins_json_matches_snapshot() {
                 finite_conditionals.clone(),
                 finite_conditionals.join("shadowing-scopes.yml"),
             ),
+            (
+                "finite-conditionals-parity-clean",
+                finite_conditionals.clone(),
+                finite_conditionals.join("parity-clean.yml"),
+            ),
+            (
+                "finite-conditionals-parity-edges",
+                finite_conditionals.clone(),
+                finite_conditionals.join("parity-edges.yml"),
+            ),
         ],
     );
 }

@@ -1,3 +1,4 @@
+use super::super::super::findings::DeferredPart;
 use super::super::registries::ConstArrays;
 use super::super::scopes::LexicalScopes;
 use super::eval::{combine_csp_parts, eval_csp_expr, CspEval};
@@ -17,8 +18,16 @@ pub(super) fn eval_csp_binary(
     for (idx, piece) in pieces.iter().enumerate() {
         match piece {
             Some(eval) => {
-                update_trailing(&mut trailing, eval);
-                parts.push(clone_csp_eval(eval));
+                let mut cloned = clone_csp_eval(eval);
+                if let Some(Some(CspEval::Resolved(next_vals))) = pieces.get(idx + 1) {
+                    if let [next] = next_vals.as_slice() {
+                        if is_csp_nonce_or_hash_slot(&trailing, next) {
+                            mark_deferred_nonce_slot(&mut cloned);
+                        }
+                    }
+                }
+                update_trailing(&mut trailing, &cloned);
+                parts.push(cloned);
             }
             None => {
                 let Some(Some(CspEval::Resolved(next_vals))) = pieces.get(idx + 1) else {
@@ -65,6 +74,14 @@ fn clone_csp_eval(eval: &CspEval) -> CspEval {
     match eval {
         CspEval::Resolved(vals) => CspEval::Resolved(vals.clone()),
         CspEval::Deferred(parts) => CspEval::Deferred(parts.clone()),
+    }
+}
+
+pub(super) fn mark_deferred_nonce_slot(eval: &mut CspEval) {
+    if let CspEval::Deferred(parts) = eval {
+        if let [DeferredPart::Finite { nonce_slot, .. }] = parts.as_mut_slice() {
+            *nonce_slot = true;
+        }
     }
 }
 

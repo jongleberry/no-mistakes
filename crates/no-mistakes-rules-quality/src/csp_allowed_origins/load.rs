@@ -72,7 +72,11 @@ fn expand_deferred(policy: &DeferredPolicy, facts: &impl CspFacts) -> Option<Vec
     for part in &policy.parts {
         let next = match part {
             DeferredPart::Text(text) => vec![text.clone()],
-            DeferredPart::Finite(expr) => expr.expand(facts)?,
+            DeferredPart::Finite { expr, nonce_slot } => match expr.expand(facts) {
+                Some(values) => values,
+                None if *nonce_slot => vec!["placeholder".to_owned()],
+                None => return None,
+            },
             DeferredPart::Origins {
                 module,
                 export_name,

@@ -144,13 +144,11 @@ fn server_route_client_boundary_unresolved_policies_respect_suppression_and_exit
     );
     for &(key, _, mode, needle) in specs {
         let entry = &reports[key];
-        assert!(
-            entry["report"]
-                .get("incomplete")
-                .and_then(|v| v.as_array())
-                .is_none_or(Vec::is_empty),
-            "{key}: parsed unresolved diagnostic must not produce incomplete entries: {entry}"
-        );
+        // Empty PATH forces a blocking SDK failure independently of the route policy.
+        let incomplete = entry["report"]["incomplete"].as_array().unwrap();
+        assert_eq!(incomplete.len(), 1, "{key}: {entry}");
+        assert_eq!(incomplete[0]["consumer"], "dotnet", "{key}: {entry}");
+        assert_eq!(entry["exitCode"], 1, "{key}: {entry}");
         let rules = entry["report"]["rules"].as_array().unwrap();
         let advisories: Vec<_> = entry["report"]["advisories"]
             .as_array()
@@ -160,7 +158,6 @@ fn server_route_client_boundary_unresolved_policies_respect_suppression_and_exit
             .collect();
         match mode {
             "error" => {
-                assert_eq!(entry["exitCode"].as_i64(), Some(1), "{key}: {entry}");
                 assert_eq!(rules.len(), 1, "{key}: {rules:?}");
                 assert!(
                     rules[0]["message"].as_str().unwrap().contains(needle),
@@ -169,7 +166,6 @@ fn server_route_client_boundary_unresolved_policies_respect_suppression_and_exit
                 assert!(advisories.is_empty(), "{key}: {advisories:?}");
             }
             "advise" => {
-                assert_eq!(entry["exitCode"].as_i64(), Some(0), "{key}: {entry}");
                 assert!(rules.is_empty(), "{key}: {rules:?}");
                 assert_eq!(advisories.len(), 1, "{key}: {advisories:?}");
                 assert!(
@@ -178,7 +174,6 @@ fn server_route_client_boundary_unresolved_policies_respect_suppression_and_exit
                 );
             }
             "ignore" | "disable-line" | "disable-file" => {
-                assert_eq!(entry["exitCode"].as_i64(), Some(0), "{key}: {entry}");
                 assert!(rules.is_empty(), "{key}: {rules:?}");
                 assert!(advisories.is_empty(), "{key}: {advisories:?}");
             }

@@ -1,4 +1,6 @@
 use super::findings::{DeferredPart, DeferredPolicy};
+use super::finite::combine_concat;
+use super::policy::CspPolicy;
 use super::CspFacts;
 use super::{CspPolicySet, RULE_ID};
 use anyhow::Result;
@@ -37,7 +39,7 @@ pub(super) fn load_policy(
             let mut unanalyzable = origins.csp_unanalyzable.clone();
             for deferred in &origins.deferred_policies {
                 match expand_deferred(deferred, facts) {
-                    Some(text) => strings.push(text),
+                    Some(texts) => strings.extend(texts),
                     None => unanalyzable.push(deferred.line),
                 }
             }
@@ -65,11 +67,12 @@ pub(super) fn load_policy(
     Ok(loaded)
 }
 
-fn expand_deferred(policy: &DeferredPolicy, facts: &impl CspFacts) -> Option<String> {
-    let mut out = String::new();
+fn expand_deferred(policy: &DeferredPolicy, facts: &impl CspFacts) -> Option<Vec<String>> {
+    let mut acc = vec![String::new()];
     for part in &policy.parts {
-        match part {
-            DeferredPart::Text(text) => out.push_str(text),
+        let next = match part {
+            DeferredPart::Text(text) => vec![text.clone()],
+            DeferredPart::Finite(expr) => expr.expand(facts)?,
             DeferredPart::Origins {
                 module,
                 export_name,
@@ -80,11 +83,22 @@ fn expand_deferred(policy: &DeferredPolicy, facts: &impl CspFacts) -> Option<Str
                     .origins
                     .const_string_exports
                     .get(export_name)?;
-                out.push_str(&strings.join(separator));
+                vec![strings.join(separator)]
             }
-        }
+        };
+        acc = combine_concat(&acc, &next)?;
     }
-    Some(out)
+    let any_policy = acc
+        .iter()
+        .any(|text| !CspPolicy::parse_list(text).is_empty());
+    if any_policy
+        && acc
+            .iter()
+            .any(|text| CspPolicy::parse_list(text).is_empty())
+    {
+        return None;
+    }
+    Some(acc)
 }
 
 fn csp_input_error(file: Option<PathBuf>, message: String) -> anyhow::Error {

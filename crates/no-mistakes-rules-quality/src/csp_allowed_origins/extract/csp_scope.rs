@@ -1,13 +1,83 @@
 use super::csp_strings::{is_dynamic_policy_candidate, CspExprResult};
+use super::scopes::{
+    collect_direct_lexical_names, collect_hoisted_vars, collect_unshadowed_writes,
+};
 use super::url::{record_unanalyzable, record_url_expr};
 use super::OriginVisitor;
+use crate::csp_allowed_origins::finite::FiniteExpr;
 use crate::csp_allowed_origins::{CollectedOrigins, CspDirective, UnanalyzableReason};
 use no_mistakes_ts_analysis::text::line_number;
-use oxc_ast::ast::{Argument, ArrowFunctionExpression, Expression};
+use oxc_ast::ast::{Argument, ArrowFunctionExpression, Expression, Statement, VariableDeclarator};
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
 
 impl OriginVisitor<'_> {
+    pub(super) fn push_statement_scope(&mut self, stmts: &[Statement<'_>], hoist_vars: bool) {
+        let reassigned = collect_unshadowed_writes(stmts);
+        self.scopes.push_scope(reassigned);
+        let mut names = Vec::new();
+        if hoist_vars {
+            collect_hoisted_vars(stmts, &mut names);
+        }
+        collect_direct_lexical_names(stmts, &mut names);
+        self.scopes.predeclare_names(names);
+    }
+
+    pub(super) fn try_collect_const_conditional(
+        &mut self,
+        decl: &VariableDeclarator<'_>,
+        init: &Expression<'_>,
+    ) -> bool {
+        if self.csp_depth != 0
+            || !matches!(
+                no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(init),
+                Expression::ConditionalExpression(_)
+            )
+        {
+            return false;
+        }
+        let Some(finite) = self.scopes.eval_finite(init) else {
+            return false;
+        };
+        match finite {
+            FiniteExpr::Values(values) => {
+                if values
+                    .iter()
+                    .any(|v| super::csp_strings::is_static_csp_policy_string(v))
+                {
+                    if !values
+                        .iter()
+                        .all(|v| super::csp_strings::is_static_csp_policy_string(v))
+                    {
+                        self.collected
+                            .csp_unanalyzable
+                            .push(line_number(self.source, init.span().start));
+                    } else {
+                        self.collected.csp_strings.extend(values);
+                    }
+                    return true;
+                }
+                false
+            }
+            deferred => {
+                if super::csp_strings::expr_contains_csp_fragment(init) {
+                    self.collected.deferred_policies.push(
+                        crate::csp_allowed_origins::findings::DeferredPolicy {
+                            line: line_number(self.source, decl.span.start),
+                            parts: vec![
+                                crate::csp_allowed_origins::findings::DeferredPart::Finite(
+                                    deferred,
+                                ),
+                            ],
+                        },
+                    );
+                    return true;
+                }
+                false
+            }
+        }
+    }
+
     pub(super) fn counts(&self) -> (usize, usize) {
         (
             self.collected.csp_strings.len() + self.collected.deferred_policies.len(),
@@ -35,25 +105,27 @@ impl OriginVisitor<'_> {
     pub(super) fn walk_csp_arrow(&mut self, arrow: &ArrowFunctionExpression<'_>) {
         if let Some(expr) = arrow.body.as_expression() {
             let prev = std::mem::replace(&mut self.in_csp_fn, false);
+            self.scopes.push_scope(std::collections::HashSet::new());
+            self.scopes.define_unknown_params(&arrow.params);
             self.walk_csp_value_expr(expr);
+            self.scopes.pop_scope();
             self.in_csp_fn = prev;
             return;
         }
         let prev = std::mem::replace(&mut self.in_csp_fn, true);
+        let stmts =
+            no_mistakes_ts_facts::ast::arrow_function_body_statements(&arrow.body).unwrap_or(&[]);
+        self.push_statement_scope(stmts, true);
+        self.scopes.define_unknown_params(&arrow.params);
         walk::walk_arrow_function_expression(self, arrow);
+        self.scopes.pop_scope();
         self.in_csp_fn = prev;
     }
 
-    pub(super) fn visit_csp_expr<T, W>(&mut self, try_collect: T, walk_children: W)
+    pub(super) fn apply_csp_result<W>(&mut self, result: CspExprResult, walk_children: W)
     where
-        T: FnOnce(&mut CollectedOrigins) -> CspExprResult,
         W: FnOnce(&mut Self),
     {
-        let result = if self.csp_depth == 0 {
-            try_collect(&mut self.collected)
-        } else {
-            CspExprResult::Ignored
-        };
         match result {
             CspExprResult::Resolved => {
                 self.csp_depth += 1;
@@ -72,12 +144,33 @@ impl OriginVisitor<'_> {
         }
     }
 
+    pub(super) fn visit_csp_expr<T, W>(&mut self, try_collect: T, walk_children: W)
+    where
+        T: FnOnce(&mut CollectedOrigins) -> CspExprResult,
+        W: FnOnce(&mut Self),
+    {
+        let result = if self.csp_depth == 0 {
+            try_collect(&mut self.collected)
+        } else {
+            CspExprResult::Ignored
+        };
+        self.apply_csp_result(result, walk_children);
+    }
+
     pub(super) fn record_first_arg(&mut self, args: &[Argument<'_>], directive: CspDirective) {
         let Some(arg) = args.first() else {
             return;
         };
         match arg.as_expression() {
-            Some(expr) => record_url_expr(&mut self.collected, self.source, expr, directive),
+            Some(expr) => {
+                record_url_expr(
+                    &mut self.collected,
+                    self.source,
+                    expr,
+                    directive,
+                    &self.scopes,
+                );
+            }
             None => record_unanalyzable(
                 &mut self.collected,
                 self.source,

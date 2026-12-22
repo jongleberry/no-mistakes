@@ -1,10 +1,18 @@
+use super::super::super::findings::DeferredPart;
+use super::super::super::finite::{combine_concat, FiniteExpr};
 use super::super::registries::{ConstArrays, RegistryJoin};
+use super::super::scopes::LexicalScopes;
+use super::binary::{eval_csp_binary, is_csp_nonce_or_hash_slot, update_trailing};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    ArrayExpression, ArrayExpressionElement, BinaryExpression, BinaryOperator, Expression,
-    TemplateLiteral,
+    ArrayExpression, ArrayExpressionElement, BinaryOperator, Expression, TemplateLiteral,
 };
 use std::borrow::Cow;
+
+pub(super) enum CspEval {
+    Resolved(Vec<String>),
+    Deferred(Vec<DeferredPart>),
+}
 
 pub(in super::super) fn static_template_text<'a>(
     template: &'a TemplateLiteral<'a>,
@@ -32,129 +40,108 @@ pub(in super::super) fn eval_static_string<'a>(
     }
 }
 
-pub(in super::super) fn eval_csp_text<'a>(
-    expression: &'a Expression<'a>,
+pub(super) fn eval_csp_expr(
+    expression: &Expression<'_>,
     arrays: &ConstArrays,
-) -> Option<Cow<'a, str>> {
+    scopes: &LexicalScopes,
+) -> Option<CspEval> {
     match unwrap_ts_wrappers(expression) {
-        Expression::StringLiteral(value) => Some(no_mistakes_ts_facts::ast::js_literal(value)),
-        Expression::TemplateLiteral(template) => eval_csp_template(template, arrays),
+        Expression::StringLiteral(value) => Some(CspEval::Resolved(vec![
+            no_mistakes_ts_facts::ast::js_literal(value).into_owned(),
+        ])),
+        Expression::TemplateLiteral(template) => eval_csp_template(template, arrays, scopes),
         Expression::BinaryExpression(bin) if bin.operator == BinaryOperator::Addition => {
-            eval_csp_binary(bin, arrays).map(Cow::Owned)
+            eval_csp_binary(bin, arrays, scopes)
         }
-        Expression::CallExpression(call) => match arrays.eval_join(call) {
-            Some(RegistryJoin::Resolved(text)) => Some(Cow::Owned(text)),
-            _ => None,
+        Expression::CallExpression(call) => match arrays.eval_join(call)? {
+            RegistryJoin::Resolved(text) => Some(CspEval::Resolved(vec![text])),
+            RegistryJoin::Deferred(parts) => Some(CspEval::Deferred(parts)),
         },
+        Expression::Identifier(id) => {
+            Some(finite_to_csp_eval(scopes.lookup(id.name.as_str())?.clone()))
+        }
+        Expression::ConditionalExpression(_) => {
+            Some(finite_to_csp_eval(scopes.eval_finite(expression)?))
+        }
         _ => None,
     }
 }
 
-pub(super) fn eval_csp_template<'a>(
-    template: &'a TemplateLiteral<'a>,
+pub(super) fn eval_csp_template(
+    template: &TemplateLiteral<'_>,
     arrays: &ConstArrays,
-) -> Option<Cow<'a, str>> {
+    scopes: &LexicalScopes,
+) -> Option<CspEval> {
     if template.expressions.is_empty() {
-        return static_template_text(template);
+        return static_template_text(template)
+            .map(|text| CspEval::Resolved(vec![text.into_owned()]));
     }
-    let mut out = String::new();
+    let mut parts = Vec::new();
+    let mut trailing = String::new();
     for (idx, quasi) in template.quasis.iter().enumerate() {
         quasi.value.cooked?;
-        out.push_str(&no_mistakes_ts_facts::ast::template_quasi_text(quasi));
+        let text = no_mistakes_ts_facts::ast::template_quasi_text(quasi).into_owned();
+        if !text.is_empty() {
+            trailing.push_str(&text);
+            parts.push(CspEval::Resolved(vec![text]));
+        }
         let Some(expr) = template.expressions.get(idx) else {
             break;
         };
-        if let Some(static_part) = eval_csp_text(expr, arrays) {
-            out.push_str(&static_part);
+        if let Some(eval) = eval_csp_expr(expr, arrays, scopes) {
+            update_trailing(&mut trailing, &eval);
+            parts.push(eval);
             continue;
         }
         let next_quasi = template.quasis.get(idx + 1)?;
         next_quasi.value.cooked?;
         let next_text = no_mistakes_ts_facts::ast::template_quasi_text(next_quasi);
-        if is_csp_nonce_or_hash_slot(&out, &next_text) {
-            out.push_str("placeholder");
+        if is_csp_nonce_or_hash_slot(&trailing, &next_text) {
+            trailing.push_str("placeholder");
+            parts.push(CspEval::Resolved(vec!["placeholder".to_owned()]));
         } else {
             return None;
         }
     }
-    Some(Cow::Owned(out))
+    combine_csp_parts(parts)
 }
 
-pub(super) fn eval_csp_binary(expr: &BinaryExpression<'_>, arrays: &ConstArrays) -> Option<String> {
-    let mut pieces = Vec::new();
-    collect_add_pieces(&expr.left, &mut pieces, arrays);
-    collect_add_pieces(&expr.right, &mut pieces, arrays);
-    let mut out = String::new();
-    for (idx, piece) in pieces.iter().enumerate() {
-        match piece {
-            Some(text) => out.push_str(text),
-            None => {
-                let Some(Some(next)) = pieces.get(idx + 1) else {
-                    return None;
-                };
-                if is_csp_nonce_or_hash_slot(&out, next) {
-                    out.push_str("placeholder");
-                } else {
-                    return None;
+pub(super) fn combine_csp_parts(parts: Vec<CspEval>) -> Option<CspEval> {
+    if parts.iter().any(|p| matches!(p, CspEval::Deferred(_))) {
+        let mut out = Vec::new();
+        for part in parts {
+            match part {
+                CspEval::Resolved(mut vals) if vals.len() == 1 => {
+                    out.push(DeferredPart::Text(vals.remove(0)));
                 }
+                CspEval::Resolved(vals) => {
+                    out.push(DeferredPart::Finite(FiniteExpr::Values(vals)));
+                }
+                CspEval::Deferred(more) => out.extend(more),
             }
         }
+        return Some(CspEval::Deferred(out));
     }
-    Some(out)
+    let mut acc = vec![String::new()];
+    for part in parts {
+        let CspEval::Resolved(vals) = part else {
+            unreachable!()
+        };
+        acc = combine_concat(&acc, &vals)?;
+    }
+    Some(CspEval::Resolved(acc))
 }
 
-fn collect_add_pieces(
-    expr: &Expression<'_>,
-    pieces: &mut Vec<Option<String>>,
-    arrays: &ConstArrays,
-) {
-    match unwrap_ts_wrappers(expr) {
-        Expression::BinaryExpression(bin) if bin.operator == BinaryOperator::Addition => {
-            collect_add_pieces(&bin.left, pieces, arrays);
-            collect_add_pieces(&bin.right, pieces, arrays);
-        }
-        other => match eval_csp_text(other, arrays) {
-            Some(text) => {
-                if let Some(Some(prev)) = pieces.last_mut() {
-                    prev.push_str(&text);
-                } else {
-                    pieces.push(Some(text.into_owned()));
-                }
-            }
-            None => pieces.push(None),
-        },
-    }
-}
-
-fn is_csp_nonce_or_hash_slot(before: &str, after: &str) -> bool {
-    let Some(rest_after) = after.strip_prefix('\'') else {
-        return false;
-    };
-    if !rest_after.is_empty()
-        && !rest_after.starts_with(|ch: char| ch.is_whitespace() || matches!(ch, ';' | ','))
-    {
-        return false;
-    }
-    let lower = before.to_ascii_lowercase();
-    ["'nonce-", "'sha256-", "'sha384-", "'sha512-"]
-        .iter()
-        .any(|prefix| {
-            lower.strip_suffix(prefix).is_some_and(|head| {
-                head.is_empty()
-                    || head.ends_with(|ch: char| ch.is_whitespace() || matches!(ch, ';' | ','))
-            })
-        })
-}
-
-pub(super) fn csp_array_strings(
+pub(super) fn csp_array_evals(
     array: &ArrayExpression<'_>,
     arrays: &ConstArrays,
-) -> Option<Vec<String>> {
+    scopes: &LexicalScopes,
+) -> Option<Vec<CspEval>> {
     let mut items = Vec::with_capacity(array.elements.len());
     for element in &array.elements {
         let ArrayExpressionElement::SpreadElement(_) = element else {
             let expr = element.as_expression()?;
-            items.push(eval_csp_text(expr, arrays)?.into_owned());
+            items.push(eval_csp_expr(expr, arrays, scopes)?);
             continue;
         };
         return None;
@@ -181,5 +168,12 @@ pub(super) fn unwrap_join_array_target<'a>(
             }
         }
         _ => None,
+    }
+}
+
+fn finite_to_csp_eval(expr: FiniteExpr) -> CspEval {
+    match expr {
+        FiniteExpr::Values(values) => CspEval::Resolved(values),
+        other => CspEval::Deferred(vec![DeferredPart::Finite(other)]),
     }
 }

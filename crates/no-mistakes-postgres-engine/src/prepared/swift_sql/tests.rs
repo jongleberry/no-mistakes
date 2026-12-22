@@ -170,6 +170,55 @@ fn review_raw_escapes() {
 }
 
 #[test]
+fn nested_loop_patterns_preserve_outer_receivers() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/swift-postgresnio/Flow.swift"
+    ))
+    .unwrap();
+    let texts: Vec<_> = calls.iter().map(|call| call.sql_text.as_deref()).collect();
+    assert_eq!(
+        texts,
+        [
+            None,
+            Some("SELECT 2"),
+            Some("SELECT 3 OFFSET 1"),
+            Some("SELECT 4"),
+            Some("SELECT 5 OFFSET 1"),
+            Some("SELECT 6"),
+            Some("SELECT 7 OFFSET 1"),
+            Some("SELECT 8"),
+            Some("SELECT 9 OFFSET 1"),
+            Some("SELECT 10"),
+            None,
+            Some("SELECT 12 OFFSET 1"),
+            None,
+            None,
+            Some("SELECT 3 OFFSET 3"),
+            None,
+        ]
+    );
+}
+
+#[test]
+fn loop_restores_receiver_and_literal() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/rules/postgres-no-offset/fixture/native-bindings/src/Bindings.swift"
+    )).unwrap();
+    let texts: Vec<_> = calls.iter().map(|call| call.sql_text.as_deref()).collect();
+    assert_eq!(
+        texts,
+        [
+            None,
+            Some("SELECT 2 OFFSET 2"),
+            Some("SELECT 3"),
+            None,
+            Some("SELECT 5"),
+            Some("SELECT 4 OFFSET 4"),
+        ]
+    );
+}
+
+#[test]
 fn annotated_declarations_and_bare_factory_calls() {
     let source = r#"
 import PostgresNIO
@@ -278,4 +327,30 @@ func direct(client: PostgresClient, logger: Logger) async throws {
         calls[0].sql_text.as_deref(),
         Some("SELECT id FROM accounts OFFSET 10")
     );
+}
+
+#[test]
+fn loop_mutations_invalidate_both_queries_but_read_only_methods_preserve_literals() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/swift-postgresnio/LoopMutations.swift"
+    ))
+    .unwrap();
+    assert_eq!(calls.len(), 24);
+    for (index, call) in calls.iter().enumerate() {
+        assert_eq!(
+            call.sql_text.as_deref(),
+            (index >= 18).then_some("SELECT 1 OFFSET 1"),
+            "line {}",
+            call.line
+        );
+    }
+}
+
+#[test]
+fn unknown_string_methods_cannot_change_a_let() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/rules/postgres-no-offset/fixture/native-branches/src/Immutable.swift"
+    )).unwrap();
+    let texts: Vec<_> = calls.iter().map(|call| call.sql_text.as_deref()).collect();
+    assert_eq!(texts, [Some("SELECT 1 OFFSET 1"), Some("SELECT 2"), None]);
 }

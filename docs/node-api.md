@@ -19,6 +19,11 @@ With reason tracking enabled, optional `reasonCounts` summarizes declared
 categories. Site fields `reasonCategory` and `other` expose the category and
 upstream lock independently of the SQL lock type.
 
+When MSBuild evaluation fails, `dependencies()`, `dependents()` and their
+`analyzeProject()` reports retain static edges and include a
+`dotnet-msbuild-fallback` diagnostic for each affected project. A missing SDK
+produces one diagnostic listing the projects. Import-only reports stay unchanged.
+
 For configured Go modules, `dependencies()` and `dependents()` report
 `go-implements` in `via` when a concrete type satisfies an interface.
 An unreadable or malformed Go file appears in `diagnostics` with kind

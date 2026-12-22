@@ -2,12 +2,16 @@ use crate::{EmbeddedSqlCall, EmbeddedSqlOptions, EmbeddedSqlSyntaxNames};
 use std::path::Path;
 
 mod assignment;
+mod branches;
 mod commands;
+mod container;
 mod expressions;
 mod exprs;
+mod fallback;
 mod invocations;
 mod literals;
 mod scope;
+mod sections;
 mod syntax_names;
 mod types;
 mod walk;
@@ -60,3 +64,9 @@ pub fn extract_with_tree(
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod branch_tests;
+
+#[cfg(test)]
+mod grammar_tests;

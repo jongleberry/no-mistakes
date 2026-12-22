@@ -176,21 +176,6 @@ fn npgsql_slots_and_aliases() {
 }
 
 #[test]
-fn unresolved_command_text() {
-    let calls = extract(include_str!(
-        "../../../../../test-cases/csharp-npgsql/Branch.cs"
-    ))
-    .unwrap();
-    assert_eq!(calls.len(), 4);
-    assert_eq!(calls[3].kind, EmbeddedSqlKind::Dynamic);
-    assert_eq!(calls[2].sql_text.as_deref(), Some("SELECT 5"));
-    for call in &calls[..2] {
-        assert_eq!(call.kind, EmbeddedSqlKind::Dynamic);
-        assert!(call.sql_text.is_none());
-    }
-}
-
-#[test]
 fn command_property_assignments() {
     let calls = extract(include_str!(
         "../../../../../test-cases/csharp-npgsql/Assignments.cs"

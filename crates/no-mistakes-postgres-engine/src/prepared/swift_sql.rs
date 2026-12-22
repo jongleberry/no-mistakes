@@ -6,6 +6,7 @@ mod calls;
 mod exprs;
 mod literals;
 mod mutations;
+mod properties;
 mod scope;
 mod syntax_names;
 mod types;

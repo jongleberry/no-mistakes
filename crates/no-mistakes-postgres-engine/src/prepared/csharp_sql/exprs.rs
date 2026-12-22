@@ -119,14 +119,11 @@ pub(super) fn executed_call(
         Some(Binding::Command(state)) if state.has_connection && state.transaction_valid => {
             (state.sql, None)
         }
-        Some(Binding::Unproven(evidence)) => (Vec::new(), Some(evidence)),
-        _ => (Vec::new(), None),
+        Some(Binding::Unproven(evidence)) => (vec![None], Some(evidence)),
+        _ => (vec![None], None),
     };
-    let unknown = sql.is_empty();
     Some(
         sql.into_iter()
-            .map(Some)
-            .chain(unknown.then_some(None))
             .map(|sql| {
                 let (sql_text, sql_source_positions, kind) = match sql {
                     Some(sql) => (Some(sql.text), sql.positions, EmbeddedSqlKind::Inline),
@@ -162,7 +159,7 @@ fn resolve_object_creation(
         NpgsqlType::Command => {
             let mut state = CommandState {
                 creation: node.start_byte(),
-                sql: Vec::new(),
+                sql: vec![None],
                 has_connection: false,
                 transaction_valid: true,
             };

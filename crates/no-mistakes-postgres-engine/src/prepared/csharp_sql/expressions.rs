@@ -87,7 +87,7 @@ impl Collector<'_> {
                 // so execution is still reported, but require fresh SQL proof.
                 for entry in lambda_scope.values_mut() {
                     if let Binding::Command(command) = &mut entry.binding {
-                        command.sql.clear();
+                        command.sql = vec![None];
                     }
                 }
                 if let Some(params) = node.child_by_field_name("parameters") {

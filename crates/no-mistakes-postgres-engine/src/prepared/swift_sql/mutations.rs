@@ -17,7 +17,7 @@ pub(super) fn invalidate(node: Node<'_>, source: &str, scope: &mut Scope, captur
 fn is_sql(scope: &Scope, name: &str) -> bool {
     scope
         .get(name)
-        .is_some_and(|e| matches!(e.binding, Binding::Sql(_)))
+        .is_some_and(|e| !e.immutable && matches!(e.binding, Binding::Sql(_)))
 }
 
 // A custom mutating extension is possible. Preserve known read-only String operations.

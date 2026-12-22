@@ -221,3 +221,17 @@ fn postgres_native_bindings_check_json_snapshot() {
     assert_eq!(report["rules"].as_array().unwrap().len(), 3);
     assert_eq!(report["advisories"].as_array().unwrap().len(), 3);
 }
+
+#[test]
+fn postgres_native_branches_check_json_snapshot() {
+    let root = rules_path("postgres-no-offset", "fixture", "native-branches");
+    let report = assert_saved_fixture_report(
+        "postgres_native_branches",
+        &[("branches", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &report["branches"]["report"];
+    assert_eq!(report["rules"].as_array().unwrap().len(), 8);
+    assert_eq!(report["advisories"].as_array().unwrap().len(), 2);
+}

@@ -7,6 +7,7 @@ pub(super) type Scope = BTreeMap<String, ScopeEntry>;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct ScopeEntry {
+    pub(super) immutable: bool,
     pub(super) binding: Binding,
     pub(super) stamp: u32,
     pub(super) static_type: Option<String>,

@@ -1,4 +1,4 @@
-use super::scope::{invalidate_mutations, retain_unchanged};
+use super::scope::invalidate_mutations;
 use super::types::{Binding, Scope, UsingScope};
 use super::walk::Collector;
 use tree_sitter::Node;
@@ -15,7 +15,7 @@ pub(super) fn project(scope: &mut Scope, inner: &Scope) {
     });
 }
 
-fn join(scope: &mut Scope, other: &Scope) {
+pub(super) fn join(scope: &mut Scope, other: &Scope) {
     scope.retain(|name, proof| {
         let Some(next) = other.get(name) else {
             return false;
@@ -33,13 +33,10 @@ fn join(scope: &mut Scope, other: &Scope) {
         {
             return false;
         }
-        if left.sql.is_empty() || right.sql.is_empty() {
-            left.sql.clear();
-        } else {
-            for sql in &right.sql {
-                if !left.sql.contains(sql) {
-                    left.sql.push(sql.clone());
-                }
+        // None is an executable dynamic alternative, even beside known SQL.
+        for sql in &right.sql {
+            if !left.sql.contains(sql) {
+                left.sql.push(sql.clone());
             }
         }
         true
@@ -100,26 +97,16 @@ impl Collector<'_> {
             }
             if matches!(arm.kind(), "switch_section" | "catch_clause") {
                 let mut exits = Vec::new();
-                for child in arm.named_children(&mut arm.walk()) {
-                    self.walk_stmt(child, usings, &mut branch);
-                    if child.kind() == "break_statement" {
-                        break;
-                    }
-                    if child.kind() == "if_statement"
-                        && child
-                            .child_by_field_name("consequence")
-                            .is_some_and(|n| n.kind() == "break_statement")
-                    {
-                        exits.push(branch.clone());
-                    } else if contains_break(child) {
-                        let mut unknown = branch.clone();
-                        invalidate_mutations(arm, self.state.source, &mut unknown);
-                        exits.push(unknown);
-                    }
+                let falls_through = self.section(arm, usings, &mut branch, &mut exits);
+                if falls_through {
+                    exits.push(branch.clone());
                 }
-                for mut exit in exits.into_iter().rev() {
-                    join(&mut exit, &branch);
-                    branch = exit;
+                let mut exits = exits.into_iter();
+                if let Some(first) = exits.next() {
+                    branch = first;
+                }
+                for exit in exits {
+                    join(&mut branch, &exit);
                 }
             } else {
                 self.walk_stmt(arm, usings, &mut branch);
@@ -134,7 +121,7 @@ impl Collector<'_> {
             if exhaustive {
                 project(scope, &result);
             } else {
-                retain_unchanged(scope, &result);
+                join(scope, &result);
             }
         }
         if let Some(block) = finally {
@@ -143,9 +130,4 @@ impl Collector<'_> {
             self.walk_stmt(block, usings, scope);
         }
     }
-}
-
-fn contains_break(node: Node<'_>) -> bool {
-    let mut cursor = node.walk();
-    node.kind() == "break_statement" || node.named_children(&mut cursor).any(contains_break)
 }

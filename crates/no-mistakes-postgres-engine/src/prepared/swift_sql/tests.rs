@@ -345,3 +345,12 @@ fn loop_mutations_invalidate_both_queries_but_read_only_methods_preserve_literal
         );
     }
 }
+
+#[test]
+fn unknown_string_methods_cannot_change_a_let() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/rules/postgres-no-offset/fixture/native-branches/src/Immutable.swift"
+    )).unwrap();
+    let texts: Vec<_> = calls.iter().map(|call| call.sql_text.as_deref()).collect();
+    assert_eq!(texts, [Some("SELECT 1 OFFSET 1"), Some("SELECT 2"), None]);
+}

@@ -114,6 +114,7 @@ pub(super) fn bind_parameters(
             scope.insert(
                 name.to_owned(),
                 ScopeEntry {
+                    immutable: false,
                     binding,
                     stamp: next_stamp(),
                     static_type: ty.map(|raw| raw.trim().to_owned()),

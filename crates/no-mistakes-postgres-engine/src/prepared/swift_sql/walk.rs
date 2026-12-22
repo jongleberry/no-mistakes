@@ -1,4 +1,4 @@
-use super::super::assignment_type::{merge_annotation, preserve_assignment_type};
+use super::super::assignment_type::preserve_assignment_type;
 use super::super::literal_sql::CallCollector;
 use super::args::bind_parameters;
 use super::exprs::resolve_binding;
@@ -99,48 +99,15 @@ impl<'a> Collector<'a> {
         }
     }
 
-    fn walk_children(&mut self, node: Node<'_>, imports: &ImportScope, scope: &mut Scope) {
+    pub(super) fn walk_children(
+        &mut self,
+        node: Node<'_>,
+        imports: &ImportScope,
+        scope: &mut Scope,
+    ) {
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {
             self.walk_node(child, imports, scope);
-        }
-    }
-
-    fn walk_property_decl(&mut self, node: Node<'_>, imports: &ImportScope, scope: &mut Scope) {
-        self.walk_children(node, imports, scope);
-        let mut bindings: Vec<(Node<'_>, Option<&str>, Option<Node<'_>>)> = Vec::new();
-        for index in 0..node.child_count() {
-            let Some(child) = node.child(index) else {
-                continue;
-            };
-            if child.kind() == "pattern" {
-                bindings.push((child, None, None));
-                continue;
-            }
-            let Some((_, declared_type, value)) = bindings.last_mut() else {
-                continue;
-            };
-            if child.kind() == "type_annotation" {
-                *declared_type = self
-                    .state
-                    .source
-                    .get(child.byte_range())
-                    .map(|raw| raw.trim_start_matches(':').trim());
-            } else if child.is_named() && node.field_name_for_child(index) == Some("value") {
-                *value = Some(child);
-            }
-        }
-        for (pattern, declared_type, value) in bindings {
-            let binding =
-                value.and_then(|expr| resolve_binding(expr, self.state.source, imports, scope));
-            let binding = match declared_type {
-                Some(raw) => merge_annotation(binding, Some(raw), imports),
-                None => binding,
-            };
-            let binding = binding.or_else(|| declared_type.map(|_| Binding::Declared));
-            let name = super::scope::pattern_ident(pattern, self.state.source);
-            let static_type = declared_type.map(|raw| raw.trim().to_owned());
-            self.set_binding(name, binding, static_type, scope);
         }
     }
 
@@ -190,6 +157,7 @@ impl<'a> Collector<'a> {
             scope.insert(
                 name.to_owned(),
                 ScopeEntry {
+                    immutable: false,
                     binding,
                     stamp,
                     static_type,

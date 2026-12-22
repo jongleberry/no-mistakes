@@ -130,7 +130,7 @@ impl Collector<'_> {
         if simple {
             apply_command_property(&mut state, prop, right, self.state.source, usings, scope);
         } else if prop == "CommandText" {
-            state.sql.clear();
+            state.sql = vec![None];
         }
         let stamp = self.next_stamp();
         // Update aliases together while keeping branch snapshots independent.

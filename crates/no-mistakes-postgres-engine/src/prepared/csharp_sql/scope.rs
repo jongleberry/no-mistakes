@@ -19,7 +19,7 @@ pub(super) fn retain_unchanged(outer: &mut Scope, inner: &Scope) {
                 && before.transaction_valid == after.transaction_valid
             {
                 if before.sql != after.sql {
-                    before.sql.clear();
+                    before.sql = vec![None];
                 }
                 return true;
             }
@@ -84,7 +84,7 @@ pub(super) fn invalidate_mutations(node: Node<'_>, source: &str, scope: &mut Sco
     scope.retain(|name, entry| {
         if let Binding::Command(command) = &mut entry.binding {
             if creations.contains(&command.creation) {
-                command.sql.clear();
+                command.sql = vec![None];
             }
         }
         !removed.contains(name)

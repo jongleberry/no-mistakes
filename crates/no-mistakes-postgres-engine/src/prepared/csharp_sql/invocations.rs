@@ -111,7 +111,7 @@ fn known_method_binding(
             let sql = first_argument(node).and_then(|arg| extract_literal(arg, source));
             Some(Binding::Command(CommandState {
                 creation: node.start_byte(),
-                sql: sql.into_iter().collect(),
+                sql: vec![sql],
                 has_connection: true,
                 transaction_valid: true,
             }))
@@ -121,7 +121,7 @@ fn known_method_binding(
         }
         (Binding::Connection, "CreateCommand") => Some(Binding::Command(CommandState {
             creation: node.start_byte(),
-            sql: Vec::new(),
+            sql: vec![None],
             has_connection: true,
             transaction_valid: true,
         })),

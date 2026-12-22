@@ -5,12 +5,17 @@ use no_mistakes::codebase::analysis_session::AnalysisSession;
 use no_mistakes::codebase::postgres::{
     extract_executed_postgres_sql_with_imports_and_session,
     extract_executed_postgres_sql_with_session, EmbeddedSqlOptions, ExecutedPostgresResolvedImport,
-    ExecutedPostgresSource, TrustedSqlTag,
+    ExecutedPostgresSource, SchemaCatalog, TrustedSqlTag,
 };
 use no_mistakes::codebase::postgres::{
     parse_postgres_source, parse_postgres_sources, PostgresSqlSource,
 };
+use no_mistakes::codebase::rules::postgres_idempotent_insert::{
+    evaluate_sql_batch, BatchPolicyOptions, SqlInput,
+};
+use no_mistakes::config::v2::Unanalyzable;
 use serde::Deserialize;
+use std::collections::HashMap;
 
 #[derive(Deserialize)]
 #[serde(untagged)]
@@ -111,6 +116,64 @@ json_binding!(
     extract_executed_postgres_sql_json,
     "extractExecutedPostgresSqlJson",
     extract_executed_postgres_sql_json_impl,
+    pure
+);
+
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct IdempotentInsertBatchRequest {
+    inputs: Vec<SqlInput>,
+    catalog: serde_json::Value,
+    #[serde(default)]
+    replay_safe_trigger_functions: Vec<String>,
+    #[serde(default)]
+    trigger_written_columns: HashMap<String, Vec<String>>,
+    #[serde(default = "default_true")]
+    check_convergence: bool,
+    #[serde(default = "default_true")]
+    check_volatility: bool,
+    #[serde(default = "default_true")]
+    check_arbiter: bool,
+    #[serde(default = "default_true")]
+    check_triggers: bool,
+    #[serde(default = "default_true")]
+    check_generated: bool,
+    #[serde(default)]
+    unanalyzable: Option<Unanalyzable>,
+    #[serde(default)]
+    unanalyzable_sql: Option<String>,
+}
+
+pub(crate) fn postgres_idempotent_insert_json_impl(
+    value: serde_json::Value,
+) -> napi::Result<String> {
+    let request = super::options::parse_options_value::<IdempotentInsertBatchRequest>(value)?;
+    let catalog = SchemaCatalog::from_json_value("<catalog>", request.catalog)
+        .map_err(|error| napi::Error::from_reason(error.to_string()))?;
+    let options = BatchPolicyOptions {
+        replay_safe_trigger_functions: request.replay_safe_trigger_functions,
+        trigger_written_columns: request.trigger_written_columns,
+        check_convergence: request.check_convergence,
+        check_volatility: request.check_volatility,
+        check_arbiter: request.check_arbiter,
+        check_triggers: request.check_triggers,
+        check_generated: request.check_generated,
+        unanalyzable: request.unanalyzable,
+        unanalyzable_sql: request.unanalyzable_sql,
+    };
+    let report = evaluate_sql_batch(&request.inputs, &catalog, &options)
+        .map_err(|error| napi::Error::from_reason(error.to_string()))?;
+    serde_json::to_string(&report).map_err(|error| napi::Error::from_reason(error.to_string()))
+}
+
+json_binding!(
+    postgres_idempotent_insert_json,
+    "postgresIdempotentInsertJson",
+    postgres_idempotent_insert_json_impl,
     pure
 );
 

@@ -6,6 +6,7 @@ use no_mistakes_postgres_sql::statement_facts::{SqlStatementFileFacts, SqlValueF
 fn catalog(schema: &[SqlSchemaFileFacts]) -> Catalog<'_> {
     Catalog {
         schema,
+        schema_catalog: None,
         triggers: &[],
         replay_safe: &[],
         check_convergence: true,
@@ -75,7 +76,9 @@ fn generated_sources_empty_for_non_column_arbiter() {
         &file.inserts[0],
         file.inserts[0].on_conflict.as_ref().unwrap(),
         &[],
-    );
+        None,
+    )
+    .unwrap();
     assert!(sources.is_empty());
 }
 

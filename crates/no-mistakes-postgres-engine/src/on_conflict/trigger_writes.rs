@@ -19,3 +19,29 @@ pub(super) fn written_columns(trigger: &SqlTriggerFact, catalog: &Catalog<'_>) -
         .flatten()
         .collect()
 }
+
+pub(super) fn fires_insert(trigger: &SqlTriggerFact) -> bool {
+    trigger
+        .events
+        .iter()
+        .any(|event| matches!(event, SqlTriggerEvent::Insert))
+}
+
+pub(super) fn has_update_event(trigger: &SqlTriggerFact) -> bool {
+    trigger
+        .events
+        .iter()
+        .any(|event| matches!(event, SqlTriggerEvent::Update { .. }))
+}
+
+pub(super) fn fires_update(trigger: &SqlTriggerFact, assigned: &[String]) -> bool {
+    trigger.events.iter().any(|event| match event {
+        SqlTriggerEvent::Update { columns } if columns.is_empty() => true,
+        SqlTriggerEvent::Update { columns } => columns.iter().any(|column| {
+            assigned
+                .iter()
+                .any(|assigned| assigned.eq_ignore_ascii_case(column))
+        }),
+        _ => false,
+    })
+}

@@ -38,6 +38,7 @@ impl RuleInput {
     pub(super) fn uses_catalog(&self, rule: &str, live: bool, migrations: bool) -> bool {
         let supplied = live || !self.schema_catalog_path.trim().is_empty();
         match rule {
+            "postgres-idempotent-insert" => false,
             rule if migrations && is_shape_rule(rule) => true,
             "postgres-redundant-index" => self.use_schema_catalog,
             "postgres-grouping-not-aggregation" | "postgres-lock-ordering" => {

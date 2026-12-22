@@ -2,11 +2,12 @@ use super::{CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::CheckFactPlan;
 use crate::codebase::dependencies::extract::is_indexable as is_embedded_source;
 use crate::codebase::postgres::{
-    collect_postgres_facts, EmbeddedSqlFileFacts, SqlStatementFileFacts,
+    collect_postgres_facts, CatalogCoverage, EmbeddedSqlFileFacts, SchemaCatalog,
+    SqlStatementFileFacts,
 };
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Context;
-use no_mistakes_postgres_rules::idempotent_insert::Evaluation;
+use no_mistakes_postgres_rules::idempotent_insert::{combined_triggers, Evaluation};
 use std::path::{Path, PathBuf};
 mod prepared;
 pub(super) use prepared::scan as prepared;
@@ -17,6 +18,18 @@ pub(super) fn scan(
     files: &[PathBuf],
     sources: &crate::codebase::ts_source::SourceStore,
 ) -> anyhow::Result<crate::codebase::rules::PostgresFindings> {
+    let schema_catalog = match opts.schema_catalog_path.as_deref() {
+        None => None,
+        Some(path) => {
+            let catalog = SchemaCatalog::load(root, path, sources)?;
+            if catalog.coverage() != CatalogCoverage::Complete {
+                anyhow::bail!(
+                    "schemaCatalogPath {path} has ordering-only coverage; this rule requires a complete schema catalog"
+                );
+            }
+            Some(catalog)
+        }
+    };
     let facts = collect_postgres_facts(
         root,
         sources,
@@ -31,10 +44,11 @@ pub(super) fn scan(
         &opts.embedded,
     )
     .context(format!("{RULE_ID} failed to collect PostgreSQL facts"))?;
-    let triggers = opts.policy.triggers(&facts.statements);
-    let evaluation = Evaluation::new(
+    let triggers = combined_triggers(&opts.policy, schema_catalog.as_ref(), &facts.statements);
+    let evaluation = Evaluation::with_schema_catalog(
         &opts.policy,
         &facts.schema,
+        schema_catalog.as_ref(),
         &triggers,
         opts.fail_unanalyzable,
     );

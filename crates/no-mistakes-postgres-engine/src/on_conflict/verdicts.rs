@@ -1,3 +1,4 @@
+use super::catalog_schema::{resolve_target, TargetSchema};
 use super::{arbiter, convergence, generated, trigger, Catalog};
 use crate::{SqlBranchJudgment, SqlVerdictStatus};
 use no_mistakes_postgres_sql::statement_facts::{
@@ -36,7 +37,7 @@ fn judge_insert(check: &str, insert: &SqlInsertFact, catalog: &Catalog<'_>) -> S
         };
     }
     if check == "trigger-replay" && insert.guarded_select {
-        if !known_table(insert, catalog) {
+        if !known_table(insert, catalog, true) {
             return SqlBranchJudgment::abstain("unknown-schema-table");
         }
         return outcome(trigger::judge_guarded_select(insert, catalog));
@@ -48,7 +49,7 @@ fn judge_insert(check: &str, insert: &SqlInsertFact, catalog: &Catalog<'_>) -> S
         return SqlBranchJudgment::clear();
     };
     if check == "trigger-replay" && conflict.action == SqlOnConflictAction::DoNothing {
-        if !known_table(insert, catalog) {
+        if !known_table(insert, catalog, true) {
             return SqlBranchJudgment::abstain("unknown-schema-table");
         }
         return outcome(trigger::judge(insert, conflict, catalog));
@@ -61,13 +62,13 @@ fn judge_insert(check: &str, insert: &SqlInsertFact, catalog: &Catalog<'_>) -> S
         "convergence" => convergence::judge(conflict, true, false),
         "volatility" => convergence::judge(conflict, false, true),
         "generated-arbiter" => {
-            if !known_table(insert, catalog) {
+            if !known_table(insert, catalog, false) {
                 return SqlBranchJudgment::abstain("unknown-schema-table");
             }
-            generated::judge(insert, conflict, catalog.schema)
+            generated::judge(insert, conflict, catalog.schema, catalog.schema_catalog)
         }
         "trigger-replay" => {
-            if !known_table(insert, catalog) {
+            if !known_table(insert, catalog, true) {
                 return SqlBranchJudgment::abstain("unknown-schema-table");
             }
             trigger::judge(insert, conflict, catalog)
@@ -77,12 +78,18 @@ fn judge_insert(check: &str, insert: &SqlInsertFact, catalog: &Catalog<'_>) -> S
     outcome(result)
 }
 
-fn known_table(insert: &SqlInsertFact, catalog: &Catalog<'_>) -> bool {
-    catalog
-        .schema
-        .iter()
-        .flat_map(|file| &file.tables)
-        .any(|table| table.table_name.eq_ignore_ascii_case(&insert.table))
+fn known_table(
+    insert: &SqlInsertFact,
+    catalog: &Catalog<'_>,
+    require_partition_chain: bool,
+) -> bool {
+    match resolve_target(insert, catalog.schema, catalog.schema_catalog) {
+        TargetSchema::Resolved {
+            missing_partition_ancestor,
+            ..
+        } => !require_partition_chain || missing_partition_ancestor.is_none(),
+        TargetSchema::NoSchemaScope | TargetSchema::MissingTable(_) => false,
+    }
 }
 
 fn outcome(result: Option<String>) -> SqlBranchJudgment {

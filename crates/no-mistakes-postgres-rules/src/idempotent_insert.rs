@@ -1,25 +1,44 @@
 //! Replay safety over the statements and trigger history of one rule application.
 use no_mistakes_postgres_engine::{
-    on_conflict::{judge_file_with_prepared_triggers, InstalledTriggers},
+    on_conflict::{catalog_triggers, judge_file_with_prepared_triggers, InstalledTriggers},
     statements::SqlFactSite,
-    EmbeddedSqlFileFacts, IdempotentCatalog, SqlSchemaFileFacts, SqlStatementFileFacts,
-    SqlTriggerFact,
+    EmbeddedSqlFileFacts, IdempotentCatalog, SchemaCatalog, SqlSchemaFileFacts,
+    SqlStatementFileFacts, SqlTriggerFact,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
+pub mod batch;
 mod compile;
 pub use compile::{compile_options, CompiledOptions};
 
+#[cfg(test)]
+mod batch_tests;
 mod options;
 mod policy;
 #[cfg(test)]
 mod tests;
 
+pub use batch::{
+    evaluate_sql_batch, BatchPolicyOptions, BatchReport, SqlInput, SqlParseDiagnostic,
+};
 pub use no_mistakes_postgres_engine::on_conflict::judge_subcheck;
 pub use options::Options;
 pub use policy::Policy;
 
 pub const RULE_ID: &str = "postgres-idempotent-insert";
+
+pub fn combined_triggers<'a>(
+    policy: &Policy,
+    schema_catalog: Option<&SchemaCatalog>,
+    files: impl IntoIterator<Item = &'a SqlStatementFileFacts>,
+) -> Vec<SqlTriggerFact> {
+    if !policy.check_triggers {
+        return Vec::new();
+    }
+    let mut triggers = schema_catalog.map(catalog_triggers).unwrap_or_default();
+    triggers.extend(policy.triggers(files));
+    triggers
+}
 
 pub struct Evaluation<'a> {
     catalog: IdempotentCatalog<'a>,
@@ -34,8 +53,19 @@ impl<'a> Evaluation<'a> {
         triggers: &'a [SqlTriggerFact],
         fail_unanalyzable: bool,
     ) -> Self {
+        Self::with_schema_catalog(policy, schema, None, triggers, fail_unanalyzable)
+    }
+
+    pub fn with_schema_catalog(
+        policy: &'a Policy,
+        schema: &'a [SqlSchemaFileFacts],
+        schema_catalog: Option<&'a SchemaCatalog>,
+        triggers: &'a [SqlTriggerFact],
+        fail_unanalyzable: bool,
+    ) -> Self {
         let catalog = IdempotentCatalog {
             schema,
+            schema_catalog,
             triggers,
             replay_safe: &policy.replay_safe,
             check_convergence: policy.check_convergence,
@@ -47,7 +77,7 @@ impl<'a> Evaluation<'a> {
         };
         let installed = catalog
             .check_triggers
-            .then(|| InstalledTriggers::new(catalog.triggers));
+            .then(|| InstalledTriggers::with_schema_catalog(catalog.triggers, schema_catalog));
 
         Self {
             catalog,

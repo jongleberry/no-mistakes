@@ -1,5 +1,7 @@
 use std::path::{Path, PathBuf};
 
+use super::catalog_schema::relation_key;
+use crate::catalog::SchemaCatalog;
 use no_mistakes_postgres_sql::statement_facts::SqlTriggerFact;
 
 struct Interval<'a> {
@@ -11,12 +13,20 @@ struct Interval<'a> {
 /// Application-scoped installation intervals, grouped by target table.
 /// Queries borrow facts without rebuilding or cloning the trigger catalog.
 pub struct InstalledTriggers<'a> {
+    schema_catalog: Option<&'a SchemaCatalog>,
     positions: Vec<(PathBuf, (usize, usize))>,
     tables: crate::fx::FxHashMap<String, Vec<Interval<'a>>>,
 }
 
 impl<'a> InstalledTriggers<'a> {
     pub fn new(triggers: &'a [SqlTriggerFact]) -> Self {
+        Self::with_schema_catalog(triggers, None)
+    }
+
+    pub fn with_schema_catalog(
+        triggers: &'a [SqlTriggerFact],
+        schema_catalog: Option<&'a SchemaCatalog>,
+    ) -> Self {
         let mut events: Vec<_> = triggers
             .iter()
             .filter(|trigger| !trigger.source_path.as_os_str().is_empty())
@@ -34,32 +44,35 @@ impl<'a> InstalledTriggers<'a> {
             observer.increment("postgres.trigger.timeline_events", events.len() as u64);
         }
         let mut prepared = Self {
+            schema_catalog,
             positions: Vec::with_capacity(events.len()),
             tables: crate::fx::FxHashMap::default(),
         };
+        let mut active: crate::fx::FxHashMap<String, crate::fx::FxHashMap<String, usize>> =
+            Default::default();
         for fact in triggers
             .iter()
             .filter(|fact| fact.source_path.as_os_str().is_empty() && !fact.removed)
         {
-            prepared
-                .tables
-                .entry(fact.table.to_ascii_lowercase())
+            let table = relation_key(&fact.catalog_table, &fact.table, schema_catalog);
+            let intervals = prepared.tables.entry(table.clone()).or_default();
+            active
+                .entry(fact.name.clone())
                 .or_default()
-                .push(Interval {
-                    fact,
-                    start: 0,
-                    end: usize::MAX,
-                });
+                .insert(table, intervals.len());
+            intervals.push(Interval {
+                fact,
+                start: 0,
+                end: usize::MAX,
+            });
         }
-        let mut active: crate::fx::FxHashMap<String, crate::fx::FxHashMap<String, usize>> =
-            Default::default();
         for (index, event) in events.into_iter().enumerate() {
             let position = index + 1;
             prepared
                 .positions
                 .push((event.source_path.clone(), (event.line, event.column)));
-            let name = event.name.to_ascii_lowercase();
-            let table = event.table.to_ascii_lowercase();
+            let name = event.name.clone();
+            let table = relation_key(&event.catalog_table, &event.table, schema_catalog);
             let named = active.entry(name).or_default();
             if event.removed && table.is_empty() {
                 for (table, slot) in named.drain() {
@@ -97,6 +110,16 @@ impl<'a> InstalledTriggers<'a> {
         location: (usize, usize),
         table: &str,
     ) -> impl Iterator<Item = &SqlTriggerFact> + Clone {
+        self.at_relation(path, location, "", table)
+    }
+
+    pub(super) fn at_relation(
+        &self,
+        path: &Path,
+        location: (usize, usize),
+        catalog_table: &str,
+        table: &str,
+    ) -> impl Iterator<Item = &SqlTriggerFact> + Clone {
         // SQL include patterns may select .psql or extensionless migrations.
         // Embedded extraction only produces these JavaScript/TypeScript types.
         let embedded = matches!(
@@ -112,8 +135,9 @@ impl<'a> InstalledTriggers<'a> {
                         || (event_path == path && *event_location < location)
                 })
         };
+        let key = relation_key(catalog_table, table, self.schema_catalog);
         self.tables
-            .get(&table.to_ascii_lowercase())
+            .get(&key)
             .into_iter()
             .flatten()
             .filter(move |interval| interval.start <= position && position < interval.end)

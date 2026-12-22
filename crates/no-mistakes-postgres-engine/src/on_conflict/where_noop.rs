@@ -1,3 +1,4 @@
+use super::catalog_schema::relation_key;
 use super::form_is_excluded;
 use super::trigger::{fires_insert, fires_update};
 use super::Catalog;
@@ -9,7 +10,7 @@ use no_mistakes_postgres_sql::statement_facts::{
 pub(super) fn where_proves_noop<'a>(
     conflict: &SqlOnConflictFact,
     assigned: &[String],
-    table: &str,
+    table: (&str, &str),
     catalog: &Catalog<'_>,
     insert_assignments: &[SqlAssignmentFact],
     triggers: impl Iterator<Item = &'a SqlTriggerFact> + Clone,
@@ -17,6 +18,7 @@ pub(super) fn where_proves_noop<'a>(
     if conflict.where_proof.disjunctive || assigned.is_empty() {
         return false;
     }
+    let target_key = relation_key(table.0, table.1, catalog.schema_catalog);
     assigned.iter().any(|column| {
         let proven = conflict
             .where_proof
@@ -26,7 +28,7 @@ pub(super) fn where_proves_noop<'a>(
             .any(|name| name.eq_ignore_ascii_case(column));
         proven
             && insert_value_is_stable(insert_assignments, column)
-            && !rewritten_by_applicable(catalog, table, assigned, column, triggers.clone())
+            && !rewritten_by_applicable(catalog, &target_key, assigned, column, triggers.clone())
             && conflict.assignments.iter().any(|assignment| {
                 assignment.column.eq_ignore_ascii_case(column)
                     && form_is_excluded(&assignment.form, column)
@@ -42,13 +44,17 @@ fn insert_value_is_stable(assignments: &[SqlAssignmentFact], column: &str) -> bo
 
 fn rewritten_by_applicable<'a>(
     catalog: &Catalog<'_>,
-    table: &str,
+    target_key: &str,
     assigned: &[String],
     column: &str,
     mut triggers: impl Iterator<Item = &'a SqlTriggerFact>,
 ) -> bool {
     triggers.any(|trigger| {
-        trigger.table.eq_ignore_ascii_case(table)
+        relation_key(
+            &trigger.catalog_table,
+            &trigger.table,
+            catalog.schema_catalog,
+        ) == target_key
             && mutates_proposed_row(trigger, assigned)
             && catalog.trigger_writes.iter().any(|(name, columns)| {
                 name.eq_ignore_ascii_case(&trigger.function)

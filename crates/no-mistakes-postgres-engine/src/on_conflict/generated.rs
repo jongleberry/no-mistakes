@@ -1,4 +1,6 @@
+use super::catalog_schema::{resolve_target, ResolvedGeneratedColumn, TargetSchema};
 use super::form_is_self;
+use crate::catalog::SchemaCatalog;
 use crate::types::SqlSchemaFileFacts;
 use no_mistakes_postgres_sql::statement_facts::{
     SqlConflictArbiter, SqlInsertFact, SqlOnConflictFact,
@@ -8,42 +10,49 @@ pub(super) fn judge(
     insert: &SqlInsertFact,
     conflict: &SqlOnConflictFact,
     schema: &[SqlSchemaFileFacts],
+    schema_catalog: Option<&SchemaCatalog>,
 ) -> Option<String> {
     let arbiter_cols = match &conflict.arbiter {
         SqlConflictArbiter::Columns(columns) | SqlConflictArbiter::Expressions { columns, .. } => {
-            columns.clone()
+            columns.as_slice()
         }
         _ => return None,
     };
-    if schema.iter().all(|file| file.tables.is_empty()) {
-        return None;
-    }
-    let Some(table) = schema
-        .iter()
-        .flat_map(|file| file.tables.iter())
-        .find(|table| table.table_name.eq_ignore_ascii_case(&insert.table))
-    else {
-        return Some(format!(
-            "target table {} is missing from schema facts; generated-arbiter cannot be proven",
-            insert.table
-        ));
+    let columns = match resolve_target(insert, schema, schema_catalog) {
+        TargetSchema::NoSchemaScope => return None,
+        TargetSchema::MissingTable(table) => {
+            return Some(format!(
+            "target table {table} is missing from schema facts; generated-arbiter cannot be proven"
+        ))
+        }
+        TargetSchema::Resolved {
+            generated_columns, ..
+        } => generated_columns,
     };
-    for column in table.columns.iter().filter(|column| column.is_generated) {
+    let has_non_self_assignment = conflict
+        .assignments
+        .iter()
+        .any(|assignment| !form_is_self(&assignment.form, &assignment.column));
+    for column in columns {
         if !arbiter_cols
             .iter()
-            .any(|name| name.eq_ignore_ascii_case(&column.name))
+            .any(|name| column_matches(name, &column.name, column.exact_case))
         {
             continue;
         }
-        let sources = if column.generated_source_columns.is_empty() {
-            &column.generated_function_arg_columns
-        } else {
-            &column.generated_source_columns
+        let Ok(sources) = &column.sources else {
+            if has_non_self_assignment {
+                return Some(format!(
+                    "cannot prove source columns of generated arbiter {}",
+                    column.name
+                ));
+            }
+            continue;
         };
         for assignment in &conflict.assignments {
             if sources
                 .iter()
-                .any(|source| source.eq_ignore_ascii_case(&assignment.column))
+                .any(|source| column_matches(source, &assignment.column, column.exact_case))
                 && !form_is_self(&assignment.form, &assignment.column)
             {
                 return Some(format!(
@@ -60,30 +69,45 @@ pub(super) fn arbiter_source_columns(
     insert: &SqlInsertFact,
     conflict: &SqlOnConflictFact,
     schema: &[SqlSchemaFileFacts],
-) -> Vec<String> {
+    schema_catalog: Option<&SchemaCatalog>,
+) -> Result<Vec<String>, String> {
     let arbiter = match &conflict.arbiter {
         SqlConflictArbiter::Columns(columns) | SqlConflictArbiter::Expressions { columns, .. } => {
-            columns
+            columns.as_slice()
         }
-        _ => return Vec::new(),
+        _ => return Ok(Vec::new()),
     };
-    schema
-        .iter()
-        .flat_map(|file| file.tables.iter())
-        .filter(|table| table.table_name.eq_ignore_ascii_case(&insert.table))
-        .flat_map(|table| table.columns.iter())
-        .filter(|column| {
-            column.is_generated
-                && arbiter
-                    .iter()
-                    .any(|name| name.eq_ignore_ascii_case(&column.name))
-        })
-        .flat_map(|column| {
-            if column.generated_source_columns.is_empty() {
-                column.generated_function_arg_columns.clone()
-            } else {
-                column.generated_source_columns.clone()
-            }
-        })
-        .collect()
+    let TargetSchema::Resolved {
+        generated_columns, ..
+    } = resolve_target(insert, schema, schema_catalog)
+    else {
+        return Ok(Vec::new());
+    };
+    let mut sources = Vec::new();
+    for ResolvedGeneratedColumn {
+        name,
+        exact_case,
+        sources: column_sources,
+    } in generated_columns
+    {
+        if !arbiter
+            .iter()
+            .any(|candidate| column_matches(candidate, &name, exact_case))
+        {
+            continue;
+        }
+        match column_sources {
+            Ok(cols) => sources.extend(cols),
+            Err(()) => return Err(name),
+        }
+    }
+    Ok(sources)
+}
+
+fn column_matches(left: &str, right: &str, exact_case: bool) -> bool {
+    if exact_case {
+        left == right
+    } else {
+        left.eq_ignore_ascii_case(right)
+    }
 }

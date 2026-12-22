@@ -2,6 +2,538 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "catalog_db_qualified_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "catalog_db_qualified_unknown_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001.sql",
+          "line": 1,
+          "message": "sql/001.sql:1: target table app_db.public.known_items is missing from schema facts; trigger replay safety cannot be proven",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO app_db.public.known_items (id) VALUES (1) ON CONFLICT (id) DO NOTHING;",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "catalog_empty": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/catalog-empty.yml:6: postgres-idempotent-insert option schemaCatalogPath: must not be empty\n"
+  },
+  "catalog_inline_fallback_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001_new_table.sql",
+          "line": 9,
+          "message": "sql/001_new_table.sql:9: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived_key",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO staged_items (id, raw_code)",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "catalog_inline_fallback_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "catalog_invalid": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-idempotent-insert",
+          "message": "schemaCatalogPath schema.json must be a no-mistakes schema catalog with formatVersion 2; regenerate the catalog with `no-mistakes postgres catalog --connection-env DATABASE_URL --schema SCHEMA_NAME --coverage complete --output CATALOG_PATH`. Replace SCHEMA_NAME with \"public\" and CATALOG_PATH with the path shown above"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "catalog_known_table_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "catalog_malformed_sql": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001_malformed.sql",
+          "line": 1,
+          "message": "sql/001_malformed.sql:1: INSERT could not be proven replay-safe",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO quiet_items (id, label) VALUES (;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_malformed.sql",
+          "line": 1,
+          "message": "sql/001_malformed.sql:1: SQL statement `INSERT INTO quiet_items (id, label)` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO quiet_items (id, label) VALUES (;",
+          "target": "INSERT INTO quiet_items (id, label)"
+        },
+        {
+          "file": "sql/001_malformed.sql",
+          "line": 2,
+          "message": "sql/001_malformed.sql:2: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO quiet_items (id, label) VALUES (1, 'valid-sibling');",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "catalog_missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-idempotent-insert",
+          "message": "failed to read schemaCatalogPath missing-schema.json: <io-error>"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "catalog_ordering": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-idempotent-insert",
+          "message": "schemaCatalogPath schema.json has ordering-only coverage; this rule requires a complete schema catalog"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "catalog_parity": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001_batch.sql",
+          "line": 13,
+          "message": "sql/001_batch.sql:13: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived_key",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO ledger_entries (id, raw_code)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_batch.sql",
+          "line": 2,
+          "message": "sql/001_batch.sql:2: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO quiet_items (id, label) VALUES (1, 'alpha');",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_batch.sql",
+          "line": 24,
+          "message": "sql/001_batch.sql:24: ON CONFLICT DO UPDATE can re-fire trigger fn_audit_note",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO ledger_entries (id, raw_code, note)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_batch.sql",
+          "line": 8,
+          "message": "sql/001_batch.sql:8: attempt_count = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO ledger_entries (id, raw_code, attempt_count)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_batch.sql",
+          "line": 12,
+          "message": "sql/002_batch.sql:12: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (3, ''nested'')';",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_batch.sql",
+          "line": 2,
+          "message": "sql/002_batch.sql:2: BEFORE INSERT trigger fn_timeline_guard fires before conflict checks",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO timeline_items (id, payload)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_batch.sql",
+          "line": 20,
+          "message": "sql/002_batch.sql:20: BEFORE INSERT trigger AuditOrderInsert fires before conflict checks",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO \"Order Items\" (\"Id\", \"RawValue\", \"Memo\")",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_batch.sql",
+          "line": 25,
+          "message": "sql/002_batch.sql:25: ON CONFLICT DO UPDATE assigns a source column of generated arbiter DerivedKey",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO \"Quoted Ledger\" (\"Id\", \"RawValue\", \"Memo\")",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "catalog_parity_clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "catalog_partition_missing_parent_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001.sql",
+          "line": 1,
+          "message": "sql/001.sql:1: partition parent external_roots.events is missing from schema facts; trigger replay safety cannot be proven",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO orphan_leaf (id) VALUES (1) ON CONFLICT (id) DO NOTHING;",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "catalog_partition_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "catalog_partition_trigger_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001.sql",
+          "line": 1,
+          "message": "sql/001.sql:1: BEFORE INSERT trigger fn_stamp_event fires before conflict checks",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO events_2026 (id) VALUES (1) ON CONFLICT (id) DO NOTHING;",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "catalog_precedence_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001_insert.sql",
+          "line": 1,
+          "message": "sql/001_insert.sql:1: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived_key",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO widgets (id, raw_code)",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "catalog_precedence_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "catalog_trigger_exceptions_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001.sql",
+          "line": 1,
+          "message": "sql/001.sql:1: allowlisted trigger fn_rewrite_raw writes a conflict-arbiter column",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO items (id, raw_code, note)",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "catalog_trigger_exceptions_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "catalog_trigger_timeline_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "catalog_unknown_table_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001.sql",
+          "line": 1,
+          "message": "sql/001.sql:1: target table missing_items is missing from schema facts; trigger replay safety cannot be proven",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO missing_items (id) VALUES (1) ON CONFLICT (id) DO NOTHING;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 2,
+          "message": "sql/001.sql:2: target table known_items_view is missing from schema facts; trigger replay safety cannot be proven",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO known_items_view (id) VALUES (1) ON CONFLICT (id) DO NOTHING;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 3,
+          "message": "sql/001.sql:3: target table other_schema.known_items is missing from schema facts; trigger replay safety cannot be proven",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO other_schema.known_items (id) VALUES (1) ON CONFLICT (id) DO NOTHING;",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "catalog_unproven_generated_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001.sql",
+          "line": 1,
+          "message": "sql/001.sql:1: cannot prove source columns of generated arbiter mystery_key",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO mystery_items (id, note)",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "disable_directives": {
     "exitCode": 1,
     "report": {
@@ -334,6 +866,103 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "include_missing": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "inline_parity": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001_batch.sql",
+          "line": 13,
+          "message": "sql/001_batch.sql:13: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived_key",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO ledger_entries (id, raw_code)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_batch.sql",
+          "line": 2,
+          "message": "sql/001_batch.sql:2: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO quiet_items (id, label) VALUES (1, 'alpha');",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_batch.sql",
+          "line": 24,
+          "message": "sql/001_batch.sql:24: ON CONFLICT DO UPDATE can re-fire trigger fn_audit_note",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO ledger_entries (id, raw_code, note)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_batch.sql",
+          "line": 8,
+          "message": "sql/001_batch.sql:8: attempt_count = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO ledger_entries (id, raw_code, attempt_count)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_batch.sql",
+          "line": 12,
+          "message": "sql/002_batch.sql:12: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (3, ''nested'')';",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_batch.sql",
+          "line": 2,
+          "message": "sql/002_batch.sql:2: BEFORE INSERT trigger fn_timeline_guard fires before conflict checks",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO timeline_items (id, payload)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_batch.sql",
+          "line": 20,
+          "message": "sql/002_batch.sql:20: BEFORE INSERT trigger AuditOrderInsert fires before conflict checks",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO \"Order Items\" (\"Id\", \"RawValue\", \"Memo\")",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_batch.sql",
+          "line": 25,
+          "message": "sql/002_batch.sql:25: ON CONFLICT DO UPDATE assigns a source column of generated arbiter DerivedKey",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO \"Quoted Ledger\" (\"Id\", \"RawValue\", \"Memo\")",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "inline_parity_clean": {
     "exitCode": 0,
     "report": {
       "advisories": [],

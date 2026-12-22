@@ -8,6 +8,7 @@ fn catalog<'a>(
 ) -> Catalog<'a> {
     Catalog {
         schema: &[],
+        schema_catalog: None,
         triggers,
         replay_safe,
         check_convergence: true,
@@ -191,6 +192,8 @@ fn generated_arbiter_falls_back_to_function_args() {
         &file.inserts[0],
         file.inserts[0].on_conflict.as_ref().unwrap(),
         &schema,
-    );
+        None,
+    )
+    .unwrap();
     assert_eq!(sources, ["id"]);
 }

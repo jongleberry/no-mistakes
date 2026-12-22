@@ -83,7 +83,10 @@ pub fn configured_schema_catalog_paths(
                 }
             }
             let opted_out = *rule_id == "postgres-redundant-index" && !options.use_schema_catalog;
-            let path = if *rule_id == "postgres-no-duplicate-keyed-lookups" {
+            let path = if matches!(
+                *rule_id,
+                "postgres-no-duplicate-keyed-lookups" | "postgres-idempotent-insert"
+            ) {
                 options.schema_catalog_path.trim()
             } else {
                 &options.schema_catalog_path

@@ -4,6 +4,7 @@ use std::path::PathBuf;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlTriggerFact {
     pub table: String,
+    pub catalog_table: String,
     pub function: String,
     pub period: SqlTriggerPeriod,
     pub for_each_row: bool,

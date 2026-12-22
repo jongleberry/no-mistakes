@@ -5,6 +5,7 @@ use no_mistakes_postgres_engine::PostgresSchemaOptions;
 use no_mistakes_rule_kernel::path_filter::GlobMatcher;
 
 pub struct CompiledOptions {
+    pub schema_catalog_path: Option<String>,
     include: GlobMatcher,
     exclude: GlobMatcher,
     pub schema: PostgresSchemaOptions,
@@ -22,9 +23,21 @@ impl CompiledOptions {
 }
 
 pub fn compile_options(opts: &Options) -> Result<CompiledOptions> {
+    let schema_catalog_path = match &opts.schema_catalog_path {
+        None => None,
+        Some(raw) => {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                anyhow::bail!("{RULE_ID} option schemaCatalogPath: must not be empty");
+            }
+            no_mistakes_postgres_engine::catalog::normalize_catalog_path(trimmed)?;
+            Some(trimmed.to_string())
+        }
+    };
     let include = GlobMatcher::new(&opts.include, &format!("{RULE_ID} include"))?;
     let exclude = GlobMatcher::new(&opts.exclude, &format!("{RULE_ID} exclude"))?;
     Ok(CompiledOptions {
+        schema_catalog_path,
         include,
         exclude,
         schema: PostgresSchemaOptions {

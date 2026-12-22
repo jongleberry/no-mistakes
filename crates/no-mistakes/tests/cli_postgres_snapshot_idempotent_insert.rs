@@ -106,6 +106,110 @@ fn postgres_idempotent_insert_check_json_snapshot() {
             "pass-trigger-same-line-drop-insert-create",
             "sql.yml",
         ),
+        ("catalog_parity", "parity-suite", "catalog-parity.yml"),
+        ("inline_parity", "parity-suite", "inline-parity.yml"),
+        (
+            "catalog_parity_clean",
+            "parity-suite-clean",
+            "catalog-parity.yml",
+        ),
+        (
+            "inline_parity_clean",
+            "parity-suite-clean",
+            "inline-parity.yml",
+        ),
+        (
+            "catalog_precedence_fail",
+            "catalog-precedence-fail",
+            "catalog.yml",
+        ),
+        (
+            "catalog_precedence_pass",
+            "catalog-precedence-pass",
+            "catalog.yml",
+        ),
+        (
+            "catalog_inline_fallback_fail",
+            "catalog-inline-fallback-fail",
+            "catalog.yml",
+        ),
+        (
+            "catalog_inline_fallback_pass",
+            "catalog-inline-fallback-pass",
+            "catalog.yml",
+        ),
+        (
+            "catalog_unknown_table_fail",
+            "catalog-unknown-table-fail",
+            "catalog.yml",
+        ),
+        (
+            "catalog_known_table_pass",
+            "catalog-known-table-pass",
+            "catalog.yml",
+        ),
+        (
+            "catalog_db_qualified_pass",
+            "catalog-db-qualified-pass",
+            "catalog.yml",
+        ),
+        (
+            "catalog_db_qualified_unknown_fail",
+            "catalog-db-qualified-unknown-fail",
+            "catalog.yml",
+        ),
+        (
+            "catalog_partition_trigger_fail",
+            "catalog-partition-trigger-fail",
+            "catalog.yml",
+        ),
+        (
+            "catalog_partition_missing_parent_fail",
+            "catalog-partition-missing-parent-fail",
+            "catalog.yml",
+        ),
+        (
+            "catalog_partition_pass",
+            "catalog-partition-pass",
+            "catalog.yml",
+        ),
+        (
+            "catalog_unproven_generated_fail",
+            "catalog-unproven-generated-fail",
+            "catalog.yml",
+        ),
+        (
+            "catalog_trigger_exceptions_fail",
+            "catalog-trigger-exceptions",
+            "catalog-exceptions-fail.yml",
+        ),
+        (
+            "catalog_trigger_exceptions_pass",
+            "catalog-trigger-exceptions",
+            "catalog-exceptions-pass.yml",
+        ),
+        (
+            "catalog_trigger_timeline_pass",
+            "catalog-trigger-timeline-pass",
+            "catalog.yml",
+        ),
+        (
+            "catalog_malformed_sql",
+            "catalog-malformed-sql",
+            "catalog.yml",
+        ),
+        (
+            "catalog_missing",
+            "catalog-known-table-pass",
+            "catalog-missing.yml",
+        ),
+        (
+            "catalog_empty",
+            "catalog-known-table-pass",
+            "catalog-empty.yml",
+        ),
+        ("catalog_ordering", "catalog-ordering", "catalog.yml"),
+        ("catalog_invalid", "catalog-invalid", "catalog.yml"),
     ]
     .map(|(label, fixture, config)| {
         (

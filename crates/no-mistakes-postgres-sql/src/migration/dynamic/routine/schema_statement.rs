@@ -25,6 +25,7 @@ pub(super) fn push_schema_statement(
     let source_lines = source_lines(sql, source_bytes, body.line);
     result.push(DynamicSql {
         executed: execution == ExecutionState::Definite && body.executed,
+        concrete: true,
         rollbackable: false,
         direct_server_event: (!body.direct_facts_already_recovered
             && body.executed

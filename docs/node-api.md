@@ -94,3 +94,11 @@ these findings in `queues`.
 The asynchronous `extractExecutedPostgresSql` API accepts `PostgresExecutorSyntax`
 through `executorSyntax` to distinguish executed tags and raw methods from
 fragment calls. The OFFSET and query annotation rules share this selection.
+
+The asynchronous `postgresIdempotentInsert` API runs `postgres-idempotent-insert`
+over ordered `{ fileName, sql }` inputs and a `PostgresCompleteCatalog` without
+executing SQL or caller code. It accepts the rule's trigger exceptions
+(`replaySafeTriggerFunctions`, `triggerWrittenColumns`) and check toggles, and
+returns `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`)
+with source attribution and explicit `PostgresIdempotentInsertDiagnostic`
+entries for SQL that cannot be parsed.

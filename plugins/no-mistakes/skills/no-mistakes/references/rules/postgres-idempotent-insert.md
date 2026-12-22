@@ -61,6 +61,43 @@ rules:
       unanalyzableSql: fail
 ```
 
+To supply table, generated-column, and baseline trigger facts from a saved complete catalog instead of (or ahead of) `CREATE TABLE` / `CREATE TRIGGER` DDL in `sqlInclude`, set `schemaCatalogPath`:
+
+```yaml
+rules:
+  - rule: postgres-idempotent-insert
+    scope: repository
+    options:
+      schemaCatalogPath: db/schema.json
+      sqlInclude: ["db/seeds/**/*.sql"]
+      replaySafeTriggerFunctions: [touch_updated_at]
+      triggerWrittenColumns:
+        touch_updated_at: [updated_at]
+```
+
+`schemaCatalogPath` is optional; when set, it must point to a complete
+`no-mistakes postgres catalog` snapshot (`coverage: "complete"`,
+`formatVersion: 2`). A missing, invalid, or ordering-only (`coverage:
+"ordering"`) catalog fails as a configuration/prerequisite error and never
+produces a clean result. Without `schemaCatalogPath`, behavior is unchanged.
+When both the complete catalog and selected SQL describe a table, the complete
+catalog wins for table and generated-column facts (because historical `CREATE
+TABLE` migrations selected by `sqlInclude` do not reflect later `ALTER TABLE`
+changes already materialized in the complete catalog); inline `CREATE TABLE`
+applies only to tables absent from the catalog. Active triggers in the complete
+catalog seed the baseline trigger state (including `FOR EACH ROW` triggers
+inherited from partitioned parent tables in the catalog), and positioned
+`CREATE [OR REPLACE] TRIGGER` / `DROP TRIGGER` statements in selected SQL
+advance that timeline in path and statement order. With `schemaCatalogPath`
+configured, an `INSERT` into a table missing from both the catalog and inline
+`CREATE TABLE` (or a partition child whose parent is missing from the catalog)
+fails closed because generated-arbiter and trigger safety cannot be proven.
+
+For caller-supplied SQL strings outside a repository check, call async
+`postgresIdempotentInsert({ inputs, catalog, replaySafeTriggerFunctions,
+triggerWrittenColumns })` from the `no-mistakes` Node API; it runs the same
+engine without executing SQL or caller code.
+
 `sqlInclude` defaults to `**/*.sql`. `scanEmbedded` and every `check*` flag
 default to `true`. `replaySafeTriggerFunctions` defaults to `[]`.
 `triggerWrittenColumns` defaults to `{}`. `unanalyzableSql` defaults to `fail`

@@ -1,6 +1,10 @@
 //! ON CONFLICT replay-safety judgments over statement facts.
 
 mod arbiter;
+mod catalog_inline;
+mod catalog_schema;
+mod catalog_triggers;
+pub use catalog_triggers::catalog_triggers;
 mod convergence;
 mod generated;
 mod installed;
@@ -26,6 +30,7 @@ mod where_noop_gap_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod where_noop_tests;
 
+use crate::catalog::SchemaCatalog;
 use crate::types::SqlSchemaFileFacts;
 use no_mistakes_postgres_sql::statement_facts::{
     SqlFactSite, SqlInsertFact, SqlOnConflictAction, SqlStatementFileFacts, SqlTriggerFact,
@@ -35,6 +40,7 @@ use no_mistakes_postgres_sql::statement_facts::{
 #[derive(Copy, Clone)]
 pub struct Catalog<'a> {
     pub schema: &'a [SqlSchemaFileFacts],
+    pub schema_catalog: Option<&'a SchemaCatalog>,
     pub triggers: &'a [SqlTriggerFact],
     pub replay_safe: &'a [String],
     pub check_convergence: bool,
@@ -58,7 +64,7 @@ pub fn judge_file_with_sites(
 ) -> Vec<(SqlFactSite, usize, String)> {
     let installed = catalog
         .check_triggers
-        .then(|| InstalledTriggers::new(catalog.triggers));
+        .then(|| InstalledTriggers::with_schema_catalog(catalog.triggers, catalog.schema_catalog));
     judge_file_with_prepared_triggers(file, catalog, installed.as_ref())
 }
 
@@ -127,9 +133,14 @@ fn judge_insert(
     path: &std::path::Path,
 ) -> Option<String> {
     let triggers = || {
-        installed
-            .into_iter()
-            .flat_map(|prepared| prepared.at(path, (insert.line, insert.column), &insert.table))
+        installed.into_iter().flat_map(|p| {
+            p.at_relation(
+                path,
+                (insert.line, insert.column),
+                &insert.catalog_table,
+                &insert.table,
+            )
+        })
     };
     if insert.guarded_select {
         return if catalog.check_triggers {
@@ -163,7 +174,9 @@ fn judge_insert(
         }
     }
     if catalog.check_generated {
-        if let Some(message) = generated::judge(insert, conflict, catalog.schema) {
+        if let Some(message) =
+            generated::judge(insert, conflict, catalog.schema, catalog.schema_catalog)
+        {
             return Some(message);
         }
     }

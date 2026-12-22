@@ -19,6 +19,8 @@ require("./api-tests/declarations-test-no-skips");
 require("./api-tests/declarations-postgres");
 require("./api-tests/declarations-postgres-executors");
 require("./api-tests/declarations-postgres-catalog-facts");
+require("./api-tests/postgres-idempotent-insert");
+require("./api-tests/postgres-idempotent-insert-parity");
 require("./api-tests/postgres-lock-inventory");
 require("./api-tests/declarations-grouping");
 require("./api-tests/declarations-duplicate-keyed-lookups");
@@ -348,6 +350,7 @@ test("check rule options compile from the package root", () => {
       join(repositoryRoot, "fixtures/node-api/github-actions-run-command-policy/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-step-timeouts/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-workflow-script-paths/public.mts"),
+      join(repositoryRoot, "fixtures/node-api/postgres-idempotent-insert/public.mts"),
       join(repositoryRoot, "fixtures/node-api/postgres-lock-inventory/public.mts"),
       join(repositoryRoot, "fixtures/node-api/postgres-sql-statement-policy/public.mts"),
       join(repositoryRoot, "fixtures/node-api/pnpm-release-age-policy/public.mts"),
@@ -777,6 +780,7 @@ test("PostgreSQL executor options expose additive selection and final exclusions
     "postgres-json-relation-ids-types.d.ts",
     "postgres-grouping-not-aggregation-types.d.ts",
     "postgres-duplicate-keyed-lookups-types.d.ts",
+    "postgres-idempotent-insert-types.d.ts",
     "postgres-uuid-predicate-types.d.ts",
     "postgres-unbounded-identifier-types.d.ts",
   ]) {

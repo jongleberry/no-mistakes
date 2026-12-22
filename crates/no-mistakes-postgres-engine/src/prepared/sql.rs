@@ -166,11 +166,12 @@ pub fn project<T>(
                             },
                         );
                     value.no_complete_statements = no_complete_statements;
-                    value.parse_failures = failures
-                        .iter()
-                        .filter(|failure| failure.statement_unanalyzable)
-                        .cloned()
-                        .collect();
+                    value.parse_failures.extend(
+                        failures
+                            .iter()
+                            .filter(|failure| failure.statement_unanalyzable)
+                            .cloned(),
+                    );
                     if plan.postgres_lock_inventory {
                         value.project_routine_locks(source.as_ref().unwrap(), prepared.tokens());
                     }

@@ -5,13 +5,16 @@
 //! same words with a capitalized first word read as a UI label.
 use super::settings::is_one_word_setting;
 use super::{is_uppercase_ascii, StatementSlice};
+use sqlparser::ast::{SetExpr, Statement};
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, Word};
 
-pub(super) fn has_sql_signal(slice: &StatementSlice<'_>) -> bool {
+pub(super) fn has_sql_signal(stmt: &Statement, slice: &StatementSlice<'_>) -> bool {
     if slice.terminated || slice.has_comment {
         return true;
     }
+    let fromless = matches!(stmt, Statement::Query(query)
+        if matches!(query.body.as_ref(), SetExpr::Select(select) if select.from.is_empty()));
     let mut words = Vec::new();
     for (idx, token) in slice.tokens.iter().enumerate() {
         match &token.token {
@@ -19,6 +22,11 @@ pub(super) fn has_sql_signal(slice: &StatementSlice<'_>) -> bool {
             Token::Word(word) if is_marked_word(word) => return true,
             Token::Word(word) => words.push(word.value.as_str()),
             Token::Number(number, _) => words.push(number.as_str()),
+            Token::LParen | Token::RParen | Token::Ampersand
+                if fromless
+                    && words.first().is_some_and(|word| {
+                        word.starts_with('S') && word.eq_ignore_ascii_case("select")
+                    }) => {}
             // `e-mail` and `date/time` are one word of prose.
             Token::Minus | Token::Div if joins_words(slice, idx) => {}
             _ => return true,

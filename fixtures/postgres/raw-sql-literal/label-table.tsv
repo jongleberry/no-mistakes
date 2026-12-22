@@ -483,3 +483,11 @@ words	sql	report	alter table users drop column name
 words	sql	report	drop view v cascade
 words	sql	report	vacuum full
 words	sql	report	select all from users
+Select	sentence	quiet	Select all (12)
+Select	sentence	quiet	Select color (optional)
+Select	sentence	quiet	Select color & size
+Select	upper	report	SELECT count(*)
+Select	lower	report	select now()
+Select	sentence	quiet	(Select a plan)
+Select	upper	report	(SELECT 1)
+Select	sentence	report	Select now() from users

@@ -8,6 +8,7 @@ import type {
   OptionLiteralValue,
   RequireOptionsOnImportedCallOptions,
   RequireOptionsOnImportedCallTarget,
+  RestrictedApiTarget,
 } from "../src/index.js";
 
 export const mode: ForbiddenMemberChainMode = "mutation";
@@ -48,8 +49,19 @@ export const localCallTarget: RequireOptionsOnImportedCallTarget = {
   optionsPosition: 1,
   requiredProperties: ["safety_identifier"],
 };
+export const identifierCallTarget: RequireOptionsOnImportedCallTarget = {
+  identifierNamePatterns: ["submit"],
+  optionsPosition: 1,
+  requiredProperties: ["tag"],
+};
 export const callOptions: RequireOptionsOnImportedCallOptions = {
-  targets: [callTarget, localCallTarget],
+  targets: [callTarget, localCallTarget, identifierCallTarget],
+};
+export const sourceBan: RestrictedApiTarget = {
+  source: "pkg",
+  importedNamePattern: ".*",
+  allImportDeclarations: true,
+  includeSubpaths: true,
 };
 
 export const reporter: CatchReporterSelector = {

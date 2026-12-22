@@ -197,6 +197,9 @@ test("forbidden dependency selectors and origin exceptions have public option ty
     localPolicy,
     /export interface RestrictedApiUsageOptions \{[\s\S]*?includeTypeImports\?: boolean;[\s\S]*?targets: RestrictedApiTarget\[\];/,
   );
+  assert.match(localPolicy, /allImportDeclarations\?: boolean;/);
+  assert.match(localPolicy, /includeSubpaths\?: boolean;/);
+  assert.match(localPolicy, /identifierNamePatterns\?: string\[\];/);
   const pluginIndex = readFileSync(join(pluginSrc, "index.d.ts"), "utf8");
   assert.match(pluginIndex, /export type RestrictedApiTarget = Policy\.RestrictedApiTarget;/);
   assert.match(

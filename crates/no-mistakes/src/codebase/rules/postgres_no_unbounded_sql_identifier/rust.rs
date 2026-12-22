@@ -42,9 +42,7 @@ pub(crate) fn record_input_failures(
     let normalized = crate::codebase::ts_resolver::normalize_path(root);
     let root = normalized.as_path();
     let mut seen = std::collections::BTreeSet::new();
-    for (_, application) in config.rules.iter().enumerate().filter(|(_, rule)| {
-        rule.enabled && rule.rule == RULE_ID && config.rule_has_effective_target(rule)
-    }) {
+    for (_, application) in config.rule_application_entries(RULE_ID) {
         let opts: super::super::postgres_sql_cross_file::Options =
             application.try_rule_options()?;
         let opts = super::super::postgres_sql_cross_file::compile(RULE_ID, &opts)?;

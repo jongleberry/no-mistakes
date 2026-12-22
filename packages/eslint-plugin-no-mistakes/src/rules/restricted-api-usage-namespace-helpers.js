@@ -8,7 +8,7 @@ const { isReference, isTypePosition, isWriteTarget } = require("./restricted-api
 const {
   importEqualsBinding,
   requireCallSource,
-  sourcesMatch,
+  targetMatchesSource,
 } = require("./restricted-api-usage-sources");
 
 function namespaceBinding(
@@ -54,7 +54,7 @@ function matches(target, binding, name) {
   return (
     binding &&
     name !== null &&
-    (target.source === undefined || sourcesMatch(target.source, binding.source)) &&
+    (target.source === undefined || targetMatchesSource(target, binding.source)) &&
     target.imported?.test(name)
   );
 }

@@ -35,7 +35,7 @@ pub fn text_parses_as_sql_statements(text: &str) -> bool {
             .get(idx)
             .filter(|_| slices.len() == statements.len())
             .unwrap_or(&fallback);
-        statement::is_valid_postgres_statement(stmt, slice) && signal::has_sql_signal(slice)
+        statement::is_valid_postgres_statement(stmt, slice) && signal::has_sql_signal(stmt, slice)
     })
 }
 

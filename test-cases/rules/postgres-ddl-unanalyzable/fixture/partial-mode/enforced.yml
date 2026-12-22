@@ -1,0 +1,14 @@
+rules:
+  - rule: postgres-idempotent-insert
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["migrations/**/*.sql"]
+      unanalyzable: report
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["migrations/**/*.sql"]
+      bannedStatements: []
+      unanalyzable: report

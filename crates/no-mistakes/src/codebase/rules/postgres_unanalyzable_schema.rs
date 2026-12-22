@@ -56,6 +56,9 @@ fn diagnostics_for_ids(
 ) -> Result<AnalysisDiagnostics> {
     let mut output = AnalysisDiagnostics::default();
     for rule_id in rule_ids {
+        if !super::rule_enabled(config, rule_id) {
+            continue;
+        }
         for rule in config.rule_applications(rule_id) {
             let policy = if rule.delegate_sql_gaps && *rule_id == "postgres-no-generated-column-writes" {
                 Unanalyzable::Ignore

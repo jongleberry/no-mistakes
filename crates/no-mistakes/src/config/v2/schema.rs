@@ -13,6 +13,8 @@ pub use postgres_catalog::{
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 mod applications;
+mod execution_scope;
+pub use execution_scope::RuleExecutionScope;
 pub use no_mistakes_postgres_rules::column_check_constraints::{
     PostgresColumnCheckAllowEntry, PostgresColumnCheckConstraintsOptions,
     PostgresColumnCheckPredicate, PostgresColumnCheckRequirement,
@@ -90,6 +92,9 @@ pub struct NoMistakesConfig {
     pub analysis_fallbacks: Vec<super::AnalysisFallback>,
     #[serde(skip)]
     pub only_rules_selected: bool,
+    #[doc(hidden)]
+    #[serde(skip, default)]
+    pub rule_execution_scope: Option<RuleExecutionScope>,
     /// Standalone inventory uses the enabled applications before check selectors.
     #[serde(skip)]
     pub postgres_lock_inventory_configured_once: bool,

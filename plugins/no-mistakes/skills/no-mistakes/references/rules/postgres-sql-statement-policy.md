@@ -492,7 +492,8 @@ of SQL. Any one of these is a sign:
 - an all-uppercase keyword of two or more letters;
 - `;` or an SQL comment;
 - an operator, comma, parenthesis, `*`, or `$1`. A hyphen or slash inside a
-  word (`e-mail`, `date/time`) is not an operator;
+  word (`e-mail`, `date/time`) is not an operator, and parentheses and `&` do
+  not count in a `Select ...` label with a capitalized first word and no `FROM`;
 - a quoted value or identifier;
 - `.` or `_` in a name;
 - a command phrase written with a lowercase first word, such as `select ...
@@ -501,16 +502,16 @@ of SQL. Any one of these is a sign:
 
 A template hole or dynamic operand counts as one unknown word, not as a sign.
 
-So `'Select all'`, `'Select 3 items'`, `'Show all'`, `'Set status to active'`,
-and `'Create database backup'` stay quiet, while `'select id from users'`,
-`'delete from users'`, `'SELECT ALL'`, and `'Select * from users'` are
-reported.
+So `'Select all'`, `'Select all (12)'`, `'Select 3 items'`, `'Show all'`,
+`'Set status to active'`, and `'Create database backup'` stay quiet, while
+`'select id from users'`, `'delete from users'`, `'SELECT ALL'`, and
+`'Select * from users'` are reported.
 
 Known limits, where one string can be either:
 
 - Real SQL made only of words with a capitalized first word stays quiet
-  (`'Select id from users'`, `'Delete from users'`). Write the keywords in one
-  case to have it reported.
+  (`'Select id from users'`, `'Delete from users'`), and so does a from-less
+  `'Select now()'`. Write the keywords in one case to have it reported.
 - A lowercase label that reads as a command is reported (`'delete from cart'`,
   `'show all'`, `'grant access to admin'`, `'drop table users'`).
 - Lowercase SQL with no command phrase stays quiet (`'truncate users'`,
@@ -532,9 +533,10 @@ exempt:
   top-level CommonJS `require` imports from `module` or its subpaths.
 - With `module` omitted: matches an unshadowed global call path (including
   `globalThis.<name>`). Shadowed local bindings or imports do not match.
-- Non-exempt calls, `new` expressions, functions, and classes nested inside an
-  exempt call reset exemption, so `expect(await helper('SELECT 1')).toBe(1)`
-  still reports `'SELECT 1'`.
+- Non-exempt calls and template tags other than `String.raw`, `new`
+  expressions, functions, and classes nested inside an exempt call reset
+  exemption, so `expect(await helper('SELECT 1')).toBe(1)` and
+  ``expect(sql`SELECT 1`)`` still report `SELECT 1`.
 
 Use the ordinary rule directives (`no-mistakes-disable-next-line`,
 `no-mistakes-disable-line`, `no-mistakes-disable-file`) for intentional

@@ -295,6 +295,118 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "barrel-writes/unproven.mts",
+          "line": 16,
+          "message": "barrel-writes/unproven.mts:16: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "read(`SELECT * FROM (${direct.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "barrel-writes/unproven.mts",
+          "line": 18,
+          "message": "barrel-writes/unproven.mts:18: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "read(`SELECT * FROM (${directThrough.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "barrel-writes/unproven.mts",
+          "line": 20,
+          "message": "barrel-writes/unproven.mts:20: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "read(`SELECT * FROM (${renamed.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "barrel-writes/unproven.mts",
+          "line": 22,
+          "message": "barrel-writes/unproven.mts:22: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "read(`SELECT * FROM (${alias.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "barrel-writes/unproven.mts",
+          "line": 24,
+          "message": "barrel-writes/unproven.mts:24: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "read(`SELECT * FROM (${chained.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "barrel-writes/unproven.mts",
+          "line": 26,
+          "message": "barrel-writes/unproven.mts:26: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "read(`SELECT * FROM (${inner.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "barrel-writes/unproven.mts",
+          "line": 28,
+          "message": "barrel-writes/unproven.mts:28: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "read(`SELECT * FROM (${outer.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "barrel-writes/unproven.mts",
+          "line": 30,
+          "message": "barrel-writes/unproven.mts:30: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "read(`SELECT * FROM (${looped.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "barrel-writes/unproven.mts",
+          "line": 32,
+          "message": "barrel-writes/unproven.mts:32: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "read(`SELECT * FROM (${again.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "barrel-writes/unproven.mts",
+          "line": 34,
+          "message": "barrel-writes/unproven.mts:34: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "read(`SELECT * FROM (${kept.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "barrel-writes/unproven.mts",
+          "line": 36,
+          "message": "barrel-writes/unproven.mts:36: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "read(`SELECT * FROM (${keptThrough.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "barrel-writes/unproven.mts",
+          "line": 38,
+          "message": "barrel-writes/unproven.mts:38: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "read(`SELECT * FROM (${extra.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "barrel-writes/unproven.mts",
+          "line": 41,
+          "message": "barrel-writes/unproven.mts:41: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(`SELECT * FROM ${target.table}`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "barrel-writes/unproven.mts",
+          "line": 45,
+          "message": "barrel-writes/unproven.mts:45: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(`SELECT * FROM ${target.table}`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
           "file": "issue-8583/forms.mts",
           "line": 10,
           "message": "issue-8583/forms.mts:10: executed SQL is not statically recoverable for statement policy",
@@ -880,6 +992,66 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "name": "imported-constants"
           },
           "evidence": "exhaustive-union",
+          "file": "barrel-writes/clean-queries.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            149,
+            241
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "evidence": "exhaustive-union",
+          "file": "barrel-writes/clean-queries.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            277,
+            371
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "evidence": "exhaustive-union",
           "file": "issue-8583/demo.mts",
           "profile": {
             "executorFactoryNames": [],
@@ -1180,6 +1352,468 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             602
           ],
           "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "file": "barrel-writes/unproven.mts",
+          "knownPrefix": "SELECT * FROM (sql_placeholder_1) u",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1032,
+            938
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "file": "barrel-writes/unproven.mts",
+          "knownPrefix": "SELECT * FROM (sql_placeholder_1) u",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1070,
+            1162
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "file": "barrel-writes/unproven.mts",
+          "knownPrefix": "SELECT * FROM (sql_placeholder_1) u",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1198,
+            1292
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "file": "barrel-writes/unproven.mts",
+          "knownPrefix": "SELECT * FROM (sql_placeholder_1) u",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1327,
+            1419
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "file": "barrel-writes/unproven.mts",
+          "knownPrefix": "SELECT * FROM (sql_placeholder_1) u",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1454,
+            1546
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "file": "barrel-writes/unproven.mts",
+          "knownPrefix": "SELECT * FROM (sql_placeholder_1) u",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1581,
+            1674
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "file": "barrel-writes/unproven.mts",
+          "knownPrefix": "SELECT * FROM (sql_placeholder_1) u",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1709,
+            1801
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "file": "barrel-writes/unproven.mts",
+          "knownPrefix": "SELECT * FROM (sql_placeholder_1) u",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1834,
+            1925
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "file": "barrel-writes/unproven.mts",
+          "knownPrefix": "SELECT * FROM (sql_placeholder_1) u",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1960,
+            2058
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "file": "barrel-writes/unproven.mts",
+          "knownPrefix": "SELECT * FROM (sql_placeholder_1) u",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2094,
+            2186
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "file": "barrel-writes/unproven.mts",
+          "knownPrefix": "SELECT * FROM (sql_placeholder_1) u",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            672,
+            765
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "file": "barrel-writes/unproven.mts",
+          "knownPrefix": "SELECT * FROM (sql_placeholder_1) u",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            802,
+            902
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "file": "barrel-writes/unproven.mts",
+          "knownPrefix": "SELECT * FROM sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2287,
+            2328
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "file": "barrel-writes/unproven.mts",
+          "knownPrefix": "SELECT * FROM sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2445,
+            2486
+          ],
+          "status": "abstain",
           "subcheck": "statement:ALTER SYSTEM"
         },
         {

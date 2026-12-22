@@ -5,6 +5,8 @@ const TRANSIENT_STATUS = new Set(["500", "502", "503", "504"]);
 const ERROR_ENTRY = /^\* \[([^\]]+)\][ \t]+<([^>\r\n]+)>([^\r\n]*)\r?\n/gm;
 const HTTP2_ERROR =
   /^(?: \(at \d+:\d+\))? \| HTTP\/2 protocol error\. Server may not support HTTP\/2 properly$/;
+const CONNECTION_RESET =
+  /^(?: \(at \d+:\d+\))? \| Network error: Connection reset by peer \(os error \d+\)$/;
 
 function parseErrors(report) {
   const summaries = [...report.matchAll(/\|\s*🚫\s*Errors\s*\|\s*(\d+)\s*\|/g)];
@@ -40,6 +42,10 @@ function githubHttp2Error(entry) {
   );
 }
 
+function connectionReset(entry) {
+  return entry[1] === "ERROR" && CONNECTION_RESET.test(entry[3]);
+}
+
 function completeErrorEntries(report) {
   const { errors, entries } = parseErrors(report);
   const timeouts = [...report.matchAll(/\|\s*⏳\s*Timeouts\s*\|\s*(\d+)\s*\|/g)];
@@ -60,7 +66,10 @@ function gatewayErrorsOnly(entries) {
     entries.every(
       (entry) =>
         httpUrl(entry[2]) &&
-        (TRANSIENT_STATUS.has(entry[1]) || githubServerError(entry) || entry[1] === "TIMEOUT"),
+        (TRANSIENT_STATUS.has(entry[1]) ||
+          githubServerError(entry) ||
+          connectionReset(entry) ||
+          entry[1] === "TIMEOUT"),
     )
   );
 }

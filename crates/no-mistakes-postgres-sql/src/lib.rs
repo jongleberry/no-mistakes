@@ -34,6 +34,7 @@ pub mod order;
 mod output_label;
 pub mod parse;
 pub mod predicate_normalization;
+pub mod raw_sql_literal;
 mod routine_syntax;
 pub mod schema;
 pub mod schema_state;
@@ -76,6 +77,7 @@ pub use parse::{
     parse_postgres_expression, parse_postgres_sql, separate_trailing_sign_operators,
     PostgresParseError,
 };
+pub use raw_sql_literal::text_parses_as_sql_statements;
 pub use schema::extract_create_table_metadata;
 #[doc(hidden)]
 pub use schema_state::may_name_generated_array;

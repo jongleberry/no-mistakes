@@ -1,0 +1,13 @@
+projects:
+  api:
+    root: packages/api
+  web:
+    root: packages/web
+
+rules:
+  - rule: postgres-sql-statement-policy
+    projects: [api]
+    options:
+      include: ["**/*.test.ts"]
+      bannedStatements: []
+      reportRawSqlLiterals: true

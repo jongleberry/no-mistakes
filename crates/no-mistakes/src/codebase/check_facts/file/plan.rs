@@ -116,6 +116,10 @@ pub(super) fn requires_parse(
             .postgres_executor_warning_scans
             .iter()
             .any(|scan| scan.includes(root, path))
+        || plan
+            .postgres_raw_sql_literal_scans
+            .iter()
+            .any(|scan| scan.includes(root, path))
         || plan.imports
         // A low-effort identifier rule sets `raw_source`, which would otherwise
         // skip every file outside its own scan. Embedded SQL profiles are read

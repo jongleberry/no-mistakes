@@ -1,0 +1,16 @@
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    include: ["tests/**/*.test.ts", "tests/**/*.test.tsx", "tests/**/*.test.cjs"]
+    exclude: ["tests/excluded.test.ts", "tests/executor-dedup.test.ts"]
+    options:
+      bannedStatements: []
+      reportRawSqlLiterals: true
+      rawSqlExemptCalls:
+        - name: expect
+        - module: vitest
+          name: expect
+        - module: "@example/parser"
+          name: parseSql
+        - module: "node:assert/strict"
+          name: default.equal

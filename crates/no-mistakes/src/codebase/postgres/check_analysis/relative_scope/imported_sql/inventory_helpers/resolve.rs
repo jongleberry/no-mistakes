@@ -76,7 +76,7 @@ pub(super) fn walk_helper(
         match resolution {
             EffectResolution::Unrelated => {}
             EffectResolution::DirectSql { call_span } => {
-                record_direct_sql(embedded, &target_path, call_span, ctx)
+                record_direct_sql(embedded, &target_path, call_span, ctx);
             }
             EffectResolution::ForwardCall {
                 callee: next_callee,

@@ -787,12 +787,11 @@ jobs:
       - name: Build Linux CLI
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 25
-        run: cargo build --locked -p no-mistakes --bin no-mistakes --config .github/ci-analysis-cli.toml
+        run: cargo build --locked -p no-mistakes --bin no-mistakes -p no-mistakes-napi --lib --config .github/ci-analysis-cli.toml
       - name: Build Linux N-API addon
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 25
         run: |
-          cargo build --locked -p no-mistakes-napi --config .github/ci-analysis-cli.toml
           cp target/debug/libno_mistakes_napi.so target/debug/no-mistakes.node
       - name: Record verified Linux compiler inputs
         if: >-

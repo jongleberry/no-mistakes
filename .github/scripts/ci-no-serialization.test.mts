@@ -215,16 +215,11 @@ test("Linux API shards consume both binaries built in the same run and keep the 
     ["cli", "addon"],
   );
   assert.equal(ci.jobs["linux-runtime"].strategy, undefined);
+  // One invocation builds both, so the main library compiles once.
   assert.equal(
     step(ci.jobs["linux-runtime"], "Build Linux CLI").run,
-    step(build, "Build Linux CLI").run + " --config .github/ci-analysis-cli.toml",
-  );
-  assert.equal(
-    step(build, "Build Linux N-API addon").run.replace(
-      "no-mistakes-napi",
-      "no-mistakes-napi --config .github/ci-analysis-cli.toml",
-    ),
-    step(ci.jobs["linux-runtime"], "Build Linux N-API addon").run,
+    step(build, "Build Linux CLI").run +
+      " -p no-mistakes-napi --lib --config .github/ci-analysis-cli.toml",
   );
   const upload = step(build, "Upload Linux runtime");
   assert.equal(upload.with.name, "linux-runtime-${{ matrix.role }}");

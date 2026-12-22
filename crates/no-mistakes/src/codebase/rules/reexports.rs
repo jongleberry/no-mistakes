@@ -8,7 +8,7 @@ pub mod github_actions_no_poll_wait_job {
 
 pub mod github_actions_env_policy {
     pub use super::super::github_actions_workflow_files::env_policy::{
-        diagnostics_with_files_and_sources, RULE_ID,
+        diagnostics_with_files_and_sources, diagnostics_with_files_sources_and_snapshot, RULE_ID,
     };
 }
 pub mod github_actions_pr_diff_range {

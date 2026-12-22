@@ -1,8 +1,14 @@
 use super::lines::{locate, parse, Seg};
 use super::scopes::{shape_detail, visit_action_scopes, visit_workflow_scopes, ScopeEvent};
+use super::unused::{scan_scope, TrackedFiles};
 use super::{scalar_text, Policy, RULE_ID};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde_yaml::{Mapping, Value};
+
+mod shadowed;
+mod state;
+use state::{Ctx, Out};
+mod unused_entry;
 
 pub(super) fn check_parsed(
     rel: &str,
@@ -10,11 +16,23 @@ pub(super) fn check_parsed(
     value: &Value,
     policy: &Policy,
 ) -> (Vec<RuleFinding>, Vec<RuleFinding>) {
+    check_parsed_with_files(rel, source, value, policy, None)
+}
+
+pub(super) fn check_parsed_with_files(
+    rel: &str,
+    source: &str,
+    value: &Value,
+    policy: &Policy,
+    tracked: Option<&dyn TrackedFiles>,
+) -> (Vec<RuleFinding>, Vec<RuleFinding>) {
     let parsed = parse(source);
     let ctx = Ctx {
         rel,
         doc: parsed.as_ref(),
         policy,
+        root: value,
+        tracked,
     };
     let mut out = Out::default();
     let mut visit = |event: ScopeEvent<'_>| match event {
@@ -43,18 +61,6 @@ pub(super) fn check_parsed(
     visit_workflow_scopes(value, &mut visit);
     visit_action_scopes(value, &mut visit);
     (out.findings, out.undecidable)
-}
-
-#[derive(Default)]
-struct Out {
-    findings: Vec<RuleFinding>,
-    undecidable: Vec<RuleFinding>,
-}
-
-struct Ctx<'a> {
-    rel: &'a str,
-    doc: Option<&'a crate::yaml_document::Document>,
-    policy: &'a Policy,
 }
 
 fn judge(ctx: &Ctx<'_>, owner: &Mapping, path: &[Seg], scope: &str, out: &mut Out) {
@@ -99,10 +105,47 @@ fn judge(ctx: &Ctx<'_>, owner: &Mapping, path: &[Seg], scope: &str, out: &mut Ou
             target: Some("env".to_string()),
         });
     }
+    let unused_scan = ctx
+        .policy
+        .unused
+        .as_ref()
+        .and(ctx.tracked)
+        .map(|tracked| scan_scope(owner, ctx.root, tracked));
+    let shadowed = shadowed::nested_env_names(owner);
     for (key, value) in env {
         let Some(name) = key.as_str() else {
             continue;
         };
+        if name == "<<" {
+            continue;
+        }
+        if let Some((message, is_undecidable)) = unused_entry::message(
+            rel,
+            scope,
+            name,
+            ctx.policy.unused.as_ref(),
+            unused_scan.as_ref(),
+            shadowed.contains(name),
+        ) {
+            let mut at = path.to_vec();
+            at.push(Seg::Key("env".into()));
+            at.push(Seg::Key(name.into()));
+            let target = if is_undecidable {
+                &mut out.undecidable
+            } else {
+                &mut out.findings
+            };
+            target.push(RuleFinding {
+                causes: Vec::new(),
+                uncovered_lines: Vec::new(),
+                rule: RULE_ID.to_string(),
+                file: rel.to_string(),
+                line: locate(ctx.doc, &at),
+                message,
+                import: None,
+                target: Some(name.to_string()),
+            });
+        }
         let mut undecidable = false;
         let message = if ctx.policy.forbidden.iter().any(|f| f == name) {
             format!(

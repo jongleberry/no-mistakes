@@ -22,6 +22,7 @@ pub struct CommandPolicyOption {
     pub require_args: Vec<ArgOption>,
     pub require_any_args: Vec<ArgOption>,
     pub forbid_arg_patterns: Vec<ForbiddenPatternOption>,
+    pub require_env: Vec<String>,
     pub message: Option<String>,
 }
 
@@ -71,6 +72,7 @@ pub(crate) struct CompiledPolicy {
     pub(crate) require_args: Vec<ArgMatcher>,
     pub(crate) require_any_args: Vec<ArgMatcher>,
     pub(crate) forbid_arg_patterns: Vec<CompiledForbiddenPattern>,
+    pub(crate) require_env: Vec<String>,
     pub(crate) message: Option<String>,
 }
 

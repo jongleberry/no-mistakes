@@ -1,0 +1,159 @@
+use super::flags::basename;
+use super::publish::{lead, wrappers};
+use super::shell::{commands, Word};
+
+mod flags_scan;
+mod mounts;
+mod shell_operand;
+use flags_scan::scan_flags;
+use shell_operand::opaque_shell_operand;
+
+#[derive(Debug)]
+pub(super) struct WorkspaceHit {
+    pub(super) line: usize,
+    pub(super) kind: WorkspaceHitKind,
+}
+
+#[derive(Debug)]
+pub(super) enum WorkspaceHitKind {
+    MissingUser { source: String },
+    Unanalyzable { token: String, detail: String },
+}
+
+impl WorkspaceHit {
+    fn missing(source: String, line: usize) -> Self {
+        Self {
+            line,
+            kind: WorkspaceHitKind::MissingUser { source },
+        }
+    }
+    fn unknown(line: usize, token: impl Into<String>, detail: impl Into<String>) -> Self {
+        Self {
+            line,
+            kind: WorkspaceHitKind::Unanalyzable {
+                token: token.into(),
+                detail: detail.into(),
+            },
+        }
+    }
+}
+
+pub(super) fn workspace_hits(script: &str, custom_working_dir: bool) -> Vec<WorkspaceHit> {
+    let script = compact_github_expressions(script);
+    let mut hits = Vec::new();
+    let mut directory_changed = false;
+    for command in commands(&script) {
+        for mut hit in command_hits(&command.words, custom_working_dir) {
+            if directory_changed || custom_working_dir {
+                if let WorkspaceHitKind::MissingUser { source } = &hit.kind {
+                    if !fixed_workspace_source(source) {
+                        hit = WorkspaceHit::unknown(
+                            hit.line,
+                            source.clone(),
+                            "uses a current-directory bind mount where the step working directory is custom or may have changed, so whether the source is the workspace cannot be proven. Use `$GITHUB_WORKSPACE` or `${{ github.workspace }}` explicitly.".to_string(),
+                        );
+                    }
+                }
+            }
+            hits.push(hit);
+        }
+        if changes_directory(&command.words) {
+            directory_changed = true;
+        }
+    }
+    hits.sort_by_key(|hit| hit.line);
+    hits
+}
+
+fn changes_directory(words: &[Word]) -> bool {
+    words
+        .iter()
+        .any(|word| matches!(word.text.as_str(), "cd" | "pushd" | "popd"))
+}
+
+fn fixed_workspace_source(source: &str) -> bool {
+    source.starts_with("$GITHUB_WORKSPACE")
+        || source.starts_with("${GITHUB_WORKSPACE}")
+        || source.starts_with("${{github.workspace}}")
+}
+
+fn compact_github_expressions(script: &str) -> String {
+    let mut out = String::with_capacity(script.len());
+    let mut rest = script;
+    while let Some(start) = rest.find("${{") {
+        out.push_str(&rest[..start]);
+        let after = &rest[start..];
+        let Some(end) = after.find("}}").filter(|end| !after[..*end].contains('\n')) else {
+            out.push_str(after);
+            return out;
+        };
+        out.push_str(
+            &after[..end + 2]
+                .chars()
+                .filter(|ch| !ch.is_whitespace())
+                .collect::<String>(),
+        );
+        rest = &after[end + 2..];
+    }
+    out.push_str(rest);
+    out
+}
+
+fn command_hits(words: &[Word], custom_working_dir: bool) -> Vec<WorkspaceHit> {
+    let index = lead::skip_prefix(words);
+    if let Some((line, token)) = opaque_shell_operand(words, index) {
+        return vec![WorkspaceHit::unknown(
+            line,
+            token,
+            "passes a dynamic or unsupported script to a shell or `eval`, so a Docker workspace bind mount cannot be ruled out. Inline the literal command or run it directly.".to_string(),
+        )];
+    }
+    if let Some(operand) = wrappers::shell_operand(words, index) {
+        let base = operand.line.saturating_sub(1);
+        return workspace_hits(&operand.text, custom_working_dir)
+            .into_iter()
+            .map(|mut hit| {
+                hit.line += base;
+                hit
+            })
+            .collect();
+    }
+    docker_hits(words).unwrap_or_default()
+}
+
+fn docker_hits(words: &[Word]) -> Option<Vec<WorkspaceHit>> {
+    let mut index = lead::skip_prefix(words);
+    let command = words.get(index)?;
+    if dynamic_word(command) {
+        return Some(vec![WorkspaceHit::unknown(
+            command.line,
+            command.text.clone(),
+            "invokes a dynamic command, so a Docker workspace bind mount cannot be ruled out. Call Docker directly with a literal command name.".to_string(),
+        )]);
+    }
+    let engine = basename(lead::command_text(command.text.as_str()));
+    if !matches!(engine, "docker" | "podman" | "nerdctl") {
+        return Some(Vec::new());
+    }
+    index += 1;
+    index = lead::skip_globals(words, index);
+    if words.get(index).map(|word| word.text.as_str()) == Some("container") {
+        index += 1;
+    }
+    let action = words.get(index)?;
+    if dynamic_word(action) {
+        return Some(vec![WorkspaceHit::unknown(
+            action.line,
+            action.text.clone(),
+            "uses a dynamic Docker subcommand, so workspace bind mounts cannot be checked. Use a literal `run` or `create` subcommand.".to_string(),
+        )]);
+    }
+    if !matches!(action.text.as_str(), "run" | "create") {
+        return Some(Vec::new());
+    }
+    Some(scan_flags(words, index + 1))
+}
+
+fn dynamic_word(word: &Word) -> bool {
+    word.dynamic || word.text.contains('$') || word.text.contains('`')
+}

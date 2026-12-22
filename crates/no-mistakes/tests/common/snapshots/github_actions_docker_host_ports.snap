@@ -738,6 +738,323 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "workspace-user": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 10,
+          "message": ".github/workflows/missing.yml:10: job `workspace-mounts` step 6 bind-mounts the workspace with `nested/src:/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -v nested/src:/work image",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 11,
+          "message": ".github/workflows/missing.yml:11: job `workspace-mounts` step 7 bind-mounts the workspace with `.:/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker create -v .:/work image",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 12,
+          "message": ".github/workflows/missing.yml:12: job `workspace-mounts` step 8 bind-mounts the workspace with `$PWD:/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: podman run -v $PWD:/work image",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 13,
+          "message": ".github/workflows/missing.yml:13: job `workspace-mounts` step 9 bind-mounts the workspace with `$PWD:/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: nerdctl run -v $PWD:/work image",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 14,
+          "message": ".github/workflows/missing.yml:14: job `workspace-mounts` step 10 bind-mounts the workspace with `type=bind,source=$PWD,target=/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run --mount type=bind,source=$PWD,target=/work image",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 15,
+          "message": ".github/workflows/missing.yml:15: job `workspace-mounts` step 11 bind-mounts the workspace with `$PWD:/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run --volume=$PWD:/work image",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 16,
+          "message": ".github/workflows/missing.yml:16: job `workspace-mounts` step 12 bind-mounts the workspace with `$PWD:/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -v$PWD:/work image",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 17,
+          "message": ".github/workflows/missing.yml:17: job `workspace-mounts` step 13 bind-mounts the workspace with `$PWD:/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -itv$PWD:/work image",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 18,
+          "message": ".github/workflows/missing.yml:18: job `workspace-mounts` step 14 bind-mounts the workspace with `type=bind,src=$PWD,target=/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run --mount type=bind,src=$PWD,target=/work image",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 19,
+          "message": ".github/workflows/missing.yml:19: job `workspace-mounts` step 15 bind-mounts the workspace with `$PWD:/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run --user root -v $PWD:/work image",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 20,
+          "message": ".github/workflows/missing.yml:20: job `workspace-mounts` step 16 bind-mounts the workspace with `$PWD:/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run --user 0:0 -v $PWD:/work image",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 21,
+          "message": ".github/workflows/missing.yml:21: job `workspace-mounts` step 17 bind-mounts the workspace with `$PWD:/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker container run -v $PWD:/work image",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 22,
+          "message": ".github/workflows/missing.yml:22: job `workspace-mounts` step 18 bind-mounts the workspace with `$PWD:/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker --context remote run -v $PWD:/work image",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 23,
+          "message": ".github/workflows/missing.yml:23: job `workspace-mounts` step 19 bind-mounts the workspace with `$PWD:/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: sudo docker run -v $PWD:/work image",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 24,
+          "message": ".github/workflows/missing.yml:24: job `workspace-mounts` step 20 bind-mounts the workspace with `$PWD:/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: env docker run -v $PWD:/work image",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 25,
+          "message": ".github/workflows/missing.yml:25: job `workspace-mounts` step 21 bind-mounts the workspace with `$PWD:/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: timeout 5 docker run -v $PWD:/work image",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 26,
+          "message": ".github/workflows/missing.yml:26: job `workspace-mounts` step 22 bind-mounts the workspace with `$PWD:/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: eval \"docker run -v $PWD:/work image\"",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 27,
+          "message": ".github/workflows/missing.yml:27: job `workspace-mounts` step 23 bind-mounts the workspace with `$PWD:/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: OUT=$(docker run -v $PWD:/work image)",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 28,
+          "message": ".github/workflows/missing.yml:28: job `workspace-mounts` step 24 bind-mounts the workspace with `type=bind,source=$PWD,target=/work,readonly=false` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run --mount type=bind,source=$PWD,target=/work,readonly=false image",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 31,
+          "message": ".github/workflows/missing.yml:31: job `nested` step 1 bind-mounts the workspace with `$PWD:/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: bash -c 'docker run -v $PWD:/work image'",
+          "target": "nested"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 5,
+          "message": ".github/workflows/missing.yml:5: job `workspace-mounts` step 1 bind-mounts the workspace with `$PWD:/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -v $PWD:/work image",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 6,
+          "message": ".github/workflows/missing.yml:6: job `workspace-mounts` step 2 bind-mounts the workspace with `$(pwd):/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -v $(pwd):/work image",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 7,
+          "message": ".github/workflows/missing.yml:7: job `workspace-mounts` step 3 bind-mounts the workspace with `${{github.workspace}}:/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -v ${{ github.workspace }}:/work image",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 8,
+          "message": ".github/workflows/missing.yml:8: job `workspace-mounts` step 4 bind-mounts the workspace with `$GITHUB_WORKSPACE:/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -v $GITHUB_WORKSPACE:/work image",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 9,
+          "message": ".github/workflows/missing.yml:9: job `workspace-mounts` step 5 bind-mounts the workspace with `./src:/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -v ./src:/work image",
+          "target": "workspace-mounts"
+        },
+        {
+          "file": ".github/workflows/unknown.yml",
+          "line": 10,
+          "message": ".github/workflows/unknown.yml:10: job `dynamic-forms` step 6 uses Docker mount type `binds`, which this check cannot classify. Use `type=bind` or `type=volume` explicitly.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run --mount type=binds,source=$PWD,target=/work image",
+          "target": "dynamic-forms"
+        },
+        {
+          "file": ".github/workflows/unknown.yml",
+          "line": 11,
+          "message": ".github/workflows/unknown.yml:11: job `dynamic-forms` step 7 uses a relative bind-mount source with `..`, so whether it resolves inside the workspace depends on the step working directory. Use an explicit workspace path.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -v ../src:/work image",
+          "target": "dynamic-forms"
+        },
+        {
+          "file": ".github/workflows/unknown.yml",
+          "line": 12,
+          "message": ".github/workflows/unknown.yml:12: job `dynamic-forms` step 8 uses dynamic Docker arguments, so workspace bind mounts and users cannot be checked. Write the arguments literally.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run $IMAGE",
+          "target": "dynamic-forms"
+        },
+        {
+          "file": ".github/workflows/unknown.yml",
+          "line": 13,
+          "message": ".github/workflows/unknown.yml:13: job `dynamic-forms` step 9 uses an absolute or home-relative bind-mount source, so whether it resolves inside the workspace cannot be proven. Use an explicit workspace variable or a named volume.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -v /tmp/worktree:/work image",
+          "target": "dynamic-forms"
+        },
+        {
+          "file": ".github/workflows/unknown.yml",
+          "line": 14,
+          "message": ".github/workflows/unknown.yml:14: job `dynamic-forms` step 10 passes a dynamic or unsupported script to a shell or `eval`, so a Docker workspace bind mount cannot be ruled out. Inline the literal command or run it directly.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: eval \"$SCRIPT\"",
+          "target": "dynamic-forms"
+        },
+        {
+          "file": ".github/workflows/unknown.yml",
+          "line": 15,
+          "message": ".github/workflows/unknown.yml:15: job `dynamic-forms` step 11 passes a dynamic or unsupported script to a shell or `eval`, so a Docker workspace bind mount cannot be ruled out. Inline the literal command or run it directly.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: bash -c \"$SCRIPT\"",
+          "target": "dynamic-forms"
+        },
+        {
+          "file": ".github/workflows/unknown.yml",
+          "line": 17,
+          "message": ".github/workflows/unknown.yml:17: job `dynamic-forms` step 12 uses a current-directory bind mount where the step working directory is custom or may have changed, so whether the source is the workspace cannot be proven. Use `$GITHUB_WORKSPACE` or `${{ github.workspace }}` explicitly.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "run: docker run -v $PWD:/work image",
+          "target": "dynamic-forms"
+        },
+        {
+          "file": ".github/workflows/unknown.yml",
+          "line": 5,
+          "message": ".github/workflows/unknown.yml:5: job `dynamic-forms` step 1 invokes a dynamic command, so a Docker workspace bind mount cannot be ruled out. Call Docker directly with a literal command name.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: $DOCKER run -v $PWD:/work image",
+          "target": "dynamic-forms"
+        },
+        {
+          "file": ".github/workflows/unknown.yml",
+          "line": 6,
+          "message": ".github/workflows/unknown.yml:6: job `dynamic-forms` step 2 uses a dynamic Docker subcommand, so workspace bind mounts cannot be checked. Use a literal `run` or `create` subcommand.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker $ACTION -v $PWD:/work image",
+          "target": "dynamic-forms"
+        },
+        {
+          "file": ".github/workflows/unknown.yml",
+          "line": 7,
+          "message": ".github/workflows/unknown.yml:7: job `dynamic-forms` step 3 uses a Docker option this check does not know, so a workspace bind mount or user flag cannot be ruled out. Use a recognized Docker option spelling.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run --mystery 1 -v $PWD:/work image",
+          "target": "dynamic-forms"
+        },
+        {
+          "file": ".github/workflows/unknown.yml",
+          "line": 8,
+          "message": ".github/workflows/unknown.yml:8: job `dynamic-forms` step 4 uses a dynamic bind-mount source, so the workspace cannot be ruled out. Use a literal workspace path or a named volume.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run -v $CHECKOUT_DIR:/work image",
+          "target": "dynamic-forms"
+        },
+        {
+          "file": ".github/workflows/unknown.yml",
+          "line": 9,
+          "message": ".github/workflows/unknown.yml:9: job `dynamic-forms` step 5 uses an empty or dynamic Docker user, so the container user is not proven. Set a literal non-root user.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: docker run --user $UID -v $PWD:/work image",
+          "target": "dynamic-forms"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-docker-host-ports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "wrappers-variables": {
     "exitCode": 1,
     "report": {

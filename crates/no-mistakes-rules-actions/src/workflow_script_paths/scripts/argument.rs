@@ -17,7 +17,7 @@ pub(super) fn check_argument(
             } else {
                 super::cd::resolve_cd_path(dir, raw)
             };
-            paths::check_candidate(target, dynamic, &base, state.script_dirs, state.line_offset, hits);
+            paths::check_candidate(target, dynamic, &base, state.script_dirs, state.all_scripts, state.line_offset, hits);
         }
         Some(ScriptArg::Unsupported(flag)) => hits.push(unanalyzable(
             flag.line + state.line_offset,
@@ -29,6 +29,7 @@ pub(super) fn check_argument(
             dynamic,
             dir,
             state.script_dirs,
+            state.all_scripts,
             state.line_offset,
             hits,
         ),
@@ -36,8 +37,9 @@ pub(super) fn check_argument(
             flag.line + state.line_offset,
             flag.text.clone(),
             format!(
-                "runs `{name}` with `{}`, which changes the working directory, so the script path cannot be proven against workflow path filters. Invoke the script from the repository root or a literal working-directory.",
-                flag.text
+                "runs `{name}` with `{}`, which changes the working directory, so the script path cannot be proven {}. Invoke the script from the repository root or a literal working-directory.",
+                flag.text,
+                paths::proof_target(state.all_scripts)
             ),
         )),
         None => {}

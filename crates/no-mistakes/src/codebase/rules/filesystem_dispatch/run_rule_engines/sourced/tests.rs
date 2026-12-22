@@ -41,9 +41,12 @@ fn sourced_dispatch_reports_config_workflow_and_empty_file_findings() {
         let files = [root.join(name)];
         assert!(files[0].is_file(), "{files:?}");
         let sources = crate::codebase::rules::source_store_for_files(&files);
-        let findings = run(rule, &root, &config, &files, &sources, false, None)
-            .unwrap()
-            .unwrap();
+        let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);
+        let findings = run(
+            rule, &root, &config, &files, &sources, false, None, &snapshot,
+        )
+        .unwrap()
+        .unwrap();
         assert!(
             findings
                 .iter()

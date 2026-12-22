@@ -248,6 +248,259 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "unused": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/opaque-reuse.yml",
+          "line": 3,
+          "message": ".github/workflows/opaque-reuse.yml: workflow env `W_REUSE_REMOTE` may be read by opaque or unanalyzable code in scope (uses remote or opaque code `octo/example/.github/workflows/deploy.yml@main`, which can read any inherited environment variable; reusable workflow `.github/workflows/missing-called.yml` is missing, unreadable, or not tracked), so it cannot be proven unused.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "W_REUSE_REMOTE: value",
+          "target": "W_REUSE_REMOTE"
+        },
+        {
+          "file": ".github/workflows/opaque-reuse.yml",
+          "line": 4,
+          "message": ".github/workflows/opaque-reuse.yml: workflow env `W_REUSE_MISSING` may be read by opaque or unanalyzable code in scope (uses remote or opaque code `octo/example/.github/workflows/deploy.yml@main`, which can read any inherited environment variable; reusable workflow `.github/workflows/missing-called.yml` is missing, unreadable, or not tracked), so it cannot be proven unused.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "W_REUSE_MISSING: value",
+          "target": "W_REUSE_MISSING"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 12,
+          "message": ".github/workflows/opaque.yml: job \"missing\" env `J_MISSING` may be read by opaque or unanalyzable code in scope (invokes `scripts/missing.sh`, which is missing, unreadable, or not tracked), so it cannot be proven unused.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_MISSING: value",
+          "target": "J_MISSING"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 17,
+          "message": ".github/workflows/opaque.yml: job \"dynamic-command\" env `J_DYNAMIC` may be read by opaque or unanalyzable code in scope (invokes dynamic command `$COMMAND`, which cannot be statically checked by environment-reader analysis. Call the script or command with a literal path.), so it cannot be proven unused.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_DYNAMIC: value",
+          "target": "J_DYNAMIC"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 22,
+          "message": ".github/workflows/opaque.yml: job \"unsupported-language\" env `J_UNSUPPORTED` may be read by opaque or unanalyzable code in scope (invokes `scripts/read.rb` in a language this check does not parse), so it cannot be proven unused.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_UNSUPPORTED: value",
+          "target": "J_UNSUPPORTED"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 27,
+          "message": ".github/workflows/opaque.yml: job \"dynamic-js\" env `J_DYNAMIC_JS` may be read by opaque or unanalyzable code in scope (tracked file `scripts/dynamic.js` uses dynamic or whole-process environment access), so it cannot be proven unused.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_DYNAMIC_JS: value",
+          "target": "J_DYNAMIC_JS"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 3,
+          "message": ".github/workflows/opaque.yml: workflow env `W_REMOTE` may be read by opaque or unanalyzable code in scope (uses a dynamic or whole `env` expression, so environment readers cannot be proven absent; invokes `scripts/missing.sh`, which is missing, unreadable, or not tracked; invokes dynamic command `$COMMAND`, which cannot be statically checked by environment-reader analysis. Call the script or command with a literal path.; invokes `scripts/read.rb` in a language this check does not parse; tracked file `scripts/dynamic.js` uses dynamic or whole-process environment access; uses the whole `os.environ` mapping, so environment readers cannot be proven absent; tracked file `scripts/unparsable.js` cannot be parsed, so environment readers cannot be proven absent; uses indirect shell expansion, so environment readers cannot be proven absent; runs inline JavaScript through `node`, whose environment reads cannot be analyzed; invokes a PowerShell or batch script, which this check does not parse; invokes `eval`, whose runtime environment reads cannot be analyzed; invokes `eval`, which cannot be statically checked by environment-reader analysis. Replace `eval` with a direct script invocation.; uses an arithmetic command, whose bare variable reads cannot be proven statically; uses command or arithmetic substitution in an unquoted heredoc, so environment readers cannot be proven absent; `npm` may execute repository-defined scripts outside the analyzed run block; uses remote or opaque code `actions/checkout@v5`, which can read any inherited environment variable), so it cannot be proven unused.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "W_REMOTE: value",
+          "target": "W_REMOTE"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 32,
+          "message": ".github/workflows/opaque.yml: job \"dynamic-python\" env `J_DYNAMIC_PY` may be read by opaque or unanalyzable code in scope (uses the whole `os.environ` mapping, so environment readers cannot be proven absent), so it cannot be proven unused.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_DYNAMIC_PY: value",
+          "target": "J_DYNAMIC_PY"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 37,
+          "message": ".github/workflows/opaque.yml: job \"unparsable-js\" env `J_UNPARSABLE` may be read by opaque or unanalyzable code in scope (tracked file `scripts/unparsable.js` cannot be parsed, so environment readers cannot be proven absent), so it cannot be proven unused.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_UNPARSABLE: value",
+          "target": "J_UNPARSABLE"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 47,
+          "message": ".github/workflows/opaque.yml: job \"shell-indirect\" env `J_SHELL_INDIRECT` may be read by opaque or unanalyzable code in scope (uses indirect shell expansion, so environment readers cannot be proven absent), so it cannot be proven unused.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_SHELL_INDIRECT: value",
+          "target": "J_SHELL_INDIRECT"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 52,
+          "message": ".github/workflows/opaque.yml: job \"inline-interpreter\" env `J_INLINE` may be read by opaque or unanalyzable code in scope (runs inline JavaScript through `node`, whose environment reads cannot be analyzed), so it cannot be proven unused.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_INLINE: value",
+          "target": "J_INLINE"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 57,
+          "message": ".github/workflows/opaque.yml: job \"powershell-script\" env `J_POWER_SCRIPT` may be read by opaque or unanalyzable code in scope (invokes a PowerShell or batch script, which this check does not parse), so it cannot be proven unused.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_POWER_SCRIPT: value",
+          "target": "J_POWER_SCRIPT"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 63,
+          "message": ".github/workflows/opaque.yml: job \"dynamic-expression\" env `J_DYNAMIC_EXPR` may be read by opaque or unanalyzable code in scope (uses a dynamic or whole `env` expression, so environment readers cannot be proven absent), so it cannot be proven unused.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_DYNAMIC_EXPR: value",
+          "target": "J_DYNAMIC_EXPR"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 7,
+          "message": ".github/workflows/opaque.yml: job \"remote\" env `J_REMOTE` may be read by opaque or unanalyzable code in scope (uses remote or opaque code `actions/checkout@v5`, which can read any inherited environment variable), so it cannot be proven unused.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_REMOTE: value",
+          "target": "J_REMOTE"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 72,
+          "message": ".github/workflows/opaque.yml: job \"eval-command\" env `J_EVAL` may be read by opaque or unanalyzable code in scope (invokes `eval`, whose runtime environment reads cannot be analyzed; invokes `eval`, which cannot be statically checked by environment-reader analysis. Replace `eval` with a direct script invocation.), so it cannot be proven unused.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_EVAL: value",
+          "target": "J_EVAL"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 77,
+          "message": ".github/workflows/opaque.yml: job \"arithmetic-command\" env `J_ARITHMETIC` may be read by opaque or unanalyzable code in scope (uses an arithmetic command, whose bare variable reads cannot be proven statically), so it cannot be proven unused.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_ARITHMETIC: value",
+          "target": "J_ARITHMETIC"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 82,
+          "message": ".github/workflows/opaque.yml: job \"heredoc-substitution\" env `J_HEREDOC_SUBST` may be read by opaque or unanalyzable code in scope (uses command or arithmetic substitution in an unquoted heredoc, so environment readers cannot be proven absent), so it cannot be proven unused.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_HEREDOC_SUBST: value",
+          "target": "J_HEREDOC_SUBST"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 90,
+          "message": ".github/workflows/opaque.yml: job \"package-script\" env `PACKAGE_READER` may be read by opaque or unanalyzable code in scope (`npm` may execute repository-defined scripts outside the analyzed run block), so it cannot be proven unused.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "PACKAGE_READER: value",
+          "target": "PACKAGE_READER"
+        },
+        {
+          "file": ".github/workflows/shadow.yml",
+          "line": 3,
+          "message": ".github/workflows/shadow.yml: workflow env `SHADOWED` is shadowed by a nested `env` entry, so which definition a reader uses cannot be proven. Rename the shadowing variable or write the reference through a distinct name.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "SHADOWED: outer",
+          "target": "SHADOWED"
+        },
+        {
+          "file": ".github/workflows/shape.yml",
+          "line": 10,
+          "message": ".github/workflows/shape.yml: job \"merge\" sets env `MERGE_SHAPE`, but no step, action input, or tracked script in its scope reads it. Remove `MERGE_SHAPE` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "MERGE_SHAPE: value",
+          "target": "MERGE_SHAPE"
+        },
+        {
+          "file": ".github/workflows/shape.yml",
+          "line": 4,
+          "message": ".github/workflows/shape.yml: job \"build\" sets `env` to `${{ fromJSON('{}') }}`, which cannot be checked statically. Write a literal `env:` mapping so the env policy can verify it, or suppress this line.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "env: ${{ fromJSON('{}') }}",
+          "target": "env"
+        },
+        {
+          "file": ".github/workflows/shape.yml",
+          "line": 9,
+          "message": ".github/workflows/shape.yml: job \"merge\" `env` uses YAML merge key `<<`, which cannot be checked statically. Write literal `env:` entries so the env policy can verify them, or suppress this line.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "<<: {MERGED_VALUE: value}",
+          "target": "env"
+        },
+        {
+          "file": ".github/workflows/unused.yml",
+          "line": 11,
+          "message": ".github/workflows/unused.yml: job \"job-scope\" sets env `J_UNUSED`, but no step, action input, or tracked script in its scope reads it. Remove `J_UNUSED` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_UNUSED: value",
+          "target": "J_UNUSED"
+        },
+        {
+          "file": ".github/workflows/unused.yml",
+          "line": 18,
+          "message": ".github/workflows/unused.yml: job \"step-scope\" step 1 sets env `S_UNUSED`, but no step, action input, or tracked script in its scope reads it. Remove `S_UNUSED` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "S_UNUSED: value",
+          "target": "S_UNUSED"
+        },
+        {
+          "file": ".github/workflows/unused.yml",
+          "line": 26,
+          "message": ".github/workflows/unused.yml: job \"export-only\" sets env `J_EXPORT_ONLY`, but no step, action input, or tracked script in its scope reads it. Remove `J_EXPORT_ONLY` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_EXPORT_ONLY: value",
+          "target": "J_EXPORT_ONLY"
+        },
+        {
+          "file": ".github/workflows/unused.yml",
+          "line": 3,
+          "message": ".github/workflows/unused.yml: workflow sets env `W_UNUSED`, but no step, action input, or tracked script in its scope reads it. Remove `W_UNUSED` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "W_UNUSED: value",
+          "target": "W_UNUSED"
+        },
+        {
+          "file": ".github/workflows/unused.yml",
+          "line": 31,
+          "message": ".github/workflows/unused.yml: job \"powershell-write-only\" sets env `J_POWER_WRITE_ONLY`, but no step, action input, or tracked script in its scope reads it. Remove `J_POWER_WRITE_ONLY` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_POWER_WRITE_ONLY: value",
+          "target": "J_POWER_WRITE_ONLY"
+        },
+        {
+          "file": ".github/workflows/unused.yml",
+          "line": 37,
+          "message": ".github/workflows/unused.yml: job \"write-only\" sets env `J_WRITE_ONLY`, but no step, action input, or tracked script in its scope reads it. Remove `J_WRITE_ONLY` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_WRITE_ONLY: value",
+          "target": "J_WRITE_ONLY"
+        },
+        {
+          "file": ".github/workflows/unused.yml",
+          "line": 42,
+          "message": ".github/workflows/unused.yml: job \"shadowed-process\" sets env `J_SHADOWED_PROCESS`, but no step, action input, or tracked script in its scope reads it. Remove `J_SHADOWED_PROCESS` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_SHADOWED_PROCESS: value",
+          "target": "J_SHADOWED_PROCESS"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-env-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "violations": {
     "exitCode": 1,
     "report": {

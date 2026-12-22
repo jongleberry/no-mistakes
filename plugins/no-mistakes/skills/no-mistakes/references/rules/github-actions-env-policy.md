@@ -93,7 +93,18 @@ Each `include` entry must be a valid glob. Variable names in `required` and
 `required` defaults to `{}` and maps a name to a string, number, boolean,
 or YAML null. Null is normalized to the empty string. `forbidden` defaults to `[]`. A name cannot be both required and forbidden;
 that is a configuration error, as is a non-scalar required value. With both
-empty the rule reports nothing, so it is opt-in.
+empty and `unused` unset the rule reports nothing, so it is opt-in.
+
+`unused` defaults to off. `unused: true` enables unused-env analysis with no
+allow list. A mapping enables the same analysis and accepts `allow`, a list of
+nonblank names read by tools outside visible code. `unused: false` is the same
+as omitting it. When enabled, readers include `${{ env.NAME }}` expressions,
+shell and PowerShell variables in reachable `run:` scripts, `with:` input
+values, and tracked JavaScript, Python and shell files invoked in scope,
+including tracked local actions. Opaque remote actions, reusable workflows,
+dynamic commands, unsupported or unparsable files, missing or untracked files,
+and dynamic whole-environment access prevent an unused verdict and follow the
+unanalyzable policy.
 
 `unanalyzable` inherits the repository setting when present and otherwise
 defaults to `advise`.
@@ -112,6 +123,9 @@ rules:
         BASH_ENV: /dev/null
       forbidden:
         - NODE_OPTIONS
+      unused:
+        allow:
+          - READ_BY_EXTERNAL_TOOL
 ```
 
 ## Analysis

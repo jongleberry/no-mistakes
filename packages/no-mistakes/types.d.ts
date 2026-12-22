@@ -72,6 +72,7 @@ export type * from "./postgres-duplicate-keyed-lookups-types";
 
 export type * from "./github-actions-action-timeout-pair-types";
 export type * from "./github-actions-cache-setup-policy-types";
+export type * from "./github-actions-docker-host-ports-types";
 export type * from "./github-actions-download-integrity-types";
 export type * from "./github-actions-env-policy-types";
 export type * from "./github-actions-runner-policy-types";

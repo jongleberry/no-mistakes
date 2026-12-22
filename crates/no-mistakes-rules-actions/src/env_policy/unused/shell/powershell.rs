@@ -1,0 +1,110 @@
+use crate::env_policy::unused::ScopeScan;
+
+mod invoke;
+pub(crate) use invoke::scan_invocations;
+
+pub(crate) fn scan_powershell_script(script: &str, scan: &mut ScopeScan) {
+    let Some((tree, source)) = parse(script) else {
+        scan.hide("PowerShell syntax cannot be parsed completely, so environment readers cannot be proven absent");
+        return;
+    };
+    let root = tree.root_node();
+    if root.has_error() && has_non_comment_child(root) {
+        scan.hide("PowerShell syntax cannot be parsed completely, so environment readers cannot be proven absent");
+    }
+    walk_variables(root, source.as_bytes(), scan);
+}
+
+pub(super) fn parse(script: &str) -> Option<(tree_sitter::Tree, std::borrow::Cow<'_, str>)> {
+    let mut parser = tree_sitter::Parser::new();
+    parser
+        .set_language(&tree_sitter_powershell::LANGUAGE.into())
+        .ok()?;
+    let normalized = normalize_path_invocations(script);
+    let tree = parser.parse(normalized.as_ref(), None)?;
+    Some((tree, normalized))
+}
+
+fn normalize_path_invocations(script: &str) -> std::borrow::Cow<'_, str> {
+    if !script.lines().any(|line| {
+        let trimmed = line.trim_start();
+        trimmed.starts_with("./") || trimmed.starts_with(".\\")
+    }) {
+        return std::borrow::Cow::Borrowed(script);
+    }
+    std::borrow::Cow::Owned(
+        script
+            .lines()
+            .map(|line| {
+                let trimmed = line.trim_start();
+                if trimmed.starts_with("./") || trimmed.starts_with(".\\") {
+                    let indent = &line[..line.len() - trimmed.len()];
+                    format!("{indent}& {trimmed}")
+                } else {
+                    line.to_string()
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n"),
+    )
+}
+
+fn walk_variables(node: tree_sitter::Node<'_>, source: &[u8], scan: &mut ScopeScan) {
+    if node.kind() == "variable" {
+        if let Ok(text) = node.utf8_text(source) {
+            scan_variable(node, text, source, scan);
+        }
+        return;
+    }
+    let mut cursor = node.walk();
+    for child in node.named_children(&mut cursor) {
+        walk_variables(child, source, scan);
+    }
+}
+
+fn scan_variable(node: tree_sitter::Node<'_>, text: &str, source: &[u8], scan: &mut ScopeScan) {
+    if assignment_target(node) {
+        return;
+    }
+    let lower = text.to_ascii_lowercase();
+    if lower.starts_with("$env:") {
+        scan_name(&text[5..], scan);
+        return;
+    }
+    if lower == "$env" && source.get(node.end_byte()) == Some(&b':') {
+        scan.hide("uses a malformed PowerShell environment reference, so environment readers cannot be proven absent");
+    }
+    if lower.starts_with("${env:") && lower.ends_with('}') {
+        scan_name(&text[6..text.len() - 1], scan);
+    }
+}
+
+fn assignment_target(node: tree_sitter::Node<'_>) -> bool {
+    let mut current = node;
+    while let Some(parent) = current.parent() {
+        if parent.kind() == "left_assignment_expression" {
+            return true;
+        }
+        if !parent.kind().ends_with("expression") {
+            return false;
+        }
+        current = parent;
+    }
+    false
+}
+
+fn scan_name(name: &str, scan: &mut ScopeScan) {
+    if !name.is_empty() && !name.contains(['$', '`', '*', '?', '[', ']']) {
+        scan.reader(name.to_string());
+    } else {
+        scan.hide("uses a dynamic or malformed PowerShell environment reference, so environment readers cannot be proven absent");
+    }
+}
+
+fn has_non_comment_child(node: tree_sitter::Node<'_>) -> bool {
+    let mut cursor = node.walk();
+    let any = node.named_children(&mut cursor).any(|child| {
+        child.kind() != "comment" && (child.kind() != "ERROR" || child.named_child_count() > 0)
+    });
+    any
+}

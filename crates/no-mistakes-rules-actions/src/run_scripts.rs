@@ -5,6 +5,7 @@ pub struct RunScript {
     pub step: usize,
     pub script: String,
     pub composite: bool,
+    pub custom_working_dir: bool,
 }
 
 pub fn run_scripts(action: bool, value: &Value) -> Vec<RunScript> {
@@ -14,15 +15,17 @@ pub fn run_scripts(action: bool, value: &Value) -> Vec<RunScript> {
     let Some(jobs) = value.get("jobs").and_then(Value::as_mapping) else {
         return Vec::new();
     };
+    let workflow_dir = run_default(value, "working-directory");
     let mut out = Vec::new();
-    for (id, job) in jobs {
-        let Some(job) = job.as_mapping() else {
+    for (id, job_value) in jobs {
+        let Some(job) = job_value.as_mapping() else {
             continue;
         };
         let Some(steps) = mapping_get(job, "steps").and_then(Value::as_sequence) else {
             continue;
         };
-        push_scripts(&scalar_name(id), steps, false, &mut out);
+        let job_dir = run_default(job_value, "working-directory").or(workflow_dir);
+        push_scripts(&scalar_name(id), steps, false, job_dir, &mut out);
     }
     out
 }
@@ -44,11 +47,17 @@ fn composite_scripts(value: &Value) -> Vec<RunScript> {
         return Vec::new();
     };
     let mut out = Vec::new();
-    push_scripts("", steps, true, &mut out);
+    push_scripts("", steps, true, None, &mut out);
     out
 }
 
-fn push_scripts(job: &str, steps: &[Value], composite: bool, out: &mut Vec<RunScript>) {
+fn push_scripts(
+    job: &str,
+    steps: &[Value],
+    composite: bool,
+    default_dir: Option<&Value>,
+    out: &mut Vec<RunScript>,
+) {
     for (index, step) in steps.iter().enumerate() {
         let Some(step) = step.as_mapping() else {
             continue;
@@ -65,6 +74,9 @@ fn push_scripts(job: &str, steps: &[Value], composite: bool, out: &mut Vec<RunSc
             step: index + 1,
             script: script.to_string(),
             composite,
+            custom_working_dir: mapping_get(step, "working-directory")
+                .or(default_dir)
+                .is_some(),
         });
     }
 }
@@ -80,4 +92,11 @@ pub fn scalar_name(key: &Value) -> String {
 
 fn mapping_get<'a>(map: &'a Mapping, key: &str) -> Option<&'a Value> {
     map.get(Value::String(key.to_owned()))
+}
+
+fn run_default<'a>(owner: &'a Value, key: &str) -> Option<&'a Value> {
+    owner
+        .get("defaults")
+        .and_then(|defaults| defaults.get("run"))
+        .and_then(|run| run.get(key))
 }

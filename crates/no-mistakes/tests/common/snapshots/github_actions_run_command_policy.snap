@@ -869,6 +869,147 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "require-env": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/actions/deploy-composite/action.yml",
+          "line": 4,
+          "message": ".github/actions/deploy-composite/action.yml:4: composite step 1 runs `deploy-tool production` where required env `API_TOKEN`, `DEPLOY_TARGET` cannot be proven because an unknown caller or inherited environment may supply them. Set the variable explicitly on the step or command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: deploy-tool production",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 5,
+          "message": ".github/workflows/missing.yml:5: job `missing` step 1 runs `deploy-tool production` without required env `API_TOKEN`. Set `API_TOKEN` in the step, job, or workflow `env`, or as a leading `API_TOKEN=value` assignment.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: deploy-tool production",
+          "target": "deploy-tool production"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 5,
+          "message": ".github/workflows/missing.yml:5: job `missing` step 1 runs `deploy-tool production` without required env `DEPLOY_TARGET`. Set `DEPLOY_TARGET` in the step, job, or workflow `env`, or as a leading `DEPLOY_TARGET=value` assignment.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: deploy-tool production",
+          "target": "deploy-tool production"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 6,
+          "message": ".github/workflows/missing.yml:6: job `missing` step 2 runs `deploy-tool production` without required env `DEPLOY_TARGET`. Set `DEPLOY_TARGET` in the step, job, or workflow `env`, or as a leading `DEPLOY_TARGET=value` assignment.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: API_TOKEN=token deploy-tool production",
+          "target": "deploy-tool production"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 9,
+          "message": ".github/workflows/missing.yml:9: job `nested` step 1 runs `deploy-tool production` without required env `API_TOKEN`. Set `API_TOKEN` in the step, job, or workflow `env`, or as a leading `API_TOKEN=value` assignment.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: bash -c 'deploy-tool production'",
+          "target": "deploy-tool production"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 9,
+          "message": ".github/workflows/missing.yml:9: job `nested` step 1 runs `deploy-tool production` without required env `DEPLOY_TARGET`. Set `DEPLOY_TARGET` in the step, job, or workflow `env`, or as a leading `DEPLOY_TARGET=value` assignment.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: bash -c 'deploy-tool production'",
+          "target": "deploy-tool production"
+        },
+        {
+          "file": ".github/workflows/unknown.yml",
+          "line": 13,
+          "message": ".github/workflows/unknown.yml:13: job `malformed-env` step 1 runs `deploy-tool production` where required env `API_TOKEN`, `DEPLOY_TARGET` cannot be proven because an unknown caller or inherited environment may supply them. Set the variable explicitly on the step or command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: deploy-tool production",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/unknown.yml",
+          "line": 16,
+          "message": ".github/workflows/unknown.yml:16: job `dynamic-command` step 1 invokes dynamic command `$DEPLOY_TOOL`, which cannot be statically checked against configured command policies. Call the command directly with a literal name.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: $DEPLOY_TOOL production",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/unknown.yml",
+          "line": 19,
+          "message": ".github/workflows/unknown.yml:19: job `dynamic-subcommand` step 1 passes dynamic subcommand `$MODE` to `deploy-tool`, which cannot be statically checked against configured command policies. Use a literal subcommand name.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: deploy-tool $MODE",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/unknown.yml",
+          "line": 22,
+          "message": ".github/workflows/unknown.yml:22: job `eval-command` step 1 invokes `eval`, which cannot be statically checked against configured command policies. Replace `eval` with a direct command invocation.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: eval \"deploy-tool production\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/unknown.yml",
+          "line": 28,
+          "message": ".github/workflows/unknown.yml:28: job `env-cleared-wrapper` step 1 runs `deploy-tool production` where required env `API_TOKEN`, `DEPLOY_TARGET` cannot be proven because a wrapper may reset the inherited environment before the command runs. Set the variable explicitly on the step or command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: env -i deploy-tool production",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/unknown.yml",
+          "line": 34,
+          "message": ".github/workflows/unknown.yml:34: job `sudo-wrapper` step 1 runs `deploy-tool production` where required env `API_TOKEN`, `DEPLOY_TARGET` cannot be proven because a wrapper may reset the inherited environment before the command runs. Set the variable explicitly on the step or command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: sudo deploy-tool production",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/unknown.yml",
+          "line": 39,
+          "message": ".github/workflows/unknown.yml:39: job `sourced-env` step 1 runs `deploy-tool production` where required env `API_TOKEN`, `DEPLOY_TARGET` cannot be proven because shell commands before the invocation may export or unset them. Set the variable explicitly on the step or command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "deploy-tool production",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/unknown.yml",
+          "line": 9,
+          "message": ".github/workflows/unknown.yml:9: job `merged-env` step 1 runs `deploy-tool production` where required env `API_TOKEN`, `DEPLOY_TARGET` cannot be proven because an unknown caller or inherited environment may supply them. Set the variable explicitly on the step or command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: deploy-tool production",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/deploy.sh",
+          "line": 1,
+          "message": "scripts/deploy.sh:1: runs `deploy-tool production` where required env `API_TOKEN`, `DEPLOY_TARGET` cannot be proven because an unknown caller or inherited environment may supply them. Set the variable explicitly on the step or command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "deploy-tool production",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "shell-scripts": {
     "exitCode": 1,
     "report": {

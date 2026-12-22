@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: github-actions-run-command-policy
+    scope: repository
+    options:
+      unanalyzable: report
+      shellFiles:
+        - scripts/**/*.sh
+      commands:
+        - command: [deploy-tool, production]
+          requireEnv: [API_TOKEN, DEPLOY_TARGET]

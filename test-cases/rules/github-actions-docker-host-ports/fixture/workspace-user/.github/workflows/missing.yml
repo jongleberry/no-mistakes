@@ -1,0 +1,31 @@
+on: push
+jobs:
+  workspace-mounts:
+    steps:
+      - run: docker run -v $PWD:/work image
+      - run: docker run -v $(pwd):/work image
+      - run: docker run -v ${{ github.workspace }}:/work image
+      - run: docker run -v $GITHUB_WORKSPACE:/work image
+      - run: docker run -v ./src:/work image
+      - run: docker run -v nested/src:/work image
+      - run: docker create -v .:/work image
+      - run: podman run -v $PWD:/work image
+      - run: nerdctl run -v $PWD:/work image
+      - run: docker run --mount type=bind,source=$PWD,target=/work image
+      - run: docker run --volume=$PWD:/work image
+      - run: docker run -v$PWD:/work image
+      - run: docker run -itv$PWD:/work image
+      - run: docker run --mount type=bind,src=$PWD,target=/work image
+      - run: docker run --user root -v $PWD:/work image
+      - run: docker run --user 0:0 -v $PWD:/work image
+      - run: docker container run -v $PWD:/work image
+      - run: docker --context remote run -v $PWD:/work image
+      - run: sudo docker run -v $PWD:/work image
+      - run: env docker run -v $PWD:/work image
+      - run: timeout 5 docker run -v $PWD:/work image
+      - run: eval "docker run -v $PWD:/work image"
+      - run: OUT=$(docker run -v $PWD:/work image)
+      - run: docker run --mount type=bind,source=$PWD,target=/work,readonly=false image
+  nested:
+    steps:
+      - run: bash -c 'docker run -v $PWD:/work image'

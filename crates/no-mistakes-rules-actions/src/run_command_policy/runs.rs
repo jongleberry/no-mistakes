@@ -1,11 +1,13 @@
-use super::judge::{self, Hit, HitKind};
+use super::judge::{self, EnvState, Hit, HitKind};
 use super::options::CompiledOptions;
-use super::RULE_ID;
 use crate::run_scripts::{run_scripts, RunScript};
 use crate::script_expressions::{step_run_lines, StepRun};
+use message::build_finding;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde_yaml::Value;
+
+mod env;
+mod message;
 
 pub fn check_parsed(
     rel: &str,
@@ -17,13 +19,18 @@ pub fn check_parsed(
     rule_message: Option<&str>,
 ) -> AnalysisDiagnostics {
     let located = step_run_lines(source, action);
+    let step_envs = env::workflow_steps(value, action);
     let mut diagnostics = AnalysisDiagnostics::default();
     for body in run_scripts(action, value) {
         let step_lines = located
             .iter()
             .find(|item| item.job == body.job && item.step == body.step);
         let place = location_label(&body);
-        for hit in judge::scan_script(&body.script, compiled) {
+        let step_env = step_envs.get(&(body.job.clone(), body.step));
+        let state = step_env.map_or_else(EnvState::default, |env| {
+            EnvState::new(env.names.clone(), env.unknown)
+        });
+        for hit in judge::scan_script_with_env(&body.script, compiled, &state) {
             let line = report_line(source, step_lines, &body.script, &hit);
             let finding = build_finding(rel, line, Some(&place), &hit, rule_message);
             if matches!(hit.kind, HitKind::Unanalyzable { .. }) {
@@ -45,7 +52,7 @@ pub fn check_shell_source(
 ) -> AnalysisDiagnostics {
     let source = source.trim_start_matches('\u{feff}');
     let mut diagnostics = AnalysisDiagnostics::default();
-    for hit in judge::scan_script(source, compiled) {
+    for hit in judge::scan_script_with_env(source, compiled, &EnvState::unknown_caller()) {
         let line = hit.line.max(1);
         let finding = build_finding(rel, line, None, &hit, rule_message);
         if matches!(hit.kind, HitKind::Unanalyzable { .. }) {
@@ -62,92 +69,6 @@ fn location_label(body: &RunScript) -> String {
         format!("composite step {}", body.step)
     } else {
         format!("job `{}` step {}", body.job, body.step)
-    }
-}
-
-fn prefix(rel: &str, line: usize, place: Option<&str>) -> String {
-    match place {
-        Some(place) => format!("{rel}:{line}: {place}"),
-        None => format!("{rel}:{line}:"),
-    }
-}
-
-fn build_finding(
-    rel: &str,
-    line: usize,
-    place: Option<&str>,
-    hit: &Hit,
-    rule_message: Option<&str>,
-) -> RuleFinding {
-    let head = prefix(rel, line, place);
-    let (target, message) = match &hit.kind {
-        HitKind::MissingRequired {
-            command,
-            required,
-            policy_message,
-        } => {
-            let tail = custom_or_default(policy_message.as_deref().or(rule_message), || {
-                format!("Add `{required}` to the `{command}` command.")
-            });
-            (
-                command.clone(),
-                format!("{head} runs `{command}` without required argument `{required}`. {tail}"),
-            )
-        }
-        HitKind::MissingAnyRequired {
-            command,
-            alternatives,
-            policy_message,
-        } => {
-            let alts = alternatives
-                .iter()
-                .map(|item| format!("`{item}`"))
-                .collect::<Vec<_>>()
-                .join(" or ");
-            let tail = custom_or_default(policy_message.as_deref().or(rule_message), || {
-                format!("Pass one of those arguments to `{command}`.")
-            });
-            (
-                command.clone(),
-                format!("{head} runs `{command}` without any of {alts}. {tail}"),
-            )
-        }
-        HitKind::ForbiddenArg {
-            command,
-            argument,
-            pattern,
-            policy_message,
-        } => {
-            let tail = custom_or_default(policy_message.as_deref().or(rule_message), || {
-                format!("Rewrite the `{command}` invocation without that argument pattern.")
-            });
-            (
-                command.clone(),
-                format!(
-                    "{head} passes forbidden argument `{argument}` to `{command}` (matched `/{pattern}/`). {tail}"
-                ),
-            )
-        }
-        HitKind::Unanalyzable { detail, .. } => {
-            ("unanalyzable".to_string(), format!("{head} {detail}"))
-        }
-    };
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.to_string(),
-        file: rel.to_string(),
-        line,
-        message,
-        import: None,
-        target: Some(target),
-    }
-}
-
-fn custom_or_default(custom: Option<&str>, fallback: impl FnOnce() -> String) -> String {
-    match custom {
-        Some(text) => text.to_string(),
-        None => fallback(),
     }
 }
 
@@ -182,5 +103,13 @@ fn fallback_flow_line(source: &str, hit: &Hit) -> usize {
         .unwrap_or(1)
 }
 
+#[cfg(test)]
+mod basic_tests;
+#[cfg(test)]
+mod dynamic_gate_tests;
+#[cfg(test)]
+mod flags_tests;
+#[cfg(test)]
+mod inherited_env_tests;
 #[cfg(test)]
 mod tests;

@@ -7,11 +7,11 @@ const LEADING: &[&str] = &[
     "nohup", "setsid",
 ];
 
-pub(super) fn command_text(text: &str) -> &str {
+pub(crate) fn command_text(text: &str) -> &str {
     text.trim_start_matches('(').trim_end_matches(')')
 }
 
-pub(super) fn skip_prefix(words: &[Word]) -> usize {
+pub(crate) fn skip_prefix(words: &[Word]) -> usize {
     let mut index = 0;
     while let Some(word) = words.get(index) {
         let text = command_text(&word.text);
@@ -41,7 +41,7 @@ pub(super) fn skip_prefix(words: &[Word]) -> usize {
 }
 
 /// Docker client globals sit between `docker` and `run` / `create`.
-pub(super) fn skip_globals(words: &[Word], mut index: usize) -> usize {
+pub(crate) fn skip_globals(words: &[Word], mut index: usize) -> usize {
     while let Some(word) = words.get(index) {
         let text = word.text.as_str();
         let (flag, inline) = text

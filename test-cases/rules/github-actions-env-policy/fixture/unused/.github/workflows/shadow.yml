@@ -1,0 +1,9 @@
+on: push
+env:
+  SHADOWED: outer
+jobs:
+  build:
+    env:
+      SHADOWED: inner
+    steps:
+      - run: echo "$SHADOWED"

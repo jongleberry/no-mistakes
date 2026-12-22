@@ -35,9 +35,10 @@ fn every_rust_call_node_in_saved_fixtures_produces_a_site() {
         },
     );
     let files = crate::codebase::ts_source::discover_visible_paths(&root);
+    let app_dir = rel(&root, "crates/app");
     let rs_files: Vec<_> = files
         .into_iter()
-        .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("rs") && p.starts_with(root.join("crates/app")))
+        .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("rs") && p.starts_with(&app_dir))
         .collect();
     assert!(!rs_files.is_empty());
     for file in rs_files {
@@ -71,11 +72,12 @@ fn every_swift_call_node_in_saved_fixtures_produces_a_site() {
         },
     );
     let files = crate::codebase::ts_source::discover_visible_paths(&root);
+    let swift_sources = rel(&root, "Packages/DemoPkg/Sources");
     let swift_files: Vec<_> = files
         .into_iter()
         .filter(|p| {
             p.extension().and_then(|e| e.to_str()) == Some("swift")
-                && p.starts_with(root.join("Packages/DemoPkg/Sources"))
+                && p.starts_with(&swift_sources)
         })
         .collect();
     assert!(!swift_files.is_empty());
@@ -110,12 +112,14 @@ fn every_csharp_call_node_in_saved_fixtures_produces_a_site() {
         },
     );
     let files = crate::codebase::ts_source::discover_visible_paths(&root);
+    let cs_src = rel(&root, "src");
+    let cs_unconfigured = rel(&root, "src/Unconfigured");
     let cs_files: Vec<_> = files
         .into_iter()
         .filter(|p| {
             p.extension().and_then(|e| e.to_str()) == Some("cs")
-                && p.starts_with(root.join("src"))
-                && !p.starts_with(root.join("src/Unconfigured"))
+                && p.starts_with(&cs_src)
+                && !p.starts_with(&cs_unconfigured)
         })
         .collect();
     assert!(!cs_files.is_empty());

@@ -76,8 +76,7 @@ pub(crate) fn collect_tree_syntax_gaps(
             continue;
         }
         let mut cursor = node.walk();
-        let children: Vec<_> = node.children(&mut cursor).collect();
-        for child in children.into_iter().rev() {
+        for child in node.children(&mut cursor).rev() {
             stack.push(child);
         }
     }

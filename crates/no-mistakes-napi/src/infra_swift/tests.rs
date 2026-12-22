@@ -109,6 +109,73 @@ fn swift_impls_require_file() {
 }
 
 #[test]
+fn swift_xcode_importers_and_test_targets_impl_work() {
+    let options = json!({
+        "root": fixture_root("swift-xcode-project"),
+        "file": "Packages/AcmeKit/Sources/AcmeKit/Formatter.swift",
+    })
+    .to_string();
+    let importers: serde_json::Value = serde_json::from_str(
+        &swift_importers_json_impl(crate::options::test_json_arg(options.clone())).unwrap(),
+    )
+    .unwrap();
+    assert!(
+        importers["importers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|row| row["file"].as_str().unwrap().contains("Router.swift")),
+        "{importers}"
+    );
+    assert_eq!(importers["warnings"].as_array().unwrap().len(), 0);
+
+    let targets: serde_json::Value = serde_json::from_str(
+        &swift_test_targets_json_impl(crate::options::test_json_arg(options)).unwrap(),
+    )
+    .unwrap();
+    let rows = targets["testTargets"].as_array().unwrap();
+    assert!(
+        rows.iter().any(|row| row["target"] == "AcmeAppTests"),
+        "{targets}"
+    );
+    assert!(
+        rows.iter()
+            .any(|row| row["command"].as_str().unwrap().contains("xcodebuild test")),
+        "{targets}"
+    );
+    assert!(
+        !rows.iter().any(|row| row["target"] == "AcmeUITests"),
+        "{targets}"
+    );
+    assert_eq!(targets["warnings"].as_array().unwrap().len(), 0);
+}
+
+#[test]
+fn swift_xcode_broken_surfaces_warnings_in_napi_reports() {
+    let options = json!({
+        "root": fixture_root("swift-xcode-broken"),
+        "file": "ios/SampleTests.swift",
+    })
+    .to_string();
+    for raw in [
+        swift_importers_json_impl(crate::options::test_json_arg(options.clone())).unwrap(),
+        swift_test_targets_json_impl(crate::options::test_json_arg(options)).unwrap(),
+    ] {
+        let json: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        let warnings = json["warnings"].as_array().expect("warnings array");
+        assert!(
+            warnings.iter().any(|w| {
+                w["type"] == "swift-xcode-incomplete"
+                    && w["file"]
+                        .as_str()
+                        .is_some_and(|f| f.contains("Broken.xcodeproj/project.pbxproj"))
+            }),
+            "expected pbxproj warning: {json}"
+        );
+    }
+}
+
+#[test]
 fn options_reject_unknown_fields() {
     let options = json!({ "root": ".", "bogus": true }).to_string();
     assert!(parse_options::<InfraOptions>(&options).is_err());

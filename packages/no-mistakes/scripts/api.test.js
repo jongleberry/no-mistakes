@@ -1415,6 +1415,31 @@ test("dynamodb-access-safety and analyzeDynamodb export named declarations", () 
   }
 });
 
+test("swift query reports expose structured warnings", () => {
+  const reportTypes = readFileSync(join(packageRoot, "report-types.d.ts"), "utf8");
+  assert.match(
+    reportTypes,
+    /export interface SwiftWarning \{[^}]*type: "swift-xcode-incomplete";[^}]*file: string;[^}]*message: string;/s,
+  );
+  assert.match(
+    reportTypes,
+    /export interface SwiftImportersReport \{[^}]*importers: SwiftImporterRow\[\];[^}]*warnings: SwiftWarning\[\];/s,
+  );
+  assert.match(
+    reportTypes,
+    /export interface SwiftTestTargetsReport \{[^}]*testTargets: SwiftTestTargetRow\[\];[^}]*warnings: SwiftWarning\[\];/s,
+  );
+  const indexCiInfra = readFileSync(join(packageRoot, "index-ci-infra.d.ts"), "utf8");
+  assert.match(
+    indexCiInfra,
+    /export function swiftImporters\([\s\S]*?Promise<WithInvocationResult<SwiftImportersReport>>;/,
+  );
+  assert.match(
+    indexCiInfra,
+    /export function swiftTestTargets\([\s\S]*?Promise<WithInvocationResult<SwiftTestTargetsReport>>;/,
+  );
+});
+
 test("setup edge details preserve Jest declaration names", () => {
   const declarations = readFileSync(join(packageRoot, "test-impact-types.d.ts"), "utf8");
   assert.ok(

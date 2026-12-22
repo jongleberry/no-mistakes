@@ -1,0 +1,9 @@
+tests:
+  swift:
+    xcode:
+      workspaces:
+        - path: ios/Fast.xcworkspace
+          scheme: FastScheme
+          testPlan: ios/Fast.xctestplan
+        - path: ios/Full.xcworkspace
+          scheme: FullScheme

@@ -137,6 +137,12 @@ pub(super) fn generate_framework_plan(
     {
         super::dotnet_warnings::extend(&mut plan.warnings, root, facts);
     }
+    if let Some(facts) = prepared
+        .swift_facts()
+        .filter(|_| framework == crate::tests::TestFramework::Swift)
+    {
+        super::swift_warnings::extend(&mut plan.warnings, root, facts);
+    }
     crate::perf_trace::trace("tests_plan.assemble", || {
         let mut warning_keys: HashSet<WarningKey> = plan.warnings.iter().map(warning_key).collect();
         let dependency_warnings = javascript_dependencies

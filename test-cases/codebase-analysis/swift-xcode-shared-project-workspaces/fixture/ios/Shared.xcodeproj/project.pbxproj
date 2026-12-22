@@ -1,0 +1,23 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	objectVersion = 56;
+	objects = {
+		R1 = { isa = PBXProject; mainGroup = G1; targets = (T_LIB, T_UNIT, T_INT); };
+		G1 = { isa = PBXGroup; children = (F_LIB, F_UNIT, F_INT); sourceTree = "<group>"; };
+		F_LIB = { isa = PBXFileReference; path = Sources/Core.swift; sourceTree = "<group>"; };
+		F_UNIT = { isa = PBXFileReference; path = Tests/UnitTests.swift; sourceTree = "<group>"; };
+		F_INT = { isa = PBXFileReference; path = Tests/IntegrationTests.swift; sourceTree = "<group>"; };
+		B_LIB = { isa = PBXBuildFile; fileRef = F_LIB; };
+		B_UNIT = { isa = PBXBuildFile; fileRef = F_UNIT; };
+		B_INT = { isa = PBXBuildFile; fileRef = F_INT; };
+		P_LIB = { isa = PBXSourcesBuildPhase; files = (B_LIB); };
+		P_UNIT = { isa = PBXSourcesBuildPhase; files = (B_UNIT); };
+		P_INT = { isa = PBXSourcesBuildPhase; files = (B_INT); };
+		D_LIB = { isa = PBXTargetDependency; target = T_LIB; };
+		T_LIB = { isa = PBXNativeTarget; name = SharedLib; buildPhases = (P_LIB); productType = "com.apple.product-type.framework"; };
+		T_UNIT = { isa = PBXNativeTarget; name = UnitTests; buildPhases = (P_UNIT); dependencies = (D_LIB); productType = "com.apple.product-type.bundle.unit-test"; };
+		T_INT = { isa = PBXNativeTarget; name = IntegrationTests; buildPhases = (P_INT); dependencies = (D_LIB); productType = "com.apple.product-type.bundle.unit-test"; };
+	};
+	rootObject = R1;
+}

@@ -1,0 +1,327 @@
+{
+  "issue-examples.tsx": [
+    [
+      7,
+      7,
+      "restricted",
+      "The layout already owns <main>."
+    ],
+    [
+      8,
+      7,
+      "restricted",
+      "The layout already owns <main>."
+    ],
+    [
+      9,
+      7,
+      "restricted",
+      "Use Field from @acme/ui instead of raw <input>."
+    ],
+    [
+      10,
+      7,
+      "restricted",
+      "Use Field from @acme/ui instead of raw <input>."
+    ],
+    [
+      11,
+      7,
+      "restricted",
+      "Use JsonLd from @acme/seo instead of a raw JSON-LD <script>."
+    ],
+    [
+      12,
+      7,
+      "restricted",
+      "Use JsonLd from @acme/seo instead of a raw JSON-LD <script>."
+    ],
+    [
+      13,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      14,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ]
+  ],
+  "imports.tsx": [
+    [
+      40,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      41,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      42,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      43,
+      7,
+      "restricted",
+      "Pass lang on default <Markdown> from @acme/ui."
+    ],
+    [
+      44,
+      7,
+      "restricted",
+      "Pass lang on default <Markdown> from @acme/ui."
+    ],
+    [
+      45,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      46,
+      7,
+      "restricted",
+      "Pass lang on default <Markdown> from @acme/ui."
+    ],
+    [
+      47,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      48,
+      7,
+      "restricted",
+      "Use Banner from @acme/ui instead of <LegacyBanner>."
+    ],
+    [
+      49,
+      7,
+      "restricted",
+      "Pass lang on default <Markdown> from @acme/ui."
+    ],
+    [
+      50,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      51,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      52,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      53,
+      7,
+      "restricted",
+      "Pass lang on default <Markdown> from @acme/ui."
+    ],
+    [
+      54,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      55,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      56,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      57,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      58,
+      7,
+      "restricted",
+      "Use an explicit Alert tone instead of raw."
+    ]
+  ],
+  "attributes.tsx": [
+    [
+      6,
+      7,
+      "restricted",
+      "Use JsonLd from @acme/seo instead of a raw JSON-LD <script>."
+    ],
+    [
+      7,
+      7,
+      "restricted",
+      "Use JsonLd from @acme/seo instead of a raw JSON-LD <script>."
+    ],
+    [
+      8,
+      7,
+      "restricted",
+      "Use JsonLd from @acme/seo instead of a raw JSON-LD <script>."
+    ],
+    [
+      9,
+      7,
+      "restricted",
+      "Use JsonLd from @acme/seo instead of a raw JSON-LD <script>."
+    ],
+    [
+      10,
+      7,
+      "restricted",
+      "Use JsonLd from @acme/seo instead of a raw JSON-LD <script>."
+    ],
+    [
+      11,
+      7,
+      "restricted",
+      "Use JsonLd from @acme/seo instead of a raw JSON-LD <script>."
+    ],
+    [
+      12,
+      7,
+      "restricted",
+      "Use the script loader instead of <script async>."
+    ],
+    [
+      13,
+      7,
+      "restricted",
+      "Use the script loader instead of <script async>."
+    ],
+    [
+      14,
+      7,
+      "restricted",
+      "Use FocusRegion instead of tabIndex={-1}."
+    ],
+    [
+      15,
+      7,
+      "restricted",
+      "Pass an explicit data-mode instead of null."
+    ],
+    [
+      16,
+      7,
+      "restricted",
+      "Use Icon from @acme/ui instead of raw <svg:path>."
+    ]
+  ],
+  "children.tsx": [
+    [
+      6,
+      7,
+      "restricted",
+      "Pass content to <Button> from @acme/ui."
+    ],
+    [
+      7,
+      7,
+      "restricted",
+      "Pass content to <Button> from @acme/ui."
+    ],
+    [
+      8,
+      7,
+      "restricted",
+      "Pass content to <Button> from @acme/ui."
+    ],
+    [
+      9,
+      7,
+      "restricted",
+      "Pass content to <Button> from @acme/ui."
+    ],
+    [
+      12,
+      7,
+      "restricted",
+      "Pass content to <Button> from @acme/ui."
+    ],
+    [
+      13,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ]
+  ],
+  "spreads-and-undefined.tsx": [
+    [
+      16,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      17,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      18,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      19,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      20,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      21,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ],
+    [
+      22,
+      7,
+      "restricted",
+      "Pass lang on <Markdown> from @acme/ui."
+    ]
+  ],
+  "suppressed.tsx": [
+    [
+      11,
+      7,
+      "restricted",
+      "The layout already owns <main>."
+    ]
+  ],
+  "file-suppressed.tsx": []
+}

@@ -117,6 +117,7 @@ The [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/do
 
 - [`restricted-member-reads`](restricted-member-reads.md) permits replacement while protecting live values.
 - [`restricted-factory-usage`](restricted-factory-usage.md) reserves creation and re-export for owners.
+- [`restricted-jsx`](restricted-jsx.md) forbids configured JSX elements or attribute values and requires props on imported components.
 - [`no-eager-promise-fanout`](no-eager-promise-fanout.md) keeps selected functions serial.
 - [`forbidden-member-chains`](forbidden-member-chains.md) bans configured static member-access chains.
 - [`openai-no-chat-completions`](openai-no-chat-completions.md) rejects a configured SDK's `chat.completions` chain when the project opts in.

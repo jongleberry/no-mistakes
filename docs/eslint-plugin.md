@@ -561,13 +561,18 @@ Opt-in with no rule-local options. Reports Vitest and Jest assertions on
 
 ### `test-no-typed-enqueue-fake`
 
-Opt-in. `singleExportPattern?: string` matches the imported export name with a
-regular expression. `moduleGlobs?: string[]` selects import specifiers and
-narrows the export pattern when both are configured. The rule reports Vitest
-and Jest mock constructors and mock wrapper types (`Mock<...>` and
-`MockedFunction<...>`) that copy the type of a matching import, including
-`typeof` on a namespace member and `Parameters<typeof enqueueEmail>`. It also
-reports `vi.mocked` and `jest.mocked` casts of matching imports.
+Opt-in. `singleExportPattern?: string` matches the imported export name (or
+literal indexed access key) with a regular expression. `moduleGlobs?: string[]`
+selects import specifiers and narrows the export pattern when both are
+configured; for indexed access types it follows same-file declarations and falls
+back to key matching when the property cannot be followed to one module in this
+file. The rule reports Vitest and Jest mock constructors and mock wrapper types
+(`Mock<...>` and `MockedFunction<...>`) that copy the type of a matching
+import, including `typeof` on a namespace member, indexed access types (directly
+or inside `NonNullable`), inline import types, and `Parameters<...>`. For
+`vi.mocked` and `jest.mocked`, it reports only calls that install behavior
+(including `const`-saved and chained calls), leaving `.mock`, `mockClear`,
+`mockReset`, `mockRestore`, and bare casts alone.
 `unanalyzable?: "finding" | "ignore"` defaults to `"finding"`.
 See [the rule reference](eslint-rules/test-no-typed-enqueue-fake.md).
 
@@ -847,6 +852,10 @@ List property names in `members`. Each `allowCalls` entry requires an exact `fil
 ### `restricted-factory-usage`
 
 Each entry in `targets` matches one exact module `source`, exported `factories` (including `default` for a callable default), and exact `owners` paths relative to the linter working directory. Default and namespace receivers can expose named factories. TypeScript external import assignments act as namespace imports. A spread or whole export of a `require()`, namespace import, or `await import()` result exposes the whole module. An object rest binding omits the statically named keys destructured beside it. Local tracing follows static module templates, loader aliases, exported object properties and spreads, static aliases, destructuring, possible branch writes, wrapper returns, literal containers, proxies and bound functions. It skips unresolved paths and does not inspect other files. Set `message` to customize the diagnostic. See [examples](eslint-rules/restricted-factory-usage.md).
+
+### `restricted-jsx`
+
+Opt-in, single-file JSX element and component prop policy; scope files with normal ESLint or Oxlint `files` and `ignores` blocks. Not enabled in `configs.recommended` or `configs.strict`. `targets` is a required non-empty array of entries, each carrying its own `message` naming the replacement. Each entry selects either a lowercase intrinsic `element` or an imported component by exact `source` and exported `imported` name (use `"default"` for default exports; named, renamed, default, namespace member `UI.Markdown`, TypeScript `import = require`, CommonJS `require`, and immutable `const` aliases are recognized, while local components that only share the name stay quiet). An entry either forbids the match unconditionally, forbids it when `attribute` equals literal `value` (`string | number | boolean | null`; unreadable values and attributes followed by a spread count as no match), or enforces `requiredProp` (reporting omitted props and props set to `undefined` or `void 0`). When `requiredProp` is `"children"`, non-empty nested JSX content (text other than whitespace that spans lines, an element, a fragment, a spread child, or an expression) also satisfies the prop. A spread that might supply or overwrite `requiredProp` is quiet by default; set `reportSpread: true` on the entry to report it and require the prop to be written explicitly after any spread. Invalid options fail at config load. The plugin exports `RestrictedJsxOptions` and `RestrictedJsxTarget`. See [examples](eslint-rules/restricted-jsx.md).
 
 ### `no-eager-promise-fanout`
 

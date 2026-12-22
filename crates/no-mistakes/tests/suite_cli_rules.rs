@@ -286,14 +286,14 @@ mod cli_rra_snapshot_unconstructed_error_class;
 mod cli_rrb_snapshot_invalid_utf8;
 #[path = "cli_rrb_snapshot_nextjs.rs"]
 mod cli_rrb_snapshot_nextjs;
-#[path = "cli_rrb_unresolved_policy.rs"]
-mod cli_rrb_unresolved_policy;
 #[path = "cli_rrb_snapshot_policy.rs"]
 mod cli_rrb_snapshot_policy;
 #[path = "cli_rrb_snapshot_scope.rs"]
 mod cli_rrb_snapshot_scope;
 #[path = "cli_rrb_snapshot_tests.rs"]
 mod cli_rrb_snapshot_tests;
+#[path = "cli_rrb_unresolved_policy.rs"]
+mod cli_rrb_unresolved_policy;
 #[path = "cli_snapshot_coverage_producer_computed_key.rs"]
 mod cli_snapshot_coverage_producer_computed_key;
 #[path = "cli_test_fixture_size_cap.rs"]

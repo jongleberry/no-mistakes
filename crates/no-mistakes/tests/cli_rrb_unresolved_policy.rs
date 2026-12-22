@@ -5,31 +5,135 @@ use super::check_json_snapshot::assert_saved_fixture_report;
 fn server_route_client_boundary_unresolved_policies_respect_suppression_and_exit() {
     let base = "test-cases/rules/server-route-client-boundary/unresolved-policy";
     let specs: &[(&'static str, &str, &str, &str)] = &[
-        ("client_error", "client", "error", "unresolved C# HTTP client"),
-        ("client_advise", "client", "advise", "unresolved C# HTTP client"),
-        ("client_ignore", "client", "ignore", "unresolved C# HTTP client"),
-        ("client_disable_line", "client", "disable-line", "unresolved C# HTTP client"),
-        ("client_disable_file", "client", "disable-file", "unresolved C# HTTP client"),
-        ("route_error", "route", "error", "unresolved C# route receiver"),
-        ("route_advise", "route", "advise", "unresolved C# route receiver"),
-        ("route_ignore", "route", "ignore", "unresolved C# route receiver"),
-        ("route_disable_line", "route", "disable-line", "unresolved C# route receiver"),
-        ("route_disable_file", "route", "disable-file", "unresolved C# route receiver"),
-        ("attribute_error", "attribute", "error", "unresolved C# route attribute"),
-        ("attribute_advise", "attribute", "advise", "unresolved C# route attribute"),
-        ("attribute_ignore", "attribute", "ignore", "unresolved C# route attribute"),
-        ("attribute_disable_line", "attribute", "disable-line", "unresolved C# route attribute"),
-        ("attribute_disable_file", "attribute", "disable-file", "unresolved C# route attribute"),
-        ("possible_error", "possible", "error", "in a possible route folder"),
-        ("possible_advise", "possible", "advise", "in a possible route folder"),
-        ("possible_ignore", "possible", "ignore", "in a possible route folder"),
-        ("possible_disable_line", "possible", "disable-line", "in a possible route folder"),
-        ("possible_disable_file", "possible", "disable-file", "in a possible route folder"),
+        (
+            "client_error",
+            "client",
+            "error",
+            "unresolved C# HTTP client",
+        ),
+        (
+            "client_advise",
+            "client",
+            "advise",
+            "unresolved C# HTTP client",
+        ),
+        (
+            "client_ignore",
+            "client",
+            "ignore",
+            "unresolved C# HTTP client",
+        ),
+        (
+            "client_disable_line",
+            "client",
+            "disable-line",
+            "unresolved C# HTTP client",
+        ),
+        (
+            "client_disable_file",
+            "client",
+            "disable-file",
+            "unresolved C# HTTP client",
+        ),
+        (
+            "route_error",
+            "route",
+            "error",
+            "unresolved C# route receiver",
+        ),
+        (
+            "route_advise",
+            "route",
+            "advise",
+            "unresolved C# route receiver",
+        ),
+        (
+            "route_ignore",
+            "route",
+            "ignore",
+            "unresolved C# route receiver",
+        ),
+        (
+            "route_disable_line",
+            "route",
+            "disable-line",
+            "unresolved C# route receiver",
+        ),
+        (
+            "route_disable_file",
+            "route",
+            "disable-file",
+            "unresolved C# route receiver",
+        ),
+        (
+            "attribute_error",
+            "attribute",
+            "error",
+            "unresolved C# route attribute",
+        ),
+        (
+            "attribute_advise",
+            "attribute",
+            "advise",
+            "unresolved C# route attribute",
+        ),
+        (
+            "attribute_ignore",
+            "attribute",
+            "ignore",
+            "unresolved C# route attribute",
+        ),
+        (
+            "attribute_disable_line",
+            "attribute",
+            "disable-line",
+            "unresolved C# route attribute",
+        ),
+        (
+            "attribute_disable_file",
+            "attribute",
+            "disable-file",
+            "unresolved C# route attribute",
+        ),
+        (
+            "possible_error",
+            "possible",
+            "error",
+            "in a possible route folder",
+        ),
+        (
+            "possible_advise",
+            "possible",
+            "advise",
+            "in a possible route folder",
+        ),
+        (
+            "possible_ignore",
+            "possible",
+            "ignore",
+            "in a possible route folder",
+        ),
+        (
+            "possible_disable_line",
+            "possible",
+            "disable-line",
+            "in a possible route folder",
+        ),
+        (
+            "possible_disable_file",
+            "possible",
+            "disable-file",
+            "in a possible route folder",
+        ),
     ];
     let cases: Vec<_> = specs
         .iter()
         .map(|(label, category, mode, _)| {
-            case(label, &format!("{base}/{category}"), &format!("../{mode}.yml"))
+            case(
+                label,
+                &format!("{base}/{category}"),
+                &format!("../{mode}.yml"),
+            )
         })
         .collect();
     let reports = assert_saved_fixture_report(

@@ -1,3 +1,6 @@
+use super::test_match_syntax::{
+    build_literal_separator_globset, has_unsupported_glob_syntax, is_applicable_jest_negation,
+};
 use crate::codebase::playwright_facts::test_patterns::PatternWarning;
 use crate::integration_tests::project_config::{build_globset, prefix_globs};
 use globset::GlobSet;
@@ -68,12 +71,7 @@ pub(super) fn build_test_match_include_globs(
         if build_globset(&expanded).is_ok() {
             include.extend(expanded);
         } else {
-            warnings.push(PatternWarning {
-                path: config_path.to_path_buf(),
-                line: 1,
-                property: "testMatch".into(),
-                expression: raw.clone(),
-            });
+            push_warning(warnings, config_path, raw);
             widen_to_roots = true;
         }
     }
@@ -104,6 +102,10 @@ pub(super) fn compile_ordered_test_match(
     let mut has_positive = false;
     let mut rules = Vec::with_capacity(patterns.len());
     for raw in patterns {
+        if raw == "!" || raw.starts_with("!!") {
+            push_warning(warnings, config_path, raw);
+            return None;
+        }
         let (is_negated, inner) = match raw.strip_prefix('!') {
             Some(rest) => (true, rest),
             None => {
@@ -111,20 +113,25 @@ pub(super) fn compile_ordered_test_match(
                 (false, raw.as_str())
             }
         };
+        if is_negated && !is_applicable_jest_negation(inner) {
+            push_warning(warnings, config_path, raw);
+            continue;
+        }
+        if has_unsupported_glob_syntax(inner) {
+            push_warning(warnings, config_path, raw);
+            if !is_negated {
+                return None;
+            }
+            continue;
+        }
         let expanded = expand_test_match_pattern(root, effective_root_dir, effective_roots, inner);
-        match build_globset(&expanded) {
+        match build_literal_separator_globset(&expanded) {
             Ok(set) => rules.push((is_negated, set)),
             Err(_) => {
                 if !is_negated {
-                    // Already warned during include compilation; keep wider selection.
                     return None;
                 }
-                warnings.push(PatternWarning {
-                    path: config_path.to_path_buf(),
-                    line: 1,
-                    property: "testMatch".into(),
-                    expression: raw.clone(),
-                });
+                push_warning(warnings, config_path, raw);
             }
         }
     }
@@ -132,4 +139,18 @@ pub(super) fn compile_ordered_test_match(
         has_positive,
         rules,
     })
+}
+
+fn push_warning(warnings: &mut Vec<PatternWarning>, path: &Path, raw: &str) {
+    if !warnings
+        .iter()
+        .any(|w| w.property == "testMatch" && w.expression == raw)
+    {
+        warnings.push(PatternWarning {
+            path: path.to_path_buf(),
+            line: 1,
+            property: "testMatch".into(),
+            expression: raw.to_string(),
+        });
+    }
 }

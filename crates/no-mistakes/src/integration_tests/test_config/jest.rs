@@ -15,6 +15,7 @@ mod materialize;
 mod precision_tests;
 mod projects;
 mod test_match;
+mod test_match_syntax;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 

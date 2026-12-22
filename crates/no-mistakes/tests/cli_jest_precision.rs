@@ -110,3 +110,25 @@ fn jest_json_setup_overrides_and_project_inheritance_select_only_active_setups()
         vec!["packages/one/one.test.js", "packages/two/two.test.js"]
     );
 }
+
+#[test]
+fn jest_star_negation_does_not_cross_directory_separator() {
+    let plan = run_plan("jest-test-match-star-negation", "src/shared.js");
+    assert_eq!(selected(&plan), vec!["e2e/nested/deep.test.js"]);
+    assert_eq!(plan["fallback_triggered"], false);
+}
+
+#[test]
+fn jest_relative_negation_keeps_tests_jest_runs() {
+    let plan = run_plan("jest-test-match-relative-negation", "src/shared.js");
+    assert_eq!(selected(&plan), vec!["test-fixtures/keep.test.js"]);
+}
+
+#[test]
+fn jest_extglob_reinclude_after_negation_keeps_tests_jest_runs() {
+    let plan = run_plan("jest-test-match-extglob-reinclude", "src/shared.js");
+    assert_eq!(
+        selected(&plan),
+        vec!["src/shared.js", "test-fixtures/keep.test.js"]
+    );
+}

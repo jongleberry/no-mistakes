@@ -102,6 +102,10 @@ fn check_batch_and_retry(
         }
     }
 
+    let native_batch = matches!(
+        fact.language,
+        crate::facts::DynamoLanguage::Go | crate::facts::DynamoLanguage::Python
+    ) && fact.retry == DynamoRetryState::Unknown;
     match fact.unprocessed {
         DynamoBatchUnprocessedState::Discarded if fact.unproven_counted_retry => emit(
             "discarded-unprocessed-items",
@@ -112,6 +116,16 @@ fn check_batch_and_retry(
             "discarded-unprocessed-items",
             fact.line,
             "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.".to_owned(),
+        ),
+        DynamoBatchUnprocessedState::HandledOnlyUnprocessed if native_batch => emit(
+            "unproven-retry-bound",
+            fact.line,
+            "Cannot prove the retry limit. Use a counted loop with a literal or same-file constant bound.".to_owned(),
+        ),
+        DynamoBatchUnprocessedState::Unknown if native_batch => emit(
+            "unproven-batch-handling",
+            fact.line,
+            "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.".to_owned(),
         ),
         DynamoBatchUnprocessedState::Unknown if fact.retry == DynamoRetryState::Unknown => emit(
             "unbounded-retry-loop",

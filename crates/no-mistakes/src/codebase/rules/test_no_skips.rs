@@ -12,6 +12,8 @@ pub use no_mistakes_rules_testing::test_no_skips::{
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
+mod mounts;
+
 pub fn check_with_files(
     root: &Path,
     config: &NoMistakesConfig,
@@ -65,24 +67,20 @@ pub(super) fn check_prepared(
         };
         let mut contexts = RustModuleContexts::default();
         if let Some(targets) = targets {
-            // Only packages with a selected skip candidate need ancestor scopes.
-            let candidates = selected.iter().filter(|path| {
-                path.extension().is_some_and(|ext| ext == "rs")
-                    && sources
-                        .rust_test_skip_facts(path)
-                        .is_ok_and(|facts| facts.has_skip_candidates())
-            });
-            let mut load = loader();
-            for target in targets.enclosing_targets(candidates, files) {
-                if let Some(Ok(facts)) = load(target) {
-                    contexts.add_target(target, &facts, &mut load);
-                }
-            }
+            mounts::collect(
+                targets,
+                &selected,
+                files,
+                sources,
+                &mut contexts,
+                &mut loader(),
+            );
         }
         let per_file: Vec<Result<Vec<RuleFinding>>> = selected
             .par_iter()
             .map(|path| {
                 let file = relative_slash_path(root, path);
+                let mut gap = None;
                 let result = if path.extension().and_then(|ext| ext.to_str()) == Some("rs") {
                     let root_kind =
                         targets.map_or(RustModuleRootKind::Standalone, |t| t.classify(path));
@@ -95,7 +93,9 @@ pub(super) fn check_prepared(
                             }
                         })
                         .and_then(|facts| {
-                            if let Some(result) = contexts.scan(&file, path, &facts, &options) {
+                            if let Some(result) =
+                                contexts.scan(&file, path, &facts, &options, &mut gap)
+                            {
                                 return result;
                             }
                             scan_rust_facts(&file, path, &facts, &options, root_kind, &mut loader())
@@ -106,34 +106,32 @@ pub(super) fn check_prepared(
                         .map_err(|err| format!("{err}"))
                         .and_then(|source| scan_source(&file, path, &source, &options))
                 };
-                match result {
-                    Ok(mut file_findings) => {
-                        if let Some(message) = &rule.message {
-                            for finding in &mut file_findings {
-                                finding.message.clone_from(message);
-                            }
-                        }
-                        Ok(file_findings)
-                    }
-                    Err(reason) => {
-                        let message =
-                            format!("{reason}. Repair this file so {RULE_ID} can check it.");
-                        if let Some(session) =
-                            session.filter(|session| session.partial_checks_enabled())
-                        {
-                            session.record_check_failure(CheckFailure {
-                                consumer: RULE_ID.into(),
-                                file: Some(PathBuf::from(&file)),
-                                property: None,
-                                message,
-                            });
-                            session.record_check_file_analysis_gap(RULE_ID, path);
-                            Ok(Vec::new())
-                        } else {
-                            Err(CheckInputFailure::source(file, message).into())
-                        }
+                let mut file_findings = result.unwrap_or_else(|reason| {
+                    gap = Some(reason);
+                    Vec::new()
+                });
+                if let Some(reason) = gap {
+                    let message = format!("{reason}. Repair this file so {RULE_ID} can check it.");
+                    if let Some(session) =
+                        session.filter(|session| session.partial_checks_enabled())
+                    {
+                        session.record_check_failure(CheckFailure {
+                            consumer: RULE_ID.into(),
+                            file: Some(PathBuf::from(&file)),
+                            property: None,
+                            message,
+                        });
+                        session.record_check_file_analysis_gap(RULE_ID, path);
+                    } else {
+                        return Err(CheckInputFailure::source(file, message).into());
                     }
                 }
+                if let Some(message) = &rule.message {
+                    for finding in &mut file_findings {
+                        finding.message.clone_from(message);
+                    }
+                }
+                Ok(file_findings)
             })
             .collect();
         for item in per_file {

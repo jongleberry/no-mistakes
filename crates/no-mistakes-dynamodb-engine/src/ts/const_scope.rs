@@ -10,20 +10,7 @@ use oxc_ast_visit::{walk, Visit};
 use oxc_span::Span;
 use rustc_hash::FxHashMap;
 
-pub(super) fn unwrap_call_start(mut expr: &Expression<'_>) -> Option<u32> {
-    for _ in 0..8 {
-        match expr {
-            Expression::AwaitExpression(a) => expr = &a.argument,
-            Expression::ParenthesizedExpression(p) => expr = &p.expression,
-            Expression::TSAsExpression(a) => expr = &a.expression,
-            Expression::TSSatisfiesExpression(s) => expr = &s.expression,
-            Expression::TSNonNullExpression(n) => expr = &n.expression,
-            Expression::CallExpression(call) => return Some(call.span.start),
-            _ => return None,
-        }
-    }
-    None
-}
+include!("const_scope_helpers.rs");
 
 impl<'a> TsCollector<'a> {
     pub(super) fn push_const_scope(&mut self) {
@@ -70,22 +57,25 @@ impl<'a> TsCollector<'a> {
         if let BindingPattern::BindingIdentifier(id) = &decl.id {
             let name = id.name.as_str().to_owned();
             let Some(init) = &decl.init else {
-                self.bind_client_var(name.clone(), false);
+                let bid = self.local_clients.binding_id(id.span.start);
+                let slot = super::local_clients::ClientSlot::unrelated().with_binding(bid);
+                self.bind_client_var(name.clone(), slot);
                 self.bind_command_var(name.clone(), Vec::new());
-                let val = if self.in_for_left {
-                    StaticExpr::Dynamic
-                } else {
-                    StaticExpr::Undefined
-                };
-                self.bind_local_const(name, val);
+                self.bind_local_const(
+                    name,
+                    if self.in_for_left {
+                        StaticExpr::Dynamic
+                    } else {
+                        StaticExpr::Undefined
+                    },
+                );
                 let prev_var = std::mem::take(&mut self.in_var_decl);
                 walk::walk_variable_declarator(self, decl);
                 self.in_var_decl = prev_var;
                 return;
             };
-            let is_client = super::is_client_init(init, &self.imports)
-                || matches!(init, Expression::Identifier(rhs) if self.lookup_client_var(rhs.name.as_str()));
-            self.bind_client_var(name.clone(), is_client);
+            let slot = self.eval_client_expr_for_binding(init, id.span.start);
+            self.bind_client_var(name.clone(), slot);
             if let Expression::CallExpression(call) = init {
                 if let Some(op) = self.match_paginator_call(call) {
                     self.bind_command_var(name.clone(), Vec::new());
@@ -119,9 +109,16 @@ impl<'a> TsCollector<'a> {
         }
         for id in decl.id.get_binding_identifiers() {
             let name = id.name.as_str();
-            self.bind_client_var(name.to_owned(), false);
+            let bid = self.local_clients.binding_id(id.span.start);
+            self.bind_client_var(
+                name.to_owned(),
+                super::local_clients::ClientSlot::unrelated().with_binding(bid),
+            );
             self.bind_command_var(name.to_owned(), Vec::new());
             self.bind_local_const(name.to_owned(), StaticExpr::Dynamic);
+        }
+        if let Some(init) = &decl.init {
+            self.bind_destructure_client_vars(&decl.id, init);
         }
         let prev_var = std::mem::take(&mut self.in_var_decl);
         walk::walk_variable_declarator(self, decl);
@@ -176,24 +173,5 @@ impl<'a> TsCollector<'a> {
             self.visit_argument(arg);
         }
         self.direct_return_call_start = prev;
-    }
-
-    pub(super) fn match_paginator_call(
-        &self,
-        call: &oxc_ast::ast::CallExpression<'_>,
-    ) -> Option<DynamoOpKind> {
-        match &call.callee {
-            Expression::Identifier(id) => self.imports.resolve_paginator_name(id.name.as_str()),
-            Expression::StaticMemberExpression(m) => {
-                let Expression::Identifier(ns) = &m.object else {
-                    return None;
-                };
-                self.imports
-                    .namespaces
-                    .contains(ns.name.as_str())
-                    .then(|| map_paginator_symbol(m.property.name.as_str()))?
-            }
-            _ => None,
-        }
     }
 }

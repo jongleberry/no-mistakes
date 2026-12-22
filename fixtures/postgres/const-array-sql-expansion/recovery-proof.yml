@@ -1,0 +1,10 @@
+rules:
+  - name: ban offset recovery proof
+    rule: postgres-no-offset
+    scope: repository
+    severity: error
+    include: ['src/recovery-proof.mts']
+    options:
+      importSpecifier: '@db/client'
+      executorFactoryNames: [beginTx]
+      executorTypeNames: [TxQuery]

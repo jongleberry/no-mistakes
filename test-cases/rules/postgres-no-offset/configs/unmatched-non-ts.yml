@@ -1,0 +1,13 @@
+version: 2
+effort: max
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: Npgsql
+      include: [src/factory.cs, src/annotated.cs, src/declared.cs]
+      reportUnmatchedExecutorNames: true
+      executorNames: [ExecuteReader]
+      executorFactoryNames: [openTransaction, openTransacton, MakeConnection, MakeConection, MakeCommand, MakeComand]
+      executorTypeNames: [DbCommand, DbComand]
+      unanalyzableSql: fail

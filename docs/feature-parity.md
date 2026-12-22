@@ -45,12 +45,16 @@ second await still counts as an execution for the annotation rule. See [Rust SQL
 
 The same four PostgreSQL statement rules also check
 [configured Python executors](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#python-psycopg-executors),
-[configured C# Npgsql commands and transactions](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#c-npgsql-executors),
-and [configured Swift PostgresNIO connection closures](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#swift-postgresnio-executors)
+[configured C# Npgsql construction chains, commands, and transactions](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#c-npgsql-executors),
+and [configured Swift PostgresNIO direct client calls and connection closures](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#swift-postgresnio-executors)
 through the CLI and async Node API. This covers SQL literals on proven
-PostgreSQL driver connections, cursors, commands, and scoped closures.
+PostgreSQL driver clients, connections, cursors, commands, and scoped closures.
 C# and Swift retain configured calls with unproven receivers as unresolved SQL.
-An explicit null Npgsql transaction leaves a proven connection usable.
+A receiver produced only by an unrecognized constructor, factory, or method is
+kept when its evidence matches `executorFactoryNames` or `executorTypeNames`,
+or when a proven driver annotation establishes it; unrelated factory-produced
+receivers are not treated as PostgreSQL. An explicit null Npgsql transaction
+leaves a proven connection usable.
 
 The [check baseline](configuration/baseline-ratchet.md) tracks PostgreSQL
 analysis gaps from configured SQL files and TypeScript, JavaScript, Rust SQLx,
@@ -1857,9 +1861,10 @@ check reports share the same static Oxlint, flat and legacy ESLint, and Biome co
 The opt-in [`dynamodb-access-safety`](rules/dynamodb-access-safety.md) rule, [`dynamodb analyze`](cli/dynamodb-analyze.md), and async `analyzeDynamodb()` share static AWS SDK DynamoDB fact extraction and validation across Rust (`aws-sdk-dynamodb`) and TypeScript/JavaScript (`@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`) without requiring live AWS credentials.
 
 C# (Amazon.DynamoDBv2) and Swift (AWSDynamoDB) support local Scan, Query and GetItem requests and async Query and Scan pagination. Write, transaction and retry proofs remain outside these read adapters.
-Go SDK v2 support covers direct `Scan`, `Query`, and `GetItem` calls on local
+Go SDK v2 support covers direct reads, writes, batches and transactions on local
 clients built with `dynamodb.New` or `NewFromConfig`. Inline input literals
 supply table, index, key condition, filter, limit and consistency facts.
+Go and Python recognize counted loops that retry only the returned batch subset after a delay.
 Go requires explicit rule selection. The check flags an unbounded `HasMorePages`
 loop whose only statement fetches the next page. Other loops and wrappers
 do not establish safety. Other native SDKs remain unsupported.

@@ -21,6 +21,32 @@ fn subject<'a>(
     }
 }
 
+fn member_root<'a>(expr: &'a Expression<'a>) -> Option<&'a oxc_ast::ast::IdentifierReference<'a>> {
+    let mut current = match unwrap_ts_wrappers(expr) {
+        Expression::StaticMemberExpression(m) => unwrap_ts_wrappers(&m.object),
+        Expression::ChainExpression(c) => {
+            let oxc_ast::ast::ChainElement::StaticMemberExpression(m) = &c.expression else {
+                return None;
+            };
+            unwrap_ts_wrappers(&m.object)
+        }
+        _ => return None,
+    };
+    loop {
+        match current {
+            Expression::Identifier(id) => return Some(id),
+            Expression::StaticMemberExpression(m) => current = unwrap_ts_wrappers(&m.object),
+            Expression::ChainExpression(c) => {
+                let oxc_ast::ast::ChainElement::StaticMemberExpression(m) = &c.expression else {
+                    return None;
+                };
+                current = unwrap_ts_wrappers(&m.object);
+            }
+            _ => return None,
+        }
+    }
+}
+
 fn rhs_keys(
     expr: &Expression<'_>,
     param: &str,
@@ -35,7 +61,7 @@ fn rhs_keys(
         Expression::Identifier(key) if key.name != param => {
             Some(resolve(key.name.as_str()).map(|s| vec![s]))
         }
-        Expression::Identifier(_) => Some(None),
+        other if member_root(other).is_some_and(|root| root.name != param) => Some(None),
         _ => None,
     }
 }
@@ -66,10 +92,19 @@ pub(super) fn shape<'a>(
     let Expression::BinaryExpression(b) = unwrap_ts_wrappers(f.body.as_expression()?) else {
         return None;
     };
-    let (obj, field) = subject(&b.left)?;
-    if f.r#async || obj.name != id.name || b.operator != BinaryOperator::StrictEquality {
+    if f.r#async || b.operator != BinaryOperator::StrictEquality {
         return None;
     }
+    let ((obj, field), key_expr) = match subject(&b.left) {
+        Some((obj, field)) if obj.name == id.name => ((obj, field), &b.right),
+        _ => {
+            let (obj, field) = subject(&b.right)?;
+            if obj.name != id.name {
+                return None;
+            }
+            ((obj, field), &b.left)
+        }
+    };
     let Expression::Identifier(xs) = unwrap_ts_wrappers(&m.object) else {
         return None;
     };
@@ -77,7 +112,7 @@ pub(super) fn shape<'a>(
         (xs.span.start, obj.span.start),
         xs.name.as_str(),
         field,
-        rhs_keys(&b.right, id.name.as_str(), resolve, choose)?,
+        rhs_keys(key_expr, id.name.as_str(), resolve, choose)?,
     ))
 }
 

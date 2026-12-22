@@ -12,8 +12,11 @@ pub(crate) fn test_filter_from_visible(
     root: &Path,
     config: &NoMistakesConfig,
     visible_paths: &[PathBuf],
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> TestFileFilter {
-    let projects = super::super::project_filters_from_visible_paths(root, config, visible_paths);
+    let tsconfig = super::super::resolve_tsconfig_lossy(root, visible_paths);
+    let projects =
+        super::super::filters_with_sources(root, config, visible_paths, &tsconfig, sources);
     TestFileFilter::with_filters(
         dynamic_config::test_filter_from_visible(root, config, visible_paths).ok(),
         projects,

@@ -20,6 +20,28 @@ pub(super) mod stream;
 const CLEANUP_TIMEOUT: Duration = Duration::from_millis(100);
 type PipeReader = Receiver<std::io::Result<Vec<u8>>>;
 
+#[path = "child/probe.rs"]
+mod probe;
+pub use probe::probe_output;
+
+fn spawn_group(command: &mut Command) -> std::io::Result<(std::process::Child, ProcessTree)> {
+    configure_process_group(command);
+    let child = command.spawn()?;
+    #[cfg(unix)]
+    let process_tree = ProcessTree::attach(&child);
+    #[cfg(not(unix))]
+    let process_tree = match ProcessTree::attach(&child) {
+        Ok(process_tree) => process_tree,
+        Err(error) => {
+            let mut child = child;
+            let _ = child.kill();
+            let _ = child.wait_timeout(CLEANUP_TIMEOUT);
+            return Err(error);
+        }
+    };
+    Ok((child, process_tree))
+}
+
 /// Run a child process without allowing it to outlive the active invocation deadline.
 pub fn command_output(command: &mut Command) -> std::io::Result<Output> {
     let remaining = remaining_timeout()?;
@@ -31,19 +53,7 @@ pub fn command_output(command: &mut Command) -> std::io::Result<Output> {
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    configure_process_group(command);
-    let mut child = command.spawn()?;
-    #[cfg(unix)]
-    let process_tree = ProcessTree::attach(&child);
-    #[cfg(not(unix))]
-    let process_tree = match ProcessTree::attach(&child) {
-        Ok(process_tree) => process_tree,
-        Err(error) => {
-            let _ = child.kill();
-            let _ = child.wait_timeout(CLEANUP_TIMEOUT);
-            return Err(error);
-        }
-    };
+    let (mut child, process_tree) = spawn_group(command)?;
     let stdout = child.stdout.take().expect("child stdout must be piped");
     let stderr = child.stderr.take().expect("child stderr must be piped");
     let stdout_reader = spawn_reader(stdout);

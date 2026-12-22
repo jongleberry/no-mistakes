@@ -1,0 +1,50 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "native-unresolved": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "store.go",
+          "line": 20,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_, err := client.PutItem(ctx, input)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "store.go",
+          "line": 34,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_, err := client.DeleteItem(ctx, &db.DeleteItemInput{TableName: aws.String(\"receipts\"), Key: key})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "store.go",
+          "line": 40,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.BatchWriteItem(ctx, request)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "store.go",
+          "line": 45,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_, err := client.TransactWriteItems(ctx, request)",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

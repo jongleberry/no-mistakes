@@ -1,0 +1,13 @@
+version: 2
+effort: max
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: PostgresNIO
+      include: [Sources/annotated.swift, Sources/declared.swift]
+      reportUnmatchedExecutorNames: true
+      executorNames: [query]
+      executorFactoryNames: [makeConnection, makeConection, makeCommand, makeComand]
+      executorTypeNames: [DatabaseCommand, DatabaseComand]
+      unanalyzableSql: fail

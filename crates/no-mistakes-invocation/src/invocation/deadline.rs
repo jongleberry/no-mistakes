@@ -2,7 +2,7 @@
 mod phase;
 use phase::current_phase;
 pub use phase::set_timeout_phase;
-pub(super) use phase::timeout_diagnostic;
+pub(super) use phase::{finish_probe, timeout_diagnostic, track_probe};
 #[path = "deadline/publish.rs"]
 mod publish;
 pub(super) use publish::active_deadline;
@@ -91,6 +91,7 @@ impl Drop for DeadlineGuard {
         if let Some(cancel) = &self.cancel_watch {
             cancel.store(true, Ordering::Release);
         }
+        phase::clear_probes();
         *active_deadline()
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = self.previous;

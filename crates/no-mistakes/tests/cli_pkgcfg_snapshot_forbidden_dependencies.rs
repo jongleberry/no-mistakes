@@ -1,4 +1,4 @@
-use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_with_env, rules_path};
+use super::check_json_snapshot::{assert_saved_fixture_with_env, rules_path};
 use std::path::PathBuf;
 
 fn cfg(name: &str) -> PathBuf {
@@ -19,7 +19,8 @@ fn forbidden_dependencies_json_matches_snapshot() {
     let basic = analysis_root("forbidden-dependencies-basic");
     let globs = analysis_root("forbidden-dependencies-globs");
     let suppression = rules_path("forbidden-dependencies", "fixture", "suppression");
-    assert_saved_fixture(
+    // Both jobs compare project facts. Keep SDK startup out of these parallel snapshots.
+    assert_saved_fixture_with_env(
         "forbidden_dependencies",
         &[
             ("basic", basic.clone(), cfg("basic.yml")),
@@ -163,6 +164,7 @@ fn forbidden_dependencies_json_matches_snapshot() {
                     .join(".no-mistakes.yml"),
             ),
         ],
+        &[("PATH", "")],
     );
 }
 

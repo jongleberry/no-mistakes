@@ -36,14 +36,21 @@ A list may also be built with spreads of `.map`, `.flatMap` and `.filter` over
 closed lists, including pure nested chains, when each callback is an arrow
 function. A method receiver may be an inline array literal, parenthesized or
 not and with or without `as const` or `satisfies`. The callback body must be an
-expression that uses only its element and the elements it
-closes over: literals, template literals of literals and element fields, `===`
-and `!==` comparisons, `!`, `&&`, `||` and conditionals on those fields. Any
-other callback (a call, a read of outer state, a block body) abstains; the
-finding names the callback, so rewrite it in that form or write the list out.
+expression that uses only its element, the elements it closes over, and
+module-level or imported `const` strings: literals, template literals of
+literals, element fields and `const` strings, `===` and `!==` comparisons, `!`,
+`&&`, `||` and conditionals on those fields. An object property whose expression
+cannot be evaluated is recorded as opaque and fails only queries that read that
+property, leaving resolved sibling properties usable (callbacks with side
+effects over object sources or that reach the receiver still keep the source
+array open). Any other callback (a call outside an unread object property, a
+read of mutable outer state, a block body) abstains; the finding names the
+callback, so rewrite it in that form or write the list out.
 A `.find` row can be destructured (`const { table } = row`) or read by member,
 after the exit on `!row`; the compared key follows the same row inside the
-guard's reach, with a literal union filtered to values the row set can return.
+guard's reach, with a literal union filtered to values the row set can return
+(when a `.find` lookup key is a deferred imported-constant template, duplicates
+are kept as a sound over-approximation).
 At module scope, project fields before any intervening call or `await`
 because an importer can change an exported list during that interval.
 For example, move `const names = [...rows.map(row => row.name)]` above
@@ -492,7 +499,7 @@ SQL-file/native-SQL analysis where supported.
 | `executorFactoryNames` | Empty | Named imports (from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty) whose call result bound with `const`, `let`, `using`, or `await using` is an executor inside the declaring block. |
 | `executorTypeNames` | Empty | Imported type names (`import type` or inline `type` specifiers) from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty, whose annotated parameters, including optional and inline-destructured ones, are executors inside the declaring function. |
 | `trustedSqlTags` | Empty | Named imports of `name` from `module`, or a subpath of `module`, are parameterized SQL tags. A renamed local binding is trusted. A default import is not. A shadowed or rebound local fails closed. The same name from another module, or a sibling prefix such as `@example/dbx`, stays untrusted. |
-| `reportUnmatchedExecutorNames` | `false` | Opt in to one finding per `executorFactoryNames` / `executorTypeNames` entry that none of the files this rule scans imports from `importSpecifier`, its subpaths, or a relative path that resolves into that package (a typo or a wrong module silently disables checking). Reported against the config file, so line suppression does not apply; remove the entry or leave this off to silence it. Rust rule only. See Reporting unmatched names. |
+| `reportUnmatchedExecutorNames` | `false` | Opt in to one finding per `executorFactoryNames` / `executorTypeNames` entry that none of the files this rule scans imports from `importSpecifier`, its subpaths, or a relative path that resolves into that package, and that does not appear as a call target or type name in any scanned C# or Swift file (a typo or a wrong module silently disables checking). Reported against the config file, so line suppression does not apply; remove the entry or leave this off to silence it. Rust rule only. See Reporting unmatched names. |
 
 `executorFactoryNames` and `executorTypeNames` add scoped executors: `tx` in
 `await using tx = await openTransaction()` or `run` in `run: TxExecutor` is scanned

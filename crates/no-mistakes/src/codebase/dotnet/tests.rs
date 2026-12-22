@@ -1,7 +1,4 @@
-use super::project::{
-    evaluate_project_with_program, finalize_project_facts, msbuild_command, parse_msbuild_json,
-    parse_msbuild_output, parse_project,
-};
+use super::project::{finalize_project_facts, parse_msbuild_json, parse_project};
 use super::project_static::parse_project_static;
 use super::*;
 use std::collections::BTreeSet;
@@ -9,7 +6,7 @@ use std::collections::BTreeSet;
 mod central_packages;
 mod project_static_tests;
 
-fn fixture() -> PathBuf {
+pub(super) fn fixture() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/dotnet-test-plan/fixture")
 }
@@ -17,7 +14,8 @@ fn fixture() -> PathBuf {
 #[test]
 fn csharp_parser_extracts_usings_declarations_refs_and_xunit_tests() {
     let path = fixture().join("dotnet-clients/tests/App.Tests/FeedServiceTests.cs");
-    let facts = parse_csharp_file_with_sources(&path, None, None).expect("fixture should parse");
+    let facts =
+        parse_csharp_file_with_sources(&path, None, None, false).expect("fixture should parse");
 
     assert_eq!(facts.namespaces, vec!["Company.App.Tests".to_string()]);
     assert!(facts.usings.contains(&"Company.App".to_string()));
@@ -51,23 +49,27 @@ fn csharp_parser_extracts_aspnet_routes_and_handler_methods() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/dotnet-aspnet-routes/fixture");
     let program =
-        parse_csharp_file_with_sources(&root.join("src/Api/Program.cs"), None, None).unwrap();
+        parse_csharp_file_with_sources(&root.join("src/Api/Program.cs"), None, None, false)
+            .unwrap();
     assert!(program
         .route_handlers
         .iter()
         .any(|(path, handler)| { path == "/users" && handler == "UserHandlers.ListUsers" }));
     let handlers =
-        parse_csharp_file_with_sources(&root.join("src/Api/UserHandlers.cs"), None, None).unwrap();
+        parse_csharp_file_with_sources(&root.join("src/Api/UserHandlers.cs"), None, None, false)
+            .unwrap();
     assert!(handlers.methods.contains(&"ListUsers".to_string()));
     let computed =
-        parse_csharp_file_with_sources(&root.join("src/Api/Computed.cs"), None, None).unwrap();
+        parse_csharp_file_with_sources(&root.join("src/Api/Computed.cs"), None, None, false)
+            .unwrap();
     assert!(computed.route_handlers.is_empty());
 }
 
 #[test]
 fn csharp_parser_ignores_comments_and_csharp_string_forms() {
     let path = fixture().join("dotnet-clients/tests/App.Tests/ParserEdgeCases.cs");
-    let facts = parse_csharp_file_with_sources(&path, None, None).expect("fixture should parse");
+    let facts =
+        parse_csharp_file_with_sources(&path, None, None, false).expect("fixture should parse");
 
     assert_eq!(facts.namespaces, vec!["Company.App.Tests".to_string()]);
     assert!(facts.usings.contains(&"System.Text".to_string()));
@@ -82,7 +84,8 @@ fn csharp_parser_ignores_comments_and_csharp_string_forms() {
 #[test]
 fn csharp_parser_handles_block_scoped_namespaces() {
     let path = fixture().join("dotnet-clients/src/App/BlockNamespace.cs");
-    let facts = parse_csharp_file_with_sources(&path, None, None).expect("fixture should parse");
+    let facts =
+        parse_csharp_file_with_sources(&path, None, None, false).expect("fixture should parse");
 
     assert_eq!(facts.namespaces, vec!["Company.App".to_string()]);
     assert!(facts.usings.contains(&"Company.App".to_string()));
@@ -281,53 +284,6 @@ fn msbuild_json_parser_ignores_items_without_identity() {
         .any(|path| path.ends_with("FeedService.cs")));
     assert!(facts.project_references.is_empty());
     assert!(facts.package_references.is_empty());
-}
-
-#[test]
-fn msbuild_evaluation_reports_start_status_and_parse_failures() {
-    let project_path = fixture().join("dotnet-clients/src/App/App.csproj");
-    let start_error = evaluate_project_with_program(
-        &project_path,
-        "app",
-        "/definitely-missing-no-mistakes-dotnet",
-    )
-    .expect_err("missing msbuild executable must fail");
-    assert!(start_error.contains("dotnet msbuild failed to start for `app`"));
-
-    let status_error = parse_msbuild_output(
-        &project_path,
-        "app",
-        false,
-        b"",
-        b"synthetic msbuild failure\n",
-    )
-    .expect_err("failed msbuild status must fail");
-    assert_eq!(
-        status_error,
-        "dotnet msbuild failed for `app`: synthetic msbuild failure"
-    );
-
-    let parse_error = parse_msbuild_output(&project_path, "app", true, b"banner only", b"")
-        .expect_err("unparseable successful output must fail");
-    assert_eq!(
-        parse_error,
-        "dotnet msbuild output was not parseable for `app`"
-    );
-}
-
-#[test]
-fn msbuild_command_uses_the_configured_project_directory() {
-    let project_path = fixture().join("dotnet-clients/src/App/App.csproj");
-    let command = msbuild_command(&project_path, "dotnet");
-
-    assert_eq!(command.get_current_dir(), project_path.parent());
-    assert!(command
-        .get_args()
-        .any(|arg| arg == std::ffi::OsStr::new("-nodeReuse:false")));
-    assert_eq!(
-        msbuild_command(Path::new("/"), "dotnet").get_current_dir(),
-        Some(Path::new("."))
-    );
 }
 
 #[test]

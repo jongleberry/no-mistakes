@@ -1,0 +1,16 @@
+# The Playwright config named here does not exist (#8570).
+version: 2
+rules:
+  - rule: playwright-coverage
+    scope: repository
+  - rule: required-companion-imports
+    scope: repository
+    include: ['src/*.tsx']
+    options:
+      sourceDirs: [src]
+      sourceExtensions: [.tsx]
+      companionGlobs: ['stories/*.stories.*']
+      specifierTemplate: '@/{sourceStem}'
+tests:
+  playwright:
+    configs: [missing.config.ts]

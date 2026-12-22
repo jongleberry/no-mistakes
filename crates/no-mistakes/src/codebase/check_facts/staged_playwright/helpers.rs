@@ -52,35 +52,6 @@ pub(super) fn graph_plan(plan: &CheckFactPlan) -> CheckFactPlan {
     }
 }
 
-pub(super) fn needs_scoped_facts(plan: &CheckFactPlan) -> bool {
-    !plan.call_site_paths.is_empty()
-        || !plan.nested_control_paths.is_empty()
-        || !plan.vitest_default_exclude_paths.is_empty()
-        || !plan.csp_allowed_origins_paths.is_empty()
-        || !plan.dynamodb_access_safety_scans.is_empty()
-        || !plan.complexity_paths.is_empty()
-        || !plan.test_reliability_paths.is_empty()
-        || !plan.test_body_paths.is_empty()
-        || plan.imports
-        || plan.forbidden_call_arguments.is_some()
-        || plan.needs_sql_program()
-        || !plan.sql_identifier_profiles.is_empty()
-        || !plan.postgres_raw_sql_literal_scans.is_empty()
-        || plan.symbols
-        || plan.react
-        || plan.react_usages
-        || plan.queue
-        || plan.integration
-        || plan.integration_runner_configs.is_some()
-        || plan.dynamic_imports
-        || plan.nextjs_caching
-        || plan.nextjs_caching_low
-        || plan.storybook
-        || plan.source
-        || plan.raw_source
-        || !plan.graph.is_empty()
-}
-
 pub(super) fn has_indexable_graph_only(
     graph_only_files: &[PathBuf],
     playwright_only_sources: &[PathBuf],
@@ -90,6 +61,3 @@ pub(super) fn has_indexable_graph_only(
         .chain(playwright_only_sources)
         .any(|path| crate::codebase::dependencies::extract::is_indexable(path))
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod tests;

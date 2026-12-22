@@ -1,0 +1,92 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "playwright-config-missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-coverage",
+          "file": "missing.config.ts",
+          "message": "<io-error>"
+        },
+        {
+          "consumer": "required-companion-imports",
+          "file": "stories/fatal.stories.mts",
+          "message": "parsing stories/fatal.stories.mts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 76, end: 77 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        },
+        {
+          "consumer": "required-companion-imports",
+          "file": "stories/legacy.stories.js",
+          "message": "parsing stories/legacy.stories.js: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `from` but found `{`\", labels: [LabeledSpan { label: Some(\"`from` expected\"), span: Span { start: 77, end: 78 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/C.tsx",
+          "line": 1,
+          "message": "src/C.tsx: companion files do not import @/C",
+          "rule": "required-companion-imports",
+          "sourceLine": "export const C = 1;",
+          "target": "@/C"
+        },
+        {
+          "file": "src/D.tsx",
+          "line": 1,
+          "message": "src/D.tsx: companion files do not import @/D",
+          "rule": "required-companion-imports",
+          "sourceLine": "export const D = 1;",
+          "target": "@/D"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "without-playwright": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "required-companion-imports",
+          "file": "stories/fatal.stories.mts",
+          "message": "parsing stories/fatal.stories.mts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 76, end: 77 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        },
+        {
+          "consumer": "required-companion-imports",
+          "file": "stories/legacy.stories.js",
+          "message": "parsing stories/legacy.stories.js: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `from` but found `{`\", labels: [LabeledSpan { label: Some(\"`from` expected\"), span: Span { start: 77, end: 78 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/C.tsx",
+          "line": 1,
+          "message": "src/C.tsx: companion files do not import @/C",
+          "rule": "required-companion-imports",
+          "sourceLine": "export const C = 1;",
+          "target": "@/C"
+        },
+        {
+          "file": "src/D.tsx",
+          "line": 1,
+          "message": "src/D.tsx: companion files do not import @/D",
+          "rule": "required-companion-imports",
+          "sourceLine": "export const D = 1;",
+          "target": "@/D"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

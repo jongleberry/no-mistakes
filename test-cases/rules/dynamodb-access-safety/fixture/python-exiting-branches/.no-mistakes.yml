@@ -1,0 +1,16 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      languages: [python]
+      warnings: report
+      unanalyzable: report
+  - rule: queue-no-enqueue-in-transaction
+    scope: repository
+    options:
+      beginTransactions:
+        - module: django.db.transaction
+          export: atomic
+      publishers:
+        - module: celery
+          export: delay

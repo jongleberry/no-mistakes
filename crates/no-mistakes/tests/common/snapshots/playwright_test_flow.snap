@@ -1669,7 +1669,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 70: could not analyze Playwright operations inside a branch condition at the statement on line 71"
+          "message": "test on line 122: could not analyze Playwright operations inside a loop header at the statement on line 123"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 130: could not analyze Playwright operations inside a loop header at the statement on line 131"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 195: could not analyze Playwright operations inside a switch header at the statement on line 196"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 72: could not analyze Playwright operations inside a branch condition at the statement on line 73"
         },
         {
           "consumer": "playwright-test-flow",
@@ -1688,24 +1703,80 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "e2e/control-flow.spec.ts",
-          "line": 20,
+          "line": 138,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"expression init for loop exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 166,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"switch fallthrough exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 22,
           "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
           "rule": "playwright-test-flow",
           "sourceLine": "test(\"branches followed by another navigation exceed limit\", async ({ page }) => {"
         },
         {
           "file": "e2e/control-flow.spec.ts",
-          "line": 45,
+          "line": 225,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try and catch both navigating exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 257,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try and finally both navigating exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 269,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try early return plus finally navigation exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 296,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/b\");"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 47,
           "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
           "rule": "playwright-test-flow",
           "sourceLine": "test(\"for-of loop navigation exceeds limit\", async ({ page }) => {"
         },
         {
           "file": "e2e/control-flow.spec.ts",
-          "line": 53,
+          "line": 55,
           "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
           "rule": "playwright-test-flow",
           "sourceLine": "test(\"while loop navigation exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 80,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"classic for loop and do-while and for-in loops exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 90,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"for-in and do-while loops exceed limit\", async ({ page }) => {"
         },
         {
           "file": "e2e/limits.spec.ts",
@@ -1820,37 +1891,132 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 20: could not lower the test callback to supported statements"
+          "message": "test on line 102: could not lower the test callback to supported statements"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 33: could not lower the test callback to supported statements"
+          "message": "test on line 10: could not lower the test callback to supported statements"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 45: could not lower the test callback to supported statements"
+          "message": "test on line 116: could not lower the test callback to supported statements"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 53: could not lower the test callback to supported statements"
+          "message": "test on line 122: could not lower the test callback to supported statements"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 61: could not lower the test callback to supported statements"
+          "message": "test on line 130: could not lower the test callback to supported statements"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 70: could not lower the test callback to supported statements"
+          "message": "test on line 138: could not lower the test callback to supported statements"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 8: could not lower the test callback to supported statements"
+          "message": "test on line 146: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 166: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 180: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 195: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 205: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 215: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 225: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 22: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 237: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 247: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 257: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 269: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 290: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 35: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 47: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 55: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 63: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 72: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 80: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 90: could not lower the test callback to supported statements"
         }
       ],
       "integration": [],
@@ -1870,7 +2036,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 70: could not analyze Playwright operations inside a branch condition at the statement on line 71"
+          "message": "test on line 122: could not analyze Playwright operations inside a loop header at the statement on line 123"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 130: could not analyze Playwright operations inside a loop header at the statement on line 131"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 195: could not analyze Playwright operations inside a switch header at the statement on line 196"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 72: could not analyze Playwright operations inside a branch condition at the statement on line 73"
         }
       ],
       "integration": [],
@@ -1879,24 +2060,80 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "e2e/control-flow.spec.ts",
-          "line": 20,
+          "line": 138,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"expression init for loop exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 166,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"switch fallthrough exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 22,
           "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
           "rule": "playwright-test-flow",
           "sourceLine": "test(\"branches followed by another navigation exceed limit\", async ({ page }) => {"
         },
         {
           "file": "e2e/control-flow.spec.ts",
-          "line": 45,
+          "line": 225,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try and catch both navigating exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 257,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try and finally both navigating exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 269,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try early return plus finally navigation exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 296,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/b\");"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 47,
           "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
           "rule": "playwright-test-flow",
           "sourceLine": "test(\"for-of loop navigation exceeds limit\", async ({ page }) => {"
         },
         {
           "file": "e2e/control-flow.spec.ts",
-          "line": 53,
+          "line": 55,
           "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
           "rule": "playwright-test-flow",
           "sourceLine": "test(\"while loop navigation exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 80,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"classic for loop and do-while and for-in loops exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 90,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"for-in and do-while loops exceed limit\", async ({ page }) => {"
         },
         {
           "file": "e2e/limits.spec.ts",
@@ -1946,7 +2183,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
-  "navigation_options_patterns": {
+  "navigation_options_merged": {
     "exitCode": 1,
     "report": {
       "advisories": [],
@@ -1955,7 +2192,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/control-flow.spec.ts",
-          "message": "test on line 70: could not analyze Playwright operations inside a branch condition at the statement on line 71"
+          "message": "test on line 122: could not analyze Playwright operations inside a loop header at the statement on line 123"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 130: could not analyze Playwright operations inside a loop header at the statement on line 131"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 195: could not analyze Playwright operations inside a switch header at the statement on line 196"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 72: could not analyze Playwright operations inside a branch condition at the statement on line 73"
         },
         {
           "consumer": "playwright-test-flow",
@@ -1972,6 +2224,235 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 138,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"expression init for loop exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 166,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"switch fallthrough exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 22,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"branches followed by another navigation exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 225,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try and catch both navigating exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 257,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try and finally both navigating exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 269,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try early return plus finally navigation exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 296,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/b\");"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 47,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"for-of loop navigation exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 55,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"while loop navigation exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 80,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"classic for loop and do-while and for-in loops exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 90,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"for-in and do-while loops exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 23,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"goto plus reload exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 38,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"page object navigation plus goto exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 54,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"goto plus popup goto exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 9,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"two sequential navigations exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/plain.spec.ts",
+          "line": 12,
+          "message": "Navigation target `/feed.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/feed.json\");"
+        },
+        {
+          "file": "e2e/plain.spec.ts",
+          "line": 3,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"plain playwright test exceeds navigation limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 15,
+          "message": "Navigation target `/?q=x` matches disallowed pattern `[?&]q=`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/?q=x\");"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 27,
+          "message": "Navigation target `/feed.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(`/feed.json`);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 33,
+          "message": "Navigation target `/items/${itemId}?q=x` matches disallowed pattern `[?&]q=`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(`/items/${itemId}?q=x`);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 46,
+          "message": "Navigation target `/export.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(target);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 53,
+          "message": "Navigation target `/search?q=1` matches disallowed pattern `[?&]q=`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(`/search${query}`);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 67,
+          "message": "Navigation target `/orders.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await orders.openJson();"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 9,
+          "message": "Navigation target `/data.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/data.json\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "navigation_options_patterns": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 122: could not analyze Playwright operations inside a loop header at the statement on line 123"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 130: could not analyze Playwright operations inside a loop header at the statement on line 131"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 195: could not analyze Playwright operations inside a switch header at the statement on line 196"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 72: could not analyze Playwright operations inside a branch condition at the statement on line 73"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 78: could not read the Playwright navigation target at the statement on line 79"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 84: could not read the Playwright navigation target at the statement on line 85"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 296,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/b\");"
+        },
         {
           "file": "e2e/plain.spec.ts",
           "line": 12,

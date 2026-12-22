@@ -1,0 +1,23 @@
+tests:
+  playwright:
+    configs: playwright.config.ts
+rules:
+  - rule: playwright-test-flow
+    tests:
+      playwright: [browser]
+    options:
+      registrationPackages: ["./fixture"]
+      maxNavigationsPerTest: 2
+      disallowedNavigationTargetPatterns:
+        - "\\.json$"
+  - rule: playwright-test-flow
+    tests:
+      playwright: [browser]
+    options:
+      registrationPackages: ["./fixture"]
+      maxNavigationsPerTest: 1
+      disallowedNavigationTargetPatterns:
+        - "[?&]q="
+  - rule: playwright-prefer-test-id-locators
+    tests:
+      playwright: [browser]

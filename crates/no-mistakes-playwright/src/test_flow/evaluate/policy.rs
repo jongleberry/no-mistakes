@@ -52,12 +52,6 @@ pub(super) enum NavCount {
     Unbounded,
 }
 
-impl Default for NavCount {
-    fn default() -> Self {
-        Self::Exact(0)
-    }
-}
-
 impl NavCount {
     pub(super) fn increment(&mut self) {
         *self = match *self {
@@ -103,7 +97,10 @@ pub(super) struct DisallowedTarget {
 
 pub(super) fn contains_control_flow(statements: &[Statement]) -> bool {
     statements.iter().any(|statement| match statement {
-        Statement::If { .. } | Statement::Loop { .. } => true,
+        Statement::If { .. }
+        | Statement::Loop { .. }
+        | Statement::Switch { .. }
+        | Statement::Try { .. } => true,
         Statement::Bind(..)
         | Statement::Call(..)
         | Statement::Return(..)

@@ -21,8 +21,11 @@ Two opt-in options tighten programmatic navigation discipline per test:
   through a test may perform. It counts `page.goto()` and `page.reload()` (the
   navigation calls the rule already tracks), including calls on popups,
   `context.newPage()`, and followed page-object methods. Two `if`/`else`
-  branches that each navigate once count as one, and a loop whose body
-  navigates counts as more than one. Link clicks are user actions and do not
+  branches or non-falling-through `switch` cases that each navigate once count
+  as one, fallthrough cases add their navigations, `try`/`catch`/`finally`
+  count the maximum navigation path across normal, caught, and finalized
+  execution, and a loop whose body navigates counts as more than one. Link
+  clicks are user actions and do not
   count. `beforeEach` hooks are not analyzed by this rule today and do not
   count.
 - `disallowedNavigationTargetPatterns` rejects `page.goto()` targets matching

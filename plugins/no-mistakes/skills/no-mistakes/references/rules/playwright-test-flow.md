@@ -37,8 +37,11 @@ Other exports and differently spelled paths still require independent proof.
 `maxNavigationsPerTest` is off by default. When set, it limits programmatic
 navigations (`page.goto()` and `page.reload()`, including inside followed
 page-object methods and popups) on every path through a test: two `if`/`else`
-branches that each navigate once count as one, early `return` paths do not add
-later navigations, and a loop whose body navigates counts as more than one.
+branches or non-falling-through `switch` cases that each navigate once count as
+one, fallthrough cases add their navigations, `try`/`catch`/`finally` count the
+maximum navigation path across normal, caught, and finalized execution, early
+`return` paths do not add later navigations, and a loop whose body navigates
+counts as more than one.
 Link clicks count as user actions, not programmatic navigations, and
 `beforeEach` hooks are not analyzed today and do not count.
 

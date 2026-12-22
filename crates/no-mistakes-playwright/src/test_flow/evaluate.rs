@@ -163,7 +163,7 @@ pub fn check_tests<'a>(
         }
         if effects.cross_file
             && effects.navigates
-            && !effects.acts
+            && (!effects.acts || effects.returned_nav_without_action)
             && !test.smoke
             && !test
                 .smoke_suites

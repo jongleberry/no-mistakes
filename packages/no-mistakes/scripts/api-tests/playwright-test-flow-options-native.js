@@ -14,7 +14,11 @@ test(
       __dirname,
       "../../../../test-cases/check-runner/playwright-test-flow/navigation-options",
     );
-    for (const configName of [".no-mistakes-default.yml", ".no-mistakes-both.yml"]) {
+    for (const configName of [
+      ".no-mistakes-default.yml",
+      ".no-mistakes-both.yml",
+      ".no-mistakes-merged.yml",
+    ]) {
       const options = { root, config: join(root, configName) };
       const pending = cjs.check(options);
       assert.ok(pending instanceof Promise);

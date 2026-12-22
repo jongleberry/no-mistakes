@@ -118,6 +118,24 @@ fn statements(body: &[Statement], emit: &mut Emit<'_>) {
                 }
             }
             Statement::Loop { body, .. } => statements(body, emit),
+            Statement::Switch { cases, .. } => {
+                for case in cases {
+                    statements(&case.body, emit);
+                }
+            }
+            Statement::Try {
+                block,
+                handler,
+                finalizer,
+            } => {
+                statements(block, emit);
+                if let Some(handler) = handler {
+                    statements(handler, emit);
+                }
+                if let Some(finalizer) = finalizer {
+                    statements(finalizer, emit);
+                }
+            }
         }
     }
 }

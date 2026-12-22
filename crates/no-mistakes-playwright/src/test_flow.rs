@@ -58,6 +58,23 @@ pub enum Statement {
         header: ContainerReferences,
         body: Vec<Statement>,
     },
+    Switch {
+        line: u32,
+        discriminant: ContainerReferences,
+        cases: Vec<SwitchCase>,
+        has_default: bool,
+    },
+    Try {
+        block: Vec<Statement>,
+        handler: Option<Vec<Statement>>,
+        finalizer: Option<Vec<Statement>>,
+    },
+}
+
+pub struct SwitchCase {
+    pub test: ContainerReferences,
+    pub body: Vec<Statement>,
+    pub falls_through: bool,
 }
 
 pub enum TemplatePart {

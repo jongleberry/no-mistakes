@@ -22,6 +22,7 @@ pub(super) struct FrozenAlias {
 #[derive(Clone)]
 pub(crate) struct BindingState {
     pub(super) value_identity: Option<std::num::NonZeroU32>,
+    pub(super) inventory_fn_start: Option<u32>,
     pub(super) builder_identity: Option<std::num::NonZeroU32>,
     pub(super) builder_effect_revision: u64,
     pub(super) condition_key: Option<(u64, u32)>,
@@ -83,6 +84,9 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) helper_argument_capture: Option<super::lock_helpers::arguments::Capture>,
     pub(super) imported_lock_helpers: Vec<super::lock_helpers::Invocation>,
     pub(super) lock_helpers: super::lock_helpers::LockHelpers,
+    pub(super) inventory_helpers: super::inventory_helpers::InventoryHelpers,
+    pub(super) inventory_helper_invocations:
+        Vec<super::inventory_helpers::InventoryHelperInvocation>,
     pub(super) incomplete_transaction_owners: crate::fx::FxHashSet<u32>,
     pub(super) exited_functions: crate::fx::FxHashSet<u32>,
     pub(super) stable_parameter_fields:

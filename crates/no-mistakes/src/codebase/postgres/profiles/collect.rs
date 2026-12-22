@@ -100,6 +100,7 @@ pub(super) fn embedded_profile(
         rule_id,
         "postgres-lock-written-rows-only" | "postgres-lock-inventory" | "postgres-lock-reason"
     );
+    profile.inventory_executor_helpers = rule_id == "postgres-lock-inventory";
     if rule_id == "postgres-lock-written-rows-only" {
         use crate::codebase::rules::postgres_lock_written_rows_only::{
             REDUNDANT_PRELOCK, SHARE_LOCK_THEN_WRITE,

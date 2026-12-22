@@ -114,6 +114,7 @@ pub(super) fn record_declarator(
             ident.name.to_string(),
             BindingState {
                 value_identity,
+                inventory_fn_start: None,
                 executor_alias: if visitor
                     .scoped
                     .contains_declaration(ident.name.as_str(), declarator.id.span().start)

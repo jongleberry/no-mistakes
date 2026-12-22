@@ -75,6 +75,7 @@ impl ScopeVisitor<'_> {
                     name.clone(),
                     BindingState {
                         value_identity: super::transaction::source_identity(start),
+                        inventory_fn_start: None,
                         executor_alias: executor
                             .then_some(true)
                             .or(relative_executor_proof.map(|_| false)),
@@ -113,6 +114,7 @@ impl ScopeVisitor<'_> {
                 name.to_string(),
                 BindingState {
                     value_identity: None,
+                    inventory_fn_start: None,
                     executor_alias: None,
                     builder_identity: None,
                     builder_effect_revision: 0,

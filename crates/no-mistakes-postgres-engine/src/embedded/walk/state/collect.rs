@@ -2,7 +2,7 @@ use super::super::executors::MemberQueryProof;
 use super::super::{const_literals::LiteralObjects, imported, namespace_imports};
 use super::{collected::with_wrappers, CollectedCalls, ForwardedState, ScopeVisitor};
 use crate::embedded::{
-    bindings::sql_statement_type_bindings, helpers, relative::PendingRelativeSpan,
+    bindings::sql_statement_type_bindings, relative::PendingRelativeSpan,
     scoped_bindings::ScopedExecutors, EmbeddedSqlOptions, SqlProjectionDemand,
 };
 use oxc_ast::ast::Program;
@@ -17,14 +17,21 @@ pub(crate) fn collect_calls<'a>(
     options: &EmbeddedSqlOptions,
     demand: SqlProjectionDemand,
 ) -> CollectedCalls {
-    let SqlProjectionDemand {
-        head_calls_only, ..
-    } = demand;
+    let head_calls_only = demand.head_calls_only;
     let imported_namespace_names = namespace_imports::configured_namespaces(program, options);
     let imported_value_origins = namespace_imports::configured_values(program, options, bindings);
     let (imported_names, constant_namespaces) = imported::value_import_names(program);
     let vitest_it_imports = super::collected::vitest_imports(program, head_calls_only);
     let functions = super::collected::collect_functions(program, source, options, head_calls_only);
+    let (inventory_helpers, lock_helpers) = super::collected::collect_helpers(
+        program,
+        source,
+        bindings,
+        scoped,
+        &constant_namespaces,
+        options,
+        &functions,
+    );
     let mut visitor = ScopeVisitor {
         #[cfg(feature = "test-instrumentation")]
         lock_summary_passes: 0,
@@ -33,14 +40,9 @@ pub(crate) fn collect_calls<'a>(
         adjacent_discarded_queries: Default::default(),
         helper_argument_capture: None,
         imported_lock_helpers: Vec::new(),
-        lock_helpers: super::super::lock_helpers::collect(
-            program,
-            options.track_transaction_helpers,
-            source,
-            bindings,
-            options,
-            &functions,
-        ),
+        inventory_helpers,
+        inventory_helper_invocations: Vec::new(),
+        lock_helpers,
         incomplete_transaction_owners: Default::default(),
         exited_functions: Default::default(),
         stable_primitives: Default::default(),
@@ -144,23 +146,10 @@ pub(crate) fn collect_calls<'a>(
     visitor.finish_executor_references();
     visitor.discard_forwarded_obligations();
     super::super::observability::record(&visitor.calls);
-    let sites = std::mem::take(&mut *visitor.imported_sites.borrow_mut()).into_list();
-    let site_groups = visitor.site_groups.borrow().clone();
     if options.track_transaction_helpers {
         visitor.finish_transaction_isolation();
     }
-    let pending_imported = helpers::finalize::finalize(
-        helpers::finalize::Walked {
-            calls: &mut visitor.calls,
-            call_spans: &visitor.call_spans,
-            pending_calls: &mut visitor.pending_calls,
-            pending_spans: &visitor.pending_spans,
-            fragments: &mut visitor.fragments,
-            fragment_variants: &mut visitor.fragment_variants,
-        },
-        &sites,
-        &site_groups,
-    );
+    let pending_imported = super::collected::finalize_pending(&mut visitor);
     let lock_helper_summaries = if options.track_transaction_helpers {
         visitor.lock_helper_summaries()
     } else {
@@ -171,6 +160,8 @@ pub(crate) fn collect_calls<'a>(
         lock_summary_passes: visitor.lock_summary_passes,
         lock_helper_summaries,
         imported_lock_helpers: visitor.imported_lock_helpers,
+        inventory_helpers: visitor.inventory_helpers,
+        inventory_helper_invocations: visitor.inventory_helper_invocations,
         typed: with_wrappers(visitor.member_query_proof.typed, &visitor.functions, scoped),
         transaction_callbacks: visitor.member_query_proof.transaction_callbacks,
         undeclared_executor_types: visitor.undeclared_executor_types,

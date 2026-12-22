@@ -26,6 +26,8 @@ fn facts(path: &Path, profile: &EmbeddedSqlOptions, calls: Vec<EmbeddedSqlCall>)
             forwarded_sql_slots: Default::default(),
             lock_helper_summaries: Default::default(),
             imported_lock_helpers: Default::default(),
+            inventory_helpers: Default::default(),
+            inventory_helper_invocations: Default::default(),
             transaction_callbacks: Default::default(),
             path: path.to_path_buf(),
             executor_bindings: Vec::new(),

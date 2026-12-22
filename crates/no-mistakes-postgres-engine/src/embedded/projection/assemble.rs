@@ -41,6 +41,8 @@ pub(super) fn assemble(
     EmbeddedSqlFileFacts {
         lock_helper_summaries: collected.lock_helper_summaries,
         imported_lock_helpers: collected.imported_lock_helpers,
+        inventory_helpers: collected.inventory_helpers,
+        inventory_helper_invocations: collected.inventory_helper_invocations,
         transaction_callbacks: collected.transaction_callbacks,
         matched_factory_names,
         matched_type_names,

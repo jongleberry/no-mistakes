@@ -99,6 +99,7 @@ fn record_function_declaration(function: &Function<'_>, visitor: &mut ScopeVisit
             id.name.to_string(),
             BindingState {
                 value_identity: None,
+                inventory_fn_start: Some(id.span.start),
                 executor_alias: None,
                 builder_identity: None,
                 builder_effect_revision: 0,

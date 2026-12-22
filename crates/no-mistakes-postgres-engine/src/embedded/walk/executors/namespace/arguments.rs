@@ -64,7 +64,10 @@ impl ScopeVisitor<'_> {
         expression: &Expression<'_>,
         defer_transaction: bool,
     ) {
-        if self.executor_options.track_transaction_helpers && !defer_transaction {
+        if self.executor_options.track_transaction_helpers
+            && !self.executor_options.inventory_executor_helpers
+            && !defer_transaction
+        {
             self.mutate_transaction_receiver(expression);
         }
         self.revoke_receiver(expression, self.namespace_argument_escape(callee, index));

@@ -18,6 +18,8 @@ fn verdict_recording_errors_when_embedded_path_has_no_statement_facts() {
             forwarded_sql_slots: Default::default(),
             lock_helper_summaries: Default::default(),
             imported_lock_helpers: Default::default(),
+            inventory_helpers: Default::default(),
+            inventory_helper_invocations: Default::default(),
             transaction_callbacks: Default::default(),
             path: embedded_path.clone(),
             executor_bindings: Vec::new(),

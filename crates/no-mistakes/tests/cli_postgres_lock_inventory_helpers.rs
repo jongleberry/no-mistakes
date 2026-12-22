@@ -1,0 +1,89 @@
+use super::super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+
+#[test]
+fn executor_helper_args_check_json_snapshot() {
+    let root = rules_path("postgres-lock-inventory", "fixture", "executor-helper-args");
+    let cases = [(
+        "executor-helper-args",
+        root.clone(),
+        root.join(".no-mistakes.yml"),
+    )];
+    let reports =
+        assert_saved_fixture_report("postgres_lock_inventory_executor_helpers", &cases, &[], &[]);
+    let findings = reports["executor-helper-args"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    let pairs: Vec<_> = findings
+        .iter()
+        .map(|finding| {
+            (
+                finding["file"].as_str().unwrap(),
+                finding["line"].as_u64().unwrap(),
+                finding["target"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        pairs,
+        [
+            ("src/app.ts", 28, "advisory-lock"),
+            ("src/app.ts", 47, "for-update"),
+            ("src/app.ts", 48, "advisory-lock"),
+            ("src/app.ts", 49, "for-share"),
+            ("src/app.ts", 50, "for-update"),
+            ("src/app.ts", 51, "for-update"),
+            ("src/app.ts", 55, "for-no-key-update"),
+            ("src/app.ts", 60, "for-no-key-update"),
+            ("src/app.ts", 71, "unanalyzable"),
+            ("src/app.ts", 72, "unanalyzable"),
+            ("src/app.ts", 73, "unanalyzable"),
+            ("src/app.ts", 74, "unanalyzable"),
+            ("src/app.ts", 75, "unanalyzable"),
+            ("src/app.ts", 76, "unanalyzable"),
+        ]
+    );
+}
+
+#[test]
+fn moving_unrelated_preflight_read_out_of_transaction_preserves_inventory_and_keys() {
+    let inside = rules_path(
+        "postgres-lock-inventory",
+        "fixture",
+        "executor-helper-preflight-inside",
+    );
+    let outside = rules_path(
+        "postgres-lock-inventory",
+        "fixture",
+        "executor-helper-preflight-outside",
+    );
+    let before = run_inventory(&inside);
+    let after = run_inventory(&outside);
+    assert!(before.unanalyzed.is_empty(), "{:?}", before.unanalyzed);
+    assert!(after.unanalyzed.is_empty(), "{:?}", after.unanalyzed);
+    assert_eq!(before.counts, after.counts);
+    assert_eq!(before.sites.len(), 1);
+    let before_keys: Vec<_> = before
+        .sites
+        .iter()
+        .map(|site| (&site.file, &site.category, &site.key))
+        .collect();
+    let after_keys: Vec<_> = after
+        .sites
+        .iter()
+        .map(|site| (&site.file, &site.category, &site.key))
+        .collect();
+    assert_eq!(before_keys, after_keys);
+}
+
+fn run_inventory(
+    root: &std::path::Path,
+) -> no_mistakes::postgres_lock_inventory::LockInventoryReport {
+    no_mistakes::postgres_lock_inventory::run(
+        &no_mistakes::postgres_lock_inventory::PostgresLockInventoryOptions {
+            root: root.to_path_buf(),
+            config: Some(".no-mistakes.yml".into()),
+            write_baseline: false,
+        },
+    )
+    .unwrap()
+}

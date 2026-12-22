@@ -4,6 +4,8 @@ use no_mistakes::config::v2::{load_v2_config, Effort};
 mod catalog;
 #[path = "common/git_tracked_rule.rs"]
 mod git_tracked_rule;
+#[path = "cli_postgres_lock_inventory_helpers.rs"]
+mod helpers;
 
 #[test]
 fn postgres_lock_inventory_tracked_default_baseline_check_json_snapshot() {

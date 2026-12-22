@@ -78,6 +78,10 @@ impl<'a> ScopeVisitor<'a> {
         if !self.executor_options.track_transaction_helpers {
             return ended_transactions;
         }
+        if self.executor_options.inventory_executor_helpers {
+            self.record_inventory_helper_call(call);
+            return ended_transactions;
+        }
         let Expression::Identifier(name) = unwrap_ts_wrappers(&call.callee) else {
             return ended_transactions;
         };

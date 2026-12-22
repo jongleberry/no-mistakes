@@ -56,6 +56,25 @@ fn every_integration_source_is_registered_once() {
     assert_eq!(registrations, expected);
 }
 
+#[test]
+fn only_declared_cargo_test_targets_start_with_suite_prefix() {
+    let crate_root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let tests = crate_root.join("tests");
+    let manifest: toml::Value =
+        toml::from_str(&std::fs::read_to_string(crate_root.join("Cargo.toml")).unwrap()).unwrap();
+    let declared: Vec<_> = manifest["test"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|target| crate_root.join(target["path"].as_str().unwrap()))
+        .collect();
+    let undeclared = integration_registration::undeclared_suite_files(&tests, &declared).unwrap();
+    assert!(
+        undeclared.is_empty(),
+        "files under crates/no-mistakes/tests starting with `suite_` must be declared as [[test]] targets in Cargo.toml: {undeclared:?}"
+    );
+}
+
 fn routes(root: &Path, paths: &[&str]) -> serde_json::Value {
     plan(root, paths, &["--generic-only"])
 }

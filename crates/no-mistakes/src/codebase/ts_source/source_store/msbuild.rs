@@ -16,9 +16,13 @@ impl SourceStore {
         name: &str,
         evaluate: impl FnOnce() -> Evaluation,
     ) -> Evaluation {
+        self.increment("msbuild.requests", 1);
         let key = (path.to_path_buf(), name.to_owned());
         once_lock_slot(self.msbuild.get_or_init(DashMap::new), key)
-            .get_or_init(evaluate)
+            .get_or_init(|| {
+                self.increment("msbuild.evaluations", 1);
+                evaluate()
+            })
             .clone()
     }
 }

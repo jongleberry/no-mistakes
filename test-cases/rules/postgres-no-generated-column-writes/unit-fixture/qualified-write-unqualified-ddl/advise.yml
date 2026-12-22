@@ -1,0 +1,10 @@
+effort: max
+rules:
+  - rule: postgres-no-generated-column-writes
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ['schema.sql']
+      include: ['writes.sql']
+      schemaCatalogPath: catalog.json
+      unanalyzableSql: advise

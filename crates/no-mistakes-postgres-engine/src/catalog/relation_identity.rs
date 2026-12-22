@@ -68,10 +68,14 @@ impl SchemaCatalog {
             .filter(|view| view.materialized)
     }
 
+    /// Resolve `name` only when catalog schema provenance proves the identity.
+    pub fn proven_relation(&self, name: &str) -> Option<&CatalogTable> {
+        self.relation(name)
+            .filter(|table| self.same_relation(name, &table.name))
+    }
+
     pub fn has_descendants(&self, relation: &str) -> Option<bool> {
-        let table = self
-            .relation(relation)
-            .filter(|table| self.same_relation(relation, &table.name))?;
+        let table = self.proven_relation(relation)?;
         self.descendant_presence
             .get(&names::normalize_table_name(&table.name))
             .copied()

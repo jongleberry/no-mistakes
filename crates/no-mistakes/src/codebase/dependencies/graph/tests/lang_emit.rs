@@ -402,12 +402,15 @@ fn lowercase_path_targets_only_its_qualified_module() {
         &PathInterner::new(),
         None,
     );
-    let targets: Vec<_> = edges
+    let mut targets = edges
         .iter()
-        .filter_map(|(from, to, kind)| {
-            (*kind == EdgeKind::RustUse && from.as_file()?.ends_with("harvest.rs"))
-                .then(|| to.as_file().unwrap())
+        .filter(|(from, _, kind)| {
+            *kind == EdgeKind::RustUse
+                && from
+                    .as_file()
+                    .is_some_and(|path| path.ends_with("harvest.rs"))
         })
-        .collect();
-    assert_eq!(targets, [root.join("src/amber.rs")]);
+        .map(|(_, to, _)| to.as_file().unwrap());
+    assert_eq!(targets.next(), Some(root.join("src/amber.rs").as_path()));
+    assert_eq!(targets.next(), None);
 }

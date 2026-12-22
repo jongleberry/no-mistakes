@@ -1,0 +1,154 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "native-retry": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "batch.go",
+          "line": 25,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.BatchGetItem(ctx, &db.BatchGetItemInput{RequestItems: pending})",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "batch.go",
+          "line": 27,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_, _ = client.BatchGetItem(ctx, &db.BatchGetItemInput{RequestItems: pending})",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "batch.go",
+          "line": 31,
+          "message": "Cannot prove the retry limit. Use a counted loop with a literal or same-file constant bound.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "out, _ := client.BatchGetItem(ctx, &db.BatchGetItemInput{RequestItems: pending})",
+          "target": "unproven-retry-bound"
+        },
+        {
+          "file": "batch.go",
+          "line": 36,
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "out, _ := client.BatchGetItem(ctx, &db.BatchGetItemInput{RequestItems: pending})",
+          "target": "unproven-batch-handling"
+        },
+        {
+          "file": "batch.go",
+          "line": 44,
+          "message": "TransactItems request contains 2 items, exceeding the DynamoDB limit of 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.TransactGetItems(ctx, &db.TransactGetItemsInput{TransactItems: []types.TransactGetItem{",
+          "target": "oversized-batch"
+        },
+        {
+          "file": "batch.go",
+          "line": 52,
+          "message": "TransactItems request contains 2 items, exceeding the DynamoDB limit of 1.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.TransactWriteItems(ctx, &db.TransactWriteItemsInput{TransactItems: []types.TransactWriteItem{",
+          "target": "oversized-batch"
+        },
+        {
+          "file": "batch.go",
+          "line": 54,
+          "message": "Duplicate target on table `samples` within one DynamoDB transaction (first seen on line 53).",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "{Delete: &types.Delete{TableName: aws.String(\"samples\"), Key: map[string]types.AttributeValue{\"id\": &types.AttributeValueMemberS{Value: \"alpha\"}}}},",
+          "target": "duplicate-transaction-target"
+        },
+        {
+          "file": "batch.go",
+          "line": 57,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: map[string][]types.WriteRequest{\"samples\": {{}, {}}}})",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "batch.go",
+          "line": 58,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.BatchGetItem(ctx, &db.BatchGetItemInput{RequestItems: map[string]types.KeysAndAttributes{\"samples\": {Keys: []map[string]types.AttributeValue{{}}}}})",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "batch.go",
+          "line": 69,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_, _ = client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: group})",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "batch.py",
+          "line": 16,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.batch_write_item(RequestItems=pending)",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "batch.py",
+          "line": 18,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "response = client.batch_write_item(RequestItems=pending)",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "batch.py",
+          "line": 21,
+          "message": "Cannot prove the retry limit. Use a counted loop with a literal or same-file constant bound.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "response = client.batch_write_item(RequestItems=pending)",
+          "target": "unproven-retry-bound"
+        },
+        {
+          "file": "batch.py",
+          "line": 25,
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "response = client.batch_get_item(RequestItems=pending)",
+          "target": "unproven-batch-handling"
+        },
+        {
+          "file": "batch.py",
+          "line": 31,
+          "message": "Bounded DynamoDB retry loop has no backoff/jitter delay; add exponential backoff between retries.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "response = client.batch_write_item(RequestItems=pending)",
+          "target": "immediate-retry"
+        },
+        {
+          "file": "batch.py",
+          "line": 40,
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "result = client.batch_write_item(RequestItems=pending)",
+          "target": "unproven-batch-handling"
+        },
+        {
+          "file": "batch.py",
+          "line": 45,
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "result = client.batch_get_item(RequestItems=pending)",
+          "target": "unproven-batch-handling"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

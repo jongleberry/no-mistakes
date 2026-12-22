@@ -18,6 +18,7 @@ struct EdgeMaps<'a> {
 struct EdgeResolutionContext<'a> {
     resolver: &'a dyn ImportResolution,
     session: &'a crate::codebase::analysis_session::AnalysisSession,
+    sources: &'a Arc<SourceStore>,
 }
 fn collect_and_merge_all_edges(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
@@ -189,12 +190,7 @@ fn collect_asset_edges_for_core(
     if !edge_inputs.plan.assets {
         return Vec::new();
     }
-    collect_asset_edges(
-        parsed_imports,
-        resolver,
-        edge_inputs.graph_files,
-        &edge_inputs.interner,
-    )
+    collect_asset_edges(parsed_imports, resolver, edge_inputs.graph_files, &edge_inputs.interner)
 }
 
 include!("builder_edges_symbols.rs");

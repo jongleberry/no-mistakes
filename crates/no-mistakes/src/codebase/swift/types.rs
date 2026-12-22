@@ -59,6 +59,7 @@ pub(crate) struct SwiftFileFacts {
     pub endpoint_paths: Vec<String>,
     pub routes: Vec<NativeRouteFact>,
     pub http_call_facts: Vec<NativeHttpCallFact>,
+    pub invocations: super::source::invocations::SwiftFileInvocations,
     pub exports: super::exports::SwiftExportFacts,
 }
 
@@ -69,5 +70,6 @@ pub(crate) struct SwiftFactMap {
     pub declarations: HashMap<String, BTreeSet<PathBuf>>,
     pub files_by_target: HashMap<String, BTreeSet<PathBuf>>,
     pub unread_files: BTreeSet<PathBuf>,
+    pub invocations_collected: bool,
     pub xcode_diagnostics: Vec<super::xcode::SwiftXcodeDiagnostic>,
 }

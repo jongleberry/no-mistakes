@@ -27,6 +27,7 @@ pub enum ExportedLiterals {
 struct Module<'p, 'a> {
     aliases: FxHashMap<&'p str, &'p TSTypeAliasDeclaration<'a>>,
     consts: FxHashMap<&'p str, &'p VariableDeclarator<'a>>,
+    const_strings: FxHashMap<String, String>,
     imports: FxHashMap<&'p str, (String, String)>,
     exports: FxHashMap<String, String>,
     forwards: FxHashMap<String, (String, String)>,
@@ -48,6 +49,10 @@ impl<'p, 'a> Module<'p, 'a> {
                             return None;
                         };
                         self.consts.insert(name.name.as_str(), item);
+                        super::super::arrays::consts::maybe_record_const_string(
+                            item,
+                            &mut self.const_strings,
+                        );
                         Some(name.name.as_str())
                     })
                     .collect()
@@ -160,6 +165,10 @@ fn literals(
                 return None;
             }
             module.list(source, local)?
+        }
+        ImportKind::Const => {
+            let value = module.const_strings.get(local.as_str())?.clone();
+            return Some(ExportedLiterals::Values(vec![value]));
         }
         ImportKind::Find => {
             if local != name {

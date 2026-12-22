@@ -65,11 +65,10 @@ impl ModuleUseIndex {
         seen: &mut ResolveSeen,
     ) -> Vec<GlobTarget> {
         let mut out = Vec::new();
-        let mut visited_prefix_globs = HashSet::new();
         let mut ctx = GlobTargetCtx {
             caller_mod,
             seen,
-            visited_prefix_globs: &mut visited_prefix_globs,
+            visited_prefix_globs: &mut HashSet::new(),
         };
         self.collect_glob_targets(current_mod, prefix, false, &mut ctx, &mut out);
         out
@@ -87,6 +86,10 @@ impl ModuleUseIndex {
             out.push(GlobTarget::LocalModule(current_mod.to_vec()));
             return;
         };
+        if let Some(reason) = self.missing_scope(head, current_mod) {
+            out.push(GlobTarget::Incomplete(reason.clone()));
+            return;
+        }
         match head.as_str() {
             "self" => {
                 return self.collect_glob_targets(current_mod, tail, require_exported, ctx, out)

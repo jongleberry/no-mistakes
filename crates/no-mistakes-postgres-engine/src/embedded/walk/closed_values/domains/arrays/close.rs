@@ -14,6 +14,7 @@ type Candidate<'a> = (
 pub(super) fn close(
     (name, init, annotation, narrow): Candidate<'_>,
     vals: &mut Vals,
+    consts: super::consts::Consts<'_>,
     derived_sets: &mut FxHashSet<String>,
     source: &str,
     domains: &mut Domains,
@@ -34,7 +35,9 @@ pub(super) fn close(
                     if derived_sets.contains(id.name.as_str())))
             })
         });
-    let ctx = Ctx::new(vals, source);
+    let ctx = Ctx::new(vals, source)
+        .with_const_strings(consts.strings)
+        .with_import_names(consts.imports);
     let evaluated = derived::expression_values(init, &ctx);
     if let Some(root) = check_projections(ctx, domains, exports) {
         domains.reasons.insert(
@@ -43,6 +46,7 @@ pub(super) fn close(
         );
         return;
     }
+    let mut fallback_rows = None;
     match evaluated {
         // A spread of a derived set that kept stored rows takes the plain path,
         // which also checks a tuple annotation against them.
@@ -50,7 +54,7 @@ pub(super) fn close(
             vals.insert(name.clone(), values);
         }
         Ok(values) if derived => {
-            if let Some(rows) = derived::rows(&values) {
+            if let Some(rows) = derived::rows(&values, Some(name.clone())) {
                 domains.arrays.insert(name.clone(), Arc::new(rows));
             }
             derived_sets.insert(name.clone());
@@ -58,6 +62,7 @@ pub(super) fn close(
             return;
         }
         Ok(values) => {
+            fallback_rows = derived::rows(&values, Some(name.clone()));
             vals.insert(name.clone(), values);
         }
         Err(why) if call => {
@@ -67,6 +72,9 @@ pub(super) fn close(
         Err(_) => {}
     }
     let Some((rows, widened)) = array.and_then(|a| rows(a, domains)) else {
+        if let Some(rows) = fallback_rows {
+            domains.arrays.insert(name, Arc::new(rows));
+        }
         return;
     };
     if annotation.is_some_and(|ty| super::super::types::matches_tuple(&ty.type_annotation, &rows)) {

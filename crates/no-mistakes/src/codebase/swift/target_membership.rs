@@ -1,4 +1,8 @@
-use super::{check_timeout, HashMap, PathBuf, SwiftPackageFacts, SwiftTargetFacts};
+use super::{
+    check_timeout, is_swift_manifest_file, HashMap, PathBuf, SwiftFactMap, SwiftFileFacts,
+    SwiftPackageFacts, SwiftTargetFacts,
+};
+use std::collections::BTreeSet;
 use std::path::Path;
 
 impl SwiftTargetFacts {
@@ -97,4 +101,72 @@ pub(super) fn target_index(
         }
     }
     index
+}
+
+pub(super) fn collect_swift_source_files(
+    all_files: &[PathBuf],
+    package_facts: &[SwiftPackageFacts],
+) -> Vec<PathBuf> {
+    let explicit_members: BTreeSet<&PathBuf> = package_facts
+        .iter()
+        .flat_map(|pkg| pkg.targets.values())
+        .flat_map(|t| t.members.iter())
+        .collect();
+    all_files
+        .iter()
+        .take_while(|_| check_timeout().is_ok())
+        .filter(|path| {
+            path.extension().and_then(|ext| ext.to_str()) == Some("swift")
+                && !is_swift_manifest_file(path)
+                && (explicit_members.contains(path)
+                    || package_facts.iter().any(|pkg| {
+                        path.starts_with(&pkg.package_root)
+                            || pkg
+                                .targets
+                                .values()
+                                .any(|target| target.membership(path).is_some())
+                    }))
+        })
+        .cloned()
+        .collect()
+}
+
+pub(super) fn index_parsed_swift_files(
+    facts: &mut SwiftFactMap,
+    parsed: Vec<(PathBuf, Option<SwiftFileFacts>)>,
+) {
+    for (path, file) in parsed.into_iter().take_while(|_| check_timeout().is_ok()) {
+        let Some(file) = file else {
+            facts.unread_files.insert(path);
+            continue;
+        };
+        if let Some(target) = &file.target {
+            facts
+                .files_by_target
+                .entry(target.clone())
+                .or_default()
+                .insert(file.path.clone());
+        }
+        for declaration in &file.declarations {
+            facts
+                .declarations
+                .entry(declaration.clone())
+                .or_default()
+                .insert(file.path.clone());
+        }
+        facts.files.insert(file.path.clone(), file);
+    }
+    for package in &facts.packages {
+        for target in package.targets.values() {
+            for member in &target.members {
+                if facts.files.contains_key(member) {
+                    facts
+                        .files_by_target
+                        .entry(target.name.clone())
+                        .or_default()
+                        .insert(member.clone());
+                }
+            }
+        }
+    }
 }

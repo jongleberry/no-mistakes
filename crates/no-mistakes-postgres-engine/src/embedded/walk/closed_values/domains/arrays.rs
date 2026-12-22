@@ -1,4 +1,5 @@
 mod close;
+pub(super) mod consts;
 use super::derived::{self, Ctx, Vals};
 use super::export_trust;
 use super::filtered;
@@ -8,7 +9,7 @@ use super::{
     unwrap_ts_wrappers, Arc, ArrayExpressionElement, BindingPattern, Declaration, Domains,
     Expression, Program, ScopeVisitor, Statement,
 };
-use crate::fx::FxHashSet;
+use crate::fx::{FxHashMap, FxHashSet};
 use close::close;
 use oxc_ast_visit::Visit;
 impl ScopeVisitor<'_> {
@@ -23,6 +24,8 @@ impl ScopeVisitor<'_> {
         let mut spreads = Vec::new();
         let mut strings = FxHashSet::default();
         let mut speculative = Vals::default();
+        let mut const_strings = FxHashMap::default();
+        let import_names = consts::collect_import_names(program);
         for stmt in &program.body {
             let decl = match stmt {
                 Statement::VariableDeclaration(v) => v,
@@ -38,6 +41,7 @@ impl ScopeVisitor<'_> {
                 continue;
             }
             for item in &decl.declarations {
+                consts::maybe_record_const_string(item, &mut const_strings);
                 let BindingPattern::BindingIdentifier(name) = &item.id else {
                     continue;
                 };
@@ -45,13 +49,15 @@ impl ScopeVisitor<'_> {
                     continue;
                 };
                 if let Expression::CallExpression(call) = init {
-                    let ctx = Ctx::new(&speculative, source);
+                    let ctx = Ctx::new(&speculative, source)
+                        .with_const_strings(&const_strings)
+                        .with_import_names(&import_names);
                     let values = match derived::expression_values(init, &ctx) {
                         Ok(values) => values,
                         Err(reason) => {
                             if matches!(unwrap_ts_wrappers(&call.callee),
-                                Expression::StaticMemberExpression(member)
-                                if matches!(member.property.name.as_str(), "filter" | "map" | "flatMap"))
+                                Expression::StaticMemberExpression(m)
+                                if matches!(m.property.name.as_str(), "filter" | "map" | "flatMap"))
                             {
                                 domains.reasons.insert(name.name.to_string(), reason);
                             }
@@ -59,10 +65,14 @@ impl ScopeVisitor<'_> {
                         }
                     };
                     let name = name.name.to_string();
-                    for (span, root) in ctx.receiver_reads() {
-                        uses.safe.insert(span);
-                        spreads.push((name.clone(), root));
-                    }
+                    consts::note_call_reads(
+                        init,
+                        &name,
+                        ctx,
+                        &speculative,
+                        &mut uses.safe,
+                        &mut spreads,
+                    );
                     if matches!(stmt, Statement::ExportDeclaration(_)) {
                         domains.exported.insert(name.clone());
                     }
@@ -82,38 +92,21 @@ impl ScopeVisitor<'_> {
                                 (Expression::ArrayExpression(_), true)
                             )
                         });
-                    let mut primitive = true;
-                    let mut chains = derived::Chains::default();
-                    for (index, element) in array.elements.iter().enumerate() {
-                        if let ArrayExpressionElement::SpreadElement(spread) = element {
-                            if let Expression::Identifier(source) =
-                                unwrap_ts_wrappers(&spread.argument)
-                            {
-                                uses.safe.insert(source.span.start);
-                                if !strings.contains(source.name.as_str()) {
-                                    primitive = false;
-                                    spreads.push((name.clone(), source.name.to_string()));
-                                }
-                            } else {
-                                primitive = false;
-                                derived::note_spread(
-                                    &spread.argument,
-                                    index,
-                                    &mut uses.safe,
-                                    &mut chains,
-                                );
-                            }
-                        } else {
-                            primitive &= matches!(
-                                element.as_expression().map(unwrap_ts_wrappers),
-                                Some(Expression::StringLiteral(_))
-                            );
-                        }
-                    }
+                    let (primitive, chains) = consts::scan_array_elements(
+                        array,
+                        &name,
+                        &strings,
+                        &mut uses.safe,
+                        &mut spreads,
+                    );
                     let shared = derived::shared_roots(
                         array,
                         &name,
                         &mut speculative,
+                        consts::Consts {
+                            strings: &const_strings,
+                            imports: &import_names,
+                        },
                         source,
                         &mut uses.safe,
                         chains,
@@ -152,37 +145,48 @@ impl ScopeVisitor<'_> {
         let mut vals = Vals::default();
         let mut derived_sets = FxHashSet::default();
         let mut candidates = candidates.into_iter().peekable();
-        derived::walk_module_order(program, source, &mut vals, &mut |event, vals| match event {
-            derived::ModuleEvent::Candidate(start) => {
-                let vals = vals.expect("candidate event carries vals");
-                if let Some(candidate) = candidates.next_if(|c| c.1.span().start == start) {
-                    if unsafe_names.contains(&candidate.0) {
-                        // An escaping result cannot supply values, but its input can still be pure.
-                        let ctx = Ctx::new(vals, source);
-                        let _ = derived::expression_values(candidate.1, &ctx);
-                        let _ = close::check_projections(ctx, domains, &exports);
-                    } else {
-                        close(
-                            candidate,
-                            vals,
-                            &mut derived_sets,
-                            source,
-                            domains,
-                            &exports,
-                        );
+        derived::walk_module_order(
+            program,
+            source,
+            &mut vals,
+            &mut |event, vals, active_consts| match event {
+                derived::ModuleEvent::Candidate(start) => {
+                    let vals = vals.expect("candidate event carries vals");
+                    if let Some(candidate) = candidates.next_if(|c| c.1.span().start == start) {
+                        if unsafe_names.contains(&candidate.0) {
+                            let ctx = Ctx::new(vals, source)
+                                .with_const_strings(active_consts)
+                                .with_import_names(&import_names);
+                            let _ = derived::expression_values(candidate.1, &ctx);
+                            let _ = close::check_projections(ctx, domains, &exports);
+                        } else {
+                            close(
+                                candidate,
+                                vals,
+                                consts::Consts {
+                                    strings: active_consts,
+                                    imports: &import_names,
+                                },
+                                &mut derived_sets,
+                                source,
+                                domains,
+                                &exports,
+                            );
+                        }
                     }
                 }
-            }
-            derived::ModuleEvent::PureJoin(ctx, end) => {
-                if close::check_projections(ctx, domains, &exports).is_none() {
-                    domains.reassigned.effects.remove(&end);
+                derived::ModuleEvent::PureJoin(ctx, end) => {
+                    if close::check_projections(ctx, domains, &exports).is_none() {
+                        domains.reassigned.effects.remove(&end);
+                    }
                 }
-            }
-        });
+            },
+        );
         domains.filtered = filtered::values(program, &vals, &unsafe_names, source)
             .into_iter()
             .collect();
         domains.collect_loop_joins(program, source);
         domains.values = vals;
+        domains.module_const_strings = const_strings;
     }
 }

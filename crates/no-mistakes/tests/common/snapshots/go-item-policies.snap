@@ -1,0 +1,42 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "go-item-policies": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "receipts.go",
+          "line": 12,
+          "message": "DynamoDB item/key on table `receipts` omits required tenant key attribute `tenantId`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.GetItem(ctx, &db.GetItemInput{",
+          "target": "missing-tenant-key"
+        },
+        {
+          "file": "receipts.go",
+          "line": 20,
+          "message": "DynamoDB PutItem on table `receipts` omits configured TTL attribute `expiresAt`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_, err := client.PutItem(ctx, &db.PutItemInput{",
+          "target": "missing-ttl"
+        },
+        {
+          "file": "receipts.go",
+          "line": 20,
+          "message": "DynamoDB item/key on table `receipts` omits required tenant key attribute `tenantId`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_, err := client.PutItem(ctx, &db.PutItemInput{",
+          "target": "missing-tenant-key"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

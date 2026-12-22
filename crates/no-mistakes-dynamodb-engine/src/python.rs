@@ -6,6 +6,7 @@ mod conditions;
 mod exprs;
 mod operations;
 mod paginator;
+mod response;
 mod retry;
 pub mod syntax;
 
@@ -41,7 +42,7 @@ pub fn extract(file: &str, source: &str, module: Option<&ModModule>) -> DynamoFi
         loop_state: LoopState::None,
         retry: None,
     };
-    walker.stmts(&module.body, &mut initial_scope());
+    walker.scope_body(&module.body, &mut bindings::initial_scope());
     facts.unresolved_send_lines.sort_unstable();
     facts.unresolved_send_lines.dedup();
     facts
@@ -60,18 +61,7 @@ pub(super) struct Walker<'a> {
 }
 
 impl Walker<'_> {
-    pub(super) fn stmts(&mut self, body: &[Stmt], scope: &mut Scope) {
-        for (index, stmt) in body.iter().enumerate() {
-            let prev = self.retry;
-            if self.loop_state == LoopState::None {
-                self.retry = retry::outside(&body[index..]);
-            }
-            self.stmt(stmt, scope);
-            self.retry = prev;
-        }
-    }
-
-    fn stmt(&mut self, stmt: &Stmt, scope: &mut Scope) {
+    pub(super) fn stmt(&mut self, stmt: &Stmt, scope: &mut Scope) {
         match stmt {
             Stmt::Import(node) => bindings::apply_import(node, scope),
             Stmt::ImportFrom(node) => bindings::apply_import_from(node, scope),
@@ -193,8 +183,4 @@ impl Walker<'_> {
     pub(super) fn expr(&mut self, expr: &Expr, scope: &Scope) {
         exprs::walk_expr(self, expr, scope);
     }
-}
-
-fn initial_scope() -> Scope {
-    Scope::from([("range".to_owned(), Binding::BuiltinRange)])
 }

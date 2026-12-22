@@ -16,20 +16,16 @@ pub(super) fn apply(
     let Some(key) = field(op.operation) else {
         return;
     };
-    let ancestors =
-        std::iter::successors(c.parent(), |n| n.parent()).take_while(|n| *n != function);
-    let Some(loop_node) = ancestors.clone().find(|n| n.kind() == "for_statement") else {
-        let returned = ancestors.take(2).any(|n| n.kind() == "return_statement");
-        if returned || forwarded(c, s, key) == Some(true) {
-            Path::Return
-        } else {
-            Path::Discard
-        }
-        .apply(op);
+    let fallback = || super::response::classify(c, s, key);
+    let Some(loop_node) = std::iter::successors(c.parent(), Node::parent)
+        .take_while(|n| *n != function && n.kind() != "func_literal")
+        .find(|n| n.kind() == "for_statement")
+    else {
+        fallback().apply(op);
         return;
     };
     if children(loop_node).any(|child| child.kind() == "range_clause") {
-        Path::Discard.apply(op);
+        fallback().apply(op);
         return;
     }
     let time = packages
@@ -38,34 +34,11 @@ pub(super) fn apply(
         .map(|p| p.0);
     let path =
         batch::get(body, "RequestItems", s).and_then(|req| prove(c, req, loop_node, key, s, time));
-    path.unwrap_or(Path::Uncertain).apply(op);
+    path.unwrap_or_else(fallback).apply(op);
 }
 
-fn compact(n: Node<'_>, s: &str) -> String {
+pub(super) fn compact(n: Node<'_>, s: &str) -> String {
     text(n, s).split_whitespace().collect()
-}
-
-fn bounded(n: Node<'_>, s: &str) -> bool {
-    let Some(clause) = n.named_child(0).filter(|n| n.kind() == "for_clause") else {
-        return false;
-    };
-    let (Some(init), Some(test), Some(step)) = (
-        clause.child_by_field_name("initializer"),
-        clause.child_by_field_name("condition"),
-        clause.child_by_field_name("update"),
-    ) else {
-        return false;
-    };
-    let Some(id) = init.child_by_field_name("left") else {
-        return false;
-    };
-    let id = text(id, s);
-    compact(init, s) == format!("{id}:=0")
-        && compact(step, s) == format!("{id}++")
-        && compact(test, s)
-            .strip_prefix(&format!("{id}<"))
-            .and_then(|v| v.parse::<u32>().ok())
-            .is_some_and(|v| v > 1)
 }
 
 fn sleep(stmt: Node<'_>, s: &str, time: Option<&str>) -> bool {
@@ -109,22 +82,33 @@ fn prove(
     let response = text(lhs.named_child(0)?, s);
     let err = text(lhs.named_child(1)?, s);
     let pending = text(req, s);
-    if response == pending || err == pending {
+    if req.kind() != "identifier" || response == pending || err == pending {
         return None;
     }
     if let [guard, rest @ ..] = tail {
-        if compact(*guard, s) == format!("if{err}!=nil{{return{err}}}") {
+        if super::response::guard(*guard, s, &format!("{err}!=nil")) {
             tail = rest;
         }
     }
+    let full = || {
+        // A for-clause may rebind or index the request between calls.
+        let header = children(n).find(|c| c.kind() == "for_clause")?;
+        let mut stack = vec![header];
+        while let Some(part) = stack.pop() {
+            if part.kind() == "identifier" && text(part, s) == pending {
+                return None;
+            }
+            stack.extend(children(part));
+        }
+        super::bounds::bounded(n, s).then_some(Path::Full)
+    };
     let Some((update, rest)) = tail.split_first() else {
-        return Some(Path::Full);
+        return full();
     };
     if sleep(*update, s, time) && rest.is_empty() {
-        return Some(Path::Full);
+        return full();
     }
-    if req.kind() != "identifier"
-        || response == "_"
+    if response == "_"
         || update.kind() != "assignment_statement"
         || compact(*update, s) != format!("{pending}={response}.{key}")
     {
@@ -132,7 +116,7 @@ fn prove(
     }
     tail = rest;
     if let [guard, rest @ ..] = tail {
-        if compact(*guard, s) == format!("iflen({pending})==0{{break}}") {
+        if super::response::guard(*guard, s, &format!("len({pending})==0")) {
             tail = rest;
         }
     }
@@ -142,27 +126,7 @@ fn prove(
         _ => return None,
     };
     Some(Path::Subset {
-        bounded: bounded(n, s),
+        bounded: super::bounds::bounded(n, s),
         delay,
     })
-}
-
-fn forwarded(c: Node<'_>, s: &str, key: &str) -> Option<bool> {
-    let stmt = c.parent()?.parent()?;
-    if call(stmt) != Some(c) {
-        return None;
-    }
-    let lhs = stmt.child_by_field_name("left")?;
-    let out = text(lhs.named_child(0)?, s);
-    if out == "_" {
-        return None;
-    }
-    let next = stmt.next_named_sibling()?;
-    if next.kind() != "return_statement" {
-        return None;
-    }
-    Some(
-        children(next.named_child(0)?)
-            .any(|v| text(v, s) == out || compact(v, s) == format!("{out}.{key}")),
-    )
 }

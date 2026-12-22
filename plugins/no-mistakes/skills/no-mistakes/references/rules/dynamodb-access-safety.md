@@ -5,8 +5,11 @@ Static AST analysis for Rust (`aws-sdk-dynamodb`) and TypeScript/JavaScript
 
 Add `go` to `options.languages` for direct AWS SDK v2 reads, writes, batch and transaction
 calls using inline input literals on local New or NewFromConfig clients.
-If a read is unanalyzable, expose the SDK constructor and input in the same
-function. Go parse failures are reported only for files mentioning the SDK path.
+For an `unanalyzable` read, write, batch or transaction, expose the SDK constructor
+and inline request in the same function. This includes `PutItem`, `UpdateItem`,
+`DeleteItem`, `BatchGetItem`, `BatchWriteItem`, `TransactGetItems` and
+`TransactWriteItems`. A concrete unrelated receiver can disambiguate a
+same-named method. Go parse failures are reported only for files mentioning the SDK path.
 
 Add `python` to `options.languages` for `boto3` low-level clients, sessions,
 paginators, and `Table` resources. Dynamic `**kwargs` calls, dynamic
@@ -14,10 +17,13 @@ paginators, and `Table` resources. Dynamic `**kwargs` calls, dynamic
 arguments are reported as unanalyzable. Python parse failures are reported
 only for files mentioning `boto3`.
 
-For batch calls, return the response or use a counted loop (Go
+For `unproven-batch-handling`, return the response (including after an error
+guard), raise or return on nonempty leftovers, or retry the subset. For
+`unproven-retry-bound`, expose a literal or same-file integer constant as the
+attempt limit. Use a counted loop (Go
 `for i := 0; i < 4; i++`, Python `for i in range(4)`). Pass a local
 `RequestItems` variable, assign it directly from the response's
-`UnprocessedKeys` for gets or `UnprocessedItems` for writes, break if
+`UnprocessedKeys` for gets or `UnprocessedItems` for writes, break or return if
 empty, then call `time.Sleep(time.Second)` or `time.sleep(1)`. Keep the
 delay unconditional on the retry path. Handle any remaining entries after
 exhaustion. Indirect updates and conditional delays remain unproven.

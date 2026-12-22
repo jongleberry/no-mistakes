@@ -26,7 +26,7 @@ fn native_batch_paths() {
                 Retry::BoundedWithBackoff,
                 Retry::None,
                 Retry::RetryingFullBatch,
-                Retry::UnboundedLoop,
+                Retry::Unknown,
                 Retry::Unknown
             ],
             "{file}"
@@ -73,4 +73,103 @@ fn pagination_and_single_requests_are_not_batch_retries() {
             }
         }
     }
+}
+
+fn review_facts(name: &str) -> no_mistakes_dynamodb_engine::facts::DynamoFileFacts {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture")
+        .join(name);
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_file_facts(&path, name, &source, &[]).unwrap();
+    assert!(facts.parse_error.is_none());
+    facts
+}
+
+#[test]
+fn native_response_handling_and_retry_bounds() {
+    use no_mistakes_dynamodb_engine::evaluate::{evaluate_facts, DynamodbAccessSafetyOptions};
+    let options = DynamodbAccessSafetyOptions {
+        languages: vec!["go".into(), "python".into()],
+        ..Default::default()
+    };
+    for (name, expected) in [
+        (
+            "native-review/delivery.go",
+            vec![
+                Batch::ReturnedToCaller,
+                Batch::ReturnedToCaller,
+                Batch::HandledOnlyUnprocessed,
+                Batch::Discarded,
+                Batch::HandledOnlyUnprocessed,
+                Batch::HandledOnlyUnprocessed,
+                Batch::HandledOnlyUnprocessed,
+                Batch::Unknown,
+                Batch::HandledOnlyUnprocessed,
+                Batch::ReturnedToCaller,
+            ],
+        ),
+        (
+            "native-review/delivery.py",
+            vec![
+                Batch::HandledOnlyUnprocessed,
+                Batch::HandledOnlyUnprocessed,
+                Batch::Discarded,
+                Batch::Unknown,
+                Batch::HandledOnlyUnprocessed,
+                Batch::HandledOnlyUnprocessed,
+                Batch::ReturnedToCaller,
+                Batch::Discarded,
+                Batch::HandledOnlyUnprocessed,
+                Batch::Unknown,
+                Batch::ReturnedToCaller,
+            ],
+        ),
+    ] {
+        let facts = review_facts(name);
+        assert_eq!(
+            facts
+                .operations
+                .iter()
+                .map(|op| op.unprocessed)
+                .collect::<Vec<_>>(),
+            expected,
+            "{name}"
+        );
+        assert_eq!(facts.operations[4].retry, Retry::BoundedWithBackoff);
+        let report = evaluate_facts("dynamodb-access-safety", &[facts], None, &options).unwrap();
+        for target in ["unproven-retry-bound", "unproven-batch-handling"] {
+            assert_eq!(
+                report
+                    .findings
+                    .iter()
+                    .filter(|f| f.target.as_deref() == Some(target))
+                    .count(),
+                if target == "unproven-batch-handling" && name.ends_with(".py") {
+                    2
+                } else {
+                    1
+                },
+                "{name}"
+            );
+        }
+    }
+}
+
+#[test]
+fn go_transaction_scalar_types_and_unrelated_receivers() {
+    use no_mistakes_dynamodb_engine::evaluate::{evaluate_facts, DynamodbAccessSafetyOptions};
+    let options = DynamodbAccessSafetyOptions {
+        languages: vec!["go".into()],
+        ..Default::default()
+    };
+    let facts = review_facts("native-review/transactions.go");
+    let report = evaluate_facts("dynamodb-access-safety", &[facts], None, &options).unwrap();
+    assert_eq!(
+        report.findings.iter().map(|f| f.line).collect::<Vec<_>>(),
+        [17, 48, 81]
+    );
+    let writes = review_facts("native-retry/batch.go");
+    assert_eq!(writes.operations[10].written_string_attributes.len(), 1);
+    let unrelated = review_facts("native-unresolved/store.go");
+    assert_eq!(unrelated.unresolved_send_lines, [20, 34, 40, 45]);
 }

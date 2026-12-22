@@ -16,6 +16,7 @@ pub(crate) enum Path {
     #[default]
     Discard,
     Return,
+    Checked,
     Full,
     Subset {
         bounded: bool,
@@ -28,13 +29,14 @@ impl Path {
     pub(crate) fn apply(self, op: &mut DynamoOperationFact) {
         (op.unprocessed, op.retry) = match self {
             Self::Discard => (Batch::Discarded, Retry::None),
+            Self::Checked => (Batch::HandledOnlyUnprocessed,Retry::None),
             Self::Return => (Batch::ReturnedToCaller, Retry::None),
             Self::Full => (Batch::RetriedFullBatch, Retry::RetryingFullBatch),
             Self::Uncertain => (Batch::Unknown, Retry::Unknown),
             Self::Subset { bounded, delay } => (
                 Batch::HandledOnlyUnprocessed,
                 if !bounded {
-                    Retry::UnboundedLoop
+                    Retry::Unknown
                 } else if delay {
                     Retry::BoundedWithBackoff
                 } else {

@@ -44,21 +44,44 @@ fn size(op: &mut DynamoOperationFact, n: Node<'_>, s: &str) -> Option<usize> {
         .sum()
 }
 
-fn attributes(n: Node<'_>, s: &str) -> Option<(BTreeMap<String, String>, bool)> {
+fn binary(value: Node<'_>, s: &str) -> Option<Vec<u8>> {
+    let ty = value.child_by_field_name("type")?;
+    if text(ty, s) != "[]byte" {
+        return None;
+    }
+    if let Some(operand) = value.child_by_field_name("operand") {
+        return Some(literal(operand, s)?.as_bytes().to_vec());
+    }
+    children(body(value)?)
+        .map(|n| text(n, s).parse().ok())
+        .collect()
+}
+
+fn attribute(v: Node<'_>, s: &str, typed: bool) -> Option<String> {
+    let ty = v.named_child(0)?.child_by_field_name("type")?;
+    let kind = text(ty, s).rsplit_once(".AttributeValueMember")?.1;
+    let value = get(body(v)?, "Value", s)?;
+    if !typed {
+        return (kind == "S")
+            .then(|| literal(value, s).map(str::to_owned))
+            .flatten();
+    }
+    match kind {
+        "S" | "N" => Some(format!("{kind}:{}", literal(value, s)?)),
+        "BOOL" if matches!(value.kind(), "true" | "false") => {
+            Some(format!("BOOL:{}", text(value, s)))
+        }
+        "B" => Some(format!("B:{:?}", binary(value, s)?)),
+        _ => None,
+    }
+}
+
+fn attributes(n: Node<'_>, s: &str, typed: bool) -> Option<(BTreeMap<String, String>, bool)> {
     let fields = entries(n, s)?;
     let count = fields.len();
     let map: BTreeMap<_, _> = fields
         .into_iter()
-        .filter_map(|(k, v)| {
-            let ty = v.named_child(0)?.child_by_field_name("type")?;
-            if !text(ty, s).ends_with(".AttributeValueMemberS") {
-                return None;
-            }
-            Some((
-                k.to_owned(),
-                literal(get(body(v)?, "Value", s)?, s)?.to_owned(),
-            ))
-        })
+        .filter_map(|(k, v)| Some((k.to_owned(), attribute(v, s, typed)?)))
         .collect();
     let complete = map.len() == count && count > 0;
     Some((map, complete))
@@ -71,7 +94,7 @@ fn target(n: Node<'_>, s: &str, aws: Option<&str>) -> Option<DynamoTransactionTa
     super::apply(&mut item, "TableName", get(fields, "TableName", s)?, s, aws);
     let is_item = action == "Put";
     let (attrs, complete) = get(fields, if is_item { "Item" } else { "Key" }, s)
-        .and_then(|v| attributes(v, s))
+        .and_then(|v| attributes(v, s, true))
         .unwrap_or_default();
     Some(DynamoTransactionTarget {
         table: item.table,
@@ -108,7 +131,7 @@ pub(super) fn apply(
             if let Some(fields) = entries(v, s) {
                 op.written_attributes =
                     StaticValue::Known(fields.into_iter().map(|p| p.0.to_owned()).collect());
-                op.written_string_attributes = attributes(v, s).unwrap_or_default().0;
+                op.written_string_attributes = attributes(v, s, false).unwrap_or_default().0;
             }
         }
     }

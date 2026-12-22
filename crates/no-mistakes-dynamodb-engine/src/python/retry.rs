@@ -10,7 +10,7 @@ use ruff_python_ast::{Expr, ExprCall, Number, Stmt, UnaryOp};
 use ruff_text_size::Ranged;
 
 #[derive(Clone, Copy)]
-pub(super) struct Proof(u32, Path);
+pub(super) struct Proof(pub(super) u32, pub(super) Path);
 
 pub(super) fn apply(proof: Option<Proof>, call: &ExprCall, op: &mut DynamoOperationFact) {
     if field(op.operation).is_none() {
@@ -19,19 +19,15 @@ pub(super) fn apply(proof: Option<Proof>, call: &ExprCall, op: &mut DynamoOperat
     proof
         .filter(|p| p.0 == call.start().to_u32())
         .map(|p| p.1)
-        .unwrap_or(if op.in_loop {
-            Path::Uncertain
-        } else {
-            Path::Discard
-        })
+        .unwrap_or(Path::Uncertain)
         .apply(op);
 }
 
-fn name(expr: &Expr) -> Option<&str> {
+pub(super) fn name(expr: &Expr) -> Option<&str> {
     expr.as_name_expr().map(|n| n.id.as_str())
 }
 
-fn assignment(stmt: &Stmt) -> Option<(&str, &Expr)> {
+pub(super) fn assignment(stmt: &Stmt) -> Option<(&str, &Expr)> {
     let Stmt::Assign(a) = stmt else { return None };
     let [target] = a.targets.as_slice() else {
         return None;
@@ -39,7 +35,7 @@ fn assignment(stmt: &Stmt) -> Option<(&str, &Expr)> {
     Some((name(target)?, &a.value))
 }
 
-fn subset(expr: &Expr, response: &str, key: &str) -> bool {
+pub(super) fn subset(expr: &Expr, response: &str, key: &str) -> bool {
     match expr {
         Expr::Subscript(s) => {
             name(&s.value) == Some(response) && str_literal(&s.slice).as_deref() == Some(key)
@@ -64,7 +60,7 @@ fn subset(expr: &Expr, response: &str, key: &str) -> bool {
     }
 }
 
-fn key(call: &ExprCall) -> Option<&'static str> {
+pub(super) fn key(call: &ExprCall) -> Option<&'static str> {
     match call.func.as_attribute_expr()?.attr.as_str() {
         "batch_get_item" => Some("UnprocessedKeys"),
         "batch_write_item" => Some("UnprocessedItems"),
@@ -72,27 +68,21 @@ fn key(call: &ExprCall) -> Option<&'static str> {
     }
 }
 
-pub(super) fn outside(body: &[Stmt]) -> Option<Proof> {
-    if let Stmt::Return(r) = body.first()? {
-        return Some(Proof(
-            returned_call(r.value.as_deref()?)?.start().to_u32(),
-            Path::Return,
-        ));
-    }
-    let (id, value) = assignment(body.first()?)?;
-    let call = value.as_call_expr()?;
-    let Stmt::Return(r) = body.get(1)? else {
-        return None;
-    };
-    let ret = r.value.as_deref()?;
-    (name(ret) == Some(id) || subset(ret, id, key(call)?))
-        .then_some(Proof(call.start().to_u32(), Path::Return))
-}
-
 pub(super) fn bounded(expr: &Expr, scope: &Scope) -> bool {
+    let Expr::Call(call) = expr else {
+        return false;
+    };
+    let [limit] = &*call.arguments.args else {
+        return false;
+    };
+    let bound = int_literal(limit).or_else(|| match scope.get(name(limit)?)? {
+        Binding::IntVar(n) => *n,
+        _ => None,
+    });
     matches!(scope.get("range"), Some(Binding::BuiltinRange))
-        && matches!(expr,Expr::Call(c) if name(&c.func)==Some("range") && c.arguments.keywords.is_empty()
-        && matches!(&*c.arguments.args,[n] if int_literal(n).is_some_and(|v|v>1)))
+        && name(&call.func) == Some("range")
+        && call.arguments.keywords.is_empty()
+        && bound.is_some_and(|n| n > 1)
 }
 
 fn sleep(stmt: &Stmt, scope: &Scope) -> bool {
@@ -132,7 +122,7 @@ pub(super) fn inside(
     }
     let proof = |path| Some(Proof(call.start().to_u32(), path));
     let Some((target, rhs)) = body.get(1).and_then(assignment) else {
-        return if body.len() == 1 || (body.len() == 2 && sleep(&body[1], scope)) {
+        return if bounded && (body.len() == 1 || (body.len() == 2 && sleep(&body[1], scope))) {
             proof(Path::Full)
         } else {
             None
@@ -144,8 +134,7 @@ pub(super) fn inside(
     let mut tail = &body[2..];
     if let [Stmt::If(i), rest @ ..] = tail {
         if matches!(i.test.as_ref(),Expr::UnaryOp(u) if u.op==UnaryOp::Not && name(&u.operand)==Some(pending))
-            && matches!(&*i.body, [Stmt::Break(_)])
-            && i.elif_else_clauses.is_empty()
+            && super::response::exits(i)
         {
             tail = rest;
         }
@@ -158,7 +147,7 @@ pub(super) fn inside(
     proof(Path::Subset { bounded, delay })
 }
 
-fn returned_call(expr: &Expr) -> Option<&ExprCall> {
+pub(super) fn returned_call(expr: &Expr) -> Option<&ExprCall> {
     let (receiver, k) = match expr {
         Expr::Subscript(sub) => (sub.value.as_ref(), sub.slice.as_ref()),
         Expr::Call(c) => {

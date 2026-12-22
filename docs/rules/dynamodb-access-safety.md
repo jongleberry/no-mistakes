@@ -7,8 +7,10 @@ C# and Swift reads share these checks. A local AmazonDynamoDBClient calling Scan
 
 Go SDK v2 reads use the same table and index checks. A direct scan on a
 local SDK client is evidence. A method called `Scan` on an unrelated client
-is insufficient. A call shaped like an SDK read with an untraced receiver
-is reported as unanalyzable because the table and read limits cannot be verified.
+is insufficient. An untraced receiver or input can make a read,
+write, batch or transaction unanalyzable. For example, passing a prebuilt
+request to a DynamoDB client's `PutItem` hides the table and item. A local
+cache's `PutItem` method alone gives no evidence of a DynamoDB write.
 
 Python `boto3` low-level clients, sessions, paginators, and `Table` resources
 use the same table, index, key-condition, tenant/TTL, batch, transaction, and
@@ -22,6 +24,16 @@ Both Go and Python distinguish resending an entire batch from passing only
 For example, a counted loop that replaces the request with the returned subset
 and sleeps before retrying avoids the warning. A branch that can continue
 before the delay prevents that proof.
+
+Returning a batch response after an error guard or exiting on a nonempty
+unprocessed subset also accounts for the response. An unused result is a
+discard. Passing the result to an opaque helper leaves its handling unproven.
+A limit supplied at runtime can be valid even when the checker cannot prove
+its value. Indexed chunks can differ between iterations.
+
+Go transaction comparisons retain the types of literal string, number,
+Boolean and readable binary values. A string `"1"` and a number `1` identify
+different targets.
 
 ## Why and when
 

@@ -87,6 +87,9 @@ pub(super) fn possible_read(
     let Some((receiver, field)) = candidate(call, source) else {
         return false;
     };
+    if sdk.is_some_and(|pkg| unrelated(receiver, source, pkg)) {
+        return false;
+    }
     let Some(origins) = origins else { return true };
     origins.plausible(receiver, source)
         || sdk.is_some_and(|alias| {
@@ -94,4 +97,74 @@ pub(super) fn possible_read(
                 .and_then(|n| super::input(n, source, alias, text(field, source)))
                 .is_some()
         })
+}
+
+// An explicit concrete type is stronger evidence than a coincidentally
+// matching method name. Unknown interfaces and factory results stay unresolved.
+fn unrelated(receiver: Node<'_>, source: &str, sdk: &str) -> bool {
+    let Some(function) = std::iter::successors(receiver.parent(), Node::parent)
+        .find(|n| matches!(n.kind(), "function_declaration" | "method_declaration"))
+    else {
+        return false;
+    };
+    let id = text(receiver, source);
+    let mut pending = vec![function];
+    while let Some(n) = pending.pop() {
+        if n.start_byte() >= receiver.start_byte() {
+            continue;
+        }
+        if n.kind() == "identifier"
+            && text(n, source) == id
+            && stable(function, source, id, Some(n))
+        {
+            if let Some(ty) = declared_type(n) {
+                let ty = text(ty, source).trim_start_matches('*');
+                if let Some((pkg, _)) = ty.split_once('.') {
+                    return pkg != sdk;
+                }
+                return function.parent().is_some_and(|root| {
+                    super::children(root)
+                        .filter(|decl| decl.kind() == "type_declaration")
+                        .flat_map(super::children)
+                        .any(|spec| {
+                            spec.child_by_field_name("name")
+                                .is_some_and(|name| text(name, source) == ty)
+                                && spec
+                                    .child_by_field_name("type")
+                                    .is_some_and(|body| body.kind() == "struct_type")
+                        })
+                });
+            }
+        }
+        pending.extend(super::children(n));
+    }
+    false
+}
+
+fn declared_type(id: Node<'_>) -> Option<Node<'_>> {
+    let parent = id.parent()?;
+    let value = match parent.kind() {
+        "parameter_declaration" | "var_spec" if parent.child_by_field_name("name") == Some(id) => {
+            if let Some(ty) = parent.child_by_field_name("type") {
+                return Some(ty);
+            }
+            parent.child_by_field_name("value")?.named_child(0)?
+        }
+        "expression_list"
+            if parent.parent()?.kind() == "short_var_declaration"
+                && parent.named_child_count() == 1 =>
+        {
+            parent
+                .parent()?
+                .child_by_field_name("right")?
+                .named_child(0)?
+        }
+        _ => return None,
+    };
+    let value = if value.kind() == "unary_expression" {
+        value.named_child(0)?
+    } else {
+        value
+    };
+    value.child_by_field_name("type")
 }

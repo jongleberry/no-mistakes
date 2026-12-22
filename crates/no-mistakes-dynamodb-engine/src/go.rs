@@ -1,6 +1,8 @@
 mod batch;
+mod bounds;
 mod literal;
 mod paginator;
+mod response;
 mod retry;
 pub mod syntax;
 mod unresolved;

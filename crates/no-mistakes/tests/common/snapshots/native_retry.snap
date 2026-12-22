@@ -30,18 +30,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "batch.go",
           "line": 31,
-          "message": "DynamoDB retry loop has no static upper bound; add a max retry limit and backoff delay.",
+          "message": "Cannot prove the retry limit. Use a counted loop with a literal or same-file constant bound.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "out, _ := client.BatchGetItem(ctx, &db.BatchGetItemInput{RequestItems: pending})",
-          "target": "unbounded-retry-loop"
+          "target": "unproven-retry-bound"
         },
         {
           "file": "batch.go",
           "line": 36,
-          "message": "Cannot prove this DynamoDB batch loop retries only UnprocessedKeys/UnprocessedItems on every continuing path.",
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "out, _ := client.BatchGetItem(ctx, &db.BatchGetItemInput{RequestItems: pending})",
-          "target": "unbounded-retry-loop"
+          "target": "unproven-batch-handling"
         },
         {
           "file": "batch.go",
@@ -110,18 +110,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "batch.py",
           "line": 21,
-          "message": "DynamoDB retry loop has no static upper bound; add a max retry limit and backoff delay.",
+          "message": "Cannot prove the retry limit. Use a counted loop with a literal or same-file constant bound.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "response = client.batch_write_item(RequestItems=pending)",
-          "target": "unbounded-retry-loop"
+          "target": "unproven-retry-bound"
         },
         {
           "file": "batch.py",
           "line": 25,
-          "message": "Cannot prove this DynamoDB batch loop retries only UnprocessedKeys/UnprocessedItems on every continuing path.",
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "response = client.batch_get_item(RequestItems=pending)",
-          "target": "unbounded-retry-loop"
+          "target": "unproven-batch-handling"
         },
         {
           "file": "batch.py",
@@ -134,18 +134,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "batch.py",
           "line": 40,
-          "message": "Cannot prove this DynamoDB batch loop retries only UnprocessedKeys/UnprocessedItems on every continuing path.",
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "result = client.batch_write_item(RequestItems=pending)",
-          "target": "unbounded-retry-loop"
+          "target": "unproven-batch-handling"
         },
         {
           "file": "batch.py",
           "line": 45,
-          "message": "Cannot prove this DynamoDB batch loop retries only UnprocessedKeys/UnprocessedItems on every continuing path.",
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "result = client.batch_get_item(RequestItems=pending)",
-          "target": "unbounded-retry-loop"
+          "target": "unproven-batch-handling"
         }
       ],
       "warnings": []

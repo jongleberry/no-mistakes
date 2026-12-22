@@ -25,15 +25,54 @@ For example, a counted loop that replaces the request with the returned subset
 and sleeps before retrying avoids the warning. A branch that can continue
 before the delay prevents that proof.
 
-Returning a batch response after an error guard or exiting on a nonempty
-unprocessed subset also accounts for the response. An unused result is a
+A caller can return the response after an error guard. When leftovers
+are nonempty, surface a failure (raise, panic or return an error), return
+the leftovers or retry them. A break, continue, bare return or return of
+nil or None alone drops the work. When the pending set is empty, breaking
+or returning safely ends the retry loop. An unused result is a
 discard. Passing the result to an opaque helper leaves its handling unproven.
 A limit supplied at runtime can be valid even when the checker cannot prove
 its value. Indexed chunks can differ between iterations.
 
-Go transaction comparisons retain the types of literal string, number,
-Boolean and readable binary values. A string `"1"` and a number `1` identify
+Go transaction comparisons retain the types of literal string, number
+and readable binary values. A string `"1"` and a number `1` identify
 different targets.
+
+Go can check inline keys and items for a configured tenant attribute
+and writes for a configured TTL attribute. An imported type or a struct
+with promoted methods could be a DynamoDB client. The Go check can rule
+out a receiver when it traces the type to a concrete same-file struct
+without embedded fields.
+
+### Batch outcomes and receiver origins
+
+The saved `native-outcomes/exits.{go,py,js}` examples iterate over independent batches. Each branch runs with nonempty leftovers. “Discard” means a finding, “handled” means the caller gets the data or a failure, and “unproven” means the checker cannot verify handling. The TypeScript column records the current adapter's output on JavaScript. “Quiet” means no diagnostic even though handling is unclear or the items are lost.
+
+| Branch action | Go | Python | TypeScript |
+| --- | --- | --- | --- |
+| Break | Discard | Discard | Quiet |
+| Continue | Discard | Discard | Quiet |
+| Bare return | Discard | Discard | Discard |
+| Return nil, None or null | Discard | Discard | Quiet |
+| Return an explicit error | Handled | Handled | Handled |
+| Return leftovers | Handled | Handled | Handled |
+| Raise or throw | See panic | Handled | Handled |
+| Panic | Handled | See raise | See throw |
+| Log only | Unproven | Unproven | Quiet |
+| Call a callback | Unproven | Unproven | Quiet |
+| Return an opaque helper result | Unproven | Unproven | Quiet |
+
+In `native-outcomes/receivers.{go,py,js}` each call has DynamoDB evidence but no traceable client construction. “Unknown” means an `unanalyzable` report. Inheritance models embedding and structural types model interfaces where appropriate.
+
+| Receiver origin | Go | Python | TypeScript |
+| --- | --- | --- | --- |
+| Parameter | Unknown | Unknown | Unknown |
+| Field | Unknown | Unknown | Unknown |
+| Embedded or inherited | Unknown | Unknown | Unknown |
+| Interface or protocol | Unknown | Unknown | Unknown |
+| Imported type | Unknown | Unknown | Unknown |
+| Alias of unknown client | Unknown | Unknown | Unknown |
+| Factory result | Unknown | Unknown | Unknown |
 
 ## Why and when
 

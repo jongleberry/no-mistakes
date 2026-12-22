@@ -173,3 +173,25 @@ fn go_transaction_scalar_types_and_unrelated_receivers() {
     let unrelated = review_facts("native-unresolved/store.go");
     assert_eq!(unrelated.unresolved_send_lines, [20, 34, 40, 45]);
 }
+
+#[test]
+fn nonempty_batch_exits_and_receiver_origins() {
+    use Batch::{Discarded, HandledOnlyUnprocessed as Handled, Unknown};
+    for (ext, unresolved) in [("go", 14), ("py", 7)] {
+        let exits = review_facts(&format!("native-outcomes/exits.{ext}"));
+        assert_eq!(
+            exits
+                .operations
+                .iter()
+                .map(|op| op.unprocessed)
+                .collect::<Vec<_>>(),
+            [
+                Discarded, Discarded, Discarded, Discarded, Handled, Handled, Handled, Unknown,
+                Unknown, Unknown
+            ],
+            "{ext}"
+        );
+        let receivers = review_facts(&format!("native-outcomes/receivers.{ext}"));
+        assert_eq!(receivers.unresolved_send_lines.len(), unresolved, "{ext}");
+    }
+}

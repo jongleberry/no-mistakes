@@ -1,0 +1,362 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "native-outcomes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "exits.go",
+          "line": 115,
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: group})",
+          "target": "unproven-batch-handling"
+        },
+        {
+          "file": "exits.go",
+          "line": 129,
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: group})",
+          "target": "unproven-batch-handling"
+        },
+        {
+          "file": "exits.go",
+          "line": 143,
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: group})",
+          "target": "unproven-batch-handling"
+        },
+        {
+          "file": "exits.go",
+          "line": 17,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: group})",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "exits.go",
+          "line": 31,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: group})",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "exits.go",
+          "line": 45,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: group})",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "exits.go",
+          "line": 59,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: group})",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "exits.js",
+          "line": 25,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const response = await client.send(new BatchWriteItemCommand({ RequestItems: group }));",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "exits.py",
+          "line": 10,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "response = client.batch_write_item(RequestItems=group)",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "exits.py",
+          "line": 17,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "response = client.batch_write_item(RequestItems=group)",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "exits.py",
+          "line": 24,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "response = client.batch_write_item(RequestItems=group)",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "exits.py",
+          "line": 31,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "response = client.batch_write_item(RequestItems=group)",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "exits.py",
+          "line": 59,
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "response = client.batch_write_item(RequestItems=group)",
+          "target": "unproven-batch-handling"
+        },
+        {
+          "file": "exits.py",
+          "line": 66,
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "response = client.batch_write_item(RequestItems=group)",
+          "target": "unproven-batch-handling"
+        },
+        {
+          "file": "exits.py",
+          "line": 73,
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "response = client.batch_write_item(RequestItems=group)",
+          "target": "unproven-batch-handling"
+        },
+        {
+          "file": "receivers.go",
+          "line": 20,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "direct.GetItem(ctx, input)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.go",
+          "line": 21,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "repo.client.GetItem(ctx, input)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.go",
+          "line": 22,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "embedded.GetItem(ctx, input)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.go",
+          "line": 23,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "api.GetItem(ctx, input)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.go",
+          "line": 24,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "remote.GetItem(ctx, input)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.go",
+          "line": 25,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "alias.GetItem(ctx, input)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.go",
+          "line": 27,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "built.GetItem(ctx, input)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.go",
+          "line": 28,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "promoted.GetItem(ctx, input)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.go",
+          "line": 29,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "remote.Query(ctx, &db.QueryInput{})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.go",
+          "line": 30,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "remote.Scan(ctx, &db.ScanInput{})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.go",
+          "line": 31,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "embedded.Query(ctx, &db.QueryInput{})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.go",
+          "line": 32,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "embedded.Scan(ctx, &db.ScanInput{})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.go",
+          "line": 33,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "remote.PutItem(ctx, &db.PutItemInput{})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.go",
+          "line": 34,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "embedded.BatchWriteItem(ctx, &db.BatchWriteItemInput{})",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.js",
+          "line": 10,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await direct.send(new GetItemCommand(input));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.js",
+          "line": 11,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await repo.client.send(new GetItemCommand(input));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.js",
+          "line": 13,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await inherited.send(new GetItemCommand(input));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.js",
+          "line": 14,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await api.send(new GetItemCommand(input));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.js",
+          "line": 16,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await remote.send(new GetItemCommand(input));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.js",
+          "line": 18,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await alias.send(new GetItemCommand(input));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.js",
+          "line": 20,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await built.send(new GetItemCommand(input));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.py",
+          "line": 22,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "direct.get_item(TableName=\"receipts\", Key=key)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.py",
+          "line": 23,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "repo.client.get_item(TableName=\"receipts\", Key=key)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.py",
+          "line": 24,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "inherited.get_item(TableName=\"receipts\", Key=key)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.py",
+          "line": 25,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "api.get_item(TableName=\"receipts\", Key=key)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.py",
+          "line": 26,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "remote.get_item(TableName=\"receipts\", Key=key)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.py",
+          "line": 28,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "alias.get_item(TableName=\"receipts\", Key=key)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "receivers.py",
+          "line": 30,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "built.get_item(TableName=\"receipts\", Key=key)",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

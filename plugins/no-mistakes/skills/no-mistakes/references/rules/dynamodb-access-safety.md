@@ -18,7 +18,14 @@ arguments are reported as unanalyzable. Python parse failures are reported
 only for files mentioning `boto3`.
 
 For `unproven-batch-handling`, return the response (including after an error
-guard), raise or return on nonempty leftovers, or retry the subset. For
+guard). For nonempty leftovers, raise, panic, return an error, return the
+leftovers or retry only those entries. A break, continue, bare return or
+return of nil or None alone drops them. For Go, expose a local SDK constructor
+and inline input when the receiver comes through an interface, imported type
+or embedding struct. Include the configured tenant key in keys and items
+and the configured TTL attribute in writes.
+
+For
 `unproven-retry-bound`, expose a literal or same-file integer constant as the
 attempt limit. Use a counted loop (Go
 `for i := 0; i < 4; i++`, Python `for i in range(4)`). Pass a local

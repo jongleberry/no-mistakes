@@ -43,28 +43,28 @@ func duplicateComposite(ctx context.Context, cfg aws.Config) error {
 		TransactItems: []types.TransactWriteItem{
 			{Delete: &types.Delete{TableName: aws.String("receipts"), Key: map[string]types.AttributeValue{
 				"account": &types.AttributeValueMemberN{Value: "37"},
-				"id":      &types.AttributeValueMemberBOOL{Value: true},
+				"id":      &types.AttributeValueMemberS{Value: "invoice"},
 			}}},
 			{Delete: &types.Delete{TableName: aws.String("receipts"), Key: map[string]types.AttributeValue{
 				"account": &types.AttributeValueMemberN{Value: "37"},
-				"id":      &types.AttributeValueMemberBOOL{Value: true},
+				"id":      &types.AttributeValueMemberS{Value: "invoice"},
 			}}},
 		},
 	})
 	return err
 }
 
-func differentFlags(ctx context.Context, cfg aws.Config) error {
+func differentDocuments(ctx context.Context, cfg aws.Config) error {
 	client := db.NewFromConfig(cfg)
 	_, err := client.TransactWriteItems(ctx, &db.TransactWriteItemsInput{
 		TransactItems: []types.TransactWriteItem{
 			{Delete: &types.Delete{TableName: aws.String("receipts"), Key: map[string]types.AttributeValue{
 				"account": &types.AttributeValueMemberN{Value: "37"},
-				"id":      &types.AttributeValueMemberBOOL{Value: true},
+				"id":      &types.AttributeValueMemberS{Value: "invoice"},
 			}}},
 			{Delete: &types.Delete{TableName: aws.String("receipts"), Key: map[string]types.AttributeValue{
 				"account": &types.AttributeValueMemberN{Value: "37"},
-				"id":      &types.AttributeValueMemberBOOL{Value: false},
+				"id":      &types.AttributeValueMemberS{Value: "refund"},
 			}}},
 		},
 	})

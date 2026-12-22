@@ -87,7 +87,7 @@ pub(super) fn possible_read(
     let Some((receiver, field)) = candidate(call, source) else {
         return false;
     };
-    if sdk.is_some_and(|pkg| unrelated(receiver, source, pkg)) {
+    if sdk.is_some() && unrelated(receiver, source) {
         return false;
     }
     let Some(origins) = origins else { return true };
@@ -101,7 +101,7 @@ pub(super) fn possible_read(
 
 // An explicit concrete type is stronger evidence than a coincidentally
 // matching method name. Unknown interfaces and factory results stay unresolved.
-fn unrelated(receiver: Node<'_>, source: &str, sdk: &str) -> bool {
+fn unrelated(receiver: Node<'_>, source: &str) -> bool {
     let Some(function) = std::iter::successors(receiver.parent(), Node::parent)
         .find(|n| matches!(n.kind(), "function_declaration" | "method_declaration"))
     else {
@@ -115,23 +115,24 @@ fn unrelated(receiver: Node<'_>, source: &str, sdk: &str) -> bool {
         }
         if n.kind() == "identifier"
             && text(n, source) == id
+            && (scope_end(n) >= receiver.end_byte()
+                || n.parent()
+                    .is_some_and(|p| p.kind() == "parameter_declaration"))
             && stable(function, source, id, Some(n))
         {
             if let Some(ty) = declared_type(n) {
                 let ty = text(ty, source).trim_start_matches('*');
-                if let Some((pkg, _)) = ty.split_once('.') {
-                    return pkg != sdk;
-                }
+
                 return function.parent().is_some_and(|root| {
                     super::children(root)
                         .filter(|decl| decl.kind() == "type_declaration")
                         .flat_map(super::children)
                         .any(|spec| {
-                            spec.child_by_field_name("name")
-                                .is_some_and(|name| text(name, source) == ty)
+                            spec.kind() == "type_spec"
                                 && spec
-                                    .child_by_field_name("type")
-                                    .is_some_and(|body| body.kind() == "struct_type")
+                                    .child_by_field_name("name")
+                                    .is_some_and(|name| text(name, source) == ty)
+                                && spec.child_by_field_name("type").is_some_and(plain_struct)
                         })
                 });
             }
@@ -167,4 +168,13 @@ fn declared_type(id: Node<'_>) -> Option<Node<'_>> {
         value
     };
     value.child_by_field_name("type")
+}
+
+// An anonymous field can promote SDK methods, including through an alias.
+// Only a locally defined struct with exclusively named fields rules that out.
+fn plain_struct(body: Node<'_>) -> bool {
+    body.kind() == "struct_type"
+        && super::children(body)
+            .flat_map(super::children)
+            .all(|field| field.child_by_field_name("name").is_some())
 }

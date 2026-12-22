@@ -30,10 +30,7 @@ pub(super) fn exits(i: &StmtIf) -> bool {
         )
 }
 
-fn checked(i: &StmtIf, id: &str, field: &str) -> bool {
-    if !exits(i) || matches!(i.body.last(), Some(Stmt::Break(_))) {
-        return false;
-    }
+fn nonempty(i: &StmtIf, id: &str, field: &str) -> bool {
     if subset(&i.test, id, field) {
         return true;
     }
@@ -44,6 +41,28 @@ fn checked(i: &StmtIf, id: &str, field: &str) -> bool {
         && matches!(&*test.operands,[_,v] if super::syntax::int_literal(v)==Some(0))
         && matches!(&test.operands[0],Expr::Call(c) if name(&c.func)==Some("len") &&
             matches!(&*c.arguments.args,[v] if subset(v,id,field)))
+}
+
+fn leftovers(i: &StmtIf, id: &str, field: &str) -> Path {
+    let only = i.body.len() == 1;
+    match i.body.last() {
+        Some(Stmt::Raise(_)) => Path::Checked,
+        Some(Stmt::Break(_) | Stmt::Continue(_)) if only => Path::Discard,
+        Some(Stmt::Return(r)) => match r.value.as_deref() {
+            None | Some(Expr::NoneLiteral(_)) if only => Path::Discard,
+            Some(value) if name(value) == Some(id) || subset(value, id, field) => Path::Checked,
+            Some(Expr::Call(c))
+                if matches!(
+                    name(&c.func),
+                    Some("RuntimeError" | "ValueError" | "Exception" | "OSError")
+                ) =>
+            {
+                Path::Checked
+            }
+            _ => Path::Uncertain,
+        },
+        _ => Path::Uncertain,
+    }
 }
 
 fn usage(tail: &[Stmt], id: &str, field: &str, whole_scope: bool) -> Path {
@@ -57,7 +76,7 @@ fn usage(tail: &[Stmt], id: &str, field: &str, whole_scope: bool) -> Path {
             {
                 return Path::Return
             }
-            Stmt::If(i) if checked(i, id, field) => return Path::Checked,
+            Stmt::If(i) if nonempty(i, id, field) => return leftovers(i, id, field),
             _ => {}
         }
         reads.visit_stmt(stmt);

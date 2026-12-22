@@ -21,15 +21,54 @@ pub(super) fn guard(stmt: Node<'_>, s: &str, condition: &str) -> bool {
             .is_some_and(|test| compact(test, s) == condition)
 }
 
-fn checked(stmt: Node<'_>, s: &str, field: &str) -> bool {
-    if !exits(stmt) {
-        return false;
+// Empty pending items can end a retry loop. Nonempty leftovers instead
+// require evidence that the caller sees the failure or gets the entries.
+fn leftovers(stmt: Node<'_>, s: &str, out: &str, field: &str) -> Option<Path> {
+    if stmt.kind() != "if_statement" || stmt.child_by_field_name("initializer").is_some() {
+        return None;
     }
-    let Some(test) = stmt.child_by_field_name("condition") else {
-        return false;
-    };
-    let check = compact(test, s);
-    check == format!("len({field})>0") || check == format!("len({field})!=0")
+    let check = compact(stmt.child_by_field_name("condition")?, s);
+    if check != format!("len({field})>0") && check != format!("len({field})!=0") {
+        return None;
+    }
+    let block = stmt.child_by_field_name("consequence")?;
+    let body = children(block).next()?;
+    let last = children(body).last()?;
+    let only = children(body).count() == 1;
+    match last.kind() {
+        "break_statement" | "continue_statement" if only => Some(Path::Discard),
+        "return_statement" => {
+            let values = children(last).flat_map(children);
+            let mut empty = true;
+            for v in values {
+                if text(v, s) == out || compact(v, s) == field {
+                    return Some(Path::Checked);
+                }
+                if v.kind() == "call_expression"
+                    && matches!(
+                        super::selector(v, s),
+                        Some(("fmt", "Errorf") | ("errors", "New"))
+                    )
+                {
+                    return Some(Path::Checked);
+                }
+                empty &= v.kind() == "nil";
+            }
+            Some(if only && empty {
+                Path::Discard
+            } else {
+                Path::Uncertain
+            })
+        }
+        "expression_statement"
+            if call(last)
+                .and_then(|c| c.child_by_field_name("function"))
+                .is_some_and(|f| text(f, s) == "panic") =>
+        {
+            Some(Path::Checked)
+        }
+        _ => Some(Path::Uncertain),
+    }
 }
 
 fn mentions(node: Node<'_>, s: &str, id: &str) -> bool {
@@ -61,8 +100,10 @@ fn assigned(c: Node<'_>, s: &str, key: &str) -> Option<Path> {
         if next.is_extra() || guard(next, s, &format!("{err}!=nil")) {
             continue;
         }
-        if straight && checked(next, s, &field) {
-            return Some(Path::Checked);
+        if straight {
+            if let Some(path) = leftovers(next, s, out, &field) {
+                return Some(path);
+            }
         }
         if straight
             && next.kind() == "return_statement"

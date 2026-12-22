@@ -67,6 +67,7 @@ impl<'a> TsCollector<'a> {
         match &assign.left {
             AssignmentTarget::AssignmentTargetIdentifier(id) => {
                 let name = id.name.as_str();
+                self.assign_client_from_expr(name, id.span.start, &assign.right, assign.operator);
                 let fallback = matches!(
                     assign.operator,
                     AssignmentOperator::LogicalNullish | AssignmentOperator::LogicalOr
@@ -76,9 +77,6 @@ impl<'a> TsCollector<'a> {
                 };
                 self.consts.remove(name);
                 self.assign_command_var(name, entry);
-                let is_client = super::is_client_init(&assign.right, &self.imports)
-                    || matches!(&assign.right, Expression::Identifier(rhs) if self.lookup_client_var(rhs.name.as_str()));
-                self.assign_client_var(name, is_client);
             }
             AssignmentTarget::StaticMemberExpression(m) => {
                 self.invalidate_member_target(

@@ -1,16 +1,19 @@
 use super::command_join::join_command_scopes;
 use super::literals::StaticExpr;
+use super::local_clients::ClientSlot;
 use super::scope::CommandVarEntry;
 use super::visit::TsCollector;
 use rustc_hash::FxHashMap;
 
 pub(super) fn join_client_scopes(
-    curr: &mut [FxHashMap<String, bool>],
-    other: &[FxHashMap<String, bool>],
+    curr: &mut [FxHashMap<String, ClientSlot>],
+    other: &[FxHashMap<String, ClientSlot>],
 ) {
+    let unrelated = ClientSlot::unrelated();
     for (scope, other_scope) in curr.iter_mut().zip(other.iter()) {
         for (name, slot) in scope.iter_mut() {
-            *slot &= other_scope.get(name).copied().unwrap_or(false);
+            let rhs = other_scope.get(name).unwrap_or(&unrelated);
+            *slot = slot.clone().join(rhs);
         }
     }
 }
@@ -19,7 +22,7 @@ pub(super) fn join_client_scopes(
 pub(super) struct BranchSnapshot {
     pub(super) consts: FxHashMap<String, StaticExpr>,
     pub(super) cmds: Vec<FxHashMap<String, CommandVarEntry>>,
-    pub(super) clients: Vec<FxHashMap<String, bool>>,
+    pub(super) clients: Vec<FxHashMap<String, ClientSlot>>,
 }
 
 impl BranchSnapshot {
@@ -82,7 +85,7 @@ impl TsCollector<'_> {
         self.client_var_scopes.pop();
     }
 
-    pub(super) fn bind_client_var(&mut self, name: String, is_client: bool) {
+    pub(super) fn bind_client_var(&mut self, name: String, slot: ClientSlot) {
         let scope = if self.in_var_decl {
             let idx = self.fn_scope_depths.last().map_or(0, |d| d.2);
             self.client_var_scopes.get_mut(idx)
@@ -90,35 +93,51 @@ impl TsCollector<'_> {
             self.client_var_scopes.last_mut()
         };
         if let Some(scope) = scope {
-            scope.insert(name, is_client);
+            scope.insert(name, slot);
         }
     }
 
-    pub(super) fn assign_client_var(&mut self, name: &str, is_client: bool) {
+    pub(super) fn assign_client_var(&mut self, name: &str, slot: ClientSlot) {
         for scope in self.client_var_scopes.iter_mut().rev() {
-            if let Some(slot) = scope.get_mut(name) {
-                *slot = is_client;
+            if let Some(existing) = scope.get_mut(name) {
+                *existing = slot;
                 return;
             }
         }
-        self.bind_client_var(name.to_owned(), is_client);
+        self.bind_client_var(name.to_owned(), slot);
     }
 
     pub(super) fn invalidate_outer_client_var(&mut self, name: &str) {
         for scope in self.client_var_scopes.iter_mut().rev() {
-            if let Some(slot) = scope.get_mut(name) {
-                *slot = false;
+            if let Some(existing) = scope.get_mut(name) {
+                *existing = ClientSlot::unrelated();
                 break;
             }
         }
     }
 
-    pub(super) fn lookup_client_var(&self, name: &str) -> bool {
+    pub(super) fn lookup_client_slot(&self, name: &str) -> ClientSlot {
         for scope in self.client_var_scopes.iter().rev() {
-            if let Some(&is_client) = scope.get(name) {
-                return is_client;
+            if let Some(slot) = scope.get(name) {
+                return slot.clone();
             }
         }
-        false
+        ClientSlot::unrelated()
+    }
+
+    pub(super) fn narrow_client_vars(&mut self, names: &[String]) {
+        for name in names {
+            for scope in self.client_var_scopes.iter_mut().rev() {
+                if let Some(slot) = scope.get_mut(name) {
+                    if slot
+                        .binding
+                        .is_none_or(|b| !self.local_clients.is_captured_mutated(b))
+                    {
+                        slot.narrow_defined();
+                    }
+                    break;
+                }
+            }
+        }
     }
 }

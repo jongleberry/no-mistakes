@@ -178,12 +178,18 @@ mod duplicate_container_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod edge_cases_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod issue_8421_tests;
+mod malformed_scheme_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod plan_no_container_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod plan_resolution_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod plan_test_filters_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod review_fixes_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod sync_and_schemes_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod workspace_inferred_plan_tests;

@@ -2,13 +2,13 @@
 
 const { literalString } = require("./logical-call");
 const {
-  namespaceModule,
   referenceBinding,
   resolveImportTarget,
   typeArgParams,
 } = require("./test-no-typed-enqueue-fake-helpers");
 
 const LOCAL_SIGNATURE = Symbol("localSignature");
+const CONTRACT_UTILITIES = new Set(["Parameters", "ReturnType"]);
 
 function importTypeSpecifier(node) {
   if (node?.source) return node.source;
@@ -22,67 +22,64 @@ function importTypeTarget(node) {
   return { name: node.qualifier.name, module };
 }
 
-function collectQueryModule(exprName, sourceCode, modules) {
-  const target =
-    exprName?.type === "TSImportType"
-      ? importTypeTarget(exprName)
-      : resolveImportTarget(exprName, sourceCode);
-  if (target?.module) {
-    modules.add(target.module);
-    return;
+function walkList(nodes, sourceCode, seen, modules, visit = collectSignatureModules) {
+  for (const child of nodes ?? []) {
+    if (child?.type) visit(child, sourceCode, seen, modules);
   }
-  if (exprName?.type === "TSImportType" && !exprName.qualifier) {
-    const mod = literalString(importTypeSpecifier(exprName));
-    if (mod) modules.add(mod);
-  } else if (exprName?.type === "Identifier") {
-    const mod = namespaceModule(exprName, sourceCode, true);
-    if (mod) modules.add(mod);
+}
+
+function collectContractTarget(node, sourceCode, seen, modules) {
+  let current = node;
+  while (current?.type === "TSParenthesizedType") current = current.typeAnnotation;
+  const imported =
+    current?.type === "TSTypeReference" && resolveImportTarget(current.typeName, sourceCode);
+  if (imported) modules.add(imported.module);
+  else collectSignatureModules(current, sourceCode, seen, modules);
+}
+
+function followLocalAlias(typeName, sourceCode, seen, modules) {
+  const binding = typeName?.type === "Identifier" ? referenceBinding(typeName, sourceCode) : null;
+  if (!binding?.defs.length || seen.has(binding)) return;
+  const nextSeen = new Set(seen);
+  nextSeen.add(binding);
+  for (const def of binding.defs) {
+    if (def.node?.type === "TSTypeAliasDeclaration") {
+      collectSignatureModules(def.node.typeAnnotation, sourceCode, nextSeen, modules);
+    }
   }
 }
 
 function collectSignatureModules(node, sourceCode, seen, modules) {
   if (!node?.type) return;
   if (node.type === "TSTypeQuery") {
-    collectQueryModule(node.exprName, sourceCode, modules);
+    const target =
+      node.exprName?.type === "TSImportType"
+        ? importTypeTarget(node.exprName)
+        : resolveImportTarget(node.exprName, sourceCode);
+    if (target?.module) modules.add(target.module);
     return;
   }
   if (node.type === "TSImportType") {
-    const mod = literalString(importTypeSpecifier(node));
-    if (mod) modules.add(mod);
-    for (const arg of typeArgParams(node) ?? []) {
-      collectSignatureModules(arg, sourceCode, seen, modules);
-    }
+    walkList(typeArgParams(node), sourceCode, seen, modules);
     return;
   }
   if (node.type === "TSTypeReference") {
-    const imported = resolveImportTarget(node.typeName, sourceCode);
-    if (imported) modules.add(imported.module);
-    else if (node.typeName?.type === "Identifier") {
-      const binding = referenceBinding(node.typeName, sourceCode);
-      if (binding?.defs.length && !seen.has(binding)) {
-        const nextSeen = new Set(seen);
-        nextSeen.add(binding);
-        for (const def of binding.defs) {
-          if (def.node?.type === "TSTypeAliasDeclaration") {
-            collectSignatureModules(def.node.typeAnnotation, sourceCode, nextSeen, modules);
-          }
-        }
-      }
+    const isContract =
+      node.typeName?.type === "Identifier" &&
+      CONTRACT_UTILITIES.has(node.typeName.name) &&
+      !referenceBinding(node.typeName, sourceCode)?.defs.length;
+    if (isContract) {
+      walkList(typeArgParams(node), sourceCode, seen, modules, collectContractTarget);
+      return;
     }
-    for (const arg of typeArgParams(node) ?? []) {
-      collectSignatureModules(arg, sourceCode, seen, modules);
-    }
+    followLocalAlias(node.typeName, sourceCode, seen, modules);
+    walkList(typeArgParams(node), sourceCode, seen, modules);
     return;
   }
   for (const key of sourceCode.visitorKeys[node.type] ?? []) {
     const value = node[key];
-    if (Array.isArray(value)) {
-      for (const child of value) {
-        if (child?.type) collectSignatureModules(child, sourceCode, seen, modules);
-      }
-    } else if (value?.type) {
-      collectSignatureModules(value, sourceCode, seen, modules);
-    }
+    if (Array.isArray(value)) walkList(value, sourceCode, seen, modules);
+    else if (value?.type) collectSignatureModules(value, sourceCode, seen, modules);
   }
 }
 

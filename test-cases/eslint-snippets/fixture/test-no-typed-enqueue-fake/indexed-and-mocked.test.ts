@@ -5,7 +5,9 @@ import * as queue from "./queue";
 import { enqueueEmail } from "./queue";
 import { enqueueAudit } from "./audit";
 import type { ExternalDeps, QueueHandler } from "./external-types";
-import type { QueueWorker } from "./queue";
+import type { EmailPayload, EmailResult, QueueWorker } from "./queue";
+
+type LocalEmailPayload = EmailPayload;
 
 type BaseDeps = {
   enqueueInherited: typeof queue.enqueueEmail;
@@ -26,6 +28,15 @@ type QueueDeps = {
   enqueueCopiedParams: (...args: Parameters<typeof queue.enqueueEmail>) => void;
   enqueueCopiedOneParam: (opts: Parameters<typeof queue.enqueueEmail>[1]) => void;
   enqueueCopiedReturn: (id: string) => ReturnType<typeof queue.enqueueEmail>;
+  enqueueCopiedAwaitedReturn: (id: string) => Promise<Awaited<ReturnType<typeof queue.enqueueEmail>>>;
+  enqueueCopiedWorkerParams: (...args: Parameters<QueueWorker>) => void;
+  enqueueWithTypeof: (fn: typeof queue.enqueueEmail) => void;
+  enqueueWithPayload: (p: EmailPayload) => Promise<void>;
+  enqueueWithResult: (id: string) => Promise<EmailResult>;
+  enqueueWithNsPayload: (p: queue.EmailPayload) => Promise<void>;
+  enqueueWithImportPayload: (p: import("./queue").EmailPayload) => Promise<void>;
+  enqueueWithAliasedPayload: (p: LocalEmailPayload) => Promise<void>;
+  enqueuePayloadMethod(p: EmailPayload): Promise<EmailResult>;
   enqueueMethodCopied(...args: Parameters<typeof queue.enqueueEmail>): void;
   enqueueMethodReturn(id: string): ReturnType<typeof queue.enqueueEmail>;
   enqueueCopiedAudit: (...args: Parameters<typeof import("./audit").enqueueAudit>) => void;
@@ -82,6 +93,12 @@ const co = vi.fn<QueueDeps["enqueueCopiedOneParam"]>();
 const cr = vi.fn<QueueDeps["enqueueCopiedReturn"]>();
 const cm = vi.fn<QueueDeps["enqueueMethodCopied"]>();
 const cmr = vi.fn<QueueDeps["enqueueMethodReturn"]>();
+const car = vi.fn<QueueDeps["enqueueCopiedAwaitedReturn"]>();
+const cwp = vi.fn<QueueDeps["enqueueCopiedWorkerParams"]>();
+const cwt = vi.fn<QueueDeps["enqueueWithTypeof"]>();
+// Inline twins for reported copied signatures
+vi.fn<typeof queue.enqueueEmail>();
+vi.fn<(...args: Parameters<typeof queue.enqueueEmail>) => void>();
 
 // Indexed access: namespace / import type object
 const v = vi.fn<(typeof queue)["enqueueEmail"]>();
@@ -101,6 +118,23 @@ vi.fn<QueueDeps["enqueueOtherModule"]>();
 const u1 = vi.fn<QueueDeps["enqueueUnresolved"]>();
 vi.fn<QueueDeps["enqueueMethod"]>();
 vi.fn<QueueInterface["enqueueInterfaceMethod"]>();
+vi.fn<QueueDeps["enqueueWithPayload"]>();
+vi.fn<QueueDeps["enqueueWithResult"]>();
+vi.fn<QueueDeps["enqueueWithNsPayload"]>();
+vi.fn<QueueDeps["enqueueWithImportPayload"]>();
+vi.fn<QueueDeps["enqueueWithAliasedPayload"]>();
+vi.fn<QueueDeps["enqueuePayloadMethod"]>();
+// Inline twins for quiet payload signatures (agree with indexed forms when moduleGlobs is set)
+vi.fn<(p: EmailPayload) => Promise<void>>();
+vi.fn<(id: string) => Promise<EmailResult>>();
+vi.fn<(p: queue.EmailPayload) => Promise<void>>();
+vi.fn<(p: LocalEmailPayload) => Promise<void>>();
+vi.fn<(p: EmailPayload) => Promise<EmailResult>>();
+// Inline-only forms that stay quiet under existing rule scope (documented in PR case table)
+vi.fn<(fn: typeof queue.enqueueEmail) => void>();
+vi.fn<(id: string) => ReturnType<typeof queue.enqueueEmail>>();
+vi.fn<(id: string) => Promise<Awaited<ReturnType<typeof queue.enqueueEmail>>>>();
+vi.fn<(...args: Parameters<QueueWorker>) => void>();
 vi.fn<QueueDeps["enqueueCopiedAudit"]>();
 vi.fn<AuditDeps["enqueueAudit"]>();
 vi.fn<QueueInterface["enqueueAuditOnly"]>();
@@ -170,4 +204,4 @@ let mutableMocked = vi.mocked(enqueueEmail);
 mutableMocked = vi.mocked(enqueueAudit);
 mutableMocked.mockResolvedValue(undefined);
 vi.mocked(queue).enqueueEmail.mockResolvedValue(undefined);
-void [a, b, c, d, e, f, g, h, i, j, k, l, m, n, p, q, r, s, t, u, u1, u2, cp, co, cr, cm, cmr, v, w, x, ia, ib, ic, id, ie, pending, calls];
+void [a, b, c, d, e, f, g, h, i, j, k, l, m, n, p, q, r, s, t, u, u1, u2, cp, co, cr, cm, cmr, car, cwp, cwt, v, w, x, ia, ib, ic, id, ie, pending, calls];

@@ -94,12 +94,17 @@ fn record_function_declaration(function: &Function<'_>, visitor: &mut ScopeVisit
         visitor.source,
         id.span.start as usize,
     );
+    if visitor.executor_options.inventory_executor_helpers {
+        let scope_index = visitor.scopes.len() - 1;
+        visitor
+            .inventory_fn_starts
+            .insert((scope_index, id.name.to_string()), id.span.start);
+    }
     if let Some(scope) = visitor.current_scope() {
         scope.insert(
             id.name.to_string(),
             BindingState {
                 value_identity: None,
-                inventory_fn_start: Some(id.span.start),
                 executor_alias: None,
                 builder_identity: None,
                 builder_effect_revision: 0,

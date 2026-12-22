@@ -20,7 +20,6 @@ pub(in crate::embedded::walk) fn hoist_vars(
         for (name, position) in names {
             scope.entry(name).or_insert_with(|| BindingState {
                 value_identity: None,
-                inventory_fn_start: None,
                 executor_alias: None,
                 builder_identity: None,
                 builder_effect_revision: 0,

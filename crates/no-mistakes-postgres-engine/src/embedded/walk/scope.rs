@@ -22,6 +22,7 @@ impl ScopeVisitor<'_> {
         let scope_id = self.member_query_proof.scope_ids.last().copied();
         self.pop_builder_fragments(index, scope_id);
         self.clause_unions.retain(|(scope, _)| *scope != index);
+        self.inventory_fn_starts.retain(|(s, _), _| *s != index);
         self.frozen_aliases.retain(|alias| alias.scope != index);
         self.literal_objects.pop_frame();
         self.member_query_proof.scope_ids.pop();
@@ -75,7 +76,6 @@ impl ScopeVisitor<'_> {
                     name.clone(),
                     BindingState {
                         value_identity: super::transaction::source_identity(start),
-                        inventory_fn_start: None,
                         executor_alias: executor
                             .then_some(true)
                             .or(relative_executor_proof.map(|_| false)),
@@ -114,7 +114,6 @@ impl ScopeVisitor<'_> {
                 name.to_string(),
                 BindingState {
                     value_identity: None,
-                    inventory_fn_start: None,
                     executor_alias: None,
                     builder_identity: None,
                     builder_effect_revision: 0,

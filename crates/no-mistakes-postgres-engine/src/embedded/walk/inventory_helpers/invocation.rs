@@ -130,24 +130,24 @@ impl ScopeVisitor<'_> {
         match unwrap_ts_wrappers(callee) {
             Expression::Identifier(id) => {
                 let name = id.name.as_str();
-                if let Some(binding) = self.binding(name) {
-                    let scoped_start = binding
-                        .inventory_fn_start
+                if let Some((scope_index, binding)) = self
+                    .scopes
+                    .iter()
+                    .enumerate()
+                    .rev()
+                    .find_map(|(index, scope)| scope.get(name).map(|binding| (index, binding)))
+                {
+                    let scoped_start = self
+                        .inventory_fn_starts
+                        .get(&(scope_index, name.to_owned()))
+                        .copied()
                         .or_else(|| binding.value_identity.map(|id| id.get() - 1));
                     if let Some(start) = scoped_start {
                         if self.inventory_helpers.scoped.contains_key(&start) {
                             return Some(HelperCallee::LocalFn(start));
                         }
                     }
-                    // Top-level const/function bindings live in scope 0.
-                    let in_top_scope = self
-                        .scopes
-                        .iter()
-                        .enumerate()
-                        .rev()
-                        .find(|(_, scope)| scope.contains_key(name))
-                        .is_some_and(|(index, _)| index == 0);
-                    if !in_top_scope {
+                    if scope_index != 0 {
                         return None;
                     }
                 }

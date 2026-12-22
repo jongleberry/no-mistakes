@@ -42,6 +42,7 @@ pub(crate) fn collect_calls<'a>(
         imported_lock_helpers: Vec::new(),
         inventory_helpers,
         inventory_helper_invocations: Vec::new(),
+        inventory_fn_starts: Default::default(),
         lock_helpers,
         incomplete_transaction_owners: Default::default(),
         exited_functions: Default::default(),

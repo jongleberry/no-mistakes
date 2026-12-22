@@ -27,18 +27,35 @@ pub fn supports(path: &Path, profile: &EmbeddedSqlOptions) -> bool {
 }
 
 pub fn calls(source: &str) -> syn::Result<Vec<EmbeddedSqlCall>> {
-    parsed_calls(&syn::parse_file(source)?)
+    Ok(parsed_file(&syn::parse_file(source)?)?.calls)
 }
 
 pub fn parsed_calls(file: &syn::File) -> syn::Result<Vec<EmbeddedSqlCall>> {
+    Ok(parsed_file(file)?.calls)
+}
+
+/// Calls exactly as collected on every execution path, plus the per-execution
+/// rendered text and identifier origins read only by the unbounded-identifier rule.
+pub fn parsed_file(file: &syn::File) -> syn::Result<RustSqlFile> {
     let mut collector = Collector {
         bindings: bindings::Bindings::collect(&file.items),
         locals: Vec::new(),
         calls: Vec::new(),
     };
     collector.visit_file(file);
-    execute::attach(file, &mut collector.calls);
-    Ok(collector.calls)
+    let executions = {
+        let mut attached = execute::attach(file, &mut collector.calls);
+        std::mem::take(&mut attached.executions)
+    };
+    Ok(RustSqlFile {
+        calls: collector.calls,
+        executions,
+    })
+}
+
+pub struct RustSqlFile {
+    pub calls: Vec<EmbeddedSqlCall>,
+    pub executions: Vec<crate::RustSqlExecution>,
 }
 
 struct Collector {

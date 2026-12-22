@@ -1,6 +1,6 @@
 //! Rust SQLx identifier-origin findings. Extraction has already separated
 //! visible text fragments from `.bind` and `push_bind` values.
-use super::{finding, CheckFactMap, RuleFinding, SqlCall, RULE_ID};
+use super::{finding, CheckFactMap, RuleFinding, RULE_ID};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_outcome::CheckFailure;
 use anyhow::Result;
@@ -36,29 +36,41 @@ pub(crate) fn record_input_failures(
     Ok(())
 }
 
-pub(super) fn findings(root: &Path, call: &SqlCall<'_>) -> Vec<RuleFinding> {
-    if call.call.identifier_origins.is_empty() {
-        return Vec::new();
-    }
-    let Some(identifier_positions) = super::super::postgres_sql_cross_file::identifier_position_indexes(call.call) else {
-        return Vec::new();
-    };
-    call.call
-        .identifier_origins
-        .iter()
-        .filter(|origin| identifier_positions.contains(&origin.placeholder))
-        .map(|origin| {
-            finding(
+pub(super) fn findings(
+    root: &Path,
+    file: &Path,
+    executions: &[no_mistakes_postgres_engine::RustSqlExecution],
+) -> Vec<RuleFinding> {
+    let mut out = Vec::new();
+    let mut seen = std::collections::BTreeSet::new();
+    for execution in executions {
+        if execution.identifier_origins.is_empty() {
+            continue;
+        }
+        let Some(positions) = super::super::postgres_sql_cross_file::execution_identifier_positions(
+            &execution.sql_text,
+        ) else {
+            continue;
+        };
+        for origin in &execution.identifier_origins {
+            if !positions.contains(&origin.placeholder) {
+                continue;
+            }
+            if !seen.insert((execution.line, origin.target.clone())) {
+                continue;
+            }
+            out.push(finding(
                 root,
                 RULE_ID,
-                &call.file,
-                call.call.line,
+                file,
+                execution.line,
                 message(&origin.target),
                 Some(origin.target.clone()),
                 Some(origin.target.clone()),
-            )
-        })
-        .collect()
+            ));
+        }
+    }
+    out
 }
 
 fn message(producer: &str) -> String {

@@ -176,7 +176,6 @@ impl EmbeddedSqlCall {
                                 .into_iter()
                                 .collect(),
                             identifier_failure: self.identifier_failure.clone(),
-                            identifier_origins: Vec::new(),
                         })
                     }),
             )

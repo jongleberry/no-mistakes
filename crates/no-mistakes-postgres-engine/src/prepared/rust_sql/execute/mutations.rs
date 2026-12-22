@@ -185,6 +185,10 @@ impl Names {
         }
     }
 
+    pub(super) fn iter(&self) -> impl Iterator<Item = &String> {
+        self.0.iter()
+    }
+
     pub(super) fn contains(&self, name: &str) -> bool {
         self.0.contains(name)
     }

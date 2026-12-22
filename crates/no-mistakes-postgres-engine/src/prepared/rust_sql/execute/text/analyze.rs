@@ -23,12 +23,59 @@ pub(crate) fn expression(scopes: &[BTreeMap<String, Handle>], expr: &Expr) -> Te
         Expr::Macro(invocation) if format::is_format(&invocation.mac) => {
             format::compose(scopes, invocation)
         }
+        Expr::Match(matched) => match_literals(matched),
         Expr::Path(path) => path
             .path
             .get_ident()
             .map(|ident| named(scopes, &ident.to_string()))
             .unwrap_or_else(Text::unknown),
         _ => Text::unknown(),
+    }
+}
+
+/// A match whose non-diverging arms all produce string literals is bounded:
+/// one literal inline when every arm agrees, otherwise a single opaque hole.
+/// Any other arm body makes the whole value opaque.
+fn match_literals(matched: &syn::ExprMatch) -> Text {
+    let mut values = Vec::new();
+    for arm in &matched.arms {
+        if diverges(&arm.body) {
+            continue;
+        }
+        match peel(&arm.body) {
+            Expr::Lit(ExprLit {
+                lit: Lit::Str(literal),
+                ..
+            }) => values.push(literal.value()),
+            _ => return Text::unknown(),
+        }
+    }
+    if values.is_empty() {
+        return Text::unknown();
+    }
+    if values.iter().all(|value| value == &values[0]) {
+        return Text::literal(&values[0]);
+    }
+    Text {
+        parts: vec![Part::Hole(Source::Unknown)],
+    }
+}
+
+fn diverges(expr: &Expr) -> bool {
+    match peel(expr) {
+        Expr::Macro(invocation) => invocation
+            .mac
+            .path
+            .segments
+            .last()
+            .is_some_and(|segment| {
+                matches!(
+                    segment.ident.to_string().as_str(),
+                    "panic" | "unreachable" | "todo" | "unimplemented"
+                )
+            }),
+        Expr::Return(_) | Expr::Break(_) | Expr::Continue(_) => true,
+        _ => false,
     }
 }
 
@@ -43,6 +90,7 @@ pub(crate) fn composition(scopes: &[BTreeMap<String, Handle>], expr: &Expr) -> O
         Expr::Lit(ExprLit {
             lit: Lit::Str(_), ..
         })
+        | Expr::Match(_)
         | Expr::Macro(_) => Some(expression(scopes, expr)),
         Expr::Binary(binary) if matches!(binary.op, BinOp::Add(_)) => {
             Some(expression(scopes, expr))

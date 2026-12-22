@@ -1,10 +1,11 @@
-use crate::EmbeddedSqlCall;
+use crate::{EmbeddedSqlCall, RustSqlExecution};
 use std::collections::HashMap;
 
 pub(in crate::prepared::rust_sql) struct Executions<'a> {
     calls: &'a mut Vec<EmbeddedSqlCall>,
     origins: HashMap<u32, usize>,
     transactions: HashMap<u32, Vec<usize>>,
+    pub(in crate::prepared::rust_sql) executions: Vec<RustSqlExecution>,
     #[cfg(any(test, feature = "test-instrumentation"))]
     pub(super) work: usize,
 }
@@ -21,6 +22,7 @@ impl<'a> Executions<'a> {
             calls,
             origins,
             transactions: HashMap::new(),
+            executions: Vec::new(),
             #[cfg(any(test, feature = "test-instrumentation"))]
             work: 0,
         }
@@ -35,25 +37,6 @@ impl<'a> Executions<'a> {
         Some((index, &mut self.calls[index]))
     }
 
-    pub(super) fn lookup_or_insert(
-        &mut self,
-        start: u32,
-        make: impl FnOnce() -> EmbeddedSqlCall,
-    ) -> (usize, &mut EmbeddedSqlCall) {
-        #[cfg(any(test, feature = "test-instrumentation"))]
-        {
-            self.work += 1;
-        }
-        let index = if let Some(index) = self.origins.get(&start) {
-            *index
-        } else {
-            let index = self.calls.len();
-            self.calls.push(make());
-            self.origins.insert(start, index);
-            index
-        };
-        (index, &mut self.calls[index])
-    }
 
     pub(super) fn track(&mut self, id: u32, index: usize) {
         self.transactions.entry(id).or_default().push(index);

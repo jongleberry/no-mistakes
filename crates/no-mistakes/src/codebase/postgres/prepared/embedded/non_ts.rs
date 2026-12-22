@@ -17,14 +17,14 @@ pub(super) fn is_non_ts_extension(extension: Option<&str>) -> bool {
 
 pub(super) enum NonTsCalls {
     Python(Vec<python_sql::PythonSqlCall>),
-    Embedded(Vec<EmbeddedSqlCall>),
+    Embedded(Vec<EmbeddedSqlCall>, Vec<no_mistakes_postgres_engine::RustSqlExecution>),
 }
 
 impl NonTsCalls {
     fn select(&self, profile: &EmbeddedSqlOptions) -> Vec<EmbeddedSqlCall> {
         match self {
             Self::Python(calls) => python_sql::select_calls(calls, profile),
-            Self::Embedded(calls) => calls
+            Self::Embedded(calls, _) => calls
                 .iter()
                 .filter(|call| profile.executor_names.contains(&call.callee))
                 .cloned()
@@ -50,6 +50,10 @@ pub(super) fn prepare_file(
     out: &mut PreparedPostgresFacts,
 ) -> anyhow::Result<Arc<EmbeddedSqlFileFacts>> {
     let calls = input.cache.get_or_init(|| extract(input, out));
+    let executions = match calls.as_ref() {
+        Ok(Ok(NonTsCalls::Embedded(_, executions))) => executions.clone(),
+        _ => Vec::new(),
+    };
     let (calls, parsed_ok) = match calls.as_ref() {
         Ok(Ok(calls)) => (calls.select(profile), true),
         Ok(Err(error)) => {
@@ -70,6 +74,7 @@ pub(super) fn prepare_file(
             .map(|(spans, _)| spans.clone())
             .unwrap_or_default(),
         rust: rust.map(|(_, facts)| facts),
+        rust_sql_executions: executions,
         ..Default::default()
     };
     if parsed_ok
@@ -113,7 +118,7 @@ fn extract(
             out.ratchet_trees
                 .insert(input.path.to_path_buf(), Arc::new(tree));
         }
-        NonTsCalls::Embedded(calls)
+        NonTsCalls::Embedded(calls, Vec::new())
     };
     input.source.clone().map(|source| match input.extension {
         Some("py") => python_sql::extract(&source, input.baseline_ratchet)
@@ -136,8 +141,8 @@ fn extract(
             .get_or_init(|| syn::parse_file(&source))
             .as_ref()
             .map_err(Clone::clone)
-            .and_then(rust_sql::parsed_calls)
-            .map(NonTsCalls::Embedded)
+            .and_then(rust_sql::parsed_file)
+            .map(|file| NonTsCalls::Embedded(file.calls, file.executions))
             .map_err(|error| format!("could not analyze Rust SQL: {error}")),
     })
 }

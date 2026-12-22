@@ -29,6 +29,7 @@ mod tests;
 pub use byte_origins::SqlByteOrigins;
 pub use call::{
     EmbeddedSqlCall, EmbeddedSqlIdentifierOrigin, EmbeddedSqlIdentifierOriginKind, EmbeddedSqlKind,
+    RustSqlExecution,
     EmbeddedSqlVariant, ParamAppendOwner, MAX_EMBEDDED_SQL_VARIANTS,
     MAX_FROZEN_OBJECT_SQL_VARIANTS,
 };

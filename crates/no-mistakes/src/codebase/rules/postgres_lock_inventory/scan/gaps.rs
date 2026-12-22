@@ -62,12 +62,13 @@ impl Gaps {
                 }
                 continue;
             }
-            let mut gap = EmbeddedSqlCall::default();
-            gap.execution_range = span;
-            gap.result_type_range = embedded.inventory_helpers.result_types.get(&span).copied();
-            gap.line = byte_offset_to_line(source, span.0 as usize);
-            gap.kind = EmbeddedSqlKind::Dynamic;
-            calls.push(gap);
+            calls.push(EmbeddedSqlCall {
+                execution_range: span,
+                result_type_range: embedded.inventory_helpers.result_types.get(&span).copied(),
+                line: byte_offset_to_line(source, span.0 as usize),
+                kind: EmbeddedSqlKind::Dynamic,
+                ..Default::default()
+            });
         }
     }
 }

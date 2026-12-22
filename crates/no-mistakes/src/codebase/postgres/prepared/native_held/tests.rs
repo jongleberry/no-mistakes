@@ -67,13 +67,13 @@ fn native_held_skips_unconfigured_files_without_reading() {
 }
 
 fn fixture_files(dir: &str, ext: &str) -> Vec<(String, String)> {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/postgres-held-client-imported-calls/fixture")
-        .join(dir);
-    let mut out: Vec<_> = std::fs::read_dir(&root)
-        .unwrap()
-        .filter_map(Result::ok)
-        .map(|e| e.path())
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/postgres-held-client-imported-calls/fixture")
+            .join(dir),
+    );
+    let mut out: Vec<_> = crate::codebase::ts_source::discover_visible_paths(&root)
+        .into_iter()
         .filter(|p| p.extension().and_then(|e| e.to_str()) == Some(ext))
         .map(|p| {
             let name = p.file_name().unwrap().to_string_lossy().into_owned();

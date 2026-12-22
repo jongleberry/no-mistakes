@@ -96,11 +96,13 @@ pub(super) fn extract_expr(
     push_binding_fallback(target, final_kind, out);
 }
 
+type PyCallArgs = (Vec<Option<String>>, Vec<(String, Option<String>)>);
+
 fn extract_attr_call(
     (recv, method): (String, String),
     (line, awaited): (usize, bool),
     (target, kind): (Option<String>, BindingKind),
-    (arg_names, kw_args): (Vec<Option<String>>, Vec<(String, Option<String>)>),
+    (arg_names, kw_args): PyCallArgs,
     ctx: &PyCtx,
     out: &mut Vec<StmtIr>,
 ) -> bool {

@@ -1,19 +1,67 @@
 use super::super::syntax::{arg, call, children, selector, text};
 use super::helpers::{has_token, root_ident};
+use crate::go::response::mentions;
 use tree_sitter::Node;
 
-pub(super) fn collects(
-    n: Node<'_>,
+pub(super) enum Store<'a> {
+    No,
+    // Appended, merged, keyed, or written to a field or pointer.
+    Adds,
+    // A plain assignment that the next failing chunk repeats.
+    Over(Node<'a>, Node<'a>),
+}
+
+pub(super) fn collects<'a>(
+    n: Node<'a>,
     s: &str,
     names: &[(&str, &str)],
     is_outer: &impl Fn(&str) -> bool,
-) -> bool {
+) -> Store<'a> {
     let is_val = |id: &str| {
         names
             .iter()
             .any(|(name, field)| id == *name || id == *field)
     };
-    collects_with(n, s, &is_val, is_outer)
+    if let Some(store) = overwrite(n, s, &is_val, is_outer) {
+        return store;
+    }
+    if collects_with(n, s, &is_val, is_outer) {
+        Store::Adds
+    } else {
+        Store::No
+    }
+}
+
+fn overwrite<'a>(
+    n: Node<'a>,
+    s: &str,
+    is_val: &dyn Fn(&str) -> bool,
+    is_outer: &dyn Fn(&str) -> bool,
+) -> Option<Store<'a>> {
+    if n.kind() != "assignment_statement" || !has_token(n, "=") {
+        return None;
+    }
+    let left: Vec<_> = children(n.child_by_field_name("left")?).collect();
+    let right: Vec<_> = children(n.child_by_field_name("right")?).collect();
+    let paired = left.len() == right.len();
+    let mut slot = None;
+    for (i, target) in left.iter().enumerate() {
+        let value = *right.get(if paired { i } else { 0 })?;
+        if !transfers(value, s, is_val) {
+            continue;
+        }
+        if !root_ident(*target, s).is_some_and(is_outer) {
+            // A pointer write is not tracked either.
+            continue;
+        }
+        // An index keeps the earlier entries, as does a value that reads
+        // its own target. Fields are not tracked.
+        if target.kind() != "identifier" || mentions(value, s, text(*target, s)) {
+            return Some(Store::Adds);
+        }
+        slot = Some(Store::Over(*target, value));
+    }
+    slot
 }
 
 fn collects_with(
@@ -72,11 +120,23 @@ fn stores_in_body(
     is_val: &dyn Fn(&str) -> bool,
     is_outer: &dyn Fn(&str) -> bool,
 ) -> bool {
-    collects_with(node, s, is_val, is_outer)
+    (collects_with(node, s, is_val, is_outer) && !replaces_outer(node, s, is_val, is_outer))
         || children(node).any(|c| stores_in_body(c, s, is_val, is_outer))
 }
 
-fn transfers(node: Node<'_>, s: &str, is_val: &dyn Fn(&str) -> bool) -> bool {
+fn replaces_outer(
+    node: Node<'_>,
+    s: &str,
+    is_val: &dyn Fn(&str) -> bool,
+    is_outer: &dyn Fn(&str) -> bool,
+) -> bool {
+    let Some(Store::Over(target, value)) = overwrite(node, s, is_val, is_outer) else {
+        return false;
+    };
+    !mentions(value, s, text(target, s))
+}
+
+pub(super) fn transfers(node: Node<'_>, s: &str, is_val: &dyn Fn(&str) -> bool) -> bool {
     match node.kind() {
         "identifier" => is_val(text(node, s)),
         "selector_expression" | "index_expression" => {
@@ -102,12 +162,12 @@ fn call_transfers(node: Node<'_>, s: &str, is_val: &dyn Fn(&str) -> bool) -> boo
         .is_some_and(|f| f.kind() == "identifier" && text(f, s) == "append")
         && node
             .child_by_field_name("arguments")
-            .is_some_and(|a| children(a).skip(1).any(|e| transfers(e, s, is_val)));
+            .is_some_and(|a| children(a).any(|e| transfers(e, s, is_val)));
     let stdlib_call = match selector(node, s) {
         Some(("slices", "Concat")) => node
             .child_by_field_name("arguments")
             .is_some_and(|a| children(a).any(|e| transfers(e, s, is_val))),
-        Some(("slices", "Collect") | ("maps", "Values")) => {
+        Some(("slices", "Collect" | "Clone") | ("maps", "Values" | "Clone")) => {
             arg(node, 0).is_some_and(|a| transfers(a, s, is_val))
         }
         _ => false,

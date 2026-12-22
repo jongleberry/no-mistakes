@@ -1,10 +1,11 @@
 mod collect;
 mod exits;
+mod flow;
 mod helpers;
 use super::syntax::{call, children, selector, text};
 use crate::native_retry::{Exit, Path};
 use exits::Tail;
-use helpers::{declared_in, declares, function, local, replaces_pending};
+use helpers::{carried, declared_in, declares, function, local};
 use tree_sitter::Node;
 
 pub(super) fn named_result(n: Node<'_>, s: &str, id: &str) -> bool {
@@ -50,7 +51,7 @@ pub(super) fn exhaustion(
             tails.push(Tail::Loop {
                 node: n,
                 label,
-                replaces: replaces_pending(n, node, s, pending),
+                pending: carried(n, node, s, pending),
                 scopes_pending: declared_in(n, node, s, pending),
             });
         } else if n != node
@@ -69,7 +70,15 @@ pub(super) fn exhaustion(
             }
         }
     }
-    exits::finish(f, s, names, forwards, tails)
+    exits::Scan {
+        f,
+        s,
+        retry: node,
+        names,
+        forwards,
+        tails,
+    }
+    .run()
 }
 
 // Match expressions to result slots, including grouped named results.

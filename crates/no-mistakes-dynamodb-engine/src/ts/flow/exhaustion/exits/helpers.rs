@@ -1,10 +1,12 @@
+use super::flow::flow;
+use crate::carriers::Carry;
 use crate::flow_index::FlowIndex;
 use crate::native_retry::Path;
 use crate::ts::literals::unwrap_ast;
 use oxc_ast::ast::{Expression, ForStatementLeft, Statement, VariableDeclarationKind};
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
-use oxc_syntax::operator::{AssignmentOperator, BinaryOperator, LogicalOperator, UnaryOperator};
+use oxc_syntax::operator::{BinaryOperator, LogicalOperator, UnaryOperator};
 
 #[derive(Clone, Copy)]
 pub(super) struct Targets {
@@ -115,32 +117,44 @@ impl<'a> Visit<'a> for BlockDeclFinder {
     }
 }
 
-pub(super) fn replaces(
+// Whether `pending` still carries the leftovers when the next chunk reaches
+// the retry loop at `retry_start`.
+pub(super) fn carried(
     stmt: &Statement<'_>,
     pending: &str,
     pending_decl: Option<usize>,
     retry_start: usize,
-) -> bool {
+) -> Carry {
     if pending_decl.is_some_and(|d| d >= stmt.span().start as usize && d < retry_start)
         && scopes_pending(stmt, pending_decl)
     {
-        return true;
+        return Carry::No;
     }
-    let (header, body) = match stmt {
-        Statement::ForOfStatement(f) => (
-            left_assigns(&f.left, pending) && !mentions_id(&f.right, pending),
-            &f.body,
-        ),
-        Statement::ForInStatement(f) => (
-            left_assigns(&f.left, pending) && !mentions_id(&f.right, pending),
-            &f.body,
-        ),
-        Statement::ForStatement(f) => (false, &f.body),
-        Statement::WhileStatement(w) => (false, &w.body),
-        Statement::DoWhileStatement(w) => (false, &w.body),
-        _ => return false,
+    let header = match stmt {
+        Statement::ForOfStatement(f) => {
+            left_assigns(&f.left, pending) && !mentions_id(&f.right, pending)
+        }
+        Statement::ForInStatement(f) => {
+            left_assigns(&f.left, pending) && !mentions_id(&f.right, pending)
+        }
+        _ => false,
     };
-    header || replaces_in_stmt(body, pending, retry_start)
+    match loop_body(stmt) {
+        _ if header => Carry::No,
+        Some(body) => flow(body, retry_start, pending).of(pending),
+        None => Carry::Yes,
+    }
+}
+
+pub(super) fn loop_body<'s, 'a>(stmt: &'s Statement<'a>) -> Option<&'s Statement<'a>> {
+    match stmt {
+        Statement::ForOfStatement(f) => Some(&f.body),
+        Statement::ForInStatement(f) => Some(&f.body),
+        Statement::ForStatement(f) => Some(&f.body),
+        Statement::WhileStatement(w) => Some(&w.body),
+        Statement::DoWhileStatement(w) => Some(&w.body),
+        _ => None,
+    }
 }
 
 fn left_assigns(left: &ForStatementLeft<'_>, pending: &str) -> bool {
@@ -149,45 +163,7 @@ fn left_assigns(left: &ForStatementLeft<'_>, pending: &str) -> bool {
         .is_some_and(|id| id == pending)
 }
 
-fn replaces_in_stmt(stmt: &Statement<'_>, pending: &str, retry_start: usize) -> bool {
-    match stmt {
-        Statement::BlockStatement(b) => replaces_in_list(&b.body, pending, retry_start),
-        Statement::TryStatement(t) => replaces_in_list(&t.block.body, pending, retry_start),
-        _ => false,
-    }
-}
-
-fn replaces_in_list(body: &[Statement<'_>], pending: &str, retry_start: usize) -> bool {
-    for stmt in body {
-        let span = stmt.span();
-        if span.start as usize >= retry_start {
-            break;
-        }
-        if span.end as usize >= retry_start {
-            return replaces_in_stmt(stmt, pending, retry_start);
-        }
-        let replaced = match stmt {
-            Statement::ExpressionStatement(e) => {
-                matches!(unwrap_ast(&e.expression), Expression::AssignmentExpression(a)
-                    if a.operator == AssignmentOperator::Assign
-                        && a.left.get_identifier_name().is_some_and(|id| id == pending)
-                        && !mentions_id(&a.right, pending))
-            }
-            Statement::VariableDeclaration(v) => v.declarations.iter().any(|d| {
-                d.id.get_binding_identifier()
-                    .is_some_and(|id| id.name == pending)
-                    && d.init.as_ref().is_none_or(|e| !mentions_id(e, pending))
-            }),
-            _ => false,
-        };
-        if replaced {
-            return true;
-        }
-    }
-    false
-}
-
-fn mentions_id(expr: &Expression<'_>, target: &str) -> bool {
+pub(super) fn mentions_id(expr: &Expression<'_>, target: &str) -> bool {
     struct Finder<'a>(&'a str, bool);
     impl<'a> Visit<'a> for Finder<'_> {
         fn visit_identifier_reference(&mut self, id: &oxc_ast::ast::IdentifierReference<'a>) {

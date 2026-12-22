@@ -43,7 +43,10 @@ leftovers still drops them when the next iteration unconditionally replaces
 the pending variable; store, append, or merge the leftover values themselves
 into a variable declared outside the outer loop (logging or counting
 `len(pending)` does not save them), return them, fail, or `break` into a
-continuation that returns or fails. Merging carried leftovers into the next
+continuation that returns or fails. A plain `=` keeps only the latest chunk,
+so it saves the leftovers only when the new value also holds the old one or
+the path then leaves the loop. Leftovers rebuilt through temporary variables
+still count as carried. Merging carried leftovers into the next
 chunk or conditionally assigning the next chunk preserves them across
 iterations as long as they are handled after the loop. A break, continue, bare return or return of
 nil or None alone drops the work. When the pending set is empty, breaking
@@ -66,31 +69,31 @@ without embedded fields.
 
 The saved `native-outcomes/exits.{go,py,js}` examples iterate over independent batches. Each branch runs with nonempty leftovers. “Discard” means a finding, “handled” means the caller gets the data or a failure, and “unproven” means the checker cannot verify handling. The TypeScript column records the current adapter's output on JavaScript. “Quiet” means no diagnostic even though handling is unclear or the items are lost.
 
-| Branch action | Go | Python | TypeScript |
-| --- | --- | --- | --- |
-| Break | Discard | Discard | Quiet |
-| Continue | Discard | Discard | Quiet |
-| Bare return | Discard | Discard | Discard |
-| Return nil, None or null | Discard | Discard | Quiet |
-| Return an explicit error | Handled | Handled | Handled |
-| Return leftovers | Handled | Handled | Handled |
-| Raise or throw | See panic | Handled | Handled |
-| Panic | Handled | See raise | See throw |
-| Log only | Unproven | Unproven | Quiet |
-| Call a callback | Unproven | Unproven | Quiet |
-| Return an opaque helper result | Unproven | Unproven | Quiet |
+| Branch action                  | Go        | Python    | TypeScript |
+| ------------------------------ | --------- | --------- | ---------- |
+| Break                          | Discard   | Discard   | Quiet      |
+| Continue                       | Discard   | Discard   | Quiet      |
+| Bare return                    | Discard   | Discard   | Discard    |
+| Return nil, None or null       | Discard   | Discard   | Quiet      |
+| Return an explicit error       | Handled   | Handled   | Handled    |
+| Return leftovers               | Handled   | Handled   | Handled    |
+| Raise or throw                 | See panic | Handled   | Handled    |
+| Panic                          | Handled   | See raise | See throw  |
+| Log only                       | Unproven  | Unproven  | Quiet      |
+| Call a callback                | Unproven  | Unproven  | Quiet      |
+| Return an opaque helper result | Unproven  | Unproven  | Quiet      |
 
 In `native-outcomes/receivers.{go,py,js}` each call has DynamoDB evidence but no traceable client construction. “Unknown” means an `unanalyzable` report. Inheritance models embedding and structural types model interfaces where appropriate.
 
-| Receiver origin | Go | Python | TypeScript |
-| --- | --- | --- | --- |
-| Parameter | Unknown | Unknown | Unknown |
-| Field | Unknown | Unknown | Unknown |
-| Embedded or inherited | Unknown | Unknown | Unknown |
-| Interface or protocol | Unknown | Unknown | Unknown |
-| Imported type | Unknown | Unknown | Unknown |
-| Alias of unknown client | Unknown | Unknown | Unknown |
-| Factory result | Unknown | Unknown | Unknown |
+| Receiver origin         | Go      | Python  | TypeScript |
+| ----------------------- | ------- | ------- | ---------- |
+| Parameter               | Unknown | Unknown | Unknown    |
+| Field                   | Unknown | Unknown | Unknown    |
+| Embedded or inherited   | Unknown | Unknown | Unknown    |
+| Interface or protocol   | Unknown | Unknown | Unknown    |
+| Imported type           | Unknown | Unknown | Unknown    |
+| Alias of unknown client | Unknown | Unknown | Unknown    |
+| Factory result          | Unknown | Unknown | Unknown    |
 
 ## Why and when
 

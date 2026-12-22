@@ -1,10 +1,7 @@
-use super::super::{
-    response::{forwards, mentions, nonempty},
-    syntax::{children, text},
-};
-use super::exit;
-use super::helpers::{empty, is_outer_binding};
-use crate::native_retry::{after, branches, Exit, Path};
+mod slot;
+mod walk;
+use crate::carriers::{next_chunk, next_slot, Carry};
+use crate::native_retry::{after, Exit, Path};
 use tree_sitter::Node;
 
 pub(super) enum Tail<'a> {
@@ -12,7 +9,7 @@ pub(super) enum Tail<'a> {
     Loop {
         node: Node<'a>,
         label: Option<&'a str>,
-        replaces: bool,
+        pending: Carry,
         scopes_pending: bool,
     },
     Switch {
@@ -27,155 +24,83 @@ struct Targets {
     continued: Path,
 }
 
-pub(super) fn finish(
-    f: Node<'_>,
-    s: &str,
-    names: Vec<(&str, &str)>,
-    forwards_named: bool,
-    tails: Vec<Tail<'_>>,
-) -> Path {
-    let scoped = tails.iter().any(|t| {
-        matches!(
-            t,
-            Tail::Loop {
-                scopes_pending: true,
-                ..
-            }
-        )
-    });
-    let mut uses = Uses {
-        f,
-        s,
-        names,
-        forwards_named,
-        in_scope: !scoped,
-        outer_loop: None,
-        labels: Vec::new(),
-    };
-    let mut t = Targets {
-        next: after(false, Exit::Success),
-        broken: Path::Preserve,
-        continued: Path::Preserve,
-    };
-    for tail in tails.into_iter().rev() {
-        match tail {
-            Tail::Body(body) => t.next = uses.block(body, t),
-            Tail::Loop {
-                node,
-                label,
-                replaces,
-                scopes_pending,
-            } => {
-                let after_loop = t.next;
-                t.broken = after_loop;
-                t.continued = if replaces {
-                    after(false, Exit::Success)
-                } else {
-                    after_loop
-                };
-                t.next = t.continued;
-                uses.in_scope |= scopes_pending;
-                uses.outer_loop = Some(node);
-                if let Some(name) = label {
-                    uses.labels.push((name, t.broken, Some(t.continued)));
-                }
-            }
-            Tail::Switch { label } => {
-                t.broken = t.next;
-                if let Some(name) = label {
-                    uses.labels.push((name, t.broken, None));
-                }
-            }
-        }
-    }
-    t.next
+// The continuations of one retry loop, innermost first.
+pub(super) struct Scan<'a> {
+    pub(super) f: Node<'a>,
+    pub(super) s: &'a str,
+    pub(super) retry: Node<'a>,
+    pub(super) names: Vec<(&'a str, &'a str)>,
+    pub(super) forwards: bool,
+    pub(super) tails: Vec<Tail<'a>>,
 }
 
-struct Uses<'a> {
-    f: Node<'a>,
-    s: &'a str,
-    names: Vec<(&'a str, &'a str)>,
-    forwards_named: bool,
-    in_scope: bool,
-    outer_loop: Option<Node<'a>>,
-    labels: Vec<(&'a str, Path, Option<Path>)>,
-}
-
-impl<'a> Uses<'a> {
-    fn reads(&self, v: Node<'_>) -> bool {
-        self.in_scope && self.names.iter().any(|(id, _)| mentions(v, self.s, id))
+impl<'a> Scan<'a> {
+    pub(super) fn run(&self) -> Path {
+        self.walk(None).0
     }
 
-    fn block(&self, body: Vec<Node<'a>>, mut t: Targets) -> Path {
-        for n in body.into_iter().rev() {
-            t.next = self.statement(n, t);
+    fn walk(&self, probe: Option<&slot::Probe<'a>>) -> (Path, Option<Path>) {
+        let scoped = self.tails.iter().any(|t| {
+            matches!(
+                t,
+                Tail::Loop {
+                    scopes_pending: true,
+                    ..
+                }
+            )
+        });
+        let mut uses = walk::Uses {
+            scan: self,
+            names: probe.map_or_else(|| self.names.clone(), |p| p.after.clone()),
+            in_scope: probe.is_some() || !scoped,
+            outer_loop: None,
+            labels: Vec::new(),
+            probe,
+            left: false,
+            seen: None,
+        };
+        let mut t = Targets {
+            next: after(false, Exit::Success),
+            broken: Path::Preserve,
+            continued: Path::Preserve,
+        };
+        for tail in self.tails.iter().rev() {
+            match tail {
+                Tail::Body(body) => t.next = uses.block(body.clone(), t),
+                Tail::Loop {
+                    node,
+                    label,
+                    pending,
+                    scopes_pending,
+                } => {
+                    let after_loop = t.next;
+                    match probe.filter(|p| p.outer == *node) {
+                        Some(p) => {
+                            t.broken = Path::Checked;
+                            t.continued = next_slot(p.fed, p.read_before, after_loop);
+                            uses.names.clone_from(&p.inside);
+                            uses.left = true;
+                        }
+                        None => {
+                            t.broken = after_loop;
+                            t.continued = next_chunk(*pending, after_loop);
+                        }
+                    }
+                    t.next = t.continued;
+                    uses.in_scope |= scopes_pending;
+                    uses.outer_loop = Some(*node);
+                    if let Some(name) = label {
+                        uses.labels.push((name, t.broken, Some(t.continued)));
+                    }
+                }
+                Tail::Switch { label } => {
+                    t.broken = t.next;
+                    if let Some(name) = label {
+                        uses.labels.push((name, t.broken, None));
+                    }
+                }
+            }
         }
-        t.next
-    }
-
-    fn jump(&self, n: Node<'_>, unlabeled: Path, is_continue: bool) -> Path {
-        let Some(id) = children(n).find(|c| c.kind() == "label_name") else {
-            return unlabeled;
-        };
-        let name = text(id, self.s);
-        self.labels
-            .iter()
-            .rev()
-            .find(|(l, _, _)| *l == name)
-            .and_then(|(_, b, c)| if is_continue { *c } else { Some(*b) })
-            .unwrap_or(Path::Preserve)
-    }
-
-    fn collects(&self, n: Node<'a>) -> bool {
-        let Some(outer) = self.outer_loop.filter(|_| self.in_scope) else {
-            return false;
-        };
-        let is_outer = |id: &str| {
-            id != "_"
-                && !self.names.iter().any(|(name, _)| *name == id)
-                && is_outer_binding(self.f, outer, n, self.s, id)
-        };
-        super::collect::collects(n, self.s, &self.names, &is_outer)
-    }
-
-    fn statement(&self, n: Node<'a>, t: Targets) -> Path {
-        let s = self.s;
-        match n.kind() {
-            "block" | "statement_list" => return self.block(children(n).collect(), t),
-            "break_statement" => return self.jump(n, t.broken, false),
-            "continue_statement" => return self.jump(n, t.continued, true),
-            "if_statement" => {
-                let arm = |k: &str| {
-                    n.child_by_field_name(k)
-                        .map_or(t.next, |v| self.statement(v, t))
-                };
-                if self.in_scope && self.names.iter().any(|(_, f)| nonempty(n, s, f)) {
-                    return arm("consequence");
-                }
-                if self.in_scope && self.names.iter().any(|(_, f)| empty(n, s, f)) {
-                    return arm("alternative");
-                }
-                if children(n)
-                    .take_while(|v| v.kind() != "block")
-                    .any(|v| self.reads(v))
-                {
-                    return Path::Preserve;
-                }
-                return branches(arm("consequence"), arm("alternative"));
-            }
-            "return_statement"
-                if self.in_scope && self.forwards_named && children(n).next().is_none() =>
-            {
-                return Path::Return;
-            }
-            "return_statement"
-                if self.in_scope && self.names.iter().any(|(id, f)| forwards(n, s, id, f)) =>
-            {
-                return Path::Return;
-            }
-            _ if self.collects(n) => return Path::Checked,
-            _ => {}
-        }
-        after(self.reads(n), exit(n, s, t.next))
+        (t.next, uses.seen)
     }
 }

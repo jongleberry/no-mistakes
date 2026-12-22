@@ -3,6 +3,8 @@ use super::super::{
     retry::compact,
     syntax::{children, executable, text},
 };
+use super::flow::flow;
+use crate::carriers::Carry;
 use tree_sitter::Node;
 
 pub(super) fn function(node: Node<'_>) -> Option<Node<'_>> {
@@ -66,7 +68,8 @@ pub(super) fn is_outer_binding(
         .any(|n| declares_node(n, s, id))
 }
 
-pub(super) fn replaces_pending(outer: Node<'_>, retry: Node<'_>, s: &str, id: &str) -> bool {
+// Whether `id` still carries the leftovers when the next chunk reaches `retry`.
+pub(super) fn carried(outer: Node<'_>, retry: Node<'_>, s: &str, id: &str) -> Carry {
     let header = children(outer).any(|c| match c.kind() {
         "range_clause" => {
             c.child_by_field_name("left")
@@ -76,58 +79,17 @@ pub(super) fn replaces_pending(outer: Node<'_>, retry: Node<'_>, s: &str, id: &s
         }
         "for_clause" => c
             .child_by_field_name("initializer")
-            .is_some_and(|v| replaces_stmt(v, s, id)),
+            .is_some_and(|v| flow(v, v.end_byte() + 1, s, id).of(id) == Carry::No),
         _ => false,
     });
-    header
-        || outer
-            .child_by_field_name("body")
-            .is_some_and(|body| replaces_in_block(body, retry, s, id))
-}
-
-fn replaces_in_block(block: Node<'_>, retry: Node<'_>, s: &str, id: &str) -> bool {
-    let list = children(block)
-        .find(|c| c.kind() == "statement_list")
-        .unwrap_or(block);
-    for stmt in children(list) {
-        if stmt.start_byte() >= retry.start_byte() {
-            break;
-        }
-        if stmt.end_byte() >= retry.end_byte() {
-            return stmt.kind() == "block" && replaces_in_block(stmt, retry, s, id);
-        }
-        if replaces_stmt(stmt, s, id) {
-            return true;
-        }
+    if header {
+        return Carry::No;
     }
-    false
-}
-
-fn replaces_stmt(stmt: Node<'_>, s: &str, id: &str) -> bool {
-    let rhs_clean = |n: Node<'_>| {
-        n.child_by_field_name("right")
-            .is_none_or(|r| !mentions(r, s, id))
-    };
-    match stmt.kind() {
-        "short_var_declaration" => {
-            stmt.child_by_field_name("left")
-                .is_some_and(|l| children(l).any(|v| v.kind() == "identifier" && text(v, s) == id))
-                && rhs_clean(stmt)
-        }
-        "assignment_statement" if has_token(stmt, "=") => {
-            stmt.child_by_field_name("left")
-                .is_some_and(|l| children(l).any(|v| v.kind() == "identifier" && text(v, s) == id))
-                && rhs_clean(stmt)
-        }
-        "var_declaration" => children(stmt).any(|spec| {
-            spec.kind() == "var_spec"
-                && children(spec).any(|v| v.kind() == "identifier" && text(v, s) == id)
-                && spec
-                    .child_by_field_name("value")
-                    .is_none_or(|v| !mentions(v, s, id))
-        }),
-        _ => false,
-    }
+    outer
+        .child_by_field_name("body")
+        .map_or(Carry::Yes, |body| {
+            flow(body, retry.start_byte(), s, id).of(id)
+        })
 }
 
 pub(super) fn declared_in(outer: Node<'_>, retry: Node<'_>, s: &str, id: &str) -> bool {

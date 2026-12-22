@@ -5,7 +5,7 @@ use super::invoked_scripts::{
     RunDefaults, ScriptScanState,
 };
 use super::options::CompiledOptions;
-use super::shell_build::check_script_into;
+use super::shell_build::{check_script_into, ShellScanCtx};
 use crate::yaml_document::Document;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 use serde_yaml::Value;
@@ -173,15 +173,15 @@ fn check_steps(
         if is_posix_shell(shell) {
             let run_id = step_id.and_then(|id| state.document.field(id, "run"));
             let base_line = run_id.map_or(1, |id| state.document.resolved(id).line);
-            let invoked = check_script_into(
-                state.rel,
-                script,
+            let ctx = ShellScanCtx {
+                rel: state.rel,
                 base_line,
-                Some(target),
-                state.policy,
-                state.options,
-                &mut state.diagnostics,
-            );
+                fixed_target: Some(target),
+                script_origin: None,
+                policy: state.policy,
+                options: state.options,
+            };
+            let invoked = check_script_into(&ctx, script, &mut state.diagnostics);
             let workdir = mapping_get(step, "working-directory")
                 .and_then(Value::as_str)
                 .or(defaults.workdir);

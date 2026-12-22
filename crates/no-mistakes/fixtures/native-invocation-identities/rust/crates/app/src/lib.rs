@@ -7,7 +7,10 @@ pub mod review_findings;
 pub mod risky_api;
 pub mod safe_api;
 pub mod shadowing_table;
+pub mod signature_syntax_gaps;
 pub mod syntax_gaps;
+pub mod top_level_file_gaps;
+pub mod top_level_signature_gap;
 
 use crate::risky_api::run as risky_alias;
 use crate::safe_api::{self as safe_mod, run as safe_run, *};

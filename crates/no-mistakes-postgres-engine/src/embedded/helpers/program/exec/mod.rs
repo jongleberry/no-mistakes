@@ -34,6 +34,8 @@ pub enum Ret {
     Str(String, Option<RecoveredSql>),
     /// A fresh builder.
     Sql(RecoveredSql),
+    /// A closed object whose `text` property holds proven SQL text.
+    TextObj(RecoveredSql),
     /// The builder the caller passed at this parameter index.
     Param(usize),
 }

@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: container-image-policy
+    scope: repository
+    options:
+      allowedRegistries:
+        - ghcr.io/example/
+      requireDigest: true

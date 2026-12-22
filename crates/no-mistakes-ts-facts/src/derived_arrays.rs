@@ -10,10 +10,13 @@ use bind::bind;
 pub use ctx::Ctx;
 use derive_call::spread_values;
 use eval::{child_env, eval, root_env, Env};
-use oxc_ast::ast::{ArrayExpression, ArrayExpressionElement, ArrowFunctionExpression, Expression};
+use oxc_ast::ast::{
+    ArrayExpression, ArrayExpressionElement, ArrowFunctionExpression, Expression, ObjectExpression,
+};
 use std::rc::Rc;
 pub use template::StrPart;
 mod bind;
+mod builtins;
 mod ctx;
 mod derive_call;
 mod eval;
@@ -41,6 +44,15 @@ const MAX_MEMBERS: usize = 4096;
 /// The elements of a const array, with each spread resolved.
 pub fn array_values(array: &ArrayExpression<'_>, ctx: &Ctx<'_>) -> Result<Vec<Val>, String> {
     array_values_in(array, ctx, None, &mut Vec::new())
+}
+
+/// Evaluate a module-level const object literal into a closed `Val::Obj`.
+pub fn eval_object_literal(object: &ObjectExpression<'_>, ctx: &Ctx<'_>) -> Result<Val, String> {
+    let val = eval::object_value(object, &root_env(ctx))?;
+    if limit::too_large(&val) {
+        return Err("const object is too large".into());
+    }
+    Ok(val)
 }
 
 /// The elements of any closed array expression, with each spread resolved.

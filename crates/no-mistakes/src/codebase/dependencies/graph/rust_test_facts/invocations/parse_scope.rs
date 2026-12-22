@@ -57,22 +57,17 @@ pub(super) fn rust_node_scope(
     node: Node<'_>,
     decl_scopes: &FxHashMap<usize, String>,
 ) -> (Option<String>, bool) {
-    let (mut inside_body, mut current) = (false, node.parent());
-    while let Some(parent) = current {
-        match parent.kind() {
-            "block" | "declaration_list" | "field_declaration_list" | "enum_variant_list" => {
-                inside_body = true;
-            }
-            "use_declaration" | "extern_crate_declaration" => return (None, true),
-            _ => {
-                if let Some(scope) = decl_scopes.get(&parent.id()) {
-                    return (Some(scope.clone()), !inside_body);
-                }
-            }
-        }
-        current = parent.parent();
-    }
-    (None, true)
+    crate::codebase::lang_frontends::native_syntax_gaps::scoped_decl_node_scope(
+        node,
+        decl_scopes,
+        &[
+            "block",
+            "declaration_list",
+            "field_declaration_list",
+            "enum_variant_list",
+        ],
+        &["use_declaration", "extern_crate_declaration"],
+    )
 }
 
 pub(super) fn extract_mod_path_attr(node: Node<'_>, source: &str) -> Option<String> {

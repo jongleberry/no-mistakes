@@ -1,53 +1,23 @@
+mod dir_state;
+
 use super::shell_args::unquote;
 use super::shell_build::{check_script_with_dir, ShellScanCtx};
-use crate::workflow_script_paths::scripts::resolve_rel_path;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+
+pub(super) use dir_state::DirState;
 
 const MAX_INLINE_CMD_DEPTH: usize = 4;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum DirState {
-    Relative(String),
-    Unknown,
-}
-
-impl DirState {
-    pub(super) fn root() -> Self {
-        Self::Relative(String::new())
-    }
-
-    pub(super) fn join(self, other: Self) -> Self {
-        if self == other {
-            self
-        } else {
-            Self::Unknown
-        }
-    }
-
-    pub(super) fn step(self, dir: &str) -> Self {
-        let Self::Relative(base) = self else {
-            return Self::Unknown;
-        };
-        if dir.is_empty()
-            || dir == "-"
-            || dir.starts_with('/')
-            || dir.starts_with('~')
-            || dir.contains('$')
-        {
-            return Self::Unknown;
-        }
-        resolve_rel_path(&base, dir).map_or(Self::Unknown, Self::Relative)
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct InvokedScript {
     pub(crate) dir: String,
+    pub(crate) from_root: bool,
+    pub(crate) sourced: bool,
     pub(crate) token: String,
 }
 
 pub(super) enum ShellInvocation<'a> {
-    Script(&'a str),
+    Script { token: &'a str, sourced: bool },
     InlineCommand { source: &'a str, row: usize },
 }
 
@@ -90,10 +60,16 @@ pub(super) fn parse_shell_invocation<'a>(
     if base == "source" || cmd_clean == "." {
         let idx = usize::from(words.get(1).is_some_and(|(w, _)| unquote(w) == "--")) + 1;
         let arg = unquote(words.get(idx)?.0);
-        return (!arg.contains('$')).then_some(ShellInvocation::Script(arg));
+        return (!arg.contains('$')).then_some(ShellInvocation::Script {
+            token: arg,
+            sourced: true,
+        });
     }
     (cmd_clean.starts_with("./") || cmd_clean.ends_with(".sh"))
-        .then_some(ShellInvocation::Script(cmd_clean))
+        .then_some(ShellInvocation::Script {
+            token: cmd_clean,
+            sourced: false,
+        })
         .filter(|_| !cmd_clean.contains('$'))
 }
 
@@ -132,7 +108,10 @@ fn parse_posix_shell_args<'a>(args: &'a [(&'a str, usize)]) -> Option<ShellInvoc
         if inline_cmd {
             return Some(ShellInvocation::InlineCommand { source: word, row });
         }
-        return (!word.contains('$')).then_some(ShellInvocation::Script(word));
+        return (!word.contains('$')).then_some(ShellInvocation::Script {
+            token: word,
+            sourced: false,
+        });
     }
     None
 }
@@ -158,6 +137,7 @@ pub(super) fn handle_shell_invocation(
             }
             let nested_ctx = ShellScanCtx {
                 base_line: ctx.base_line + row,
+                script_origin: None,
                 ..*ctx
             };
             check_script_with_dir(
@@ -169,9 +149,17 @@ pub(super) fn handle_shell_invocation(
                 invoked,
             );
         }
-        Some(ShellInvocation::Script(token)) => match cmd_dir {
+        Some(ShellInvocation::Script { token, sourced }) => match cmd_dir {
             DirState::Relative(rel_dir) => invoked.push(InvokedScript {
                 dir: rel_dir,
+                from_root: false,
+                sourced,
+                token: token.to_owned(),
+            }),
+            DirState::RepoRoot(root_dir) => invoked.push(InvokedScript {
+                dir: root_dir,
+                from_root: true,
+                sourced,
                 token: token.to_owned(),
             }),
             DirState::Unknown => ctx.report_unresolved(

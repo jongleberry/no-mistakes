@@ -1,6 +1,6 @@
 use super::workspace_deps::parse::{
-    dep_entries_in, find_workspace_root, local_patches, parse_ws_dep, resolve_dep_dirs, Patches,
-    WorkspaceDep,
+    dep_entries_in, find_workspace_root, is_excluded, local_patches, parse_ws_dep,
+    resolve_dep_dirs, Patches, WorkspaceDep,
 };
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
@@ -78,6 +78,14 @@ impl WorkspaceResolution {
             patches,
             name_to_dir,
         }
+    }
+
+    pub(in super::super) fn patch_target_outside_workspace(&self) -> bool {
+        self.patches.iter().any(|(root, patches)| {
+            patches.values().flatten().any(|dir| {
+                dir.strip_prefix(root).is_err() || is_excluded(root, dir, &self.ws_excludes)
+            })
+        })
     }
 
     pub(in super::super) fn resolve_section_aliases(

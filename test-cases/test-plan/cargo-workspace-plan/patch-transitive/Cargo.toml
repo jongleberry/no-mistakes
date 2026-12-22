@@ -1,6 +1,6 @@
 [workspace]
 members = ["app"]
-exclude = ["vendor"]
+exclude = ["vendor/foo", "vendor/bar"]
 resolver = "2"
 
 [patch.crates-io]

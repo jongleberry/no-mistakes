@@ -48,6 +48,7 @@ impl WorkspaceDepGraph {
         let mut graph = Self::default();
         let res = WorkspaceResolution::build(raw_manifests);
         graph.workspace_manifests = res.ws_manifests.clone();
+        graph.dependency_overrides |= res.patch_target_outside_workspace();
         for (dir, raw) in raw_manifests {
             // Overrides can redirect version-only dependencies to local crates
             // without adding a path edge to the workspace graph.

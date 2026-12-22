@@ -238,6 +238,7 @@ fn transitive_path_patch_preserves_dependent_fallback() {
     assert!(
         plan["fallback_reason"].as_str().is_some_and(|reason| {
             reason.contains("`vendor/bar/src/lib.rs` has an unresolved fixture read")
+                && reason.contains("Cargo dependency overrides make crate reachability uncertain")
         }),
         "{plan:#}"
     );

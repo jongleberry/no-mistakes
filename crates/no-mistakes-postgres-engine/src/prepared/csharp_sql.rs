@@ -1,6 +1,5 @@
 use crate::{EmbeddedSqlCall, EmbeddedSqlOptions, EmbeddedSqlSyntaxNames};
 use std::path::Path;
-use tree_sitter::Parser;
 
 mod assignment;
 mod commands;
@@ -46,20 +45,17 @@ pub fn extract_with_tree(
     ),
     String,
 > {
-    let mut parser = Parser::new();
-    parser
-        .set_language(&tree_sitter_c_sharp::LANGUAGE.into())
-        .map_err(|error| format!("failed to load C# grammar: {error}"))?;
-    let tree = parser
-        .parse(source, None)
-        .ok_or_else(|| "failed to parse C# source".to_owned())?;
-    if tree.root_node().has_error() {
-        return Err("incomplete or invalid C# syntax tree".to_owned());
-    }
-    let mut collector = walk::Collector::new(source);
-    collector.run(tree.root_node());
-    let syntax_names = syntax_names::collect_syntax_names(tree.root_node(), source);
-    Ok((collector.into_calls(), tree, syntax_names))
+    super::parse_embedded(
+        source,
+        &tree_sitter_c_sharp::LANGUAGE.into(),
+        "C#",
+        |root, source| {
+            let mut collector = walk::Collector::new(source);
+            collector.run(root);
+            let syntax_names = syntax_names::collect_syntax_names(root, source);
+            (collector.into_calls(), syntax_names)
+        },
+    )
 }
 
 #[cfg(test)]

@@ -18,11 +18,16 @@ pub(crate) fn scan(
     facts: &dyn SqlFactContext,
 ) -> anyhow::Result<crate::codebase::rules::PostgresFindings> {
     let prepared = facts.prepared();
-    let schema_catalog = opts
-        .schema_catalog_path
-        .as_deref()
-        .map(|path| prepared.postgres_schema_catalog(path))
-        .transpose()?;
+    let schema_catalog = match opts.schema_catalog_path.as_deref() {
+        None => None,
+        Some(path) if opts.schema_catalog_inherited => prepared
+            .postgres_ordering_catalog(path)
+            .ok()
+            .filter(|catalog| {
+                catalog.coverage() == crate::codebase::postgres::CatalogCoverage::Complete
+            }),
+        Some(path) => Some(prepared.postgres_schema_catalog(path)?),
+    };
     let sql_paths = postgres_sql_paths(root, files, &opts.schema)?;
     let schema = sql_paths
         .iter()

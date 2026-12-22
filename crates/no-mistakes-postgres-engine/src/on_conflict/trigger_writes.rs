@@ -1,5 +1,42 @@
+use super::catalog_schema::{relation_key, resolve_target, TargetSchema};
 use super::Catalog;
-use no_mistakes_postgres_sql::statement_facts::{SqlTriggerEvent, SqlTriggerFact};
+use no_mistakes_postgres_sql::statement_facts::{SqlInsertFact, SqlTriggerEvent, SqlTriggerFact};
+use std::path::Path;
+
+pub(super) fn verify_trigger_target(
+    insert: &SqlInsertFact,
+    insert_path: &Path,
+    catalog: &Catalog<'_>,
+) -> Option<String> {
+    let schema_catalog = catalog.schema_catalog?;
+    match resolve_target(insert, insert_path, catalog.schema, schema_catalog) {
+        TargetSchema::MissingTable(table) => Some(format!(
+            "target table {table} is missing from schema facts; trigger replay safety cannot be proven"
+        )),
+        TargetSchema::Resolved {
+            missing_partition_ancestor: Some(parent),
+            ..
+        } => Some(format!(
+            "partition parent {parent} is missing from schema facts; trigger replay safety cannot be proven"
+        )),
+        _ => None,
+    }
+}
+
+pub(super) fn same_target(
+    trigger: &SqlTriggerFact,
+    insert: &SqlInsertFact,
+    catalog: &Catalog<'_>,
+) -> bool {
+    if catalog.schema_catalog.is_none() {
+        return trigger.table.eq_ignore_ascii_case(&insert.table);
+    }
+    relation_key(
+        &trigger.catalog_table,
+        &trigger.table,
+        catalog.schema_catalog,
+    ) == relation_key(&insert.catalog_table, &insert.table, catalog.schema_catalog)
+}
 
 pub(super) fn written_columns(trigger: &SqlTriggerFact, catalog: &Catalog<'_>) -> Vec<String> {
     if let Some((_, columns)) = catalog

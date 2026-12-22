@@ -29,6 +29,7 @@ fn non_ts_effort(config: &NoMistakesConfig, rule: &RuleDef) -> Result<bool> {
 struct CatalogRuleOptions {
     schema_catalog_path: String,
     use_schema_catalog: bool,
+    sql_include_locked: bool,
 }
 
 pub(crate) fn validate_embedded_sql_rule_options(rule: &RuleDef) -> Result<()> {
@@ -92,9 +93,17 @@ pub fn configured_schema_catalog_paths(
                 &options.schema_catalog_path
             };
             if !opted_out && !path.is_empty() {
-                paths.push(no_mistakes_invocation::RepoPath::slash_os_display(
-                    &super::catalog::normalize_catalog_path(path)?,
-                ));
+                if *rule_id == "postgres-idempotent-insert" && options.sql_include_locked {
+                    if let Ok(normalized) = super::catalog::normalize_catalog_path(path) {
+                        paths.push(no_mistakes_invocation::RepoPath::slash_os_display(
+                            &normalized,
+                        ));
+                    }
+                } else {
+                    paths.push(no_mistakes_invocation::RepoPath::slash_os_display(
+                        &super::catalog::normalize_catalog_path(path)?,
+                    ));
+                }
             }
         }
     }

@@ -7,6 +7,7 @@ mod catalog_triggers;
 pub use catalog_triggers::catalog_triggers;
 mod convergence;
 mod generated;
+mod generated_catalog;
 mod installed;
 pub use installed::InstalledTriggers;
 mod trigger;
@@ -79,20 +80,17 @@ pub fn judge_file_with_prepared_triggers(
             file.parse_failures
                 .iter()
                 .enumerate()
-                .filter(|(_, failure)| {
-                    failure.insert_keyword_count > failure.recovered_insert_count
-                        && (failure.insert_keyword_count > 1 || !failure.has_top_level_not_exists)
+                .filter(|(_, f)| {
+                    f.insert_keyword_count > f.recovered_insert_count
+                        && (f.insert_keyword_count > 1 || !f.has_top_level_not_exists)
                 })
-                .map(|(index, failure)| {
-                    (
-                        SqlFactSite::ParseFailure(index),
-                        failure.line.max(1),
-                        if failure.insert_keyword_count > 1 {
-                            "unparseable fragment carries more than one INSERT; hoist each statement"
-                        } else {
-                            "INSERT could not be proven replay-safe"
-                        }.to_string(),
-                    )
+                .map(|(index, f)| {
+                    let msg = if f.insert_keyword_count > 1 {
+                        "unparseable fragment carries more than one INSERT; hoist each statement"
+                    } else {
+                        "INSERT could not be proven replay-safe"
+                    };
+                    (SqlFactSite::ParseFailure(index), f.line.max(1), msg.into())
                 }),
         );
     } else if file.parse_failed && file.insert_keyword_count > file.inserts.len() {
@@ -100,19 +98,17 @@ pub fn judge_file_with_prepared_triggers(
             findings.push((
                 SqlFactSite::Origin,
                 file.origin_line.max(1),
-                "unparseable fragment carries more than one INSERT; hoist each statement"
-                    .to_string(),
+                "unparseable fragment carries more than one INSERT; hoist each statement".into(),
             ));
             return findings;
         }
-        if file.has_top_level_not_exists {
-            return findings;
+        if !file.has_top_level_not_exists {
+            findings.push((
+                SqlFactSite::Origin,
+                file.origin_line.max(1),
+                "INSERT could not be proven replay-safe".into(),
+            ));
         }
-        findings.push((
-            SqlFactSite::Origin,
-            file.origin_line.max(1),
-            "INSERT could not be proven replay-safe".to_string(),
-        ));
         return findings;
     }
     for (index, insert) in file.inserts.iter().enumerate() {
@@ -143,49 +139,47 @@ fn judge_insert(
         })
     };
     if insert.guarded_select {
-        return if catalog.check_triggers {
-            trigger::judge_guarded_select_with_triggers(insert, catalog, triggers())
-        } else {
-            None
-        };
+        return catalog
+            .check_triggers
+            .then(|| trigger::judge_guarded_select_with_triggers(insert, path, catalog, triggers()))
+            .flatten();
     }
     let Some(conflict) = &insert.on_conflict else {
         return Some("INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS".into());
     };
     if conflict.action == SqlOnConflictAction::DoNothing {
-        return if catalog.check_triggers {
-            trigger::judge_with_triggers(insert, conflict, catalog, triggers())
-        } else {
-            None
-        };
+        return catalog
+            .check_triggers
+            .then(|| trigger::judge_with_triggers(insert, conflict, path, catalog, triggers()))
+            .flatten();
     }
     if catalog.check_arbiter {
-        if let Some(message) = arbiter::judge(insert, conflict) {
-            return Some(message);
+        if let Some(msg) = arbiter::judge(insert, conflict) {
+            return Some(msg);
         }
     }
     if catalog.check_convergence || catalog.check_volatility {
-        if let Some(message) = convergence::judge(
+        if let Some(msg) = convergence::judge(
             conflict,
             catalog.check_convergence,
             catalog.check_volatility,
         ) {
-            return Some(message);
+            return Some(msg);
         }
     }
     if catalog.check_generated {
-        if let Some(message) =
-            generated::judge(insert, conflict, catalog.schema, catalog.schema_catalog)
-        {
-            return Some(message);
+        let message = match catalog.schema_catalog {
+            Some(sc) => generated_catalog::judge(insert, conflict, path, catalog.schema, sc),
+            None => generated::judge(insert, conflict, catalog.schema),
+        };
+        if message.is_some() {
+            return message;
         }
     }
-    if catalog.check_triggers {
-        if let Some(message) = trigger::judge_with_triggers(insert, conflict, catalog, triggers()) {
-            return Some(message);
-        }
-    }
-    None
+    catalog
+        .check_triggers
+        .then(|| trigger::judge_with_triggers(insert, conflict, path, catalog, triggers()))
+        .flatten()
 }
 
 pub fn form_is_excluded(form: &SqlValueForm, column: &str) -> bool {

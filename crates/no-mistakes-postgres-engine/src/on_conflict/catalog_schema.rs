@@ -7,6 +7,7 @@ use no_mistakes_postgres_sql::statement_facts::SqlInsertFact;
 use sqlparser::ast::{Expr, Query, Visitor};
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
+use std::path::Path;
 
 pub(super) struct ResolvedGeneratedColumn {
     pub name: String,
@@ -15,10 +16,11 @@ pub(super) struct ResolvedGeneratedColumn {
 }
 
 pub(super) enum TargetSchema {
-    NoSchemaScope,
     MissingTable(String),
     Resolved {
         generated_columns: Vec<ResolvedGeneratedColumn>,
+        non_generated_columns: Vec<(String, bool)>,
+        columns_complete: bool,
         missing_partition_ancestor: Option<String>,
     },
 }
@@ -31,90 +33,89 @@ pub(super) fn relation_key(
     if fallback_table.is_empty() {
         return String::new();
     }
+    let Some(catalog) = schema_catalog else {
+        return fallback_table.to_ascii_lowercase();
+    };
     let raw = if catalog_table.is_empty() {
         fallback_table
     } else {
         catalog_table
     };
-    if let Some(catalog) = schema_catalog {
-        let Some(effective) = strip_database_prefix(raw, Some(catalog)) else {
-            return format!("__unresolvable_db__:{raw}");
-        };
-        if let Some(table) = catalog.proven_relation(&effective) {
-            return normalize_table_name(&table.name);
-        }
-        let raw_parts = parts(&effective);
-        let decoded = decoded_parts(&effective);
-        if raw_parts.len() == 2 && catalog.declared_schema() == Some(decoded[0].as_str()) {
-            return normalize_table_name(&raw_parts[1]);
-        }
-        return normalize_table_name(&effective);
+    let Some(effective) = strip_database_prefix(raw, catalog) else {
+        return format!("__unresolvable_db__:{raw}");
+    };
+    if let Some(table) = catalog.proven_relation(&effective) {
+        return normalize_table_name(&table.name);
     }
-    if !catalog_table.is_empty() {
-        if let Some(last) = parts(catalog_table).pop() {
-            return normalize_table_name(&last);
-        }
+    let raw_parts = parts(&effective);
+    let decoded = decoded_parts(&effective);
+    if raw_parts.len() == 2 && catalog.declared_schema() == Some(decoded[0].as_str()) {
+        return normalize_table_name(&raw_parts[1]);
     }
-    fallback_table.to_ascii_lowercase()
+    normalize_table_name(&effective)
 }
 
 pub(super) fn resolve_target(
     insert: &SqlInsertFact,
+    insert_path: &Path,
     schema: &[SqlSchemaFileFacts],
-    schema_catalog: Option<&SchemaCatalog>,
+    catalog: &SchemaCatalog,
 ) -> TargetSchema {
     let display = if insert.catalog_table.is_empty() {
         insert.table.as_str()
     } else {
         insert.catalog_table.as_str()
     };
-    let Some(effective) = strip_database_prefix(display, schema_catalog) else {
+    let Some(effective) = strip_database_prefix(display, catalog) else {
         return TargetSchema::MissingTable(display.to_string());
     };
-    if let Some(catalog) = schema_catalog {
-        if let Some(table) = catalog.proven_relation(&effective) {
-            let generated_columns = table
-                .columns
-                .iter()
-                .filter(|column| column.generated.is_some())
-                .map(|column| ResolvedGeneratedColumn {
-                    name: column.name.clone(),
-                    exact_case: true,
-                    sources: parse_generated_sources(column.generated_expression.as_deref()),
-                })
-                .collect();
-            return TargetSchema::Resolved {
-                generated_columns,
-                missing_partition_ancestor: missing_ancestor(catalog, &table.name),
-            };
-        }
-        if is_catalog_view(catalog, &effective) {
-            return TargetSchema::MissingTable(display.to_string());
-        }
-    }
-    if let Some(columns) =
-        super::catalog_inline::resolve_inline_table(&effective, insert, schema, schema_catalog)
-    {
-        return columns;
-    }
-    if schema_catalog.is_none()
-        && schema
+    if let Some(table) = catalog.proven_relation(&effective) {
+        let generated_columns = table
+            .columns
             .iter()
-            .all(|file| file.tables.is_empty() && file.table_events.is_empty())
-    {
-        return TargetSchema::NoSchemaScope;
+            .filter(|column| column.generated.is_some())
+            .map(|column| ResolvedGeneratedColumn {
+                name: column.name.clone(),
+                exact_case: true,
+                sources: parse_generated_sources(column.generated_expression.as_deref()),
+            })
+            .collect();
+        let non_generated_columns = table
+            .columns
+            .iter()
+            .filter(|column| column.generated.is_none())
+            .map(|column| (column.name.clone(), true))
+            .collect();
+        return TargetSchema::Resolved {
+            generated_columns,
+            non_generated_columns,
+            columns_complete: true,
+            missing_partition_ancestor: missing_ancestor(catalog, &table.name),
+        };
+    }
+    if is_catalog_view(catalog, &effective) {
+        return TargetSchema::MissingTable(display.to_string());
+    }
+    if let Some(inline) = super::catalog_inline::resolve_inline_table(
+        &effective,
+        insert,
+        insert_path,
+        schema,
+        catalog,
+    ) {
+        return inline;
     }
     TargetSchema::MissingTable(display.to_string())
 }
 
-fn strip_database_prefix(raw: &str, catalog: Option<&SchemaCatalog>) -> Option<String> {
+fn strip_database_prefix(raw: &str, catalog: &SchemaCatalog) -> Option<String> {
     let raw_parts = parts(raw);
     if raw_parts.len() > 3 {
         return None;
     }
     if raw_parts.len() == 3 {
         let decoded = decoded_parts(raw);
-        let current = catalog.and_then(SchemaCatalog::current_database)?;
+        let current = catalog.current_database()?;
         return (current == decoded[0]).then(|| format!("{}.{}", raw_parts[1], raw_parts[2]));
     }
     Some(raw.to_string())

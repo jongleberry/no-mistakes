@@ -20,6 +20,9 @@ pub(super) fn scan(
 ) -> anyhow::Result<crate::codebase::rules::PostgresFindings> {
     let schema_catalog = match opts.schema_catalog_path.as_deref() {
         None => None,
+        Some(path) if opts.schema_catalog_inherited => SchemaCatalog::load(root, path, sources)
+            .ok()
+            .filter(|catalog| catalog.coverage() == CatalogCoverage::Complete),
         Some(path) => {
             let catalog = SchemaCatalog::load(root, path, sources)?;
             if catalog.coverage() != CatalogCoverage::Complete {

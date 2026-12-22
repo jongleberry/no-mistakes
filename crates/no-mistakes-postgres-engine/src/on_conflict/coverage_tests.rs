@@ -76,9 +76,7 @@ fn generated_sources_empty_for_non_column_arbiter() {
         &file.inserts[0],
         file.inserts[0].on_conflict.as_ref().unwrap(),
         &[],
-        None,
-    )
-    .unwrap();
+    );
     assert!(sources.is_empty());
 }
 

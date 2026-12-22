@@ -162,4 +162,20 @@ fn complete_catalog_parity_and_rejection_hold_on_prepared_and_unprepared_paths()
         &ordering_sources,
     )
     .is_err());
+
+    let inherited_ordering_cfg =
+        config_yaml("schemaCatalogPath: schema.json\nsqlInclude: ['sql/**/*.sql']\nsqlIncludeLocked: true");
+    assert!(
+        check_with_files(&ordering_root, &inherited_ordering_cfg, &ordering_files)
+            .unwrap()
+            .is_empty()
+    );
+    assert!(check_with_files_and_sources(
+        &ordering_root,
+        &inherited_ordering_cfg,
+        &ordering_files,
+        &ordering_sources,
+    )
+    .unwrap()
+    .is_empty());
 }

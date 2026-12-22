@@ -1,48 +1,28 @@
-use super::catalog_schema::{relation_key, resolve_target, TargetSchema};
-pub(super) use super::trigger_writes::{fires_insert, fires_update, has_update_event};
+pub(super) use super::trigger_writes::{
+    fires_insert, fires_update, has_update_event, same_target, verify_trigger_target,
+};
 use super::Catalog;
 use no_mistakes_postgres_sql::statement_facts::{
     SqlConflictArbiter, SqlInsertFact, SqlOnConflictAction, SqlOnConflictFact, SqlTriggerFact,
     SqlTriggerPeriod,
 };
-
-fn verify_trigger_target(insert: &SqlInsertFact, catalog: &Catalog<'_>) -> Option<String> {
-    catalog.schema_catalog?;
-    match resolve_target(insert, catalog.schema, catalog.schema_catalog) {
-        TargetSchema::MissingTable(table) => Some(format!(
-            "target table {table} is missing from schema facts; trigger replay safety cannot be proven"
-        )),
-        TargetSchema::Resolved {
-            missing_partition_ancestor: Some(parent),
-            ..
-        } => Some(format!(
-            "partition parent {parent} is missing from schema facts; trigger replay safety cannot be proven"
-        )),
-        _ => None,
-    }
-}
-
-fn same_target(trigger: &SqlTriggerFact, insert: &SqlInsertFact, catalog: &Catalog<'_>) -> bool {
-    relation_key(
-        &trigger.catalog_table,
-        &trigger.table,
-        catalog.schema_catalog,
-    ) == relation_key(&insert.catalog_table, &insert.table, catalog.schema_catalog)
-}
+use std::path::Path;
 
 pub(super) fn judge_guarded_select(
     insert: &SqlInsertFact,
+    insert_path: &Path,
     catalog: &Catalog<'_>,
 ) -> Option<String> {
-    judge_guarded_select_with_triggers(insert, catalog, catalog.triggers.iter())
+    judge_guarded_select_with_triggers(insert, insert_path, catalog, catalog.triggers.iter())
 }
 
 pub(super) fn judge_guarded_select_with_triggers<'a>(
     insert: &SqlInsertFact,
+    insert_path: &Path,
     catalog: &Catalog<'_>,
     mut triggers: impl Iterator<Item = &'a SqlTriggerFact> + Clone,
 ) -> Option<String> {
-    if let Some(missing) = verify_trigger_target(insert, catalog) {
+    if let Some(missing) = verify_trigger_target(insert, insert_path, catalog) {
         return Some(missing);
     }
     triggers.find_map(|trigger| {
@@ -66,18 +46,26 @@ pub(super) fn judge_guarded_select_with_triggers<'a>(
 pub(super) fn judge(
     insert: &SqlInsertFact,
     conflict: &SqlOnConflictFact,
+    insert_path: &Path,
     catalog: &Catalog<'_>,
 ) -> Option<String> {
-    judge_with_triggers(insert, conflict, catalog, catalog.triggers.iter())
+    judge_with_triggers(
+        insert,
+        conflict,
+        insert_path,
+        catalog,
+        catalog.triggers.iter(),
+    )
 }
 
 pub(super) fn judge_with_triggers<'a>(
     insert: &SqlInsertFact,
     conflict: &SqlOnConflictFact,
+    insert_path: &Path,
     catalog: &Catalog<'_>,
     triggers: impl Iterator<Item = &'a SqlTriggerFact> + Clone,
 ) -> Option<String> {
-    if let Some(missing) = verify_trigger_target(insert, catalog) {
+    if let Some(missing) = verify_trigger_target(insert, insert_path, catalog) {
         return Some(missing);
     }
     let assigned: Vec<String> = conflict
@@ -85,16 +73,22 @@ pub(super) fn judge_with_triggers<'a>(
         .iter()
         .map(|assignment| assignment.column.clone())
         .collect();
-    let (mut arbiter_sources, unproven_generated_arbiter) =
-        match super::generated::arbiter_source_columns(
+    let (mut arbiter_sources, unproven_generated_arbiter) = match catalog.schema_catalog {
+        Some(sc) => match super::generated_catalog::arbiter_source_columns(
             insert,
             conflict,
+            insert_path,
             catalog.schema,
-            catalog.schema_catalog,
+            sc,
         ) {
             Ok(cols) => (cols, None),
             Err(col) => (Vec::new(), Some(col)),
-        };
+        },
+        None => (
+            super::generated::arbiter_source_columns(insert, conflict, catalog.schema),
+            None,
+        ),
+    };
     if let SqlConflictArbiter::Columns(columns) | SqlConflictArbiter::Expressions { columns, .. } =
         &conflict.arbiter
     {

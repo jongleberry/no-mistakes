@@ -20,8 +20,10 @@ pub(super) fn swift_only_seeds(request: &PreparedTestPlanRequest) -> Option<Vec<
         .entrypoints
         .iter()
         .map(|entry| normalize_path(&crate::config::resolve(&request.root, Path::new(entry))));
+    // `collected.files` keeps missing paths, which `changed_files` drops.
     let mut seeds: Vec<PathBuf> = request
-        .changed_files
+        .collected
+        .files
         .iter()
         .chain(&request.collected.deleted)
         .cloned()

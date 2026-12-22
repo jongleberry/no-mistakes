@@ -42,6 +42,8 @@ mod cli_test_plan_scope_workflow_devdeps;
 mod cli_test_plan_selector_grouping;
 #[path = "cli_test_plan_swift_graph_scope.rs"]
 mod cli_test_plan_swift_graph_scope;
+#[path = "cli_test_plan_swift_graph_scope_cases.rs"]
+mod cli_test_plan_swift_graph_scope_cases;
 #[path = "cli_test_plan_swift_native_fallback.rs"]
 mod cli_test_plan_swift_native_fallback;
 #[path = "cli_test_plan_swift_native_source.rs"]

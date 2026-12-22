@@ -52,6 +52,7 @@ fn requested_dotnet_project_errors_are_retained_in_the_prepared_catalog() {
     );
     let snapshot =
         crate::codebase::ts_source::VisiblePathSnapshot::from_paths(&root, &visible_paths);
+    let sources = snapshot.source_store_for(&root);
     let plan = FrameworkPreparationPlan::for_runners([TestRunner::Dotnet]);
 
     let prepared = prepare_test_projects_from_visible_with_sources_and_plan(
@@ -68,7 +69,7 @@ fn requested_dotnet_project_errors_are_retained_in_the_prepared_catalog() {
                 crate::codebase::ts_source::facts::TsFactPlan::default(),
                 crate::codebase::ts_source::facts::TsFactContext::default(),
             ),
-            sources: snapshot.source_store_for(&root),
+            sources: std::sync::Arc::clone(&sources),
             collect_graph_facts: false,
             playwright: None,
             preparation_plan: &plan,
@@ -77,13 +78,23 @@ fn requested_dotnet_project_errors_are_retained_in_the_prepared_catalog() {
 
     assert!(prepared
         .requested_runner_projects(TestRunner::Dotnet)
-        .unwrap_err()
-        .to_string()
-        .contains("missing/Missing.csproj"));
+        .unwrap()
+        .is_empty());
+    assert!(prepared
+        .dotnet_facts()
+        .unwrap()
+        .failed_projects
+        .iter()
+        .any(|path| path.ends_with("missing/Missing.csproj")));
+    assert!(sources.msbuild_errors().any(|record| matches!(
+        record,
+        crate::codebase::ts_source::MsbuildError::Project { path, reason }
+            if path.ends_with("missing/Missing.csproj") && reason.contains("could not be read")
+    )));
 }
 
 #[test]
-fn dotnet_strict_project_discovery_errors_on_missing_projects() {
+fn dotnet_strict_project_discovery_skips_missing_projects() {
     let root = fixture_root("dotnet-test-plan");
     let mut config = crate::config::v2::load_v2_config(&root, None).unwrap();
     config.tests.dotnet.projects.insert(
@@ -95,10 +106,13 @@ fn dotnet_strict_project_discovery_errors_on_missing_projects() {
             test: true,
         },
     );
-    let error = runner_projects(&root, &config, TestRunner::Dotnet).unwrap_err();
-    assert!(error
-        .to_string()
-        .contains("configured dotnet project `missing`"));
+    let projects = runner_projects(&root, &config, TestRunner::Dotnet).unwrap();
+    assert!(projects
+        .iter()
+        .any(|project| project.policy_name.as_deref() == Some("app-tests")));
+    assert!(!projects
+        .iter()
+        .any(|project| project.policy_name.as_deref() == Some("missing")));
 }
 
 #[test]

@@ -2,6 +2,7 @@ mod bind;
 mod collect;
 mod eval;
 mod evidence;
+mod flow_ir;
 mod fn_body;
 mod guards;
 mod helpers;
@@ -9,7 +10,7 @@ mod ir;
 mod resolve;
 mod types;
 
-pub(in crate::ts) use guards::extract_client_guard;
+pub(in crate::ts) use guards::extract_client_guard_in_class;
 pub(in crate::ts) use helpers::{
     is_absence_literal, is_direct_client_init, is_global_id, is_global_undefined,
     is_sdk_client_class, static_member_key, unwrap_keep_non_null,
@@ -32,6 +33,7 @@ pub(in crate::ts) enum ClientValue {
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub(in crate::ts) struct ClientSlot {
     pub(in crate::ts) state: ClientValue,
+    pub(in crate::ts) promised: bool,
     pub(in crate::ts) wrapper: Option<String>,
     pub(in crate::ts) binding: Option<u32>,
 }
@@ -44,6 +46,7 @@ pub(super) struct ResolvedObject {
     pub(super) static_non_client: FxHashSet<String>,
     pub(super) homogeneous: bool,
     pub(super) homogeneous_wrapper: Option<String>,
+    pub(super) homogeneous_promised: bool,
     pub(super) has_dynamic_writes: bool,
     pub(super) has_any_client: bool,
 }
@@ -51,13 +54,21 @@ pub(super) struct ResolvedObject {
 #[derive(Clone, Debug)]
 pub(super) enum ResolvedBinding {
     Client(ClientSlot),
-    Factory(Option<String>),
+    Factory {
+        wrapper: Option<String>,
+        promised: bool,
+    },
     PassThroughFactory {
         param_indices: Vec<usize>,
         rest_from: Option<usize>,
     },
-    Map(Option<String>),
+    Map {
+        wrapper: Option<String>,
+        promised: bool,
+    },
     Object(ResolvedObject),
+    Class(u32),
+    ClassInstance(u32),
     UnprovenFactory,
     UnprovenMap,
     UnprovenObject,
@@ -68,6 +79,10 @@ pub(in crate::ts) struct LocalClientIndex {
     pub(in crate::ts) bindings: Arc<FxHashMap<u32, u32>>,
     resolved: FxHashMap<u32, ResolvedBinding>,
     captured_mutated: FxHashSet<u32>,
+    monotonic_client_vars: FxHashSet<u32>,
+    reassigned: FxHashSet<u32>,
+    class_fields: FxHashMap<(u32, bool, String), ClientSlot>,
+    class_methods: FxHashMap<(u32, bool, String), ResolvedBinding>,
     evidenced_client_bindings: FxHashSet<u32>,
     evidenced_client_factories: FxHashSet<u32>,
     typed_client_arrays: FxHashSet<u32>,
@@ -90,12 +105,40 @@ impl LocalClientIndex {
         self.resolved.get(bid)
     }
 
+    pub(super) fn resolve_by_bid(&self, bid: u32) -> Option<&ResolvedBinding> {
+        self.resolved.get(&bid)
+    }
+
     pub(in crate::ts) fn binding_id(&self, start: u32) -> u32 {
         self.bindings.get(&start).copied().unwrap_or(start)
     }
 
     pub(in crate::ts) fn is_captured_mutated(&self, binding: u32) -> bool {
-        self.has_eval_or_with || self.captured_mutated.contains(&binding)
+        self.has_eval_or_with
+            || (self.captured_mutated.contains(&binding)
+                && !self.monotonic_client_vars.contains(&binding))
+    }
+    pub(in crate::ts) fn is_stable_key(&self, binding: u32) -> bool {
+        !self.has_eval_or_with && !self.reassigned.contains(&binding)
+    }
+    pub(in crate::ts) fn class_field_slot(
+        &self,
+        class_span: u32,
+        is_static: bool,
+        name: &str,
+    ) -> Option<ClientSlot> {
+        self.class_fields
+            .get(&(class_span, is_static, name.to_owned()))
+            .cloned()
+    }
+    pub(in crate::ts) fn class_method_binding(
+        &self,
+        class_span: u32,
+        is_static: bool,
+        name: &str,
+    ) -> Option<&ResolvedBinding> {
+        self.class_methods
+            .get(&(class_span, is_static, name.to_owned()))
     }
 
     pub(in crate::ts) fn resolved_client_slot(&self, binding: u32) -> Option<ClientSlot> {

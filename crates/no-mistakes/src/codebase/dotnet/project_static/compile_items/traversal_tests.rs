@@ -115,7 +115,8 @@ fn malformed_imported_props_invalidates_pending_targets_override() {
         facts.directory_build_targets_path,
         P::Unresolved("$(DirectoryBuildTargetsPath)".into())
     );
-    assert!(facts.xml_error.is_some());
+    assert!(facts.xml_error.is_none());
+    assert!(facts.import_xml_errors.contains_key(&broken));
 }
 
 #[test]

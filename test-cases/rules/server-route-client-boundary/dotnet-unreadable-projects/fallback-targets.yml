@@ -1,0 +1,5 @@
+tests:
+  dotnet:
+    projects:
+      billing:
+        project: billing/Billing.csproj

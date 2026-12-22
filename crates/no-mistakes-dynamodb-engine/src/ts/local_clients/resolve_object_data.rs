@@ -1,3 +1,11 @@
+fn merge_promised(acc: &mut Option<bool>, next: bool, homogeneous: &mut bool) {
+    match acc {
+        None => *acc = Some(next),
+        Some(prev) if *prev != next => *homogeneous = false,
+        Some(_) => {}
+    }
+}
+
 fn combine_object_slot(existing: &ClientSlot, incoming: &ClientSlot, op: ObjectWriteOp) -> ClientSlot {
     if op == ObjectWriteOp::Coalesce {
         let after = existing.clone().coalesce(incoming.clone());
@@ -32,6 +40,7 @@ impl Resolver {
                 acc.static_absent.clear();
                 if slot.state == ClientValue::Client {
                     merge_wrapper(&mut acc.wrapper_agree, slot.wrapper.clone());
+                    merge_promised(&mut acc.promised_agree, slot.promised, &mut acc.obj.homogeneous);
                     for v in acc.obj.static_props.values_mut() {
                         *v = v.clone().join(&slot);
                     }
@@ -51,6 +60,7 @@ impl Resolver {
         if slot.state == ClientValue::Client {
             acc.obj.has_any_client = true;
             merge_wrapper(&mut acc.wrapper_agree, slot.wrapper.clone());
+            merge_promised(&mut acc.promised_agree, slot.promised, &mut acc.obj.homogeneous);
             acc.obj.static_non_client.remove(k);
             acc.static_absent.remove(k);
             acc.obj.static_props.insert(k.to_owned(), slot);
@@ -97,9 +107,10 @@ impl Resolver {
             } else {
                 acc.static_absent.remove(k);
                 merge_wrapper(&mut acc.wrapper_agree, slot.wrapper.clone());
+                merge_promised(&mut acc.promised_agree, slot.promised, &mut acc.obj.homogeneous);
                 acc.obj
                     .static_props
-                    .insert(k.to_owned(), ClientSlot::maybe_with_wrapper(slot.wrapper));
+                    .insert(k.to_owned(), ClientSlot::maybe_with(slot.wrapper, slot.promised));
             }
             return;
         }
@@ -139,19 +150,22 @@ impl Resolver {
                 }
                 continue;
             }
-            let Some(val) = &write.value else {
+            let Some(val) = self.effective_write_ir(write.value.as_ref(), write.reaching.as_ref())
+            else {
                 acc.valid = false;
                 continue;
             };
-            let slot = self.eval_ir(val);
+            let val = val.clone();
+            let slot = self.eval_ir(&val);
             if let Some(k) = &write.prop {
-                self.apply_static_object_write(k, val, slot, write.op, acc);
+                self.apply_static_object_write(k, &val, slot, write.op, acc);
             } else if slot.state == ClientValue::Client {
                 acc.obj.has_dynamic_writes = true;
                 acc.obj.has_any_client = true;
                 acc.obj.static_non_client.clear();
                 acc.static_absent.clear();
                 merge_wrapper(&mut acc.wrapper_agree, slot.wrapper.clone());
+                merge_promised(&mut acc.promised_agree, slot.promised, &mut acc.obj.homogeneous);
                 for v in acc.obj.static_props.values_mut() {
                     *v = combine_object_slot(v, &slot, write.op);
                 }

@@ -178,6 +178,18 @@ fn validate_job_starts_isolated_catalog_postgres_after_disk_reclamation_before_t
 }
 
 #[test]
+fn validate_job_keeps_the_dotnet_sdk_its_tests_run() {
+    let workflow = release_workflow();
+    let validate = job_body(&workflow, "validate-rust");
+    let reclaim = validate.find("name: Reclaim runner disk space").unwrap();
+    let step = validate[reclaim..].split("- name:").next().unwrap();
+    assert!(
+        step.contains("dotnet: false"),
+        "Rust tests run `dotnet msbuild`, so disk reclamation must not remove the .NET SDK"
+    );
+}
+
+#[test]
 fn native_releases_set_target_profiles_before_cache_restore() {
     let workflow: Value = serde_yaml::from_str(&release_workflow()).unwrap();
     let script = std::fs::read_to_string(

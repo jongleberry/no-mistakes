@@ -120,14 +120,19 @@ the next request provides evidence that the result can be continued.
 
 A recognized command alone cannot establish a DynamoDB operation. For example,
 `logger.send(new ScanCommand(input))` produces an unresolved diagnostic, while
-the same call on a DynamoDB client still counts as a scan. Same-file unconditional factories and non-escaping `const` `Map` or object
-client registries resolve back to SDK clients and configured `customWrappers`
-(with a defined guard, non-null assertion, or optional chaining after a
-lookup). A joined, coalesced, or replaced value (`??`, `||`, `??=`, `||=`,
-property assignment) keeps wrapper provenance only when every possible value
-shares the same wrapper, and `??=` / `||=` retain the existing value as a
-possibility. Async, conditional, recursive, reassigned, escaped, partly
-unknown, or unguarded receivers stay unresolved so they are never treated as
+the same call on a DynamoDB client still counts as a scan. Same-file factories
+(including `async` factories when awaited and branching lazy-init factories
+that return a proven client on every path), non-escaping lazy `let`/`var`
+singletons, `const` `Map` or object/`Record` caches (including `get`/`has`/`set`,
+`??=`, `||=`, and cached `Promise` values when awaited), and private static or
+instance class fields (`#field` / `private`) resolve back to SDK clients and
+configured `customWrappers` when every write in the file stores a proven client
+and lookups are guarded, non-null asserted, or optionally chained. A joined,
+coalesced, or replaced value (`??`, `||`, `??=`, `||=`, property assignment)
+keeps wrapper provenance only when every possible value shares the same
+wrapper, and `??=` / `||=` retain the existing value as a possibility.
+Non-awaited promises, exported, escaped, polluted, public-field, recursive,
+generator, or unguarded receivers stay unresolved so they are never treated as
 safe. Unknown `Map`s (`new Map(entries)`, `new Map([...entries])`,
 `Object.entries(...)`, `.entries()`) and pass-through factories (`c => c`)
 stay unresolved only when the code gives evidence they hold clients (a client

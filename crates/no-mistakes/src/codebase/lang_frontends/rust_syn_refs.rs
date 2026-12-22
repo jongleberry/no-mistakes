@@ -68,14 +68,15 @@ impl RefVisitor<'_> {
             match &trees[idx] {
                 TokenTree::Ident(ident) => {
                     let mut segments = vec![ident.to_string()];
-                    self.record_ident(ident);
+                    self.record_name(&segments[0]);
                     while idx + 3 < trees.len()
                         && is_colon(&trees[idx + 1])
                         && is_colon(&trees[idx + 2])
                     {
                         if let TokenTree::Ident(next) = &trees[idx + 3] {
-                            self.record_ident(next);
-                            segments.push(next.to_string());
+                            let name = next.to_string();
+                            self.record_name(&name);
+                            segments.push(name);
                             idx += 3;
                         } else {
                             break;
@@ -119,8 +120,8 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
             .map(|seg| seg.ident.to_string())
             .collect();
         self.record_path_segments(&segments);
-        for segment in &node.segments {
-            self.record_ident(&segment.ident);
+        for (segment, name) in node.segments.iter().zip(segments) {
+            self.record_name(&name);
             visit::visit_path_arguments(self, &segment.arguments);
         }
     }

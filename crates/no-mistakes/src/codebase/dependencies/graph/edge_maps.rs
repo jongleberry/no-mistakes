@@ -59,8 +59,8 @@ fn merge_edges(forward: &mut EdgeMap, reverse: &mut EdgeMap, edges: Vec<Edge>) {
 /// Seed isolated endpoints in the forward map, then merge. Language collectors
 /// historically keep unused targets as graph members even without outgoing edges.
 fn merge_seeded_edges(forward: &mut EdgeMap, reverse: &mut EdgeMap, edges: Vec<Edge>) {
-    for (from, to, _) in &edges {
-        forward.entry(from.clone()).or_default();
+    // Merging seeds every source. Only sinks still need a forward entry.
+    for (_, to, _) in &edges {
         forward.entry(to.clone()).or_default();
     }
     merge_edges(forward, reverse, edges);
@@ -77,13 +77,41 @@ pub(crate) fn edge_index_from_maps(
     sort_adjacency_lists(&mut forward, &mut reverse);
     // Cache concatenated source keys so flatten sorts with slice memcmp
     // instead of rebuilding Cow parts on every compare.
-    EdgeIndex::from_normalized_adjacency_maps_by_cached_source_key(
-        forward,
-        reverse,
-        |node| (cached_node_sort_key(node), node.clone()),
-    )
+    EdgeIndex::from_normalized_adjacency_maps_by_cached_source_key(forward, reverse, |node| {
+        (cached_node_sort_key(node), node.clone())
+    })
 }
 
 fn sort_edge_index_adjacency(index: &mut EdgeIndex<NodeId, EdgeKind>) {
     index.sort_adjacency_by_cached_key(|(node, kind)| adjacency_sort_key(node, *kind));
+}
+
+fn sort_adjacency_lists(forward: &mut EdgeMap, reverse: &mut EdgeMap) {
+    // Each map entry is independent, so normalize both directional views in
+    // parallel before the final source-ordered flatten assigns ordinals.
+    let normalize = |adj: &mut Vec<(NodeId, EdgeKind)>| {
+        // FileNode orders raw path bytes. For portable UTF-8 file lists this
+        // is already display order, without allocating a path key per edge.
+        if adj.iter().all(|(node, _)| {
+            matches!(node, NodeId::File(path)
+            if path.to_str().is_some_and(|s| !s.contains('\\')))
+        }) {
+            adj.sort_by(|(a, x), (b, y)| {
+                a.cmp(b).then_with(|| x.sort_key().cmp(&y.sort_key()))
+            });
+        } else {
+            adj.sort_by_cached_key(|(n, k)| adjacency_sort_key(n, *k));
+        }
+        adj.dedup();
+    };
+    crate::perf_trace::trace("graph.forward_adjacency_normalization", || {
+        forward
+            .par_iter_mut()
+            .for_each(|(_, adjacent)| normalize(adjacent));
+    });
+    crate::perf_trace::trace("graph.reverse_adjacency_normalization", || {
+        reverse
+            .par_iter_mut()
+            .for_each(|(_, adjacent)| normalize(adjacent));
+    });
 }

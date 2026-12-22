@@ -34,11 +34,15 @@ impl<'a> ReferenceImports<'a> {
     }
 
     fn reaches(&self, module: &str, reference: &str) -> bool {
-        self.exact.contains(module)
-            || self.exact.contains(reference)
-            || self.prefixes.contains(module)
-            || self.qualified.contains(&(module, reference))
+        // Exact module matches also have equal stems. The emitter indexes
+        // these two module-wide cases once for all references in a file.
+        self.prefixes.contains(module)
             || self.stems.contains(&reference_stem(module))
+            || self.matches_reference(module, reference, self.exact.contains(reference))
+    }
+
+    fn matches_reference(&self, module: &str, reference: &str, exact: bool) -> bool {
+        exact || self.qualified.contains(&(module, reference))
     }
 
     fn allows(&self, file: &LangFileFacts, target: &LangFileFacts, reference: &str) -> bool {

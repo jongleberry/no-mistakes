@@ -148,7 +148,10 @@ fn lang_route_domain_helpers_cover_glob_aliases_and_handler_shapes() {
             ("/users".into(), "routes.users.UserView".into()),
             ("/alias".into(), "Views".into()),
             ("/rails".into(), "admin/users#index".into()),
-            ("/php".into(), "App\\Http\\Controllers\\UserController::index".into()),
+            (
+                "/php".into(),
+                "App\\Http\\Controllers\\UserController::index".into(),
+            ),
         ],
         ..LangFileFacts::default()
     };
@@ -171,10 +174,9 @@ fn lang_route_domain_helpers_cover_glob_aliases_and_handler_shapes() {
         "routes.users.UserView".into(),
         BTreeSet::from([file.path.clone(), other.path.clone()]),
     );
-    facts.declarations.insert(
-        "UserView".into(),
-        BTreeSet::from([other.path.clone()]),
-    );
+    facts
+        .declarations
+        .insert("UserView".into(), BTreeSet::from([other.path.clone()]));
 
     let mut edges = Vec::new();
     super::emit_route_edges(root, &facts, &options, &mut edges, &interner);
@@ -182,7 +184,10 @@ fn lang_route_domain_helpers_cover_glob_aliases_and_handler_shapes() {
         .iter()
         .any(|(_, _, kind)| *kind == super::EdgeKind::RouteRef));
 
-    assert_eq!(super::normalize_route_handler("'UsersView'.as_view()"), "UsersView");
+    assert_eq!(
+        super::normalize_route_handler("'UsersView'.as_view()"),
+        "UsersView"
+    );
     assert_eq!(
         super::route_handler_names("admin/users#index"),
         vec!["Admin::UsersController".to_string()]
@@ -204,14 +209,23 @@ fn lang_route_domain_helpers_cover_glob_aliases_and_handler_shapes() {
     assert_eq!(super::snake_to_pascal("user_view"), "UserView");
     assert_eq!(super::snake_to_pascal("_hidden_"), "Hidden");
 
-    assert!(super::handler_module_matches("controllers.views.UserView", &other));
+    assert!(super::handler_module_matches(
+        "controllers.views.UserView",
+        &other
+    ));
     assert!(super::handler_module_matches("App::UsersController", &file));
     let no_module = LangFileFacts {
         module: None,
         ..file.clone()
     };
-    assert!(super::handler_module_matches("pkg.views.UserView", &no_module));
-    assert!(super::handler_module_matches("routes.users.UserView", &file));
+    assert!(super::handler_module_matches(
+        "pkg.views.UserView",
+        &no_module
+    ));
+    assert!(super::handler_module_matches(
+        "routes.users.UserView",
+        &file
+    ));
 
     assert_eq!(
         super::remap_aliased_handler(&file, "Views.index"),
@@ -228,7 +242,11 @@ fn lang_route_domain_helpers_cover_glob_aliases_and_handler_shapes() {
     );
 
     assert!(super::reference_target_allowed(&file, &file, "UserView"));
-    assert!(super::reference_target_allowed(&file, &other, "controllers.views"));
+    assert!(super::reference_target_allowed(
+        &file,
+        &other,
+        "controllers.views"
+    ));
     assert!(super::reference_target_allowed(
         &file,
         &other,
@@ -285,7 +303,30 @@ fn import_reaches_module(import: &str, module: &str, reference: &str) -> bool {
         imports: vec![import.into()],
         ..Default::default()
     };
-    super::ReferenceImports::new(&file).reaches(module, reference)
+    let reaches = super::ReferenceImports::new(&file).reaches(module, reference);
+    let mut source = lang_file("source.rs", Some("source"), Some("source"));
+    source.imports = file.imports;
+    source.references = vec![reference.into()];
+    let mut target = lang_file("target.rs", Some("target"), Some(module));
+    target.declarations = vec![reference.into()];
+    let mut edges = Vec::new();
+    super::emit_lang_edges(
+        &facts_from(vec![source, target]),
+        EdgeKind::RustMod,
+        EdgeKind::RustUse,
+        &mut edges,
+        &PathInterner::new(),
+        None,
+    );
+    assert_eq!(
+        edges.iter().any(|(from, to, kind)| {
+            *kind == EdgeKind::RustUse
+                && from.as_file() == Some(Path::new("source.rs"))
+                && to.as_file() == Some(Path::new("target.rs"))
+        }),
+        reaches
+    );
+    reaches
 }
 
 #[test]
@@ -333,11 +374,40 @@ fn reference_imports_visit_each_input_once_across_colliding_declarations() {
             .iter()
             .filter(|(from, to, kind)| {
                 *kind == EdgeKind::RustUse
-                    && from.as_file().is_some_and(|path| path.ends_with("caller.rs"))
+                    && from
+                        .as_file()
+                        .is_some_and(|path| path.ends_with("caller.rs"))
                     && to.as_file().is_some_and(|path| path.ends_with(name))
             })
             .count()
     };
     assert_eq!(reference_count("grove.rs"), 1);
     assert_eq!(reference_count("meadow.rs"), 0);
+}
+
+#[test]
+fn lowercase_path_targets_only_its_qualified_module() {
+    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    let root = crate::codebase::ts_resolver::normalize_path(&fixture("lowercase-paths"));
+    let files = lang_files(&root);
+    let store = SourceStore::new(std::sync::Arc::new(FileInventory::from_paths(&files)));
+    let facts =
+        crate::codebase::lang_frontends::collect_rust_facts(&root, &files, &[".".into()], &store);
+    let mut edges = Vec::new();
+    super::emit_lang_edges(
+        &facts,
+        EdgeKind::RustMod,
+        EdgeKind::RustUse,
+        &mut edges,
+        &PathInterner::new(),
+        None,
+    );
+    let targets: Vec<_> = edges
+        .iter()
+        .filter_map(|(from, to, kind)| {
+            (*kind == EdgeKind::RustUse && from.as_file()?.ends_with("harvest.rs"))
+                .then(|| to.as_file().unwrap())
+        })
+        .collect();
+    assert_eq!(targets, [root.join("src/amber.rs")]);
 }

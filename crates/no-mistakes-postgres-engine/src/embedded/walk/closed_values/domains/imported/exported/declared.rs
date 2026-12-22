@@ -109,6 +109,11 @@ impl Module<'_, '_> {
     }
 }
 
+/// The row key holding the truthiness of a field that is not a string.
+pub(in crate::embedded::walk::closed_values::domains) fn truthiness_key(field: &str) -> String {
+    format!("\u{1}{field}")
+}
+
 /// The string fields of one object literal whose other fields are primitives.
 pub(super) fn row(value: &Expression<'_>) -> Option<BTreeMap<String, String>> {
     let Expression::ObjectExpression(object) = unwrap_ts_wrappers(value) else {
@@ -132,9 +137,25 @@ pub(super) fn row(value: &Expression<'_>) -> Option<BTreeMap<String, String>> {
             &prop.value,
         ) {
             row.remove(key.as_ref());
+            row.insert(truthiness_key(&key), truthy(&prop.value).to_owned());
         } else {
             return None;
         }
     }
     (!row.is_empty()).then_some(row)
+}
+
+/// `""` for a falsy primitive literal, `"1"` for a truthy one.
+fn truthy(value: &Expression<'_>) -> &'static str {
+    let falsy = match unwrap_ts_wrappers(value) {
+        Expression::BooleanLiteral(v) => !v.value,
+        Expression::NumericLiteral(v) => v.value == 0.0,
+        Expression::UnaryExpression(u) => return truthy(&u.argument),
+        _ => true,
+    };
+    if falsy {
+        ""
+    } else {
+        "1"
+    }
 }

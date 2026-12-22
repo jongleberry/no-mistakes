@@ -76,17 +76,15 @@ fn record(element: &Expression<'_>, imports: &FxHashSet<String>) -> Option<Recor
             }
             let value = match unwrap_ts_wrappers(&prop.value) {
                 Expression::StringLiteral(text) => Field::Text(text.value.as_str()?.to_owned()),
-                Expression::StaticMemberExpression(member) if !member.optional => Field::Of(
-                    imported(&member.object)?,
-                    member.property.name.to_string(),
-                ),
+                Expression::StaticMemberExpression(member) if !member.optional => {
+                    Field::Of(imported(&member.object)?, member.property.name.to_string())
+                }
                 _ => return None,
             };
             Some((key.into_owned(), value))
         })
         .collect::<Option<Vec<_>>>()?;
-    let row = Record::Fields(fields);
-    (!row.imports().is_empty()).then_some(row)
+    Some(Record::Fields(fields))
 }
 
 /// Every unwritten top-level `const` array made only of imported records.
@@ -107,8 +105,7 @@ pub(super) fn collect(
             let BindingPattern::BindingIdentifier(name) = &item.id else {
                 return None;
             };
-            let Expression::ArrayExpression(array) = unwrap_ts_wrappers(item.init.as_ref()?)
-            else {
+            let Expression::ArrayExpression(array) = unwrap_ts_wrappers(item.init.as_ref()?) else {
                 return None;
             };
             if item.type_annotation.is_some() || unsafe_names.contains(name.name.as_str()) {
@@ -119,7 +116,9 @@ pub(super) fn collect(
                 .iter()
                 .map(|element| record(element.as_expression()?, imports))
                 .collect::<Option<Vec<_>>>()?;
-            (!rows.is_empty() && rows.len() <= 64).then(|| (name.name.to_string(), rows))
+            // A list with no imported row closes like any local list.
+            let imported = rows.iter().any(|row| !row.imports().is_empty());
+            (imported && rows.len() <= 64).then(|| (name.name.to_string(), rows))
         })
         .collect()
 }

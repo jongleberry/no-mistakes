@@ -81,24 +81,6 @@ impl DomainColumn {
     fn is_deferred(&self) -> bool {
         self.list.is_some() || self.deferred_values.is_some()
     }
-
-    fn collect_requests(&self, uses: &mut Vec<(String, ImportKind)>) {
-        if let Some(list) = &self.list {
-            for name in list.records.iter().flat_map(|record| record.imports()) {
-                uses.push((name.to_owned(), list.kind));
-            }
-            if list.records.is_empty() {
-                uses.push((list.name.clone(), list.kind));
-            }
-        }
-        if let Some(deferred) = &self.deferred_values {
-            for part in deferred.iter().flatten() {
-                if let StrPart::Import(name) = part {
-                    uses.push((name.clone(), ImportKind::Const));
-                }
-            }
-        }
-    }
 }
 
 pub(super) fn resolve_domain_column(

@@ -2,7 +2,11 @@
 //! knows it: literal arms, a typed binding, or a `const` ternary.
 use super::{expression, unwrap_ts_wrappers, Arm, Expression, Node, ScopeVisitor};
 
-pub(super) fn of(visitor: &ScopeVisitor<'_>, argument: &Expression<'_>, depth: u8) -> Option<Vec<Arm>> {
+pub(super) fn of(
+    visitor: &ScopeVisitor<'_>,
+    argument: &Expression<'_>,
+    depth: u8,
+) -> Option<Vec<Arm>> {
     if let Some(values) = expression(visitor, argument, depth) {
         return Some(values);
     }

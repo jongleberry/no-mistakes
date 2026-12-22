@@ -12,7 +12,7 @@ use oxc_ast::ast::{
     TSTypeQueryExprName, TemplateLiteral, UnaryOperator, VariableDeclarator,
 };
 use std::sync::Arc;
-mod arrays;
+pub(super) mod arrays;
 mod assigned;
 mod column;
 pub(in crate::embedded::walk) mod deferred;
@@ -22,8 +22,9 @@ pub(super) mod export_trust;
 mod filtered;
 mod filters;
 mod find;
-mod indexed;
 pub mod imported;
+mod indexed;
+mod joins;
 mod key_guards;
 mod keyed;
 mod loop_join;
@@ -85,6 +86,9 @@ pub(in crate::embedded::walk) struct Domains {
     pub(in crate::embedded::walk) taint: taint::Taint,
 }
 impl Domains {
+    fn rows_of(&self, name: &str) -> Option<&Rows> {
+        self.arrays.get(name).map(Arc::as_ref)
+    }
     pub(super) fn push(&mut self) {
         self.deferred.aliases.push(Default::default());
         self.deferred.bindings.push(Default::default());
@@ -126,27 +130,6 @@ impl ScopeVisitor<'_> {
         }
         matches!(self.domain_scope(name), None | Some(0))
             .then(|| self.domains().arrays.get(name).cloned())?
-    }
-    pub(in crate::embedded::walk) fn closed_join(
-        &self,
-        call: &CallExpression<'_>,
-    ) -> Option<String> {
-        if let Some(text) = self.domains().loop_join(call) {
-            return Some(text.clone());
-        }
-        let domains = self.domains();
-        let in_function = !self.function_scopes.is_empty();
-        let call_start = call.span.start;
-        let env = derived::JoinEnv {
-            strings: &domains.module_const_strings,
-            objects: &domains.module_const_objects,
-            object_shadowed: domains.object_global_shadowed
-                || self.domain_scope("Object").is_some(),
-        };
-        derived::join_text(call, &domains.values, env, self.source, &|name| {
-            !domains.reassigned.is_module_binding(name, call_start)
-                || (in_function && domains.exported.contains(name))
-        })
     }
     fn domain_bind(&mut self, name: &str, domain: Domain) {
         if let Some(frame) = self.literal_objects.closed.domains.frames.last_mut() {

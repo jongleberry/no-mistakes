@@ -1,5 +1,6 @@
 //! A guarded find selects rows before projecting a field. All fields of the
 //! same result share the binding id, so paired columns cannot cross rows.
+use super::imported::truthiness_key;
 use super::{
     deferred::List, imported::ImportKind, BindingIdentifier, DomainGuard, Expression, ScopeVisitor,
     Statement,
@@ -42,8 +43,15 @@ impl Find {
         let mut matches = Vec::new();
         for row in rows {
             let value = row.get(&self.field)?;
-            let item = |field: &str| field.is_empty().then_some(value.as_str());
-            if !self.predicates.iter().all(|predicate| predicate.keeps(&item)) {
+            let item = |field: &str| {
+                let flag = || row.get(&truthiness_key(field));
+                row.get(field).or_else(flag).map(String::as_str)
+            };
+            if !self
+                .predicates
+                .iter()
+                .all(|predicate| predicate.keeps(&item))
+            {
                 continue;
             }
             if self.keys.as_ref().is_none_or(|keys| keys.contains(value)) && seen.insert(value) {
@@ -118,13 +126,11 @@ impl ScopeVisitor<'_> {
             };
             return self.defer_row(id, list);
         }
-        // Only scalar finds can consume a filtered string list. Resolve the
-        // original import so the project-wide mutation checks still apply.
+        // Resolve the original import behind a filtered list, so the
+        // project-wide mutation checks still apply.
         let filtered = self.domains().deferred.filtered.get(name);
         let source = filtered.map_or(name, |list| list.name.as_str());
-        if !self.domains().import_names.contains(source)
-            || (filtered.is_some() && !field.is_empty())
-        {
+        if !self.domains().import_names.contains(source) {
             return;
         }
         let list = List {

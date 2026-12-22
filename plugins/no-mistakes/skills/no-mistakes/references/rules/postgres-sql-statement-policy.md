@@ -264,13 +264,33 @@ alias or one `export … from` re-export:
   its negation.
 - A builder that returns `{ text, values }` with a constant `.map().join()`.
 
+- `const enabled = tables.filter(row => row.enabled)` then a guarded `.find`,
+  over an exported list, including one built with `map` from an `as const`
+  object. Fields may be tested and negated; the filtered list must be a `const`
+  that is only read.
+- A top-level `const targets = [CAT, DOG] as const` of exported object literals,
+  or of `{ table: CAT.table }` rows, read through a guarded `.find`. Only paste
+  or compare the found row's fields.
+
 The statement stays unanalyzable when the value is `let`, written by any module,
-spread or computed, has no `as const` (for lists and catalogs), is missing, sits
-behind a cycle or `export *`, or is used in a form not listed here. One write to
-any export of a module keeps all of that module's lists and catalogs unproven,
-so move a list that code writes into its own module. Rows derived from an
-imported list with `filter` on a boolean field stay unproven: declare them in
-the module that runs the SQL.
+spread or computed, has no `as const` (for string lists and catalogs), is
+missing, sits behind a cycle or `export *`, or is used in a form not listed here.
+One write to any export of a module keeps all of that module's lists and catalogs
+unproven, so move a list that code writes into its own module.
+
+## SQL built from a closed set of values
+
+These are read whether the list is declared here or imported:
+
+- `const row = tuple[position]` with a `position: number` parameter, followed by
+  `if (!row) return`/`throw`, or used inside `if (row) …`.
+- A same-file helper that returns SQL, called with a `const` ternary of strings
+  or a parameter typed as a string union, through an alias or not.
+- A local list filtered by a parameter typed as one of its members, then
+  `selected.map(paste).join(sep)`, where `paste` is `(item) => `…${item}…``.
+  Declare the parameter's type: with a plain `string` the filter may keep
+  nothing, and the statement stays unanalyzable when that is not valid SQL.
+  The filtered list may only be mapped and joined.
 
 ## Clause policy example
 

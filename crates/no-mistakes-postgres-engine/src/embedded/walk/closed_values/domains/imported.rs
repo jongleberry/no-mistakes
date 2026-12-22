@@ -8,6 +8,7 @@ use crate::fx::FxHashMap;
 use std::collections::BTreeMap;
 
 mod exported;
+pub(super) use exported::truthiness_key;
 pub use exported::{ExportedLiterals, ModuleLiterals};
 
 /// How the importer uses a name, which decides what proves its members.

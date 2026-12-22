@@ -121,10 +121,9 @@ fn build_literals(
             {
                 literals.insert(&request, values);
             }
-            (
-                ImportKind::Find | ImportKind::Catalog | ImportKind::Record,
-                Resolved::Rows(rows),
-            ) if unwritten_objects => {
+            (ImportKind::Find | ImportKind::Catalog | ImportKind::Record, Resolved::Rows(rows))
+                if unwritten_objects =>
+            {
                 literals.insert_rows(&request, rows);
             }
             _ => {}

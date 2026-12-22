@@ -7,6 +7,8 @@ use no_mistakes_ts_facts::derived_arrays::StrPart;
 pub(super) struct Row {
     pub(super) strings: FxHashMap<String, String>,
     pub(super) deferred: FxHashMap<String, Vec<StrPart>>,
+    /// The truthiness of fields that hold a number, boolean or `null`.
+    pub(super) flags: FxHashMap<String, bool>,
 }
 
 impl Row {
@@ -14,6 +16,7 @@ impl Row {
         Self {
             strings: iter.into_iter().collect(),
             deferred: FxHashMap::default(),
+            flags: FxHashMap::default(),
         }
     }
     pub(super) fn get(&self, key: &str) -> Option<&String> {

@@ -1,0 +1,85 @@
+//! SQL built from closed sets of constants: tuple indexes, imported records,
+//! helper arguments, filtered imported rows and filtered list joins. Each
+//! proven form sits beside twins that must stay unproven.
+
+use super::check_json_snapshot;
+use std::path::PathBuf;
+
+#[test]
+fn postgres_sql_closed_values_check_json_snapshot() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/postgres/sql-closed-values");
+    let reports = check_json_snapshot::assert_saved_fixture_report(
+        "postgres_sql_closed_values",
+        &[
+            ("verdicts", root.clone(), root.join(".no-mistakes.yml")),
+            // The five issues' own files, with the rules that show each row.
+            ("demos", root.clone(), root.join("demos.yml")),
+        ],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+
+    let verdicts = reports["verdicts"]["report"]["sqlVerdicts"]
+        .as_array()
+        .unwrap();
+    // Proven and unproven statements in each file.
+    let count = |file: &str| {
+        let of_file = verdicts.iter().filter(|v| v["file"] == file);
+        let proven = of_file
+            .clone()
+            .filter(|v| v["status"] == "proven-clear")
+            .count();
+        (proven, of_file.count() - proven)
+    };
+    for (file, expected) in [
+        ("issue-8565/asserted-index.mts", (0, 1)),
+        ("issue-8565/cast-index.mts", (0, 1)),
+        ("issue-8565/computed-index.mts", (0, 1)),
+        ("issue-8565/escaped-import.mts", (0, 1)),
+        ("issue-8565/forms.mts", (4, 5)),
+        ("issue-8565/mutated-import.mts", (0, 1)),
+        ("issue-8565/pushed.mts", (0, 1)),
+        ("issue-8565/row-written.mts", (0, 1)),
+        ("issue-8565/unguarded.mts", (0, 1)),
+        ("issue-8565/widened-import.mts", (0, 1)),
+        ("issue-8565/written.mts", (0, 1)),
+        ("issue-8568/annotated.mts", (0, 1)),
+        ("issue-8568/computed.mts", (0, 1)),
+        ("issue-8568/exporter-write.mts", (0, 1)),
+        ("issue-8568/importer-write.mts", (0, 1)),
+        ("issue-8568/let-record.mts", (0, 1)),
+        ("issue-8568/list-passed.mts", (0, 1)),
+        ("issue-8568/local-write.mts", (0, 1)),
+        ("issue-8568/missing-field.mts", (0, 1)),
+        ("issue-8568/mixed.mts", (1, 0)),
+        ("issue-8568/nested.mts", (0, 1)),
+        ("issue-8568/passed.mts", (0, 1)),
+        ("issue-8568/relayed.mts", (1, 0)),
+        ("issue-8568/row-passed.mts", (0, 1)),
+        ("issue-8568/row-written.mts", (0, 1)),
+        ("issue-8568/spread.mts", (0, 1)),
+        ("issue-8568/third-party.mts", (0, 1)),
+        ("issue-8571/forms.mts", (2, 4)),
+        ("issue-8585/callback-leaks.mts", (0, 1)),
+        ("issue-8585/callback-writes.mts", (0, 1)),
+        ("issue-8585/config-write.mts", (0, 1)),
+        ("issue-8585/demo.mts", (1, 0)),
+        ("issue-8585/direct.mts", (1, 0)),
+        ("issue-8585/exporter-write.mts", (0, 1)),
+        ("issue-8585/filtered-passed.mts", (0, 1)),
+        ("issue-8585/filtered-write.mts", (0, 1)),
+        ("issue-8585/literal.mts", (1, 0)),
+        ("issue-8585/negated.mts", (1, 0)),
+        ("issue-8585/none-enabled.mts", (0, 1)),
+        ("issue-8585/open-config.mts", (0, 1)),
+        ("issue-8585/third-party.mts", (0, 1)),
+        ("issue-8585/unbound.mts", (0, 1)),
+        ("issue-8594/demo.mts", (1, 0)),
+        ("issue-8594/forms.mts", (3, 10)),
+        ("issue-8594/indexed-filter.mts", (0, 1)),
+        ("issue-8594/written.mts", (0, 1)),
+    ] {
+        assert_eq!(count(file), expected, "{file}");
+    }
+}

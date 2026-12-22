@@ -34,6 +34,9 @@ fn row(value: &Val, opaque_fields: &mut FxHashMap<String, String>) -> Option<Row
                     Val::DeferredStr(parts) => {
                         row.deferred.insert(key.clone(), parts.clone());
                     }
+                    Val::Bool(flag) => {
+                        row.flags.insert(key.clone(), *flag);
+                    }
                     Val::Opaque(reason) => {
                         opaque_fields
                             .entry(key.clone())

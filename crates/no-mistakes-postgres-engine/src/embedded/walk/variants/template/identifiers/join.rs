@@ -4,8 +4,8 @@ mod paster;
 use super::{Expression, Recovered, ScopeVisitor};
 use crate::embedded::walk::closed_values::domains::deferred::List;
 use crate::embedded::ImportedLiterals;
-pub(in crate::embedded::walk) use paster::Paster;
 use oxc_ast::ast::Argument;
+pub(in crate::embedded::walk) use paster::Paster;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Join {

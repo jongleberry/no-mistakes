@@ -39,6 +39,11 @@ pub(super) fn only_reads_symbol(semantic: &Semantic<'_>, symbol: SymbolId, strin
                     || (strings && method == "includes" && called(semantic, id))
                     || ((METHODS.contains(&method) || (strings && method == "filter"))
                         && field_callback(semantic, id, strings))
+                    // A filtered list shares the rows, so it must be read the
+                    // same way as the list itself.
+                    || (method == "filter"
+                        && field_callback(semantic, id, strings)
+                        && find_read::safe_filtered_binding(semantic, id))
                     || (method == "find"
                         && field_callback(semantic, id, strings)
                         && (strings || find_read::safe_found_row_binding(semantic, id)))

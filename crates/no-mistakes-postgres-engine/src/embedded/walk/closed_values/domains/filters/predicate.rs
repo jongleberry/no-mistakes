@@ -6,9 +6,15 @@ use oxc_ast::ast::{BinaryOperator, Expression, LogicalOperator, UnaryOperator};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(in crate::embedded::walk) enum Predicate {
     /// The item against a literal.
-    Compare { key: String, equal: bool },
+    Compare {
+        key: String,
+        equal: bool,
+    },
     /// The item against a variable.
-    Same { variable: String, equal: bool },
+    Same {
+        variable: String,
+        equal: bool,
+    },
     /// The truthiness of the item (`""`) or of one of its fields.
     Truthy(String),
     /// The truthiness of a variable.

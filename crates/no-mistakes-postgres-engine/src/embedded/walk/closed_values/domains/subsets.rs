@@ -24,7 +24,10 @@ pub(in crate::embedded::walk) enum Local {
 
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn local_value(&self, name: &str) -> Option<&Local> {
-        self.domains().locals.get(self.domain_scope(name)?)?.get(name)
+        self.domains()
+            .locals
+            .get(self.domain_scope(name)?)?
+            .get(name)
     }
 
     pub(super) fn note_local_value(&mut self, id: &BindingIdentifier<'_>, value: Local) {
@@ -40,9 +43,12 @@ impl ScopeVisitor<'_> {
         };
         let value = match unwrap_ts_wrappers(init) {
             Expression::ArrowFunctionExpression(arrow) => self.paster(arrow).map(Local::Paster),
-            Expression::CallExpression(call) if self.domains().stable_locals.contains(&id.span.start) => self
-                .subsets(call)
-                .map(|subsets| Local::Subsets(d.span.start, subsets)),
+            Expression::CallExpression(call)
+                if self.domains().stable_locals.contains(&id.span.start) =>
+            {
+                self.subsets(call)
+                    .map(|subsets| Local::Subsets(d.span.start, subsets))
+            }
             _ => None,
         };
         let bound = value.is_some();
@@ -131,18 +137,21 @@ impl ScopeVisitor<'_> {
     /// Every value a variable can hold, from its declared closed type.
     fn variable_values(&self, name: &str) -> Option<Vec<Option<String>>> {
         if let Some(Local::Optional(values)) = self.local_value(name) {
-            return Some(std::iter::once(None).chain(values.iter().cloned().map(Some)).collect());
+            return Some(
+                std::iter::once(None)
+                    .chain(values.iter().cloned().map(Some))
+                    .collect(),
+            );
         }
         let scope = self.domain_scope(name)?;
         let domain = self.domains().frames.get(scope)?.get(name)?;
-        (domain.rows.count == domain.rows.items.len() && domain.field.is_none())
-            .then(|| {
-                domain
-                    .rows
-                    .items
-                    .iter()
-                    .map(|row| row.get("").cloned().map(Some))
-                    .collect()
-            })?
+        (domain.rows.count == domain.rows.items.len() && domain.field.is_none()).then(|| {
+            domain
+                .rows
+                .items
+                .iter()
+                .map(|row| row.get("").cloned().map(Some))
+                .collect()
+        })?
     }
 }

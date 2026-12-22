@@ -1,0 +1,14 @@
+tests:
+  playwright:
+    configs: playwright.config.ts
+    testInclude: ["e2e/unreadable-target.spec.ts"]
+rules:
+  - rule: playwright-test-flow
+    tests:
+      playwright: [browser]
+    options:
+      registrationPackages: ["./fixture"]
+      maxNavigationsPerTest: 1
+      disallowedNavigationTargetPatterns:
+        - "\\.json$"
+        - "[?&]q="

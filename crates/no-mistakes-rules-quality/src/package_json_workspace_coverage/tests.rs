@@ -1,6 +1,5 @@
 use super::patterns::{
-    build_workspace_globset, normalize_relative_path, package_root_matches,
-    unmatched_package_roots, unmatched_patterns,
+    build_workspace_globset, normalize_relative_path, package_root_matches, unmatched_patterns,
 };
 #[test]
 fn workspace_globset_builder_splits_includes_and_excludes() {
@@ -69,25 +68,9 @@ fn malformed_json_package_name_is_absent() {
 }
 
 #[test]
-fn unmatched_package_roots_rejects_missing_empty_and_prefix_collisions() {
+fn package_root_matches_rejects_empty_and_prefix_collisions() {
     assert!(package_root_matches("packages/api", "packages"));
     assert!(package_root_matches("services", "services"));
     assert!(!package_root_matches("packages-extra/api", "packages"));
     assert!(!package_root_matches("", ""));
-    let missing = unmatched_package_roots(
-        &[
-            "./packages/".to_string(),
-            "services".to_string(),
-            "apps".to_string(),
-            "apps".to_string(),
-            ".".to_string(),
-        ],
-        &[
-            String::new(),
-            "packages/api".to_string(),
-            "services".to_string(),
-            "apps-extra/web".to_string(),
-        ],
-    );
-    assert_eq!(missing, vec![".".to_string(), "apps".to_string()]);
 }

@@ -4,18 +4,14 @@ use crate::test_flow::TemplatePart;
 use std::sync::Arc;
 
 impl<'a> NavPass<'a, '_, '_> {
-    pub(super) fn check_goto_target(
-        &mut self,
-        arg: Option<&NavValue<'a>>,
-        line: u32,
-    ) -> Result<(), &'static str> {
-        match arg {
+    pub(super) fn check_goto_target(&mut self, arg: Option<&NavValue<'a>>, line: u32) {
+        let readable = match arg {
             Some(NavValue::Text(target)) => {
                 if let Some(pattern) = self.policy.match_exact(target) {
                     self.disallowed_targets
                         .push((line, target.to_string(), pattern.to_string()));
                 }
-                Ok(())
+                true
             }
             Some(NavValue::Template(segments)) => match self.policy.match_template(segments) {
                 TemplateMatch::Disallowed(pattern) => {
@@ -24,12 +20,16 @@ impl<'a> NavPass<'a, '_, '_> {
                         format_template(segments),
                         pattern.to_string(),
                     ));
-                    Ok(())
+                    true
                 }
-                TemplateMatch::Clean => Ok(()),
-                TemplateMatch::Incomplete => Err("could not read the Playwright navigation target"),
+                TemplateMatch::Clean => true,
+                TemplateMatch::Incomplete => false,
             },
-            _ => Err("could not read the Playwright navigation target"),
+            _ => false,
+        };
+        if !readable {
+            self.incomplete
+                .get_or_insert((line, "could not read the Playwright navigation target"));
         }
     }
 }

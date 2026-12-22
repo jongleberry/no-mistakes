@@ -11,11 +11,7 @@ fn scan_expr(
                 if method == "add" {
                     let job = call.arguments.first().and_then(|a| literal_str(a));
                     let line = byte_offset_to_line(source, call.span.start as usize);
-                    usage.enqueue_calls.push(EnqueueCall {
-                        binding: binding.clone(),
-                        job,
-                        line,
-                    });
+                    usage.enqueue_calls.push(EnqueueCall { binding, job, line });
                 } else if method == "addBulk" {
                     if let Some(Argument::ArrayExpression(arr)) = call.arguments.first() {
                         for el in &arr.elements {

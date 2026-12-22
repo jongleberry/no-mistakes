@@ -163,7 +163,7 @@ fn selected_tables(
     for relation in selected {
         let table = relation.table.clone()?;
         qualifiers
-            .entry(table.clone())
+            .entry(table)
             .or_insert_with(BTreeSet::new)
             .extend(relation.names.iter().cloned());
     }

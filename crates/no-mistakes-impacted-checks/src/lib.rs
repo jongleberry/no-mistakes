@@ -1,6 +1,8 @@
 //! Pure command selection, target batching, deduplication, and rendering for
 //! `no-mistakes impacted-checks`.
 
+#![deny(clippy::redundant_clone)]
+
 pub mod generic;
 pub mod glob;
 pub mod prepared;

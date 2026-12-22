@@ -9,8 +9,12 @@ workspace list so installs and graph analysis agree.
 
 It reports selected package directories omitted from configured workspace globs,
 workspace entries that do not correspond to a package directory, and configured
-package roots that do not match any package directory (either because the
-directory does not exist or because it contains no `package.json`). `*` does
+package roots whose directory does not exist. `packageRoots` entries are
+literal directories relative to the repository root (globs and paths that
+escape the repository root are reported as missing). An existing directory
+without a `package.json`—including hidden directories such as `.github`,
+directories with no analyzed files, or directories holding only ignored
+files—is valid so that any package added there later is checked. `*` does
 not match across `/`, so `packages/*` covers `packages/api` and leaves
 `packages/group/app` uncovered. Workspace globs also support numeric brace
 ranges (such as `shards/shard-{1..2}`) and extglob patterns (such as
@@ -18,7 +22,7 @@ ranges (such as `shards/shard-{1..2}`) and extglob patterns (such as
 own: a pattern that matches a package directory is not "unmatched" when a
 later `!` exclusion removes that directory from the workspace. Negated
 patterns are not reported. An omitted package directory is reported on that package's own `package.json`.
-Unmatched workspace patterns, stale configured package roots, and a `packages`
+Unmatched workspace patterns, missing configured package roots, and a `packages`
 conflict are attached to `pnpm-workspace.yaml` when that file exists in the
 unfiltered file inventory, and otherwise to the root `package.json`. These
 findings are reported only when the owning file is in the rule scope. When the

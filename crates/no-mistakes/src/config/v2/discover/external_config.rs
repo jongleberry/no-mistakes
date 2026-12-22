@@ -49,7 +49,7 @@ fn validate_change_categories(config: &NoMistakesConfig) -> Result<()> {
         }
         validate_test_patterns(&category.tests, &base.clone().key("tests"))?;
         if category.id.is_some() && category.paths.is_empty() {
-            let paths = base.clone().key("paths");
+            let paths = base.key("paths");
             return Err(field_error(
                 paths.clone(),
                 format!("{paths} must not be empty"),

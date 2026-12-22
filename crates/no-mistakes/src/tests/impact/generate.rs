@@ -120,7 +120,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
 
                 let mut node_chain = Vec::new();
                 let mut reverse_details = Vec::new();
-                let mut curr = test_node.clone();
+                let mut curr = test_node;
                 node_chain.push(slash_node_name(&curr, root));
 
                 while let Some((parent, kind)) = path_parents.get(&curr) {

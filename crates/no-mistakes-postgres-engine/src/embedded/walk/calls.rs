@@ -76,9 +76,7 @@ impl<'a> ScopeVisitor<'a> {
             )),
             (None, Some(chain)) => Some((chain.root.clone(), self.chain_variants(chain))),
             (None, None) if consumed => None,
-            (None, None) => self
-                .appended_variants(call)
-                .map(|(name, values)| (name.to_string(), values)),
+            (None, None) => self.appended_variants(call),
         };
         match (&statement_append, &links) {
             (Some((name, hole)), _) => resolve::apply_hole_append(self, name, hole),

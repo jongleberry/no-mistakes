@@ -23,9 +23,9 @@ pub(crate) fn check_with_files_sources_and_facts(
             let options: Options = rule.try_rule_options()?;
             let compiled = compile(&options, rule.message.clone())?;
             Ok((
-                options.schema_catalog_path.clone(),
+                options.schema_catalog_path,
                 compiled,
-                options.ignore_table_patterns.clone(),
+                options.ignore_table_patterns,
             ))
         },
         |catalog, compiled, path, usage| {

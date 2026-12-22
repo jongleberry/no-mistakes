@@ -18,7 +18,7 @@ pub(super) fn validate(config: &NoMistakesConfig) -> Result<()> {
     validate_sources(&playwright.route_coverage_sources, &path)?;
     for (index, helper) in playwright.http_client_helpers.iter().enumerate() {
         if let Some(name) = helper.empty_field() {
-            let field = path.clone().key("httpClientHelpers").index(index).key(name);
+            let field = path.key("httpClientHelpers").index(index).key(name);
             return Err(field_error(
                 field.clone(),
                 format!("{field} must not be empty"),
@@ -61,7 +61,7 @@ fn validate_sources(sources: &[RouteCoverageSource], base: &ConfigPath) -> Resul
         let helpers = path.key("helpers");
         for (index, helper) in source.helpers.iter().enumerate() {
             if let Some(name) = helper.empty_field() {
-                let field = helpers.clone().index(index).key(name);
+                let field = helpers.index(index).key(name);
                 return Err(field_error(
                     field.clone(),
                     format!("{field} must not be empty"),

@@ -32,7 +32,7 @@ pub fn diagnostics_with_files_and_sources(
             continue;
         }
         let selected = host.select_rule_files(rule, all_files, FileSelection::default())?;
-        let include = configured_includes(opts.include.clone(), DEFAULT_INCLUDE);
+        let include = configured_includes(opts.include, DEFAULT_INCLUDE);
         let files = matching_files(root, &include, &selected.files, &selected.roots)?;
         let tracked: BTreeSet<_> = host
             .tracked_analysis_paths_for(&selected.roots)

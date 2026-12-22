@@ -103,7 +103,7 @@ impl<'a> NavPass<'a, '_, '_> {
                     return Err("could not establish when the navigation promise completes");
                 }
                 if method == "goto" && !self.policy.disallowed_navigation_targets.is_empty() {
-                    self.check_goto_target(args.first(), line)?;
+                    self.check_goto_target(args.first(), line);
                 }
                 Ok((NavValue::Other, NavCount::Exact(1)))
             }

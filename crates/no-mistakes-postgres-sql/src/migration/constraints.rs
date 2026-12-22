@@ -95,7 +95,7 @@ pub(super) fn collect_alter_table(
                     }) {
                         facts.not_valid_constraints.push(SqlNamedConstraint {
                             table_name: constraint_table.clone(),
-                            name: name.clone(),
+                            name,
                             line,
                         });
                     }

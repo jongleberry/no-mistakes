@@ -1,3 +1,5 @@
+#![deny(clippy::redundant_clone)]
+
 pub mod ast;
 pub mod builtin_receivers;
 pub mod comment_parser;

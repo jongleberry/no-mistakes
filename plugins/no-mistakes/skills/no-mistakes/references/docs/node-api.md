@@ -325,6 +325,12 @@ const { analyzeProject } = require("no-mistakes");
 
 ## CLI Mapping
 
+For `dependencies()`, `dependents()` and their batched `analyzeProject()`
+reports, look for `dotnet-msbuild-fallback` in `diagnostics`. Each entry gives
+the project in `file` and the failure reason in `detail`. If the SDK is missing,
+one entry lists all affected projects in `detail` and has a null `file`.
+Static edges remain available and the CLI exit code is unchanged.
+
 `check()` and `{ type: "check" }` reports from `analyzeProject()` include an
 optional `CheckReport.incomplete` array when a requested consumer cannot finish.
 Each exported `CheckFailure` identifies the consumer (a rule identifier,
@@ -340,8 +346,10 @@ incomplete entries were captured; its absence does not mean arbitrary dynamic
 JavaScript configuration was evaluated. These isolated source or configuration
 failures resolve to the partial report rather than rejecting the API call. Global invocation or
 configuration errors that make the request unusable still reject the API call.
-The CLI reports incomplete consumers and exits 1 for the same isolated
-failures. Prerequisites follow each consumer's source and configuration input
+
+The CLI exits 1 for blocking incomplete consumers. A `dotnet-test-filter`
+entry alone leaves the exit code at 0 because only test filtering used
+the failed evaluation. Prerequisites follow each consumer's source and configuration input
 selection, independently of other enabled rules. Binary assets, directories, and
 dangling links outside that selection do not make a consumer incomplete. A required
 source that fails to read or parse still names that consumer and input.

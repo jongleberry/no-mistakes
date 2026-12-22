@@ -2,6 +2,12 @@
 
 Find files, tests, or module nodes that depend on the input files.
 
+When a requested relationship uses .NET projects and MSBuild fails, the CLI
+warns on stderr and keeps the edges from static parsing. JSON and YAML include
+`dotnet-msbuild-fallback` in `diagnostics`. Check the named project and fix the
+reported build error, or install the required SDK if it is missing. The warning
+leaves the exit code unchanged. Import-only traversals omit it.
+
 When Playwright project discovery is incomplete, JSON reports include an
 `unresolved-playwright-projects` diagnostic for the affected config. Known
 edges remain visible. Route and selector relationships may be missing.

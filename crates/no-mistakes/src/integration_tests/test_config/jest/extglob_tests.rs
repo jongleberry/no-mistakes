@@ -1,43 +1,8 @@
-use super::parse_config_input;
+use super::parse_with_visible;
 use super::test_match_ordered::compile_full_path_glob;
 use super::test_match_syntax::{classify_glob_syntax, GlobSyntax};
 use crate::codebase::test_discovery::compile_project_filter;
-use crate::codebase::ts_resolver::{ScopedImportResolver, TsConfig, TsConfigCatalog};
-use crate::integration_tests::project_config::ConfigProjectInput;
-use crate::integration_tests::types::{ConfigProject, Framework};
 use std::path::Path;
-
-fn parse_with_visible(raw: &str, source: &str, visible: Option<&[&str]>) -> ConfigProject {
-    let root = Path::new("/repo");
-    let files = visible.map(|items| {
-        items
-            .iter()
-            .map(|rel| root.join(rel))
-            .collect::<crate::fx::PathSet>()
-    });
-    let empty = crate::fx::PathSet::default();
-    let path = root.join(raw);
-    let tsconfig = TsConfig {
-        dir: root.to_path_buf(),
-        paths: Vec::new(),
-        paths_dir: root.to_path_buf(),
-        base_url: None,
-    };
-    let catalog = TsConfigCatalog::forced(root, tsconfig, None);
-    let resolver = ScopedImportResolver::from_visible(&catalog, files.as_ref().unwrap_or(&empty));
-    let input = ConfigProjectInput {
-        root,
-        framework: Framework::Jest,
-        raw,
-        path: &path,
-        source,
-        config_dir: root,
-        resolver: &resolver,
-    };
-    parse_config_input(&input, files.as_ref())
-        .unwrap()
-        .remove(0)
-}
 
 #[test]
 fn extglob_default_pattern_matches_exact_files_and_respects_roots() {

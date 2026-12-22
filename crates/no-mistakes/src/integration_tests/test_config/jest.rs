@@ -124,3 +124,43 @@ fn parse_config_body(
         options,
     )?])
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+fn parse_one(raw: &str, source: &str, visible: &[&str]) -> ConfigProject {
+    parse_with_visible(raw, source, Some(visible))
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+fn parse_with_visible(raw: &str, source: &str, visible: Option<&[&str]>) -> ConfigProject {
+    use crate::codebase::ts_resolver::{ScopedImportResolver, TsConfig, TsConfigCatalog};
+    use crate::integration_tests::types::Framework;
+    let root = Path::new("/repo");
+    let files = visible.map(|items| {
+        items
+            .iter()
+            .map(|rel| root.join(rel))
+            .collect::<crate::fx::PathSet>()
+    });
+    let empty = crate::fx::PathSet::default();
+    let path = root.join(raw);
+    let tsconfig = TsConfig {
+        dir: root.to_path_buf(),
+        paths: Vec::new(),
+        paths_dir: root.to_path_buf(),
+        base_url: None,
+    };
+    let catalog = TsConfigCatalog::forced(root, tsconfig, None);
+    let resolver = ScopedImportResolver::from_visible(&catalog, files.as_ref().unwrap_or(&empty));
+    let input = ConfigProjectInput {
+        root,
+        framework: Framework::Jest,
+        raw,
+        path: &path,
+        source,
+        config_dir: root,
+        resolver: &resolver,
+    };
+    parse_config_input(&input, files.as_ref())
+        .unwrap()
+        .remove(0)
+}

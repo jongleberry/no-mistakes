@@ -1,4 +1,4 @@
-use super::matrix_tests::parse_one;
+use super::parse_one;
 use crate::codebase::test_discovery::compile_project_filter;
 use std::collections::BTreeSet;
 

@@ -60,7 +60,7 @@ fn applies_only_selected_test_plan_and_reports_ambiguous_unnamed_plans() {
     );
     let origin = ambiguous.packages[0].xcode.as_ref().expect("origin");
     let binding = &origin.bindings[0];
-    assert!(!binding.has_test_plan);
+    assert!(!binding.excludes_unlisted_targets);
     assert!(binding.disabled_test_targets.is_empty());
 
     // When exactly one configured plan references an unnamed container, apply it.

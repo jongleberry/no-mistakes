@@ -1,6 +1,7 @@
+#[path = "cli_dynamodb_python_followups_snapshot.rs"]
+mod cli_dynamodb_python_followups_snapshot;
 use crate::check_json_snapshot::assert_saved_fixture;
 use std::path::PathBuf;
-
 #[test]
 fn dynamodb_access_safety_check_json_snapshot() {
     let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -21,7 +22,6 @@ fn dynamodb_access_safety_check_json_snapshot() {
     let mutations = base.join("fixture/response-mutations");
     let loops = base.join("fixture/loop-scope");
     let proof = base.join("fixture/retry-proof");
-
     let effects = base.join("fixture/retry-effects");
     let alternate_subsets = base.join("fixture/alternate-subsets");
     let guarded_backoff = base.join("fixture/guarded-backoff");

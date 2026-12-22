@@ -1,4 +1,5 @@
 mod bindings;
+mod blocks;
 mod calls;
 mod scope;
 #[cfg(test)]
@@ -62,10 +63,21 @@ pub(super) fn collect(
                             uncovered_lines: Vec::new(),
                         });
                     }
-                    calls::FindingKind::Unanalyzable => {
-                        let body = format!(
-                            "Cannot verify Celery `.{method}(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit."
-                        );
+                    calls::FindingKind::UnanalyzableExternal
+                    | calls::FindingKind::UnanalyzableRebound
+                    | calls::FindingKind::UnanalyzableReboundTx => {
+                        let body = match kind {
+                            calls::FindingKind::UnanalyzableExternal => format!(
+                                "Cannot verify Celery `.{method}(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit."
+                            ),
+                            calls::FindingKind::UnanalyzableRebound => format!(
+                                "Cannot verify Celery `.{method}(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit."
+                            ),
+                            calls::FindingKind::UnanalyzableReboundTx => format!(
+                                "Cannot verify Celery `.{method}(...)` because its enclosing transaction boundary is conditionally rebound across branches. Keep the transaction boundary unambiguous, or move the call after commit."
+                            ),
+                            calls::FindingKind::Definite(_) => unreachable!(),
+                        };
                         output.unanalyzable(
                             policy,
                             RuleFinding {

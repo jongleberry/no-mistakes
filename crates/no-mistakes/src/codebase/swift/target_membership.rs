@@ -156,9 +156,16 @@ pub(super) fn index_parsed_swift_files(
         }
         facts.files.insert(file.path.clone(), file);
     }
-    for package in &facts.packages {
+    for (pkg_idx, package) in facts.packages.iter().enumerate() {
         for target in package.targets.values() {
             for member in &target.members {
+                if package.xcode.is_some() {
+                    facts
+                        .xcode_target_owners
+                        .entry((member.clone(), target.name.clone()))
+                        .or_default()
+                        .push(pkg_idx);
+                }
                 if facts.files.contains_key(member) {
                     facts
                         .files_by_target

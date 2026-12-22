@@ -54,6 +54,9 @@ impl PreparedTestPlanRequest {
                 ));
                 continue;
             }
+            if super::xcode_filters::narrow_group(self, group, &mapped) {
+                continue;
+            }
             narrow(
                 &mut group.runner_args,
                 group.project.as_deref(),
@@ -78,6 +81,9 @@ impl PreparedTestPlanRequest {
                 );
                 if target.runner == "dotnet" && oversized.contains(&key) {
                     wide = true;
+                    continue;
+                }
+                if super::xcode_filters::narrow_target(self, target, &test.test_file, &mapped) {
                     continue;
                 }
                 narrow(

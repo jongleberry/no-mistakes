@@ -89,7 +89,7 @@ pub use model::{
 pub use names::{decoded_parts, normalize_identifier};
 use paths::catalog_path;
 pub use paths::normalize_catalog_path;
-pub use row_security::{CatalogRowSecurity, PolicyCommand};
+pub use row_security::{CatalogPolicyDetails, CatalogRowSecurity, PolicyCommand};
 use snapshot::Snapshot;
 pub use trigger_body_kinds::CatalogTriggerBodyKind;
 pub use trigger_writes::{CatalogTriggerWrite, CatalogTriggerWrites};

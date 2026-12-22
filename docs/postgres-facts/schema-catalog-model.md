@@ -102,11 +102,17 @@ table is not partitioned). Column objects carry `dataType` (verbatim, such
 as `timestamp with time zone` or `text[]`), `nullable`, `defaultExpression`,
 `generated` (`stored` or `virtual`), `generatedExpression`, `identity`,
 `comment`, `collation` (schema-qualified, only when not the type's default, else
-`null`), and `ordinalPosition`. `primaryKey` and each foreign key also carry
-`definition`, the `pg_get_constraintdef` text. An index carries `includedColumns`
+`null`), and `ordinalPosition`. `primaryKey`, each foreign key, and in complete
+catalogs each unique constraint also carry `definition`, the
+`pg_get_constraintdef` text (absent in older or ordering-only catalogs, where
+missing means unknown). Complete catalogs also carry `rowSecurity.policyDetails`
+keyed by quoted policy name with `roles` (raw role names as in `pg_policies`,
+including `"public"` for `PUBLIC`), `using`, and `withCheck` (`pg_get_expr` text
+or `null` when omitted), alongside the existing `rowSecurity.policies` command
+map; an absent `policyDetails` field means unknown, never empty. An index carries `includedColumns`
 (raw `INCLUDE` column names, separate from `keys`). A complete catalog has a top-level
 `extensions` map of installed extensions (`schema`, `version`). The rules read none of
-these four facts; they exist for drift checks and downstream tools. Columns are sorted by `ordinalPosition`,
+these facts; they exist for drift checks and downstream tools. Columns are sorted by `ordinalPosition`,
 then name. Foreign-key `onDelete` and `onUpdate` are stored lowercased. `deferrable` is
 true when PostgreSQL can postpone the check (`condeferrable`). An older snapshot
 that omits the field reads as false.

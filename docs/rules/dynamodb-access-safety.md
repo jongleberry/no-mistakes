@@ -14,9 +14,16 @@ cache's `PutItem` method alone gives no evidence of a DynamoDB write.
 
 Python `boto3` low-level clients, sessions, paginators, and `Table` resources
 use the same table, index, key-condition, tenant/TTL, batch, transaction, and
-pagination checks. Proven `Key("...")` expressions are evaluated against the
-configured schema. Dynamic `**kwargs` calls, dynamic `get_paginator` names, and
-untraced receivers using DynamoDB keyword arguments are reported as unanalyzable.
+pagination checks. Proven `Key("...")` expressions are aliased without
+colliding with caller `ExpressionAttributeNames` and evaluated against the
+configured schema, including hyphenated and reserved attribute names.
+Unfiltered paginators with a statically known positive integer
+`PaginationConfig.MaxItems` are treated as capped, while zero, negative,
+dynamic, `Select="COUNT"`/dynamic `Select`, or filtered (`FilterExpression`,
+`ScanFilter`, `QueryFilter`) paginators remain unbounded. Dynamic `**kwargs` calls,
+dynamic `get_paginator` names, untraced receivers using DynamoDB keyword
+arguments, and receivers conditionally rebound across branches are reported as
+unanalyzable.
 
 Go SDK v2 writes, batches and transactions use inline request literals.
 Both Go and Python distinguish resending an entire batch from passing only

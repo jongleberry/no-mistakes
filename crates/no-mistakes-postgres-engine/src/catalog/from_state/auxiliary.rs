@@ -133,5 +133,6 @@ pub(super) fn row_security(rel: &SchemaRelation) -> Option<CatalogRowSecurity> {
                 (pg_quote_ident(name), command)
             })
             .collect(),
+        policy_details: None,
     })
 }

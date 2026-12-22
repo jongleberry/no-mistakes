@@ -103,6 +103,8 @@ fn default_validated() -> bool {
 #[serde(default, rename_all = "camelCase")]
 pub(super) struct SnapshotKeyConstraint {
     pub(super) columns: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) definition: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]

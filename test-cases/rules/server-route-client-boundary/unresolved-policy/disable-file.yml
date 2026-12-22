@@ -1,0 +1,15 @@
+projects:
+  api:
+    type: server
+    root: .
+    routes: [Api/DisableFile/**]
+tests:
+  dotnet:
+    projects:
+      api:
+        project: Api/Api.csproj
+rules:
+  - rule: server-route-client-boundary
+    projects: [api]
+    options:
+      unanalyzable: error

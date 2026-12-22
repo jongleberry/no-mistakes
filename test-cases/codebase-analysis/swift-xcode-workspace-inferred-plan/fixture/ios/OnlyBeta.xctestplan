@@ -1,0 +1,12 @@
+{
+  "testTargets": [
+    {
+      "enabled": true,
+      "target": {
+        "containerPath": "container:Beta.xcodeproj",
+        "name": "BetaTests"
+      }
+    }
+  ],
+  "version": 1
+}

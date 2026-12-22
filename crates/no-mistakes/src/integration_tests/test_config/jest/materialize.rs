@@ -52,8 +52,13 @@ pub(super) fn inherit_root_options(
 
 pub(super) fn materialize_project(
     ctx: MaterializeContext<'_>,
-    options: JestRawOptions,
+    mut options: JestRawOptions,
 ) -> Result<ConfigProject> {
+    if let Some(patterns) = &mut options.test_match {
+        for pattern in patterns {
+            *pattern = super::test_match::normalize_pattern(pattern);
+        }
+    }
     let effective_root_dir =
         resolve_effective_root_dir(ctx.config_dir, options.root_dir.as_deref());
     let effective_roots = resolve_roots(&effective_root_dir, options.roots.as_deref());

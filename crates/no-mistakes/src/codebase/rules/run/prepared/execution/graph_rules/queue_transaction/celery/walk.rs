@@ -1,133 +1,140 @@
 use super::bindings::{self as b, Scope};
 use super::calls::{find_calls, FindingKind};
-use no_mistakes_dynamodb_engine::python::bindings::{hide_params, hide_target};
+use super::scope::TxState;
+use no_mistakes_dynamodb_engine::python::scope_flow::{
+    apply_walrus, hide_params, hide_target, record_if_active, LoopExits,
+};
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options::Targets;
-use ruff_python_ast::{ExceptHandler, Expr, ModModule, Stmt};
+use ruff_python_ast::{Expr, ModModule, Stmt};
 
 pub(super) type Violation = (usize, &'static str, FindingKind);
 
 pub(super) fn violations(
-    module: &ModModule,
+    mod_ast: &ModModule,
     source: &str,
     targets: &Targets<'_>,
 ) -> Vec<Violation> {
-    let mut walker = Walker {
+    let mut w = Walker {
         source,
         targets,
-        module_scope: super::scope::collect_module_scope(&module.body, targets),
+        module_scope: Scope::new(),
+        collect_only: true,
         in_function: false,
+        loop_exits: None,
+        try_states: None,
         out: Vec::new(),
     };
-    walker.stmts(&module.body, &mut Scope::new(), false);
-    walker.out.sort();
-    walker.out.dedup();
-    walker.out
+    let mut mod_scope = Scope::new();
+    w.stmts(&mod_ast.body, &mut mod_scope, TxState::None);
+    w.module_scope = mod_scope;
+    w.collect_only = false;
+    w.stmts(&mod_ast.body, &mut Scope::new(), TxState::None);
+    w.out.sort();
+    w.out.dedup();
+    w.out
 }
 
-struct Walker<'a, 'b> {
-    source: &'a str,
-    targets: &'a Targets<'b>,
-    module_scope: Scope,
-    in_function: bool,
-    out: Vec<Violation>,
+pub(super) struct Walker<'a, 'b> {
+    pub(super) source: &'a str,
+    pub(super) targets: &'a Targets<'b>,
+    pub(super) module_scope: Scope,
+    pub(super) collect_only: bool,
+    pub(super) in_function: bool,
+    pub(super) loop_exits: Option<LoopExits<b::Binding>>,
+    pub(super) try_states: Option<Scope>,
+    pub(super) out: Vec<Violation>,
 }
 
 impl Walker<'_, '_> {
-    fn stmts(&mut self, body: &[Stmt], scope: &mut Scope, in_tx: bool) {
+    pub(super) fn stmts(&mut self, body: &[Stmt], scope: &mut Scope, in_tx: TxState) {
         for stmt in body {
             self.stmt(stmt, scope, in_tx);
         }
     }
 
-    fn stmt(&mut self, stmt: &Stmt, scope: &mut Scope, in_tx: bool) {
+    pub(super) fn eval_expr(&mut self, expr: &Expr, scope: &mut Scope, in_tx: TxState, cond: bool) {
+        if in_tx.is_active() {
+            self.expr(expr, scope, in_tx);
+        }
+        apply_walrus(expr, scope, cond, b::resolve_expr);
+    }
+
+    fn stmt(&mut self, stmt: &Stmt, scope: &mut Scope, in_tx: TxState) {
         match stmt {
             Stmt::Import(node) => b::apply_import(node, scope, self.targets),
             Stmt::ImportFrom(node) => b::apply_import_from(node, scope, self.targets),
             Stmt::Assign(_) | Stmt::AnnAssign(_) | Stmt::AugAssign(_) | Stmt::Delete(_) => {
                 self.visit_binding_stmt(stmt, scope, in_tx);
             }
-            Stmt::FunctionDef(node) => self.visit_function(node, scope, in_tx),
-            Stmt::ClassDef(node) => {
-                if !in_tx {
-                    self.stmts(&node.body, &mut scope.clone(), false);
-                }
-                scope.remove(node.name.as_str());
+            Stmt::TypeAlias(node) => {
+                // Deliberately skip lazy PEP 695 `value` and `type_params`.
+                hide_target(&node.name, scope);
             }
+            Stmt::FunctionDef(node) => self.visit_function(node, scope, in_tx),
+            Stmt::ClassDef(node) => self.visit_class(node, scope, in_tx),
             Stmt::With(node) => self.visit_with(node, scope, in_tx),
             Stmt::If(node) => self.visit_if(node, scope, in_tx),
             Stmt::For(node) => self.visit_for(node, scope, in_tx),
             Stmt::While(node) => self.visit_while(node, scope, in_tx),
             Stmt::Try(node) => self.visit_try(node, scope, in_tx),
             Stmt::Match(node) => self.visit_match(node, scope, in_tx),
-            Stmt::Expr(node) if in_tx => self.expr(&node.value, scope),
-            Stmt::Return(node) if in_tx => {
+            Stmt::Expr(node) => self.eval_expr(&node.value, scope, in_tx, false),
+            Stmt::Return(node) => {
                 if let Some(val) = &node.value {
-                    self.expr(val, scope);
+                    self.eval_expr(val, scope, in_tx, false);
                 }
             }
-            _ => {}
-        }
-    }
-
-    fn visit_binding_stmt(&mut self, stmt: &Stmt, scope: &mut Scope, in_tx: bool) {
-        if in_tx {
-            match stmt {
-                Stmt::Assign(node) => self.expr(&node.value, scope),
-                Stmt::AnnAssign(node) => {
-                    if let Some(val) = &node.value {
-                        self.expr(val, scope);
-                    }
+            Stmt::Raise(node) => {
+                for expr in [node.exc.as_deref(), node.cause.as_deref()]
+                    .into_iter()
+                    .flatten()
+                {
+                    self.eval_expr(expr, scope, in_tx, false);
                 }
-                Stmt::AugAssign(node) => self.expr(&node.value, scope),
-                _ => {}
             }
+            Stmt::Assert(node) => {
+                self.eval_expr(&node.test, scope, in_tx, false);
+                if let Some(msg) = &node.msg {
+                    self.eval_expr(msg, scope, in_tx, true);
+                }
+            }
+            Stmt::Break(_) => {
+                if let Some(exits) = &mut self.loop_exits {
+                    exits.record_break(scope);
+                }
+            }
+            Stmt::Continue(_) => {
+                if let Some(exits) = &mut self.loop_exits {
+                    exits.record_continue(scope);
+                }
+            }
+            // Deliberately skipped: no executable expressions or local rebindings.
+            Stmt::Global(_) | Stmt::Nonlocal(_) | Stmt::Pass(_) | Stmt::IpyEscapeCommand(_) => {}
         }
-        super::scope::apply_binding(stmt, scope);
-    }
-
-    fn visit_for(&mut self, node: &ruff_python_ast::StmtFor, scope: &mut Scope, in_tx: bool) {
-        if in_tx {
-            self.expr(&node.iter, scope);
-        }
-        let mut inner = scope.clone();
-        hide_target(&node.target, &mut inner);
-        self.stmts(&node.body, &mut inner, in_tx);
-        self.stmts(&node.orelse, &mut scope.clone(), in_tx);
-    }
-
-    fn visit_while(&mut self, node: &ruff_python_ast::StmtWhile, scope: &mut Scope, in_tx: bool) {
-        if in_tx {
-            self.expr(&node.test, scope);
-        }
-        self.stmts(&node.body, &mut scope.clone(), in_tx);
-        self.stmts(&node.orelse, &mut scope.clone(), in_tx);
-    }
-
-    fn visit_match(&mut self, node: &ruff_python_ast::StmtMatch, scope: &mut Scope, in_tx: bool) {
-        if in_tx {
-            self.expr(&node.subject, scope);
-        }
-        node.cases
-            .iter()
-            .for_each(|case| self.stmts(&case.body, &mut scope.clone(), in_tx));
+        record_if_active(&mut self.try_states, scope);
     }
 
     fn visit_function(
         &mut self,
         node: &ruff_python_ast::StmtFunctionDef,
         scope: &mut Scope,
-        in_tx: bool,
+        in_tx: TxState,
     ) {
         let task_binding = b::task_decorator_binding(&node.decorator_list, &node.name, scope);
-        if in_tx {
-            node.decorator_list
-                .iter()
-                .for_each(|d| self.expr(&d.expression, scope));
-        } else {
-            let tx = node
-                .decorator_list
-                .iter()
-                .any(|d| b::is_tx_boundary(&d.expression, scope, self.targets));
+        for dec in &node.decorator_list {
+            self.eval_expr(&dec.expression, scope, in_tx, false);
+        }
+        for d in node
+            .parameters
+            .iter_non_variadic_params()
+            .filter_map(|p| p.default.as_deref())
+        {
+            self.eval_expr(d, scope, in_tx, false);
+        }
+        if !self.collect_only && !in_tx.is_active() {
+            let tx = node.decorator_list.iter().fold(TxState::None, |acc, d| {
+                acc.enter(b::tx_boundary_state(&d.expression, scope, self.targets))
+            });
             let mut inner = if self.in_function {
                 scope.clone()
             } else {
@@ -135,8 +142,10 @@ impl Walker<'_, '_> {
             };
             hide_params(&node.parameters, &mut inner);
             let prev_fn = self.in_function;
+            let (prev_loop, prev_try) = (self.loop_exits.take(), self.try_states.take());
             self.in_function = true;
             self.stmts(&node.body, &mut inner, tx);
+            (self.loop_exits, self.try_states) = (prev_loop, prev_try);
             self.in_function = prev_fn;
         }
         scope.remove(node.name.as_str());
@@ -145,50 +154,35 @@ impl Walker<'_, '_> {
         }
     }
 
-    fn visit_with(&mut self, node: &ruff_python_ast::StmtWith, scope: &mut Scope, in_tx: bool) {
-        let mut enters_tx = in_tx;
-        for item in &node.items {
-            if enters_tx {
-                self.expr(&item.context_expr, scope);
+    fn visit_class(
+        &mut self,
+        node: &ruff_python_ast::StmtClassDef,
+        scope: &mut Scope,
+        in_tx: TxState,
+    ) {
+        for dec in &node.decorator_list {
+            self.eval_expr(&dec.expression, scope, in_tx, false);
+        }
+        if let Some(args) = &node.arguments {
+            for arg in &args.args {
+                self.eval_expr(arg, scope, in_tx, false);
             }
-            enters_tx |= b::is_tx_boundary(&item.context_expr, scope, self.targets);
-            if let Some(var) = &item.optional_vars {
-                hide_target(var, scope);
+            for kw in &args.keywords {
+                self.eval_expr(&kw.value, scope, in_tx, false);
             }
         }
-        self.stmts(&node.body, scope, enters_tx);
-    }
-
-    fn visit_if(&mut self, node: &ruff_python_ast::StmtIf, scope: &mut Scope, in_tx: bool) {
-        if in_tx {
-            self.expr(&node.test, scope);
-        }
-        self.stmts(&node.body, &mut scope.clone(), in_tx);
-        for clause in &node.elif_else_clauses {
-            if in_tx {
-                if let Some(test) = &clause.test {
-                    self.expr(test, scope);
-                }
-            }
-            self.stmts(&clause.body, &mut scope.clone(), in_tx);
-        }
-    }
-
-    fn visit_try(&mut self, node: &ruff_python_ast::StmtTry, scope: &mut Scope, in_tx: bool) {
-        for body in [&node.body, &node.orelse, &node.finalbody] {
-            self.stmts(body, &mut scope.clone(), in_tx);
-        }
-        for handler in &node.handlers {
-            let ExceptHandler::ExceptHandler(h) = handler;
+        if !self.collect_only {
             let mut inner = scope.clone();
-            if let Some(name) = &h.name {
-                inner.remove(name.as_str());
-            }
-            self.stmts(&h.body, &mut inner, in_tx);
+            let (prev_loop, prev_try) = (self.loop_exits.take(), self.try_states.take());
+            self.stmts(&node.body, &mut inner, in_tx);
+            (self.loop_exits, self.try_states) = (prev_loop, prev_try);
         }
+        scope.remove(node.name.as_str());
     }
 
-    fn expr(&mut self, expr: &Expr, scope: &Scope) {
-        find_calls(self.source, self.targets, expr, scope, &mut self.out);
+    pub(super) fn expr(&mut self, expr: &Expr, scope: &Scope, in_tx: TxState) {
+        if !self.collect_only {
+            find_calls(self.source, self.targets, expr, scope, in_tx, &mut self.out);
+        }
     }
 }

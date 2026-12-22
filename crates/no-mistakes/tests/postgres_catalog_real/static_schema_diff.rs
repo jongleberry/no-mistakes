@@ -86,8 +86,19 @@ fn compare_tables(label: &str, live: &CatalogTable, static_t: &CatalogTable) {
             live_col.default_expression
         );
     }
+    fn unique_shape(u: &no_mistakes::codebase::postgres::CatalogUnique) -> (&str, &[String]) {
+        (&u.name, &u.columns)
+    }
     assert_eq!(
-        static_t.unique_constraints, live.unique_constraints,
+        static_t
+            .unique_constraints
+            .iter()
+            .map(unique_shape)
+            .collect::<Vec<_>>(),
+        live.unique_constraints
+            .iter()
+            .map(unique_shape)
+            .collect::<Vec<_>>(),
         "{ctx}: unique_constraints"
     );
     assert_eq!(

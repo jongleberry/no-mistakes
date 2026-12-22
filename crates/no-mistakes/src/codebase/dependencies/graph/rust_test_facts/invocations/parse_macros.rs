@@ -1,5 +1,6 @@
 use super::parse::WalkCtx;
-use super::types::RustCallKind;
+use super::parse_scope::is_std_expr_macro;
+use super::types::{RustCallKind, RustLocalKind, RustTypeRef};
 use crate::codebase::lang_frontends::native_syntax_gaps::node_in_syntax_error;
 use std::cell::RefCell;
 use tree_sitter::{Node, Parser};
@@ -12,33 +13,6 @@ thread_local! {
             .expect("compatible Rust grammar");
         parser
     });
-}
-
-fn is_std_expr_macro(name: &str) -> bool {
-    matches!(
-        name,
-        "assert"
-            | "assert_eq"
-            | "assert_ne"
-            | "debug_assert"
-            | "debug_assert_eq"
-            | "debug_assert_ne"
-            | "println"
-            | "eprintln"
-            | "print"
-            | "eprint"
-            | "format"
-            | "format_args"
-            | "write"
-            | "writeln"
-            | "panic"
-            | "todo"
-            | "unimplemented"
-            | "unreachable"
-            | "dbg"
-            | "vec"
-            | "matches"
-    )
 }
 
 impl WalkCtx<'_> {
@@ -91,7 +65,10 @@ impl WalkCtx<'_> {
             return;
         };
         let before = self.out.invocations.len();
+        let locals_before = self.out.locals.len();
+        let decls_before = self.out.decls.len();
         let parent_err = node_in_syntax_error(node);
+        let mut macro_decl_scopes = crate::fx::fx_map();
         let mut sub = WalkCtx {
             source: &wrapped,
             mod_path: self.mod_path.clone(),
@@ -99,6 +76,7 @@ impl WalkCtx<'_> {
             caller_scope: self.caller_scope.clone(),
             block_id: self.block_id,
             in_expr_block: true,
+            decl_scopes: &mut macro_decl_scopes,
             out: self.out,
         };
         if let Some(body) = tree
@@ -113,6 +91,25 @@ impl WalkCtx<'_> {
             inv.end_byte = remap.map(inv.end_byte);
             inv.line = line_at_byte(self.source, inv.start_byte);
             inv.in_error_node = inv.in_error_node || parent_err;
+            if let RustCallKind::Method {
+                receiver_type: Some(RustTypeRef::CallReturn { call_offset, .. }),
+                ..
+            } = &mut inv.kind
+            {
+                *call_offset = remap.map(*call_offset);
+            }
+        }
+        for local in &mut self.out.locals[locals_before..] {
+            local.declared_at = remap.map(local.declared_at);
+            if let RustLocalKind::Value {
+                type_ref: Some(RustTypeRef::CallReturn { call_offset, .. }),
+            } = &mut local.kind
+            {
+                *call_offset = remap.map(*call_offset);
+            }
+        }
+        for decl in &mut self.out.decls[decls_before..] {
+            decl.start_byte = remap.map(decl.start_byte);
         }
         if tree.root_node().has_error() && self.out.invocations.len() == before {
             self.push_inv(node, format!("{macro_text}!"), RustCallKind::Unknown);

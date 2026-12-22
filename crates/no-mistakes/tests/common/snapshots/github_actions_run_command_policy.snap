@@ -447,6 +447,298 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "bash-expressions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/expressions.yml",
+          "line": 41,
+          "message": ".github/workflows/expressions.yml:41: job `example` step 2 invokes dynamic command `${{ inputs.cmd }}`, which cannot be statically checked against configured command policies. Call the command directly with a literal name.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: ${{ inputs.cmd }}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expressions.yml",
+          "line": 42,
+          "message": ".github/workflows/expressions.yml:42: job `example` step 3 invokes dynamic command `${{ inputs.cmd }}`, which cannot be statically checked against configured command policies. Call the command directly with a literal name.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: '[[ -n \"$(${{ inputs.cmd }})\" ]]'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expressions.yml",
+          "line": 43,
+          "message": ".github/workflows/expressions.yml:43: job `example` step 4 contains an unterminated quote, so configured command policies could not be checked. Fix the shell syntax in this step.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: 'echo \"${{ inputs.unclosed\"'",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/expressions.yml",
+          "line": 10,
+          "message": ".github/workflows/expressions.yml:10: job `example` step 1 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "[[ $branch == ${{ github.ref }} || ${{ inputs.force }} == true ]] && git push",
+          "target": "git push"
+        },
+        {
+          "file": ".github/workflows/expressions.yml",
+          "line": 12,
+          "message": ".github/workflows/expressions.yml:12: job `example` step 1 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "[[ \"${{ github.ref }}\" == \"${{ inputs.branch }}\" && \"$ready\" == \"${{ inputs.ready }}\" ]] && git push",
+          "target": "git push"
+        },
+        {
+          "file": ".github/workflows/expressions.yml",
+          "line": 14,
+          "message": ".github/workflows/expressions.yml:14: job `example` step 1 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "[[ ${{ inputs.left }} == ${{ inputs.right }} ]] || git push",
+          "target": "git push"
+        },
+        {
+          "file": ".github/workflows/expressions.yml",
+          "line": 16,
+          "message": ".github/workflows/expressions.yml:16: job `example` step 1 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "(( ${{ matrix.count }} > $(git push) ))",
+          "target": "git push"
+        },
+        {
+          "file": ".github/workflows/expressions.yml",
+          "line": 18,
+          "message": ".github/workflows/expressions.yml:18: job `example` step 1 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "for ((i=0; i<${{ matrix.count }}; i++)); do git push; done",
+          "target": "git push"
+        },
+        {
+          "file": ".github/workflows/expressions.yml",
+          "line": 22,
+          "message": ".github/workflows/expressions.yml:22: job `example` step 1 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "\"${{ inputs.force }}\" == true ]] && git push",
+          "target": "git push"
+        },
+        {
+          "file": ".github/workflows/expressions.yml",
+          "line": 28,
+          "message": ".github/workflows/expressions.yml:28: job `example` step 1 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "git push ;;",
+          "target": "git push"
+        },
+        {
+          "file": ".github/workflows/expressions.yml",
+          "line": 36,
+          "message": ".github/workflows/expressions.yml:36: job `example` step 1 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "git push",
+          "target": "git push"
+        },
+        {
+          "file": ".github/workflows/expressions.yml",
+          "line": 38,
+          "message": ".github/workflows/expressions.yml:38: job `example` step 1 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "[[ -n \"$(if [[ \"${{ github.ref }}\" == main ]]; then git push; fi)\" ]]",
+          "target": "git push"
+        },
+        {
+          "file": ".github/workflows/expressions.yml",
+          "line": 40,
+          "message": ".github/workflows/expressions.yml:40: job `example` step 1 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "[[ -n \"$(echo ${{ github.ref }} $(git push))\" ]]",
+          "target": "git push"
+        },
+        {
+          "file": ".github/workflows/expressions.yml",
+          "line": 46,
+          "message": ".github/workflows/expressions.yml:46: job `example` step 7 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: echo '${{ inputs.unclosed' && git push",
+          "target": "git push"
+        },
+        {
+          "file": ".github/workflows/expressions.yml",
+          "line": 8,
+          "message": ".github/workflows/expressions.yml:8: job `example` step 1 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "[[ \"${{ github.ref }}\" == \"refs/heads/main\" ]] && git push",
+          "target": "git push"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bash-operands": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/check.yml",
+          "line": 29,
+          "message": ".github/workflows/check.yml:29: job `example` step 3 invokes dynamic command `$runner`, which cannot be statically checked against configured command policies. Call the command directly with a literal name.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "[[ \"$code\" == \"$expected\" ]] || \"$runner\" push",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/check.yml",
+          "line": 30,
+          "message": ".github/workflows/check.yml:30: job `example` step 3 invokes dynamic command `$runner`, which cannot be statically checked against configured command policies. Call the command directly with a literal name.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "[[ -n \"$($runner push)\" ]]",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/check.yml",
+          "line": 31,
+          "message": ".github/workflows/check.yml:31: job `example` step 4 contains an unrecognized Bash expression. Check the arithmetic or conditional syntax.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: '[[ \"$code\" == 204'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/check.yml",
+          "line": 32,
+          "message": ".github/workflows/check.yml:32: job `example` step 5 contains an unrecognized Bash expression. Check the arithmetic or conditional syntax.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: '(( $count +'",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/check.yml",
+          "line": 11,
+          "message": ".github/workflows/check.yml:11: job `example` step 3 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "if (( $(echo $(git push)) <= 10 )); then echo ok; fi",
+          "target": "git push"
+        },
+        {
+          "file": ".github/workflows/check.yml",
+          "line": 13,
+          "message": ".github/workflows/check.yml:13: job `example` step 3 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "[[ \"$code\" && \"$(git push)\" == ok ]]",
+          "target": "git push"
+        },
+        {
+          "file": ".github/workflows/check.yml",
+          "line": 15,
+          "message": ".github/workflows/check.yml:15: job `example` step 3 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "[[ -n \"$code\" || -n \"$(echo $(git push))\" ]]",
+          "target": "git push"
+        },
+        {
+          "file": ".github/workflows/check.yml",
+          "line": 17,
+          "message": ".github/workflows/check.yml:17: job `example` step 3 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "for ((i=0; i<$(git push); i++)); do echo \"$i\"; done",
+          "target": "git push"
+        },
+        {
+          "file": ".github/workflows/check.yml",
+          "line": 19,
+          "message": ".github/workflows/check.yml:19: job `example` step 3 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "for ((i=0; $i<$limit; i++)); do git push; done",
+          "target": "git push"
+        },
+        {
+          "file": ".github/workflows/check.yml",
+          "line": 21,
+          "message": ".github/workflows/check.yml:21: job `example` step 3 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "let \"total=$(git push) + $count\"",
+          "target": "git push"
+        },
+        {
+          "file": ".github/workflows/check.yml",
+          "line": 23,
+          "message": ".github/workflows/check.yml:23: job `example` step 3 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "[[ \"$code\" == 204 && \"$ready\" ]] && git push",
+          "target": "git push"
+        },
+        {
+          "file": ".github/workflows/check.yml",
+          "line": 26,
+          "message": ".github/workflows/check.yml:26: job `example` step 3 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "[[ -n \"`git push`\" ]]",
+          "target": "git push"
+        },
+        {
+          "file": ".github/workflows/check.yml",
+          "line": 34,
+          "message": ".github/workflows/check.yml:34: job `example` step 6 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "[[ -r <(git push) ]]",
+          "target": "git push"
+        },
+        {
+          "file": ".github/workflows/check.yml",
+          "line": 37,
+          "message": ".github/workflows/check.yml:37: job `example` step 6 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "\"$code\" == $(git push) ]]",
+          "target": "git push"
+        },
+        {
+          "file": ".github/workflows/check.yml",
+          "line": 40,
+          "message": ".github/workflows/check.yml:40: job `example` step 6 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "(( $count > 0 )) || git push",
+          "target": "git push"
+        },
+        {
+          "file": ".github/workflows/check.yml",
+          "line": 9,
+          "message": ".github/workflows/check.yml:9: job `example` step 3 runs `git push` without required argument `-c core.hooksPath=/dev/null`. Add `-c core.hooksPath=/dev/null` to the `git push` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "(( $(git push) > 0 ))",
+          "target": "git push"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "compliant": {
     "exitCode": 0,
     "report": {

@@ -1,36 +1,6 @@
-use super::parse_config_input;
+use super::parse_one;
 use crate::codebase::test_discovery::compile_project_filter;
-use crate::codebase::ts_resolver::{ScopedImportResolver, TsConfig, TsConfigCatalog};
-use crate::integration_tests::project_config::ConfigProjectInput;
-use crate::integration_tests::types::{ConfigProject, Framework};
 use std::path::Path;
-
-fn parse_one(raw: &str, source: &str, visible: &[&str]) -> ConfigProject {
-    let root = Path::new("/repo");
-    let files = visible
-        .iter()
-        .map(|rel| root.join(rel))
-        .collect::<crate::fx::PathSet>();
-    let path = root.join(raw);
-    let tsconfig = TsConfig {
-        dir: root.to_path_buf(),
-        paths: Vec::new(),
-        paths_dir: root.to_path_buf(),
-        base_url: None,
-    };
-    let catalog = TsConfigCatalog::forced(root, tsconfig, None);
-    let resolver = ScopedImportResolver::from_visible(&catalog, &files);
-    let input = ConfigProjectInput {
-        root,
-        framework: Framework::Jest,
-        raw,
-        path: &path,
-        source,
-        config_dir: root,
-        resolver: &resolver,
-    };
-    parse_config_input(&input, Some(&files)).unwrap().remove(0)
-}
 
 #[test]
 fn ordered_test_match_negation_excludes_and_re_includes_in_order() {

@@ -1,6 +1,7 @@
 mod args;
 
-use crate::codebase::swift::SwiftPackageFacts;
+use crate::codebase::swift::xcode::{evaluate_file_against_binding, XcodeFileTestPlanMatch};
+use crate::codebase::swift::{SwiftFactMap, SwiftPackageFacts};
 use crate::codebase::ts_source::relative_slash_path;
 use crate::integration_tests::types::ConfigProject;
 use std::path::Path;
@@ -9,6 +10,7 @@ pub(in crate::codebase::test_discovery) use args::{insert_project_targets, Xcode
 
 pub(super) fn extend_xcode_projects(
     root: &Path,
+    facts: &SwiftFactMap,
     packages: &[SwiftPackageFacts],
     projects: &mut Vec<ConfigProject>,
 ) {
@@ -31,7 +33,20 @@ pub(super) fn extend_xcode_projects(
                 let exclude = if disabled {
                     member_globs.clone()
                 } else {
-                    super::super::filters::swift_exclusions(root, target)
+                    let mut ex = super::super::filters::swift_exclusions(root, target);
+                    for file in &target.members {
+                        if evaluate_file_against_binding(
+                            binding,
+                            &target.name,
+                            facts.files.get(file),
+                        ) == XcodeFileTestPlanMatch::AllExcluded
+                        {
+                            ex.push(super::super::literal_path_glob(&relative_slash_path(
+                                root, file,
+                            )));
+                        }
+                    }
+                    ex
                 };
                 projects.push(ConfigProject {
                     config: Some(container_rel.clone()),

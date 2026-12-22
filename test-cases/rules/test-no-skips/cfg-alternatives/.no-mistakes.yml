@@ -1,0 +1,16 @@
+version: 2
+rules:
+  - rule: test-no-skips
+    scope: repository
+    include:
+      - src/lib.rs
+      - src/alpha.rs
+      - src/beta.rs
+      - src/gamma.rs
+      - src/delta.rs
+      - src/present.rs
+      - src/external.rs
+      - src/outside.rs
+      - src/uncertain.rs
+      - src/bin/branches/intact.rs
+      - src/bin/branches/damaged.rs

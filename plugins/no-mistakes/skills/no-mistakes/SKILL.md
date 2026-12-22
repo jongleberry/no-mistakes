@@ -214,7 +214,7 @@ Read it before configuring the rule.
 - [Lint configuration](references/rules/lint-rule-enforcement.md) and [suppression comments](references/rules/forbidden-lint-suppressions.md) for Biome, ESLint, Oxlint and TypeScript.
 - [`test-no-unmocked-dynamic-imports`](references/rules/test-no-unmocked-dynamic-imports.md)
 - [`playwright-unique-test-ids`](references/rules/playwright-unique-test-ids.md) (also `playwright-coverage`)
-- [`playwright-test-flow`](references/rules/playwright-test-flow.md)
+- [`playwright-test-flow`](references/rules/playwright-test-flow.md) (use `registrationPackages` for wrapped fixture registrars)
 - [`playwright-unique-html-ids`](references/rules/playwright-unique-html-ids.md)
 - [`nextjs-no-caching`](references/rules/nextjs-no-caching.md)
 - [`nextjs-no-interrupt-below-loading`](references/rules/nextjs-no-interrupt-below-loading.md)

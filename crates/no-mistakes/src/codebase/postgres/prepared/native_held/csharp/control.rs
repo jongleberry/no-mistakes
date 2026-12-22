@@ -1,5 +1,5 @@
 //! C# control-statement and type-field helpers for held-client analysis.
-use super::super::model::StmtIr;
+use super::super::model::{BindingKind, StmtIr};
 use super::exprs::extract_expr;
 use super::stmts::{extract_block, extract_stmt, extract_stmt_or_block};
 use super::{find_child, CsCtx};
@@ -19,23 +19,27 @@ pub(super) fn seed_type_fields(
             ctx.var_types.insert(fname.clone(), fty.clone());
             ctx.field_names.insert(fname.clone());
         }
-        if ctx.is_pool_type(fty) {
-            body.push(StmtIr::OpaquePool {
-                binding: this_name.clone(),
-            });
-            if !shadowed {
-                body.push(StmtIr::Copy {
-                    binding: fname.clone(),
-                    source: this_name,
+        match ctx.classify_type(fty) {
+            BindingKind::Pool => {
+                body.push(StmtIr::OpaquePool {
+                    binding: this_name.clone(),
                 });
+                if !shadowed {
+                    body.push(StmtIr::Copy {
+                        binding: fname.clone(),
+                        source: this_name,
+                    });
+                }
             }
-        } else {
-            body.push(StmtIr::NonPool { binding: this_name });
-            if !shadowed {
-                body.push(StmtIr::NonPool {
-                    binding: fname.clone(),
-                });
+            BindingKind::NonPool => {
+                body.push(StmtIr::NonPool { binding: this_name });
+                if !shadowed {
+                    body.push(StmtIr::NonPool {
+                        binding: fname.clone(),
+                    });
+                }
             }
+            BindingKind::Unknown => {}
         }
     }
 }
@@ -124,26 +128,23 @@ pub(super) fn extract_switch(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<
 }
 
 pub(super) fn extract_do(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {
-    let body_stmts = node
+    let body = node
         .child_by_field_name("body")
-        .map(|b| extract_stmt_or_block(b, ctx))
-        .unwrap_or_default();
-    let mut cond_stmts = Vec::new();
-    if let Some(cond) = node.child_by_field_name("condition") {
-        extract_expr(cond, None, false, None, ctx, &mut cond_stmts);
+        .map_or_else(Vec::new, |b| extract_stmt_or_block(b, ctx));
+    let mut cond = Vec::new();
+    if let Some(c) = node.child_by_field_name("condition") {
+        extract_expr(c, None, false, None, ctx, &mut cond);
     }
-    out.extend(body_stmts.clone());
-    out.extend(cond_stmts.clone());
-    let mut loop_body = body_stmts;
-    loop_body.extend(cond_stmts);
-    out.push(StmtIr::Loop { body: loop_body });
+    out.extend(body.iter().cloned().chain(cond.iter().cloned()));
+    out.push(StmtIr::Loop {
+        body: body.into_iter().chain(cond).collect(),
+    });
 }
 
 pub(super) fn extract_lock(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {
     let body_node = node.child_by_field_name("body").or_else(|| {
-        u32::try_from(node.named_child_count().checked_sub(1)?)
-            .ok()
-            .and_then(|i| node.named_child(i))
+        let mut cur = node.walk();
+        node.named_children(&mut cur).last()
     });
     let body_id = body_node.map(|b| b.id());
     let mut cur = node.walk();
@@ -164,8 +165,7 @@ pub(super) fn extract_lock(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<St
 pub(super) fn extract_try(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {
     let body = node
         .child_by_field_name("body")
-        .map(|b| extract_block(b, ctx))
-        .unwrap_or_default();
+        .map_or_else(Vec::new, |b| extract_block(b, ctx));
     let mut handlers = Vec::new();
     let mut cur = node.walk();
     for child in node.named_children(&mut cur) {

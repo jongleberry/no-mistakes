@@ -4,6 +4,7 @@ use super::helpers::{
     binding_kind, cs_args, member_call, member_path, sync_this_field, unwrap_await,
     unwrap_await_status,
 };
+use super::types::object_creation_kind;
 use super::{find_child, CsCtx};
 use tree_sitter::Node;
 
@@ -74,11 +75,8 @@ pub(super) fn extract_expr(
         extract_expr(child, None, false, None, ctx, out);
     }
     let mut kind = binding_kind(ty, ctx);
-    if kind == BindingKind::Unknown
-        && expr.kind() == "object_creation_expression"
-        && !ctx.text(expr).contains("NpgsqlDataSourceBuilder")
-    {
-        kind = BindingKind::NonPool;
+    if kind == BindingKind::Unknown {
+        kind = object_creation_kind(expr, ctx);
     }
     push_binding_fallback(target, kind, out);
 }

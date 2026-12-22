@@ -18,13 +18,7 @@ pub(super) fn extract_assign(
         }
         return;
     }
-    let kind = ty.map_or(BindingKind::Unknown, |t| {
-        if ctx.is_pool_type(t) {
-            BindingKind::Pool
-        } else {
-            BindingKind::NonPool
-        }
-    });
+    let kind = ty.map_or(BindingKind::Unknown, |t| ctx.classify_type(t));
     if expr.kind() == "call_expression" {
         if let Some((recv, method)) = selector_call(expr, ctx) {
             if ctx.is_pool_ctor(&recv, &method) {
@@ -34,7 +28,7 @@ pub(super) fn extract_assign(
                 }
                 return;
             }
-            if ctx.is_sync_ctor(&recv, &method) {
+            if ctx.is_sync_ctor(&recv) {
                 lower_arg_effects(expr, ctx, out);
                 if let Some(binding) = target {
                     out.push(StmtIr::NonPool { binding });
@@ -53,13 +47,18 @@ pub(super) fn extract_assign(
         return;
     }
     extract_expr_effects(expr, ctx, out);
-    let is_lit = expr.kind() == "composite_literal"
-        || (expr.kind() == "unary_expression"
-            && expr
-                .child_by_field_name("operand")
-                .is_some_and(|o| o.kind() == "composite_literal"));
-    let final_kind = if is_lit && kind == BindingKind::Unknown {
-        BindingKind::NonPool
+    let lit_node = if expr.kind() == "composite_literal" {
+        Some(expr)
+    } else if expr.kind() == "unary_expression" {
+        expr.child_by_field_name("operand")
+            .filter(|o| o.kind() == "composite_literal")
+    } else {
+        None
+    };
+    let final_kind = if kind == BindingKind::Unknown {
+        lit_node
+            .and_then(|l| l.child_by_field_name("type"))
+            .map_or(BindingKind::Unknown, |t| ctx.classify_type(ctx.text(t)))
     } else {
         kind
     };

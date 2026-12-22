@@ -1,11 +1,12 @@
 //! Swift (PostgresNIO) held-client extractor using tree-sitter-swift.
-use super::model::{FuncIr, ModuleIr, StmtIr};
+use super::model::{BindingKind, FuncIr, ModuleIr, StmtIr};
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::{Node, Parser};
 
 mod control;
 mod exprs;
 mod stmts;
+mod types;
 
 pub(super) struct SwiftCtx<'a> {
     pub(super) src: &'a [u8],
@@ -19,12 +20,12 @@ impl<'a> SwiftCtx<'a> {
         node.utf8_text(self.src).unwrap_or("")
     }
 
+    pub(super) fn classify_type(&self, ty: &str) -> BindingKind {
+        types::classify_type(ty, self)
+    }
+
     pub(super) fn is_pool_type(&self, ty: &str) -> bool {
-        let base = ty.trim().trim_end_matches('?');
-        base == "PostgresNIO.PostgresClient"
-            || (self.imports.contains("PostgresNIO")
-                && (matches!(base, "PostgresClient" | "EventLoopGroupConnectionPool")
-                    || base.starts_with("EventLoopGroupConnectionPool<")))
+        types::is_pool_type(ty, self)
     }
 
     pub(super) fn external_modules(&self, recv: &str) -> Vec<String> {
@@ -93,7 +94,7 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
 
 fn extract_func(
     node: Node<'_>,
-    props: &[(String, Option<String>, bool)],
+    props: &control::SwiftProps,
     ctx: &mut SwiftCtx<'_>,
 ) -> Option<FuncIr> {
     let name = ctx
@@ -124,12 +125,12 @@ fn extract_func(
             .map(|t| ctx.text(t).to_owned());
         if let (Some(pname), Some(ty)) = (pname, ty) {
             param_names.insert(pname.clone());
-            if ctx.is_pool_type(&ty) {
-                pool_params.push((pname.clone(), Some(idx)));
-            } else {
-                body.push(StmtIr::NonPool {
+            match ctx.classify_type(&ty) {
+                BindingKind::Pool => pool_params.push((pname.clone(), Some(idx))),
+                BindingKind::NonPool => body.push(StmtIr::NonPool {
                     binding: pname.clone(),
-                });
+                }),
+                BindingKind::Unknown => {}
             }
             ctx.var_types.insert(pname, ty);
         }

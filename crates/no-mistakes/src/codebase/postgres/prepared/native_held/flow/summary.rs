@@ -83,7 +83,6 @@ fn eval_summary_stmt(
         StmtIr::Clobber { binding }
         | StmtIr::NewPool { binding }
         | StmtIr::OpaquePool { binding }
-        | StmtIr::UncertainPool { binding }
         | StmtIr::NonPool { binding } => st.clear_binding(binding),
         StmtIr::Acquire {
             pool,

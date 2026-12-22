@@ -1,12 +1,13 @@
 //! Go (pgxpool / database/sql) held-client extractor using tree-sitter-go.
-use super::model::{FuncIr, ModuleIr, StmtIr};
-use std::collections::BTreeMap;
+use super::model::{BindingKind, FuncIr, ModuleIr, StmtIr};
+use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::{Node, Parser};
 
 mod decls;
 mod exprs;
 mod paths;
 mod stmts;
+mod types;
 use paths::default_go_pkg_name;
 
 pub(super) struct GoCtx<'a> {
@@ -14,6 +15,7 @@ pub(super) struct GoCtx<'a> {
     pub(super) imports: BTreeMap<String, String>,
     pub(super) pool_pkgs: Vec<String>,
     pub(super) structs: BTreeMap<String, Vec<(String, String)>>,
+    pub(super) concrete_structs: BTreeSet<String>,
 }
 
 impl<'a> GoCtx<'a> {
@@ -21,12 +23,8 @@ impl<'a> GoCtx<'a> {
         node.utf8_text(self.src).unwrap_or("")
     }
 
-    pub(super) fn is_pool_type(&self, ty: &str) -> bool {
-        let trimmed = ty.trim().trim_start_matches('*');
-        let Some((pkg, name)) = trimmed.split_once('.') else {
-            return false;
-        };
-        self.pool_pkgs.iter().any(|p| p == pkg) && matches!(name, "Pool" | "DB")
+    pub(super) fn classify_type(&self, ty: &str) -> BindingKind {
+        types::classify_type(ty, self)
     }
 
     pub(super) fn is_pool_ctor(&self, pkg: &str, method: &str) -> bool {
@@ -34,15 +32,10 @@ impl<'a> GoCtx<'a> {
             && matches!(method, "New" | "NewWithConfig" | "Open")
     }
 
-    pub(super) fn is_sync_ctor(&self, pkg: &str, method: &str) -> bool {
-        let is_sync_pkg = self.imports.get(pkg).is_some_and(|path| {
-            path == "sync" || path.ends_with("/semaphore") || path.ends_with("/sync")
-        });
-        is_sync_pkg
-            || matches!(
-                method,
-                "NewWeighted" | "NewSemaphore" | "NewMutex" | "NewCond"
-            )
+    pub(super) fn is_sync_ctor(&self, pkg: &str) -> bool {
+        self.imports
+            .get(pkg)
+            .is_some_and(|path| types::is_go_non_pool_pkg(path))
     }
 
     pub(super) fn external_modules(&self, pkg: &str) -> Vec<String> {
@@ -80,6 +73,7 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
         imports: BTreeMap::new(),
         pool_pkgs: Vec::new(),
         structs: BTreeMap::new(),
+        concrete_structs: BTreeSet::new(),
     };
     collect_imports(tree.root_node(), &mut ctx);
     decls::collect_structs(tree.root_node(), &mut ctx);
@@ -106,7 +100,7 @@ fn collect_imports(root: Node<'_>, ctx: &mut GoCtx<'_>) {
                     .child_by_field_name("name")
                     .map(|n| ctx.text(n).to_owned())
                     .unwrap_or_else(|| default_go_pkg_name(raw).to_owned());
-                if raw.contains("pgxpool") || raw == "database/sql" {
+                if types::is_pg_pool_import(raw) {
                     ctx.pool_pkgs.push(alias.clone());
                 }
                 ctx.imports.insert(alias, raw.to_owned());
@@ -135,9 +129,11 @@ fn extract_func(node: Node<'_>, ctx: &GoCtx<'_>) -> Option<FuncIr> {
                 param.child_by_field_name("type").map(|t| ctx.text(t)),
             ) {
                 shadowed_params.push(rname.to_owned());
-                body.push(StmtIr::NonPool {
-                    binding: rname.to_owned(),
-                });
+                if ctx.classify_type(rty) == BindingKind::NonPool {
+                    body.push(StmtIr::NonPool {
+                        binding: rname.to_owned(),
+                    });
+                }
                 decls::seed_struct_fields(rname, rty, ctx, &mut body);
             }
         }
@@ -149,22 +145,29 @@ fn extract_func(node: Node<'_>, ctx: &GoCtx<'_>) -> Option<FuncIr> {
             continue;
         }
         let ty = param.child_by_field_name("type").map(|t| ctx.text(t));
-        let is_pool = ty.is_some_and(|t| ctx.is_pool_type(t));
+        let kind = ty.map_or(BindingKind::Unknown, |t| ctx.classify_type(t));
         let mut pcur = param.walk();
         let names: Vec<_> = param
             .children_by_field_name("name", &mut pcur)
             .map(|n| ctx.text(n).to_owned())
             .collect();
         for pname in names {
-            if is_pool {
-                pool_params.push((pname, Some(idx)));
-            } else {
-                shadowed_params.push(pname.clone());
-                body.push(StmtIr::NonPool {
-                    binding: pname.clone(),
-                });
-                if let Some(ty) = ty {
-                    decls::seed_struct_fields(&pname, ty, ctx, &mut body);
+            match kind {
+                BindingKind::Pool => pool_params.push((pname, Some(idx))),
+                BindingKind::NonPool => {
+                    shadowed_params.push(pname.clone());
+                    body.push(StmtIr::NonPool {
+                        binding: pname.clone(),
+                    });
+                    if let Some(ty) = ty {
+                        decls::seed_struct_fields(&pname, ty, ctx, &mut body);
+                    }
+                }
+                BindingKind::Unknown => {
+                    shadowed_params.push(pname.clone());
+                    if let Some(ty) = ty {
+                        decls::seed_struct_fields(&pname, ty, ctx, &mut body);
+                    }
                 }
             }
             idx += 1;

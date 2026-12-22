@@ -11,8 +11,8 @@ mod summary_control;
 mod summary_state;
 use calls::{eval_call, record_pool_conflict};
 use control::{eval_branch, eval_loop, eval_try, finish_scope, FlowOut};
-use scoped::{eval_copy, eval_scoped_acquire, resolve_acquire_pool};
-use state::{HandleTarget, PoolTarget, State};
+use scoped::{eval_copy, eval_pool_query, eval_scoped_acquire, resolve_acquire_pool};
+use state::{HandleTarget, State};
 use summary::summarize_helpers;
 
 pub(super) fn analyze(lang: NativeLang, module: &ModuleIr) -> Vec<Site> {
@@ -121,10 +121,6 @@ fn eval_stmt(
             let pool = st.alloc_pool(true);
             st.pools.insert(binding.clone(), pool);
         }
-        StmtIr::UncertainPool { binding } => {
-            st.clear_binding(binding);
-            st.pools.insert(binding.clone(), PoolTarget::Uncertain);
-        }
         StmtIr::NonPool { binding } => {
             st.clear_binding(binding);
             st.non_pools.insert(binding.clone());
@@ -150,12 +146,15 @@ fn eval_stmt(
                         scoped_checkouts.push(id);
                     }
                 }
+            } else if st.handles.contains_key(pool) {
+                if let Some(name) = binding {
+                    st.clear_binding(name);
+                    st.non_pools.insert(name.clone());
+                }
             }
         }
         StmtIr::PoolQuery { line, callee, pool } => {
-            if let Some(target) = st.pools.get(pool).cloned() {
-                record_pool_conflict(lang, *line, callee, &target, st, sites);
-            }
+            eval_pool_query(lang, *line, callee, pool, st, sites);
         }
         StmtIr::Release {
             handle,

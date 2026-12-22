@@ -2,6 +2,7 @@
 use super::super::model::{push_binding_fallback, CallIr, StmtIr};
 use super::control::binding_kind;
 use super::stmts::extract_stmts;
+use super::types::is_pool_ctor_callee;
 use super::{call_arg_nodes, find_child, find_descendant, SwiftCtx};
 use tree_sitter::Node;
 
@@ -54,6 +55,12 @@ pub(super) fn extract_expr(
     if callee_node.kind() == "navigation_expression" {
         if let Some((recv, method)) = nav_parts(callee_node, ctx) {
             let callee = format!("{recv}.{method}");
+            if is_pool_ctor_callee(&callee, ctx) {
+                if let Some(binding) = target {
+                    out.push(StmtIr::NewPool { binding });
+                }
+                return;
+            }
             if matches!(method.as_str(), "withConnection" | "withTransaction") {
                 let (binding, body) = closure
                     .map(|lam| extract_lambda(lam, ctx))
@@ -111,12 +118,7 @@ pub(super) fn extract_expr(
         }
     } else if callee_node.kind() == "simple_identifier" {
         let name = ctx.text(callee_node).to_owned();
-        if ctx.imports.contains("PostgresNIO")
-            && matches!(
-                name.as_str(),
-                "PostgresClient" | "EventLoopGroupConnectionPool"
-            )
-        {
+        if is_pool_ctor_callee(&name, ctx) {
             if let Some(binding) = target {
                 out.push(StmtIr::NewPool { binding });
             }
@@ -156,15 +158,12 @@ fn unwrap_swift(mut node: Node<'_>) -> Node<'_> {
 }
 
 fn extract_lambda(lam: Node<'_>, ctx: &mut SwiftCtx<'_>) -> (Option<String>, Vec<StmtIr>) {
-    let binding = find_child(lam, "lambda_function_type_parameters")
+    let binding = find_child(lam, "lambda_function_type")
+        .or_else(|| find_child(lam, "lambda_function_type_parameters"))
         .or_else(|| find_child(lam, "lambda_parameter"))
         .and_then(|p| find_descendant(p, "simple_identifier"))
         .map(|n| ctx.text(n).to_owned());
-    let body = if let Some(s) = find_child(lam, "statements") {
-        extract_stmts(s, ctx)
-    } else {
-        extract_stmts(lam, ctx)
-    };
+    let body = extract_stmts(find_child(lam, "statements").unwrap_or(lam), ctx);
     (binding, body)
 }
 

@@ -79,9 +79,6 @@ pub(crate) enum StmtIr {
     OpaquePool {
         binding: String,
     },
-    UncertainPool {
-        binding: String,
-    },
     NonPool {
         binding: String,
     },

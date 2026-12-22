@@ -2,16 +2,17 @@
 use super::super::model::{BindingKind, StmtIr};
 use super::exprs::extract_expr;
 use super::stmts::extract_stmts;
+use super::types::{extract_init_ctor_callee, is_pool_ctor_callee};
 use super::{find_child, find_descendant, SwiftCtx};
 use std::collections::BTreeSet;
 use tree_sitter::Node;
 
-pub(super) type SwiftProps = Vec<(String, Option<String>, bool)>;
+pub(super) type SwiftProps = Vec<(String, Option<String>, Option<String>)>;
 
 pub(super) fn walk_swift<'a>(
     node: Node<'a>,
     src: &[u8],
-    props: &[(String, Option<String>, bool)],
+    props: &[(String, Option<String>, Option<String>)],
     imports: &mut BTreeSet<String>,
     top_props: &mut Vec<Node<'a>>,
     fn_nodes: &mut Vec<(Node<'a>, SwiftProps)>,
@@ -46,17 +47,10 @@ pub(super) fn walk_swift<'a>(
 }
 
 pub(super) fn binding_kind(ty: Option<&str>, ctx: &SwiftCtx<'_>) -> BindingKind {
-    match ty {
-        None => BindingKind::Unknown,
-        Some(t) if ctx.is_pool_type(t) => BindingKind::Pool,
-        Some(_) => BindingKind::NonPool,
-    }
+    ty.map_or(BindingKind::Unknown, |t| ctx.classify_type(t))
 }
 
-pub(super) fn collect_stored_props(
-    decl: Node<'_>,
-    src: &[u8],
-) -> Vec<(String, Option<String>, bool)> {
+pub(super) fn collect_stored_props(decl: Node<'_>, src: &[u8]) -> SwiftProps {
     let Some(body) = find_child(decl, "class_body") else {
         return Vec::new();
     };
@@ -77,24 +71,33 @@ pub(super) fn collect_stored_props(
             .and_then(|t| find_child(t, "user_type").or_else(|| t.named_child(0)))
             .and_then(|t| t.utf8_text(src).ok())
             .map(ToOwned::to_owned);
-        let text = child.utf8_text(src).unwrap_or("");
-        let is_ctor =
-            text.contains("PostgresClient(") || text.contains("EventLoopGroupConnectionPool(");
-        out.push((name, ty, is_ctor));
+        let init_node = child.child_by_field_name("value").or_else(|| {
+            let mut walk = child.walk();
+            child.named_children(&mut walk).last().filter(|n| {
+                !matches!(
+                    n.kind(),
+                    "pattern" | "type_annotation" | "value_binding_pattern"
+                )
+            })
+        });
+        let init_ctor = init_node.and_then(|n| extract_init_ctor_callee(n, src));
+        out.push((name, ty, init_ctor));
     }
     out
 }
 
 pub(super) fn seed_stored_props(
-    props: &[(String, Option<String>, bool)],
+    props: &[(String, Option<String>, Option<String>)],
     param_names: &BTreeSet<String>,
     ctx: &mut SwiftCtx<'_>,
     body: &mut Vec<StmtIr>,
 ) {
-    for (pname, opt_ty, is_ctor) in props {
+    for (pname, opt_ty, init_ctor) in props {
         let self_name = format!("self.{pname}");
         let shadowed = param_names.contains(pname);
-        if *is_ctor && ctx.imports.contains("PostgresNIO")
+        if init_ctor
+            .as_deref()
+            .is_some_and(|c| is_pool_ctor_callee(c, ctx))
             || opt_ty.as_deref().is_some_and(|t| ctx.is_pool_type(t))
         {
             body.push(StmtIr::OpaquePool {
@@ -113,11 +116,13 @@ pub(super) fn seed_stored_props(
                 ctx.var_types.insert(pname.clone(), ty.clone());
                 ctx.stored_props.insert(pname.clone());
             }
-            body.push(StmtIr::NonPool { binding: self_name });
-            if !shadowed {
-                body.push(StmtIr::NonPool {
-                    binding: pname.clone(),
-                });
+            if ctx.classify_type(ty) == BindingKind::NonPool {
+                body.push(StmtIr::NonPool { binding: self_name });
+                if !shadowed {
+                    body.push(StmtIr::NonPool {
+                        binding: pname.clone(),
+                    });
+                }
             }
         }
     }

@@ -4,23 +4,6 @@ use super::exprs::{attr_call, extract_expr, ident_name, unwrap_await};
 use super::PyCtx;
 use ruff_python_ast::Expr;
 
-pub(super) fn is_non_pool_ctor_expr(expr: &Expr, ctx: &PyCtx) -> bool {
-    let Expr::Call(call) = unwrap_await(expr) else {
-        return false;
-    };
-    let name = if let Some((_, method)) = attr_call(call, ctx) {
-        method
-    } else if let Some(n) = ident_name(&call.func) {
-        n
-    } else {
-        return false;
-    };
-    matches!(
-        name.as_str(),
-        "Lock" | "RLock" | "Semaphore" | "BoundedSemaphore" | "Condition"
-    )
-}
-
 pub(super) fn extract_nested_expr(expr: &Expr, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
     let u = BindingKind::Unknown;
     match expr {
@@ -128,6 +111,75 @@ fn walk_comp(
     if let Some(e) = e2 {
         extract_expr(e, None, u, ctx, out);
     }
+}
+
+pub(super) fn is_builtin_non_pool_type(name: &str) -> bool {
+    matches!(
+        name,
+        "str"
+            | "int"
+            | "float"
+            | "bool"
+            | "bytes"
+            | "bytearray"
+            | "complex"
+            | "list"
+            | "dict"
+            | "set"
+            | "frozenset"
+            | "tuple"
+            | "range"
+            | "slice"
+            | "None"
+    )
+}
+
+pub(super) fn is_stdlib_non_pool_module(module: &str) -> bool {
+    let root = module.split('.').next().unwrap_or(module);
+    matches!(
+        root,
+        "asyncio"
+            | "threading"
+            | "multiprocessing"
+            | "queue"
+            | "logging"
+            | "pathlib"
+            | "datetime"
+            | "decimal"
+            | "uuid"
+            | "re"
+            | "io"
+            | "json"
+            | "http"
+            | "urllib"
+            | "collections"
+            | "sqlite3"
+            | "ssl"
+            | "socket"
+            | "csv"
+            | "email"
+            | "os"
+            | "sys"
+    )
+}
+
+pub(super) fn is_non_pool_ctor_expr(expr: &Expr, ctx: &PyCtx) -> bool {
+    let Expr::Call(call) = unwrap_await(expr) else {
+        return false;
+    };
+    if let Some((recv, _)) = attr_call(call, ctx) {
+        return ctx
+            .modules
+            .get(&recv)
+            .is_some_and(|m| is_stdlib_non_pool_module(m));
+    }
+    ident_name(&call.func).is_some_and(|name| {
+        ctx.imported_syms
+            .get(&name)
+            .is_some_and(|(m, _)| is_stdlib_non_pool_module(m))
+            || is_builtin_non_pool_type(&name)
+            || name == "object"
+    })
 }
 
 pub(super) fn is_pool_ctor_expr(expr: &Expr, ctx: &PyCtx) -> bool {

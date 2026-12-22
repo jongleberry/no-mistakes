@@ -48,6 +48,27 @@ pub(super) fn resolve_acquire_pool(
     None
 }
 
+pub(super) fn eval_pool_query(
+    lang: NativeLang,
+    line: usize,
+    callee: &str,
+    pool: &str,
+    st: &State,
+    sites: &mut Vec<Site>,
+) {
+    if let Some(target) = st.pools.get(pool) {
+        record_pool_conflict(lang, line, callee, target, st, sites);
+    } else if !st.held.is_empty() && !st.non_pools.contains(pool) && !st.handles.contains_key(pool)
+    {
+        sites.push(Site {
+            lang,
+            line,
+            callee: callee.to_owned(),
+            kind: SiteKind::UncertainPool,
+        });
+    }
+}
+
 pub(super) fn eval_scoped_acquire(
     lang: NativeLang,
     stmt: &StmtIr,

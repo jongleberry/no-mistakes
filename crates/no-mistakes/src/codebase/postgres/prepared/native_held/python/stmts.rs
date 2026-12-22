@@ -53,11 +53,7 @@ fn extract_stmt(stmt: &Stmt, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
 
 fn extract_ann_assign(a: &ruff_python_ast::StmtAnnAssign, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
     let target = recv_name(&a.target, ctx);
-    let kind = if ctx.is_pool_annotation(&a.annotation) {
-        BindingKind::Pool
-    } else {
-        BindingKind::NonPool
-    };
+    let kind = ctx.classify_annotation(&a.annotation);
     if let Some(val) = &a.value {
         extract_expr(val, target, kind, ctx, out);
     } else {

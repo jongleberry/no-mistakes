@@ -1,6 +1,7 @@
 //! Helper utilities for C# AST unwrapping and call inspection.
 use super::super::model::{push_binding_fallback, BindingKind, StmtIr};
 use super::exprs::extract_expr;
+use super::types::is_pool_builder_ctor;
 use super::CsCtx;
 use tree_sitter::Node;
 
@@ -31,12 +32,10 @@ pub(super) fn extract_var_decl(
             .and_then(|e| e.named_child(0))
             .or_else(|| child.named_child(1));
         if let Some(init) = init {
-            if ty.as_deref() == Some("var")
-                && init.kind() == "object_creation_expression"
-                && ctx.text(init).contains("NpgsqlDataSourceBuilder")
-            {
-                ctx.var_types
-                    .insert(name.clone(), "NpgsqlDataSourceBuilder".to_owned());
+            if ty.as_deref() == Some("var") {
+                if let Some(builder_ty) = is_pool_builder_ctor(init, ctx) {
+                    ctx.var_types.insert(name.clone(), builder_ty.to_owned());
+                }
             }
             extract_expr(init, Some(name), scoped, ty.as_deref(), ctx, out);
         } else {
@@ -48,8 +47,7 @@ pub(super) fn extract_var_decl(
 pub(super) fn binding_kind(ty: Option<&str>, ctx: &CsCtx<'_>) -> BindingKind {
     match ty.map(str::trim) {
         None | Some("var") => BindingKind::Unknown,
-        Some(t) if ctx.is_pool_type(t) => BindingKind::Pool,
-        Some(_) => BindingKind::NonPool,
+        Some(t) => ctx.classify_type(t),
     }
 }
 
@@ -115,14 +113,8 @@ pub(super) fn member_call(call: Node<'_>, ctx: &CsCtx<'_>) -> Option<(String, St
     let name = func.child_by_field_name("name")?;
     let recv = if let Some(path) = member_path(expr, ctx) {
         path
-    } else if expr.kind() == "object_creation_expression"
-        && ctx.text(expr).contains("NpgsqlDataSourceBuilder")
-    {
-        if ctx.text(expr).contains("Npgsql.NpgsqlDataSourceBuilder") {
-            "Npgsql.NpgsqlDataSourceBuilder".to_owned()
-        } else {
-            "NpgsqlDataSourceBuilder".to_owned()
-        }
+    } else if let Some(builder_ty) = is_pool_builder_ctor(expr, ctx) {
+        builder_ty.to_owned()
     } else {
         return None;
     };

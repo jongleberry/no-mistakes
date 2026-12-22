@@ -158,15 +158,17 @@ pub(super) fn extract_expr(
                 pool: recv,
             });
         } else {
-            let ext_mods = resolve_fallback_ext(&recv, ctx);
             out.push(StmtIr::Call(CallIr {
                 line,
                 callee,
                 local_name: None,
-                external_modules: ext_mods,
+                external_modules: resolve_fallback_ext(&recv, ctx),
                 arg_names,
                 kw_args,
             }));
+            if method == "cursor" && kind == BindingKind::Unknown {
+                return push_binding_fallback(target, BindingKind::NonPool, out);
+            }
         }
     } else if let Some(name) = ident_name(&call.func) {
         if is_pool_ctor_expr(expr, ctx) {

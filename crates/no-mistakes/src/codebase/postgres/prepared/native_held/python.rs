@@ -1,5 +1,5 @@
 //! Python (psycopg_pool / asyncpg) held-client extractor using ruff_python_parser.
-use super::model::ModuleIr;
+use super::model::{BindingKind, ModuleIr};
 use ruff_python_ast::{Expr, Stmt};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -8,6 +8,7 @@ mod exprs;
 mod module_pools;
 mod nested;
 mod stmts;
+mod types;
 mod with_stmt;
 
 pub(super) struct PyCtx {
@@ -41,25 +42,8 @@ impl PyCtx {
         self.line_starts.partition_point(|&start| start <= offset)
     }
 
-    pub(super) fn is_pool_annotation(&self, expr: &Expr) -> bool {
-        match expr {
-            Expr::Name(n) => self.pool_ctors.contains(n.id.as_str()),
-            Expr::Attribute(a) => {
-                if let Expr::Name(base) = &*a.value {
-                    self.pool_mods.contains(base.id.as_str())
-                        && matches!(
-                            a.attr.as_str(),
-                            "ConnectionPool" | "AsyncConnectionPool" | "Pool"
-                        )
-                } else {
-                    false
-                }
-            }
-            Expr::BinOp(b) => self.is_pool_annotation(&b.left) || self.is_pool_annotation(&b.right),
-            Expr::Subscript(s) => self.is_pool_annotation(&s.slice),
-            Expr::Tuple(t) => t.elts.iter().any(|e| self.is_pool_annotation(e)),
-            _ => false,
-        }
+    pub(super) fn classify_annotation(&self, expr: &Expr) -> BindingKind {
+        types::classify_annotation(expr, self)
     }
 
     pub(super) fn external_for_module(&self, alias: &str) -> Vec<String> {
@@ -71,7 +55,9 @@ impl PyCtx {
 
     pub(super) fn external_for_symbol(&self, sym: &str) -> Vec<String> {
         match self.imported_syms.get(sym) {
-            Some((module, orig)) if !matches!(module.as_str(), "psycopg_pool" | "asyncpg") => {
+            Some((module, orig))
+                if !matches!(module.as_str(), "psycopg_pool" | "asyncpg" | "asyncpg.pool") =>
+            {
                 let mut out = module_variants(module);
                 if !module.is_empty() {
                     out.push(format!("{module}.{orig}"));
@@ -123,7 +109,7 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
                             ctx.dotted_roots.insert(root.to_owned());
                         }
                     }
-                    if matches!(full.as_str(), "psycopg_pool" | "asyncpg") {
+                    if matches!(full.as_str(), "psycopg_pool" | "asyncpg" | "asyncpg.pool") {
                         ctx.pool_mods.insert(local.clone());
                     }
                     ctx.modules.insert(local, full);
@@ -143,6 +129,7 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
                     if (module == "psycopg_pool"
                         && matches!(orig.as_str(), "ConnectionPool" | "AsyncConnectionPool"))
                         || (module == "asyncpg" && matches!(orig.as_str(), "Pool" | "create_pool"))
+                        || (module == "asyncpg.pool" && orig == "Pool")
                     {
                         ctx.pool_ctors.insert(local.clone());
                     }
@@ -154,6 +141,6 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
     }
     let mut funcs = Vec::new();
     class_attrs::collect_funcs(suite, &[], &ctx, &mut funcs);
-    let init = module_pools::collect_module_init(suite, &funcs, &ctx);
+    let init = module_pools::collect_module_init(suite, &ctx);
     Ok(ModuleIr { init, funcs })
 }

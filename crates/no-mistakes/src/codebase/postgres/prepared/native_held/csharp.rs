@@ -1,5 +1,5 @@
 //! C# (NpgsqlDataSource) held-client extractor using tree-sitter-c-sharp.
-use super::model::{FuncIr, ModuleIr, StmtIr};
+use super::model::{BindingKind, FuncIr, ModuleIr, StmtIr};
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::{Node, Parser};
 
@@ -7,6 +7,7 @@ mod control;
 mod exprs;
 mod helpers;
 mod stmts;
+mod types;
 mod using_stmt;
 
 pub(super) struct CsCtx<'a> {
@@ -21,12 +22,12 @@ impl<'a> CsCtx<'a> {
         node.utf8_text(self.src).unwrap_or("")
     }
 
+    pub(super) fn classify_type(&self, ty: &str) -> BindingKind {
+        types::classify_type(ty, self)
+    }
+
     pub(super) fn is_pool_type(&self, ty: &str) -> bool {
-        let base = ty.trim().trim_end_matches('?');
-        base == "Npgsql.NpgsqlDataSource"
-            || (self.usings.contains("Npgsql")
-                && matches!(base, "NpgsqlDataSource" | "DbDataSource"))
-            || (self.usings.contains("System.Data.Common") && base == "DbDataSource")
+        types::is_pool_type(ty, self)
     }
 
     pub(super) fn is_pool_builder(&self, recv: &str) -> bool {
@@ -168,12 +169,12 @@ fn extract_method(
             .child_by_field_name("type")
             .map(|t| ctx.text(t).to_owned())
         {
-            if ctx.is_pool_type(&ty) {
-                pool_params.push((pname.clone(), Some(idx)));
-            } else {
-                body.push(StmtIr::NonPool {
+            match ctx.classify_type(&ty) {
+                BindingKind::Pool => pool_params.push((pname.clone(), Some(idx))),
+                BindingKind::NonPool => body.push(StmtIr::NonPool {
                     binding: pname.clone(),
-                });
+                }),
+                BindingKind::Unknown => {}
             }
             ctx.var_types.insert(pname, ty);
         }

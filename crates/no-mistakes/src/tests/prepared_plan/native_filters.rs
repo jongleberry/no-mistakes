@@ -4,6 +4,10 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
 impl PreparedTestPlanRequest {
+    pub(crate) fn swift_facts(&self) -> Option<&no_mistakes::codebase::swift::SwiftFactMap> {
+        self.prepared_test_projects.swift_facts()
+    }
+
     // Group on the original target first. Filtering before grouping would run
     // the same class twice when both its declaration and extension changed.
     pub(crate) fn apply_native_filters(&self, plan: &mut TestPlan) {
@@ -130,6 +134,20 @@ impl PreparedTestPlanRequest {
 
 fn narrow(args: &mut Vec<String>, project: Option<&str>, runner: &str, classes: &BTreeSet<String>) {
     if runner == "swift" {
+        let module = project.unwrap_or_default();
+        if args
+            .last()
+            .is_some_and(|arg| arg.starts_with("-only-testing:"))
+        {
+            if classes.iter().any(|name| name.ends_with('(')) {
+                return;
+            }
+            args.pop();
+            for class in classes {
+                args.push(format!("-only-testing:{module}/{class}"));
+            }
+            return;
+        }
         let types_only = !classes.iter().any(|name| name.ends_with('('));
         let names = classes
             .iter()
@@ -140,7 +158,6 @@ fn narrow(args: &mut Vec<String>, project: Option<&str>, runner: &str, classes: 
             })
             .collect::<Vec<_>>()
             .join("|");
-        let module = project.unwrap_or_default();
         args.pop();
         let suffix = if types_only { "/" } else { "" };
         args.push(format!(r"^{module}\.({names}){suffix}"));

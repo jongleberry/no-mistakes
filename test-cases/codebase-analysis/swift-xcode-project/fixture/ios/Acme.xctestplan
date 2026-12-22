@@ -1,0 +1,29 @@
+{
+  "configurations": [
+    {
+      "id": "C1000001-0000-0000-0000-000000000001",
+      "name": "Default",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {},
+  "testTargets": [
+    {
+      "enabled": true,
+      "target": {
+        "containerPath": "container:Acme.xcodeproj",
+        "identifier": "T10000020000000000000002",
+        "name": "AcmeAppTests"
+      }
+    },
+    {
+      "enabled": false,
+      "target": {
+        "containerPath": "container:Acme.xcodeproj",
+        "identifier": "T10000030000000000000003",
+        "name": "AcmeUITests"
+      }
+    }
+  ],
+  "version": 1
+}

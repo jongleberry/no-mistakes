@@ -22,9 +22,16 @@ pub fn discover_tests_from_visible(
         let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, visible_paths);
         return discover_cargo_tests_with_sources(root, config, visible_paths, &snapshot.source_store_for(root));
     }
-    let projects = projects::runner_projects_from_visible(root, config, runner, visible_paths, tsconfig)?;
+    let (projects, swift_facts) = if runner == TestRunner::Swift {
+        let (projects, facts) =
+            swift_projects::swift_projects_and_facts_from_visible(root, config, visible_paths);
+        (projects, Some(facts))
+    } else {
+        (projects::runner_projects_from_visible(root, config, runner, visible_paths, tsconfig)?, None)
+    };
     discover_from_projects_from_visible(
-        DiscoveryRequest::new(root, config, runner, visible_paths, tsconfig),
+        DiscoveryRequest::new(root, config, runner, visible_paths, tsconfig)
+            .with_swift_facts(swift_facts.as_ref()),
         projects,
         None,
     )
@@ -50,23 +57,13 @@ pub fn discover_tests_from_prepared_projects(
         projects::explicit_policy_projects(root, config, runner)
     });
     discover_from_projects_from_files(
-        DiscoveryRequest::new(root, config, runner, visible_paths, tsconfig),
+        DiscoveryRequest::new(root, config, runner, visible_paths, tsconfig)
+            .with_swift_facts(prepared.swift_facts.as_ref()),
         projects,
         match runner {
             TestRunner::Vitest => Some(TestRunner::Playwright),
             TestRunner::Playwright => Some(TestRunner::Vitest),
-            TestRunner::Dotnet
-            | TestRunner::Swift
-            | TestRunner::Python
-            | TestRunner::Go
-            | TestRunner::Cargo
-            | TestRunner::Rails
-            | TestRunner::Php
-            | TestRunner::Java
-            | TestRunner::Kotlin
-            | TestRunner::Elixir
-            | TestRunner::Dart
-            | TestRunner::Jest | TestRunner::Bun | TestRunner::Node => None,
+            _ => None,
         }
         .map(|reserved_runner| {
             prepared

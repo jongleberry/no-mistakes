@@ -1,0 +1,9 @@
+tests:
+  swift:
+    xcode:
+      workspaces:
+        - path: ios/Acme.xcworkspace
+          scheme: Acme
+          testPlan: ios/Acme.xctestplan
+      testPlans:
+        - ios/Acme.xctestplan

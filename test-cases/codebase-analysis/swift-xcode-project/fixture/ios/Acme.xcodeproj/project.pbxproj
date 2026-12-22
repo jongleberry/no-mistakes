@@ -1,0 +1,168 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B10000010000000000000001 /* Router.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000010000000000000001 /* Router.swift */; };
+		B10000020000000000000002 /* RouterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000020000000000000002 /* RouterTests.swift */; };
+		B10000030000000000000003 /* LaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000030000000000000003 /* LaunchTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		F10000010000000000000001 /* Router.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Router.swift; sourceTree = "<group>"; };
+		F10000020000000000000002 /* RouterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterTests.swift; sourceTree = "<group>"; };
+		F10000030000000000000003 /* LaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		G10000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				G10000000000000000000002 /* Sources */,
+				G10000000000000000000003 /* Tests */,
+			);
+			sourceTree = "<group>";
+		};
+		G10000000000000000000002 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				F10000010000000000000001 /* Router.swift */,
+			);
+			path = Sources/AcmeApp;
+			sourceTree = "<group>";
+		};
+		G10000000000000000000003 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				G10000000000000000000004 /* AcmeAppTests */,
+				G10000000000000000000005 /* AcmeUITests */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		G10000000000000000000004 /* AcmeAppTests */ = {
+			isa = PBXGroup;
+			children = (
+				F10000020000000000000002 /* RouterTests.swift */,
+			);
+			path = AcmeAppTests;
+			sourceTree = "<group>";
+		};
+		G10000000000000000000005 /* AcmeUITests */ = {
+			isa = PBXGroup;
+			children = (
+				F10000030000000000000003 /* LaunchTests.swift */,
+			);
+			path = AcmeUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		T10000010000000000000001 /* AcmeApp */ = {
+			isa = PBXNativeTarget;
+			buildPhases = (
+				P10000010000000000000001 /* Sources */,
+			);
+			dependencies = (
+			);
+			name = AcmeApp;
+			packageProductDependencies = (
+				X20000010000000000000001 /* AcmeKit */,
+			);
+			productType = "com.apple.product-type.application";
+		};
+		T10000020000000000000002 /* AcmeAppTests */ = {
+			isa = PBXNativeTarget;
+			buildPhases = (
+				P10000020000000000000002 /* Sources */,
+			);
+			dependencies = (
+				D10000010000000000000001 /* PBXTargetDependency */,
+			);
+			name = AcmeAppTests;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		T10000030000000000000003 /* AcmeUITests */ = {
+			isa = PBXNativeTarget;
+			buildPhases = (
+				P10000030000000000000003 /* Sources */,
+			);
+			dependencies = (
+				D10000020000000000000002 /* PBXTargetDependency */,
+			);
+			name = AcmeUITests;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		R10000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			mainGroup = G10000000000000000000001;
+			packageReferences = (
+				X10000010000000000000001 /* XCLocalSwiftPackageReference "../Packages/AcmeKit" */,
+			);
+			projectDirPath = "";
+			targets = (
+				T10000010000000000000001 /* AcmeApp */,
+				T10000020000000000000002 /* AcmeAppTests */,
+				T10000030000000000000003 /* AcmeUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		P10000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+				B10000010000000000000001 /* Router.swift in Sources */,
+			);
+		};
+		P10000020000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+				B10000020000000000000002 /* RouterTests.swift in Sources */,
+			);
+		};
+		P10000030000000000000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+				B10000030000000000000003 /* LaunchTests.swift in Sources */,
+			);
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D10000010000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = T10000010000000000000001 /* AcmeApp */;
+		};
+		D10000020000000000000002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = T10000010000000000000001 /* AcmeApp */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		X10000010000000000000001 /* XCLocalSwiftPackageReference "../Packages/AcmeKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../Packages/AcmeKit";
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		X20000010000000000000001 /* AcmeKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = X10000010000000000000001 /* XCLocalSwiftPackageReference "../Packages/AcmeKit" */;
+			productName = AcmeKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+
+	};
+	rootObject = R10000010000000000000001 /* Project object */;
+}

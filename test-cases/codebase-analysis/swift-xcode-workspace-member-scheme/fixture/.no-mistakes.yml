@@ -1,0 +1,5 @@
+tests:
+  swift:
+    xcode:
+      workspaces:
+        - path: ios/Suite.xcworkspace

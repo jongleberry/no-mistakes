@@ -12,7 +12,7 @@ pub(crate) fn evaluation(
         root,
         sources.msbuild_errors(),
         &[],
-        |path| facts.projects.contains_key(path),
+        |path| facts.projects.contains_key(path) || facts.failed_projects.contains(path),
         "dotnet",
     )
     .into_iter()

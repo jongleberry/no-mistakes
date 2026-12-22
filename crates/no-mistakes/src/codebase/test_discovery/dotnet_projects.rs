@@ -1,14 +1,13 @@
 use crate::config::v2::schema::NoMistakesConfig;
 use crate::integration_tests::project_config::prefix_globs;
 use crate::integration_tests::types::ConfigProject;
-use anyhow::Result;
 use std::path::{Path, PathBuf};
 
 pub(super) fn dotnet_projects_from_visible(
     root: &Path,
     config: &NoMistakesConfig,
     visible_paths: &[PathBuf],
-) -> Result<Vec<ConfigProject>> {
+) -> Vec<ConfigProject> {
     dotnet_projects_and_facts_from_visible(root, config, visible_paths).0
 }
 
@@ -16,10 +15,7 @@ pub(super) fn dotnet_projects_and_facts_from_visible(
     root: &Path,
     config: &NoMistakesConfig,
     visible_paths: &[PathBuf],
-) -> (
-    Result<Vec<ConfigProject>>,
-    crate::codebase::dotnet::DotnetFactMap,
-) {
+) -> (Vec<ConfigProject>, crate::codebase::dotnet::DotnetFactMap) {
     dotnet_projects_and_facts_from_visible_with_sources(root, config, visible_paths, None)
 }
 
@@ -28,22 +24,8 @@ pub(super) fn dotnet_projects_and_facts_from_visible_with_sources(
     config: &NoMistakesConfig,
     visible_paths: &[PathBuf],
     sources: Option<&crate::codebase::ts_source::SourceStore>,
-) -> (
-    Result<Vec<ConfigProject>>,
-    crate::codebase::dotnet::DotnetFactMap,
-) {
-    let (projects, missing, facts) = collect_projects(root, config, visible_paths, sources);
-    if let Some(project) = missing.first() {
-        return (
-            Err(anyhow::anyhow!(
-                "configured dotnet project `{}` at `{}` could not be resolved",
-                project.name,
-                project.project
-            )),
-            facts,
-        );
-    }
-    (Ok(projects), facts)
+) -> (Vec<ConfigProject>, crate::codebase::dotnet::DotnetFactMap) {
+    collect_projects(root, config, visible_paths, sources)
 }
 
 pub(super) fn dotnet_projects_lossy_from_visible(
@@ -60,11 +42,7 @@ fn collect_projects(
     config: &NoMistakesConfig,
     visible_paths: &[PathBuf],
     sources: Option<&crate::codebase::ts_source::SourceStore>,
-) -> (
-    Vec<ConfigProject>,
-    Vec<crate::codebase::dotnet::DotnetConfigProject>,
-    crate::codebase::dotnet::DotnetFactMap,
-) {
+) -> (Vec<ConfigProject>, crate::codebase::dotnet::DotnetFactMap) {
     let all_files = crate::codebase::ts_source::discover_files_from_visible(
         root,
         &config.filesystem.skip_directories,
@@ -78,14 +56,12 @@ fn collect_projects(
         sources,
     );
     let mut projects = Vec::new();
-    let mut missing = Vec::new();
     for configured_project in configured {
         let project_path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
             root,
             std::path::Path::new(&configured_project.project),
         ));
         let Some(project_facts) = facts.projects.get(&project_path) else {
-            missing.push(configured_project);
             continue;
         };
         if !project_facts.is_test && !configured_project.test {
@@ -113,7 +89,7 @@ fn collect_projects(
             module_name_mapper: Vec::new(),
         });
     }
-    (projects, missing, facts)
+    (projects, facts)
 }
 
 fn project_scope(root: &Path, project_path: &Path) -> Option<String> {

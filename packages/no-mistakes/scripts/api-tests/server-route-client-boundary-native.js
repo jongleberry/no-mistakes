@@ -55,3 +55,62 @@ for (const config of ["default", "opt-out", "broken"]) {
     },
   );
 }
+
+const { spawnSync } = require("node:child_process");
+const hasDotnetSdk = addon?.endsWith(".node") && spawnSync("dotnet", ["--version"]).status === 0;
+
+for (const staticProjects of [true, false]) {
+  const mode = staticProjects ? "without SDK" : "with SDK";
+  for (const [config, file, blocking] of [
+    ["missing", "missing/Missing.csproj", true],
+    ["unreadable", "unreadable/Unreadable.csproj", true],
+    ["invalid", "invalid/Invalid.csproj", true],
+    ["unrecognized", "unrecognized/Unrecognized.csproj", true],
+    ["narrow-excludes", "missing/Missing.csproj", false],
+    ["narrow-projects", "missing/Missing.csproj", false],
+    ["narrow-include", "missing/Missing.csproj", false],
+    ["clean", null, false],
+    ["no-dotnet", null, false],
+  ]) {
+    test(
+      `dotnet-unreadable-projects ${config} (${mode}) preserves CLI and async check parity`,
+      { skip: !addon?.endsWith(".node") || (!staticProjects && !hasDotnetSdk) },
+      async () => {
+        await assertNativeCheckParity({
+          addon,
+          staticProjects,
+          fixtureRelativeDir:
+            "../../../../test-cases/rules/server-route-client-boundary/dotnet-unreadable-projects",
+          configName: config,
+          tempPrefix: "no-mistakes-dotnet-unreadable-parity-",
+          verify(report) {
+            const incomplete = report.incomplete || [];
+            if (config === "no-dotnet" || (config === "clean" && !staticProjects)) {
+              assert.deepEqual(incomplete, []);
+              assert.deepEqual(report.rules, []);
+              return false;
+            }
+            if (config === "clean") {
+              assert.equal(incomplete.length, 1);
+              assert.match(incomplete[0].message, /executable unavailable.*ledger\/Ledger\.csproj/);
+              assert.deepEqual(report.rules, []);
+              return true;
+            }
+            const entry = incomplete.find((item) => item.file?.replaceAll("\\", "/") === file);
+            assert.ok(entry, `${config} (${mode}): ${JSON.stringify(incomplete)}`);
+            assert.equal(entry.consumer, blocking ? "dotnet" : "dotnet-test-filter");
+            if (blocking) {
+              assert.ok(
+                report.rules.some((row) => row.file === "billing/Routes/InvoicesController.cs"),
+                `${config} (${mode}): ${JSON.stringify(report.rules)}`,
+              );
+            } else {
+              assert.deepEqual(report.rules, []);
+            }
+            return report.rules.length > 0 || hasBlockingIncomplete(report);
+          },
+        });
+      },
+    );
+  }
+}

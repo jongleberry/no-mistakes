@@ -145,3 +145,78 @@ fn msbuild_fallback_preserves_route_findings() {
         .iter()
         .any(|row| { row["file"] == "dotnet-api/Routes/OrdersClient.cs" }));
 }
+
+#[test]
+fn missing_unreadable_and_invalid_dotnet_projects_report_incomplete_and_keep_findings() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/server-route-client-boundary/dotnet-unreadable-projects")
+        .canonicalize()
+        .unwrap();
+    for (config_name, expected_file, needle) in [
+        ("missing.yml", "missing/Missing.csproj", "could not be read"),
+        (
+            "unreadable.yml",
+            "unreadable/Unreadable.csproj",
+            "invalid utf-8",
+        ),
+        ("invalid.yml", "invalid/Invalid.csproj", "Invalid.csproj"),
+        (
+            "unrecognized.yml",
+            "unrecognized/Unrecognized.csproj",
+            "Unrecognized.csproj",
+        ),
+        (
+            "solution-missing.yml",
+            "missing/Missing.csproj",
+            "could not be read",
+        ),
+    ] {
+        let config = root.join(config_name);
+        let report: serde_json::Value = serde_json::from_str(
+            &check_json_impl(json!({"root": root, "config": config})).unwrap(),
+        )
+        .unwrap();
+        let batched: serde_json::Value = serde_json::from_str(
+            &crate::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(
+                json!({
+                    "root": root,
+                    "config": config,
+                    "reports": [{"type": "check"}]
+                })
+                .to_string(),
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(report, batched["reports"][0]["result"], "{config_name}");
+        let failures = report["incomplete"].as_array().unwrap();
+        let entry = failures
+            .iter()
+            .find(|item| {
+                item["file"]
+                    .as_str()
+                    .is_some_and(|f| f.replace('\\', "/") == expected_file)
+            })
+            .unwrap_or_else(|| panic!("{config_name}: missing {expected_file} in {report}"));
+        assert_eq!(entry["consumer"], "dotnet", "{config_name}: {entry}");
+        assert!(
+            entry["message"].as_str().unwrap().contains(needle),
+            "{config_name}: {entry}"
+        );
+        assert!(
+            report["rules"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|row| row["file"] == "billing/Routes/InvoicesController.cs"),
+            "{config_name}: healthy project findings must survive: {report}"
+        );
+    }
+
+    let no_dotnet: serde_json::Value = serde_json::from_str(
+        &check_json_impl(json!({"root": root, "config": root.join("no-dotnet.yml")})).unwrap(),
+    )
+    .unwrap();
+    assert!(no_dotnet.get("incomplete").is_none(), "{no_dotnet}");
+    assert!(no_dotnet["rules"].as_array().unwrap().is_empty());
+}

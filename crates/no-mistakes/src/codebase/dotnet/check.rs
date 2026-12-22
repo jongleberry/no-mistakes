@@ -50,10 +50,11 @@ pub(crate) fn project_failures(
     additional: impl Fn(&std::path::PathBuf) -> bool,
     consumer: &str,
 ) -> Vec<CheckFailure> {
+    let root = super::normalize_path(root);
     let configured = projects
         .iter()
         .map(|project| {
-            super::normalize_path(&crate::config::resolve(root, Path::new(&project.project)))
+            super::normalize_path(&crate::config::resolve(&root, Path::new(&project.project)))
         })
         .collect::<crate::fx::FxHashSet<_>>();
     let mut failures = Vec::new();
@@ -62,16 +63,18 @@ pub(crate) fn project_failures(
         if !(configured.contains(&path) || additional(&path)) {
             continue;
         }
-        let file = path.strip_prefix(root).unwrap_or(&path);
-        let message = reason.replace(&RepoPath::slash_os_display(root), ".");
+        let file = path.strip_prefix(&root).unwrap_or(&path);
+        let message = reason.replace(&RepoPath::slash_os_display(&root), ".");
         if message.starts_with("dotnet executable unavailable:") {
             missing.push((RepoPath::slash_os_display(file), message));
             continue;
         }
-        let mut failure = CheckFailure::new(
-            consumer,
-            format!("{message}; using static project analysis"),
-        );
+        let message = if message.starts_with("dotnet msbuild ") {
+            format!("{message}; using static project analysis")
+        } else {
+            message
+        };
+        let mut failure = CheckFailure::new(consumer, message);
         failure.file = Some(file.to_owned());
         failures.push(failure);
     }

@@ -322,3 +322,60 @@ for (const scenario of ["missing SDK", "failed imports", "clean", "TypeScript"])
     },
   );
 }
+
+for (const withoutSdk of [true, false]) {
+  test(
+    `test plan and impact report missing, unreadable and invalid .NET projects (${withoutSdk ? "without SDK" : "with SDK"})`,
+    { skip: !compiled || (!withoutSdk && !sdk), timeout: 60000 },
+    async () => {
+      const api = require("../index.js");
+      const cli =
+        process.env.NO_MISTAKES_TEST_CLI_PATH ||
+        join(dirname(addon), process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
+      const root = join(
+        repository,
+        "test-cases/rules/server-route-client-boundary/dotnet-unreadable-projects",
+      );
+      const config = join(root, "plan.yml");
+      const file = "billing/Routes/InvoicesController.cs";
+      const expectedTest = "billing/Tests/InvoicesTests.cs";
+      const original = process.env.PATH;
+      try {
+        if (withoutSdk) process.env.PATH = "";
+        for (const impact of [false, true]) {
+          const args = impact
+            ? ["impact", file, "--config", config]
+            : ["plan", "dotnet", "--changed-file", file, "--config", config];
+          const child = spawnSync(cli, ["tests", ...args, "--root", root, "--format", "json"], {
+            encoding: "utf8",
+          });
+          assert.equal(child.status, 0, child.stderr);
+          const report = JSON.parse(child.stdout);
+          const result = impact
+            ? await api.testsImpact({ root, config, entrypoints: [file] })
+            : await api.testsPlan({ root, config, framework: "dotnet", changedFiles: [file] });
+          assert.deepEqual(result.warnings, report.warnings);
+          assert.deepEqual(
+            result.selectedTests.map((t) => t.testFile),
+            [expectedTest],
+          );
+          const fallback = result.warnings.filter((w) => w.type === "dotnet-msbuild-fallback");
+          for (const projectFile of [
+            "missing/Missing.csproj",
+            "unreadable/Unreadable.csproj",
+            "invalid/Invalid.csproj",
+            "unrecognized/Unrecognized.csproj",
+          ]) {
+            assert.ok(
+              fallback.some((w) => w.file === projectFile),
+              `expected ${projectFile} in ${JSON.stringify(fallback)}`,
+            );
+          }
+        }
+      } finally {
+        if (original === undefined) delete process.env.PATH;
+        else process.env.PATH = original;
+      }
+    },
+  );
+}

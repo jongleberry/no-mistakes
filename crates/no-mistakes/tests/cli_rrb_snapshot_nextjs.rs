@@ -185,6 +185,29 @@ fn server_route_client_boundary_native_json_matches_snapshot() {
 }
 
 #[test]
+fn server_route_client_boundary_dotnet_unreadable_projects_json_matches_snapshot() {
+    let dir = "rules/server-route-client-boundary/dotnet-unreadable-projects";
+    assert_saved_fixture_with_env(
+        "server_route_client_boundary_dotnet_unreadable_projects",
+        &[
+            c("clean", dir, "clean.yml"),
+            c("no_dotnet", dir, "no-dotnet.yml"),
+            c("missing", dir, "missing.yml"),
+            c("unreadable", dir, "unreadable.yml"),
+            c("invalid", dir, "invalid.yml"),
+            c("unrecognized", dir, "unrecognized.yml"),
+            c("solution_missing", dir, "solution-missing.yml"),
+            c("narrow_excludes", dir, "narrow-excludes.yml"),
+            c("narrow_projects", dir, "narrow-projects.yml"),
+            c("narrow_include", dir, "narrow-include.yml"),
+            c("forbidden_dependencies", dir, "forbidden-dependencies.yml"),
+            c("storybook_filter", dir, "storybook-filter.yml"),
+        ],
+        &[("PATH", "")],
+    );
+}
+
+#[test]
 fn nextjs_fact_eligibility_json_matches_snapshot() {
     let base = "codebase-analysis/nextjs-fact-eligibility/fixture";
     assert_saved_fixture(

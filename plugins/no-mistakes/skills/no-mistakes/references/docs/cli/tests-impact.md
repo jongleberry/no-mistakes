@@ -12,11 +12,13 @@ Pass `--symbols` to enable symbol traversal, then use `file#symbol` to start
 from that export and narrow the result. A `file#symbol` entrypoint without
 `--symbols` is an error.
 
-For `dotnet-msbuild-fallback` in `warnings`, fix the first MSBuild error
-shown for the project in `file`. If `dotnet` is unavailable, one warning
-with `file` set to `.` lists the affected projects. Install the SDK and put
-`dotnet` on PATH. Static analysis still supplies the project facts. The warning
-does not trigger a full-suite run or change the exit code.
+For `dotnet-msbuild-fallback` in `warnings`, fix the read, XML or first MSBuild
+error shown for the project in `file`, or restore the configured project path.
+If `dotnet` is unavailable, one warning with `file` set to `.` lists the valid
+projects evaluated statically, while missing, unreadable or invalid projects
+still carry their own `file` and reason. Install the SDK and put `dotnet` on
+PATH. Tests from readable projects remain selected, and the warning does not
+trigger a full-suite run or change the exit code.
 
 A Swift or .NET test project can include helper sources. An entrypoint
 matching such a source also reaches dependent tests, including a runnable

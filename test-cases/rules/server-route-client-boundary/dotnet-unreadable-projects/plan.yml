@@ -1,0 +1,16 @@
+tests:
+  dotnet:
+    projects:
+      billing:
+        project: billing/Billing.csproj
+        test: true
+        include:
+          - billing/Tests/**/*.cs
+      missing:
+        project: missing/Missing.csproj
+      unreadable:
+        project: unreadable/Unreadable.csproj
+      invalid:
+        project: invalid/Invalid.csproj
+      unrecognized:
+        project: unrecognized/Unrecognized.csproj

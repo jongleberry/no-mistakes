@@ -34,29 +34,48 @@ pub(in crate::codebase::dotnet) fn parse_project(
     let root = normalize_path(root);
     let project_path = normalize_path(&crate::config::resolve(&root, Path::new(&config.project)));
     let project_dir = project_path.parent().unwrap_or(&root).to_path_buf();
+    let label = crate::codebase::ts_source::relative_slash_path(&root, &project_path);
     let mut warnings = Vec::new();
     let source = match SourceStore::read_prepared_or_open(sources, &project_path) {
         Ok(source) => source,
         Err(error) => {
-            warnings.push(format!(
-                "configured dotnet project `{}` at `{}` could not be read: {error}",
+            let reason = format!(
+                "configured dotnet project `{}` at `{label}` could not be read: {error}",
                 config.name,
-                project_path.display()
-            ));
+            );
+            if let Some(store) = sources {
+                store.record_msbuild_error(&project_path, reason.clone());
+            }
+            warnings.push(reason);
             return (None, warnings);
         }
     };
-    let label = crate::codebase::ts_source::relative_slash_path(&root, &project_path);
     let evaluate = || evaluate_project_with_program(&project_path, &label, "dotnet");
     let evaluated = match sources {
         Some(store) => store.msbuild_project(&project_path, evaluate),
         None => evaluate(),
+    };
+    let sdk_unavailable = evaluated
+        .as_ref()
+        .err()
+        .is_some_and(|reason| reason.starts_with("dotnet executable unavailable:"));
+    if let Err(warning) = &evaluated {
+        warnings.push(warning.clone());
     }
-    .map_err(|warning| warnings.push(warning))
-    .ok();
-    let mut facts = evaluated.unwrap_or_else(|| {
+    let mut facts = evaluated.ok().unwrap_or_else(|| {
         parse_with_sources(&project_path, &source, all_files, inventory_set, sources)
     });
+    if sdk_unavailable {
+        if let (Some(store), Some(error)) = (sources, &facts.xml_error) {
+            store.record_msbuild_error(
+                &project_path,
+                format!(
+                    "configured dotnet project `{}` at `{label}` has invalid MSBuild XML: {error}",
+                    config.name,
+                ),
+            );
+        }
+    }
     finalize_project_facts(
         &mut facts,
         &root,
@@ -97,24 +116,6 @@ pub(in crate::codebase::dotnet) fn finalize_project_facts(
     facts
         .compile_files
         .retain(|path| path.starts_with(root) && visible_files.contains(&normalize_path(path)));
-}
-
-pub(in crate::codebase::dotnet) fn parse_msbuild_output(
-    project_path: &Path,
-    name: &str,
-    success: bool,
-    stdout: &[u8],
-    stderr: &[u8],
-) -> Result<DotnetProjectFacts, String> {
-    if !success {
-        return Err(format!(
-            "dotnet msbuild failed for `{name}`: {}",
-            failure_reason(stderr, stdout)
-        ));
-    }
-    let stdout = String::from_utf8_lossy(stdout);
-    parse_msbuild_json(project_path, &stdout)
-        .ok_or_else(|| format!("dotnet msbuild output was not parseable for `{name}`"))
 }
 
 pub(in crate::codebase::dotnet) fn parse_msbuild_json(
@@ -169,20 +170,4 @@ fn item_paths(
             Some(resolve_msbuild_path(project_dir, raw))
         })
         .collect()
-}
-
-fn failure_reason(stderr: &[u8], stdout: &[u8]) -> String {
-    let stderr = String::from_utf8_lossy(stderr);
-    let stdout = String::from_utf8_lossy(stdout);
-    let lines = stderr
-        .lines()
-        .chain(stdout.lines())
-        .map(str::trim)
-        .filter(|s| !s.is_empty());
-    lines
-        .clone()
-        .find(|line| line.to_ascii_lowercase().contains("error"))
-        .or_else(|| lines.into_iter().next())
-        .unwrap_or("nonzero exit without diagnostics")
-        .to_owned()
 }

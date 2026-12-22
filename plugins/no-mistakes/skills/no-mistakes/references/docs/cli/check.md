@@ -262,10 +262,12 @@ when the skill's text clearly covers it; run `no-mistakes skill` to list skills.
 
 ### MSBuild fallback
 
-When `dotnet msbuild` cannot evaluate a configured project, `check` keeps
-static findings and records the project and reason in `incomplete`. A missing
-SDK produces one entry listing the affected projects. Read `consumer` before
-deciding whether the run failed.
+When `dotnet msbuild` cannot evaluate a configured project, or when a configured
+.NET project is missing, unreadable or invalid, `check` keeps findings from
+readable projects and records the failed project and reason in `incomplete`. A
+missing SDK produces one entry listing the valid projects evaluated statically,
+while missing, unreadable or invalid projects keep their own `file` and reason.
+Read `consumer` before deciding whether the run failed.
 
 - `dotnet` means a check used project contents that could change the result.
   It fails the run, prevents baseline writes and emits `::error`.

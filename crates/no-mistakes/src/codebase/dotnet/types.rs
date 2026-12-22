@@ -91,6 +91,7 @@ pub(crate) struct DotnetFileFacts {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct DotnetFactMap {
     pub projects: BTreeMap<PathBuf, DotnetProjectFacts>,
+    pub failed_projects: BTreeSet<PathBuf>,
     pub files: BTreeMap<PathBuf, DotnetFileFacts>,
     pub files_by_namespace: HashMap<String, BTreeSet<PathBuf>>,
     pub declarations: HashMap<String, BTreeSet<PathBuf>>,

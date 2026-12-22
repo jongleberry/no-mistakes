@@ -103,9 +103,10 @@ export interface CheckReport {
   /**
    * Incomplete consumer analysis, including failed prerequisites and documented
    * input limitations. Omitted when none were captured.
-   * MSBuild fallback keeps static results. Consumer "dotnet" blocks the check
-   * and baseline writes. "dotnet-test-filter" is a non-blocking warning and
-   * leaves baseline comparison and writes enabled.
+   * MSBuild fallback keeps static results, and missing, unreadable or invalid
+   * configured .NET projects are reported with `file` and the failure reason.
+   * Consumer "dotnet" blocks the check and baseline writes. "dotnet-test-filter"
+   * is a non-blocking warning and leaves baseline comparison and writes enabled.
    */
   incomplete?: CheckFailure[];
   /** Partner-backed low-effort rules that fell back to maximum analysis; omitted when empty. */

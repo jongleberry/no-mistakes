@@ -81,3 +81,101 @@ fn dotnet_plans_preserve_selection_without_an_sdk() {
         assert!(errors[0]["message"].as_str().unwrap().contains("Invoice/Invoice.csproj, Receipt/Receipt.csproj"));
     }
 }
+
+#[test]
+fn dotnet_plans_and_impact_report_missing_unreadable_and_invalid_projects() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/server-route-client-boundary/dotnet-unreadable-projects");
+    let changed = "billing/Routes/InvoicesController.cs";
+    let expected_test = "billing/Tests/InvoicesTests.cs";
+    let config = root.join("plan.yml");
+    for without_sdk in [false, true] {
+        if !without_sdk && Command::new("dotnet").arg("--version").output().is_err() {
+            continue;
+        }
+        for args in [
+            vec!["impact", changed],
+            vec!["plan", "dotnet", "--changed-file", changed],
+            vec!["plan", "--changed-file", changed],
+            vec!["plan", "dotnet", "--direct-test-owner", "--changed-file", changed],
+        ] {
+            let mut cmd = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
+            if without_sdk {
+                cmd.env("PATH", "");
+            }
+            let output = cmd
+                .arg("tests")
+                .args(&args)
+                .arg("--root")
+                .arg(&root)
+                .arg("--config")
+                .arg(&config)
+                .arg("--json")
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "sdk={} {args:?} {}",
+                !without_sdk,
+                String::from_utf8_lossy(&output.stderr)
+            );
+            let plan: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+            assert_eq!(
+                plan["selected_tests"][0]["test_file"], expected_test,
+                "sdk={} {args:?} {plan}",
+                !without_sdk
+            );
+            assert_eq!(plan["fallback_triggered"], false);
+            assert!(plan["fallback_reason"].is_null());
+            let warnings: Vec<_> = plan["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|w| w["type"] == "dotnet-msbuild-fallback")
+                .collect();
+            for (project_file, needle) in [
+                ("missing/Missing.csproj", "could not be read"),
+                ("unreadable/Unreadable.csproj", "invalid utf-8"),
+                (
+                    "invalid/Invalid.csproj",
+                    if without_sdk { "invalid MSBuild XML" } else { "MSB4" },
+                ),
+                (
+                    "unrecognized/Unrecognized.csproj",
+                    if without_sdk { "is not `<Project>`" } else { "MSB4" },
+                ),
+            ] {
+                let found = warnings
+                    .iter()
+                    .find(|w| w["file"] == project_file)
+                    .unwrap_or_else(|| panic!("missing {project_file} in {warnings:?}"));
+                assert!(
+                    found["message"].as_str().unwrap().contains(needle),
+                    "{project_file}: {found}"
+                );
+            }
+        }
+        let vitest = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args([
+                "tests",
+                "plan",
+                "vitest",
+                "--changed-file",
+                "web/routes/status.ts",
+                "--root",
+            ])
+            .arg(&root)
+            .arg("--config")
+            .arg(&config)
+            .arg("--json")
+            .output()
+            .unwrap();
+        assert!(vitest.status.success());
+        let vitest_plan: serde_json::Value = serde_json::from_slice(&vitest.stdout).unwrap();
+        assert!(vitest_plan["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|w| w["type"] != "dotnet-msbuild-fallback"));
+    }
+}

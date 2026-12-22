@@ -19,12 +19,13 @@ With reason tracking enabled, optional `reasonCounts` summarizes declared
 categories. Site fields `reasonCategory` and `other` expose the category and
 upstream lock independently of the SQL lock type.
 
-When MSBuild evaluation fails, `dependencies()`, `dependents()` and their
-`analyzeProject()` reports retain static edges and include a
+When MSBuild evaluation fails, or a configured .NET project is missing,
+unreadable or invalid, `dependencies()`, `dependents()` and their
+`analyzeProject()` reports retain edges from readable projects and include a
 `dotnet-msbuild-fallback` diagnostic for each affected project. A missing SDK
 produces one diagnostic listing the projects. Import-only reports stay unchanged.
 
-`testsPlan()` and `testsImpact()` report the same MSBuild failures in
+`testsPlan()` and `testsImpact()` report the same .NET project failures in
 `warnings` without changing selected tests or fallback decisions.
 
 For configured Go modules, `dependencies()` and `dependents()` report
@@ -94,12 +95,13 @@ configuration. A skipped graph prerequisite appears in `CheckReport.incomplete`
 with its file, consumer and reason, alongside a warning. Import findings remain
 available. Treat a blocking incomplete report with no findings as inconclusive.
 
-When MSBuild evaluation fails, `check()` and batched `analyzeProject()` retain
-static findings. In `CheckReport.incomplete`, consumer `dotnet` means a check
-depends on the project and `writeCheckBaseline()` cannot write. Consumer
-`dotnet-test-filter` is a warning from test discovery only. It leaves baseline
-writes and stale and new site detection intact. Check the consumer before
-treating an incomplete entry as a failure.
+When MSBuild evaluation fails, or a configured .NET project is missing,
+unreadable or invalid, `check()` and batched `analyzeProject()` retain
+findings from readable projects. In `CheckReport.incomplete`, consumer `dotnet`
+means a check depends on the project and `writeCheckBaseline()` cannot write.
+Consumer `dotnet-test-filter` is a warning from test discovery only. It leaves
+baseline writes and stale and new site detection intact. Check the consumer
+before treating an incomplete entry as a failure.
 
 The asynchronous `queueCheck` API reports the same `single-flight-ordering`
 findings as `queues check`. Each `QueueCheckFinding` identifies one enqueue

@@ -104,8 +104,8 @@ impl AnalysisSession {
                 .map(<[PathBuf]>::to_vec)
                 .unwrap_or_else(|| self.visible_paths(&root).paths_for(&root).as_ref().clone());
             Arc::new(
-                crate::codebase::testing_analysis::test_filter::TestFileFilter::from_visible(
-                    &root, config, &paths,
+                crate::codebase::testing_analysis::test_filter::TestFileFilter::from_visible_with_sources(
+                    &root, config, &paths, self.existing_sources_for(&root).as_deref(),
                 ),
             )
         }))

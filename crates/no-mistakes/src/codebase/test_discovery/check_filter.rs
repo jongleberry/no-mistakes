@@ -8,10 +8,11 @@ pub fn check_test_filter(
 ) -> crate::codebase::test_filter::TestFileFilter {
     let paths = snapshot.paths_for(root);
     let sources = snapshot.source_store_for(root);
-    let tsconfig = resolve_tsconfig_lossy(root, &paths);
-    let filters = filters_with_sources(root, config, &paths, &tsconfig, Some(&sources));
-    crate::codebase::test_filter::TestFileFilter::from_prepared_projects(
-        root, config, &paths, filters,
+    crate::codebase::test_filter::TestFileFilter::from_visible_with_sources(
+        root,
+        config,
+        &paths,
+        Some(&sources),
     )
 }
 

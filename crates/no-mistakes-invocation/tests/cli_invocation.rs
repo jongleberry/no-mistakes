@@ -351,3 +351,39 @@ fn stalled_msbuild_deadline_names_the_running_project() {
         "{message}"
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn msbuild_launches_once_per_project_across_queues_tests_http_and_exports() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let project =
+        root.join("test-cases/rules/production-exports-only-used-by-tests/fixture/native/csharp");
+    let temp = tempfile::tempdir().unwrap();
+    let log = temp.path().join("launches");
+    let output = Command::new(bin())
+        .env("MSBUILD_TEST_LOG", &log)
+        .env("MSBUILD_TEST_MODE", "projects")
+        .env("PATH", root.join("fixtures/invocation/msbuild-stall"))
+        .env("CARGO_BIN_EXE_no-mistakes", bin())
+        .args(["check", "--root"])
+        .arg(&project)
+        .arg("--config")
+        .arg(project.join("shared-check.yml"))
+        .args(["--jobs", "1", "--format", "json"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["queues"][0]["kind"], "unmatched-producer");
+    assert_eq!(
+        report["rules"][0]["rule"],
+        "production-exports-only-used-by-tests"
+    );
+
+    // Count process starts directly. A call outside the store also bypasses
+    // the store's evaluation counter.
+    let launches = std::fs::read_to_string(log).unwrap();
+    let mut projects: Vec<_> = launches.lines().collect();
+    projects.sort_unstable();
+    assert_eq!(projects, ["AppLib.Tests.csproj", "AppLib.csproj"]);
+}

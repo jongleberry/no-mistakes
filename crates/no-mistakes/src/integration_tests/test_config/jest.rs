@@ -11,7 +11,13 @@ mod json;
 pub(crate) mod mapper;
 mod matchers;
 mod materialize;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod matrix_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod precision_tests;
 mod projects;
+mod test_match;
+mod test_match_syntax;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 
@@ -21,6 +27,7 @@ pub(super) struct JestRawOptions {
     pub(super) root_dir: Option<String>,
     pub(super) roots: Option<Vec<String>>,
     pub(super) test_match: Option<Vec<String>>,
+    pub(super) test_match_has_dynamic: bool,
     pub(super) test_regex: Option<Vec<String>>,
     pub(super) test_path_ignore_patterns: Option<Vec<String>>,
     pub(super) setup_files: Vec<VitestSetupDependency>,

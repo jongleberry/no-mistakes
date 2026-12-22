@@ -1,6 +1,7 @@
 //! Project one domain binding into the expansion members its rows can still
 //! reach. Guards dominating the call drop rows first; paired fields stay on
 //! the same surviving row.
+pub(super) use super::row::survivors;
 use super::{unwrap_ts_wrappers, Column, Domain, ScopeVisitor};
 use oxc_ast::ast::{Expression, IdentifierReference};
 
@@ -64,26 +65,43 @@ impl ScopeVisitor<'_> {
 
     pub(in crate::embedded::walk) fn domain_column(&self, expr: &Expression<'_>) -> Option<Column> {
         let (domain, key) = self.domain_entry(expr)?;
-        let rows = self.guarded_rows(domain);
-        Some(Column {
-            id: domain.id,
-            count: if domain.rows.count == domain.rows.items.len() {
-                rows.len()
-            } else {
-                domain.rows.count
-            },
-            values: rows
-                .into_iter()
-                .map(|row| row.get(key.as_str()).cloned())
-                .collect::<Option<_>>()?,
-            typed: domain.typed
+        let rows = self.guarded_rows(domain)?;
+        let count = if domain.rows.count == domain.rows.items.len() {
+            rows.len()
+        } else {
+            domain.rows.count
+        };
+        let typed =
+            domain.typed
                 && !self.domains().domain_guards.iter().any(|guard| {
                     guard.runtime_proof && guard.domain == domain.id && guard.key == key
-                }),
+                });
+        let (values, deferred) = match rows
+            .iter()
+            .map(|row| row.get(key.as_str()).cloned())
+            .collect::<Option<Vec<_>>>()
+        {
+            Some(values) => (values, None),
+            None => (
+                Vec::new(),
+                Some(
+                    rows.iter()
+                        .map(|row| row.deferred_parts(key.as_str()))
+                        .collect::<Option<Vec<_>>>()?,
+                ),
+            ),
+        };
+        Some(Column {
+            id: domain.id,
+            count,
+            values,
+            deferred,
+            allow_empty: !key.is_empty(),
+            typed,
         })
     }
 
-    pub(super) fn guarded_rows<'a>(&self, domain: &'a Domain) -> Vec<&'a super::Row> {
+    pub(super) fn guarded_rows<'a>(&self, domain: &'a Domain) -> Option<Vec<&'a super::Row>> {
         let complete = domain.rows.count == domain.rows.items.len();
         let guards = self
             .domains()
@@ -92,16 +110,22 @@ impl ScopeVisitor<'_> {
             .filter(|guard| guard.domain == domain.id)
             .collect::<Vec<_>>();
         if guards.is_empty() || !complete {
-            return domain.rows.items.iter().collect();
+            return Some(domain.rows.items.iter().collect());
         }
-        survivors(&domain.rows.items, |row| {
-            guards
-                .iter()
-                .all(|guard| guard.accepts(row.get(guard.key.as_str())))
-        })
+        if guards
+            .iter()
+            .any(|g| domain.rows.opaque_fields.contains_key(g.key.as_str()))
+        {
+            return None;
+        }
+        Some(survivors(&domain.rows.items, |row| {
+            guards.iter().all(|g| {
+                row.deferred.contains_key(g.key.as_str()) || g.accepts(row.get(g.key.as_str()))
+            })
+        }))
     }
 
-    fn domain_entry(&self, expr: &Expression<'_>) -> Option<(&Domain, String)> {
+    pub(super) fn domain_entry(&self, expr: &Expression<'_>) -> Option<(&Domain, String)> {
         let (id, field, scope) = self.domain_subject(expr)?;
         let domain = self.active_domain(scope, id.name.as_str(), id.span.start)?;
         project_field(domain, field)
@@ -166,15 +190,4 @@ fn project_field<'a>(domain: &'a Domain, field: Option<&str>) -> Option<(&'a Dom
     }
     let key = field.or(domain.field.as_deref()).unwrap_or("");
     Some((domain, key.to_owned()))
-}
-
-// Dead code is analyzed as if executed. If every row was excluded, preserve
-// the whole domain, including for imports joined after the walk.
-pub(super) fn survivors<T>(items: &[T], keep: impl Fn(&T) -> bool) -> Vec<&T> {
-    let selected: Vec<_> = items.iter().filter(|item| keep(item)).collect();
-    if selected.is_empty() {
-        items.iter().collect()
-    } else {
-        selected
-    }
 }

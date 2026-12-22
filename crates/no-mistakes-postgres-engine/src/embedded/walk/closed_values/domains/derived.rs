@@ -1,8 +1,10 @@
 //! SQL-domain rows projected from the shared derived-array evaluator.
 use super::{Row, Rows};
+use crate::fx::FxHashMap;
 pub(super) use chain::{
     has_call_spread, join_root_start, note_spread, only_strings, shared_roots, Chains,
 };
+pub(super) use effects::{chain_has_effects, chain_reaches_receiver};
 pub(in crate::embedded::walk) use join::join_text;
 pub(super) use join::{walk_module_order, ModuleEvent};
 use no_mistakes_ts_facts::derived_arrays::Val;
@@ -11,20 +13,37 @@ mod chain;
 mod effects;
 mod join;
 
-/// A set member as an identifier row: its string fields, or a bare string.
-/// Other fields (booleans) are not columns, so reading one abstains.
-fn row(value: &Val) -> Option<Row> {
+/// A set member as an identifier row: its string fields (plain or deferred
+/// imported-const templates), or a bare string. Other fields are not columns,
+/// so reading one abstains. Opaque field reasons are recorded per field.
+fn row(value: &Val, opaque_fields: &mut FxHashMap<String, String>) -> Option<Row> {
     match value {
         Val::Str(s) => Some(Row::from_iter([(String::new(), s.clone())])),
-        Val::Obj(fields) => Some(
-            fields
-                .iter()
-                .filter_map(|(key, value)| match value {
-                    Val::Str(s) => Some((key.clone(), s.clone())),
-                    _ => None,
-                })
-                .collect(),
-        ),
+        Val::DeferredStr(parts) => {
+            let mut row = Row::default();
+            row.deferred.insert(String::new(), parts.clone());
+            Some(row)
+        }
+        Val::Obj(fields) => {
+            let mut row = Row::default();
+            for (key, value) in fields {
+                match value {
+                    Val::Str(s) => {
+                        row.strings.insert(key.clone(), s.clone());
+                    }
+                    Val::DeferredStr(parts) => {
+                        row.deferred.insert(key.clone(), parts.clone());
+                    }
+                    Val::Opaque(reason) => {
+                        opaque_fields
+                            .entry(key.clone())
+                            .or_insert_with(|| reason.clone());
+                    }
+                    _ => {}
+                }
+            }
+            Some(row)
+        }
         _ => None,
     }
 }
@@ -32,7 +51,12 @@ fn row(value: &Val) -> Option<Row> {
 /// Whether `field` is an own primitive property of `array`'s evaluated rows
 /// and never an object or array on any row.
 pub(super) fn is_primitive_field(all: &Vals, array: &str, field: &str) -> bool {
-    let primitive = |v: &Val| matches!(v, Val::Str(_) | Val::Bool(_) | Val::Num(_));
+    let primitive = |v: &Val| {
+        matches!(
+            v,
+            Val::Str(_) | Val::DeferredStr(_) | Val::Bool(_) | Val::Num(_)
+        )
+    };
     all.get(array).is_some_and(|values| {
         values.iter().all(|v| {
             matches!(v, Val::Obj(fields) if fields.iter().all(|(k, val)| k != field || primitive(val)))
@@ -42,14 +66,17 @@ pub(super) fn is_primitive_field(all: &Vals, array: &str, field: &str) -> bool {
     })
 }
 
-pub(super) fn rows(values: &[Val]) -> Option<Rows> {
+pub(super) fn rows(values: &[Val], array_name: Option<String>) -> Option<Rows> {
+    let mut opaque_fields = FxHashMap::default();
     let items = values
         .iter()
         .take(64)
-        .map(row)
+        .map(|v| row(v, &mut opaque_fields))
         .collect::<Option<Vec<_>>>()?;
-    (!values.is_empty()).then_some(Rows {
+    (!values.is_empty()).then_some(Rows::with_meta(
         items,
-        count: values.len(),
-    })
+        values.len(),
+        opaque_fields,
+        array_name,
+    ))
 }

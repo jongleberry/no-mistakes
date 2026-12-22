@@ -22,35 +22,13 @@ impl CargoTargetRoots {
         self.target_kind(path)
     }
 
-    fn owner<'a>(&'a self, path: &'a Path) -> &'a Path {
+    pub(crate) fn owner<'a>(&'a self, path: &'a Path) -> &'a Path {
         path.ancestors()
             .find(|dir| self.packages.contains_key(*dir))
             .unwrap_or(&self.root)
     }
 
-    pub(crate) fn enclosing_targets<'a>(
-        &self,
-        selected: impl Iterator<Item = &'a PathBuf>,
-        files: &'a [PathBuf],
-    ) -> Vec<&'a PathBuf> {
-        let owners: BTreeSet<_> = selected
-            .filter(|path| self.target_kind(path) != RustModuleRootKind::TargetRoot)
-            .map(|path| self.owner(path))
-            .collect();
-        if owners.is_empty() {
-            return Vec::new();
-        }
-        files
-            .iter()
-            .filter(|path| {
-                path.extension().is_some_and(|ext| ext == "rs")
-                    && owners.contains(self.owner(path))
-                    && self.target_kind(path) == RustModuleRootKind::TargetRoot
-            })
-            .collect()
-    }
-
-    fn target_kind(&self, path: &Path) -> RustModuleRootKind {
+    pub(crate) fn target_kind(&self, path: &Path) -> RustModuleRootKind {
         let normalized = normalize_path(path);
         if self.explicit_roots.contains(&normalized) {
             return RustModuleRootKind::TargetRoot;

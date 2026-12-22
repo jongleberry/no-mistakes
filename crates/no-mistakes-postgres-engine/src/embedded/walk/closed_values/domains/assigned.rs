@@ -51,6 +51,12 @@ impl Assigned {
             .is_none_or(|&scope| self.scopes[self.owner(scope, name)].writes.contains(name))
     }
 
+    pub(super) fn is_module_binding(&self, name: &str, position: u32) -> bool {
+        self.sites
+            .get(&position)
+            .is_some_and(|&scope| self.owner(scope, name) == 0)
+    }
+
     fn bind(&mut self, scope: usize, pattern: &oxc_ast::ast::BindingPattern<'_>) {
         crate::embedded::walk::resolve::for_each_bound_name(pattern, &mut |name| {
             self.scopes[scope].names.insert(name.to_owned());

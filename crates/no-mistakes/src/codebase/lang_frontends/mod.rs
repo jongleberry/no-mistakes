@@ -30,12 +30,14 @@ mod kafka_swift_parse;
 mod kafka_topic_text;
 mod kotlin;
 pub(super) mod native_bases;
+pub(crate) mod native_syntax_gaps;
 mod partition;
 mod php;
 pub(crate) mod pytest;
 mod python;
 mod ruby;
 mod rustlang;
+pub(crate) mod scoped_binding_index;
 mod syntax_mask;
 pub(crate) fn mask_rust_code(source: &str) -> String {
     syntax_mask::rust(source)

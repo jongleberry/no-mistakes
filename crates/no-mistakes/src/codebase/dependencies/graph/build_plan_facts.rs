@@ -27,6 +27,7 @@ fn allowed_requests_language_frontends(allowed: &HashSet<EdgeKind>) -> bool {
 
 fn graph_plan_needs_config(plan: GraphBuildPlan) -> bool {
     plan.assertion_owners
+        || plan.native_calls
         || plan.ci
         || plan.workflow_topology
         || plan.routes

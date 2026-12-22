@@ -69,16 +69,16 @@ fn collect_remaining_edges(
     });
 
     crate::invocation::check_timeout()?;
-    let sources = graph_edge_sources(session, edge_inputs);
-    let dotnet = prepare_dotnet_http_facts(edge_inputs, &sources);
-    let swift = prepare_swift_http_facts(edge_inputs, &sources);
+    let sources = resolution.sources;
+    let dotnet = prepare_dotnet_http_facts(edge_inputs, sources);
+    let swift = prepare_swift_http_facts(edge_inputs, sources);
     let edge_inputs = &GraphEdgeBuildInputs {
         dotnet_facts: edge_inputs.dotnet_facts.or(dotnet.as_ref()),
         swift_facts: edge_inputs.swift_facts.or(swift.as_ref()),
         interner: edge_inputs.interner.clone(),
         ..*edge_inputs
     };
-    let independent = collect_independent_remaining_edges(edge_inputs, facts, session, &sources);
+    let independent = collect_independent_remaining_edges(edge_inputs, facts, session, sources);
     let dotnet_diagnostics = merge_independent_remaining_edges(forward, reverse, independent);
 
     crate::invocation::check_timeout()?;
@@ -93,7 +93,7 @@ fn collect_remaining_edges(
                 forward,
                 reverse,
                 session.interner(),
-                Some(&sources),
+                Some(sources),
             );
         }
     });
@@ -115,7 +115,7 @@ fn collect_remaining_edges(
                     parsed,
                     &topology,
                     session.interner(),
-                    Some(&sources),
+                    Some(sources),
                 ),
             );
         }
@@ -153,7 +153,7 @@ fn collect_remaining_edges(
     crate::perf_trace::trace("graph.language_frontends", || {
         if edge_inputs.plan.language_frontends || edge_inputs.plan.queues || edge_inputs.plan.routes
         {
-            merge_language_frontend_edges(edge_inputs, session, &sources, forward, reverse);
+            merge_language_frontend_edges(edge_inputs, session, sources, forward, reverse);
         }
     });
     crate::invocation::check_timeout()?;

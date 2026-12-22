@@ -1,4 +1,4 @@
-use super::super::{unwrap_ts_wrappers, Arc, Domain, Rows, ScopeVisitor};
+use super::super::{unwrap_ts_wrappers, Arc, Domain, ScopeVisitor};
 use oxc_ast::ast::{BinaryOperator, BindingIdentifier, ConditionalExpression, Expression};
 
 pub(crate) fn selector<'a>(c: &'a ConditionalExpression<'_>) -> Option<&'a str> {
@@ -90,10 +90,7 @@ impl ScopeVisitor<'_> {
             id.name.as_str(),
             Domain {
                 id: id.span.start,
-                rows: Arc::new(Rows {
-                    count: items.len(),
-                    items,
-                }),
+                rows: Arc::new(rows.filtered(items)),
                 field: None,
                 typed: false,
                 after: 0,

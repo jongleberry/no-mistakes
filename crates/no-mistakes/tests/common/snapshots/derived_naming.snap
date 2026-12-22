@@ -302,15 +302,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sites.ts",
           "line": 35,
-          "message": "sites.ts:35: cannot resolve table because NULLISH is not a closed set: callback `c => ({ table: c.voteTable, column: c.entityIdColumn, live: c.live ?? false })` is not pure: it uses `??`",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "for (const { table, column } of NULLISH) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "sites.ts",
-          "line": 35,
-          "message": "sites.ts:35: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "message": "sites.ts:35: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (table = 'a_votes', column = 'a_id')",
           "rule": "postgres-no-offset",
           "sourceLine": "for (const { table, column } of NULLISH) await query(`SELECT old.id FROM ${table} old WHERE old.${column} = $1 ORDER BY old.id LIMIT 10 OFFSET 1`, [id])",
           "target": "offset#8"

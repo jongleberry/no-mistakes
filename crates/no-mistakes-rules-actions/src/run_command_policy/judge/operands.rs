@@ -1,10 +1,16 @@
 use super::{unanalyzable, words, Hit};
+use crate::docker_build_secrets::secret_expr::mask_github_expressions;
 use tree_sitter::{Node, Parser};
 
 /// The word scanner treats shell separators as command boundaries. Hide only
 /// parser-proven expression ranges, retaining line numbers and executable bodies.
 pub(super) fn parse(script: &str, offset: usize, hits: &mut Vec<Hit>) -> words::Parse {
-    let Some(tree) = bash_tree(script) else {
+    // GitHub expands expressions before Bash runs. Only the grammar sees the
+    // byte-aligned mask, so dynamic command names retain their original text.
+    let Some(masked) = mask_github_expressions(script) else {
+        return words::parse_with_quoted_variadics(script);
+    };
+    let Some(tree) = bash_tree(&masked) else {
         hits.push(unanalyzable(
             offset + 1,
             String::new(),

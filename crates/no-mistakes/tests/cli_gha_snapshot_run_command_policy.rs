@@ -16,6 +16,11 @@ fn github_actions_run_command_policy_json_matches_snapshot() {
     assert_saved_fixture(
         "github_actions_run_command_policy",
         &[
+            (
+                "bash-expressions",
+                rules_path(RULE, "fixture", "bash-expressions"),
+                bash.join(".no-mistakes.yml"),
+            ),
             ("bash-operands", bash.clone(), bash.join(".no-mistakes.yml")),
             (
                 "argument-expansions",

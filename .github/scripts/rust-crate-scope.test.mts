@@ -1321,7 +1321,8 @@ const nestedCoverageFixture =
 const entryPath =
   "test-cases/codebase-analysis/value-flow-replacement-scale-16/fixture/src/entry.mts";
 const docsFixturePath = "test-cases/docs/identifier-inventory/fixture/ignored.md";
-// What the CLI prints for each path, from one targeted scan of the real tree for all of them.
+// What the CLI prints for each path. Each path gets its own targeted graph, as in the CLI, so one
+// path's needles cannot hide another's miss. One child shares startup and the manifest read.
 let targetedOutputs;
 const targetedOutput = (filePath) => {
   if (!targetedOutputs) {
@@ -1333,8 +1334,10 @@ const targetedOutput = (filePath) => {
         `const { formatScopeOutputs, getGraphForPaths, selectRustCrates } = require("./rust-crate-scope.mts");
          const { triggersRust } = require("./rust-pr-scope.mts");
          const paths = ${JSON.stringify(paths)};
-         const graph = getGraphForPaths(${JSON.stringify(REPO_ROOT)}, paths);
-         const scope = (path) => formatScopeOutputs(selectRustCrates([{ path }], { triggersRust, graph }));
+         const scope = (path) => {
+           const graph = getGraphForPaths(${JSON.stringify(REPO_ROOT)}, [path]);
+           return formatScopeOutputs(selectRustCrates([{ path }], { triggersRust, graph }));
+         };
          process.stdout.write(JSON.stringify(Object.fromEntries(paths.map((path) => [path, scope(path)]))));`,
       ],
       { cwd: import.meta.dirname, encoding: "utf8" },

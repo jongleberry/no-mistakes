@@ -1,7 +1,7 @@
 // Split out of `scan` so that function stays under the CRAP complexity gate.
 use super::patterns::{
-    config_finding, covered_workspace_dirs, package_directories, unmatched_package_roots,
-    unmatched_patterns, workspace_config_file,
+    config_finding, covered_workspace_dirs, package_directories, unmatched_patterns,
+    workspace_config_file,
 };
 
 use crate::codebase::ts_source::relative_slash_path;
@@ -49,9 +49,11 @@ pub(super) fn resolve_workspace(
         &workspace_globs,
         root_packages_on_conflict.is_some(),
     )?;
-    // Existence uses the unfiltered inventory. The finding is still owned by
-    // the workspace file, and a narrowed include must not report it when that
-    // file is outside the rule scope.
+    // Workspace pattern existence uses the unfiltered inventory; packageRoots
+    // existence checks the directory on disk under root so hidden or ignored
+    // directories stay valid. The finding is still owned by the workspace file,
+    // and a narrowed include must not report it when that file is outside the
+    // rule scope.
     if owner_in_scope {
         push_unmatched(
             root,
@@ -142,13 +144,29 @@ fn push_unmatched(
             &format!("workspace pattern \"{pattern}\" does not correspond to a package directory"),
         ));
     }
-    for package_root in unmatched_package_roots(package_roots, &package_dirs) {
+    for package_root in missing_package_roots(root, package_roots) {
         findings.push(config_finding(
             owner,
-            &format!(
-                "configured packageRoot \"{package_root}\" does not match any package directory"
-            ),
+            &format!("configured packageRoot \"{package_root}\" directory does not exist"),
         ));
     }
     Ok(())
+}
+
+fn missing_package_roots(root: &Path, package_roots: &[String]) -> Vec<String> {
+    let mut missing = Vec::new();
+    for configured in package_roots {
+        if !package_root_dir_exists(root, configured) && !missing.contains(configured) {
+            missing.push(configured.clone());
+        }
+    }
+    missing.sort();
+    missing
+}
+
+fn package_root_dir_exists(root: &Path, configured: &str) -> bool {
+    no_mistakes_invocation::RepoPath::parse(configured)
+        .ok()
+        .filter(|rel| !rel.is_root())
+        .is_some_and(|rel| rel.to_os_path(root).is_dir())
 }

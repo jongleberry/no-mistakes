@@ -99,10 +99,10 @@ test files with your linter's `files` globs and use a TypeScript parser in ESLin
   an indexed access type.
 - `moduleGlobs` selects literal import specifiers, such as `./queue` or
   `./queues/**`. When both selectors are supplied, the module and export must
-  both match (for an indexed access whose module cannot be followed in the same
-  file, the rule falls back to matching `singleExportPattern` on the key alone;
-  with only `moduleGlobs`, unfollowable indexed access stays quiet). With
-  neither selector, the rule reports nothing.
+  both match. An unbound `typeof` name, or an indexed access whose module
+  cannot be followed in the same file, matches on `singleExportPattern` alone;
+  with only `moduleGlobs`, both stay quiet. With neither selector, the rule
+  reports nothing.
 - `unanalyzable` is `"finding"` or `"ignore"` and defaults to `"finding"`. A
   behavior-installing `vi.mocked` call or a `vi.fn` whose target comes from a
   non-static `require` reports `unanalyzable`. Indexed access and inline import

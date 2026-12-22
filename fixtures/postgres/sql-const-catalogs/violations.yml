@@ -1,0 +1,14 @@
+rules:
+  - name: violations-offset
+    rule: postgres-no-offset
+    scope: repository
+    include: ['violations-offset.ts']
+    options:
+      importSpecifier: '@data-stores/psql'
+  - name: violations-policy
+    rule: postgres-sql-statement-policy
+    scope: repository
+    include: ['violations-policy.mts']
+    options:
+      importSpecifier: 'db'
+      bannedStatements: [ALTER SYSTEM]

@@ -2,6 +2,7 @@
 //! const-array evaluation.
 use super::super::unwrap_ts_wrappers;
 use crate::fx::{FxHashMap, FxHashSet};
+use no_mistakes_ts_facts::derived_arrays::Val;
 use oxc_ast::ast::{
     BindingPattern, Expression, ImportDeclarationSpecifier, ImportOrExportKind, Program, Statement,
     TemplateLiteral, VariableDeclarator,
@@ -12,7 +13,9 @@ const MAX_CONST_STRING_BYTES: usize = 4096;
 #[derive(Clone, Copy)]
 pub(in super::super) struct Consts<'a> {
     pub(in super::super) strings: &'a FxHashMap<String, String>,
+    pub(in super::super) objects: &'a FxHashMap<String, Val>,
     pub(in super::super) imports: &'a FxHashSet<String>,
+    pub(in super::super) object_shadowed: bool,
 }
 
 pub(in super::super) fn collect_import_names(program: &Program<'_>) -> FxHashSet<String> {

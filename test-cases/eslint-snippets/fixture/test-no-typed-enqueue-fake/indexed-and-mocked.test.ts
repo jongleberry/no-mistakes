@@ -21,7 +21,14 @@ type QueueDeps = {
   enqueueViaNested: BaseDeps["enqueueInherited"];
   enqueueOtherModule: typeof import("./audit").enqueueAudit;
   formatEmail: typeof queue.formatEmail;
-  enqueueUnresolved: () => Promise<void>;
+  enqueueUnresolved: (id: string) => Promise<void>;
+  enqueueMethod(id: string): void;
+  enqueueCopiedParams: (...args: Parameters<typeof queue.enqueueEmail>) => void;
+  enqueueCopiedOneParam: (opts: Parameters<typeof queue.enqueueEmail>[1]) => void;
+  enqueueCopiedReturn: (id: string) => ReturnType<typeof queue.enqueueEmail>;
+  enqueueMethodCopied(...args: Parameters<typeof queue.enqueueEmail>): void;
+  enqueueMethodReturn(id: string): ReturnType<typeof queue.enqueueEmail>;
+  enqueueCopiedAudit: (...args: Parameters<typeof import("./audit").enqueueAudit>) => void;
   enqueueUnion: typeof queue.enqueueEmail | typeof import("./audit").enqueueAudit;
   "enqueueQuoted": typeof queue.enqueueEmail;
 };
@@ -39,6 +46,7 @@ interface QueueInterface extends BaseQueueDeps {
   enqueueLater?: typeof queue.enqueueEmail;
   enqueueSync: typeof queue.enqueueEmail;
   enqueueAuditOnly: typeof import("./audit").enqueueAudit;
+  enqueueInterfaceMethod(id: string): Promise<void>;
   formatSummary: typeof queue.formatEmail;
 }
 
@@ -64,11 +72,16 @@ const q = vi.fn<NonNullable<QueueInterface["enqueueLater"]>>();
 const r = vi.fn<QueueInterface["enqueueSync"]>();
 const s = vi.fn<QueueInterface["enqueueFromBase"]>();
 
-// Indexed access: unfollowable external type or unresolvable module (key fallback when singleExportPattern matches)
+// Indexed access: unfollowable external type or mixed union (key fallback when singleExportPattern matches)
 const t = vi.fn<ExternalDeps["enqueueExternal"]>();
 const u = vi.fn<NonNullable<ExternalDeps["enqueueExternal"]>>();
-const u1 = vi.fn<QueueDeps["enqueueUnresolved"]>();
 const u2 = vi.fn<QueueDeps["enqueueUnion"]>();
+// Indexed access: signatures copying an import (reported under all three configs)
+const cp = vi.fn<QueueDeps["enqueueCopiedParams"]>();
+const co = vi.fn<QueueDeps["enqueueCopiedOneParam"]>();
+const cr = vi.fn<QueueDeps["enqueueCopiedReturn"]>();
+const cm = vi.fn<QueueDeps["enqueueMethodCopied"]>();
+const cmr = vi.fn<QueueDeps["enqueueMethodReturn"]>();
 
 // Indexed access: namespace / import type object
 const v = vi.fn<(typeof queue)["enqueueEmail"]>();
@@ -85,6 +98,10 @@ declare let ie: Mock<typeof import("./queue").enqueueEmail>;
 // Clean twins for indexed access and inline import types
 vi.fn<QueueDeps["formatEmail"]>();
 vi.fn<QueueDeps["enqueueOtherModule"]>();
+const u1 = vi.fn<QueueDeps["enqueueUnresolved"]>();
+vi.fn<QueueDeps["enqueueMethod"]>();
+vi.fn<QueueInterface["enqueueInterfaceMethod"]>();
+vi.fn<QueueDeps["enqueueCopiedAudit"]>();
 vi.fn<AuditDeps["enqueueAudit"]>();
 vi.fn<QueueInterface["enqueueAuditOnly"]>();
 vi.fn<QueueInterface["formatSummary"]>();
@@ -153,4 +170,4 @@ let mutableMocked = vi.mocked(enqueueEmail);
 mutableMocked = vi.mocked(enqueueAudit);
 mutableMocked.mockResolvedValue(undefined);
 vi.mocked(queue).enqueueEmail.mockResolvedValue(undefined);
-void [a, b, c, d, e, f, g, h, i, j, k, l, m, n, p, q, r, s, t, u, u1, u2, v, w, x, ia, ib, ic, id, ie, pending, calls];
+void [a, b, c, d, e, f, g, h, i, j, k, l, m, n, p, q, r, s, t, u, u1, u2, cp, co, cr, cm, cmr, v, w, x, ia, ib, ic, id, ie, pending, calls];

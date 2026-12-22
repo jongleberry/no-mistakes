@@ -22,9 +22,14 @@ copied from a configured import:
   `interface`s (optional or required properties). When `moduleGlobs` is set, the
   rule follows same-file type aliases, interfaces (including `extends`),
   intersections, nullish unions, and imported/aliased property types to test
-  the resolved module against the globs; when the property cannot be followed to
-  one module in the same file, it matches on the key alone when
-  `singleExportPattern` is configured (staying silent and single-file).
+  the resolved module against the globs. A same-file hand-written function or
+  method signature that copies nothing from an import stays quiet when
+  `moduleGlobs` is set, while a signature whose parameters or return type copy
+  a configured import (such as `(...args: Parameters<typeof enqueueEmail>) => void`
+  or `(id: string) => ReturnType<typeof enqueueEmail>`) still reports. When the
+  property cannot be followed to one module in the same file, it matches on the
+  key alone when `singleExportPattern` is configured (staying silent and
+  single-file).
 - Framework mock wrapper types `Mock<...>` and `MockedFunction<...>` (imported
   from `vitest`, `@jest/globals`, or `jest-mock`, or qualified on a framework
   namespace such as `jest.MockedFunction<typeof enqueueEmail>`) carrying the

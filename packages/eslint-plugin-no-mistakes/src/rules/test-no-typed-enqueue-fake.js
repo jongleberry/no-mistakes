@@ -26,6 +26,7 @@ const {
   isMockBehaviorMethod,
 } = require("./test-no-typed-enqueue-fake-mocked");
 const {
+  LOCAL_SIGNATURE,
   importTypeTarget,
   indexedAccessKey,
   resolveIndexedAccessModule,
@@ -97,8 +98,9 @@ module.exports = rule(
       if (key === null) return false;
       if (exportMatcher && !exportMatcher.test(key)) return false;
       if (moduleGlobs.length === 0) return Boolean(exportMatcher);
-      const moduleName = resolveIndexedAccessModule(typeNode.objectType, key, sourceCode);
-      return moduleName !== null ? matchesModule(moduleName) : Boolean(exportMatcher);
+      const resolved = resolveIndexedAccessModule(typeNode.objectType, key, sourceCode);
+      if (resolved === LOCAL_SIGNATURE) return false;
+      return resolved !== null ? resolved.some(matchesModule) : Boolean(exportMatcher);
     }
 
     function matchesEnqueueType(typeNode) {

@@ -110,21 +110,21 @@ it("snapshots typed enqueue fake diagnostics", async () => {
     9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25, 26, 27, 28, 29, 30, 32, 33,
   ];
   const indexedAndMockedLines = [
-    46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 62, 63, 64, 65, 68, 69, 70, 71, 74, 75,
-    76, 79, 80, 81, 82, 83, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 125,
-    127, 130, 131, 132,
+    54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 76, 77, 78, 80, 81, 82,
+    83, 84, 87, 88, 89, 92, 93, 94, 95, 96, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136,
+    137, 138, 142, 144, 147, 148, 149,
   ];
   expect(cases[2].findings.map(({ line }) => line)).toEqual([9, 10, 11, 12, 13, 14, 38]);
   expect(cases[5].findings.map(({ line }) => line)).toEqual(extendedLines);
   expect(cases[6].findings.map(({ line }) => line)).toEqual([8]);
   expect(cases[7].findings.map(({ line }) => line)).toEqual(indexedAndMockedLines);
   expect(cases[8].findings.map(({ line }) => line)).toEqual(
-    [...indexedAndMockedLines, 87, 88, 89, 92, 148].sort((a, b) => a - b),
+    [...indexedAndMockedLines, 100, 101, 102, 103, 104, 105, 106, 109, 165].sort((a, b) => a - b),
   );
   expect(cases[9].findings.map(({ line }) => line)).toEqual([
-    46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 62, 63, 64, 65, 74, 75, 76, 79, 80, 81,
-    82, 83, 86, 90, 93, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 125, 127,
-    130, 131, 132, 149,
+    54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 84, 87,
+    88, 89, 92, 93, 94, 95, 96, 99, 107, 110, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136,
+    137, 138, 142, 144, 147, 148, 149, 166,
   ]);
   expect(preV6Findings).toEqual(cases[5].findings);
   await expect(snapshotDocument(snapshotCases(cases))).toMatchFileSnapshot(
@@ -174,9 +174,9 @@ it("reports the same saved cases through Oxlint", () => {
   );
   expect(byFile(indexedAndMockedFile)).toEqual(
     [
-      46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 62, 63, 64, 65, 68, 69, 70, 71, 74,
-      75, 76, 79, 80, 81, 82, 83, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121,
-      125, 127, 130, 131, 132,
+      54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 76, 77, 78, 80, 81,
+      82, 83, 84, 87, 88, 89, 92, 93, 94, 95, 96, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135,
+      136, 137, 138, 142, 144, 147, 148, 149,
     ].map((line) => [`no-mistakes(${rule})`, line]),
   );
   expect(byFile(moduleMockedFile)).toEqual([[`no-mistakes(${rule})`, 8]]);

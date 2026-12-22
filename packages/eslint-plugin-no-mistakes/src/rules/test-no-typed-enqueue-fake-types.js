@@ -7,18 +7,14 @@ const {
   resolveImportTarget,
   typeArgParams,
 } = require("./test-no-typed-enqueue-fake-helpers");
+const {
+  LOCAL_SIGNATURE,
+  importTypeSpecifier,
+  importTypeTarget,
+  signatureModules,
+} = require("./test-no-typed-enqueue-fake-signature");
 
-function importTypeSpecifier(node) {
-  if (node?.source) return node.source;
-  return node?.argument?.type === "TSLiteralType" ? node.argument.literal : node?.argument;
-}
-
-function importTypeTarget(node) {
-  if (node?.type !== "TSImportType") return null;
-  const module = literalString(importTypeSpecifier(node));
-  if (!module || node.qualifier?.type !== "Identifier") return null;
-  return { name: node.qualifier.name, module };
-}
+const toModules = (mod) => (mod ? [mod] : null);
 
 function unwrapParenthesizedType(node) {
   let current = node;
@@ -50,14 +46,22 @@ function indexedAccessKey(node) {
 }
 
 function propertyKey(member) {
-  if (member?.type !== "TSPropertySignature") return null;
+  if (
+    member?.type !== "TSPropertySignature" &&
+    !(member?.type === "TSMethodSignature" && (!member.kind || member.kind === "method"))
+  ) {
+    return null;
+  }
   if (!member.computed && member.key?.type === "Identifier") return member.key.name;
   return literalString(member.key);
 }
 
 function findMemberType(members, key) {
   for (const member of members ?? []) {
-    if (propertyKey(member) === key) return member.typeAnnotation?.typeAnnotation ?? null;
+    if (propertyKey(member) !== key) continue;
+    return member.type === "TSMethodSignature"
+      ? member
+      : (member.typeAnnotation?.typeAnnotation ?? null);
   }
   return null;
 }
@@ -73,16 +77,17 @@ function stripNullishUnion(node, sourceCode) {
 function resolvePropertyModule(propType, sourceCode, seen) {
   const unwrapped = stripNullishUnion(unwrapNonNullable(propType, sourceCode), sourceCode);
   if (!unwrapped) return null;
+  if (unwrapped.type === "TSFunctionType" || unwrapped.type === "TSMethodSignature") {
+    return signatureModules(unwrapped, sourceCode, seen);
+  }
   if (unwrapped.type === "TSTypeQuery") {
     const target =
       unwrapped.exprName?.type === "TSImportType"
         ? importTypeTarget(unwrapped.exprName)
         : resolveImportTarget(unwrapped.exprName, sourceCode);
-    return target?.module ?? null;
+    return toModules(target?.module);
   }
-  if (unwrapped.type === "TSImportType") {
-    return importTypeTarget(unwrapped)?.module ?? null;
-  }
+  if (unwrapped.type === "TSImportType") return toModules(importTypeTarget(unwrapped)?.module);
   if (unwrapped.type === "TSIndexedAccessType") {
     const innerKey = indexedAccessKey(unwrapped);
     return innerKey === null
@@ -93,7 +98,7 @@ function resolvePropertyModule(propType, sourceCode, seen) {
     return null;
   }
   const imported = resolveImportTarget(unwrapped.typeName, sourceCode);
-  if (imported) return imported.module;
+  if (imported) return [imported.module];
   const binding = referenceBinding(unwrapped.typeName, sourceCode);
   if (!binding?.defs.length || seen.has(binding)) return null;
   const nextSeen = new Set(seen);
@@ -134,15 +139,14 @@ function resolveIndexedAccessModule(objectType, key, sourceCode, seen = new Set(
   if (!unwrapped) return null;
   if (unwrapped.type === "TSTypeQuery") {
     if (unwrapped.exprName?.type === "TSImportType" && !unwrapped.exprName.qualifier) {
-      return literalString(importTypeSpecifier(unwrapped.exprName));
+      return toModules(literalString(importTypeSpecifier(unwrapped.exprName)));
     }
-    if (unwrapped.exprName?.type === "Identifier") {
-      return namespaceModule(unwrapped.exprName, sourceCode, true);
-    }
-    return null;
+    return unwrapped.exprName?.type === "Identifier"
+      ? toModules(namespaceModule(unwrapped.exprName, sourceCode, true))
+      : null;
   }
   if (unwrapped.type === "TSImportType" && !unwrapped.qualifier) {
-    return literalString(importTypeSpecifier(unwrapped));
+    return toModules(literalString(importTypeSpecifier(unwrapped)));
   }
   if (unwrapped.type === "TSTypeLiteral") {
     const direct = findMemberType(unwrapped.members, key);
@@ -162,6 +166,7 @@ function resolveIndexedAccessModule(objectType, key, sourceCode, seen = new Set(
 }
 
 module.exports = {
+  LOCAL_SIGNATURE,
   importTypeTarget,
   indexedAccessKey,
   resolveIndexedAccessModule,

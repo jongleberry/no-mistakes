@@ -78,7 +78,7 @@ impl Collector<'_> {
                     };
                     let ctx = Some((class_span, method.r#static));
                     let flow_body = super::flow_ir::lower_flow_body(body, self.imports, self.bindings, &self.types, ctx);
-                    let return_exprs = collect_fn_return_exprs(body, self.imports, self.bindings, &self.types);
+                    let return_exprs = collect_fn_return_exprs(body, self.imports, self.bindings, &self.types, ctx);
                     let (params, rest_param, return_type_hint) =
                         self.extract_factory_sig(None, &method.value.params, method.value.return_type.as_deref());
                     decl.methods.insert((method.r#static, name), FactoryDecl {
@@ -106,12 +106,11 @@ impl Collector<'_> {
             reaching,
             unsafe_op: op == ObjectWriteOp::Unsafe,
         };
+        if let Some((object, name)) = private_target(target) {
+            self.push_class_field_write(object, name, true, write);
+            return true;
+        }
         match target {
-            AssignmentTarget::PrivateFieldExpression(p) => {
-                let name = format!("#{}", p.field.name.as_str());
-                self.push_class_field_write(&p.object, name, true, write);
-                true
-            }
             AssignmentTarget::StaticMemberExpression(m) => {
                 let name = m.property.name.as_str().to_owned();
                 self.push_class_field_write(&m.object, name, false, write)
@@ -154,6 +153,11 @@ impl Collector<'_> {
                         .or_default()
                         .push((name, is_private_ident, write));
                 }
+                false
+            }
+            // `#x` on a call result, element or `obj!` can be any instance.
+            _ if is_private_ident => {
+                self.loose_private_writes.push((name, write));
                 false
             }
             _ => false,

@@ -8,7 +8,8 @@ impl Collector<'_> {
             let lowered = lower_expr(e, self.imports, self.bindings, &self.types);
             (Some(lowered.clone()), vec![lowered])
         } else if let Some(b) = block {
-            let return_exprs = collect_fn_return_exprs(b, self.imports, self.bindings, &self.types);
+            let return_exprs =
+                collect_fn_return_exprs(b, self.imports, self.bindings, &self.types, None);
             let linear_ret = linear_return_expr(b)
                 .map(|e| lower_expr(e, self.imports, self.bindings, &self.types));
             (linear_ret, return_exprs)
@@ -96,7 +97,7 @@ impl Collector<'_> {
                         ObjectMethodKind::Get => ObjInitProp::Getter {
                             key: prop_key_name(&m.key),
                             returns: m.value.body.as_deref().map_or_else(Vec::new, |b| {
-                                collect_fn_return_exprs(b, self.imports, self.bindings, &self.types)
+                                collect_fn_return_exprs(b, self.imports, self.bindings, &self.types, None)
                             }),
                             this_safe,
                         },

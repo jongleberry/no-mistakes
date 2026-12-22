@@ -274,3 +274,22 @@ fn lazy_guards_that_prove_nothing_stay_unresolved() {
     assert_eq!(scans, [14, 25]);
     assert_eq!(facts.unresolved_send_lines, [23, 37]);
 }
+
+#[test]
+fn recursive_methods_terminate_and_prove_nothing() {
+    let facts = load_facts("lazy-recursion.ts", &[]);
+    assert!(facts.parse_error.is_none());
+    assert_eq!(
+        facts.unresolved_send_lines,
+        [13, 25, 29, 32, 43, 54, 92, 107]
+    );
+    assert_eq!(op_lines(&facts), [119]);
+}
+
+#[test]
+fn private_writes_through_other_receivers_count() {
+    let facts = load_facts("lazy-aliases.ts", &[]);
+    assert!(facts.parse_error.is_none());
+    assert_eq!(facts.unresolved_send_lines, [14, 26, 37, 46, 55, 64, 87]);
+    assert_eq!(op_lines(&facts), [79, 80, 99, 100, 116]);
+}

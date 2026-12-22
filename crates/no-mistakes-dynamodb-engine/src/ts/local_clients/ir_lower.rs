@@ -136,7 +136,7 @@ fn lower_inline_obj(
                 InlineObjEntry::Getter {
                     key: prop_key_name(&m.key),
                     returns: m.value.body.as_deref().map_or_else(Vec::new, |b| {
-                        collect_fn_return_exprs(b, imports, bindings, types)
+                        collect_fn_return_exprs(b, imports, bindings, types, None)
                     }),
                 }
             }

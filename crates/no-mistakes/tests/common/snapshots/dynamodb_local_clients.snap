@@ -461,6 +461,78 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "lazy-aliases.ts",
+          "line": 100,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "this.#lazy!.send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-aliases.ts",
+          "line": 14,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "this.#client.send(new GetItemCommand(key));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-aliases.ts",
+          "line": 26,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "BySelf.#client.send(new GetItemCommand(key));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-aliases.ts",
+          "line": 37,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "this.#client.send(new GetItemCommand(key));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-aliases.ts",
+          "line": 46,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "this.#client.send(new GetItemCommand(key));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-aliases.ts",
+          "line": 55,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "this.#client.send(new GetItemCommand(key));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-aliases.ts",
+          "line": 64,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "this.#client.send(new GetItemCommand(key));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-aliases.ts",
+          "line": 80,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "this.#db.send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-aliases.ts",
+          "line": 87,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "this.#client.send(new GetItemCommand(key));",
+          "target": "unanalyzable"
+        },
+        {
           "file": "lazy-async.ts",
           "line": 15,
           "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
@@ -730,6 +802,78 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "peek(\"us-east-1\")!.send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"3\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-recursion.ts",
+          "line": 107,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "load().send(new GetItemCommand(key));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-recursion.ts",
+          "line": 119,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "mixed.make().send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-recursion.ts",
+          "line": 13,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "direct.get().send(new GetItemCommand(key));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-recursion.ts",
+          "line": 25,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "this.b().send(command);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-recursion.ts",
+          "line": 29,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "mutual.a().send(new GetItemCommand(key));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-recursion.ts",
+          "line": 32,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "mutual.b().send(anyCommand);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-recursion.ts",
+          "line": 43,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "Statics.a().send(new GetItemCommand(key));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-recursion.ts",
+          "line": 54,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "Named.b().send(anyCommand);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-recursion.ts",
+          "line": 92,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "this.#client.send(new GetItemCommand(key));",
           "target": "unanalyzable"
         },
         {

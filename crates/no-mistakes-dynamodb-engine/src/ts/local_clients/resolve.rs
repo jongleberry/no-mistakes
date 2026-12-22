@@ -17,6 +17,8 @@ pub(super) fn resolve_all(
         data,
         visiting: FxHashSet::default(),
         visiting_fields: FxHashSet::default(),
+        visiting_methods: FxHashSet::default(),
+        cyclic_methods: FxHashSet::default(),
         resolved: FxHashMap::default(),
         class_fields: FxHashMap::default(),
         class_methods: FxHashMap::default(),
@@ -91,6 +93,8 @@ struct Resolver {
     data: CollectedCandidates,
     visiting: FxHashSet<u32>,
     visiting_fields: FxHashSet<(u32, bool, String)>,
+    visiting_methods: FxHashSet<(u32, bool, String)>,
+    cyclic_methods: FxHashSet<(u32, bool, String)>,
     resolved: FxHashMap<u32, ResolvedBinding>,
     class_fields: FxHashMap<(u32, bool, String), ClientSlot>,
     class_methods: FxHashMap<(u32, bool, String), ResolvedBinding>,
@@ -175,6 +179,8 @@ impl Resolver {
 
 include!("resolve_const.rs");
 include!("resolve_class.rs");
+include!("resolve_method.rs");
+include!("resolve_private_writes.rs");
 include!("resolve_evidence.rs");
 include!("resolve_flow.rs");
 include!("resolve_map.rs");

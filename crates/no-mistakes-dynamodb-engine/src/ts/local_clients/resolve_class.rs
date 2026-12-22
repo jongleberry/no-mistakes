@@ -22,10 +22,10 @@ impl Resolver {
                 keys
             };
             for (is_static, name) in method_keys {
-                let binding = self.resolve_class_method(span, is_static, &name);
-                self.class_methods.insert((span, is_static, name), binding);
+                self.resolve_class_method(span, is_static, &name);
             }
         }
+        self.settle_cyclic_methods();
     }
 
     fn resolve_class_field(&mut self, class_span: u32, is_static: bool, name: &str) -> ClientSlot {
@@ -84,6 +84,9 @@ impl Resolver {
         let mut ts_invalidated = cls.ts_private_invalidated;
         if let Some(cbid) = class_bid {
             self.collect_ext_field_writes(cbid, is_static, name, is_private_ident, &mut writes, &mut ts_invalidated);
+        }
+        if is_private_ident {
+            self.collect_unknown_receiver_writes(name, &mut writes);
         }
         let eligible = !self.data.has_eval_or_with && (is_private_ident || !ts_invalidated);
         let mut may_hold_client = self.hint_is_client(&type_hint);
@@ -148,31 +151,6 @@ impl Resolver {
             ClientSlot::unproven()
         } else {
             ClientSlot::unrelated()
-        }
-    }
-
-    fn resolve_class_method(&mut self, class_span: u32, is_static: bool, name: &str) -> ResolvedBinding {
-        let Some(cls) = self.data.classes.get(&class_span) else { return ResolvedBinding::Unrelated };
-        let Some(decl) = cls.methods.get(&(is_static, name.to_owned())) else {
-            return ResolvedBinding::Unrelated;
-        };
-        let (is_async, is_generator, flow_body, return_exprs, ret_hint) = (
-            decl.is_async, decl.is_generator, decl.flow_body.clone(),
-            decl.return_exprs.clone(), decl.return_type_hint.clone(),
-        );
-        if !is_generator && !self.data.has_eval_or_with {
-            if let Some(stmts) = flow_body.as_deref() {
-                if let Some((wrapper, promised)) = self.eval_factory_flow(stmts, is_async) {
-                    return ResolvedBinding::Factory { wrapper, promised };
-                }
-            }
-        }
-        if self.hint_is_client(&ret_hint)
-            || return_exprs.iter().any(|e| self.eval_ir(e).state != ClientValue::Unrelated)
-        {
-            ResolvedBinding::UnprovenFactory
-        } else {
-            ResolvedBinding::Unrelated
         }
     }
 

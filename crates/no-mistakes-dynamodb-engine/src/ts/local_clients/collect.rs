@@ -37,6 +37,7 @@ pub(super) struct CollectedCandidates {
     pub(super) class_instances: FxHashMap<u32, (bool, u32)>,
     pub(super) class_ref_writes: FxHashMap<u32, Vec<(String, bool, ClassFieldWrite)>>,
     pub(super) class_ref_invalidated: FxHashSet<u32>,
+    pub(super) loose_private_writes: Vec<(String, ClassFieldWrite)>,
     pub(super) assigned_values: FxHashMap<u32, Vec<AssignedValue>>,
     pub(super) assigned_factory_returns: FxHashMap<u32, Vec<ClientIr>>,
     pub(super) obj_method_calls: FxHashMap<u32, Vec<Option<String>>>,
@@ -95,6 +96,7 @@ struct Collector<'b> {
     class_instances: FxHashMap<u32, (bool, u32)>,
     class_ref_writes: FxHashMap<u32, Vec<(String, bool, ClassFieldWrite)>>,
     class_ref_invalidated: FxHashSet<u32>,
+    loose_private_writes: Vec<(String, ClassFieldWrite)>,
     assigned_values: FxHashMap<u32, Vec<AssignedValue>>,
     assigned_factory_returns: FxHashMap<u32, Vec<ClientIr>>,
     obj_method_calls: FxHashMap<u32, Vec<Option<String>>>,
@@ -131,6 +133,7 @@ struct Collector<'b> {
 }
 
 include!("collect_class.rs");
+include!("collect_private.rs");
 include!("collect_evidence.rs");
 include!("collect_evidence_use.rs");
 include!("collect_evidence_map.rs");

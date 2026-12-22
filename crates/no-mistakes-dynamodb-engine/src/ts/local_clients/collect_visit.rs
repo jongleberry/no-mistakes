@@ -165,6 +165,7 @@ impl<'a> Visit<'a> for Collector<'_> {
     }
     fn visit_assignment_target(&mut self, target: &AssignmentTarget<'a>) {
         if let Some(id_start) = unwrapped_assign_id(target) { self.mark_write(id_start); }
+        self.record_untracked_private_write(target);
         walk::walk_assignment_target(self, target);
     }
     fn visit_simple_assignment_target(&mut self, target: &SimpleAssignmentTarget<'a>) {

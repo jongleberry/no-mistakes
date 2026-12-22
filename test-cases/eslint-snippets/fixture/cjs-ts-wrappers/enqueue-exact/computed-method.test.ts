@@ -1,3 +1,3 @@
 import { vi } from "vitest";
 import { enqueue } from "@example/jobs";
-vi["mocked"](enqueue);
+vi["mocked"](enqueue).mockResolvedValue(undefined);

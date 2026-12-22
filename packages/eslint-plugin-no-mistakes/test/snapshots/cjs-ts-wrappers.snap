@@ -4774,7 +4774,7 @@
       "findings": [
         {
           "column": 1,
-          "endColumn": 24,
+          "endColumn": 53,
           "endLine": 5,
           "file": "member-framework.test.ts",
           "line": 5,
@@ -4884,7 +4884,7 @@
       "findings": [
         {
           "column": 1,
-          "endColumn": 27,
+          "endColumn": 56,
           "endLine": 3,
           "file": "cjs.test.ts",
           "line": 3,
@@ -4895,7 +4895,7 @@
         },
         {
           "column": 1,
-          "endColumn": 14,
+          "endColumn": 43,
           "endLine": 6,
           "file": "cjs.test.ts",
           "line": 6,
@@ -4906,7 +4906,7 @@
         },
         {
           "column": 1,
-          "endColumn": 29,
+          "endColumn": 58,
           "endLine": 9,
           "file": "cjs.test.ts",
           "line": 9,
@@ -4928,7 +4928,7 @@
       "findings": [
         {
           "column": 1,
-          "endColumn": 24,
+          "endColumn": 53,
           "endLine": 4,
           "file": "dynamic.test.ts",
           "line": 4,
@@ -4939,7 +4939,7 @@
         },
         {
           "column": 1,
-          "endColumn": 44,
+          "endColumn": 73,
           "endLine": 5,
           "file": "dynamic.test.ts",
           "line": 5,
@@ -4961,7 +4961,7 @@
         },
         {
           "column": 1,
-          "endColumn": 41,
+          "endColumn": 70,
           "endLine": 11,
           "file": "dynamic.test.ts",
           "line": 11,
@@ -5049,7 +5049,7 @@
       "findings": [
         {
           "column": 1,
-          "endColumn": 19,
+          "endColumn": 48,
           "endLine": 4,
           "file": "namespace-vi.test.ts",
           "line": 4,
@@ -5093,7 +5093,7 @@
       "findings": [
         {
           "column": 1,
-          "endColumn": 19,
+          "endColumn": 48,
           "endLine": 5,
           "file": "member-vi.test.ts",
           "line": 5,
@@ -5104,7 +5104,7 @@
         },
         {
           "column": 1,
-          "endColumn": 22,
+          "endColumn": 51,
           "endLine": 6,
           "file": "member-vi.test.ts",
           "line": 6,
@@ -5126,7 +5126,7 @@
       "findings": [
         {
           "column": 1,
-          "endColumn": 19,
+          "endColumn": 48,
           "endLine": 3,
           "file": "member-export.test.ts",
           "line": 3,
@@ -5203,7 +5203,7 @@
       "findings": [
         {
           "column": 1,
-          "endColumn": 37,
+          "endColumn": 66,
           "endLine": 3,
           "file": "inline-require.test.ts",
           "line": 3,
@@ -5225,7 +5225,7 @@
       "findings": [
         {
           "column": 1,
-          "endColumn": 19,
+          "endColumn": 48,
           "endLine": 4,
           "file": "let-binding.test.ts",
           "line": 4,
@@ -5247,7 +5247,7 @@
       "findings": [
         {
           "column": 1,
-          "endColumn": 21,
+          "endColumn": 50,
           "endLine": 4,
           "file": "named-default.test.ts",
           "line": 4,
@@ -5269,7 +5269,7 @@
       "findings": [
         {
           "column": 1,
-          "endColumn": 24,
+          "endColumn": 53,
           "endLine": 6,
           "file": "namespace-alias.test.ts",
           "line": 6,
@@ -5350,7 +5350,7 @@
       "findings": [
         {
           "column": 1,
-          "endColumn": 44,
+          "endColumn": 73,
           "endLine": 3,
           "file": "wrappers.test.ts",
           "line": 3,
@@ -5361,7 +5361,7 @@
         },
         {
           "column": 1,
-          "endColumn": 37,
+          "endColumn": 66,
           "endLine": 4,
           "file": "wrappers.test.ts",
           "line": 4,
@@ -5394,7 +5394,7 @@
       "findings": [
         {
           "column": 1,
-          "endColumn": 18,
+          "endColumn": 47,
           "endLine": 6,
           "file": "shapes.test.ts",
           "line": 6,
@@ -5405,7 +5405,7 @@
         },
         {
           "column": 1,
-          "endColumn": 24,
+          "endColumn": 53,
           "endLine": 7,
           "file": "shapes.test.ts",
           "line": 7,
@@ -5416,7 +5416,7 @@
         },
         {
           "column": 1,
-          "endColumn": 18,
+          "endColumn": 47,
           "endLine": 20,
           "file": "shapes.test.ts",
           "line": 20,
@@ -5427,7 +5427,7 @@
         },
         {
           "column": 1,
-          "endColumn": 18,
+          "endColumn": 47,
           "endLine": 24,
           "file": "shapes.test.ts",
           "line": 24,

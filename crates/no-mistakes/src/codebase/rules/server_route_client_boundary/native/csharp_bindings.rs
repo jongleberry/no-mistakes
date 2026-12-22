@@ -142,6 +142,15 @@ impl Bindings {
     }
 }
 
+pub(super) fn collect_foreach_binding(node: Node<'_>, source: &str, bindings: &mut Bindings) {
+    if let Some(name) = text(
+        node.child_by_field_name("left").filter(|n| n.kind() == "identifier"),
+        source,
+    ) {
+        bindings.bind(name, declared(node, source));
+    }
+}
+
 pub(super) fn collect_var_decl_bindings(node: Node<'_>, source: &str, bindings: &mut Bindings) {
     variables(node, source, |name, ty, init| {
         let inferred = ty

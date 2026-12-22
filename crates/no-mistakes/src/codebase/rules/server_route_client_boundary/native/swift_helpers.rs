@@ -100,6 +100,27 @@ pub(super) fn prop_name<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> 
 
 pub(super) const ROUTE_VERBS: &[&str] = &["get", "post", "put", "patch", "delete", "head", "on"];
 
+pub(super) fn is_non_path_literal(node: Node<'_>) -> bool {
+    match node.kind() {
+        "integer_literal"
+        | "hex_literal"
+        | "bin_literal"
+        | "oct_literal"
+        | "real_literal"
+        | "boolean_literal"
+        | "nil_literal" => true,
+        "prefix_expression" => {
+            let mut cursor = node.walk();
+            let last = node.named_children(&mut cursor).last();
+            last.is_some_and(is_non_path_literal)
+        }
+        "tuple_expression" => {
+            node.named_child_count() == 1 && node.named_child(0).is_some_and(is_non_path_literal)
+        }
+        _ => false,
+    }
+}
+
 pub(super) fn text<'a>(node: Option<Node<'_>>, source: &'a str) -> Option<&'a str> {
     source.get(node?.byte_range()).map(str::trim)
 }

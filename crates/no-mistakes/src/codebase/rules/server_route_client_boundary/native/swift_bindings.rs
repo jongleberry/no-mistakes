@@ -11,6 +11,7 @@ pub(super) struct Bindings {
     pub(super) owner: Option<String>,
     pub(super) types: Arc<Declarations>,
     pub(super) wrapped_sessions: std::collections::HashSet<String>,
+    pub(super) members: HashMap<String, Option<String>>,
     pub(super) visible: HashMap<String, Option<String>>,
 }
 
@@ -55,6 +56,7 @@ pub(super) fn collect_scope_bindings(node: Node<'_>, source: &str, env: &mut Bin
             env.visible.clear();
             env.wrapped_sessions.clear();
         }
+        env.members.clear();
         env.owner = env.types.owner(node.id());
     }
     let mut bc = node.walk();
@@ -94,7 +96,7 @@ pub(super) fn collect_scope_bindings(node: Node<'_>, source: &str, env: &mut Bin
                     .named_children(&mut cc)
                     .filter(|m| m.kind() == "property_declaration")
                 {
-                    record_property_binding(member, source, env);
+                    record_property_binding(member, source, env, true);
                 }
             }
             _ => {}
@@ -102,21 +104,27 @@ pub(super) fn collect_scope_bindings(node: Node<'_>, source: &str, env: &mut Bin
     }
 }
 
-pub(super) fn record_property_binding(node: Node<'_>, source: &str, env: &mut Bindings) {
+pub(super) fn record_property_binding(
+    node: Node<'_>,
+    source: &str,
+    env: &mut Bindings,
+    is_member: bool,
+) {
     let Some(name) = prop_name(node, source) else { return };
     let (ty, init) = property_type_and_init(node, source);
     let ty = ty
         .or_else(|| init.and_then(|expr| resolve(expr, source, env)))
         .map(str::to_owned);
     let wrapped = ty.is_none()
-        && init.is_some_and(|expr| {
-            expr.kind() == "call_expression"
-                && crate::codebase::swift::labeled_args(expr, source)
-                    .into_iter()
-                    .any(|(_, arg)| {
-                        resolve(arg, source, env).is_some_and(super::helpers::is_url_session_type_name)
-                    })
+        && init.is_some_and(|expr| super::values::takes_url_session(expr, source, env));
+    if is_member {
+        let resolved = ty.clone().map(|n| {
+            env.types
+                .lookup(env.owner.as_deref(), &n)
+                .map_or(n, str::to_owned)
         });
+        env.members.insert(name.to_owned(), resolved);
+    }
     env.bind(name, ty);
     if wrapped {
         env.wrapped_sessions.insert(name.to_owned());

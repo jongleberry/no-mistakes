@@ -191,23 +191,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
-      "incomplete": [
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Api/Peers.cs",
-          "message": "unresolved C# HTTP client at line 11"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Api/Routes.cs",
-          "message": "unresolved C# route receiver 'App' at line 4"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Swift/Sources/Api/Session.swift",
-          "message": "unresolved Swift HTTP client at line 4"
-        }
-      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -260,13 +243,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
-      "incomplete": [
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Routes/Items.cs",
-          "message": "unresolved C# route receiver 'app' at line 4"
-        }
-      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -296,48 +272,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
-      "incomplete": [
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Api/External.cs",
-          "message": "unresolved C# HTTP client at line 12"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Api/External.cs",
-          "message": "unresolved C# HTTP client at line 14"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Api/External.cs",
-          "message": "unresolved C# HTTP client at line 20"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Api/External.cs",
-          "message": "unresolved C# HTTP client at line 22"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Api/External.cs",
-          "message": "unresolved C# HTTP client at line 4"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Api/External.cs",
-          "message": "unresolved C# HTTP client at line 6"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Api/Factories.cs",
-          "message": "unresolved C# HTTP client at line 4"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Api/Factories.cs",
-          "message": "unresolved C# HTTP client at line 6"
-        }
-      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -557,43 +491,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
-      "incomplete": [
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Api/Client.cs",
-          "message": "unresolved C# HTTP client at line 4"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Api/Client.cs",
-          "message": "unresolved C# HTTP client at line 5"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Rust/src/actix/client.rs",
-          "message": "unresolved Rust HTTP client at line 3"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Rust/src/axum/client.rs",
-          "message": "unresolved Rust HTTP client at line 3"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Swift/Sources/Api/Client.swift",
-          "message": "unresolved Swift HTTP client at line 3"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Swift/Sources/Api/Client.swift",
-          "message": "unresolved Swift HTTP client at line 4"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Swift/Sources/Api/Client.swift",
-          "message": "unresolved Swift HTTP client at line 5"
-        }
-      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -678,58 +575,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
-      "incomplete": [
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Api/Chains.cs",
-          "message": "unresolved C# HTTP client at line 12"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Api/Inline.cs",
-          "message": "unresolved C# route receiver 'GetRouter()' at line 3"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Api/Inline.cs",
-          "message": "unresolved C# route receiver 'RouterFactory.Create()' at line 4"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Api/Inline.cs",
-          "message": "unresolved C# route receiver 'factory.Build()' at line 5"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Rust/src/routes.rs",
-          "message": "unresolved Rust route receiver at line 4"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Rust/src/routes.rs",
-          "message": "unresolved Rust route receiver at line 5"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Rust/src/routes.rs",
-          "message": "unresolved Rust route receiver at line 7"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Swift/Sources/Api/Chains.swift",
-          "message": "unresolved Swift route receiver 'factory.build()' at line 19"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Swift/Sources/Api/Chains.swift",
-          "message": "unresolved Swift route receiver 'h.router' at line 17"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Swift/Sources/Api/Chains.swift",
-          "message": "unresolved Swift route receiver 'makeRouter()' at line 18"
-        }
-      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -931,6 +776,123 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "cannot verify server-route-client-boundary: unresolved Swift route receiver 'factory.build()' at line 19. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
           "rule": "server-route-client-boundary",
           "sourceLine": "factory.build().get(path) { _ in \"ok\" }",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "wrappers_and_scopes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Api/Routes/Scoped.cs",
+          "line": 10,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "await client.PostAsync(url, null);"
+        },
+        {
+          "file": "Api/Routes/Scoped.cs",
+          "line": 13,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "await scoped.DeleteAsync(url);"
+        },
+        {
+          "file": "Api/Routes/Scoped.cs",
+          "line": 15,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "await client.PutAsync(url, null);"
+        },
+        {
+          "file": "Api/Routes/Scoped.cs",
+          "line": 7,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "await client.GetAsync(url);"
+        },
+        {
+          "file": "Rust/src/routes/extractors.rs",
+          "line": 13,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "let _ = client.post(url).send().await;"
+        },
+        {
+          "file": "Rust/src/routes/extractors.rs",
+          "line": 17,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "let _ = client.put(url).send().await;"
+        },
+        {
+          "file": "Rust/src/routes/extractors.rs",
+          "line": 21,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "let _ = client.delete(url).send().await;"
+        },
+        {
+          "file": "Rust/src/routes/extractors.rs",
+          "line": 9,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "let _ = client.get(url).send().await;"
+        },
+        {
+          "file": "Swift/Sources/Api/Wrapper/Session.swift",
+          "line": 10,
+          "message": "cannot verify server-route-client-boundary: unresolved Swift HTTP client at line 10. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "_ = try await explicitInit.data(from: url)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Swift/Sources/Api/Wrapper/Session.swift",
+          "line": 11,
+          "message": "cannot verify server-route-client-boundary: unresolved Swift HTTP client at line 11. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "_ = try await member.data(from: url)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Swift/Sources/Api/Wrapper/Session.swift",
+          "line": 12,
+          "message": "cannot verify server-route-client-boundary: unresolved Swift HTTP client at line 12. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "_ = try await self.member.data(from: url)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Swift/Sources/Api/Wrapper/Session.swift",
+          "line": 16,
+          "message": "cannot verify server-route-client-boundary: unresolved Swift route receiver 'makeRouter()' at line 16. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "makeRouter().get(\"/items\") { _ in \"ok\" }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Swift/Sources/Api/Wrapper/Session.swift",
+          "line": 9,
+          "message": "cannot verify server-route-client-boundary: unresolved Swift HTTP client at line 9. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "_ = try await local.data(from: url)",
           "target": "unanalyzable"
         }
       ],

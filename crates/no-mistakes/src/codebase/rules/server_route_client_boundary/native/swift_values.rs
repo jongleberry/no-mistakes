@@ -1,6 +1,8 @@
 use super::super::Receiver;
 use super::{
-    helpers::{is_server_router_type_name, is_url_session_type_name, nav_parts, text, ROUTE_VERBS},
+    helpers::{
+        is_non_path_literal, is_server_router_type_name, is_url_session_type_name, nav_parts, text, ROUTE_VERBS,
+    },
     Bindings, Node, State,
 };
 use super::helpers::any_result;
@@ -44,7 +46,13 @@ pub(super) fn resolve<'a>(node: Node<'_>, source: &'a str, env: &'a Bindings) ->
             let (raw, member) = nav_parts(node, source)?;
             let target = node.child_by_field_name("target").or_else(|| node.named_child(0))?;
             let owner = match raw {
-                "self" | "Self" => env.owner.as_deref()?,
+                "self" | "Self" => {
+                    let owner = env.owner.as_deref()?;
+                    return env
+                        .types
+                        .member(owner, member)
+                        .or_else(|| env.members.get(member)?.as_deref());
+                }
                 "super" => env.types.base(env.owner.as_deref()?)?,
                 _ => resolve(target, source, env).or_else(|| {
                     if env.visible.contains_key(raw.split('.').next()?) {
@@ -120,7 +128,7 @@ fn result_type<'a>(node: Node<'_>, source: &'a str, env: &'a Bindings) -> Option
         if let Some(owner) = env.types.lookup(env.owner.as_deref(), name) {
             return Some(owner);
         }
-        if initializer {
+        if initializer && !takes_url_session(node, source, env) {
             return Some(name);
         }
         if callee.kind() == "navigation_expression"
@@ -143,6 +151,13 @@ fn result_type<'a>(node: Node<'_>, source: &'a str, env: &'a Bindings) -> Option
     }
 }
 
+pub(super) fn takes_url_session(node: Node<'_>, source: &str, env: &Bindings) -> bool {
+    node.kind() == "call_expression"
+        && crate::codebase::swift::labeled_args(node, source)
+            .into_iter()
+            .any(|(_, arg)| resolve(arg, source, env).is_some_and(is_url_session_type_name))
+}
+
 fn plausible(
     node: Node<'_>,
     member: &str,
@@ -158,6 +173,9 @@ fn plausible(
         return false;
     };
     if router {
+        if is_non_path_literal(*value) {
+            return false;
+        }
         return trailing_closure(node).is_some()
             || args.iter().skip(1).any(|(key, handler)| {
                 key.as_deref() == Some("use")
@@ -173,6 +191,6 @@ fn plausible(
         && matches!(label.as_deref(), Some("from" | "for" | "with"))
         && match resolve(*value, source, env) {
             Some(ty) => matches!(ty, "URL" | "URLRequest" | "Foundation.URL" | "Foundation.URLRequest"),
-            None => env.wrapped_sessions.contains(raw),
+            None => env.wrapped_sessions.contains(raw.strip_prefix("self.").unwrap_or(raw)),
         }
 }

@@ -98,7 +98,7 @@ fn walk(node: Node<'_>, source: &str, env: &mut Bindings, state: &mut State) {
         env
     };
     match node.kind() {
-        "property_declaration" => record_property_binding(node, source, active),
+        "property_declaration" => record_property_binding(node, source, active, false),
         "call_expression" => values::call(node, source, active, state),
         _ => {}
     }

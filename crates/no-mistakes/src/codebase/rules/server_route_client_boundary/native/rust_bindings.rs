@@ -17,6 +17,7 @@ impl RustBoundaryVisitor<'_> {
             return;
         }
         let Pat::Ident(ident) = pat else { return };
+        let ty = ty.map(unwrap_wrapper_type);
         let name = ident.ident.to_string();
         let client = ty.is_some_and(|t| is_client_type(t, self.imports_reqwest_client))
             || init.is_some_and(|e| self.receiver(e, false) == Receiver::Known);
@@ -50,6 +51,7 @@ impl RustBoundaryVisitor<'_> {
                     None => None,
                 };
                 if let Some(ty) = owner.and_then(|o| self.fields.get(o)?.get(&field.to_string())) {
+                    let ty = unwrap_wrapper_type(ty);
                     let known = if router {
                         is_router_type(ty, self.imports_server_router)
                     } else {
@@ -87,6 +89,37 @@ pub(super) fn request_method(call: &ExprMethodCall) -> bool {
         call.method.to_string().as_str(),
         "get" | "post" | "put" | "patch" | "delete" | "head" | "request"
     )
+}
+
+pub(super) fn unwrap_wrapper_type(mut ty: &Type) -> &Type {
+    loop {
+        match ty {
+            Type::Reference(r) => ty = &r.elem,
+            Type::Path(p) => {
+                let Some(seg) = p.path.segments.last() else {
+                    return ty;
+                };
+                if !matches!(
+                    seg.ident.to_string().as_str(),
+                    "State" | "Extension" | "Data" | "Arc"
+                ) {
+                    return ty;
+                }
+                let syn::PathArguments::AngleBracketed(args) = &seg.arguments else {
+                    return ty;
+                };
+                let Some(syn::GenericArgument::Type(inner)) = args
+                    .args
+                    .iter()
+                    .find(|a| matches!(a, syn::GenericArgument::Type(_)))
+                else {
+                    return ty;
+                };
+                ty = inner;
+            }
+            _ => return ty,
+        }
+    }
 }
 
 pub(super) fn type_name(ty: &Type) -> Option<String> {

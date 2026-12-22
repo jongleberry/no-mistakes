@@ -6,7 +6,7 @@ mod bindings;
 #[path = "csharp_helpers.rs"]
 mod helpers;
 
-use bindings::{collect_declared_bindings, collect_var_decl_bindings, Bindings};
+use bindings::{collect_declared_bindings, collect_foreach_binding, collect_var_decl_bindings, Bindings};
 use helpers::{
     collect_file_context, has_aspnet_controller_identity, is_http_route_attribute, is_short_type, text,
     FileContext,
@@ -18,22 +18,11 @@ use factory::receiver;
 
 const MINIMAL_ROUTES: &[&str] = &["MapGet", "MapPost", "MapPut", "MapPatch", "MapDelete", "MapMethods"];
 const SHARED_METHODS: &[&str] = &[
-    "GetAsync",
-    "PostAsync",
-    "PutAsync",
-    "PatchAsync",
-    "DeleteAsync",
-    "SendAsync",
-    "Send",
+    "GetAsync", "PostAsync", "PutAsync", "PatchAsync", "DeleteAsync", "SendAsync", "Send",
 ];
 const HTTP_METHODS: &[&str] = &[
-    "GetFromJsonAsync",
-    "PostAsJsonAsync",
-    "PutAsJsonAsync",
-    "PatchAsJsonAsync",
-    "GetStringAsync",
-    "GetByteArrayAsync",
-    "GetStreamAsync",
+    "GetFromJsonAsync", "PostAsJsonAsync", "PutAsJsonAsync", "PatchAsJsonAsync",
+    "GetStringAsync", "GetByteArrayAsync", "GetStreamAsync",
 ];
 
 pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String>) {
@@ -99,6 +88,8 @@ fn walk(node: Node<'_>, source: &str, ctx: &FileContext, env: &mut Bindings, sta
                 | "local_function_statement"
                 | "lambda_expression"
                 | "block"
+                | "using_statement"
+                | "foreach_statement"
         );
     let mut inner;
     let active = if scoped {
@@ -108,7 +99,7 @@ fn walk(node: Node<'_>, source: &str, ctx: &FileContext, env: &mut Bindings, sta
         }
         if node.kind() == "lambda_expression" {
             collect_lambda_params(node, source, &mut inner);
-        } else if node.kind() != "block" {
+        } else if !matches!(node.kind(), "block" | "using_statement" | "foreach_statement") {
             collect_declared_bindings(node, source, &mut inner);
         }
         &mut inner
@@ -116,7 +107,8 @@ fn walk(node: Node<'_>, source: &str, ctx: &FileContext, env: &mut Bindings, sta
         env
     };
     match node.kind() {
-        "local_declaration_statement" => collect_var_decl_bindings(node, source, active),
+        "local_declaration_statement" | "using_statement" => collect_var_decl_bindings(node, source, active),
+        "foreach_statement" => collect_foreach_binding(node, source, active),
         "attribute" if is_http_route_attribute(node, source, ctx, active.in_aspnet_controller) => {
             state.has_route = true;
         }

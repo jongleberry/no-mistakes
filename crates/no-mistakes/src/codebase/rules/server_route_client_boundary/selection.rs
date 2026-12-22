@@ -77,9 +77,6 @@ where
                     session.register_check_demand(RULE_ID, [path.to_path_buf()]);
                 }
                 let mut unresolved = |line, reason: &str, advice: &str| {
-                    if let Some(session) = session {
-                        session.record_check_source_failure(path, reason);
-                    }
                     findings.push(no_mistakes_rule_kernel::finding::RuleFinding {
                         rule: RULE_ID.to_owned(),
                         file: relative_slash_path(root, path),

@@ -174,6 +174,11 @@ fn server_route_client_boundary_native_json_matches_snapshot() {
                 "rules/server-route-client-boundary/factory",
                 "default.yml",
             ),
+            c(
+                "wrappers_and_scopes",
+                "rules/server-route-client-boundary/wrappers-and-scopes",
+                "default.yml",
+            ),
         ],
         &[("PATH", "")],
     );

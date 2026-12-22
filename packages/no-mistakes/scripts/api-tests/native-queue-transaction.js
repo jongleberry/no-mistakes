@@ -43,6 +43,15 @@ test(
       tempPrefix: "python-exiting-",
       verify({ rules }) {
         const expected = {
+          "celery_cleanup_reported.py": {
+            publish_sample: [15, 36, 56, 66, 74, 92, 102, 110, 128, 148],
+            unanalyzable: [24, 44, 138],
+          },
+          "dynamo_cleanup_reported.py": {
+            scan: [11, 30, 49, 58, 65, 82, 91, 98, 115, 133],
+            unanalyzable: [19, 37, 124],
+            "unbounded-paginator": [45],
+          },
           "celery_reported.py": {
             dispatch_sample: [16, 25, 50, 73, 97, 107, 112, 113, 114, 122, 128, 144, 153, 184],
             unanalyzable: [60, 71, 84, 117, 120, 163, 174, 194],

@@ -1,8 +1,8 @@
 use super::{
-    hide_pattern, is_irrefutable_pattern, merge_into, merge_scopes, record_if_active, LoopExits,
+    hide_pattern, is_irrefutable_pattern, merge_into, merge_scopes, Exceptions, LoopExits,
     ScopeBinding,
 };
-use ruff_python_ast::{ExceptHandler, Expr, Stmt, StmtIf, StmtMatch, StmtTry, StmtWhile};
+use ruff_python_ast::{Expr, Stmt, StmtIf, StmtMatch, StmtTry, StmtWhile};
 use std::collections::BTreeMap;
 type Scope<B> = BTreeMap<String, B>;
 
@@ -11,7 +11,7 @@ pub trait Flow<B: ScopeBinding, T: Copy> {
     fn block(&mut self, body: &[Stmt], scope: &mut Scope<B>, ctx: T) -> bool;
     fn test(&mut self, expr: &Expr, scope: &mut Scope<B>, ctx: T);
     fn guard_effect(&self, expr: &Expr, scope: &mut Scope<B>);
-    fn exceptions(&mut self) -> &mut Option<Scope<B>>;
+    fn exceptions(&mut self) -> &mut Exceptions<B>;
     fn loops(&mut self) -> &mut Option<LoopExits<B>>;
     fn collecting(&mut self) -> &mut bool;
 
@@ -66,67 +66,29 @@ pub trait Flow<B: ScopeBinding, T: Copy> {
         !paths.is_empty()
     }
 
-    fn visit_try(&mut self, node: &StmtTry, scope: &mut Scope<B>, ctx: T) -> bool {
-        let outer = self.exceptions().replace(scope.clone());
-        let pending = self.loops().take();
-        *self.loops() = pending.as_ref().map(|_| LoopExits::default());
-        let live = self.block(&node.body, scope, ctx);
-        let entry = self.exceptions().clone().unwrap_or_default();
-        let mut paths = Vec::new();
-        if live && self.block(&node.orelse, scope, ctx) {
-            paths.push(scope.clone());
-        }
-        for handler in &node.handlers {
-            let ExceptHandler::ExceptHandler(h) = handler;
-            let mut inner = entry.clone();
-            if let Some(ty) = &h.type_ {
-                self.test(ty, &mut inner, ctx);
-            }
-            if let Some(name) = &h.name {
-                inner.remove(name.as_str());
-            }
-            if self.block(&h.body, &mut inner, ctx) {
-                if let Some(name) = &h.name {
-                    inner.remove(name.as_str());
-                }
-                paths.push(inner);
-            }
-        }
-        let mut all = std::mem::replace(self.exceptions(), outer).unwrap_or_default();
-        record_if_active(self.exceptions(), &all);
-        let mut exits = std::mem::replace(self.loops(), pending).unwrap_or_default();
-        let mut normal = (!paths.is_empty()).then(|| merge_scopes(&paths));
-        if !node.finalbody.is_empty() {
-            // Inspect calls once with exceptional and returning paths included.
-            // Transfer final assignments separately to each continuing destination.
-            if !self.block(&node.finalbody, &mut all, ctx) {
-                return false;
-            }
-            let prev = std::mem::replace(self.collecting(), true);
-            let saved = self.loops().take();
-            for path in [&mut normal, &mut exits.broken, &mut exits.continued]
-                .into_iter()
-                .flatten()
-            {
-                self.block(&node.finalbody, path, ctx);
-            }
-            *self.loops() = saved;
-            *self.collecting() = prev;
-        }
-        if let Some(parent) = self.loops() {
-            if let Some(path) = exits.broken {
-                parent.record_break(&path);
-            }
-            if let Some(path) = exits.continued {
-                parent.record_continue(&path);
-            }
-        }
-        if let Some(path) = normal {
-            *scope = path;
+    fn with_body(&mut self, body: &[Stmt], scope: &mut Scope<B>, ctx: T) -> bool {
+        // Only exceptions can be suppressed by __exit__ or __aexit__.
+        let frame = self.exceptions();
+        let outer = frame.raised.take();
+        let nested = std::mem::replace(&mut frame.in_with, true);
+        let live = self.block(body, scope, ctx);
+        let frame = self.exceptions();
+        frame.in_with = nested;
+        let raised = std::mem::replace(&mut frame.raised, outer);
+        if let Some(path) = raised {
+            *scope = if live {
+                merge_scopes(&[std::mem::take(scope), path])
+            } else {
+                path
+            };
             true
         } else {
-            false
+            live
         }
+    }
+
+    fn visit_try(&mut self, node: &StmtTry, scope: &mut Scope<B>, ctx: T) -> bool {
+        super::exceptions::visit_try(self, node, scope, ctx)
     }
 
     fn finish_while(

@@ -19,7 +19,7 @@ use bindings::Scope;
 use operations::{build_operation, LoopState};
 use ruff_python_ast::{ExprCall, ModModule, Stmt};
 use ruff_text_size::Ranged;
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 pub fn extract(file: &str, source: &str, module: Option<&ModModule>) -> DynamoFileFacts {
     let mut facts = DynamoFileFacts {
@@ -39,14 +39,14 @@ pub fn extract(file: &str, source: &str, module: Option<&ModModule>) -> DynamoFi
         file,
         source,
         facts: &mut facts,
-        handled_paginates: HashSet::new(),
+        handled_paginates: BTreeMap::new(),
         tainted_page_iters: HashSet::new(),
         module_scope: Scope::new(),
         collect_only: true,
         in_function: false,
         loop_state: LoopState::None,
         loop_exits: None,
-        try_states: None,
+        try_states: Default::default(),
         retry: None,
     };
     walker.collect_module_scope(&module.body);
@@ -61,14 +61,14 @@ pub(super) struct Walker<'a> {
     pub(super) file: &'a str,
     pub(super) source: &'a str,
     pub(super) facts: &'a mut DynamoFileFacts,
-    pub(super) handled_paginates: HashSet<u32>,
+    pub(super) handled_paginates: BTreeMap<u32, Option<usize>>,
     pub(super) tainted_page_iters: HashSet<usize>,
     pub(super) module_scope: Scope,
     pub(super) collect_only: bool,
     pub(super) in_function: bool,
     pub(super) loop_state: LoopState,
     pub(super) loop_exits: Option<scope_flow::LoopExits<bindings::Binding>>,
-    pub(super) try_states: Option<Scope>,
+    pub(super) try_states: scope_flow::Exceptions<bindings::Binding>,
     retry: Option<retry::Proof>,
 }
 
@@ -89,7 +89,7 @@ impl Walker<'_> {
             Stmt::For(node) => return self.visit_for(node, scope),
             Stmt::While(node) => return self.visit_while(node, scope),
             Stmt::If(node) => return self.visit_if(node, scope, ()),
-            Stmt::With(node) => self.visit_with(node, scope),
+            Stmt::With(node) => return self.visit_with(node, scope),
             Stmt::Try(node) => return self.visit_try(node, scope, ()),
             Stmt::Match(node) => return self.visit_match(node, scope, ()),
             Stmt::Expr(node) => self.eval_expr(&node.value, scope, false),
@@ -112,24 +112,15 @@ impl Walker<'_> {
                     self.eval_expr(msg, scope, true);
                 }
             }
-            Stmt::Break(_) => {
-                if let Some(exits) = &mut self.loop_exits {
-                    exits.record_break(scope);
-                }
-            }
-            Stmt::Continue(_) => {
-                if let Some(exits) = &mut self.loop_exits {
-                    exits.record_continue(scope);
-                }
-            }
-            // Deliberately skipped: no executable expressions or local rebindings.
-            Stmt::Global(_) | Stmt::Nonlocal(_) | Stmt::Pass(_) | Stmt::IpyEscapeCommand(_) => {}
+            Stmt::Break(_)
+            | Stmt::Continue(_)
+            | Stmt::Global(_)
+            | Stmt::Nonlocal(_)
+            | Stmt::Pass(_)
+            | Stmt::IpyEscapeCommand(_) => {}
         }
-        scope_flow::record_if_active(&mut self.try_states, scope);
-        !matches!(
-            stmt,
-            Stmt::Break(_) | Stmt::Continue(_) | Stmt::Raise(_) | Stmt::Return(_)
-        )
+        self.try_states
+            .finish_stmt(stmt, scope, self.loop_exits.as_mut())
     }
 
     pub(super) fn in_loop<R>(&mut self, state: LoopState, f: impl FnOnce(&mut Self) -> R) -> R {
@@ -161,8 +152,7 @@ impl Walker<'_> {
         unbounded: bool,
     ) -> Option<usize> {
         let unbounded = unbounded && !paginator::is_max_items_capped(call);
-        self.handled_paginates.insert(call.range().start().to_u32());
-        match build_operation(
+        let index = match build_operation(
             self.file,
             self.source,
             call,
@@ -188,6 +178,9 @@ impl Walker<'_> {
                 ));
                 None
             }
-        }
+        };
+        self.handled_paginates
+            .insert(call.range().start().to_u32(), index);
+        index
     }
 }

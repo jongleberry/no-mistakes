@@ -3,7 +3,7 @@ use super::calls::FindingKind;
 use super::scope::TxState;
 use no_mistakes_dynamodb_engine::python::scope_flow::Flow;
 use no_mistakes_dynamodb_engine::python::scope_flow::{
-    apply_walrus, hide_params, hide_target, record_if_active, LoopExits,
+    apply_walrus, bind_params, hide_target, Exceptions, LoopExits,
 };
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options::Targets;
 use ruff_python_ast::{Expr, ModModule, Stmt};
@@ -22,7 +22,7 @@ pub(super) fn violations(
         collect_only: true,
         in_function: false,
         loop_exits: None,
-        try_states: None,
+        try_states: Default::default(),
         out: Vec::new(),
     };
     let mut mod_scope = Scope::new();
@@ -42,7 +42,7 @@ pub(super) struct Walker<'a, 'b> {
     pub(super) collect_only: bool,
     pub(super) in_function: bool,
     pub(super) loop_exits: Option<LoopExits<b::Binding>>,
-    pub(super) try_states: Option<Scope>,
+    pub(super) try_states: Exceptions<b::Binding>,
     pub(super) out: Vec<Violation>,
 }
 
@@ -84,7 +84,7 @@ impl Walker<'_, '_> {
             }
             Stmt::FunctionDef(node) => self.visit_function(node, scope, in_tx),
             Stmt::ClassDef(node) => self.visit_class(node, scope, in_tx),
-            Stmt::With(node) => self.visit_with(node, scope, in_tx),
+            Stmt::With(node) => return self.visit_with(node, scope, in_tx),
             Stmt::If(node) => return self.visit_if(node, scope, in_tx),
             Stmt::For(node) => return self.visit_for(node, scope, in_tx),
             Stmt::While(node) => return self.visit_while(node, scope, in_tx),
@@ -110,24 +110,15 @@ impl Walker<'_, '_> {
                     self.eval_expr(msg, scope, in_tx, true);
                 }
             }
-            Stmt::Break(_) => {
-                if let Some(exits) = &mut self.loop_exits {
-                    exits.record_break(scope);
-                }
-            }
-            Stmt::Continue(_) => {
-                if let Some(exits) = &mut self.loop_exits {
-                    exits.record_continue(scope);
-                }
-            }
-            // Deliberately skipped: no executable expressions or local rebindings.
-            Stmt::Global(_) | Stmt::Nonlocal(_) | Stmt::Pass(_) | Stmt::IpyEscapeCommand(_) => {}
+            Stmt::Break(_)
+            | Stmt::Continue(_)
+            | Stmt::Global(_)
+            | Stmt::Nonlocal(_)
+            | Stmt::Pass(_)
+            | Stmt::IpyEscapeCommand(_) => {}
         }
-        record_if_active(&mut self.try_states, scope);
-        !matches!(
-            stmt,
-            Stmt::Break(_) | Stmt::Continue(_) | Stmt::Raise(_) | Stmt::Return(_)
-        )
+        self.try_states
+            .finish_stmt(stmt, scope, self.loop_exits.as_mut())
     }
 
     fn visit_function(
@@ -156,9 +147,10 @@ impl Walker<'_, '_> {
             } else {
                 self.module_scope.clone()
             };
-            hide_params(&node.parameters, &mut inner);
+            bind_params(&node.parameters, &mut inner, b::Binding::Local);
             let prev_fn = self.in_function;
-            let (prev_loop, prev_try) = (self.loop_exits.take(), self.try_states.take());
+            let (prev_loop, prev_try) =
+                (self.loop_exits.take(), std::mem::take(&mut self.try_states));
             self.in_function = true;
             self.stmts(&node.body, &mut inner, tx);
             (self.loop_exits, self.try_states) = (prev_loop, prev_try);
@@ -189,7 +181,8 @@ impl Walker<'_, '_> {
         }
         if !self.collect_only {
             let mut inner = scope.clone();
-            let (prev_loop, prev_try) = (self.loop_exits.take(), self.try_states.take());
+            let (prev_loop, prev_try) =
+                (self.loop_exits.take(), std::mem::take(&mut self.try_states));
             self.stmts(&node.body, &mut inner, in_tx);
             (self.loop_exits, self.try_states) = (prev_loop, prev_try);
         }

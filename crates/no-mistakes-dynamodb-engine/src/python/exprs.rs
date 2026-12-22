@@ -87,7 +87,7 @@ impl ExprWalker<'_, '_> {
             {
                 walk_expr(self.walker, default, self.scope);
             }
-            bindings::hide_params(params, &mut inner);
+            bindings::bind_params(params, &mut inner, Binding::Local);
         }
         self.walker
             .in_loop(LoopState::None, |w| walk_expr(w, &lam.body, &inner));
@@ -132,7 +132,7 @@ impl ExprWalker<'_, '_> {
         if self
             .walker
             .handled_paginates
-            .contains(&call.range().start().to_u32())
+            .contains_key(&call.range().start().to_u32())
         {
             return;
         }

@@ -12,6 +12,123 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "celery_cleanup_reported.py",
+          "import": "delay",
+          "line": 102,
+          "message": "Celery task `publish_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "publish_sample"
+        },
+        {
+          "file": "celery_cleanup_reported.py",
+          "import": "delay",
+          "line": 110,
+          "message": "Celery task `publish_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "publish_sample"
+        },
+        {
+          "file": "celery_cleanup_reported.py",
+          "import": "delay",
+          "line": 128,
+          "message": "Celery task `publish_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "publish_sample"
+        },
+        {
+          "file": "celery_cleanup_reported.py",
+          "import": "delay",
+          "line": 138,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_cleanup_reported.py",
+          "import": "delay",
+          "line": 148,
+          "message": "Celery task `publish_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "publish_sample"
+        },
+        {
+          "file": "celery_cleanup_reported.py",
+          "import": "delay",
+          "line": 15,
+          "message": "Celery task `publish_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "publish_sample"
+        },
+        {
+          "file": "celery_cleanup_reported.py",
+          "import": "delay",
+          "line": 24,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_cleanup_reported.py",
+          "import": "delay",
+          "line": 36,
+          "message": "Celery task `publish_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "publish_sample"
+        },
+        {
+          "file": "celery_cleanup_reported.py",
+          "import": "delay",
+          "line": 44,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_cleanup_reported.py",
+          "import": "delay",
+          "line": 56,
+          "message": "Celery task `publish_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "publish_sample"
+        },
+        {
+          "file": "celery_cleanup_reported.py",
+          "import": "delay",
+          "line": 66,
+          "message": "Celery task `publish_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "publish_sample"
+        },
+        {
+          "file": "celery_cleanup_reported.py",
+          "import": "delay",
+          "line": 74,
+          "message": "Celery task `publish_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "publish_sample"
+        },
+        {
+          "file": "celery_cleanup_reported.py",
+          "import": "delay",
+          "line": 92,
+          "message": "Celery task `publish_sample` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "target.delay()",
+          "target": "publish_sample"
+        },
+        {
           "file": "celery_reported.py",
           "import": "delay",
           "line": 107,
@@ -208,6 +325,118 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "target.delay()",
           "target": "dispatch_sample"
+        },
+        {
+          "file": "dynamo_cleanup_reported.py",
+          "line": 11,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_cleanup_reported.py",
+          "line": 115,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_cleanup_reported.py",
+          "line": 124,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_cleanup_reported.py",
+          "line": 133,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_cleanup_reported.py",
+          "line": 19,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_cleanup_reported.py",
+          "line": 30,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_cleanup_reported.py",
+          "line": 37,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_cleanup_reported.py",
+          "line": 45,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pages = pager.paginate(TableName=\"samples\", KeyConditionExpression=\"pk = :pk\")",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "dynamo_cleanup_reported.py",
+          "line": 49,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_cleanup_reported.py",
+          "line": 58,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_cleanup_reported.py",
+          "line": 65,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_cleanup_reported.py",
+          "line": 82,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_cleanup_reported.py",
+          "line": 91,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "dynamo_cleanup_reported.py",
+          "line": 98,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "target.scan()",
+          "target": "scan"
         },
         {
           "file": "dynamo_reported.py",

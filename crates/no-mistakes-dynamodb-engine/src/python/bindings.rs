@@ -7,12 +7,13 @@ use crate::facts::{DynamoOpKind, StaticValue};
 use ruff_python_ast::{Expr, ExprCall, Number, Operator, StmtImport, StmtImportFrom, UnaryOp};
 use std::collections::BTreeMap;
 
-pub use super::scope_flow::{hide_params, hide_target};
+pub use super::scope_flow::{bind_params, hide_target};
 
 pub(crate) type Scope = BTreeMap<String, Binding>;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Binding {
+    Local,
     Boto3Module,
     Boto3SessionModule,
     Boto3DynamoDbModule,

@@ -9,6 +9,7 @@ pub(super) type Scope = BTreeMap<String, Binding>;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Binding {
+    Local,
     CeleryModule,
     CeleryCls,
     SharedTask,

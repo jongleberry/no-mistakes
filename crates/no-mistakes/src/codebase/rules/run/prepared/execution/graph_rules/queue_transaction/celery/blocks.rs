@@ -3,7 +3,8 @@ use super::scope::{self, TxState};
 use super::walk::Walker;
 use no_mistakes_dynamodb_engine::python::scope_flow::Flow;
 use no_mistakes_dynamodb_engine::python::scope_flow::{
-    apply_walrus, hide_target, is_non_empty_iter, loop_else_entry, visit_target_subexprs, LoopExits,
+    apply_walrus, hide_target, is_non_empty_iter, loop_else_entry, visit_target_subexprs,
+    Exceptions, LoopExits,
 };
 use ruff_python_ast::{Expr, Stmt, StmtFor, StmtWhile, StmtWith};
 
@@ -50,7 +51,12 @@ impl Walker<'_, '_> {
         }
     }
 
-    pub(super) fn visit_with(&mut self, node: &StmtWith, scope: &mut Scope, in_tx: TxState) {
+    pub(super) fn visit_with(
+        &mut self,
+        node: &StmtWith,
+        scope: &mut Scope,
+        in_tx: TxState,
+    ) -> bool {
         let mut enters_tx = in_tx;
         for item in &node.items {
             let tx = b::tx_boundary_state(&item.context_expr, scope, self.targets);
@@ -66,7 +72,7 @@ impl Walker<'_, '_> {
         } else {
             enters_tx
         };
-        self.stmts(&node.body, scope, body_tx);
+        self.with_body(&node.body, scope, body_tx)
     }
 
     pub(super) fn visit_for(&mut self, node: &StmtFor, scope: &mut Scope, in_tx: TxState) -> bool {
@@ -110,7 +116,7 @@ impl Flow<b::Binding, TxState> for Walker<'_, '_> {
     fn guard_effect(&self, expr: &Expr, scope: &mut Scope) {
         apply_walrus(expr, scope, true, b::resolve_expr);
     }
-    fn exceptions(&mut self) -> &mut Option<Scope> {
+    fn exceptions(&mut self) -> &mut Exceptions<b::Binding> {
         &mut self.try_states
     }
     fn loops(&mut self) -> &mut Option<LoopExits<b::Binding>> {

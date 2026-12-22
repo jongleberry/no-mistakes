@@ -2,6 +2,8 @@
 mod branches;
 pub use branches::Flow;
 mod control;
+mod exceptions;
+pub use exceptions::Exceptions;
 mod expr_kind;
 #[cfg(test)]
 mod tests;
@@ -14,17 +16,17 @@ pub use walrus::{apply_walrus, collect_target_names, collect_walrus, evaluate};
 use ruff_python_ast::{Expr, Parameters, Pattern};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-pub fn hide_params<T>(params: &Parameters, scope: &mut BTreeMap<String, T>) {
+pub fn bind_params<T: Clone>(params: &Parameters, scope: &mut BTreeMap<String, T>, local: T) {
     for p in params
         .posonlyargs
         .iter()
         .chain(&params.args)
         .chain(&params.kwonlyargs)
     {
-        scope.remove(p.parameter.name.as_str());
+        scope.insert(p.parameter.name.to_string(), local.clone());
     }
     params.vararg.iter().chain(&params.kwarg).for_each(|p| {
-        scope.remove(p.name.as_str());
+        scope.insert(p.name.to_string(), local.clone());
     });
 }
 

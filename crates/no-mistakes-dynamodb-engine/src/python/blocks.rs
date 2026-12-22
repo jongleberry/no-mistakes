@@ -6,16 +6,16 @@ use super::{bindings, paginator, scope_flow, Walker};
 use ruff_python_ast::{Expr, StmtFor, StmtWhile, StmtWith};
 
 pub(super) fn assign_binding(target: &Expr, bound: Option<Binding>, scope: &mut Scope) {
-    match (target, bound) {
-        (Expr::Name(name), Some(binding)) => {
-            scope.insert(name.id.to_string(), binding);
+    match target {
+        Expr::Name(name) => {
+            scope.insert(name.id.to_string(), bound.unwrap_or(Binding::Local));
         }
         _ => bindings::hide_target(target, scope),
     }
 }
 
 impl Walker<'_> {
-    pub(super) fn visit_with(&mut self, node: &StmtWith, scope: &mut Scope) {
+    pub(super) fn visit_with(&mut self, node: &StmtWith, scope: &mut Scope) -> bool {
         for item in &node.items {
             let bound = item
                 .optional_vars
@@ -27,7 +27,7 @@ impl Walker<'_> {
                 assign_binding(var, bound, scope);
             }
         }
-        self.stmts(&node.body, scope);
+        self.with_body(&node.body, scope, ())
     }
 
     pub(super) fn visit_for(&mut self, node: &StmtFor, scope: &mut Scope) -> bool {
@@ -101,7 +101,7 @@ impl Flow<bindings::Binding, ()> for Walker<'_> {
     fn guard_effect(&self, expr: &Expr, scope: &mut Scope) {
         scope_flow::apply_walrus(expr, scope, true, bindings::resolve_expr);
     }
-    fn exceptions(&mut self) -> &mut Option<Scope> {
+    fn exceptions(&mut self) -> &mut scope_flow::Exceptions<bindings::Binding> {
         &mut self.try_states
     }
     fn loops(&mut self) -> &mut Option<scope_flow::LoopExits<bindings::Binding>> {

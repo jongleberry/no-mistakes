@@ -71,13 +71,15 @@ fn root_package_imports_and_self_referencing_exports() {
 
     let (dep_code, dep) = query("dependents", "src/utils/helper.ts");
     assert_eq!(dep_code, 0);
-    let dep_files: Vec<&str> = dep["files"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|f| f["path"].as_str().unwrap())
-        .collect();
-    assert!(dep_files.contains(&"src/entry.ts"), "{dep}");
+    assert!(
+        dep["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| f["path"].as_str().unwrap())
+            .any(|path| path == "src/entry.ts"),
+        "{dep}"
+    );
 
     let (code, report) = query("resolve-check", "src/query.ts");
     assert_eq!(code, 1);
@@ -272,14 +274,13 @@ fn query_suffixes_and_aliased_assets_resolve_with_counter_cases() {
         "--format",
         "json",
     ]);
-    let paths: Vec<&str> = dep["files"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|f| f["path"].as_str().unwrap())
-        .collect();
     assert!(
-        paths.contains(&"src/entry.ts"),
+        dep["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| f["path"].as_str().unwrap())
+            .any(|path| path == "src/entry.ts"),
         "aliased asset import missing from dependents: {dep}"
     );
 }

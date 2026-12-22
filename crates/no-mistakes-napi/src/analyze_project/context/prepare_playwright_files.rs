@@ -16,8 +16,7 @@ fn merge_playwright_fact_files(
             plan.files()
                 .iter()
                 .filter(|path| !configs.contains(*path))
-                .map(|path| no_mistakes::codebase::ts_resolver::normalize_path(path))
-                .collect::<Vec<_>>(),
+                .map(|path| no_mistakes::codebase::ts_resolver::normalize_path(path)),
         );
         files.sort();
         files.dedup();

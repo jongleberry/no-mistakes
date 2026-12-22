@@ -78,6 +78,10 @@ fn walk<'tree>(root: Node<'tree>, mut visit: impl FnMut(Node<'tree>)) {
 
 fn children(node: Node<'_>) -> std::vec::IntoIter<Node<'_>> {
     let mut cursor = node.walk();
+    #[expect(
+        clippy::needless_collect,
+        reason = "local TreeCursor cannot outlive this function so children must be collected"
+    )]
     let named: Vec<_> = node
         .named_children(&mut cursor)
         .filter(|node| !node.is_extra())

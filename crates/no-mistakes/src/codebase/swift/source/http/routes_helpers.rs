@@ -52,11 +52,10 @@ pub(super) fn lambda_first_param(lambda: Node<'_>, source: &str) -> Option<Strin
                 return Some(text.to_string());
             }
         }
+        let start = stack.len();
         let mut c = cur.walk();
-        let children: Vec<_> = cur.named_children(&mut c).collect();
-        for child in children.into_iter().rev() {
-            stack.push(child);
-        }
+        stack.extend(cur.named_children(&mut c));
+        stack[start..].reverse();
     }
     None
 }

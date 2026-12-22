@@ -124,8 +124,14 @@ fn external_detection_covers_bun_redis_and_allow_modules() {
             "allow bun off={}",
             s.offset
         );
-        let allowed: Vec<_> = allowed_external_calls(&project, &allow_bun, file, &s).collect();
-        assert_eq!(!allowed.is_empty(), want, "exempt bun off={}", s.offset);
+        assert_eq!(
+            allowed_external_calls(&project, &allow_bun, file, &s)
+                .next()
+                .is_some(),
+            want,
+            "exempt bun off={}",
+            s.offset
+        );
         assert_eq!(
             is_direct_external_call(&project, &allow_redis, file, &s),
             want,

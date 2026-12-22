@@ -236,12 +236,10 @@ fn duplicate_stem_test_files_are_flagged() {
         "{scopes: [backend], testExtensions: [\".test.ts\", \".test.tsx\"], testsDir: __tests__}",
     );
     let findings = check_fixture(&root, &opts).unwrap();
-    let dup_findings: Vec<_> = findings
-        .iter()
-        .filter(|f| f.message.contains("duplicate-stem"))
-        .collect();
     assert!(
-        !dup_findings.is_empty(),
+        findings
+            .iter()
+            .any(|f| f.message.contains("duplicate-stem")),
         "duplicate stem test files should be flagged: {findings:?}"
     );
 }

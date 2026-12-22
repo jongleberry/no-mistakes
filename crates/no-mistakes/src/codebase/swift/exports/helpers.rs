@@ -120,9 +120,10 @@ pub(super) fn mark_qualified_member(
             leaves.push(cur);
             continue;
         }
+        let start = stack.len();
         let mut cursor = cur.walk();
-        let children: Vec<_> = cur.named_children(&mut cursor).collect();
-        stack.extend(children.into_iter().rev());
+        stack.extend(cur.named_children(&mut cursor));
+        stack[start..].reverse();
     }
     if let [first, second, ..] = leaves.as_slice() {
         if text(*first, src) == lhs && text(*second, src) == member {

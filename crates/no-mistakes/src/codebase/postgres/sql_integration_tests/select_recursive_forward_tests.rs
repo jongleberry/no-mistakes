@@ -7,12 +7,14 @@ fn recursive_forward_aliases_are_local_in_select_and_dependency_facts() {
     let sql = std::fs::read_to_string(fixture().join("sql/forward.sql")).unwrap();
     let facts = crate::codebase::postgres::extract_sql_statement_facts(&sql);
     assert!(!facts.parse_failed);
-    let statements: Vec<_> = facts
-        .bounds
-        .iter()
-        .filter(|fact| fact.statement_start == Some((fact.line, fact.column)))
-        .collect();
-    assert_eq!(statements.len(), 7);
+    assert_eq!(
+        facts
+            .bounds
+            .iter()
+            .filter(|fact| fact.statement_start == Some((fact.line, fact.column)))
+            .count(),
+        7
+    );
     let scalar_reads: Vec<_> = facts
         .bounds
         .iter()

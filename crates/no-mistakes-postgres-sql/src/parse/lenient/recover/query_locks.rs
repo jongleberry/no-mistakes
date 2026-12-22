@@ -17,15 +17,10 @@ fn lock_modifiers(tokens: &[&Token]) -> Vec<usize> {
             skip.extend([part[1].0, part[2].0]);
         }
     }
-    skip.extend(
-        significant
-            .windows(3)
-            .filter_map(|triple| {
-                (word(triple[0].1, "FOR") && word(triple[1].1, "KEY") && word(triple[2].1, "SHARE"))
-                    .then_some(triple[1].0)
-            })
-            .collect::<Vec<_>>(),
-    );
+    skip.extend(significant.windows(3).filter_map(|triple| {
+        (word(triple[0].1, "FOR") && word(triple[1].1, "KEY") && word(triple[2].1, "SHARE"))
+            .then_some(triple[1].0)
+    }));
     skip.sort_unstable();
     skip.dedup();
     skip

@@ -25,32 +25,32 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.114.0"
+version = "0.115.0"
 edition = "2021"
 rust-version = "1.97"
 license = "MIT"
 repository = "https://github.com/jongleberry/no-mistakes"
 
 [workspace.dependencies]
-no-mistakes-metrics = { version = "=0.114.0", path = "crates/no-mistakes-metrics" }
-no-mistakes-rule-kernel = { version = "=0.114.0", path = "crates/no-mistakes-rule-kernel" }
-no-mistakes-coverage = { version = "=0.114.0", path = "crates/no-mistakes-coverage" }
-no-mistakes-rules-actions = { version = "=0.114.0", path = "crates/no-mistakes-rules-actions" }
-no-mistakes-rules-quality = { version = "=0.114.0", path = "crates/no-mistakes-rules-quality" }
-no-mistakes-rules-queues = { version = "=0.114.0", path = "crates/no-mistakes-rules-queues" }
-no-mistakes-workflow-topology = { version = "=0.114.0", path = "crates/no-mistakes-workflow-topology" }
-no-mistakes-rules-tsconfig-gate = { version = "=0.114.0", path = "crates/no-mistakes-rules-tsconfig-gate" }
-no-mistakes-rules-testing = { version = "=0.114.0", path = "crates/no-mistakes-rules-testing" }
-no-mistakes-playwright = { version = "=0.114.0", path = "crates/no-mistakes-playwright" }
-no-mistakes-invocation = { version = "=0.114.0", path = "crates/no-mistakes-invocation" }
-no-mistakes-lockfile = { version = "=0.114.0", path = "crates/no-mistakes-lockfile" }
-no-mistakes-postgres-sql = { version = "=0.114.0", path = "crates/no-mistakes-postgres-sql" }
-no-mistakes-ts-facts = { version = "=0.114.0", path = "crates/no-mistakes-ts-facts" }
-no-mistakes-ts-analysis = { version = "=0.114.0", path = "crates/no-mistakes-ts-analysis" }
-no-mistakes-postgres-engine = { version = "=0.114.0", path = "crates/no-mistakes-postgres-engine" }
-no-mistakes-postgres-rules = { version = "=0.114.0", path = "crates/no-mistakes-postgres-rules" }
-no-mistakes-impacted-checks = { version = "=0.114.0", path = "crates/no-mistakes-impacted-checks" }
-no-mistakes-dynamodb-engine = { version = "=0.114.0", path = "crates/no-mistakes-dynamodb-engine" }
+no-mistakes-metrics = { version = "=0.115.0", path = "crates/no-mistakes-metrics" }
+no-mistakes-rule-kernel = { version = "=0.115.0", path = "crates/no-mistakes-rule-kernel" }
+no-mistakes-coverage = { version = "=0.115.0", path = "crates/no-mistakes-coverage" }
+no-mistakes-rules-actions = { version = "=0.115.0", path = "crates/no-mistakes-rules-actions" }
+no-mistakes-rules-quality = { version = "=0.115.0", path = "crates/no-mistakes-rules-quality" }
+no-mistakes-rules-queues = { version = "=0.115.0", path = "crates/no-mistakes-rules-queues" }
+no-mistakes-workflow-topology = { version = "=0.115.0", path = "crates/no-mistakes-workflow-topology" }
+no-mistakes-rules-tsconfig-gate = { version = "=0.115.0", path = "crates/no-mistakes-rules-tsconfig-gate" }
+no-mistakes-rules-testing = { version = "=0.115.0", path = "crates/no-mistakes-rules-testing" }
+no-mistakes-playwright = { version = "=0.115.0", path = "crates/no-mistakes-playwright" }
+no-mistakes-invocation = { version = "=0.115.0", path = "crates/no-mistakes-invocation" }
+no-mistakes-lockfile = { version = "=0.115.0", path = "crates/no-mistakes-lockfile" }
+no-mistakes-postgres-sql = { version = "=0.115.0", path = "crates/no-mistakes-postgres-sql" }
+no-mistakes-ts-facts = { version = "=0.115.0", path = "crates/no-mistakes-ts-facts" }
+no-mistakes-ts-analysis = { version = "=0.115.0", path = "crates/no-mistakes-ts-analysis" }
+no-mistakes-postgres-engine = { version = "=0.115.0", path = "crates/no-mistakes-postgres-engine" }
+no-mistakes-postgres-rules = { version = "=0.115.0", path = "crates/no-mistakes-postgres-rules" }
+no-mistakes-impacted-checks = { version = "=0.115.0", path = "crates/no-mistakes-impacted-checks" }
+no-mistakes-dynamodb-engine = { version = "=0.115.0", path = "crates/no-mistakes-dynamodb-engine" }
 
 [workspace.lints.cargo]
 unused_dependencies = "warn"

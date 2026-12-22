@@ -77,22 +77,17 @@ pub(super) fn swift_node_scope(
     node: Node<'_>,
     decl_scopes: &crate::fx::FxHashMap<usize, String>,
 ) -> (Option<String>, bool) {
-    let (mut inside_body, mut current) = (false, node.parent());
-    while let Some(parent) = current {
-        match parent.kind() {
-            "function_body" | "class_body" | "enum_class_body" | "protocol_body" => {
-                inside_body = true;
-            }
-            "import_declaration" | "typealias_declaration" => return (None, true),
-            _ => {
-                if let Some(scope) = decl_scopes.get(&parent.id()) {
-                    return (Some(scope.clone()), !inside_body);
-                }
-            }
-        }
-        current = parent.parent();
-    }
-    (None, true)
+    crate::codebase::lang_frontends::native_syntax_gaps::scoped_decl_node_scope(
+        node,
+        decl_scopes,
+        &[
+            "function_body",
+            "class_body",
+            "enum_class_body",
+            "protocol_body",
+        ],
+        &["import_declaration", "typealias_declaration"],
+    )
 }
 
 pub(super) fn record_property(

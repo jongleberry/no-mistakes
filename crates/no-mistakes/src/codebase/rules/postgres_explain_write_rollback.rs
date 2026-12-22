@@ -1,8 +1,11 @@
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
+use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
-pub(crate) use no_mistakes_postgres_rules::explain_write_rollback::{validate_options, Options};
+pub(crate) use no_mistakes_postgres_rules::explain_write_rollback::{
+    validate_options, CompiledOptions, Options,
+};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::{
@@ -13,18 +16,36 @@ use std::{
 
 pub use no_mistakes_postgres_rules::explain_write_rollback::RULE_ID;
 
-fn selected_for_rule(
+fn selected_sql_for_rule(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,
+    compiled: &CompiledOptions,
     files: &[PathBuf],
     sources: &SourceStore,
 ) -> Result<Vec<PathBuf>> {
-    let options: Options = rule.try_rule_options()?;
-    let include = validate_options(&options)?;
+    if compiled.sql_include.is_none() {
+        return Ok(Vec::new());
+    }
     super::selected_rule_files_matching_with_sources(root, config, rule, files, sources, |path| {
         path.extension().is_some_and(|ext| ext == "sql")
-            && include.is_match(&relative_slash_path(root, path))
+            && compiled.matches_sql(&relative_slash_path(root, path))
+    })
+}
+
+fn selected_embedded_for_rule(
+    root: &Path,
+    config: &NoMistakesConfig,
+    rule: &RuleDef,
+    compiled: &CompiledOptions,
+    files: &[PathBuf],
+    sources: &SourceStore,
+) -> Result<Vec<PathBuf>> {
+    if !compiled.embedded.selects_executors() {
+        return Ok(Vec::new());
+    }
+    super::selected_rule_files_matching_with_sources(root, config, rule, files, sources, |path| {
+        is_indexable(path) && compiled.matches_embedded_path(&relative_slash_path(root, path))
     })
 }
 
@@ -37,7 +58,11 @@ pub fn required_files(
 ) -> Result<Arc<BTreeSet<PathBuf>>> {
     let mut selected = BTreeSet::new();
     for rule in config.rule_applications(RULE_ID) {
-        selected.extend(selected_for_rule(root, config, rule, files, sources)?);
+        let options: Options = rule.try_rule_options()?;
+        let compiled = validate_options(&options)?;
+        selected.extend(selected_sql_for_rule(
+            root, config, rule, &compiled, files, sources,
+        )?);
     }
     Ok(Arc::new(selected))
 }
@@ -85,15 +110,24 @@ pub fn diagnostics_with_files_sources_and_facts(
         Some(_) => None,
         None => {
             let paths = required_files(root, config, files, sources)?;
+            let mut plan = CheckFactPlan {
+                postgres_explain_write_rollback_paths: paths.clone(),
+                ..Default::default()
+            };
+            let mut scoped = config.clone();
+            scoped.rules.retain(|r| r.rule == RULE_ID);
+            crate::codebase::postgres::assign_prepared_embedded_sql_options(&scoped, &mut plan)?;
+            let fact_files = if plan.embedded_sql {
+                files.to_vec()
+            } else {
+                paths.iter().cloned().collect()
+            };
             Some(
                 crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
                     root,
-                    paths.iter().cloned().collect(),
+                    fact_files,
                     Vec::new(),
-                    CheckFactPlan {
-                        postgres_explain_write_rollback_paths: paths,
-                        ..Default::default()
-                    },
+                    plan,
                     None,
                     Arc::clone(sources),
                 ),
@@ -104,15 +138,27 @@ pub fn diagnostics_with_files_sources_and_facts(
     let mut diagnostics = AnalysisDiagnostics::default();
     for rule in config.rule_applications(RULE_ID) {
         let policy = resolve_unanalyzable(config, rule)?;
-        let selected = selected_for_rule(root, config, rule, files, sources)?;
+        let options: Options = rule.try_rule_options()?;
+        let compiled = validate_options(&options)?;
         let mut findings = Vec::new();
         let mut unanalyzable = Vec::new();
-        for path in &selected {
-            let file = relative_slash_path(root, path);
-            let file_facts = facts.postgres().explain_write_rollback(path)?;
+        for path in selected_sql_for_rule(root, config, rule, &compiled, files, sources)? {
+            let file = relative_slash_path(root, &path);
+            let file_facts = facts.postgres().explain_write_rollback(&path)?;
             no_mistakes_postgres_rules::explain_write_rollback::evaluate(
                 &file,
                 file_facts,
+                &mut findings,
+                &mut unanalyzable,
+            );
+        }
+        for path in selected_embedded_for_rule(root, config, rule, &compiled, files, sources)? {
+            let file = relative_slash_path(root, &path);
+            let embedded = facts.embedded_sql(&path, &compiled.embedded)?;
+            no_mistakes_postgres_rules::explain_write_rollback::evaluate_embedded(
+                &file,
+                embedded,
+                &compiled.rollback_helpers,
                 &mut findings,
                 &mut unanalyzable,
             );

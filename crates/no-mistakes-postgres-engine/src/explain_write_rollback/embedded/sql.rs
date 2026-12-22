@@ -1,0 +1,153 @@
+//! SQL classification helpers for embedded EXPLAIN ANALYZE calls.
+use crate::explain_write_rollback::literals::direct_write_kind;
+use no_mistakes_postgres_sql::source::{self, PostgresSqlExecution};
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::{BinaryOperator, CallExpression, Expression};
+use sqlparser::{
+    ast::{DescribeAlias, Statement},
+    dialect::PostgreSqlDialect,
+    keywords::Keyword,
+    parser::Parser,
+    tokenizer::{Token, Tokenizer},
+};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum SqlStep {
+    Begin,
+    Commit,
+    Rollback,
+    Write(&'static str),
+    Unanalyzable(&'static str),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EmbeddedSqlExplainOutcome {
+    Safe,
+    Write { kind: &'static str },
+    Unanalyzable(&'static str),
+}
+
+/// True when the first SQL token (ignoring whitespace and comments) is `EXPLAIN`.
+pub fn starts_with_explain(sql: &str) -> bool {
+    let dialect = PostgreSqlDialect {};
+    Tokenizer::new(&dialect, sql)
+        .tokenize()
+        .ok()
+        .and_then(|tokens| {
+            tokens
+                .into_iter()
+                .find(|token| !matches!(token, Token::Whitespace(_)))
+        })
+        .is_some_and(|token| matches!(token, Token::Word(word) if word.keyword == Keyword::EXPLAIN))
+}
+
+/// Parse one SQL string into ordered transaction-boundary and EXPLAIN-write steps.
+pub(super) fn sql_steps(sql: &str) -> Vec<SqlStep> {
+    let dialect = PostgreSqlDialect {};
+    let parsed = Tokenizer::new(&dialect, sql)
+        .tokenize_with_location()
+        .ok()
+        .and_then(|tokens| {
+            Parser::new(&dialect)
+                .with_tokens_with_locations(tokens)
+                .parse_statements()
+                .ok()
+        });
+    let Some(statements) = parsed else {
+        if starts_with_explain(sql) || sql.to_ascii_uppercase().contains("EXPLAIN") {
+            return vec![SqlStep::Unanalyzable(
+                "SQL query could not be parsed completely",
+            )];
+        }
+        return Vec::new();
+    };
+    let mut steps = Vec::new();
+    for stmt in &statements {
+        match stmt {
+            Statement::StartTransaction { .. } => steps.push(SqlStep::Begin),
+            Statement::Commit { chain, .. } => {
+                steps.push(SqlStep::Commit);
+                if *chain {
+                    steps.push(SqlStep::Begin);
+                }
+            }
+            Statement::Rollback {
+                savepoint: None,
+                chain,
+            } => {
+                steps.push(SqlStep::Rollback);
+                if *chain {
+                    steps.push(SqlStep::Begin);
+                }
+            }
+            Statement::Explain {
+                describe_alias: DescribeAlias::Explain,
+                analyze,
+                query_plan,
+                estimate,
+                format,
+                options,
+                statement,
+                ..
+            } => {
+                let Some(kind) = direct_write_kind(statement) else {
+                    continue;
+                };
+                match source::explain_execution(
+                    *analyze,
+                    *query_plan,
+                    *estimate,
+                    *format,
+                    options.as_deref(),
+                ) {
+                    PostgresSqlExecution::ExecutesForAnalysis => steps.push(SqlStep::Write(kind)),
+                    PostgresSqlExecution::Unknown => steps.push(SqlStep::Unanalyzable(
+                        "EXPLAIN options could not be statically evaluated",
+                    )),
+                    PostgresSqlExecution::NonExecuting => {}
+                }
+            }
+            Statement::ExplainTable { .. } => steps.push(SqlStep::Unanalyzable(
+                "EXPLAIN SQL text could not be statically resolved",
+            )),
+            _ => {}
+        }
+    }
+    steps
+}
+
+/// Analyze one recovered SQL string for executing `EXPLAIN ANALYZE` writes.
+pub fn analyze_sql(sql: &str) -> EmbeddedSqlExplainOutcome {
+    if !starts_with_explain(sql) && !sql.to_ascii_uppercase().contains("EXPLAIN") {
+        return EmbeddedSqlExplainOutcome::Safe;
+    }
+    for step in sql_steps(sql) {
+        match step {
+            SqlStep::Write(kind) => return EmbeddedSqlExplainOutcome::Write { kind },
+            SqlStep::Unanalyzable(reason) => {
+                return EmbeddedSqlExplainOutcome::Unanalyzable(reason)
+            }
+            SqlStep::Begin | SqlStep::Commit | SqlStep::Rollback => {}
+        }
+    }
+    EmbeddedSqlExplainOutcome::Safe
+}
+
+/// Extract a leading static string prefix for dynamic calls (e.g. `"EXPLAIN " + x`)
+/// so unanalyzable EXPLAIN calls are not missed.
+pub(super) fn dynamic_prefix(call: &CallExpression<'_>) -> Option<String> {
+    let first = crate::embedded::first_call_argument(call)?;
+    leading_string_prefix(first)
+}
+
+fn leading_string_prefix(expr: &Expression<'_>) -> Option<String> {
+    match unwrap_ts_wrappers(expr) {
+        Expression::StringLiteral(lit) => {
+            Some(no_mistakes_ts_facts::ast::js_literal(lit).into_owned())
+        }
+        Expression::BinaryExpression(bin) if bin.operator == BinaryOperator::Addition => {
+            leading_string_prefix(&bin.left)
+        }
+        _ => None,
+    }
+}

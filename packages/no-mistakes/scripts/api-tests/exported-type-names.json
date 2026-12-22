@@ -383,6 +383,7 @@
   "PostgresCompleteCatalogTable",
   "PostgresCompleteCatalogUniqueConstraint",
   "PostgresExecutorSyntax",
+  "PostgresExplainWriteRollbackHelper",
   "PostgresExplainWriteRollbackOptions",
   "PostgresGroupingNotAggregationCode",
   "PostgresGroupingNotAggregationOptions",

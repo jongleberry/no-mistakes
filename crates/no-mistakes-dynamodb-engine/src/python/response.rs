@@ -118,6 +118,10 @@ impl Walker<'_> {
     }
     fn walk_body(&mut self, body: &[Stmt], scope: &mut Scope, whole_scope: bool) {
         for (index, stmt) in body.iter().enumerate() {
+            if self.collect_only {
+                self.stmt(stmt, scope);
+                continue;
+            }
             let prev = self.retry;
             self.retry = prev
                 .filter(|proof| stmt.range().contains(proof.0.into()))

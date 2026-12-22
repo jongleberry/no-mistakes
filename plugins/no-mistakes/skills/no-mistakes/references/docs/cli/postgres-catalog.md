@@ -106,10 +106,14 @@ partitioned table in the schema:
   (`pg_get_partkeydef`, such as `RANGE (created_at)`);
 - `hasDescendants`, which includes children in other schemas and partition
   leaves omitted from the catalog;
-- `rowSecurity`, with the enabled and forced flags and a map from policy
-  names to their commands (`all`, `select`, `insert`, `update`, or `delete`).
-  The lock placement checks use the enabled flag to avoid advising lock
-  removal when row visibility can depend on the command or role;
+- `rowSecurity`, with the enabled and forced flags, a map from policy
+  names to their commands (`all`, `select`, `insert`, `update`, or `delete`),
+  and `policyDetails` keyed by the same policy names with `roles` (raw role
+  names sorted as in `pg_policies`, including `"public"` for `PUBLIC`), `using`
+  (`pg_get_expr` text or `null` when omitted), and `withCheck` (`pg_get_expr`
+  text or `null` when omitted). Absent `policyDetails` in older catalogs means
+  unknown, never empty. The lock placement checks use the enabled flag to avoid
+  advising lock removal when row visibility can depend on the command or role;
 - every column: `dataType` (`format_type`), nullability, default expression,
   identity, comment, ordinal position among the live columns, and generated kind
   (`stored`, or PostgreSQL 18 `virtual`) with its expression. `collation` is the
@@ -117,7 +121,10 @@ partitioned table in the schema:
   differs from the type's default, and `null` otherwise, including for a column
   that names the default collation or has a type with no collation;
 - the primary key (`columns` and its `pg_get_constraintdef` `definition`, such as
-  `PRIMARY KEY (tenant_id, id)`) and unique constraints;
+  `PRIMARY KEY (tenant_id, id)`) and unique constraints (`columns` and, in
+  complete catalogs, `pg_get_constraintdef` `definition`, such as
+  `UNIQUE (email) DEFERRABLE INITIALLY DEFERRED`; absent in older or
+  ordering-only catalogs, where missing means unknown);
 - foreign keys, including composite ones: columns, referenced table and columns,
   `ON DELETE` and `ON UPDATE` actions, whether they are validated, whether
   the constraint is deferrable (`pg_constraint.condeferrable`), and the

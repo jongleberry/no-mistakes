@@ -1,0 +1,35 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	objectVersion = 56;
+	objects = {
+		R1 = { isa = PBXProject; mainGroup = G1; targets = (T_APP, T_TEST); };
+		G1 = { isa = PBXGroup; children = (F_BILL, F_PROF, F_CHK, F_SRCH, F_BASE, F_T_BILL, F_T_PROF, F_T_CHK, F_T_SRCH, F_T_INH); sourceTree = "<group>"; };
+		F_BILL = { isa = PBXFileReference; path = Sources/Billing.swift; sourceTree = "<group>"; };
+		F_PROF = { isa = PBXFileReference; path = Sources/Profile.swift; sourceTree = "<group>"; };
+		F_CHK = { isa = PBXFileReference; path = Sources/Checkout.swift; sourceTree = "<group>"; };
+		F_SRCH = { isa = PBXFileReference; path = Sources/Search.swift; sourceTree = "<group>"; };
+		F_BASE = { isa = PBXFileReference; path = Sources/Inherited.swift; sourceTree = "<group>"; };
+		F_T_BILL = { isa = PBXFileReference; path = Tests/BillingTests.swift; sourceTree = "<group>"; };
+		F_T_PROF = { isa = PBXFileReference; path = Tests/ProfileTests.swift; sourceTree = "<group>"; };
+		F_T_CHK = { isa = PBXFileReference; path = Tests/CheckoutSuite.swift; sourceTree = "<group>"; };
+		F_T_SRCH = { isa = PBXFileReference; path = Tests/SearchTests.swift; sourceTree = "<group>"; };
+		F_T_INH = { isa = PBXFileReference; path = Tests/InheritedTests.swift; sourceTree = "<group>"; };
+		B_BILL = { isa = PBXBuildFile; fileRef = F_BILL; };
+		B_PROF = { isa = PBXBuildFile; fileRef = F_PROF; };
+		B_CHK = { isa = PBXBuildFile; fileRef = F_CHK; };
+		B_SRCH = { isa = PBXBuildFile; fileRef = F_SRCH; };
+		B_BASE = { isa = PBXBuildFile; fileRef = F_BASE; };
+		B_T_BILL = { isa = PBXBuildFile; fileRef = F_T_BILL; };
+		B_T_PROF = { isa = PBXBuildFile; fileRef = F_T_PROF; };
+		B_T_CHK = { isa = PBXBuildFile; fileRef = F_T_CHK; };
+		B_T_SRCH = { isa = PBXBuildFile; fileRef = F_T_SRCH; };
+		B_T_INH = { isa = PBXBuildFile; fileRef = F_T_INH; };
+		P_APP = { isa = PBXSourcesBuildPhase; files = (B_BILL, B_PROF, B_CHK, B_SRCH, B_BASE); };
+		P_TEST = { isa = PBXSourcesBuildPhase; files = (B_T_BILL, B_T_PROF, B_T_CHK, B_T_SRCH, B_T_INH); };
+		D_APP = { isa = PBXTargetDependency; target = T_APP; };
+		T_APP = { isa = PBXNativeTarget; name = App; buildPhases = (P_APP); productType = "com.apple.product-type.application"; };
+		T_TEST = { isa = PBXNativeTarget; name = AppTests; buildPhases = (P_TEST); dependencies = (D_APP); productType = "com.apple.product-type.bundle.unit-test"; };
+	};
+	rootObject = R1;
+}

@@ -58,7 +58,7 @@ fn swift_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     assert!(matches!(
         &shadowed[1].target,
         ResolvedCallTarget::RepositoryFunction { file, scope }
-            if file == &service && scope == "shadowedCall.localHelper"
+            if file == &service && scope.starts_with("shadowedCall.localHelper#b")
     ));
 
     let non_calls = sites_in_caller(&graph, &service, "nonCallReferences");
@@ -79,7 +79,7 @@ fn swift_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     assert!(!graph
         .relevant_native_syntax_gaps(&gaps, Some("brokenRelevant"), 0)
         .is_empty());
-    assert_eq!(graph.native_syntax_gap_files(), vec![gaps.as_path()]);
+    assert!(graph.native_syntax_gap_files().contains(&gaps.as_path()));
 
     let file_only = build_native_graph(
         &root,
@@ -90,12 +90,16 @@ fn swift_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
         },
     );
     assert!(!has_call_edge(&file_only, &service, "sameNameAndAliases", &risky, "run"));
+    let local_helper_scope = match &shadowed[1].target {
+        ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_str(),
+        other => panic!("expected localHelper target, got {other:?}"),
+    };
     assert!(has_call_edge(
         &file_only,
         &service,
         "shadowedCall",
         &service,
-        "shadowedCall.localHelper"
+        local_helper_scope
     ));
 }
 

@@ -1,0 +1,238 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "python-control-flow-exits": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 101,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "t_try.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 111,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "t_try_after.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 121,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "t_try_if.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 18,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "t_lit_pre.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 27,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "t_lit_mid.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 38,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "t_lit_brk.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 47,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "t_dyn_pre.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 56,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "t_dyn_mid.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 65,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "t_dyn_brk.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 74,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "t_w_pre.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 83,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "t_w_mid.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "celery_reported.py",
+          "import": "delay",
+          "line": 92,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "t_w_brk.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 102,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c_try_after.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 11,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c_lit_pre.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 111,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c_try_if.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 19,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c_lit_mid.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 29,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c_lit_brk.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 37,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c_dyn_pre.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 45,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c_dyn_mid.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 53,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c_dyn_zero.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 61,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c_dyn_brk.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 69,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c_w_pre.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 77,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c_w_mid.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 85,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c_w_brk.scan()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dynamo_reported.py",
+          "line": 93,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "c_try.scan()",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-no-enqueue-in-transaction"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

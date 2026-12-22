@@ -78,22 +78,23 @@ pub(super) fn merge(
     } else {
         baseline.triggers.clone_from(&candidate.triggers);
     }
-    if baseline.row_security.is_some() {
-        if candidate.row_security.is_some() {
+    match (&baseline.row_security, &candidate.row_security) {
+        (Some(base), Some(cand))
+            if (base.enabled, base.forced, &base.policies)
+                != (cand.enabled, cand.forced, &cand.policies) =>
+        {
+            let origin = relation.row_security_provenance.as_ref();
             context.record(
                 ("table", None),
                 Some(Category::Rls),
-                relation
-                    .row_security_provenance
-                    .as_ref()
-                    .unwrap_or(&relation.provenance),
+                origin.unwrap_or(&relation.provenance),
                 "rowSecurity",
                 &baseline.row_security,
                 &candidate.row_security,
             );
         }
-    } else {
-        baseline.row_security.clone_from(&candidate.row_security);
+        (None, Some(_)) => baseline.row_security.clone_from(&candidate.row_security),
+        _ => {}
     }
 
     let mut available = BTreeSet::from(Category::ALL);

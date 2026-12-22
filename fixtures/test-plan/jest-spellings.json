@@ -1,0 +1,115 @@
+{
+  "files": [
+    "@scope/a +é/app.test.js",
+    "@scope/a +é/b.spec.js",
+    "@scope/a +é/helper.js",
+    "other/a +é/app.test.js",
+    "@scope/other/app.test.js"
+  ],
+  "cases": [
+    {
+      "testMatch": ["**/@scope/a +é/*.test.js"],
+      "jest_selected": ["@scope/a +é/app.test.js"]
+    },
+    {
+      "testMatch": ["**/@scope/a +é/*.test.js", "!**/app.test.js"],
+      "jest_selected": []
+    },
+    {
+      "testMatch": ["**/missing.js", "!**/app.test.js", "**/@scope/a +é/*.test.js"],
+      "jest_selected": ["@scope/a +é/app.test.js"]
+    },
+    {
+      "testMatch": ["**/@scope/a +é/*.@(spec|test).js"],
+      "jest_selected": ["@scope/a +é/app.test.js", "@scope/a +é/b.spec.js"]
+    },
+    {
+      "testMatch": ["**/@scope/a +é/*.@(spec|test).js", "!**/app.test.js"],
+      "jest_selected": ["@scope/a +é/b.spec.js"]
+    },
+    {
+      "testMatch": ["**/missing.js", "!**/app.test.js", "**/@scope/a +é/*.@(spec|test).js"],
+      "jest_selected": ["@scope/a +é/app.test.js", "@scope/a +é/b.spec.js"]
+    },
+    {
+      "testMatch": ["./**/@scope/a +é/*.test.js"],
+      "jest_selected": ["@scope/a +é/app.test.js"]
+    },
+    {
+      "testMatch": ["./**/@scope/a +é/*.test.js", "!**/app.test.js"],
+      "jest_selected": []
+    },
+    {
+      "testMatch": ["**/missing.js", "!**/app.test.js", "./**/@scope/a +é/*.test.js"],
+      "jest_selected": ["@scope/a +é/app.test.js"]
+    },
+    {
+      "testMatch": ["./**/@scope/a +é/*.@(spec|test).js"],
+      "jest_selected": ["@scope/a +é/app.test.js", "@scope/a +é/b.spec.js"]
+    },
+    {
+      "testMatch": ["./**/@scope/a +é/*.@(spec|test).js", "!**/app.test.js"],
+      "jest_selected": ["@scope/a +é/b.spec.js"]
+    },
+    {
+      "testMatch": ["**/missing.js", "!**/app.test.js", "./**/@scope/a +é/*.@(spec|test).js"],
+      "jest_selected": ["@scope/a +é/app.test.js", "@scope/a +é/b.spec.js"]
+    },
+    {
+      "testMatch": ["<rootDir>/**/@scope/a +é/*.test.js"],
+      "jest_selected": ["@scope/a +é/app.test.js"]
+    },
+    {
+      "testMatch": ["<rootDir>/**/@scope/a +é/*.test.js", "!**/app.test.js"],
+      "jest_selected": []
+    },
+    {
+      "testMatch": ["**/missing.js", "!**/app.test.js", "<rootDir>/**/@scope/a +é/*.test.js"],
+      "jest_selected": ["@scope/a +é/app.test.js"]
+    },
+    {
+      "testMatch": ["<rootDir>/**/@scope/a +é/*.@(spec|test).js"],
+      "jest_selected": ["@scope/a +é/app.test.js", "@scope/a +é/b.spec.js"]
+    },
+    {
+      "testMatch": ["<rootDir>/**/@scope/a +é/*.@(spec|test).js", "!**/app.test.js"],
+      "jest_selected": ["@scope/a +é/b.spec.js"]
+    },
+    {
+      "testMatch": [
+        "**/missing.js",
+        "!**/app.test.js",
+        "<rootDir>/**/@scope/a +é/*.@(spec|test).js"
+      ],
+      "jest_selected": ["@scope/a +é/app.test.js", "@scope/a +é/b.spec.js"]
+    },
+    {
+      "testMatch": ["<rootDir>/./**/@scope/a +é/*.test.js"],
+      "jest_selected": ["@scope/a +é/app.test.js"]
+    },
+    {
+      "testMatch": ["<rootDir>/./**/@scope/a +é/*.test.js", "!**/app.test.js"],
+      "jest_selected": []
+    },
+    {
+      "testMatch": ["**/missing.js", "!**/app.test.js", "<rootDir>/./**/@scope/a +é/*.test.js"],
+      "jest_selected": ["@scope/a +é/app.test.js"]
+    },
+    {
+      "testMatch": ["<rootDir>/./**/@scope/a +é/*.@(spec|test).js"],
+      "jest_selected": ["@scope/a +é/app.test.js", "@scope/a +é/b.spec.js"]
+    },
+    {
+      "testMatch": ["<rootDir>/./**/@scope/a +é/*.@(spec|test).js", "!**/app.test.js"],
+      "jest_selected": ["@scope/a +é/b.spec.js"]
+    },
+    {
+      "testMatch": [
+        "**/missing.js",
+        "!**/app.test.js",
+        "<rootDir>/./**/@scope/a +é/*.@(spec|test).js"
+      ],
+      "jest_selected": ["@scope/a +é/app.test.js", "@scope/a +é/b.spec.js"]
+    }
+  ]
+}

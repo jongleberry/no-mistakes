@@ -140,7 +140,7 @@ fn from_packages(
             projects.extend(package_projects);
         }
     }
-    xcode::extend_xcode_projects(root, packages, &mut projects);
+    xcode::extend_xcode_projects(root, facts, packages, &mut projects);
     apply_configured_projects(root, config, &mut projects);
     projects
 }

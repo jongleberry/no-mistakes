@@ -24,6 +24,7 @@ fn config_fallback_emits_all_matching_container_entries() {
         None,
         Some("ios/App.xcodeproj"),
         Some("BothTests"),
+        None,
     );
     assert_eq!(
         resolved,

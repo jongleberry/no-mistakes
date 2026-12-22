@@ -1,0 +1,172 @@
+//! Python statement lowering for held-client analysis.
+use super::super::model::{push_binding_fallback, BindingKind, StmtIr};
+use super::exprs::{extract_expr, recv_name};
+use super::with_stmt::extract_with;
+use super::PyCtx;
+use ruff_python_ast::{ExceptHandler, Pattern, Stmt};
+
+pub(super) fn extract_stmts(stmts: &[Stmt], ctx: &PyCtx, out: &mut Vec<StmtIr>) {
+    for stmt in stmts {
+        extract_stmt(stmt, ctx, out);
+    }
+}
+
+fn extract_stmt(stmt: &Stmt, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
+    let u = BindingKind::Unknown;
+    match stmt {
+        Stmt::Assign(a) => {
+            let target = a.targets.first().and_then(|t| recv_name(t, ctx));
+            extract_expr(&a.value, target, u, ctx, out);
+        }
+        Stmt::AnnAssign(a) => extract_ann_assign(a, ctx, out),
+        Stmt::AugAssign(a) => {
+            extract_expr(&a.target, None, u, ctx, out);
+            extract_expr(&a.value, None, u, ctx, out);
+        }
+        Stmt::Assert(a) => extract_assert(a, ctx, out),
+        Stmt::Delete(d) => d
+            .targets
+            .iter()
+            .for_each(|t| extract_expr(t, None, u, ctx, out)),
+        Stmt::Expr(e) => extract_expr(&e.value, None, u, ctx, out),
+        Stmt::With(w) => extract_with(&w.items, &w.body, ctx, out),
+        Stmt::If(i) => extract_if(i, ctx, out),
+        Stmt::Match(m) => extract_match(m, ctx, out),
+        Stmt::For(f) => extract_for(f, ctx, out),
+        Stmt::While(w) => extract_while(w, ctx, out),
+        Stmt::Try(t) => extract_try(t, ctx, out),
+        Stmt::Return(r) => extract_exit(r.value.as_deref(), ctx, out),
+        Stmt::Raise(r) => extract_exit(r.exc.as_deref(), ctx, out),
+        Stmt::Pass(_)
+        | Stmt::Break(_)
+        | Stmt::Continue(_)
+        | Stmt::Global(_)
+        | Stmt::Nonlocal(_)
+        | Stmt::Import(_)
+        | Stmt::ImportFrom(_)
+        | Stmt::TypeAlias(_)
+        | Stmt::FunctionDef(_)
+        | Stmt::ClassDef(_)
+        | Stmt::IpyEscapeCommand(_) => {}
+    }
+}
+
+fn extract_ann_assign(a: &ruff_python_ast::StmtAnnAssign, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
+    let target = recv_name(&a.target, ctx);
+    let kind = ctx.classify_annotation(&a.annotation);
+    if let Some(val) = &a.value {
+        extract_expr(val, target, kind, ctx, out);
+    } else {
+        push_binding_fallback(target, kind, out);
+    }
+}
+
+fn extract_assert(a: &ruff_python_ast::StmtAssert, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
+    extract_expr(&a.test, None, BindingKind::Unknown, ctx, out);
+    if let Some(msg) = &a.msg {
+        let mut arm = Vec::new();
+        extract_expr(msg, None, BindingKind::Unknown, ctx, &mut arm);
+        out.push(StmtIr::Branch {
+            arms: vec![arm],
+            exhaustive: false,
+        });
+    }
+}
+
+fn extract_exit(expr: Option<&ruff_python_ast::Expr>, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
+    if let Some(e) = expr {
+        extract_expr(e, None, BindingKind::Unknown, ctx, out);
+    }
+    out.push(StmtIr::Return);
+}
+
+fn extract_if(i: &ruff_python_ast::StmtIf, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
+    let u = BindingKind::Unknown;
+    extract_expr(&i.test, None, u, ctx, out);
+    let mut arms = Vec::new();
+    let mut cons = Vec::new();
+    extract_stmts(&i.body, ctx, &mut cons);
+    arms.push(cons);
+    let mut exhaustive = false;
+    for clause in &i.elif_else_clauses {
+        let mut arm = Vec::new();
+        if let Some(test) = &clause.test {
+            extract_expr(test, None, u, ctx, &mut arm);
+        } else {
+            exhaustive = true;
+        }
+        extract_stmts(&clause.body, ctx, &mut arm);
+        arms.push(arm);
+    }
+    out.push(StmtIr::Branch { arms, exhaustive });
+}
+
+fn extract_match(m: &ruff_python_ast::StmtMatch, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
+    let u = BindingKind::Unknown;
+    extract_expr(&m.subject, None, u, ctx, out);
+    let mut arms = Vec::new();
+    let mut exhaustive = false;
+    for case in &m.cases {
+        let mut arm = Vec::new();
+        if let Some(guard) = &case.guard {
+            extract_expr(guard, None, u, ctx, &mut arm);
+        } else if matches!(&case.pattern, Pattern::MatchAs(p) if p.pattern.is_none()) {
+            exhaustive = true;
+        }
+        extract_stmts(&case.body, ctx, &mut arm);
+        arms.push(arm);
+    }
+    out.push(StmtIr::Branch { arms, exhaustive });
+}
+
+fn extract_for(f: &ruff_python_ast::StmtFor, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
+    extract_expr(&f.iter, None, BindingKind::Unknown, ctx, out);
+    let mut body = Vec::new();
+    extract_stmts(&f.body, ctx, &mut body);
+    out.push(StmtIr::Loop { body });
+    extract_loop_else(&f.orelse, ctx, out);
+}
+
+fn extract_while(w: &ruff_python_ast::StmtWhile, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
+    let mut cond_stmts = Vec::new();
+    extract_expr(&w.test, None, BindingKind::Unknown, ctx, &mut cond_stmts);
+    out.extend(cond_stmts.clone());
+    let mut body = cond_stmts;
+    extract_stmts(&w.body, ctx, &mut body);
+    out.push(StmtIr::Loop { body });
+    extract_loop_else(&w.orelse, ctx, out);
+}
+
+fn extract_loop_else(orelse: &[Stmt], ctx: &PyCtx, out: &mut Vec<StmtIr>) {
+    if orelse.is_empty() {
+        return;
+    }
+    let mut arm = Vec::new();
+    extract_stmts(orelse, ctx, &mut arm);
+    out.push(StmtIr::Branch {
+        arms: vec![arm],
+        exhaustive: false,
+    });
+}
+
+fn extract_try(t: &ruff_python_ast::StmtTry, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
+    let mut body = Vec::new();
+    extract_stmts(&t.body, ctx, &mut body);
+    let mut handlers = Vec::new();
+    for handler in &t.handlers {
+        let ExceptHandler::ExceptHandler(h) = handler;
+        let mut hbody = Vec::new();
+        extract_stmts(&h.body, ctx, &mut hbody);
+        handlers.push(hbody);
+    }
+    let mut else_body = Vec::new();
+    extract_stmts(&t.orelse, ctx, &mut else_body);
+    let mut finally_body = Vec::new();
+    extract_stmts(&t.finalbody, ctx, &mut finally_body);
+    out.push(StmtIr::Try {
+        body,
+        handlers,
+        else_body,
+        finally_body,
+    });
+}

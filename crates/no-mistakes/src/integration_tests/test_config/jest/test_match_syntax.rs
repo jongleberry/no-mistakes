@@ -1,6 +1,12 @@
-use crate::codebase::glob_normalize;
-use anyhow::Result;
-use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum GlobSyntax {
+    /// Proven equivalent between `globset` (`literal_separator(true)`) and Jest (`dot: true`).
+    PlainGlob,
+    /// Proven extglob (`?(`, `*(`, `+(`, `@(`) or `(a|b)` group; compiles to `WorkspaceGlob`.
+    Extglob,
+    /// Unproven syntax (`!(...)`, nesting, brace ranges, negated/POSIX classes, `\`, `$`, `^`, `#`, etc.).
+    Unsupported,
+}
 
 pub(super) fn is_applicable_jest_negation(inner: &str) -> bool {
     // Jest matches testMatch against full absolute file paths and only expands
@@ -9,53 +15,110 @@ pub(super) fn is_applicable_jest_negation(inner: &str) -> bool {
     !inner.ends_with('/') && (inner == "**" || inner.starts_with("**/"))
 }
 
-/// Strict allowlist of glob syntax proven equivalent between `globset`
-/// (`literal_separator(true)`) and Jest's `micromatch` (`dot: true`):
-/// plain path characters (`a-z A-Z 0-9 / . _ -`), `*`, `**` (whole segments
-/// only), `?`, simple non-nested `{a,b}` braces, and simple `[a-z0-9]` classes.
-/// Anything else (`(`, `)`, `|`, `+`, `@`, `!`, `$`, `^`, quotes, `#`, `\`,
-/// brace ranges/nesting, negated/POSIX classes, etc.) is rejected so callers
-/// warn and keep the wider selection.
-pub(super) fn is_supported_ordered_glob(pattern: &str) -> bool {
+pub(super) fn classify_glob_syntax(pattern: &str) -> GlobSyntax {
     if pattern.is_empty() || pattern.starts_with('#') {
-        return false;
+        return GlobSyntax::Unsupported;
     }
+    let mut has_extglob = false;
     for segment in pattern.split('/') {
-        if !is_supported_segment(segment) {
-            return false;
+        match classify_segment(segment) {
+            GlobSyntax::PlainGlob => {}
+            GlobSyntax::Extglob => has_extglob = true,
+            GlobSyntax::Unsupported => return GlobSyntax::Unsupported,
         }
     }
-    true
+    if has_extglob {
+        GlobSyntax::Extglob
+    } else {
+        GlobSyntax::PlainGlob
+    }
 }
 
-fn is_supported_segment(segment: &str) -> bool {
+fn classify_segment(segment: &str) -> GlobSyntax {
+    if segment.is_empty() {
+        return GlobSyntax::Unsupported;
+    }
     if segment == "**" {
-        return true;
+        return GlobSyntax::PlainGlob;
     }
     if segment.contains("**") {
-        return false;
+        return GlobSyntax::Unsupported;
     }
     let bytes = segment.as_bytes();
     let mut i = 0;
+    let mut has_extglob = false;
     while i < bytes.len() {
         match bytes[i] {
-            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'.' | b'_' | b'-' | b'*' | b'?' => i += 1,
+            b'?' | b'*' | b'+' | b'@' if bytes.get(i + 1) == Some(&b'(') => {
+                let Some(next) = scan_simple_extglob(bytes, i + 1, false) else {
+                    return GlobSyntax::Unsupported;
+                };
+                has_extglob = true;
+                i = next;
+            }
+            b'(' => {
+                let Some(next) = scan_simple_extglob(bytes, i, true) else {
+                    return GlobSyntax::Unsupported;
+                };
+                has_extglob = true;
+                i = next;
+            }
+            byte if is_simple_atom(byte) => i += 1,
             b'{' => {
                 let Some(next) = scan_simple_brace(bytes, i) else {
-                    return false;
+                    return GlobSyntax::Unsupported;
                 };
                 i = next;
             }
             b'[' => {
                 let Some(next) = scan_simple_class(bytes, i) else {
-                    return false;
+                    return GlobSyntax::Unsupported;
                 };
                 i = next;
             }
-            _ => return false,
+            _ => return GlobSyntax::Unsupported,
         }
     }
-    true
+    if has_extglob {
+        GlobSyntax::Extglob
+    } else {
+        GlobSyntax::PlainGlob
+    }
+}
+
+fn scan_simple_extglob(bytes: &[u8], open_paren: usize, require_pipe: bool) -> Option<usize> {
+    let mut i = open_paren + 1;
+    let mut pipes = 0usize;
+    let mut item_len = 0usize;
+    while i < bytes.len() {
+        match bytes[i] {
+            b')' => {
+                let valid = item_len > 0 && (!require_pipe || pipes > 0);
+                return valid.then_some(i + 1);
+            }
+            b'|' => {
+                if item_len == 0 {
+                    return None;
+                }
+                pipes += 1;
+                item_len = 0;
+                i += 1;
+            }
+            b'*' if bytes.get(i + 1) == Some(&b'*') => return None,
+            b'?' | b'*' | b'+' | b'@' if bytes.get(i + 1) == Some(&b'(') => return None,
+            byte if is_simple_atom(byte) => {
+                item_len += 1;
+                i += 1;
+            }
+            b'[' => {
+                let next = scan_simple_class(bytes, i)?;
+                item_len += next - i;
+                i = next;
+            }
+            _ => return None,
+        }
+    }
+    None
 }
 
 fn scan_simple_brace(bytes: &[u8], start: usize) -> Option<usize> {
@@ -73,7 +136,7 @@ fn scan_simple_brace(bytes: &[u8], start: usize) -> Option<usize> {
                 item_len = 0;
             }
             b'.' if bytes.get(i + 1) == Some(&b'.') => return None,
-            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'.' | b'_' | b'-' | b'*' | b'?' => {
+            byte if is_simple_atom(byte) => {
                 item_len += 1;
             }
             _ => return None,
@@ -113,14 +176,10 @@ pub(super) fn glob_escape_literal(value: &str) -> String {
         .collect()
 }
 
-pub(super) fn build_literal_separator_globset(patterns: &[String]) -> Result<GlobSet> {
-    let mut builder = GlobSetBuilder::new();
-    for pattern in patterns {
-        builder.add(
-            GlobBuilder::new(&glob_normalize::normalize(pattern))
-                .literal_separator(true)
-                .build()?,
-        );
-    }
-    Ok(builder.build()?)
+fn is_simple_atom(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric()
+        || matches!(
+            byte,
+            b'.' | b'_' | b'-' | b'*' | b'?' | b'+' | b'@' | b' ' | 128..=255
+        )
 }

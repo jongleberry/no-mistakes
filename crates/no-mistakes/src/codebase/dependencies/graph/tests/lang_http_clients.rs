@@ -116,9 +116,11 @@ fn cross_language_http_and_route_consistency_edges_connect_native_and_ts() {
     let graph = DepGraph::build_with_plan(&root, &TsConfig::default(), GraphBuildPlan::all())
         .expect("build cross-language graph");
     let ts_client = root.join("ts-frontend/client.ts");
+    let ts_post_client = root.join("ts-frontend/post_client.ts");
     let ts_nav = root.join("ts-frontend/nav.tsx");
     let ts_backend = root.join("ts-backend/routes.ts");
     let rust_routes = root.join("rust-service/src/routes.rs");
+    let rust_post_routes = root.join("rust-service/src/post_routes.rs");
     let rust_client = root.join("rust-service/src/client.rs");
     let dotnet_routes = root.join("dotnet-service/Routes/Orders.cs");
     let dotnet_client = root.join("dotnet-service/Client.cs");
@@ -135,6 +137,9 @@ fn cross_language_http_and_route_consistency_edges_connect_native_and_ts() {
     };
 
     assert!(has_edge(&ts_client, &rust_routes, EdgeKind::HttpCall));
+    assert!(!has_edge(&ts_client, &rust_post_routes, EdgeKind::HttpCall));
+    assert!(has_edge(&ts_post_client, &rust_post_routes, EdgeKind::HttpCall));
+    assert!(!has_edge(&ts_post_client, &rust_routes, EdgeKind::HttpCall));
     assert!(has_edge(&ts_client, &dotnet_routes, EdgeKind::HttpCall));
     assert!(has_edge(&ts_client, &swift_routes, EdgeKind::HttpCall));
     assert!(has_edge(&rust_client, &ts_backend, EdgeKind::HttpCall));

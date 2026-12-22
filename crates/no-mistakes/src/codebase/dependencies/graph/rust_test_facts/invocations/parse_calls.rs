@@ -122,6 +122,9 @@ impl WalkCtx<'_> {
                 .inline_mods
                 .push((self.mod_path.clone(), name.clone()));
             self.mod_path.push(name);
+            if self.caller_scope.is_none() && !self.in_expr_block {
+                self.decl_scopes.insert(node.id(), self.mod_path.join("::"));
+            }
             let (prev_impl, prev_caller, prev_block, prev_in) = (
                 self.impl_type.take(),
                 self.caller_scope.take(),
@@ -155,6 +158,7 @@ impl WalkCtx<'_> {
         };
         let is_local_fn = self.caller_scope.is_some() || self.in_expr_block;
         let scope = self.canonical_scope(&name);
+        self.decl_scopes.insert(node.id(), scope.clone());
         if is_local_fn {
             self.out.locals.push(RustLocalBinding {
                 block_id: self.block_id,

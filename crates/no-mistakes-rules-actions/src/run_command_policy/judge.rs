@@ -3,6 +3,7 @@ use super::options::CompiledOptions;
 use crate::download_integrity::words::{self, Word};
 
 mod dynamic;
+mod operands;
 mod shell_c;
 
 const MAX_NESTED_DEPTH: usize = 4;
@@ -62,7 +63,7 @@ fn scan_nested(
     depth: usize,
     hits: &mut Vec<Hit>,
 ) {
-    let parsed = words::parse_with_quoted_variadics(script);
+    let parsed = operands::parse(script, line_offset, hits);
     if let Some(reason) = syntax_abstention(&parsed) {
         let detail = format!(
             "contains {reason}, so configured command policies could not be checked. Fix the shell syntax in this step."

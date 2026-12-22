@@ -229,7 +229,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {
         "trigger_accounts_no_delete": {
@@ -243,7 +244,8 @@
         "accounts_email_key": {
           "columns": [
             "email"
-          ]
+          ],
+          "definition": "UNIQUE (email)"
         }
       },
       "varcharComparisonCompetitors": [],
@@ -328,7 +330,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {},
@@ -393,7 +396,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {},
@@ -480,7 +484,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {},
@@ -545,7 +550,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {},
@@ -631,7 +637,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {},
@@ -733,7 +740,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {},
@@ -798,7 +806,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {},
@@ -863,7 +872,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {},
@@ -928,7 +938,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {},
@@ -1094,7 +1105,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {},
@@ -1165,7 +1177,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {},
@@ -1242,7 +1255,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {},
@@ -1333,7 +1347,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {},
@@ -1426,7 +1441,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {},
@@ -1486,14 +1502,16 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {
         "nullable_slugs_slug_key": {
           "columns": [
             "slug"
-          ]
+          ],
+          "definition": "UNIQUE (slug)"
         }
       },
       "varcharComparisonCompetitors": [],
@@ -1557,7 +1575,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {},
@@ -1682,7 +1701,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {},
@@ -1933,7 +1953,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {
         "trigger_orders_no_delete": {
@@ -2035,7 +2056,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {},
@@ -2133,7 +2155,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {},
@@ -2266,14 +2289,16 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {
         "posts_slug_key": {
           "columns": [
             "slug"
-          ]
+          ],
+          "definition": "UNIQUE (slug)"
         }
       },
       "varcharComparisonCompetitors": [],
@@ -2318,7 +2343,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {},
@@ -2394,7 +2420,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {},
@@ -2480,7 +2507,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {},

@@ -1,0 +1,22 @@
+{
+  "testTargets": [
+    {
+      "enabled": true,
+      "selectedTests": [
+        "BillingTests",
+        "CheckoutSuite/pay()",
+        "SearchTests/testQuery()",
+        "InheritedTests/testSub()"
+      ],
+      "skippedTests": [
+        "BillingTests/testRefund()",
+        "SearchTests/testQuery()"
+      ],
+      "target": {
+        "containerPath": "container:App.xcodeproj",
+        "name": "AppTests"
+      }
+    }
+  ],
+  "version": 1
+}

@@ -1,76 +1,123 @@
 use super::FileFacts;
-use std::collections::HashSet;
 use tree_sitter::Node;
 
-const MINIMAL_ROUTES: &[&str] = &[
-    "MapGet", "MapPost", "MapPut", "MapPatch", "MapDelete", "MapMethods",
+#[path = "csharp_bindings.rs"]
+mod bindings;
+#[path = "csharp_helpers.rs"]
+mod helpers;
+
+use bindings::{collect_declared_bindings, collect_foreach_binding, collect_var_decl_bindings, Bindings};
+use helpers::{
+    collect_file_context, has_aspnet_controller_identity, is_http_route_attribute, is_short_type, text,
+    FileContext,
+};
+
+#[path = "csharp_factory.rs"]
+mod factory;
+use factory::receiver;
+
+const MINIMAL_ROUTES: &[&str] = &["MapGet", "MapPost", "MapPut", "MapPatch", "MapDelete", "MapMethods"];
+const SHARED_METHODS: &[&str] = &[
+    "GetAsync", "PostAsync", "PutAsync", "PatchAsync", "DeleteAsync", "SendAsync", "Send",
 ];
-const ROUTE_ATTRS: &[&str] = &[
-    "HttpGet", "HttpPost", "HttpPut", "HttpPatch", "HttpDelete", "HttpHead", "HttpOptions",
-];
-const CLIENT_METHODS: &[&str] = &[
-    "GetAsync", "PostAsync", "PutAsync", "PatchAsync", "DeleteAsync", "GetFromJsonAsync",
-    "PostAsJsonAsync", "PutAsJsonAsync", "PatchAsJsonAsync", "GetStringAsync",
-    "GetByteArrayAsync", "GetStreamAsync", "SendAsync", "Send",
+const HTTP_METHODS: &[&str] = &[
+    "GetFromJsonAsync", "PostAsJsonAsync", "PutAsJsonAsync", "PatchAsJsonAsync",
+    "GetStringAsync", "GetByteArrayAsync", "GetStreamAsync",
 ];
 
 pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String>) {
     let Some(tree) = crate::codebase::dotnet::csharp_http::parse_csharp(source) else {
-        return (FileFacts { disabled, ..Default::default() }, Some("failed to parse C# source".into()));
+        return (
+            FileFacts {
+                disabled,
+                ..Default::default()
+            },
+            Some("failed to parse C# source".into()),
+        );
     };
     if tree.root_node().has_error() {
         return (
-            FileFacts { disabled, ..Default::default() },
+            FileFacts {
+                disabled,
+                ..Default::default()
+            },
             Some("failed to parse C# source: syntax error".into()),
         );
     }
-    let has_static =
-        !crate::codebase::dotnet::csharp_http::extract_http_route_facts_from_tree(&tree, source)
-            .is_empty();
-    let (mut state, mut clients) = (State::default(), HashSet::new());
-    walk(tree.root_node(), source, &mut clients, &mut state);
+    let ctx = collect_file_context(tree.root_node(), source);
+    let mut state = State {
+        client_evidence: super::receiver::mentions_client(tree.root_node(), source, false),
+        ..State::default()
+    };
+    let mut env = Bindings::default();
+    bindings::index(tree.root_node(), source, std::sync::Arc::make_mut(&mut env.types), "");
+    walk(tree.root_node(), source, &ctx, &mut env, &mut state);
     state.client_lines.sort_unstable();
     state.client_lines.dedup();
+    let error = state.unresolved.first().map(|(_, reason)| reason.clone());
     (
         FileFacts {
-            has_server_route_shape: has_static || state.has_dynamic_route,
+            unresolved_route: state.unresolved_route,
+            unresolved_receivers: state.unresolved,
+            has_server_route_shape: state.has_route,
+            global_mvc_import: ctx.global_mvc_import,
+            mvc_attribute_lines: state.mvc_attribute_lines,
             client_call_lines: state.client_lines,
             disabled,
         },
-        None,
+        error,
     )
 }
 
 #[derive(Default)]
 struct State {
-    has_dynamic_route: bool,
+    client_evidence: bool,
+    has_route: bool,
+    mvc_attribute_lines: Vec<usize>,
+    unresolved_route: bool,
+    unresolved: Vec<(usize, String)>,
     client_lines: Vec<usize>,
 }
 
-fn walk(node: Node<'_>, source: &str, clients: &mut HashSet<String>, state: &mut State) {
-    let scoped = matches!(
-        node.kind(),
-        "class_declaration" | "record_declaration" | "struct_declaration" | "method_declaration"
-            | "constructor_declaration" | "local_function_statement" | "block"
-    );
+fn walk(node: Node<'_>, source: &str, ctx: &FileContext, env: &mut Bindings, state: &mut State) {
+    let scoped = bindings::is_owner(node)
+        || matches!(
+            node.kind(),
+            "method_declaration"
+                | "constructor_declaration"
+                | "local_function_statement"
+                | "lambda_expression"
+                | "block"
+                | "using_statement"
+                | "foreach_statement"
+        );
     let mut inner;
     let active = if scoped {
-        inner = clients.clone();
-        if node.kind() != "block" {
-            collect_declared_clients(node, source, &mut inner);
+        inner = env.clone();
+        if bindings::is_owner(node) {
+            inner.in_aspnet_controller = has_aspnet_controller_identity(node, source, ctx);
+        }
+        if node.kind() == "lambda_expression" {
+            collect_lambda_params(node, source, &mut inner);
+        } else if !matches!(node.kind(), "block" | "using_statement" | "foreach_statement") {
+            collect_declared_bindings(node, source, &mut inner);
         }
         &mut inner
     } else {
-        clients
+        env
     };
     match node.kind() {
-        "local_declaration_statement" => collect_var_decl_clients(node, source, active),
-        "attribute" if is_http_route_attribute(node, source) => state.has_dynamic_route = true,
+        "local_declaration_statement" | "using_statement" => collect_var_decl_bindings(node, source, active),
+        "foreach_statement" => collect_foreach_binding(node, source, active),
+        "attribute" if is_http_route_attribute(node, source, ctx, active.in_aspnet_controller) => {
+            state.has_route = true;
+        }
+        "attribute" if is_http_route_attribute(node, source, ctx, true) => {
+            state.mvc_attribute_lines.push(node.start_position().row + 1);
+        }
         "invocation_expression" => {
-            if is_minimal_route_call(node, source) {
-                state.has_dynamic_route = true;
-            }
-            if is_http_client_call(node, source, active) {
+            collect_minimal_route(node, source, active, state);
+            if is_http_client_call(node, source, active, state) {
                 state.client_lines.push(node.start_position().row + 1);
             }
         }
@@ -83,117 +130,63 @@ fn walk(node: Node<'_>, source: &str, clients: &mut HashSet<String>, state: &mut
     }
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
-        walk(child, source, active, state);
+        walk(child, source, ctx, active, state);
     }
 }
 
-fn collect_declared_clients(node: Node<'_>, source: &str, clients: &mut HashSet<String>) {
-    let mut cursor = node.walk();
-    for child in node.named_children(&mut cursor) {
-        let mut inner = child.walk();
-        match child.kind() {
-            "parameter_list" => {
-                for p in child.named_children(&mut inner).filter(|n| n.kind() == "parameter") {
-                    if is_short_type(p.child_by_field_name("type"), source, "HttpClient") {
-                        if let Some(name) = text(p.child_by_field_name("name"), source) {
-                            clients.insert(name.to_string());
-                        }
-                    }
-                }
-            }
-            "declaration_list" => {
-                for m in child.named_children(&mut inner) {
-                    if m.kind() == "field_declaration" {
-                        collect_var_decl_clients(m, source, clients);
-                    } else if m.kind() == "property_declaration"
-                        && is_short_type(m.child_by_field_name("type"), source, "HttpClient")
-                    {
-                        if let Some(name) = text(m.child_by_field_name("name"), source) {
-                            clients.insert(name.to_string());
-                        }
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-}
-
-fn collect_var_decl_clients(node: Node<'_>, source: &str, clients: &mut HashSet<String>) {
-    let mut cursor = node.walk();
-    for decl in node.named_children(&mut cursor).filter(|c| c.kind() == "variable_declaration") {
-        let typed = is_short_type(decl.child_by_field_name("type"), source, "HttpClient");
-        let mut vc = decl.walk();
-        for declarator in decl.named_children(&mut vc).filter(|c| c.kind() == "variable_declarator") {
-            let Some(name) = text(
-                declarator.child_by_field_name("name").or_else(|| declarator.named_child(0)),
-                source,
-            ) else {
-                continue;
-            };
-            let init = declarator
-                .named_children(&mut declarator.walk())
-                .any(|child| is_http_client_init(child, source));
-            if typed || init {
-                clients.insert(name.to_string());
-            } else {
-                clients.remove(name);
-            }
-        }
-    }
-}
-
-fn is_http_client_init(node: Node<'_>, source: &str) -> bool {
-    match node.kind() {
-        "object_creation_expression" => is_short_type(node.child_by_field_name("type"), source, "HttpClient"),
-        "invocation_expression" => node
-            .child_by_field_name("function")
-            .and_then(|f| text(f.child_by_field_name("name"), source))
-            .is_some_and(|name| name == "CreateClient"),
-        "equals_value_clause" => node.named_child(0).is_some_and(|c| is_http_client_init(c, source)),
-        _ => false,
-    }
-}
-
-fn is_http_client_call(node: Node<'_>, source: &str, clients: &HashSet<String>) -> bool {
-    let Some(func) = node.child_by_field_name("function").filter(|f| f.kind() == "member_access_expression") else {
+fn is_http_client_call(node: Node<'_>, source: &str, bindings: &Bindings, state: &mut State) -> bool {
+    let Some(func) = node
+        .child_by_field_name("function")
+        .filter(|f| f.kind() == "member_access_expression")
+    else {
         return false;
     };
     let Some(raw) = text(func.child_by_field_name("name"), source) else {
         return false;
     };
     let method = raw.split('<').next().unwrap_or(raw).trim();
-    CLIENT_METHODS.contains(&method)
-        && func.child_by_field_name("expression").is_some_and(|r| is_http_client_receiver(r, source, clients))
+    let specific = HTTP_METHODS.contains(&method);
+    (specific || SHARED_METHODS.contains(&method))
+        && func.child_by_field_name("expression").is_some_and(|r| {
+            let result = receiver(r, source, bindings, false);
+            if result == super::Receiver::Unresolved
+                && !(specific && state.client_evidence || factory::possible_client(r, source, bindings))
+            {
+                return false;
+            }
+            result.report(&mut state.unresolved, r.start_position().row + 1, || {
+                "C# HTTP client".to_owned()
+            })
+        })
 }
 
-fn is_http_client_receiver(node: Node<'_>, source: &str, clients: &HashSet<String>) -> bool {
-    match node.kind() {
-        "identifier" => text(Some(node), source).is_some_and(|name| clients.contains(name)),
-        "member_access_expression" => text(node.child_by_field_name("name"), source).is_some_and(|name| clients.contains(name)),
-        "parenthesized_expression" => node.named_child(0).is_some_and(|c| is_http_client_receiver(c, source, clients)),
-        _ => is_http_client_init(node, source),
-    }
-}
-
-fn is_minimal_route_call(node: Node<'_>, source: &str) -> bool {
-    node.child_by_field_name("function")
+fn collect_minimal_route(node: Node<'_>, source: &str, bindings: &Bindings, state: &mut State) {
+    let Some(func) = node
+        .child_by_field_name("function")
         .filter(|f| f.kind() == "member_access_expression")
-        .and_then(|f| text(f.child_by_field_name("name"), source))
-        .is_some_and(|name| MINIMAL_ROUTES.contains(&name))
+    else {
+        return;
+    };
+    if !text(func.child_by_field_name("name"), source).is_some_and(|n| MINIMAL_ROUTES.contains(&n)) {
+        return;
+    }
+    let Some(recv) = func.child_by_field_name("expression") else {
+        return;
+    };
+    let result = receiver(recv, source, bindings, true);
+    if result == super::Receiver::Unresolved
+        && !node
+            .child_by_field_name("arguments")
+            .is_some_and(|args| args.named_child_count() >= 2)
+    {
+        return;
+    }
+    state.unresolved_route |= result == super::Receiver::Unresolved;
+    state.has_route |= result.report(&mut state.unresolved, recv.start_position().row + 1, || {
+        format!("C# route receiver '{}'", text(Some(recv), source).unwrap_or_default())
+    });
 }
 
-fn is_http_route_attribute(node: Node<'_>, source: &str) -> bool {
-    text(node.child_by_field_name("name"), source).is_some_and(|raw| {
-        let short = raw.rsplit(['.', ':']).next().unwrap_or(raw);
-        ROUTE_ATTRS.contains(&short.strip_suffix("Attribute").unwrap_or(short))
-    })
-}
-
-fn is_short_type(node: Option<Node<'_>>, source: &str, expected: &str) -> bool {
-    text(node, source).is_some_and(|raw| raw.trim_end_matches('?').rsplit(['.', ':']).next() == Some(expected))
-}
-
-fn text<'a>(node: Option<Node<'_>>, source: &'a str) -> Option<&'a str> {
-    source.get(node?.byte_range()).map(str::trim)
-}
+#[path = "csharp_lambda.rs"]
+mod lambda;
+use lambda::collect_lambda_params;

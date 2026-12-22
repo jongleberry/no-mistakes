@@ -1,0 +1,46 @@
+on: push
+jobs:
+  example:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          [[ "${{ github.ref }}" == "refs/heads/main" ]]
+          [[ "${{ github.ref }}" == "refs/heads/main" ]] && git push
+          [[ $branch == ${{ github.ref }} || ${{ inputs.force }} == true ]]
+          [[ $branch == ${{ github.ref }} || ${{ inputs.force }} == true ]] && git push
+          [[ "${{ github.ref }}" == "${{ inputs.branch }}" && "$ready" == "${{ inputs.ready }}" ]]
+          [[ "${{ github.ref }}" == "${{ inputs.branch }}" && "$ready" == "${{ inputs.ready }}" ]] && git push
+          [[ ${{ inputs.left }} == ${{ inputs.right }} ]]
+          [[ ${{ inputs.left }} == ${{ inputs.right }} ]] || git push
+          (( ${{ matrix.count }} > 1 ))
+          (( ${{ matrix.count }} > $(git push) ))
+          for ((i=0; i<${{ matrix.count }}; i++)); do echo "$i"; done
+          for ((i=0; i<${{ matrix.count }}; i++)); do git push; done
+          [[ "${{ github.ref }}" == "$branch" ||
+             "${{ inputs.force }}" == true ]]
+          [[ "${{ github.ref }}" == "$branch" ||
+             "${{ inputs.force }}" == true ]] && git push
+          case "${{ github.ref }}" in
+            refs/heads/main) echo ready ;;
+          esac
+          case "${{ github.ref }}" in
+            refs/heads/main)
+              git push ;;
+          esac
+          cat <<'END'
+          [[ "${{ github.ref }}" == main ]]
+          END
+          cat <<'END'
+          [[ "${{ github.ref }}" == main ]]
+          END
+          git push
+          [[ -n "$(if [[ "${{ github.ref }}" == main ]]; then echo ready; fi)" ]]
+          [[ -n "$(if [[ "${{ github.ref }}" == main ]]; then git push; fi)" ]]
+          [[ -n "$(echo $(echo ${{ github.ref }}))" ]]
+          [[ -n "$(echo ${{ github.ref }} $(git push))" ]]
+      - run: ${{ inputs.cmd }}
+      - run: '[[ -n "$(${{ inputs.cmd }})" ]]'
+      - run: 'echo "${{ inputs.unclosed"'
+      - run: 'echo "${{ inputs.unclosed }}"'
+      - run: echo '${{ inputs.unclosed'
+      - run: echo '${{ inputs.unclosed' && git push

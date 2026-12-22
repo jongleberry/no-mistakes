@@ -23,11 +23,7 @@ pub(crate) fn collect_calls<'a>(
     let imported_namespace_names = namespace_imports::configured_namespaces(program, options);
     let imported_value_origins = namespace_imports::configured_values(program, options, bindings);
     let (imported_names, constant_namespaces) = imported::value_import_names(program);
-    let vitest_it_imports = if head_calls_only {
-        Default::default()
-    } else {
-        super::super::finite_identifiers::vitest_it_imports(program)
-    };
+    let vitest_it_imports = super::collected::vitest_imports(program, head_calls_only);
     let functions = super::collected::collect_functions(program, source, options, head_calls_only);
     let mut visitor = ScopeVisitor {
         #[cfg(feature = "test-instrumentation")]
@@ -129,6 +125,8 @@ pub(crate) fn collect_calls<'a>(
         declaring_plain_const: false,
         clause_unions: crate::fx::fx_set(),
         exported_constants: Default::default(),
+        exported_const_records: Default::default(),
+        imported_record_escapes: Default::default(),
         plain: Default::default(),
         call_fragment_state: Default::default(),
         frozen_aliases: Vec::new(),
@@ -181,6 +179,8 @@ pub(crate) fn collect_calls<'a>(
         exported_helpers: visitor.functions.exported_helpers(),
         exported_programs: visitor.functions.take_programs(),
         exported_constants: visitor.exported_constants,
+        exported_const_records: visitor.exported_const_records,
+        imported_record_escapes: visitor.imported_record_escapes.into_iter().collect(),
         pending_imported,
         pending_spans: visitor.pending_spans,
         fragments: visitor.fragments,

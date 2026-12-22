@@ -8,6 +8,12 @@ impl ScopeVisitor<'_> {
         &mut self,
         member: &StaticMemberExpression<'_>,
     ) {
+        if let Some(arms) = super::imported_record::lookup_namespace_member(self, member) {
+            if !self.head_calls_only && !self.literal_objects.member_uses.contains(&member.span) {
+                super::imported_record::record_escapes(self, &arms, false);
+            }
+            return;
+        }
         let key = Arm {
             node: Node::Text(member.property.name.to_string()),
             choices: Vec::new(),
@@ -43,14 +49,23 @@ impl ScopeVisitor<'_> {
                 Node::Array(items) | Node::Set(items) => {
                     items.iter().any(|item| !matches!(item, Node::Text(_)))
                 }
-                Node::Object(_) => true,
+                Node::Object(_) | Node::ImportedRecord(_) => true,
             })
             .filter_map(|arm| arm.root.clone())
             .collect();
-        let scalar = keys
-            .and_then(|keys| super::expression::select(source, keys))
-            .is_some_and(|arms| arms.iter().all(|arm| matches!(arm.node, Node::Text(_))));
-        if scalar || self.literal_objects.member_uses.contains(&span) {
+        let selected = keys.and_then(|keys| super::expression::select(source.clone(), keys));
+        let consumed = self.literal_objects.member_uses.contains(&span);
+        let scalar = selected.as_ref().is_some_and(|arms| {
+            arms.iter()
+                .all(|arm| matches!(arm.node, Node::Text(_) | Node::ImportedRecord(_)))
+        });
+        if !consumed {
+            match &selected {
+                Some(arms) => super::imported_record::record_escapes(self, arms, true),
+                None => super::imported_record::record_escapes(self, &source, false),
+            }
+        }
+        if scalar || consumed {
             self.literal_objects
                 .member_uses
                 .push(unwrap_ts_wrappers(object).span());

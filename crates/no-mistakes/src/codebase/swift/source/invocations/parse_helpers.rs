@@ -160,3 +160,16 @@ pub(super) fn record_parameters(
         }
     }
 }
+
+pub(super) fn unique_local_scope(
+    base: String,
+    counts: &mut crate::fx::FxHashMap<String, usize>,
+) -> String {
+    let count = counts.entry(base.clone()).or_insert(0);
+    *count += 1;
+    if *count == 1 {
+        base
+    } else {
+        format!("{base}#{}", *count)
+    }
+}

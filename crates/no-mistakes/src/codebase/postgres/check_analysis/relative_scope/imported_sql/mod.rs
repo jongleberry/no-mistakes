@@ -27,6 +27,8 @@ mod members;
 mod program;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod const_records_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod hasown_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod namespace_tests;
@@ -114,6 +116,7 @@ fn complete(
     resolve: impl FnMut(&str, &Path) -> Option<PathBuf>,
 ) -> CompletedBatch {
     let mut shared = Shared::new(files, Locator::new(files, resolve));
+    constants::collect_poisoned_records(&mut shared);
     let mut completed = Vec::new();
     let mut prerequisites = Vec::new();
     let mut locks = Vec::new();

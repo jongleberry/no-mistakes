@@ -131,3 +131,79 @@ export async function abstainIfElseLetFilter(
     [now],
   )
 }
+
+export async function abstainDestructuringDefaultTaintedFilter(
+  query: TransactionQuery,
+  provider: Provider,
+  now: Date,
+  opts: { flag?: boolean },
+) {
+  const { flag = provider === 'gamma' } = opts
+  const filter = flag ? 'AND id = $2::uuid' : ''
+  return query(
+    `SELECT id FROM ${provider}_accounts WHERE updated_at < $1::timestamptz ${filter} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+    [now],
+  )
+}
+
+export async function abstainComputedKeyTaintedFilter(
+  query: TransactionQuery,
+  provider: Provider,
+  now: Date,
+  flags: Record<Provider, boolean>,
+) {
+  const { [provider]: flag } = flags
+  const filter = flag ? 'AND id = $2::uuid' : ''
+  return query(
+    `SELECT id FROM ${provider}_accounts WHERE updated_at < $1::timestamptz ${filter} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+    [now],
+  )
+}
+
+export async function abstainHoistedVarTaintedFilter(
+  query: TransactionQuery,
+  provider: Provider,
+  now: Date,
+  cond: boolean,
+) {
+  if (cond) {
+    var enabled = provider === 'gamma'
+  }
+  const filter = enabled ? 'AND id = $2::uuid' : ''
+  return query(
+    `SELECT id FROM ${provider}_accounts WHERE updated_at < $1::timestamptz ${filter} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+    [now],
+  )
+}
+
+export async function abstainReassignedTaintedFilter(
+  query: TransactionQuery,
+  provider: Provider,
+  now: Date,
+  cond: boolean,
+) {
+  let enabled = false
+  if (cond) {
+    enabled = provider === 'gamma'
+  }
+  const filter = enabled ? 'AND id = $2::uuid' : ''
+  return query(
+    `SELECT id FROM ${provider}_accounts WHERE updated_at < $1::timestamptz ${filter} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+    [now],
+  )
+}
+
+export async function abstainDestructuredAssignTaintedFilter(
+  query: TransactionQuery,
+  provider: Provider,
+  now: Date,
+  opts: { enabled?: boolean },
+) {
+  let enabled = false
+  ;({ enabled = provider === 'gamma' } = opts)
+  const filter = enabled ? 'AND id = $2::uuid' : ''
+  return query(
+    `SELECT id FROM ${provider}_accounts WHERE updated_at < $1::timestamptz ${filter} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+    [now],
+  )
+}

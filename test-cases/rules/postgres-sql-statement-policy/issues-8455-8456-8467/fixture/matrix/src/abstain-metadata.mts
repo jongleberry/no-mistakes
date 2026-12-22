@@ -8,7 +8,22 @@ import {
 declare function expose(value: unknown): void
 declare function runtimeDays(): number
 
-const metaParents = [
+const nonStringMetaParents = [
+  { table: 'ledgers', retentionDays: 30, active: true, archivedAt: null, note: 'a' },
+  { table: 'ledger_chunks', retentionDays: 60, active: false, archivedAt: null, note: null },
+] as const
+
+const escapingRecordParents = [
+  { table: 'ledgers', retentionDays: 30, active: true, archivedAt: null, note: 'a' },
+  { table: 'ledger_chunks', retentionDays: 60, active: false, archivedAt: null, note: null },
+] as const
+
+const mutatedRecordParents = [
+  { table: 'ledgers', retentionDays: 30, active: true, archivedAt: null, note: 'a' },
+  { table: 'ledger_chunks', retentionDays: 60, active: false, archivedAt: null, note: null },
+] as const
+
+const unguardedFindParents = [
   { table: 'ledgers', retentionDays: 30, active: true, archivedAt: null, note: 'a' },
   { table: 'ledger_chunks', retentionDays: 60, active: false, archivedAt: null, note: null },
 ] as const
@@ -46,7 +61,7 @@ export const sameFileNonConstExport = [
 ]
 
 export async function abstainNonStringFieldRead(table: string) {
-  const parent = metaParents.find(p => p.table === table)
+  const parent = nonStringMetaParents.find(p => p.table === table)
   if (!parent) throw new Error('missing')
   await query(`LOCK TABLE ${parent.retentionDays} IN ACCESS EXCLUSIVE MODE`)
   await query(`LOCK TABLE ${parent.active} IN ACCESS EXCLUSIVE MODE`)
@@ -73,14 +88,14 @@ export async function abstainEscapingArray(table: string) {
 }
 
 export async function abstainEscapingFoundRecord(table: string) {
-  const parent = metaParents.find(p => p.table === table)
+  const parent = escapingRecordParents.find(p => p.table === table)
   if (!parent) throw new Error('missing')
   expose(parent)
   await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)
 }
 
 export async function abstainMutatedFoundRecord(table: string) {
-  const parent = metaParents.find(p => p.table === table)
+  const parent = mutatedRecordParents.find(p => p.table === table)
   if (!parent) throw new Error('missing')
   ;(parent as { table: string }).table = 'other'
   await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)
@@ -118,6 +133,6 @@ export async function abstainWidenedTypeof(
 }
 
 export async function abstainUnguardedFind(table: string) {
-  const parent = metaParents.find(p => p.table === table)
+  const parent = unguardedFindParents.find(p => p.table === table)
   await query(`LOCK TABLE ${parent?.table} IN ACCESS EXCLUSIVE MODE`)
 }

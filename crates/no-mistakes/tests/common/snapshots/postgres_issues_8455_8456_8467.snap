@@ -130,162 +130,130 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "advisories": [
         {
           "file": "src/abstain-metadata.mts",
-          "line": 100,
-          "message": "src/abstain-metadata.mts:100: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${nestedExp.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 100,
-          "message": "src/abstain-metadata.mts:100: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${nestedExp.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 104,
-          "message": "src/abstain-metadata.mts:104: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${runtimeExp.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 104,
-          "message": "src/abstain-metadata.mts:104: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${runtimeExp.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 110,
-          "message": "src/abstain-metadata.mts:110: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${parent.retentionDays} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 110,
-          "message": "src/abstain-metadata.mts:110: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${parent.retentionDays} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 117,
-          "message": "src/abstain-metadata.mts:117: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await tx(`LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 117,
-          "message": "src/abstain-metadata.mts:117: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await tx(`LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 122,
-          "message": "src/abstain-metadata.mts:122: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${parent?.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 122,
-          "message": "src/abstain-metadata.mts:122: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${parent?.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 51,
-          "message": "src/abstain-metadata.mts:51: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${parent.retentionDays} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 51,
-          "message": "src/abstain-metadata.mts:51: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${parent.retentionDays} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 52,
-          "message": "src/abstain-metadata.mts:52: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${parent.active} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 52,
-          "message": "src/abstain-metadata.mts:52: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${parent.active} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 53,
-          "message": "src/abstain-metadata.mts:53: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${parent.archivedAt} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 53,
-          "message": "src/abstain-metadata.mts:53: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${parent.archivedAt} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 54,
-          "message": "src/abstain-metadata.mts:54: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${parent.note} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 54,
-          "message": "src/abstain-metadata.mts:54: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${parent.note} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 60,
-          "message": "src/abstain-metadata.mts:60: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "line": 101,
+          "message": "src/abstain-metadata.mts:101: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
           "target": "row-lock-order"
         },
         {
           "file": "src/abstain-metadata.mts",
-          "line": 60,
-          "message": "src/abstain-metadata.mts:60: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "line": 101,
+          "message": "src/abstain-metadata.mts:101: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
           "rule": "postgres-no-offset",
           "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 107,
+          "message": "src/abstain-metadata.mts:107: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${localExp.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 107,
+          "message": "src/abstain-metadata.mts:107: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${localExp.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 111,
+          "message": "src/abstain-metadata.mts:111: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${importedExp.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 111,
+          "message": "src/abstain-metadata.mts:111: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${importedExp.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 115,
+          "message": "src/abstain-metadata.mts:115: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${nestedExp.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 115,
+          "message": "src/abstain-metadata.mts:115: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${nestedExp.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 119,
+          "message": "src/abstain-metadata.mts:119: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${runtimeExp.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 119,
+          "message": "src/abstain-metadata.mts:119: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${runtimeExp.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 125,
+          "message": "src/abstain-metadata.mts:125: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${parent.retentionDays} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 125,
+          "message": "src/abstain-metadata.mts:125: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${parent.retentionDays} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 132,
+          "message": "src/abstain-metadata.mts:132: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await tx(`LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 132,
+          "message": "src/abstain-metadata.mts:132: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await tx(`LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 137,
+          "message": "src/abstain-metadata.mts:137: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${parent?.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 137,
+          "message": "src/abstain-metadata.mts:137: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${parent?.table} IN ACCESS EXCLUSIVE MODE`)",
           "target": "offset"
         },
         {
@@ -293,7 +261,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 66,
           "message": "src/abstain-metadata.mts:66: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
           "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
+          "sourceLine": "await query(`LOCK TABLE ${parent.retentionDays} IN ACCESS EXCLUSIVE MODE`)",
           "target": "row-lock-order"
         },
         {
@@ -301,87 +269,119 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 66,
           "message": "src/abstain-metadata.mts:66: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
           "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
+          "sourceLine": "await query(`LOCK TABLE ${parent.retentionDays} IN ACCESS EXCLUSIVE MODE`)",
           "target": "offset"
         },
         {
           "file": "src/abstain-metadata.mts",
-          "line": 72,
-          "message": "src/abstain-metadata.mts:72: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "line": 67,
+          "message": "src/abstain-metadata.mts:67: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${parent.active} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 67,
+          "message": "src/abstain-metadata.mts:67: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${parent.active} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 68,
+          "message": "src/abstain-metadata.mts:68: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${parent.archivedAt} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 68,
+          "message": "src/abstain-metadata.mts:68: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${parent.archivedAt} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 69,
+          "message": "src/abstain-metadata.mts:69: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${parent.note} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 69,
+          "message": "src/abstain-metadata.mts:69: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${parent.note} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 75,
+          "message": "src/abstain-metadata.mts:75: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
           "target": "row-lock-order"
         },
         {
           "file": "src/abstain-metadata.mts",
-          "line": 72,
-          "message": "src/abstain-metadata.mts:72: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "line": 75,
+          "message": "src/abstain-metadata.mts:75: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
           "rule": "postgres-no-offset",
           "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
           "target": "offset"
         },
         {
           "file": "src/abstain-metadata.mts",
-          "line": 79,
-          "message": "src/abstain-metadata.mts:79: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "line": 81,
+          "message": "src/abstain-metadata.mts:81: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
           "target": "row-lock-order"
         },
         {
           "file": "src/abstain-metadata.mts",
-          "line": 79,
-          "message": "src/abstain-metadata.mts:79: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "line": 81,
+          "message": "src/abstain-metadata.mts:81: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
           "rule": "postgres-no-offset",
           "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
           "target": "offset"
         },
         {
           "file": "src/abstain-metadata.mts",
-          "line": 86,
-          "message": "src/abstain-metadata.mts:86: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "line": 87,
+          "message": "src/abstain-metadata.mts:87: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
           "target": "row-lock-order"
         },
         {
           "file": "src/abstain-metadata.mts",
-          "line": 86,
-          "message": "src/abstain-metadata.mts:86: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "line": 87,
+          "message": "src/abstain-metadata.mts:87: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
           "rule": "postgres-no-offset",
           "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
           "target": "offset"
         },
         {
           "file": "src/abstain-metadata.mts",
-          "line": 92,
-          "message": "src/abstain-metadata.mts:92: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "line": 94,
+          "message": "src/abstain-metadata.mts:94: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
           "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${localExp.table} IN ACCESS EXCLUSIVE MODE`)",
+          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
           "target": "row-lock-order"
         },
         {
           "file": "src/abstain-metadata.mts",
-          "line": 92,
-          "message": "src/abstain-metadata.mts:92: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "line": 94,
+          "message": "src/abstain-metadata.mts:94: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
           "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${localExp.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 96,
-          "message": "src/abstain-metadata.mts:96: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${importedExp.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 96,
-          "message": "src/abstain-metadata.mts:96: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${importedExp.table} IN ACCESS EXCLUSIVE MODE`)",
+          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
           "target": "offset"
         },
         {
@@ -546,6 +546,86 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/abstain-optional-clause.mts",
+          "line": 143,
+          "message": "src/abstain-optional-clause.mts:143: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 143,
+          "message": "src/abstain-optional-clause.mts:143: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 157,
+          "message": "src/abstain-optional-clause.mts:157: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 157,
+          "message": "src/abstain-optional-clause.mts:157: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 173,
+          "message": "src/abstain-optional-clause.mts:173: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 173,
+          "message": "src/abstain-optional-clause.mts:173: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 190,
+          "message": "src/abstain-optional-clause.mts:190: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 190,
+          "message": "src/abstain-optional-clause.mts:190: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 205,
+          "message": "src/abstain-optional-clause.mts:205: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 205,
+          "message": "src/abstain-optional-clause.mts:205: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
           "line": 26,
           "message": "src/abstain-optional-clause.mts:26: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail",
           "rule": "postgres-lock-ordering",
@@ -640,7 +720,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "sqlSkippedStatements": {
-        "postgres-no-offset": 31
+        "postgres-no-offset": 36
       },
       "sqlVerdicts": [
         {
@@ -1788,8 +1868,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            1513,
-            1581
+            2201,
+            2269
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -1819,8 +1899,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            1590,
-            1651
+            2278,
+            2339
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -1850,8 +1930,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            1660,
-            1725
+            2348,
+            2413
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -1881,8 +1961,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            1734,
-            1793
+            2422,
+            2481
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -1912,8 +1992,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            1976,
-            2036
+            2664,
+            2724
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -1943,8 +2023,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            2210,
-            2270
+            2898,
+            2958
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -1974,8 +2054,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            2446,
-            2506
+            3134,
+            3194
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -2005,8 +2085,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            2701,
-            2761
+            3399,
+            3459
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -2036,8 +2116,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            2987,
-            3047
+            3694,
+            3754
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -2067,8 +2147,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            3236,
-            3298
+            3943,
+            4005
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -2098,8 +2178,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            3430,
-            3495
+            4137,
+            4202
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -2129,8 +2209,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            3627,
-            3690
+            4334,
+            4397
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -2160,8 +2240,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            3819,
-            3883
+            4526,
+            4590
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -2191,8 +2271,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            4066,
-            4134
+            4773,
+            4841
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -2222,8 +2302,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            4268,
-            4318
+            4975,
+            5025
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -2253,8 +2333,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-lock-ordering",
           "span": [
-            4448,
-            4509
+            5164,
+            5225
           ],
           "status": "abstain",
           "subcheck": "row-lock-order"
@@ -2284,8 +2364,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            1513,
-            1581
+            2201,
+            2269
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -2315,8 +2395,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            1590,
-            1651
+            2278,
+            2339
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -2346,8 +2426,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            1660,
-            1725
+            2348,
+            2413
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -2377,8 +2457,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            1734,
-            1793
+            2422,
+            2481
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -2408,8 +2488,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            1976,
-            2036
+            2664,
+            2724
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -2439,8 +2519,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            2210,
-            2270
+            2898,
+            2958
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -2470,8 +2550,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            2446,
-            2506
+            3134,
+            3194
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -2501,8 +2581,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            2701,
-            2761
+            3399,
+            3459
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -2532,8 +2612,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            2987,
-            3047
+            3694,
+            3754
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -2563,8 +2643,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            3236,
-            3298
+            3943,
+            4005
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -2594,8 +2674,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            3430,
-            3495
+            4137,
+            4202
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -2625,8 +2705,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            3627,
-            3690
+            4334,
+            4397
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -2656,8 +2736,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            3819,
-            3883
+            4526,
+            4590
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -2687,8 +2767,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            4066,
-            4134
+            4773,
+            4841
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -2718,8 +2798,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            4268,
-            4318
+            4975,
+            5025
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -2749,8 +2829,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-offset",
           "span": [
-            4448,
-            4509
+            5164,
+            5225
           ],
           "status": "abstain",
           "subcheck": "offset"
@@ -3398,6 +3478,161 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "residualReasons": [
             "opaque-sql-tail"
           ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            4013,
+            4177
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            4433,
+            4597
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            4856,
+            5020
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            5297,
+            5461
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            5754,
+            5918
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
           "rule": "postgres-no-offset",
           "span": [
             1755,
@@ -3557,6 +3792,161 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             3582,
             3746
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            4013,
+            4177
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            4433,
+            4597
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            4856,
+            5020
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            5297,
+            5461
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            5754,
+            5918
           ],
           "status": "abstain",
           "subcheck": "offset"

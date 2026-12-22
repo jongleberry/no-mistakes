@@ -1,12 +1,13 @@
 "use strict";
 
 const { typeAnnotation, typeName } = require("../react-node-types");
-const { isTransparentExpression, unwrapExpression } = require("./async-ast");
+const { unwrapExpression } = require("./async-ast");
 const {
   memberPropertyName,
   repoRelativeFilename,
   stringMatches,
 } = require("./module-mock-helpers");
+const { enclosingExportContainer } = require("./nullable-fetch-wrapper-cache");
 
 function compilePatterns(patterns = []) {
   return patterns.flatMap((pattern) => {
@@ -88,29 +89,27 @@ function returnTypeAnnotation(node) {
     : null;
 }
 
-function variableDeclarator(node) {
-  let parent = node?.parent;
-  while (isTransparentExpression(parent)) parent = parent.parent;
-  return parent?.type === "VariableDeclarator" ? parent : null;
+function variableDeclarator(node, context) {
+  const container = enclosingExportContainer(node, context);
+  return container?.type === "VariableDeclarator" ? container : null;
 }
 
-function variableDeclaration(node) {
-  const declarator = variableDeclarator(node);
-  return declarator?.parent?.type === "VariableDeclaration" ? declarator.parent : null;
-}
-
-function isExportedFunction(node) {
-  if (node.parent?.type === "ExportDefaultDeclaration") return true;
+function isExportedFunction(node, context) {
+  const container = enclosingExportContainer(node, context);
+  if (container?.type === "ExportDefaultDeclaration") return true;
   if (node.type === "FunctionDeclaration") {
     return node.parent?.type === "ExportNamedDeclaration";
   }
-  const declaration = variableDeclaration(node);
-  return declaration?.parent?.type === "ExportNamedDeclaration";
+  return (
+    container?.type === "VariableDeclarator" &&
+    container.parent?.type === "VariableDeclaration" &&
+    container.parent.parent?.type === "ExportNamedDeclaration"
+  );
 }
 
-function functionName(node) {
+function functionName(node, context) {
   if (node.type === "FunctionDeclaration") return node.id?.name || null;
-  const declarator = variableDeclarator(node);
+  const declarator = variableDeclarator(node, context);
   return declarator?.id?.type === "Identifier" ? declarator.id.name : null;
 }
 
@@ -122,10 +121,10 @@ function functionTypeReturn(type, functionTypes = new Map()) {
   return null;
 }
 
-function functionReturnAnnotation(node, functionTypes = new Map()) {
+function functionReturnAnnotation(node, functionTypes = new Map(), context) {
   const direct = returnTypeAnnotation(node);
   if (direct) return direct;
-  const declarator = variableDeclarator(node);
+  const declarator = variableDeclarator(node, context);
   return declarator?.id ? functionTypeReturn(typeAnnotation(declarator.id), functionTypes) : null;
 }
 

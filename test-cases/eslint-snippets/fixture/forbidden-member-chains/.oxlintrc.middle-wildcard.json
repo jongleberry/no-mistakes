@@ -1,0 +1,27 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": { "correctness": "off" },
+  "rules": {
+    "no-mistakes/forbidden-member-chains": [
+      "error",
+      {
+        "chains": [
+          { "path": "caches.*.delete", "message": "Use the cache invalidation helper." },
+          {
+            "receiver": "*",
+            "path": ["stores", "*", "clear"],
+            "message": "Use the store reset helper."
+          },
+          { "receiver": "records", "path": "*.entry", "message": "Use the entry helper." },
+          { "path": "*panel.open", "message": "Use the literal star-panel helper." },
+          { "path": "records.a*b.entry", "message": "Use the literal star-segment helper." }
+        ]
+      }
+    ]
+  }
+}

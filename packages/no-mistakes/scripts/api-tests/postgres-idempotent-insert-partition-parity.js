@@ -23,7 +23,9 @@ function normalizeFindings(findings) {
 }
 
 function runPsql(url, args) {
-  execFileSync("psql", [url, "-X", "-q", "-v", "ON_ERROR_STOP=1", ...args]);
+  return execFileSync("psql", [url, "-X", "-q", "-t", "-A", "-v", "ON_ERROR_STOP=1", ...args], {
+    encoding: "utf8",
+  }).trim();
 }
 
 test(
@@ -84,17 +86,20 @@ test(
         runPsql(url.toString(), [
           "-c",
           [
-            "CREATE FUNCTION fn_stamp_event() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;",
-            "CREATE FUNCTION fn_replay_safe() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;",
-            "CREATE FUNCTION fn_recreated_unsafe() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;",
-            "CREATE FUNCTION fn_parent_stmt() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$;",
-            "CREATE FUNCTION fn_leaf_own() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;",
-            "CREATE TABLE events (id int NOT NULL, PRIMARY KEY (id)) PARTITION BY RANGE (id);",
+            "CREATE TABLE fired_log (seq bigserial PRIMARY KEY, fn_name text NOT NULL);",
+            "CREATE TABLE scopes (id int PRIMARY KEY);",
+            "CREATE FUNCTION fn_stamp_event() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO fired_log (fn_name) VALUES ('fn_stamp_event'); RETURN NEW; END $$;",
+            "CREATE FUNCTION fn_replay_safe() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO fired_log (fn_name) VALUES ('fn_replay_safe'); RETURN NEW; END $$;",
+            "CREATE FUNCTION fn_recreated_unsafe() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO fired_log (fn_name) VALUES ('fn_recreated_unsafe'); RETURN NEW; END $$;",
+            "CREATE FUNCTION fn_parent_stmt() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO fired_log (fn_name) VALUES ('fn_parent_stmt'); RETURN NULL; END $$;",
+            "CREATE FUNCTION fn_leaf_own() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO fired_log (fn_name) VALUES ('fn_leaf_own'); RETURN NEW; END $$;",
+            "CREATE TABLE events (id int NOT NULL, scope_id int, PRIMARY KEY (id)) PARTITION BY RANGE (id);",
             "CREATE TABLE events_2026 PARTITION OF events FOR VALUES FROM (1) TO (1000) PARTITION BY RANGE (id);",
-            "CREATE TABLE events_2026_q1 PARTITION OF events_2026 FOR VALUES FROM (1) TO (500);",
+            "CREATE TABLE events_2026_q1 PARTITION OF events_2026 (FOREIGN KEY (scope_id) REFERENCES scopes (id)) FOR VALUES FROM (1) TO (500);",
+            "CREATE TABLE events_2026_q2 PARTITION OF events_2026 FOR VALUES FROM (500) TO (1000);",
             "CREATE TRIGGER events_row_guard BEFORE INSERT ON events FOR EACH ROW EXECUTE FUNCTION fn_stamp_event();",
             "CREATE TRIGGER events_stmt_guard BEFORE INSERT ON events FOR EACH STATEMENT EXECUTE FUNCTION fn_parent_stmt();",
-            "CREATE TRIGGER events_2026_q1_own_guard BEFORE INSERT ON events_2026_q1 FOR EACH ROW EXECUTE FUNCTION fn_leaf_own();",
+            "CREATE TRIGGER z_events_2026_q1_own_guard BEFORE INSERT ON events_2026_q1 FOR EACH ROW EXECUTE FUNCTION fn_leaf_own();",
           ].join("\n"),
         ]);
         process.env.NM_PARTITION_PARITY_DB_URL = url.toString();
@@ -109,28 +114,45 @@ test(
         assert.equal(liveCatalog.tables.events_2026.triggers.events_stmt_guard, undefined);
         assert.ok(liveCatalog.tables.events_2026_q1.triggers.events_row_guard);
         assert.equal(liveCatalog.tables.events_2026_q1.triggers.events_stmt_guard, undefined);
-        assert.ok(liveCatalog.tables.events_2026_q1.triggers.events_2026_q1_own_guard);
+        assert.ok(liveCatalog.tables.events_2026_q1.triggers.z_events_2026_q1_own_guard);
 
+        const steps = [
+          [
+            "INSERT INTO events_2026_q1 (id) VALUES (1) ON CONFLICT (id) DO NOTHING;",
+            ["fn_leaf_own", "fn_stamp_event"],
+          ],
+          [
+            "CREATE OR REPLACE TRIGGER events_row_guard BEFORE INSERT ON events FOR EACH ROW EXECUTE FUNCTION fn_replay_safe();",
+            null,
+          ],
+          [
+            "INSERT INTO events_2026 (id) VALUES (501) ON CONFLICT (id) DO NOTHING;",
+            ["fn_replay_safe"],
+          ],
+          ["DROP TRIGGER events_row_guard ON events;", null],
+          [
+            "INSERT INTO events_2026_q1 (id) VALUES (2) ON CONFLICT (id) DO NOTHING;",
+            ["fn_leaf_own"],
+          ],
+          ["DROP TRIGGER z_events_2026_q1_own_guard ON events_2026_q1;", null],
+          ["INSERT INTO events_2026_q1 (id) VALUES (3) ON CONFLICT (id) DO NOTHING;", []],
+          [
+            "CREATE TRIGGER events_row_guard BEFORE INSERT ON events FOR EACH ROW EXECUTE FUNCTION fn_recreated_unsafe();",
+            null,
+          ],
+          [
+            "INSERT INTO events_2026_q1 (id) VALUES (4) ON CONFLICT (id) DO NOTHING;",
+            ["fn_recreated_unsafe"],
+          ],
+          [
+            "INSERT INTO events (id) VALUES (5) ON CONFLICT (id) DO NOTHING;",
+            ["fn_parent_stmt", "fn_recreated_unsafe"],
+          ],
+        ];
         const liveTimeline = await cjs.postgresIdempotentInsert({
           catalog: liveCatalog,
           replaySafeTriggerFunctions: ["fn_replay_safe"],
-          inputs: [
-            {
-              fileName: "001.sql",
-              sql: [
-                "INSERT INTO events_2026_q1 (id) VALUES (1) ON CONFLICT (id) DO NOTHING;",
-                "CREATE OR REPLACE TRIGGER events_row_guard BEFORE INSERT ON events FOR EACH ROW EXECUTE FUNCTION fn_replay_safe();",
-                "INSERT INTO events_2026 (id) VALUES (501) ON CONFLICT (id) DO NOTHING;",
-                "DROP TRIGGER events_row_guard ON events;",
-                "INSERT INTO events_2026_q1 (id) VALUES (2) ON CONFLICT (id) DO NOTHING;",
-                "DROP TRIGGER events_2026_q1_own_guard ON events_2026_q1;",
-                "INSERT INTO events_2026_q1 (id) VALUES (3) ON CONFLICT (id) DO NOTHING;",
-                "CREATE TRIGGER events_row_guard BEFORE INSERT ON events FOR EACH ROW EXECUTE FUNCTION fn_recreated_unsafe();",
-                "INSERT INTO events_2026_q1 (id) VALUES (4) ON CONFLICT (id) DO NOTHING;",
-                "INSERT INTO events (id) VALUES (5) ON CONFLICT (id) DO NOTHING;",
-              ].join("\n"),
-            },
-          ],
+          inputs: [{ fileName: "001.sql", sql: steps.map(([stmt]) => stmt).join("\n") }],
         });
         assert.deepEqual(
           liveTimeline.findings.map((f) => [f.line, f.message]),
@@ -144,6 +166,16 @@ test(
             [10, "001.sql:10: statement-level trigger fn_parent_stmt fires on every replay"],
           ],
         );
+        for (const [stmt, expectedReplayFirings] of steps) {
+          runPsql(url.toString(), ["-c", stmt]);
+          if (expectedReplayFirings !== null) {
+            const actual = runPsql(url.toString(), [
+              "-c",
+              `TRUNCATE fired_log; ${stmt} SELECT coalesce(string_agg(fn_name, ',' ORDER BY fn_name), '') FROM fired_log;`,
+            ]);
+            assert.deepEqual(actual ? actual.split(",") : [], expectedReplayFirings, stmt);
+          }
+        }
       } finally {
         delete process.env.NM_PARTITION_PARITY_DB_URL;
         runPsql(adminUrl, ["-c", `DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`]);

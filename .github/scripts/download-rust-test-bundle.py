@@ -8,16 +8,19 @@ import subprocess
 import tempfile
 import time
 
-from native_runtime_archive import DownloadError, extract, partial_bytes, verify
+from native_runtime_archive import (
+    DownloadError, HTTP_ERROR, RANGE_UNSUPPORTED, content_range_total, extract,
+    is_range_rejection, partial_bytes, split_response_headers, validate_resume, verify,
+)
 
 # Leave time for verification and failure diagnostics within the five-minute step.
 OVERALL_SECONDS = 285
 FIRST_ATTEMPT_SECONDS = 120
-ATTEMPTS = 2
+ATTEMPTS = 6
+RETRY_DELAY_SECONDS = 1
 STALL_SECONDS = 15
 MIN_BYTES_PER_SECOND = 512 * 1024
-TRANSIENT_CURL_EXITS = {6, 7, 18, 28, 52, 55, 56}
-HTTP_ERROR = 22
+TRANSIENT_CURL_EXITS = {6, 7, 18, 28, 35, 52, 55, 56}
 
 
 class Deadline:
@@ -31,20 +34,42 @@ class Deadline:
         return seconds
 
 
-def transfer_attempt(url, config, archive, deadline, attempt):
-    archive.unlink(missing_ok=True)
+def transfer_attempt(url, config, archive, deadline, attempt, resume=True):
+    if not resume:
+        archive.unlink(missing_ok=True)
+    offset = partial_bytes(archive)
+    resuming = resume and offset > 0
     # Curl exit 28 takes the transient retry path before the shared deadline.
-    limit = ["--max-time", str(FIRST_ATTEMPT_SECONDS)] if attempt == 1 else []
+    limit = ["--max-time", str(FIRST_ATTEMPT_SECONDS)] if attempt < ATTEMPTS else []
+    extra = ["--continue-at", "-", "--dump-header", "-"] if resuming else []
     timeout = deadline.remaining()
     started = time.monotonic()
     try:
-        subprocess.run(
+        result = subprocess.run(
             ["curl", "--disable", "--config", "-", "--fail", "--location",
              "--silent", "--show-error", "--connect-timeout", "10", "--no-buffer", *limit,
              "--speed-limit", str(MIN_BYTES_PER_SECOND), "--speed-time", str(STALL_SECONDS),
-             "--write-out", "%{http_code}", "--output", str(archive), url],
-            input=config, stdout=subprocess.PIPE, text=True, check=True, timeout=timeout,
+             *extra, "--write-out", "%{http_code}", "--output", str(archive), url],
+            input=config, stdout=subprocess.PIPE, text=True, encoding="latin-1",
+            check=True, timeout=timeout,
         )
+    except subprocess.CalledProcessError as error:
+        headers, status = split_response_headers(error.stdout)
+        # Signed redirect Location headers stay in memory and never reach diagnostics.
+        error.stdout = status
+        if resuming and partial_bytes(archive) > offset:
+            validate_resume(headers, offset, None, archive)
+        raise
+    else:
+        headers, status = split_response_headers(result.stdout)
+        if resuming:
+            if status == "416":
+                return headers, status
+            if partial_bytes(archive) > offset:
+                validate_resume(headers, offset, None, archive)
+            elif status != "206":
+                raise subprocess.CalledProcessError(RANGE_UNSUPPORTED, "curl", output=status)
+        return headers, status
     finally:
         print(f"Rust test artifact transfer attempt {attempt}/{ATTEMPTS}: "
               f"{partial_bytes(archive)} bytes in {time.monotonic() - started:.3f}s", flush=True)
@@ -58,17 +83,58 @@ def is_transient(error):
     )
 
 
-def download_archive(url, config, archive, deadline):
-    for attempt in range(1, ATTEMPTS + 1):
+def is_complete_after_416(archive, headers, expected_digest, deadline, curl_succeeded):
+    if expected_digest is not None:
         try:
-            transfer_attempt(url, config, archive, deadline, attempt)
+            verify(archive, expected_digest, deadline)
+        except DownloadError:
+            return False
+        return True
+    total = content_range_total(headers)
+    if total is not None:
+        return partial_bytes(archive) == total
+    return curl_succeeded
+
+
+def download_archive(url, config, archive, deadline, expected_digest=None):
+    resume = True
+    attempt = 1
+    while attempt <= ATTEMPTS:
+        resuming = resume and partial_bytes(archive) > 0
+        try:
+            headers, status = transfer_attempt(url, config, archive, deadline, attempt, resume)
+            if resuming and status == "416":
+                if is_complete_after_416(archive, headers, expected_digest, deadline, True):
+                    print("Rust test artifact already complete after HTTP 416", flush=True)
+                    return
+                print("Restarting Rust test artifact transfer from byte 0 after HTTP 416",
+                      flush=True)
+                archive.unlink(missing_ok=True)
+                resume = False
+                if attempt < ATTEMPTS:
+                    attempt += 1
+                continue
             return
         except subprocess.CalledProcessError as error:
+            if resuming and is_range_rejection(error):
+                if (error.stdout or "") == "416" and is_complete_after_416(
+                        archive, "", expected_digest, deadline, False):
+                    print("Rust test artifact already complete after HTTP 416", flush=True)
+                    return
+                print("Restarting Rust test artifact transfer from byte 0 after range rejection "
+                      f"(curl exit {error.returncode}, HTTP {error.stdout or 'unknown'})",
+                      flush=True)
+                archive.unlink(missing_ok=True)
+                resume = False
+                if attempt < ATTEMPTS:
+                    attempt += 1
+                continue
             if attempt == ATTEMPTS or not is_transient(error):
                 raise
             print(f"Retrying Rust test artifact transfer after curl exit {error.returncode} "
                   f"(HTTP {error.stdout or 'unknown'})", flush=True)
-            time.sleep(min(1, deadline.remaining()))
+            time.sleep(min(RETRY_DELAY_SECONDS, deadline.remaining()))
+            attempt += 1
 
 
 def download():
@@ -92,9 +158,10 @@ def download():
         archive = Path(temporary) / "bundle.zip"
         print(f"Downloading Rust test artifact {artifact_id}", flush=True)
         config = f"header = {json.dumps('Authorization: Bearer ' + token)}\n"
-        download_archive(url, config, archive, deadline)
+        expected_digest = f"sha256:{digest}"
+        download_archive(url, config, archive, deadline, expected_digest=expected_digest)
         downloaded = time.monotonic()
-        verify(archive, f"sha256:{digest}", deadline)
+        verify(archive, expected_digest, deadline)
         verified = time.monotonic()
         extract(archive, destination, deadline)
         extracted = time.monotonic()

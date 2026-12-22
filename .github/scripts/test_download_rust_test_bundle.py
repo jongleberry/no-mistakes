@@ -1,4 +1,4 @@
-"""Exercise Rust bundle retries with real curl transfers over loopback."""
+"""Exercise Rust bundle retries and resume with real curl transfers over loopback."""
 
 import base64
 from contextlib import chdir, redirect_stdout
@@ -33,17 +33,21 @@ class RustTestBundleDownloadTests(unittest.TestCase):
         self.output = self.enterContext(redirect_stdout(StringIO()))
         self.enterContext(patch.object(bundle, "STALL_SECONDS", 1))
         # A missing stall option should fail this test without waiting 285 seconds.
-        self.enterContext(patch.object(bundle, "OVERALL_SECONDS", 8))
+        self.enterContext(patch.object(bundle, "OVERALL_SECONDS", 12))
+        self.enterContext(patch.object(bundle, "RETRY_DELAY_SECONDS", 0))
         self.enterContext(patch.dict("os.environ", {"NO_PROXY": "127.0.0.1"}))
         self.attempts = []
+        self.ranges = []
         self.release = Event()
 
     def url(self, respond):
         attempts = self.attempts
+        ranges = self.ranges
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
                 attempts.append(self.path)
+                ranges.append(self.headers.get("Range"))
                 respond(self, len(attempts))
 
             def log_message(self, *_args):
@@ -58,18 +62,42 @@ class RustTestBundleDownloadTests(unittest.TestCase):
         self.addCleanup(self.release.set)
         return f"http://127.0.0.1:{server.server_port}/artifact"
 
-    def respond(self, handler, stall):
+    def respond(self, handler, stall=False, supports_range=True, payload=ARCHIVE, cut_after=None):
+        range_header = handler.headers.get("Range")
+        if range_header and supports_range and range_header.startswith("bytes="):
+            start = int(range_header[6:].split("-", 1)[0])
+            if start >= len(payload):
+                handler.send_response(416)
+                handler.send_header("Content-Range", f"bytes */{len(payload)}")
+                handler.send_header("Content-Length", "0")
+                handler.end_headers()
+                return
+            remaining = payload[start:]
+            handler.send_response(206)
+            handler.send_header("Content-Range", f"bytes {start}-{len(payload) - 1}/{len(payload)}")
+            handler.send_header("Content-Length", str(len(remaining)))
+            handler.end_headers()
+            body = remaining[:cut_after] if cut_after is not None else (
+                remaining[:7] if stall else remaining)
+            handler.wfile.write(body)
+            handler.wfile.flush()
+            if stall:
+                self.release.wait(13)
+            return
         handler.send_response(200)
-        handler.send_header("Content-Length", str(len(ARCHIVE)))
+        handler.send_header("Content-Length", str(len(payload)))
         handler.end_headers()
-        handler.wfile.write(ARCHIVE[:7] if stall else ARCHIVE)
+        body = payload[:cut_after] if cut_after is not None else (
+            payload[:7] if stall else payload)
+        handler.wfile.write(body)
         handler.wfile.flush()
         if stall:
-            self.release.wait(9)
+            self.release.wait(13)
 
-    def fetch(self, respond):
+    def fetch(self, respond, expected_digest=None):
         bundle.download_archive(self.url(respond), "", self.archive,
-                                bundle.Deadline(time.monotonic()))
+                                bundle.Deadline(time.monotonic()),
+                                expected_digest=expected_digest)
 
     def test_attempt_budget(self):
         # Keep the speed detector outside the test window, like a slow moving stream.
@@ -78,28 +106,127 @@ class RustTestBundleDownloadTests(unittest.TestCase):
         cases = json.loads(FIXTURE.with_name("rust-attempt-budget.json").read_text())
         for case in cases:
             self.attempts.clear()
+            self.archive.unlink(missing_ok=True)
             self.fetch(lambda handler, attempt: self.respond(
                 handler, stall=case["slowFirst"] and attempt == 1))
             self.assertEqual(len(self.attempts), case["attempts"])
             self.assertEqual(self.archive.read_bytes(), ARCHIVE)
 
-    def test_partial_stall_restarts_and_completes(self):
+    def test_partial_stall_resumes_and_completes(self):
         self.fetch(lambda handler, attempt: self.respond(handler, stall=(attempt == 1)))
 
         self.assertEqual(self.archive.read_bytes(), ARCHIVE)
         self.assertEqual(len(self.attempts), 2)
+        self.assertEqual(self.ranges, [None, "bytes=7-"])
         log = self.output.getvalue()
-        self.assertRegex(log, r"attempt 1/2: 7 bytes in [0-9.]+s")
+        self.assertRegex(log, rf"attempt 1/{bundle.ATTEMPTS}: 7 bytes in [0-9.]+s")
         self.assertIn("Retrying Rust test artifact transfer after curl exit 28", log)
-        self.assertRegex(log, rf"attempt 2/2: {len(ARCHIVE)} bytes in [0-9.]+s")
+        self.assertRegex(log, rf"attempt 2/{bundle.ATTEMPTS}: {len(ARCHIVE)} bytes in [0-9.]+s")
 
-    def test_persistent_stall_fails_after_one_retry(self):
+    def test_cut_connection_resumes_with_fresh_signed_url_each_attempt(self):
+        signed_hits = []
+        api_hits = 0
+
+        def serve(handler, _request_count):
+            nonlocal api_hits
+            if handler.path == "/artifact":
+                api_hits += 1
+                handler.send_response(302)
+                handler.send_header("Location", f"/signed-{api_hits}?sig=secret-sig-{api_hits}")
+                handler.end_headers()
+                return
+            signed_hits.append((handler.path, handler.headers.get("Range")))
+            if len(signed_hits) == 1:
+                self.respond(handler, cut_after=7)
+            elif len(signed_hits) == 2:
+                self.respond(handler, cut_after=10)
+            else:
+                self.respond(handler)
+
+        self.download(serve, token="secret-bearer-token")
+        payload = Path("target/merge-queue-bundle/suite.tar.zst")
+        self.assertEqual(payload.read_bytes(), b"saved test payload")
+        self.assertEqual(api_hits, 3)
+        self.assertEqual(signed_hits, [
+            ("/signed-1?sig=secret-sig-1", None),
+            ("/signed-2?sig=secret-sig-2", "bytes=7-"),
+            ("/signed-3?sig=secret-sig-3", "bytes=17-"),
+        ])
+        log = self.output.getvalue()
+        self.assertNotIn("secret-bearer-token", log)
+        self.assertNotIn("secret-sig-", log)
+
+    def test_server_ignoring_range_after_redirect_restarts_from_zero(self):
+        signed_hits = []
+        api_hits = 0
+
+        def serve(handler, _request_count):
+            nonlocal api_hits
+            if handler.path == "/artifact":
+                api_hits += 1
+                handler.send_response(302)
+                handler.send_header("Location", f"/signed-{api_hits}?sig=secret-sig-{api_hits}")
+                handler.end_headers()
+                return
+            signed_hits.append((handler.path, handler.headers.get("Range")))
+            if len(signed_hits) == 1:
+                self.respond(handler, supports_range=False, cut_after=7)
+            else:
+                self.respond(handler, supports_range=False)
+
+        self.download(serve)
+        payload = Path("target/merge-queue-bundle/suite.tar.zst")
+        self.assertEqual(payload.read_bytes(), b"saved test payload")
+        self.assertEqual(api_hits, 3)
+        self.assertEqual(signed_hits, [
+            ("/signed-1?sig=secret-sig-1", None),
+            ("/signed-2?sig=secret-sig-2", "bytes=7-"),
+            ("/signed-3?sig=secret-sig-3", None),
+        ])
+        log = self.output.getvalue()
+        self.assertIn("Restarting Rust test artifact transfer from byte 0 after range rejection", log)
+        self.assertNotIn("secret-sig-", log)
+
+    def test_complete_partial_file_succeeds_after_http_416(self):
+        self.archive.write_bytes(ARCHIVE)
+        self.fetch(lambda handler, _attempt: self.respond(handler),
+                   expected_digest=f"sha256:{DIGEST}")
+
+        self.assertEqual(self.archive.read_bytes(), ARCHIVE)
+        self.assertEqual(len(self.attempts), 1)
+        self.assertEqual(self.ranges, [f"bytes={len(ARCHIVE)}-"])
+        self.assertIn("already complete after HTTP 416", self.output.getvalue())
+
+    def test_complete_partial_file_succeeds_after_curl_exit_22_http_416(self):
+        self.archive.write_bytes(ARCHIVE)
+        error = subprocess.CalledProcessError(22, ["curl"], output="416")
+        with patch.object(bundle, "transfer_attempt", side_effect=error):
+            bundle.download_archive("http://127.0.0.1/artifact", "", self.archive,
+                                    bundle.Deadline(time.monotonic()),
+                                    expected_digest=f"sha256:{DIGEST}")
+
+        self.assertEqual(self.archive.read_bytes(), ARCHIVE)
+        self.assertIn("already complete after HTTP 416", self.output.getvalue())
+
+    def test_corrupt_partial_file_on_416_restarts_from_zero(self):
+        self.archive.write_bytes(ARCHIVE + b"corrupt-tail")
+        self.fetch(lambda handler, _attempt: self.respond(handler),
+                   expected_digest=f"sha256:{DIGEST}")
+
+        self.assertEqual(self.archive.read_bytes(), ARCHIVE)
+        self.assertEqual(len(self.attempts), 2)
+        self.assertEqual(self.ranges, [f"bytes={len(ARCHIVE) + 12}-", None])
+        self.assertIn("Restarting Rust test artifact transfer from byte 0 after HTTP 416",
+                      self.output.getvalue())
+
+    def test_persistent_stall_fails_after_attempt_limit(self):
         with self.assertRaises(subprocess.CalledProcessError) as failure:
             self.fetch(lambda handler, _attempt: self.respond(handler, stall=True))
 
         self.assertEqual(failure.exception.returncode, 28)
-        self.assertEqual(len(self.attempts), 2)
-        self.assertRegex(self.output.getvalue(), r"attempt 2/2: 7 bytes in [0-9.]+s")
+        self.assertEqual(len(self.attempts), bundle.ATTEMPTS)
+        self.assertRegex(self.output.getvalue(),
+                         rf"attempt {bundle.ATTEMPTS}/{bundle.ATTEMPTS}: [0-9]+ bytes in [0-9.]+s")
 
     def test_overall_deadline_is_fatal(self):
         with patch.object(bundle, "OVERALL_SECONDS", 2), patch.object(bundle, "STALL_SECONDS", 10):
@@ -107,7 +234,7 @@ class RustTestBundleDownloadTests(unittest.TestCase):
                 self.download(lambda handler, _attempt: self.respond(handler, stall=True))
 
         self.assertEqual(len(self.attempts), 1)
-        self.assertRegex(self.output.getvalue(), r"attempt 1/2: 7 bytes in [0-9.]+s")
+        self.assertRegex(self.output.getvalue(), rf"attempt 1/{bundle.ATTEMPTS}: 7 bytes in [0-9.]+s")
         self.assertFalse(self.temporary_archive.parent.exists())
         self.assertNotIn("Retrying", self.output.getvalue())
 
@@ -119,17 +246,17 @@ class RustTestBundleDownloadTests(unittest.TestCase):
         self.assertEqual(len(self.attempts), 1)
         self.assertNotIn("Retrying", self.output.getvalue())
 
-    def download(self, respond, digest=DIGEST):
+    def download(self, respond, digest=DIGEST, token="fixture"):
         self.enterContext(patch.dict("os.environ", {
             "ARTIFACT_ID": "123", "ARTIFACT_DIGEST": digest,
-            "GH_TOKEN": "fixture", "GITHUB_REPOSITORY": "fixture/repo",
+            "GH_TOKEN": token, "GITHUB_REPOSITORY": "fixture/repo",
         }))
         local = self.url(respond)
         transfer = bundle.download_archive
 
-        def redirect(_url, _config, archive, deadline):
+        def redirect(_url, config, archive, deadline, expected_digest=None):
             self.temporary_archive = archive
-            transfer(local, "", archive, deadline)
+            transfer(local, config, archive, deadline, expected_digest=expected_digest)
 
         with patch.object(bundle, "download_archive", redirect):
             bundle.download()
@@ -175,6 +302,16 @@ class RustTestBundleDownloadTests(unittest.TestCase):
         self.assertFalse(Path("target").exists())
         self.assertFalse(self.temporary_archive.parent.exists())
 
+    def test_wrong_checksum_after_resume_prevents_extraction(self):
+        with self.assertRaisesRegex(bundle.DownloadError, "SHA256 mismatch"):
+            self.download(
+                lambda handler, attempt: self.respond(handler, cut_after=7 if attempt == 1 else None),
+                "0" * 64,
+            )
+        self.assertEqual(self.ranges, [None, "bytes=7-"])
+        self.assertFalse(Path("target").exists())
+        self.assertFalse(self.temporary_archive.parent.exists())
+
     def test_truncated_response_is_fatal(self):
         def truncate(handler, _attempt):
             handler.send_response(200)
@@ -185,5 +322,6 @@ class RustTestBundleDownloadTests(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError) as failure:
             self.download(truncate)
         self.assertEqual(failure.exception.returncode, 18)
-        self.assertRegex(self.output.getvalue(), r"attempt 2/2: 7 bytes in [0-9.]+s")
+        self.assertRegex(self.output.getvalue(),
+                         rf"attempt {bundle.ATTEMPTS}/{bundle.ATTEMPTS}: 7 bytes in [0-9.]+s")
         self.assertFalse(self.temporary_archive.parent.exists())

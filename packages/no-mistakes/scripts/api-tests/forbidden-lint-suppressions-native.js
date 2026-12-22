@@ -151,6 +151,7 @@ for (const config of ["default", "blanket", "broken"]) {
     async () => {
       await assertNativeCheckParity({
         addon,
+        staticProjects: true,
         fixtureRelativeDir: "../../../../test-cases/rules/forbidden-lint-suppressions/native",
         configName: config,
         tempPrefix: "no-mistakes-native-suppression-parity-",

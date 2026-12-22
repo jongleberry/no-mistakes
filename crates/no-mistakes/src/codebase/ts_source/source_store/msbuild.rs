@@ -5,19 +5,18 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
 type Evaluation = Result<DotnetProjectFacts, String>;
-pub(super) type Slots = DashMap<(PathBuf, String), Arc<OnceLock<Evaluation>>>;
+pub(super) type Slots = DashMap<PathBuf, Arc<OnceLock<Evaluation>>>;
 
 impl SourceStore {
-    // Share the SDK result across selection and diagnostics. Errors name the configured
+    // Share the SDK result across aliases, selection and diagnostics. Errors name the
     // project. Inventory filtering, test overrides and static fallback stay caller-local.
     pub(crate) fn msbuild_project(
         &self,
         path: &Path,
-        name: &str,
         evaluate: impl FnOnce() -> Evaluation,
     ) -> Evaluation {
         self.increment("msbuild.requests", 1);
-        let key = (path.to_path_buf(), name.to_owned());
+        let key = path.to_path_buf();
         once_lock_slot(self.msbuild.get_or_init(DashMap::new), key)
             .get_or_init(|| {
                 self.increment("msbuild.evaluations", 1);

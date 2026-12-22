@@ -1229,8 +1229,34 @@ Literal analysis requires a proven Npgsql connection or data source. A transacti
 may be omitted, explicitly null, or a proven `NpgsqlTransaction`. Configured
 calls with unproven receivers, connections or transactions follow
 `unanalyzableSql`, as do computed SQL and compound `CommandText` writes.
-C# files rejected by the parser appear under incomplete analysis
-alongside findings from the other files.
+A call is narrowed away only when its receiver chain is concretely rooted in
+an unrecognized constructor, method, or factory and no opaque receiver takes
+part in that chain. Such a receiver is analyzed when a proven Npgsql type
+annotation establishes it, when its factory or method name is listed in
+`executorFactoryNames`, or when its constructor, annotated type, or generic
+type argument is listed in `executorTypeNames`. This keeps unrelated receivers
+such as a cache or search-index factory out of PostgreSQL reports while
+configured database factories and annotated factory results remain explicit.
+
+Opaque or driver-derived receivers never disappear: parameters, members,
+receiverless calls, aliases of those receivers, and method chains beginning
+from a proven Npgsql receiver all follow `unanalyzableSql`. Npgsql lifecycle
+methods (`OpenConnection`, `CreateCommand`, `CreateBatch`, or `BeginTransaction`,
+including async spellings) stay candidates only when their receiver is opaque
+or driver-derived; on a receiver rooted in an unrecognized factory they are
+dropped with it unless that factory is listed in `executorFactoryNames`.
+`ConfigureAwait`
+is transparent when the frontend follows an `OpenConnectionAsync` chain. A
+declared type such as `DbCommand` is evidence for `executorTypeNames`, but a
+non-Npgsql declared type by itself cannot narrow a call. `NpgsqlDataSourceBuilder`,
+`NpgsqlSlimDataSourceBuilder`, and `NpgsqlBatch` are driver roots even though
+their runtime configuration cannot be inspected, so executor chains rooted in
+them remain unresolved under `unanalyzableSql` rather than disappearing. On
+reassignment, the frontend reapplies a tracked declared or constructor-inferred
+type and drops the prior value's command state and factory evidence; an
+unresolvable replacement stays opaque rather than becoming type-only evidence.
+C# files rejected by the parser appear under incomplete analysis alongside
+findings from the other files.
 
 ### Swift PostgresNIO executors
 
@@ -1241,17 +1267,33 @@ Configure `importSpecifier: PostgresNIO`, `executorNames` selecting any of
 sources. Use `effort: max` for statement checks with a low-effort mode. The
 Swift frontend follows `import PostgresNIO` (or explicit `PostgresNIO.*`
 imports and qualified types) to prove `PostgresClient` and `PostgresConnection`
-bindings and connection/transaction closures (`withConnection`, `withTransaction`,
-including shorthand `$0`).
+bindings, direct `PostgresClient` executor calls, and connection/transaction
+closures (`withConnection`, `withTransaction`, including shorthand `$0`).
 
 Plain single-line and multiline string literals and `PostgresQuery(unsafeSQL:)`
 literals are analyzed at their SQL source lines. Interpolated or computed SQL and
 configured calls on unproven receivers follow `unanalyzableSql`. This includes
 connections from other modules, unknown closure parameters and shadowed names.
-Keep `include` and `executorNames` narrow because unrelated calls with matching
-names can also produce unresolved reports.
-Swift files rejected by the parser appear under incomplete
-analysis alongside findings from the other files.
+A call is narrowed away only when its receiver chain is concretely rooted in
+an unrecognized constructor, method, or factory and no opaque receiver takes
+part in that chain. Such a receiver is analyzed when a proven PostgresNIO type
+annotation establishes it, when its constructor, factory, or method callee is
+listed in `executorFactoryNames`, or when its annotated type is listed in
+`executorTypeNames`. Thus `Cache().query(...)` and
+`makeSearchIndex().query(...)` are not PostgreSQL findings unless those names
+are configured, while a configured database factory or a `PostgresConnection`
+annotation remains visible. That evidence also propagates through
+`withConnection` and `withTransaction` closure receivers.
+
+Opaque or driver-derived receivers never disappear: parameters, members,
+receiverless calls, aliases of those receivers, unknown closure parameters,
+shadowed names, and method chains beginning from a proven PostgresNIO receiver
+all follow `unanalyzableSql`. Keep `include` and `executorNames` narrow because
+unrelated calls with matching names can otherwise produce unresolved reports. On
+reassignment, the frontend reapplies a tracked explicit type annotation and
+drops the prior value's factory evidence; an unresolvable replacement stays
+opaque rather than becoming type-only evidence. Swift files rejected by the
+parser appear under incomplete analysis alongside findings from the other files.
 
 ### PostgreSQL executor selection
 

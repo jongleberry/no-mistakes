@@ -176,6 +176,7 @@ impl EmbeddedSqlCall {
                                 .into_iter()
                                 .collect(),
                             identifier_failure: self.identifier_failure.clone(),
+                            unproven_receiver_evidence: self.unproven_receiver_evidence.clone(),
                         })
                     }),
             )

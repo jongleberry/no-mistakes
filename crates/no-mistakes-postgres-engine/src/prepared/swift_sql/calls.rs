@@ -19,7 +19,9 @@ impl Collector<'_> {
         let mut cursor = suffix.walk();
         for child in suffix.named_children(&mut cursor) {
             match child.kind() {
-                "lambda_literal" => self.walk_lambda(child, closure_binding, imports, scope),
+                "lambda_literal" => {
+                    self.walk_lambda(child, closure_binding.clone(), imports, scope);
+                }
                 "value_arguments" => {
                     let mut arg_cursor = child.walk();
                     for arg in child.named_children(&mut arg_cursor) {
@@ -27,7 +29,7 @@ impl Collector<'_> {
                             .named_children(&mut arg.walk())
                             .find(|item| item.kind() == "lambda_literal")
                         {
-                            self.walk_lambda(lambda, closure_binding, imports, scope);
+                            self.walk_lambda(lambda, closure_binding.clone(), imports, scope);
                         } else {
                             self.walk_node(arg, imports, scope);
                         }
@@ -57,7 +59,7 @@ impl Collector<'_> {
                 Some(first) => Some(first),
                 None => Some("$0"),
             };
-            self.set_binding(target, Some(binding), &mut lambda_scope);
+            self.set_binding(target, Some(binding), None, &mut lambda_scope);
         }
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {

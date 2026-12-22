@@ -20,6 +20,7 @@ pub use factories::{has_ts_dynamodb_hint, PreparedDynamoFile};
 pub(crate) use flow::{CursorCatch, CursorSwitch};
 mod imports;
 mod literals;
+mod local_clients;
 mod loop_carry;
 mod member_mut;
 mod metadata;
@@ -34,6 +35,7 @@ use crate::facts::{DynamoFileFacts, DynamoLanguage, DynamoOpKind};
 pub use file::{extract_ts_file_facts, extract_ts_program_facts};
 use imports::TsDynamoImports;
 use literals::{capture_static_expr, ConstBindings, StaticExpr};
+use local_clients::{ClientSlot, LocalClientIndex};
 use oxc_ast::ast::{BindingPattern, Declaration, Expression, Program, Statement};
 use oxc_ast_visit::Visit;
 use oxc_span::Span;
@@ -49,14 +51,24 @@ pub fn extract_ts_program_facts_with_bindings(
     custom_wrappers: &[String],
     bindings: std::sync::Arc<FxHashMap<u32, u32>>,
 ) -> PreparedDynamoFile {
-    let imports = TsDynamoImports::collect(program, custom_wrappers);
+    let imports = TsDynamoImports::collect(program, custom_wrappers, &bindings);
+    let local_clients =
+        LocalClientIndex::collect(program, &imports, std::sync::Arc::clone(&bindings));
     let mut consts = ConstBindings::default();
     let mut top_clients = FxHashMap::default();
-    collect_top_consts(program, source, &mut consts, &imports, &mut top_clients);
+    collect_top_consts(
+        program,
+        source,
+        &mut consts,
+        &imports,
+        &local_clients,
+        &mut top_clients,
+    );
     let mut collector = TsCollector {
         rel_path,
         source,
         imports,
+        local_clients,
         consts,
         const_shadow_scopes: Vec::new(),
         in_for_left: false,
@@ -114,14 +126,15 @@ fn collect_top_consts(
     source: &str,
     consts: &mut ConstBindings,
     imports: &TsDynamoImports,
-    client_vars: &mut FxHashMap<String, bool>,
+    local_clients: &LocalClientIndex,
+    client_vars: &mut FxHashMap<String, ClientSlot>,
 ) {
     for stmt in &program.body {
         if let Statement::VariableDeclaration(var) = stmt {
-            record_var_decl(var, source, consts, imports, client_vars);
+            record_var_decl(var, source, consts, imports, local_clients, client_vars);
         } else if let Statement::ExportDeclaration(exp) = stmt {
             if let Declaration::VariableDeclaration(var) = &exp.declaration {
-                record_var_decl(var, source, consts, imports, client_vars);
+                record_var_decl(var, source, consts, imports, local_clients, client_vars);
             }
         }
     }
@@ -132,13 +145,15 @@ fn record_var_decl(
     _source: &str,
     consts: &mut ConstBindings,
     imports: &TsDynamoImports,
-    client_vars: &mut FxHashMap<String, bool>,
+    local_clients: &LocalClientIndex,
+    client_vars: &mut FxHashMap<String, ClientSlot>,
 ) {
     for decl in &var.declarations {
         let Some(init) = &decl.init else {
             for id in decl.id.get_binding_identifiers() {
                 let name = id.name.as_str().to_owned();
-                client_vars.insert(name.clone(), false);
+                let bid = local_clients.binding_id(id.span.start);
+                client_vars.insert(name.clone(), ClientSlot::unrelated().with_binding(bid));
                 consts.insert(name, StaticExpr::Undefined);
             }
             continue;
@@ -146,13 +161,17 @@ fn record_var_decl(
         let BindingPattern::BindingIdentifier(id) = &decl.id else {
             for id in decl.id.get_binding_identifiers() {
                 let name = id.name.as_str().to_owned();
-                client_vars.insert(name.clone(), false);
+                let bid = local_clients.binding_id(id.span.start);
+                client_vars.insert(name.clone(), ClientSlot::unrelated().with_binding(bid));
                 consts.insert(name, StaticExpr::Dynamic);
             }
             continue;
         };
         let name = id.name.as_str().to_owned();
-        client_vars.insert(name.clone(), is_client_init(init, imports));
+        client_vars.insert(
+            name.clone(),
+            local_clients.eval_init_slot(imports, init, id.span.start),
+        );
         consts.insert(name, capture_static_expr(init, consts));
     }
 }

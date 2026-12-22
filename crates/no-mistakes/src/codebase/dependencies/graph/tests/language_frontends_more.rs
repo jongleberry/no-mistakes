@@ -222,7 +222,10 @@ fn lang_route_helpers_cover_alias_controller_and_module_views() {
         "Admin.Users.index"
     );
     assert!(reference_target_allowed(&file, &other, "Admin::Users"));
-    assert!(import_reaches_module("Admin.Users", "Admin.Users", "index"));
+    assert_eq!(
+        import_reaches_module("Admin.Users", "Admin.Users", "index"),
+        (true, true)
+    );
     assert!(route_file_allowed(
         Path::new("/repo"),
         Path::new("/repo/app/users.rb"),

@@ -1,0 +1,66 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "postgresnio": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Sources/DriverConstruction.swift",
+          "line": 12,
+          "message": "Sources/DriverConstruction.swift:12: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "_ = try await conn.query(\"SELECT id FROM accounts OFFSET 20\", logger: logger)",
+          "target": "offset#2"
+        },
+        {
+          "file": "Sources/DriverConstruction.swift",
+          "line": 16,
+          "message": "Sources/DriverConstruction.swift:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "_ = try await tx.query(\"SELECT id FROM accounts OFFSET 30\", logger: logger)",
+          "target": "offset#3"
+        },
+        {
+          "file": "Sources/DriverConstruction.swift",
+          "line": 24,
+          "message": "Sources/DriverConstruction.swift:24: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "_ = try await direct.query(\"SELECT id FROM accounts OFFSET 40\", logger: logger)",
+          "target": "offset#4"
+        },
+        {
+          "file": "Sources/DriverConstruction.swift",
+          "line": 27,
+          "message": "Sources/DriverConstruction.swift:27: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "_ = try await annotated.query(\"SELECT id FROM accounts OFFSET 50\", logger: logger)",
+          "target": "offset#5"
+        },
+        {
+          "file": "Sources/DriverConstruction.swift",
+          "line": 9,
+          "message": "Sources/DriverConstruction.swift:9: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "_ = try await client.query(\"SELECT id FROM accounts OFFSET 10\", logger: logger)",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

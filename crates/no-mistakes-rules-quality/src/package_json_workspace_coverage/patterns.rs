@@ -98,21 +98,6 @@ pub fn path_under_package_roots(path: &str, package_roots: &[String]) -> bool {
         .any(|root| package_root_matches(path, &normalize_relative_path(root)))
 }
 
-pub fn unmatched_package_roots(package_roots: &[String], package_dirs: &[String]) -> Vec<String> {
-    let mut missing = Vec::new();
-    for configured in package_roots {
-        let normalized = normalize_relative_path(configured);
-        let matched = package_dirs
-            .iter()
-            .any(|dir| package_root_matches(dir, &normalized));
-        if !matched && !missing.contains(configured) {
-            missing.push(configured.clone());
-        }
-    }
-    missing.sort();
-    missing
-}
-
 pub fn normalize_relative_path(path: &str) -> String {
     no_mistakes_rule_kernel::paths::normalize_glob(path)
 }

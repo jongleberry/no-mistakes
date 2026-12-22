@@ -145,3 +145,172 @@ fn msbuild_fallback_preserves_route_findings() {
         .iter()
         .any(|row| { row["file"] == "dotnet-api/Routes/OrdersClient.cs" }));
 }
+
+#[test]
+fn missing_unreadable_and_invalid_dotnet_projects_report_incomplete_and_keep_findings() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/server-route-client-boundary/dotnet-unreadable-projects")
+        .canonicalize()
+        .unwrap();
+    for (config_name, expected_file, needle) in [
+        ("missing.yml", "missing/Missing.csproj", "could not be read"),
+        (
+            "unreadable.yml",
+            "unreadable/Unreadable.csproj",
+            "invalid utf-8",
+        ),
+        ("invalid.yml", "invalid/Invalid.csproj", "Invalid.csproj"),
+        (
+            "unrecognized.yml",
+            "unrecognized/Unrecognized.csproj",
+            "Unrecognized.csproj",
+        ),
+        (
+            "solution-missing.yml",
+            "missing/Missing.csproj",
+            "could not be read",
+        ),
+    ] {
+        let config = root.join(config_name);
+        let report: serde_json::Value = serde_json::from_str(
+            &check_json_impl(json!({"root": root, "config": config})).unwrap(),
+        )
+        .unwrap();
+        let batched: serde_json::Value = serde_json::from_str(
+            &crate::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(
+                json!({
+                    "root": root,
+                    "config": config,
+                    "reports": [{"type": "check"}]
+                })
+                .to_string(),
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(report, batched["reports"][0]["result"], "{config_name}");
+        let failures = report["incomplete"].as_array().unwrap();
+        let entry = failures
+            .iter()
+            .find(|item| {
+                item["file"]
+                    .as_str()
+                    .is_some_and(|f| f.replace('\\', "/") == expected_file)
+            })
+            .unwrap_or_else(|| panic!("{config_name}: missing {expected_file} in {report}"));
+        assert_eq!(entry["consumer"], "dotnet", "{config_name}: {entry}");
+        assert!(
+            entry["message"].as_str().unwrap().contains(needle),
+            "{config_name}: {entry}"
+        );
+        assert!(
+            report["rules"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|row| row["file"] == "billing/Routes/InvoicesController.cs"),
+            "{config_name}: healthy project findings must survive: {report}"
+        );
+    }
+
+    let no_dotnet: serde_json::Value = serde_json::from_str(
+        &check_json_impl(json!({"root": root, "config": root.join("no-dotnet.yml")})).unwrap(),
+    )
+    .unwrap();
+    assert!(no_dotnet.get("incomplete").is_none(), "{no_dotnet}");
+    assert!(no_dotnet["rules"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn dotnet_targets_why_and_impacted_checks_preserve_project_load_failures() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/server-route-client-boundary/dotnet-unreadable-projects")
+        .canonicalize()
+        .unwrap();
+    let config = root.join("plan.yml");
+    let owned = "billing/Tests/InvoicesTests.cs";
+    let unowned = "missing/Tests/MissingTests.cs";
+    let changed = "billing/Routes/InvoicesController.cs";
+
+    let owned_targets: serde_json::Value = serde_json::from_str(
+        &crate::tests_targets_json_impl(json!({
+            "root": root,
+            "config": config,
+            "framework": "dotnet",
+            "files": [owned]
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(owned_targets["tests"][0]["testFile"], owned);
+    assert!(!owned_targets["tests"][0]["targets"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    assert!(owned_targets["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|w| w["file"] == "missing/Missing.csproj"));
+
+    let batched_targets: serde_json::Value = serde_json::from_str(
+        &crate::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(
+            json!({
+                "root": root,
+                "config": config,
+                "reports": [{
+                    "type": "testsTargets",
+                    "framework": "dotnet",
+                    "files": [owned]
+                }]
+            })
+            .to_string(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(owned_targets, batched_targets["reports"][0]["result"]);
+
+    for files in [vec![unowned], vec![owned, unowned]] {
+        let err = crate::tests_targets_json_impl(json!({
+            "root": root,
+            "config": config,
+            "framework": "dotnet",
+            "files": files
+        }))
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("`missing/Tests/MissingTests.cs`"), "{err}");
+        assert!(err.contains("missing/Missing.csproj"), "{err}");
+        assert!(!err.contains("not owned by a dotnet test project"), "{err}");
+    }
+
+    let why = |test: &str| {
+        crate::tests_why_json_impl(json!({
+            "root": root,
+            "config": config,
+            "test": test,
+            "changed": changed
+        }))
+    };
+    let found: serde_json::Value = serde_json::from_str(&why(owned).unwrap()).unwrap();
+    let reason = found[changed][0]["fallback_reason"].as_str().unwrap();
+    assert!(reason.contains("missing/Missing.csproj"), "{reason}");
+    let why_err = why(unowned).unwrap_err().to_string();
+    assert!(why_err.contains("missing/Missing.csproj"), "{why_err}");
+
+    let impacted: serde_json::Value = serde_json::from_str(
+        &crate::impacted_checks_json_impl(json!({
+            "root": root,
+            "config": config,
+            "changedFiles": [changed]
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    assert!(impacted["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|w| w["file"] == "missing/Missing.csproj"));
+}

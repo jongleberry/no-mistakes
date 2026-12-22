@@ -1,0 +1,10 @@
+rules:
+  - rule: postgres-explain-write-rollback
+    scope: repository
+    options:
+      executorNames: [query]
+      rollbackHelpers:
+        - module: "@acme/db/testing"
+          export: withRolledBackTransaction
+          callbackArgument: 0
+      unanalyzable: advise

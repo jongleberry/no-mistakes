@@ -1,0 +1,1151 @@
+{
+  "restricted-api-usage": [
+    {
+      "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/import-forms-pass.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": [
+        {
+          "targets": [
+            {
+              "importedNamePattern": "^(test|mergeTests|default)$",
+              "source": "@example/test-runner"
+            },
+            {
+              "importedNamePattern": "^(paginate[A-Z].*|default)$",
+              "source": "@example/sdk"
+            },
+            {
+              "importedNamePattern": "^(execSync|execFile|spawn|fork|ChildProcess)$",
+              "source": "child_process"
+            },
+            {
+              "importedNamePattern": "^(readFile|writeFile)$",
+              "source": "node:fs/promises"
+            },
+            {
+              "importedNamePattern": "^test$",
+              "source": "node:test"
+            },
+            {
+              "importedNamePattern": "^default$",
+              "source": "node:process"
+            },
+            {
+              "importedNamePattern": "^default$",
+              "source": "node:punycode"
+            },
+            {
+              "callNamePattern": "^setInterval$"
+            },
+            {
+              "callNamePattern": "^goto$",
+              "discardedResultOnly": true
+            },
+            {
+              "constructNamePattern": "^RateLimitedWorker$"
+            },
+            {
+              "referenceNamePattern": "^blockingWait$"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/type-imports-clean.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": [
+        {
+          "includeTypeImports": true,
+          "targets": [
+            {
+              "importedNamePattern": "^(test|mergeTests|default)$",
+              "source": "@example/test-runner"
+            },
+            {
+              "importedNamePattern": "^(paginate[A-Z].*|default)$",
+              "source": "@example/sdk"
+            },
+            {
+              "importedNamePattern": "^(execSync|execFile|spawn|fork|ChildProcess)$",
+              "source": "child_process"
+            },
+            {
+              "importedNamePattern": "^(test|TestContext)$",
+              "source": "test"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 12,
+          "endLine": 10,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 10,
+          "message": "Restricted API 'test'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 18,
+          "endLine": 11,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 11,
+          "message": "Restricted API 'mergeTests'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 15,
+          "endLine": 12,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 12,
+          "message": "Restricted API 'default'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 17,
+          "endLine": 13,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 13,
+          "message": "Restricted API 'test'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 15,
+          "endLine": 14,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 14,
+          "message": "Restricted API 'test'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 25,
+          "endLine": 17,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 17,
+          "message": "Restricted API 'test'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 32,
+          "endLine": 18,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 18,
+          "message": "Restricted API 'mergeTests'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 31,
+          "endLine": 19,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 19,
+          "message": "Restricted API 'default'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 19,
+          "endLine": 23,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 23,
+          "message": "Cannot tell whether this member of @example/test-runner is restricted. Write a static member so the restricted API can be checked.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 24,
+          "endLine": 24,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 24,
+          "message": "Cannot tell whether this member of @example/test-runner is restricted. Write a static member so the restricted API can be checked.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 42,
+          "endLine": 25,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 25,
+          "message": "Cannot tell whether this member of @example/test-runner is restricted. Write a static member so the restricted API can be checked.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 10,
+          "endColumn": 16,
+          "endLine": 28,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 28,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 10,
+          "endColumn": 16,
+          "endLine": 29,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 29,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 16,
+          "endColumn": 22,
+          "endLine": 30,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 30,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 8,
+          "endColumn": 67,
+          "endLine": 31,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 31,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 15,
+          "endLine": 33,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 33,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 17,
+          "endColumn": 23,
+          "endLine": 34,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 34,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 21,
+          "endColumn": 27,
+          "endLine": 35,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 35,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 15,
+          "endColumn": 21,
+          "endLine": 36,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 36,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 24,
+          "endColumn": 30,
+          "endLine": 37,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 37,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 20,
+          "endColumn": 26,
+          "endLine": 38,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 38,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 36,
+          "endColumn": 42,
+          "endLine": 40,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 40,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 15,
+          "endLine": 42,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 42,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 24,
+          "endColumn": 30,
+          "endLine": 43,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 43,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 27,
+          "endColumn": 33,
+          "endLine": 44,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 44,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 31,
+          "endColumn": 37,
+          "endLine": 46,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 46,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 7,
+          "endColumn": 21,
+          "endLine": 47,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 47,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 23,
+          "endColumn": 36,
+          "endLine": 47,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 47,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 38,
+          "endColumn": 61,
+          "endLine": 47,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/namespace-forms.ts",
+          "line": 47,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": [
+        {
+          "targets": [
+            {
+              "importedNamePattern": "^(test|mergeTests|default)$",
+              "source": "@example/test-runner"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/sequence-callees.ts",
+      "findings": [
+        {
+          "column": 10,
+          "endColumn": 32,
+          "endLine": 1,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/sequence-callees.ts",
+          "line": 1,
+          "message": "Restricted API 'paginateItems'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 29,
+          "endLine": 16,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/sequence-callees.ts",
+          "line": 16,
+          "message": "Restricted API 'setInterval'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 39,
+          "endLine": 17,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/sequence-callees.ts",
+          "line": 17,
+          "message": "Restricted API 'setInterval'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 53,
+          "endLine": 18,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/sequence-callees.ts",
+          "line": 18,
+          "message": "Restricted API 'setInterval'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 13,
+          "endLine": 22,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/sequence-callees.ts",
+          "line": 22,
+          "message": "Restricted API 'paginateItems'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 33,
+          "endLine": 24,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/sequence-callees.ts",
+          "line": 24,
+          "message": "Restricted API 'paginateItems'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 17,
+          "endLine": 25,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/sequence-callees.ts",
+          "line": 25,
+          "message": "Restricted API 'paginateItems'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 29,
+          "endLine": 28,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/sequence-callees.ts",
+          "line": 28,
+          "message": "Restricted API '@example/sdk'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 29,
+          "endLine": 29,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/sequence-callees.ts",
+          "line": 29,
+          "message": "Restricted API '@example/sdk'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 43,
+          "endLine": 29,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/sequence-callees.ts",
+          "line": 29,
+          "message": "Restricted API 'paginateItems'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 29,
+          "endLine": 32,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/sequence-callees.ts",
+          "line": 32,
+          "message": "Restricted API 'RateLimitedWorker'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 37,
+          "endLine": 36,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/sequence-callees.ts",
+          "line": 36,
+          "message": "Restricted API 'goto'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 2,
+          "endColumn": 14,
+          "endLine": 42,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/sequence-callees.ts",
+          "line": 42,
+          "message": "Restricted API 'blockingWait'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": [
+        {
+          "targets": [
+            {
+              "importedNamePattern": "^(paginate[A-Z].*|default)$",
+              "source": "@example/sdk"
+            },
+            {
+              "callNamePattern": "^setInterval$"
+            },
+            {
+              "callNamePattern": "^goto$",
+              "discardedResultOnly": true
+            },
+            {
+              "constructNamePattern": "^RateLimitedWorker$"
+            },
+            {
+              "referenceNamePattern": "^blockingWait$"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+      "findings": [
+        {
+          "column": 10,
+          "endColumn": 18,
+          "endLine": 1,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 1,
+          "message": "Restricted API 'execSync'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 10,
+          "endColumn": 15,
+          "endLine": 2,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 2,
+          "message": "Restricted API 'spawn'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 10,
+          "endColumn": 18,
+          "endLine": 3,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 3,
+          "message": "Restricted API 'readFile'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 10,
+          "endColumn": 19,
+          "endLine": 4,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 4,
+          "message": "Restricted API 'writeFile'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 10,
+          "endColumn": 30,
+          "endLine": 5,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 5,
+          "message": "Restricted API 'test'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 10,
+          "endColumn": 18,
+          "endLine": 15,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 15,
+          "message": "Restricted API 'execFile'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 10,
+          "endColumn": 14,
+          "endLine": 16,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 16,
+          "message": "Restricted API 'fork'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 34,
+          "endLine": 17,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 17,
+          "message": "Restricted API 'node:fs/promises'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 47,
+          "endLine": 18,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 18,
+          "message": "Restricted API 'fs/promises'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 23,
+          "endColumn": 52,
+          "endLine": 27,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 27,
+          "message": "Restricted API 'node:child_process'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 19,
+          "endColumn": 43,
+          "endLine": 28,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 28,
+          "message": "Restricted API 'child_process'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 29,
+          "endColumn": 55,
+          "endLine": 29,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 29,
+          "message": "Restricted API 'node:fs/promises'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 25,
+          "endColumn": 46,
+          "endLine": 30,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 30,
+          "message": "Restricted API 'fs/promises'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 5,
+          "endColumn": 16,
+          "endLine": 39,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 39,
+          "message": "Restricted API 'node:child_process'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 5,
+          "endColumn": 12,
+          "endLine": 40,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 40,
+          "message": "Restricted API 'child_process'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": [
+        {
+          "targets": [
+            {
+              "importedNamePattern": "^(test|mergeTests|default)$",
+              "source": "@example/test-runner"
+            },
+            {
+              "importedNamePattern": "^(paginate[A-Z].*|default)$",
+              "source": "@example/sdk"
+            },
+            {
+              "importedNamePattern": "^(execSync|execFile|spawn|fork|ChildProcess)$",
+              "source": "child_process"
+            },
+            {
+              "importedNamePattern": "^(readFile|writeFile)$",
+              "source": "node:fs/promises"
+            },
+            {
+              "importedNamePattern": "^test$",
+              "source": "node:test"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+      "findings": [
+        {
+          "column": 10,
+          "endColumn": 18,
+          "endLine": 1,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 1,
+          "message": "Restricted API 'execSync'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 10,
+          "endColumn": 15,
+          "endLine": 2,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 2,
+          "message": "Restricted API 'spawn'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 10,
+          "endColumn": 18,
+          "endLine": 3,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 3,
+          "message": "Restricted API 'readFile'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 10,
+          "endColumn": 19,
+          "endLine": 4,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 4,
+          "message": "Restricted API 'writeFile'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 10,
+          "endColumn": 30,
+          "endLine": 5,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 5,
+          "message": "Restricted API 'test'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 15,
+          "endColumn": 28,
+          "endLine": 8,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 8,
+          "message": "Restricted API 'paginateItems'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 10,
+          "endColumn": 28,
+          "endLine": 9,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 9,
+          "message": "Restricted API 'paginateUsers'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 13,
+          "endColumn": 23,
+          "endLine": 10,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 10,
+          "message": "Restricted API 'default'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 15,
+          "endColumn": 27,
+          "endLine": 11,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 11,
+          "message": "Restricted API 'ChildProcess'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 10,
+          "endColumn": 18,
+          "endLine": 15,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 15,
+          "message": "Restricted API 'execFile'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 10,
+          "endColumn": 14,
+          "endLine": 16,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 16,
+          "message": "Restricted API 'fork'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 34,
+          "endLine": 17,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 17,
+          "message": "Restricted API 'node:fs/promises'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 47,
+          "endLine": 18,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 18,
+          "message": "Restricted API 'fs/promises'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 15,
+          "endColumn": 52,
+          "endLine": 20,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 20,
+          "message": "Restricted API 'paginateItems'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 10,
+          "endColumn": 50,
+          "endLine": 21,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 21,
+          "message": "Restricted API 'paginateUsers'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 35,
+          "endLine": 22,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 22,
+          "message": "Restricted API '@example/sdk'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 48,
+          "endLine": 23,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 23,
+          "message": "Restricted API '@example/sdk'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 15,
+          "endColumn": 53,
+          "endLine": 24,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 24,
+          "message": "Restricted API 'ChildProcess'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 23,
+          "endColumn": 52,
+          "endLine": 27,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 27,
+          "message": "Restricted API 'node:child_process'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 19,
+          "endColumn": 43,
+          "endLine": 28,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 28,
+          "message": "Restricted API 'child_process'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 29,
+          "endColumn": 55,
+          "endLine": 29,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 29,
+          "message": "Restricted API 'node:fs/promises'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 25,
+          "endColumn": 46,
+          "endLine": 30,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 30,
+          "message": "Restricted API 'fs/promises'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 5,
+          "endColumn": 16,
+          "endLine": 39,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 39,
+          "message": "Restricted API 'node:child_process'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 5,
+          "endColumn": 12,
+          "endLine": 40,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 40,
+          "message": "Restricted API 'child_process'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 28,
+          "endColumn": 44,
+          "endLine": 47,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 47,
+          "message": "Restricted API 'test'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 31,
+          "endColumn": 53,
+          "endLine": 48,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 48,
+          "message": "Restricted API 'mergeTests'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 26,
+          "endColumn": 57,
+          "endLine": 49,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 49,
+          "message": "Restricted API 'default'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 34,
+          "endColumn": 52,
+          "endLine": 51,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 51,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 15,
+          "endColumn": 26,
+          "endLine": 52,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 52,
+          "message": "Restricted API '@example/test-runner'. Use an allowed API instead. Use a static named import so the imported API can be checked.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        },
+        {
+          "column": 27,
+          "endColumn": 39,
+          "endLine": 53,
+          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
+          "line": 53,
+          "message": "Restricted API 'test'. Use an allowed API instead.",
+          "messageId": "restrictedApi",
+          "ruleId": "no-mistakes/restricted-api-usage",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": [
+        {
+          "includeTypeImports": true,
+          "targets": [
+            {
+              "importedNamePattern": "^(test|mergeTests|default)$",
+              "source": "@example/test-runner"
+            },
+            {
+              "importedNamePattern": "^(paginate[A-Z].*|default)$",
+              "source": "@example/sdk"
+            },
+            {
+              "importedNamePattern": "^(execSync|execFile|spawn|fork|ChildProcess)$",
+              "source": "child_process"
+            },
+            {
+              "importedNamePattern": "^(readFile|writeFile)$",
+              "source": "node:fs/promises"
+            },
+            {
+              "importedNamePattern": "^test$",
+              "source": "node:test"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

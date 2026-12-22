@@ -102,7 +102,7 @@ pub(super) fn eval_object_slot(
             } else if obj.static_non_client.contains(k) && !obj.has_dynamic_writes {
                 ClientSlot::unrelated()
             } else if obj.homogeneous && obj.has_dynamic_writes {
-                ClientSlot::maybe_with_wrapper(obj.homogeneous_wrapper.clone())
+                ClientSlot::maybe_with(obj.homogeneous_wrapper.clone(), obj.homogeneous_promised)
             } else if obj.has_any_client {
                 ClientSlot::unproven()
             } else {
@@ -110,7 +110,7 @@ pub(super) fn eval_object_slot(
             }
         }
         None if obj.homogeneous && obj.has_any_client => {
-            ClientSlot::maybe_with_wrapper(obj.homogeneous_wrapper.clone())
+            ClientSlot::maybe_with(obj.homogeneous_wrapper.clone(), obj.homogeneous_promised)
         }
         None if obj.has_any_client => ClientSlot::unproven(),
         None => ClientSlot::unrelated(),

@@ -125,6 +125,8 @@ pub type EmbeddedSqlRuleScans = BTreeMap<EmbeddedSqlOptions, Vec<EmbeddedSqlRule
 
 mod native;
 pub use native::NativeSqlRatchetScope;
+mod raw_sql;
+pub use raw_sql::RawSqlLiteralScan;
 
 pub(crate) fn ratchet_profile_scoped(
     scans: &[EmbeddedSqlRuleScan],

@@ -8,6 +8,7 @@ import {
   type ExecutedPostgresSqlReport,
   type ImportClosureResult,
   type PostgresCompleteCatalog,
+  type PostgresIdempotentInsertReport,
   type PostgresOrderingCatalog,
   type PostgresSqlFacts,
   type ResolvedConfig,
@@ -34,6 +35,12 @@ const sqlBatch: Promise<DiagnosticsResult<PostgresSqlFacts[]>> = collectDiagnost
 const extracted: Promise<DiagnosticsResult<ExecutedPostgresSqlReport>> = collectDiagnostics("extractExecutedPostgresSql", { sources: [], importSpecifier: "database", includeDiagnostics: true });
 const ordering: Promise<DiagnosticsResult<PostgresOrderingCatalog>> = collectDiagnostics("generatePostgresCatalog", { connectionEnv: "DATABASE_URL", schema: "public", coverage: "ordering" });
 const complete: Promise<DiagnosticsResult<PostgresCompleteCatalog>> = collectDiagnostics("generatePostgresCatalog", { connectionEnv: "DATABASE_URL", schema: "public" });
+const idempotent: Promise<DiagnosticsResult<PostgresIdempotentInsertReport>> = collectDiagnostics("postgresIdempotentInsert", {
+  inputs: [source],
+  catalog: {} as PostgresCompleteCatalog,
+  replaySafeTriggerFunctions: ["touch_updated_at"],
+  triggerWrittenColumns: { touch_updated_at: ["updated_at"] },
+});
 const error = {} as DiagnosticsError;
 error.diagnostics?.hotFiles.map((file) => file.pass);
 // @ts-expect-error The original required argument remains required.
@@ -45,7 +52,7 @@ const mermaid: Promise<DiagnosticsResult<string>> = collectDiagnostics("testsGra
 void [markdown, mermaid];
 // @ts-expect-error Unknown selectors are rejected.
 collectDiagnostics("unknown");
-void [optional, required, defaults, declared, symbols, signature, paths, graph, single, batch, sql, sqlBatch, extracted, ordering, complete];
+void [optional, required, defaults, declared, symbols, signature, paths, graph, single, batch, sql, sqlBatch, extracted, ordering, complete, idempotent];
 
 declare const selector: "check" | "dependents";
 const commonArgs: DiagnosticArguments<typeof selector> = [{ files: ["src/app.ts"] }];

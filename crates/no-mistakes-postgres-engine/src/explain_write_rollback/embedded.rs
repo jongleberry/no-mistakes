@@ -45,7 +45,7 @@ impl RollbackStatus {
 pub struct EnclosingRollbackHelper {
     /// Raw import module specifier as written in this file.
     pub specifier: String,
-    /// Imported export name (`"default"` for default imports, or named export).
+    /// Imported export name (`"default"` for default imports or `ns.default`, or a named export from a named or namespace import).
     pub export: String,
     /// Zero-based argument index of the inline callback in the helper call.
     pub callback_argument: usize,

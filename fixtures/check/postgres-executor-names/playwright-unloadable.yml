@@ -1,0 +1,14 @@
+# The Playwright config named here does not exist (#8570).
+version: 2
+rules:
+  - rule: playwright-coverage
+    scope: repository
+  - rule: postgres-require-query-annotation
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [readPool]
+      include: [src/sites.ts]
+tests:
+  playwright:
+    configs: [missing.config.ts]

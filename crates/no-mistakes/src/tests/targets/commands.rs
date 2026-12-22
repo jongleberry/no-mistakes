@@ -1,7 +1,45 @@
-use super::TestExecutionTarget;
+use super::{TargetsFormat, TestExecutionTarget, TestsTargetsReport};
 use crate::tests::TestPlan;
 use anyhow::{bail, Result};
 use no_mistakes_impacted_checks::{SelectedTestTarget, TestTarget};
+
+pub(super) fn render_targets(report: &TestsTargetsReport, format: TargetsFormat) -> Result<String> {
+    Ok(match format {
+        TargetsFormat::Json => format!("{}\n", serde_json::to_string(report)?),
+        TargetsFormat::Commands => {
+            let mut commands = Vec::new();
+            for row in &report.tests {
+                for target in &row.targets {
+                    commands.push(shell_join(&target_command(target)));
+                }
+            }
+            commands.sort();
+            commands.dedup();
+            commands
+                .into_iter()
+                .map(|command| format!("{command}\n"))
+                .collect()
+        }
+        TargetsFormat::Paths => report
+            .tests
+            .iter()
+            .map(|row| format!("{}\n", row.test_file))
+            .collect(),
+        TargetsFormat::Human => {
+            let mut out = String::new();
+            for row in &report.tests {
+                out.push_str(&format!("{}\n", row.test_file));
+                for target in &row.targets {
+                    out.push_str(&format!("  {}\n", shell_join(&target_command(target))));
+                }
+            }
+            for warning in &report.warnings {
+                out.push_str(&format!("warning: {}: {}\n", warning.file, warning.message));
+            }
+            out
+        }
+    })
+}
 
 pub fn commands_for_plan(plan: &TestPlan) -> Vec<String> {
     let mut commands = Vec::new();

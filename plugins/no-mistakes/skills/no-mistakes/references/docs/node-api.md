@@ -327,9 +327,20 @@ const { analyzeProject } = require("no-mistakes");
 
 For `dependencies()`, `dependents()` and their batched `analyzeProject()`
 reports, look for `dotnet-msbuild-fallback` in `diagnostics`. Each entry gives
-the project in `file` and the failure reason in `detail`. If the SDK is missing,
-one entry lists all affected projects in `detail` and has a null `file`.
-Static edges remain available and the CLI exit code is unchanged.
+the failed, missing, unreadable or invalid configured .NET project (or, without
+the SDK, a malformed imported MSBuild file such as `Directory.Build.props` once
+with `(affects ...)`) in `file` and the failure reason in `detail`. If the SDK
+is missing, one entry lists valid projects evaluated statically in `detail` and
+has a null `file`. Static edges from readable projects remain available and the
+CLI exit code is unchanged. `testsPlan()`, `testsImpact()`, and
+`impactedChecks()` surface the same `dotnet-msbuild-fallback` entries in
+`warnings`. `testsTargets()` includes them in `warnings` and resolves when all
+requested files belong to loaded .NET projects, and rejects naming the unowned
+file(s) and failed project(s) when any requested file is unowned while a
+configured .NET project failed to load. `testsWhy()`, live or with `planJson`,
+applies a failed .NET project only to a test it could own (a C# test, or a file
+under its folder or in its compile items): the path carries it in
+`fallbackReason`, and the call rejects only when there is no path.
 
 `check()` and `{ type: "check" }` reports from `analyzeProject()` include an
 optional `CheckReport.incomplete` array when a requested consumer cannot finish.
@@ -735,6 +746,7 @@ and `importers` stay TypeScript.
 | `postgres catalog --output <path>` | `generatePostgresCatalog({ ...options, output: path })` returns the [catalog](cli/postgres-catalog.md#complete-coverage), including row-security metadata in complete coverage. |
 | `postgres catalog --format markdown --output <path>` | `generatePostgresCatalog({ ...options, format: "markdown", output: path })` returns the [schema reference](cli/postgres-catalog.md#markdown-schema-reference) as a string. |
 | Source-only library capability | `parsePostgresSql(sourceOrSources)` |
+| Source-only `postgres-idempotent-insert` batch check | `postgresIdempotentInsert({ inputs, catalog, replaySafeTriggerFunctions, triggerWrittenColumns })` evaluates ordered `{ fileName, sql }` text against a `PostgresCompleteCatalog` without executing SQL or caller code, returning `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`). |
 | Source-only TS/JS executor SQL extraction | `extractExecutedPostgresSql({ sources, importSpecifier, includeDiagnostics: true })` |
 | Selected TS/JS modules | `analyzeTypeScriptModules({ root, files })` |
 | `flow`                                     | `flow(options)`                                                                                                                                                                                                                                                            |
@@ -871,6 +883,7 @@ TypeScript `@deprecated` annotation.
 | `dependents` | `dependents(options)` |
 | `effects` | `effects(options)` |
 | `exportsOf` | `exportsOf(options)` |
+| `postgresIdempotentInsert` | `postgresIdempotentInsert(options)` (`PostgresIdempotentInsertBatchOptions`) evaluates `postgres-idempotent-insert` over ordered `{ fileName, sql }` inputs (`PostgresIdempotentInsertSqlInput[]`) and a `PostgresCompleteCatalog`, returning `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`) with `PostgresIdempotentInsertDiagnostic[]` for unparseable SQL. `PostgresIdempotentInsertOptions` types YAML rule configuration including `schemaCatalogPath`. |
 | `postgresLockInventory` | `postgresLockInventory(options)` |
 | `generatePostgresCatalog` | `generatePostgresCatalog(options)` |
 | `parsePostgresSql` | `parsePostgresSql(sourceOrSources)` |
@@ -1690,9 +1703,10 @@ show both selections.
 ### Native test support files
 
 In `testsPlan()` and `testsImpact()`, look for `dotnet-msbuild-fallback` in
-`warnings`. The message gives the first MSBuild error for the project in
-`file`. An unavailable SDK produces one warning with `file` set to `.` and
-the affected projects in the message. Selection and fallback fields are unchanged.
+`warnings`. The message gives the read, XML or first MSBuild error for the
+project in `file`. An unavailable SDK produces one warning with `file` set to
+`.` and the statically analyzed projects in the message. Selection from readable
+projects and fallback fields are unchanged.
 
 `testsPlan()` marks selected Swift and .NET helpers with
 `selectedTests[].kind === "support"` (`SelectedTestKind`). Use the class filters in

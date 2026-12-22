@@ -1,0 +1,15 @@
+# The Playwright config named here does not exist (#8570).
+rules:
+  - rule: playwright-coverage
+    scope: repository
+  - rule: lint-rule-enforcement
+    scope: repository
+    include: ["src/*.js"]
+    exclude: ["src/nested.js"]
+    options:
+      linter: oxlint
+      configFile: .oxlintrc.json
+      requiredRules: [no-var]
+tests:
+  playwright:
+    configs: [missing.config.ts]

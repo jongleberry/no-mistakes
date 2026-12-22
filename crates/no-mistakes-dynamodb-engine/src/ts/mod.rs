@@ -91,6 +91,7 @@ pub fn extract_ts_program_facts_with_bindings(
         scope_stack: Vec::new(),
         wrapper_ops: FxHashMap::default(),
         current_fn: None,
+        current_class: None,
         operations: operations::Operations::default(),
         factory_pairs: Vec::new(),
         unresolved_send_lines: Vec::new(),

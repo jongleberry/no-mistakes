@@ -52,11 +52,87 @@ fn option_errors_name_the_field() {
         ),
         (
             "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredColumns:\n      - {}\n",
-            "option requiredColumns: exactly one of name or namePattern",
+            "option requiredColumns: exactly one of name, names, or namePattern",
         ),
         (
             "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredColumns:\n      - name: id\n        namePattern: x\n",
-            "option requiredColumns: exactly one of name or namePattern",
+            "option requiredColumns: exactly one of name, names, or namePattern",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredColumns:\n      - name: id\n        names: [a]\n",
+            "option requiredColumns: exactly one of name, names, or namePattern",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredColumns:\n      - names: []\n",
+            "option requiredColumns.names: must not be empty",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredColumns:\n      - names: [' ']\n",
+            "option requiredColumns.names: blank column name",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    matchColumnPattern: ' '\n",
+            "option matchColumnPattern: required",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    matchColumnPattern: '('\n",
+            "option matchColumnPattern: invalid regex (:",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredColumns:\n      - names: ['$1_currency_code']\n",
+            "option requiredColumns.names: unknown capture $1",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    matchColumnPattern: '^(.+)_minor_units$'\n    requiredColumns:\n      - names: ['$2_currency_code']\n",
+            "option requiredColumns.names: unknown capture $2",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    matchColumnPattern: '^(.+)_minor_units$'\n    requiredColumns:\n      - names: ['$0_currency_code']\n",
+            "option requiredColumns.names: unknown capture $0",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    matchColumnPattern: '^(.+)_minor_units$'\n    requiredColumns:\n      - names: ['${missing}_currency_code']\n",
+            "option requiredColumns.names: unknown capture ${missing}",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    matchColumnPattern: '^(.+)_minor_units$'\n    requiredColumns:\n      - names: ['${1']\n",
+            "option requiredColumns.names: unclosed capture",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    matchColumnPattern: '^(.+)_minor_units$'\n    requiredColumns:\n      - names: ['${}']\n",
+            "option requiredColumns.names: empty capture ${}",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    matchColumnPattern: '^(.+)_minor_units$'\n    requiredColumns:\n      - names: ['${bad-name}']\n",
+            "option requiredColumns.names: invalid capture ${bad-name}",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    matchColumnPattern: '^(.+)_minor_units$'\n    requiredColumns:\n      - names: ['bad$']\n",
+            "option requiredColumns.names: invalid capture reference",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    matchColumnPattern: '^(.+)_minor_units$'\n    requiredColumns:\n      - names: ['$missing_code']\n",
+            "option requiredColumns.names: unknown capture $missing_code",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    matchPrimaryKeyDefaultFunction: ' '\n",
+            "option matchPrimaryKeyDefaultFunction: required",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    matchPrimaryKeyDefaultFunction: 'uuidv7()'\n",
+            "option matchPrimaryKeyDefaultFunction: invalid function name",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    matchPrimaryKeyDefaultFunction: 'a.b.c'\n",
+            "option matchPrimaryKeyDefaultFunction: expected an unqualified or schema-qualified function name",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredColumns:\n      - name: created_at\n        generatedFrom:\n          function: ' '\n          column: id\n",
+            "option generatedFrom.function: required",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredColumns:\n      - name: created_at\n        generatedFrom:\n          function: uuid_extract_timestamp\n          column: ' '\n",
+            "option generatedFrom.column: required",
         ),
         (
             "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredColumns:\n      - name: id\n        references: []\n",
@@ -68,7 +144,7 @@ fn option_errors_name_the_field() {
         ),
         (
             "schemaCatalogPath: schema.json\nshapes:\n  - name: s\n    tablePattern: t\n    requiredColumns:\n      - name: ' '\n",
-            "option requiredColumns: exactly one of name or namePattern",
+            "option requiredColumns: exactly one of name, names, or namePattern",
         ),
         (
             "schemaCatalogPath: schema.json\nbannedTablePatterns:\n  - pattern: ' '\n    message: because\n",
@@ -256,4 +332,86 @@ fn evaluate_usage_reports_unreferenced_and_ambiguous_allow() {
             .contains("stale postgres-table-shape allow entry: column:tenant.orders.id.")),
         "{findings:#?}"
     );
+}
+
+#[test]
+fn expression_matchers_cover_ast_forms_and_reject_unparseable() {
+    use expr::{
+        expr_calls_function, expr_is_generated_from, parse_column_expression,
+        parse_configured_function,
+    };
+
+    let uuidv7 = parse_configured_function("test", "uuidv7").unwrap();
+    let qualified = parse_configured_function("test", "pg_catalog.uuidv7").unwrap();
+    let current_ts = parse_configured_function("test", "current_timestamp").unwrap();
+    let extract = parse_configured_function("test", "uuid_extract_timestamp").unwrap();
+
+    for ok in [
+        "uuidv7()",
+        "((uuidv7())::uuid)",
+        "CAST(pg_catalog.uuidv7() AS uuid)",
+        "UUIDV7()",
+    ] {
+        let parsed = parse_column_expression(ok).unwrap();
+        assert!(expr_calls_function(&parsed, &uuidv7), "{ok}");
+    }
+    assert!(expr_calls_function(
+        &parse_column_expression("CURRENT_TIMESTAMP").unwrap(),
+        &current_ts
+    ));
+    assert!(expr_calls_function(
+        &parse_column_expression("pg_catalog.uuidv7()").unwrap(),
+        &qualified
+    ));
+    for no in [
+        "public.uuidv7()",
+        "uuidv7()",
+        "db.pg_catalog.uuidv7()",
+        "uuidv7() OVER ()",
+        "uuidv7() FILTER (WHERE true)",
+        "uuidv7(DISTINCT 1)",
+        "now()",
+        "1 + 2",
+        "CAST(uuidv7() AS text FORMAT 'YYYY')",
+    ] {
+        let parsed = parse_column_expression(no).unwrap();
+        assert!(!expr_calls_function(&parsed, &qualified), "{no}");
+    }
+
+    for ok in [
+        "uuid_extract_timestamp(id)",
+        "(uuid_extract_timestamp((id)::uuid))::timestamptz",
+        "CAST(pg_catalog.uuid_extract_timestamp(CAST(ID AS uuid)) AS timestamptz)",
+        "uuid_extract_timestamp(\"id\")",
+    ] {
+        let parsed = parse_column_expression(ok).unwrap();
+        assert!(expr_is_generated_from(&parsed, &extract, "id"), "{ok}");
+    }
+    for no in [
+        "uuid_extract_timestamp(other_id)",
+        "uuid_extract_timestamp(\"ID\")",
+        "uuid_extract_timestamp()",
+        "uuid_extract_timestamp(id, 'utc')",
+        "uuid_extract_timestamp(*)",
+        "uuid_extract_timestamp(x => id)",
+        "uuid_extract_timestamp(DISTINCT id)",
+        "uuid_extract_timestamp(id) OVER ()",
+        "uuid_extract_timestamp(id) AT TIME ZONE 'UTC'",
+        "uuid_extract_timestamp(id) + interval '1 second'",
+        "other_fn(id)",
+        "id",
+    ] {
+        let parsed = parse_column_expression(no).unwrap();
+        assert!(!expr_is_generated_from(&parsed, &extract, "id"), "{no}");
+    }
+
+    for bad in [
+        "",
+        "   ",
+        "uuidv7(+",
+        "uuidv7() extra",
+        "uuidv7(); SELECT 1",
+    ] {
+        assert!(parse_column_expression(bad).is_err(), "{bad}");
+    }
 }

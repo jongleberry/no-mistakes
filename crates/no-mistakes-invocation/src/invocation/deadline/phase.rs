@@ -31,7 +31,10 @@ pub(in crate::invocation) fn track_probe(pid: u32, label: &str) {
         .insert(pid, label.to_owned());
 }
 
-pub(in crate::invocation) fn finish_probe(pid: u32) {
+pub(in crate::invocation) fn finish_probe(pid: u32, exited: bool) {
+    if !exited {
+        return;
+    }
     let mut probes = PROBES
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);

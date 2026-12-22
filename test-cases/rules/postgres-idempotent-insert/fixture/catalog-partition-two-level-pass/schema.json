@@ -1,0 +1,93 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "events": {
+      "relationKind": "partitioned table",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 1,
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null
+        }
+      },
+      "primaryKey": {
+        "columns": ["id"],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "foreignKeys": {},
+      "checkConstraints": {},
+      "uniqueConstraints": {},
+      "indexes": {},
+      "triggers": {
+        "events_root_guard": {
+          "definition": "CREATE TRIGGER events_root_guard BEFORE INSERT ON public.events FOR EACH ROW EXECUTE FUNCTION fn_root_guard()"
+        }
+      },
+      "omittedPartitionLeaves": 0
+    },
+    "events_2026": {
+      "relationKind": "partitioned table",
+      "partitionOf": "events",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 1,
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null
+        }
+      },
+      "primaryKey": {
+        "columns": ["id"],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "foreignKeys": {},
+      "checkConstraints": {},
+      "uniqueConstraints": {},
+      "indexes": {},
+      "triggers": {
+        "events_root_guard": {
+          "definition": "CREATE TRIGGER events_root_guard BEFORE INSERT ON public.events_2026 FOR EACH ROW EXECUTE FUNCTION fn_root_guard()"
+        }
+      },
+      "omittedPartitionLeaves": 0
+    },
+    "events_2026_q1": {
+      "relationKind": "table",
+      "partitionOf": "events_2026",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 1,
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null
+        }
+      },
+      "primaryKey": {
+        "columns": ["id"],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "foreignKeys": {},
+      "checkConstraints": {},
+      "uniqueConstraints": {},
+      "indexes": {},
+      "triggers": {
+        "events_root_guard": {
+          "definition": "CREATE TRIGGER events_root_guard BEFORE INSERT ON public.events_2026_q1 FOR EACH ROW EXECUTE FUNCTION fn_root_guard()"
+        }
+      }
+    }
+  },
+  "functions": {},
+  "enums": {},
+  "views": {},
+  "extensions": {}
+}

@@ -1,0 +1,180 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "playwright-config-missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-coverage",
+          "file": "missing.config.ts",
+          "message": "<io-error>"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Api/Client.cs",
+          "line": 4,
+          "message": "cannot verify server-route-client-boundary: unresolved C# HTTP client at line 4. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "await Pool.GetStringAsync(url);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Api/Client.cs",
+          "line": 5,
+          "message": "cannot verify server-route-client-boundary: unresolved C# HTTP client at line 5. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "await Pool.GetFromJsonAsync<Item>(url);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Rust/src/actix/client.rs",
+          "line": 3,
+          "message": "cannot verify server-route-client-boundary: unresolved Rust HTTP client at line 3. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "let _ = pool().post(url).send().await;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Rust/src/actix/client.rs",
+          "line": 5,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "let _ = client.get(url);"
+        },
+        {
+          "file": "Rust/src/axum/client.rs",
+          "line": 3,
+          "message": "cannot verify server-route-client-boundary: unresolved Rust HTTP client at line 3. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "let _ = pool().get(url).header(\"accept\", \"text/plain\").send().await;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Swift/Sources/Api/Client.swift",
+          "line": 3,
+          "message": "cannot verify server-route-client-boundary: unresolved Swift HTTP client at line 3. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "_ = try await pool().data(from: url)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Swift/Sources/Api/Client.swift",
+          "line": 4,
+          "message": "cannot verify server-route-client-boundary: unresolved Swift HTTP client at line 4. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "_ = try await pool().upload(for: request, from: payload)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Swift/Sources/Api/Client.swift",
+          "line": 5,
+          "message": "cannot verify server-route-client-boundary: unresolved Swift HTTP client at line 5. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "_ = try await pool().download(for: request)",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "without-playwright": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Api/Client.cs",
+          "line": 4,
+          "message": "cannot verify server-route-client-boundary: unresolved C# HTTP client at line 4. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "await Pool.GetStringAsync(url);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Api/Client.cs",
+          "line": 5,
+          "message": "cannot verify server-route-client-boundary: unresolved C# HTTP client at line 5. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "await Pool.GetFromJsonAsync<Item>(url);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Rust/src/actix/client.rs",
+          "line": 3,
+          "message": "cannot verify server-route-client-boundary: unresolved Rust HTTP client at line 3. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "let _ = pool().post(url).send().await;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Rust/src/actix/client.rs",
+          "line": 5,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "let _ = client.get(url);"
+        },
+        {
+          "file": "Rust/src/axum/client.rs",
+          "line": 3,
+          "message": "cannot verify server-route-client-boundary: unresolved Rust HTTP client at line 3. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "let _ = pool().get(url).header(\"accept\", \"text/plain\").send().await;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Swift/Sources/Api/Client.swift",
+          "line": 3,
+          "message": "cannot verify server-route-client-boundary: unresolved Swift HTTP client at line 3. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "_ = try await pool().data(from: url)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Swift/Sources/Api/Client.swift",
+          "line": 4,
+          "message": "cannot verify server-route-client-boundary: unresolved Swift HTTP client at line 4. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "_ = try await pool().upload(for: request, from: payload)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Swift/Sources/Api/Client.swift",
+          "line": 5,
+          "message": "cannot verify server-route-client-boundary: unresolved Swift HTTP client at line 5. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "_ = try await pool().download(for: request)",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

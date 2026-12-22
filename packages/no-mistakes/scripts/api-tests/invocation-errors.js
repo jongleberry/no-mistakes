@@ -19,13 +19,28 @@ test("lock failures expose a code and structured details without the marker text
 });
 
 test("deadline and lock timeout kinds map to distinct codes", () => {
-  for (const [kind, code] of [
-    ["lock_timeout", "NO_MISTAKES_LOCK_TIMEOUT"],
-    ["deadline", "NO_MISTAKES_DEADLINE"],
-  ]) {
-    const error = decorateInvocationError(new Error(`x${MARKER}${JSON.stringify({ kind })}`));
-    assert.equal(error.code, code);
-  }
+  const lockTimeoutDetails = {
+    kind: "lock_timeout",
+    phase: "invocation.lock",
+    message:
+      "timed out after 30 seconds waiting for another no-mistakes invocation (held by pid 4242); control this wait with --lock-timeout (0 waits indefinitely; --timeout limits the command itself)",
+    exitCode: 75,
+    holder: { pid: 4242, cwd: "/work/other-repo", command: "no-mistakes check" },
+  };
+  const lockTimeoutError = decorateInvocationError(
+    new Error(`${lockTimeoutDetails.message}${MARKER}${JSON.stringify(lockTimeoutDetails)}`),
+  );
+  assert.equal(lockTimeoutError.code, "NO_MISTAKES_LOCK_TIMEOUT");
+  assert.equal(lockTimeoutError.message, lockTimeoutDetails.message);
+  assert.match(lockTimeoutError.message, /--lock-timeout/);
+  assert.match(lockTimeoutError.message, /--timeout limits the command itself/);
+  assert.deepEqual(lockTimeoutError.details, lockTimeoutDetails);
+
+  const deadlineError = decorateInvocationError(
+    new Error(`x${MARKER}${JSON.stringify({ kind: "deadline", exitCode: 124 })}`),
+  );
+  assert.equal(deadlineError.code, "NO_MISTAKES_DEADLINE");
+  assert.equal(deadlineError.details.exitCode, 124);
 });
 
 test("errors without a report, or with an unreadable one, are left untouched", () => {

@@ -120,6 +120,34 @@ pub(crate) fn node_in_syntax_error(node: Node<'_>) -> bool {
     false
 }
 
+/// Resolve `(enclosing_scope, affects_file_scope)` for a tree-sitter error node
+/// using declaration scopes recorded during the AST walk. Remembers the first
+/// enclosing scope in `decl_scopes` and keeps walking to the root so enclosing
+/// container/function bodies keep `affects_file_scope` false.
+pub(crate) fn scoped_decl_node_scope(
+    node: Node<'_>,
+    decl_scopes: &crate::fx::FxHashMap<usize, String>,
+    body_kinds: &[&str],
+    file_scope_kinds: &[&str],
+) -> (Option<String>, bool) {
+    let (mut found_scope, mut inside_body, mut current) = (None, false, node.parent());
+    while let Some(parent) = current {
+        let kind = parent.kind();
+        if body_kinds.contains(&kind) {
+            inside_body = true;
+        } else if file_scope_kinds.contains(&kind) {
+            return (None, true);
+        } else if found_scope.is_none() {
+            found_scope = decl_scopes.get(&parent.id()).cloned();
+        }
+        current = parent.parent();
+    }
+    match found_scope {
+        Some(scope) => (Some(scope), !inside_body),
+        None => (None, true),
+    }
+}
+
 pub(crate) use super::scoped_binding_index::ScopedBindingIndex;
 
 pub(crate) struct NativeCallSiteInput<'a> {

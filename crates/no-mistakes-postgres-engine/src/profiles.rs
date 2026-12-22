@@ -37,6 +37,7 @@ pub const SCHEMA_CATALOG_RULE_IDS: &[&str] = &[
     "postgres-json-relation-ids",
     "postgres-grouping-not-aggregation",
     "postgres-no-duplicate-keyed-lookups",
+    "postgres-idempotent-insert",
 ];
 
 #[derive(Default, Deserialize)]
@@ -62,6 +63,7 @@ pub struct EmbeddedSqlRuleOptions {
     pub helper_roots: Vec<String>,
     pub checks: serde_json::Value,
     pub banned_shapes: Vec<String>,
+    pub report_raw_sql_literals: bool,
     pub exclude: Vec<String>,
 }
 

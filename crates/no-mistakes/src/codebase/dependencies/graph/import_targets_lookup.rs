@@ -1,6 +1,10 @@
 use super::{DepGraph, ImportKind, ImportTarget};
 use std::path::{Path, PathBuf};
 
+#[path = "import_targets_supplemental.rs"]
+mod supplemental;
+pub(crate) use supplemental::SupplementalImportKind;
+
 impl DepGraph {
     pub(crate) fn injected_targets(&self, file: &Path) -> &[PathBuf] {
         self.import_targets

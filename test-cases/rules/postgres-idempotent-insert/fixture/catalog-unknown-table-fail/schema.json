@@ -1,0 +1,46 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "known_items": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 1,
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null
+        }
+      },
+      "primaryKey": {
+        "columns": [
+          "id"
+        ],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "foreignKeys": {},
+      "checkConstraints": {},
+      "uniqueConstraints": {},
+      "indexes": {},
+      "triggers": {}
+    }
+  },
+  "functions": {},
+  "enums": {},
+  "views": {
+    "known_items_view": {
+      "materialized": false,
+      "definition": " SELECT id FROM known_items;",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        }
+      }
+    }
+  },
+  "extensions": {}
+}

@@ -279,6 +279,126 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "INSERT"
         },
         {
+          "file": "src/helper-imports.ts",
+          "line": 110,
+          "message": "src/helper-imports.ts:110: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 215\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 116,
+          "message": "src/helper-imports.ts:116: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 216\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 122,
+          "message": "src/helper-imports.ts:122: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 217\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 128,
+          "message": "src/helper-imports.ts:128: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 218\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 135,
+          "message": "src/helper-imports.ts:135: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 219\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 143,
+          "message": "src/helper-imports.ts:143: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 220\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 154,
+          "message": "src/helper-imports.ts:154: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 221\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 16,
+          "message": "src/helper-imports.ts:16: EXPLAIN ANALYZE executes DELETE inside a transaction that commits. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 202\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 166,
+          "message": "src/helper-imports.ts:166: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 222\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 29,
+          "message": "src/helper-imports.ts:29: EXPLAIN ANALYZE executes DELETE inside a transaction that commits. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 204\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 48,
+          "message": "src/helper-imports.ts:48: EXPLAIN ANALYZE executes DELETE inside a transaction that commits. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 207\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 73,
+          "message": "src/helper-imports.ts:73: EXPLAIN ANALYZE executes DELETE inside a transaction that commits. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 211\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 82,
+          "message": "src/helper-imports.ts:82: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 212\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 91,
+          "message": "src/helper-imports.ts:91: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 213\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 99,
+          "message": "src/helper-imports.ts:99: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 214\");",
+          "target": "DELETE"
+        },
+        {
           "file": "src/helpers.ts",
           "line": 13,
           "message": "src/helpers.ts:13: EXPLAIN ANALYZE executes DELETE inside a transaction that commits. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
@@ -609,6 +729,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "embedded_executors": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/default-executor.ts",
+          "line": 16,
+          "message": "src/default-executor.ts:16: EXPLAIN ANALYZE executes DELETE inside a transaction that commits. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await db.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 302\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/default-executor.ts",
+          "line": 24,
+          "message": "src/default-executor.ts:24: EXPLAIN ANALYZE executes DELETE inside a transaction that commits. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await db.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 303\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/namespace-executor.ts",
+          "line": 16,
+          "message": "src/namespace-executor.ts:16: EXPLAIN ANALYZE executes DELETE inside a transaction that commits. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await db.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 312\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/namespace-executor.ts",
+          "line": 24,
+          "message": "src/namespace-executor.ts:24: EXPLAIN ANALYZE executes DELETE inside a transaction that commits. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await db.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 313\");",
+          "target": "DELETE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explain-write-rollback"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "embedded_report": {
     "exitCode": 1,
     "report": {
@@ -817,6 +990,126 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "await client.query(\"EXPLAIN ANALYZE INSERT INTO sample_jobs (id) VALUES (80)\");",
           "target": "INSERT"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 110,
+          "message": "src/helper-imports.ts:110: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 215\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 116,
+          "message": "src/helper-imports.ts:116: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 216\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 122,
+          "message": "src/helper-imports.ts:122: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 217\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 128,
+          "message": "src/helper-imports.ts:128: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 218\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 135,
+          "message": "src/helper-imports.ts:135: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 219\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 143,
+          "message": "src/helper-imports.ts:143: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 220\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 154,
+          "message": "src/helper-imports.ts:154: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 221\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 16,
+          "message": "src/helper-imports.ts:16: EXPLAIN ANALYZE executes DELETE inside a transaction that commits. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 202\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 166,
+          "message": "src/helper-imports.ts:166: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 222\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 29,
+          "message": "src/helper-imports.ts:29: EXPLAIN ANALYZE executes DELETE inside a transaction that commits. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 204\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 48,
+          "message": "src/helper-imports.ts:48: EXPLAIN ANALYZE executes DELETE inside a transaction that commits. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 207\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 73,
+          "message": "src/helper-imports.ts:73: EXPLAIN ANALYZE executes DELETE inside a transaction that commits. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 211\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 82,
+          "message": "src/helper-imports.ts:82: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 212\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 91,
+          "message": "src/helper-imports.ts:91: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 213\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 99,
+          "message": "src/helper-imports.ts:99: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 214\");",
+          "target": "DELETE"
         },
         {
           "file": "src/helpers.ts",
@@ -1358,6 +1651,126 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "await client.query(\"EXPLAIN ANALYZE INSERT INTO sample_jobs (id) VALUES (80)\");",
           "target": "INSERT"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 110,
+          "message": "src/helper-imports.ts:110: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 215\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 116,
+          "message": "src/helper-imports.ts:116: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 216\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 122,
+          "message": "src/helper-imports.ts:122: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 217\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 128,
+          "message": "src/helper-imports.ts:128: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 218\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 135,
+          "message": "src/helper-imports.ts:135: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 219\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 143,
+          "message": "src/helper-imports.ts:143: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 220\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 154,
+          "message": "src/helper-imports.ts:154: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 221\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 16,
+          "message": "src/helper-imports.ts:16: EXPLAIN ANALYZE executes DELETE inside a transaction that commits. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 202\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 166,
+          "message": "src/helper-imports.ts:166: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 222\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 29,
+          "message": "src/helper-imports.ts:29: EXPLAIN ANALYZE executes DELETE inside a transaction that commits. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 204\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 48,
+          "message": "src/helper-imports.ts:48: EXPLAIN ANALYZE executes DELETE inside a transaction that commits. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 207\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 73,
+          "message": "src/helper-imports.ts:73: EXPLAIN ANALYZE executes DELETE inside a transaction that commits. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 211\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 82,
+          "message": "src/helper-imports.ts:82: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 212\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 91,
+          "message": "src/helper-imports.ts:91: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 213\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/helper-imports.ts",
+          "line": 99,
+          "message": "src/helper-imports.ts:99: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await tx.query(\"EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 214\");",
+          "target": "DELETE"
         },
         {
           "file": "src/helpers.ts",

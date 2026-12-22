@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 
@@ -29,11 +31,29 @@ test("preserves the command's output and exit status", () => {
   assert.match(result.stdout, /\[resources\] peak-lower-bound peak_used_mib=\d+ peak_top_rss_mib=\d+ samples=\d+/);
 });
 
-test("samples while the command runs", () => {
-  const result = spawnSync("bash", [script, "sleep", "0.7"], { encoding: "utf8", env });
+test("samples while the command runs", { timeout: 15000 }, async (t) => {
+  const keepRunning = mkdtempSync(path.join(tmpdir(), "resource-samples-"));
+  const stopCommand = () => rmSync(keepRunning, { recursive: true, force: true });
+  t.signal.addEventListener("abort", stopCommand);
+  const command = ["bash", "-c", 'while [ -d "$1" ]; do sleep 0.05; done', "_", keepRunning];
+  const child = spawn("bash", [script, ...command], { env, stdio: ["ignore", "pipe", "inherit"] });
+  try {
+    let stdout = "";
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk;
+      if (/\[resources\] \S+ running /.test(stdout)) {
+        stopCommand();
+      }
+    });
 
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /\[resources\] \S+ running /);
+    const status = await new Promise((resolve) => child.on("close", (code) => resolve(code)));
+
+    assert.equal(status, 0);
+    assert.match(stdout, /\[resources\] \S+ running [\s\S]*\[resources\] \S+ exit-0 /);
+  } finally {
+    stopCommand();
+  }
 });
 
 test("logs a final sample and forwards SIGTERM to the command", async () => {

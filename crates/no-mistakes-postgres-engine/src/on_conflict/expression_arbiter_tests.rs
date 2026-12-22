@@ -7,6 +7,7 @@ fn findings(file: &SqlStatementFileFacts) -> Vec<(usize, String)> {
         file,
         &Catalog {
             schema: &[],
+            schema_catalog: None,
             triggers: &[],
             replay_safe: &[],
             check_convergence: true,

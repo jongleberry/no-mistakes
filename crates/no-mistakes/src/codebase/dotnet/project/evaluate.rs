@@ -1,4 +1,4 @@
-use super::{parse_msbuild_output, DotnetProjectFacts};
+use super::{parse_msbuild_json, DotnetProjectFacts};
 use std::path::Path;
 use std::process::Command;
 
@@ -27,6 +27,40 @@ pub(in crate::codebase::dotnet) fn evaluate_project_with_program(
     )
 }
 
+pub(in crate::codebase::dotnet) fn parse_msbuild_output(
+    project_path: &Path,
+    name: &str,
+    success: bool,
+    stdout: &[u8],
+    stderr: &[u8],
+) -> Result<DotnetProjectFacts, String> {
+    if !success {
+        return Err(format!(
+            "dotnet msbuild failed for `{name}`: {}",
+            failure_reason(stderr, stdout)
+        ));
+    }
+    let stdout = String::from_utf8_lossy(stdout);
+    parse_msbuild_json(project_path, &stdout)
+        .ok_or_else(|| format!("dotnet msbuild output was not parseable for `{name}`"))
+}
+
+fn failure_reason(stderr: &[u8], stdout: &[u8]) -> String {
+    let stderr = String::from_utf8_lossy(stderr);
+    let stdout = String::from_utf8_lossy(stdout);
+    let lines = stderr
+        .lines()
+        .chain(stdout.lines())
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    lines
+        .clone()
+        .find(|line| line.to_ascii_lowercase().contains("error"))
+        .or_else(|| lines.into_iter().next())
+        .unwrap_or("nonzero exit without diagnostics")
+        .to_owned()
+}
+
 pub(in crate::codebase::dotnet) fn msbuild_command(project_path: &Path, program: &str) -> Command {
     let mut command = Command::new(program);
     command
@@ -50,9 +84,7 @@ pub(in crate::codebase::dotnet) fn msbuild_command(project_path: &Path, program:
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests {
-    use crate::codebase::dotnet::project::{
-        evaluate_project_with_program, msbuild_command, parse_msbuild_output,
-    };
+    use super::{evaluate_project_with_program, msbuild_command, parse_msbuild_output};
     use crate::codebase::dotnet::tests::fixture;
     use std::path::Path;
 

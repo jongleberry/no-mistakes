@@ -4,7 +4,9 @@ use crate::codebase::postgres::{
     postgres_sql_paths, record_sql_policy_verdicts, SqlStatementFileFacts,
 };
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
-use no_mistakes_postgres_rules::idempotent_insert::{judge_subcheck, Evaluation};
+use no_mistakes_postgres_rules::idempotent_insert::{
+    combined_triggers, judge_subcheck, Evaluation,
+};
 use std::path::{Path, PathBuf};
 
 pub(crate) fn scan(
@@ -16,6 +18,16 @@ pub(crate) fn scan(
     facts: &dyn SqlFactContext,
 ) -> anyhow::Result<crate::codebase::rules::PostgresFindings> {
     let prepared = facts.prepared();
+    let schema_catalog = match opts.schema_catalog_path.as_deref() {
+        None => None,
+        Some(path) if opts.schema_catalog_inherited => prepared
+            .postgres_ordering_catalog(path)
+            .ok()
+            .filter(|catalog| {
+                catalog.coverage() == crate::codebase::postgres::CatalogCoverage::Complete
+            }),
+        Some(path) => Some(prepared.postgres_schema_catalog(path)?),
+    };
     let sql_paths = postgres_sql_paths(root, files, &opts.schema)?;
     let schema = sql_paths
         .iter()
@@ -49,8 +61,14 @@ pub(crate) fn scan(
     // Legacy collection sorted SQL files and embedded calls by file before
     // deduplication; retain that order for unchanged finding attribution.
     statements.sort_by(|left, right| left.path.cmp(&right.path));
-    let triggers = opts.policy.triggers(statements.iter().copied());
-    let evaluation = Evaluation::new(&opts.policy, &schema, &triggers, opts.fail_unanalyzable);
+    let triggers = combined_triggers(&opts.policy, schema_catalog, statements.iter().copied());
+    let evaluation = Evaluation::with_schema_catalog(
+        &opts.policy,
+        &schema,
+        schema_catalog,
+        &triggers,
+        opts.fail_unanalyzable,
+    );
     if opts.policy.scans_embedded() && facts.wants_sql_verdicts() {
         let final_triggers = evaluation.final_triggers();
         let verdict_catalog = evaluation.verdict_catalog(&final_triggers);

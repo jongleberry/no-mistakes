@@ -37,7 +37,15 @@ before the delay prevents that proof.
 
 A caller can return the response after an error guard. When leftovers
 are nonempty, surface a failure (raise, panic or return an error), return
-the leftovers or retry them. A break, continue, bare return or return of
+the leftovers or retry them. When a bounded retry sits inside an outer
+chunking loop, reaching the next iteration or executing `continue` with
+leftovers still drops them when the next iteration unconditionally replaces
+the pending variable; store, append, or merge the leftover values themselves
+into a variable declared outside the outer loop (logging or counting
+`len(pending)` does not save them), return them, fail, or `break` into a
+continuation that returns or fails. Merging carried leftovers into the next
+chunk or conditionally assigning the next chunk preserves them across
+iterations as long as they are handled after the loop. A break, continue, bare return or return of
 nil or None alone drops the work. When the pending set is empty, breaking
 or returning safely ends the retry loop. An unused result is a
 discard. Passing the result to an opaque helper leaves its handling unproven.
@@ -109,14 +117,19 @@ the next request provides evidence that the result can be continued.
 
 A recognized command alone cannot establish a DynamoDB operation. For example,
 `logger.send(new ScanCommand(input))` produces an unresolved diagnostic, while
-the same call on a DynamoDB client still counts as a scan. Same-file unconditional factories and non-escaping `const` `Map` or object
-client registries resolve back to SDK clients and configured `customWrappers`
-(with a defined guard, non-null assertion, or optional chaining after a
-lookup). A joined, coalesced, or replaced value (`??`, `||`, `??=`, `||=`,
-property assignment) keeps wrapper provenance only when every possible value
-shares the same wrapper, and `??=` / `||=` retain the existing value as a
-possibility. Async, conditional, recursive, reassigned, escaped, partly
-unknown, or unguarded receivers stay unresolved so they are never treated as
+the same call on a DynamoDB client still counts as a scan. Same-file factories
+(including `async` factories when awaited and branching lazy-init factories
+that return a proven client on every path), non-escaping lazy `let`/`var`
+singletons, `const` `Map` or object/`Record` caches (including `get`/`has`/`set`,
+`??=`, `||=`, and cached `Promise` values when awaited), and private static or
+instance class fields (`#field` / `private`) resolve back to SDK clients and
+configured `customWrappers` when every write in the file stores a proven client
+and lookups are guarded, non-null asserted, or optionally chained. A joined,
+coalesced, or replaced value (`??`, `||`, `??=`, `||=`, property assignment)
+keeps wrapper provenance only when every possible value shares the same
+wrapper, and `??=` / `||=` retain the existing value as a possibility.
+Non-awaited promises, exported, escaped, polluted, public-field, recursive,
+generator, or unguarded receivers stay unresolved so they are never treated as
 safe. Unknown `Map`s (`new Map(entries)`, `new Map([...entries])`,
 `Object.entries(...)`, `.entries()`) and pass-through factories (`c => c`)
 stay unresolved only when the code gives evidence they hold clients (a client

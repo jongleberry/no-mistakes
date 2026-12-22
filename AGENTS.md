@@ -89,16 +89,13 @@ graph. Details:
   justification in `.ast-grep/inline-fixture-write-allowlist.txt`. Existing
   violations are listed in `.ast-grep/inline-fixture-write-baseline.txt`; that
   list can only shrink. Add no fixture writes to an allowlisted file.
-- Rule output tests commit file snapshots and review those diffs like code.
-  Rust `check --format json` goes through
-  `crates/no-mistakes/tests/common/check_json_snapshot.rs`, which runs a saved
-  fixture at `--jobs 1` and `--jobs 2` and stores one normalized report. CI sets
-  `INSTA_UPDATE=no`; a missing or changed `.snap` fails. Regenerate only on purpose with
-  `INSTA_UPDATE=1 cargo test -p no-mistakes --test suite_cli_rules check_json_snapshot`
-  or `cargo insta review`. ESLint plugin fixtures use
-  Vitest `toMatchFileSnapshot`; run `pnpm exec vitest run <test> -u` only when
-  the new output is intended.
-  Details: [Contributing](CONTRIBUTING.md).
+- Rule output tests commit file snapshots; review those diffs like code. Rust
+  `check --format json` uses `crates/no-mistakes/tests/common/check_json_snapshot.rs`
+  (`--jobs 1` and `2`, one normalized report). CI sets `INSTA_UPDATE=no`.
+  Regenerate only on purpose with `INSTA_UPDATE=1 pnpm run snapshots -- <filter>`
+  (PostgreSQL rules are in `suite_cli_postgres`; fails on 0 tests)
+  or `cargo insta review`. ESLint fixtures use Vitest `toMatchFileSnapshot`
+  (`pnpm exec vitest run <test> -u`). Details: [Contributing](CONTRIBUTING.md).
 - When replacing an analyzer or graph pipeline, compare old and new behavior
   explicitly for public output shape, config fallback, rewrites, and route or
   selector index construction before opening a PR.

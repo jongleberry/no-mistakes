@@ -1,0 +1,17 @@
+projects:
+  api:
+    type: server
+    root: .
+    routes:
+      - billing/Routes/**
+      - missing/Routes/**
+tests:
+  dotnet:
+    projects:
+      billing:
+        project: billing/Billing.csproj
+      missing:
+        project: missing/Missing.csproj
+rules:
+  - rule: server-route-client-boundary
+    projects: [api]

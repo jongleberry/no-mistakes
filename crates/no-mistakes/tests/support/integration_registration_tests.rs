@@ -1,4 +1,4 @@
-use super::integration_registration::collect;
+use super::integration_registration::{collect, undeclared_suite_files};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -60,4 +60,18 @@ fn standalone_targets_keep_their_borrowed_suite_modules_out_of_the_inventory() {
         registrations,
         BTreeMap::from([("suite_parts.rs".into(), 1)])
     );
+}
+
+#[test]
+fn undeclared_suite_prefix_files_are_reported_and_declared_targets_pass() {
+    let root = fixture("positive");
+    let entry = root.join("suite_entry.rs");
+    let parts = root.join("suite_parts.rs");
+    assert_eq!(
+        undeclared_suite_files(&root, std::slice::from_ref(&entry)).unwrap(),
+        vec!["suite_parts.rs"]
+    );
+    assert!(undeclared_suite_files(&root, &[entry, parts])
+        .unwrap()
+        .is_empty());
 }

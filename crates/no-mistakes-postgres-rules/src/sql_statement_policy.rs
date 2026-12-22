@@ -21,12 +21,14 @@ mod plan_manifest_tests;
 #[cfg(test)]
 #[path = "sql_statement_policy/plan_manifest_verdict_tests.rs"]
 mod plan_manifest_verdict_tests;
+mod raw_sql;
 mod scan;
 #[cfg(test)]
 mod tests;
 mod verdicts;
 
 pub use compile::compile_with_scope;
+pub use raw_sql::{raw_sql_literal_finding, RawSqlExemptCall};
 pub use scan::{schema_findings, statement_findings, unanalyzable};
 pub use verdicts::{checks, classify_plan_evidence, judge, PlanEvidenceCheck};
 
@@ -55,6 +57,8 @@ pub struct Options {
     pub plan_evidence: Option<plan_evidence::Options>,
     pub banned_clauses: Vec<String>,
     pub single_statement_transactions: bool,
+    pub report_raw_sql_literals: bool,
+    pub raw_sql_exempt_calls: Vec<RawSqlExemptCall>,
     pub import_specifier: String,
     pub executor_names: Vec<String>,
     pub extra_executor_names: Option<Vec<String>>,
@@ -77,6 +81,8 @@ impl Default for Options {
             plan_evidence: None,
             banned_clauses: Vec::new(),
             single_statement_transactions: false,
+            report_raw_sql_literals: false,
+            raw_sql_exempt_calls: Vec::new(),
             import_specifier: String::new(),
             executor_names: Vec::new(),
             extra_executor_names: None,
@@ -95,6 +101,8 @@ pub struct CompiledOptions {
     pub fail_unanalyzable: bool,
     pub advise_unanalyzable: bool,
     pub plan_evidence: Option<plan_evidence::Compiled>,
+    pub report_raw_sql_literals: bool,
+    pub raw_sql_exempt_calls: Vec<RawSqlExemptCall>,
     pub(crate) banned: HashSet<String>,
     pub(crate) settings: HashSet<String>,
     pub(crate) clauses: HashSet<SqlPolicyClause>,

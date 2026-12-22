@@ -21,8 +21,8 @@ or `CREATE TABLE AS` unless the code proves it is rolled back:
   that starts a transaction before it and rolls it back afterwards on every
   path (including when the query throws, such as `try` / `finally` or `try` /
   `catch` with rollback on both paths), or inside a configured
-  `rollbackHelpers` callback. A `COMMIT` anywhere after the write makes it
-  unsafe.
+  `rollbackHelpers` callback (matched across named, default, and namespace
+  imports). A `COMMIT` anywhere after the write makes it unsafe.
 
 Plain `EXPLAIN` without `ANALYZE`, `EXPLAIN (ANALYZE false)`, and
 `EXPLAIN ANALYZE` of a read-only `SELECT` stay quiet.

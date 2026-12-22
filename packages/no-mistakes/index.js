@@ -26,6 +26,7 @@ const jsonApis = createJsonApis({
   parsePostgresSql: "parsePostgresSqlJson",
   extractExecutedPostgresSql: "extractExecutedPostgresSqlJson",
   generatePostgresCatalog: "generatePostgresCatalogJson",
+  postgresIdempotentInsert: "postgresIdempotentInsertJson",
   postgresLockInventory: "postgresLockInventoryJson",
   analyzeProject: "analyzeProjectJson",
   callSites: "callSitesJson",
@@ -195,6 +196,7 @@ module.exports.testsTargets = planning.testsTargets;
 module.exports.testsWhy = planning.testsWhy;
 
 module.exports.generatePostgresCatalog = jsonApis.generatePostgresCatalog;
+module.exports.postgresIdempotentInsert = jsonApis.postgresIdempotentInsert;
 module.exports.postgresLockInventory = jsonApis.postgresLockInventory;
 module.exports.parsePostgresSql = jsonApis.parsePostgresSql;
 

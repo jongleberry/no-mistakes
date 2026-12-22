@@ -20,16 +20,8 @@ pub(super) fn recover(
         return Some(values);
     }
     match expr {
-        Expression::NullLiteral(_) => {
-            let mut value = Recovered::empty(line);
-            value.value = ValueKind::Null;
-            Some(vec![value])
-        }
-        Expression::BooleanLiteral(value) => {
-            let mut scalar = Recovered::empty(line);
-            scalar.value = ValueKind::Boolean(value.value);
-            Some(vec![scalar])
-        }
+        Expression::NullLiteral(_) => Some(vec![scalar(line, ValueKind::Null)]),
+        Expression::BooleanLiteral(v) => Some(vec![scalar(line, ValueKind::Boolean(v.value))]),
         Expression::Identifier(id) => {
             if let Some(values) = super::guarded::recover(visitor, expr, id) {
                 return Some(values);
@@ -68,9 +60,9 @@ pub(super) fn recover(
             Some(
                 result
                     .into_iter()
-                    .map(|mut value| {
-                        value.enumerated = true;
-                        value
+                    .map(|mut v| {
+                        v.enumerated = true;
+                        v
                     })
                     .collect(),
             )
@@ -88,27 +80,7 @@ pub(super) fn recover(
                 visitor.functions.imported_sql_tags(),
             ) =>
         {
-            if visitor.functions.imported_sql_tags().raw(&tagged.tag) {
-                let mut values = template::clauses::recover(
-                    visitor,
-                    &tagged.quasi,
-                    depth - 1,
-                    constraints,
-                    template::ClauseMode::RawTag,
-                )?;
-                for value in &mut values {
-                    value.fragment = true;
-                }
-                Some(values)
-            } else if visitor
-                .functions
-                .imported_sql_tags()
-                .parameterizes_all(&tagged.tag)
-            {
-                literal(visitor, expr, line)
-            } else {
-                template::recover(visitor, &tagged.quasi, depth - 1, constraints)
-            }
+            recover_tagged(visitor, expr, tagged, depth, line, constraints)
         }
         Expression::TemplateLiteral(template) => literal(visitor, expr, line).or_else(|| {
             template::clauses::recover(
@@ -124,16 +96,55 @@ pub(super) fn recover(
                 recovered
             } else {
                 template::call(visitor, call, depth - 1, constraints).or_else(|| {
-                    if compose::contains_parameter_helper(expr, visitor) {
-                        None
-                    } else {
-                        literal(visitor, expr, line)
-                    }
+                    (!compose::contains_parameter_helper(expr, visitor))
+                        .then(|| literal(visitor, expr, line))?
                 })
             }
         }
+        Expression::StaticMemberExpression(member) => recover_member(visitor, expr, member, line),
         _ => literal(visitor, expr, line),
     }
+}
+fn recover_tagged(
+    visitor: &ScopeVisitor<'_>,
+    expr: &Expression<'_>,
+    tagged: &oxc_ast::ast::TaggedTemplateExpression<'_>,
+    depth: u8,
+    line: u32,
+    constraints: &[(u64, u32)],
+) -> Option<Vec<Recovered>> {
+    let imported = visitor.functions.imported_sql_tags();
+    if imported.raw(&tagged.tag) {
+        let mut values = template::clauses::recover(
+            visitor,
+            &tagged.quasi,
+            depth - 1,
+            constraints,
+            template::ClauseMode::RawTag,
+        )?;
+        values.iter_mut().for_each(|v| v.fragment = true);
+        Some(values)
+    } else if imported.parameterizes_all(&tagged.tag) {
+        literal(visitor, expr, line)
+    } else {
+        template::recover(visitor, &tagged.quasi, depth - 1, constraints)
+    }
+}
+fn scalar(line: u32, kind: ValueKind) -> Recovered {
+    let mut value = Recovered::empty(line);
+    value.value = kind;
+    value
+}
+fn recover_member(
+    visitor: &ScopeVisitor<'_>,
+    expr: &Expression<'_>,
+    member: &oxc_ast::ast::StaticMemberExpression<'_>,
+    line: u32,
+) -> Option<Vec<Recovered>> {
+    (!member.optional && member.property.name == "text")
+        .then(|| super::super::frozen_alias::member_hole(visitor, member))
+        .flatten()
+        .or_else(|| literal(visitor, expr, line))
 }
 
 fn literal(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>, line: u32) -> Option<Vec<Recovered>> {
@@ -173,26 +184,15 @@ fn literal(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>, line: u32) -> Opti
     if let Expression::CallExpression(call) = expr {
         invocations.record(sql.len(), call.span.start);
     }
-    Some(vec![Recovered {
-        value: ValueKind::Sql,
-        origins,
-        invocations,
-        sql,
-        line,
-        positions,
-        fragment: tags::fragments::is_sql_fragment(
-            expr,
-            &mut |name| compose::tag_shadowed(name, visitor),
-            visitor.functions.imported_sql_tags(),
-        ),
-        choices: Vec::new(),
-        append_sites: Vec::new(),
-        first_append_offset: None,
-        append_decisions: Vec::new(),
-        decision_offs: Vec::new(),
-        variants_truncated: false,
-        enumerated: false,
-        closed_domain: false,
-        type_annotation: false,
-    }])
+    let mut value = Recovered::empty(line);
+    value.origins = origins;
+    value.invocations = invocations;
+    value.sql = sql;
+    value.positions = positions;
+    value.fragment = tags::fragments::is_sql_fragment(
+        expr,
+        &mut |name| compose::tag_shadowed(name, visitor),
+        visitor.functions.imported_sql_tags(),
+    );
+    Some(vec![value])
 }

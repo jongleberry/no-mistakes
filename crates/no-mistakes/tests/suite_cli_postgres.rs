@@ -1,6 +1,6 @@
 //! Cli postgres integration tests, linked in one harness.
 
-include!("suite_cli_postgres_part1.rs");
+include!("cli_postgres_part1.rs");
 
 #[test]
 fn projected_view_types_check_json_snapshot() {
@@ -13,7 +13,7 @@ fn projected_view_types_check_json_snapshot() {
     );
 }
 
-include!("suite_cli_postgres_part2.rs");
+include!("cli_postgres_part2.rs");
 
 #[path = "cli_check_postgres_supplement_views.rs"]
 mod cli_check_postgres_supplement_views;
@@ -61,6 +61,9 @@ mod cli_postgres_snapshot_lock_written_rows_patterns;
 
 #[path = "cli_postgres_snapshot_closed_sql_expansion.rs"]
 mod cli_postgres_snapshot_closed_sql_expansion;
+
+#[path = "cli_postgres_snapshot_sql_const_catalogs.rs"]
+mod cli_postgres_snapshot_sql_const_catalogs;
 
 #[path = "cli_postgres_csharp_swift.rs"]
 mod cli_postgres_csharp_swift;

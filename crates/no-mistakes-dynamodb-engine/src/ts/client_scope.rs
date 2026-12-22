@@ -11,6 +11,7 @@ pub(super) fn join_client_scopes(
 ) {
     let unrelated = ClientSlot::unrelated();
     for (scope, other_scope) in curr.iter_mut().zip(other.iter()) {
+        scope.retain(|name, _| !name.starts_with('\0') || other_scope.contains_key(name));
         for (name, slot) in scope.iter_mut() {
             let rhs = other_scope.get(name).unwrap_or(&unrelated);
             *slot = slot.clone().join(rhs);
@@ -125,8 +126,21 @@ impl TsCollector<'_> {
         ClientSlot::unrelated()
     }
 
+    pub(super) fn bind_synthetic_client_var(&mut self, name: String, slot: ClientSlot) {
+        let idx = self.fn_scope_depths.last().map_or(0, |d| d.2);
+        if let Some(scope) = self.client_var_scopes.get_mut(idx) {
+            scope.insert(name, slot);
+        }
+    }
+
     pub(super) fn narrow_client_vars(&mut self, names: &[String]) {
         for name in names {
+            if name.starts_with('\0') {
+                if let Some((syn_key, slot)) = self.local_clients.synthetic_narrowed_slot(name) {
+                    self.bind_synthetic_client_var(syn_key, slot);
+                }
+                continue;
+            }
             for scope in self.client_var_scopes.iter_mut().rev() {
                 if let Some(slot) = scope.get_mut(name) {
                     if slot
@@ -139,5 +153,40 @@ impl TsCollector<'_> {
                 }
             }
         }
+    }
+}
+
+impl<'a> TsCollector<'a> {
+    pub(super) fn walk_class_ctx(&mut self, c: &oxc_ast::ast::Class<'a>) {
+        let prev = self.current_class.replace((c.span.start, false));
+        oxc_ast_visit::walk::walk_class(self, c);
+        self.current_class = prev;
+    }
+
+    pub(super) fn walk_method_ctx(&mut self, m: &oxc_ast::ast::MethodDefinition<'a>) {
+        let prev = self.current_class;
+        if let Some((span, _)) = prev {
+            self.current_class = Some((span, m.r#static));
+        }
+        oxc_ast_visit::walk::walk_method_definition(self, m);
+        self.current_class = prev;
+    }
+
+    pub(super) fn walk_prop_ctx(&mut self, p: &oxc_ast::ast::PropertyDefinition<'a>) {
+        let prev = self.current_class;
+        if let Some((span, _)) = prev {
+            self.current_class = Some((span, p.r#static));
+        }
+        oxc_ast_visit::walk::walk_property_definition(self, p);
+        self.current_class = prev;
+    }
+
+    pub(super) fn walk_static_block_ctx(&mut self, b: &oxc_ast::ast::StaticBlock<'a>) {
+        let prev = self.current_class;
+        if let Some((span, _)) = prev {
+            self.current_class = Some((span, true));
+        }
+        oxc_ast_visit::walk::walk_static_block(self, b);
+        self.current_class = prev;
     }
 }

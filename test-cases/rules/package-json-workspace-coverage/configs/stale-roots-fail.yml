@@ -7,8 +7,12 @@ rules:
         - packages
         - services
         - apps-extra
-        - apps
         - docs-only
+        - apps
         - missing
         - missing
+        - "packages/*"
+        - pnpm-workspace.yaml
         - "."
+        - "../outside"
+        - "/abs-root"

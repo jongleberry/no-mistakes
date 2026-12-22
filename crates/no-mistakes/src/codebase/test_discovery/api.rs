@@ -5,6 +5,15 @@ pub fn discover_tests(root: &Path, config: &NoMistakesConfig, runner: TestRunner
     if runner == TestRunner::Cargo {
         return discover_cargo_tests_with_sources(root, config, &visible_paths, &snapshot.source_store_for(root));
     }
+    if runner == TestRunner::Dotnet {
+        return discover_dotnet_tests_with_sources(
+            root,
+            config,
+            &visible_paths,
+            &tsconfig,
+            &snapshot.source_store_for(root),
+        );
+    }
     discover_tests_from_visible(root, config, runner, &visible_paths, &tsconfig)
 }
 
@@ -21,6 +30,16 @@ pub fn discover_tests_from_visible(
         // Prepared callers use the existing owner/store below.
         let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, visible_paths);
         return discover_cargo_tests_with_sources(root, config, visible_paths, &snapshot.source_store_for(root));
+    }
+    if runner == TestRunner::Dotnet {
+        let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, visible_paths);
+        return discover_dotnet_tests_with_sources(
+            root,
+            config,
+            visible_paths,
+            tsconfig,
+            &snapshot.source_store_for(root),
+        );
     }
     let (projects, swift_facts) = if runner == TestRunner::Swift {
         let (projects, facts) =

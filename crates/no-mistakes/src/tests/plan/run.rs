@@ -18,6 +18,13 @@ pub(crate) fn run(args: PlanArgs) -> Result<ExitCode> {
         for warning in super::super::unresolved_config::stderr_diagnostics(&plan) {
             eprintln!("Warning: {warning}");
         }
+        if matches!(format, PlanFormat::Commands | PlanFormat::Paths) {
+            for warning in &plan.warnings {
+                if warning.r#type == "dotnet-msbuild-fallback" {
+                    eprintln!("warning: {}: {}", warning.file, warning.message);
+                }
+            }
+        }
         print!("{output}");
     });
     Ok(ExitCode::SUCCESS)

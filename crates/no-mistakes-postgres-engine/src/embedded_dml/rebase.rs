@@ -175,6 +175,7 @@ fn rebase_source_lines(
     facts: &mut SqlStatementFileFacts,
     source_line: &impl Fn(usize, usize) -> usize,
 ) {
+    policy::rebase_dynamic_execute(facts, source_line);
     for trigger in &mut facts.triggers {
         trigger.line = source_line(trigger.line, 1);
     }

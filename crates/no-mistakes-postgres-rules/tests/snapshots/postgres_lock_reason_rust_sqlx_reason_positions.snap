@@ -1,0 +1,50 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "reasons": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/positions.rs",
+          "line": 58,
+          "message": "src/positions.rs:58: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "consume(lock_ledger_row(db).await?, /* lock-reason: prevents: double posting; writer: ledger compactor */ lock_ledger_row(db).await?);",
+          "target": "helper"
+        },
+        {
+          "file": "src/positions.rs",
+          "line": 90,
+          "message": "src/positions.rs:90: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "consume(lock_ledger_row(db).await?, lock_ledger_row(db).await?); // lock-reason: prevents: double posting; writer: ledger compactor",
+          "target": "helper"
+        },
+        {
+          "file": "src/positions.rs",
+          "line": 96,
+          "message": "src/positions.rs:96: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "lock_ledger_row(db).await?,",
+          "target": "helper"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

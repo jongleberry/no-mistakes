@@ -33,10 +33,6 @@ fn scan_group(
         .iter()
         .filter(|path| matches_group(&group.parents, &relative(root, path)))
         .collect();
-    let children: Vec<&PathBuf> = files
-        .iter()
-        .filter(|path| matches_group(&group.children, &relative(root, path)))
-        .collect();
     let mut linked = BTreeSet::new();
     for parent in &parents {
         let facts = facts.get_for_rule(parent, RULE_ID)?;
@@ -52,8 +48,9 @@ fn scan_group(
             linked.insert(link.path);
         }
     }
-    children
-        .into_iter()
+    files
+        .iter()
+        .filter(|path| matches_group(&group.children, &relative(root, path)))
         .filter(|child| !parents.iter().any(|parent| parent == child))
         .filter(|child| !linked.contains(*child))
         .map(|child| {

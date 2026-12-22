@@ -1,0 +1,58 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "ordering": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/dynamic.rs",
+          "line": 2,
+          "message": "src/dynamic.rs:2: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(&format!(\"SELECT id FROM {table} WHERE id = ANY($1) FOR UPDATE\"))",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/invalid.rs",
+          "line": 1,
+          "message": "src/invalid.rs:1: postgres-lock-ordering application #0 has unresolved SQL for rust-source: rust-source-not-analyzed",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "async fn reserve(db: &::sqlx::PgPool) -> Result<(), ::sqlx::Error> {",
+          "target": "rust-source"
+        }
+      ],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-lock-ordering",
+          "file": "src/invalid.rs",
+          "message": "could not analyze Rust SQL: cannot parse string into token stream"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/accounts.rs",
+          "line": 2,
+          "message": "src/accounts.rs:2: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "::sqlx::query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\")",
+          "target": "lock-ordering"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-ordering"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

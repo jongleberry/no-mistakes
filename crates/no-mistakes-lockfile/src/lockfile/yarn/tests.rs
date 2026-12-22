@@ -25,9 +25,8 @@ fn parse_classic_scoped() {
 #[test]
 fn parse_classic_multiple_specifiers() {
     let pkgs = parse(&fixture("classic.lock"));
-    let lodash_entries: Vec<_> = pkgs.iter().filter(|p| p.name == "lodash").collect();
     assert_eq!(
-        lodash_entries.len(),
+        pkgs.iter().filter(|p| p.name == "lodash").count(),
         1,
         "multiple specifiers for same pkg = one entry"
     );

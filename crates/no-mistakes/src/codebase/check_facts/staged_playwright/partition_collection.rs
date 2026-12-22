@@ -47,6 +47,7 @@ pub(super) fn collect_partitions(
                 .as_ref()
                 .unwrap_or(&partitions.playwright_only_tests),
             with_imports(CheckFactPlan {
+                postgres_importer_evidence: plan.needs_sql_importers(),
                 nested_control_paths: plan.nested_control_paths.clone(),
                 vitest_default_exclude_paths: plan.vitest_default_exclude_paths.clone(),
                 csp_allowed_origins_paths: plan.csp_allowed_origins_paths.clone(),
@@ -73,6 +74,7 @@ pub(super) fn collect_partitions(
     }
     if !call_tests.is_empty() {
         let mut call_plan = with_imports(CheckFactPlan {
+            postgres_importer_evidence: plan.needs_sql_importers(),
             nested_control_paths: plan.nested_control_paths.clone(),
             vitest_default_exclude_paths: plan.vitest_default_exclude_paths.clone(),
             csp_allowed_origins_paths: plan.csp_allowed_origins_paths.clone(),

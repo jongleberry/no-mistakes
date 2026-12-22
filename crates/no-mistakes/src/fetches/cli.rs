@@ -101,6 +101,10 @@ fn render_report(
             output.push(b'\n');
         }
         Format::Paths => {
+            #[expect(
+                clippy::needless_collect,
+                reason = "BTreeSet deduplicates and sorts emitted file paths"
+            )]
             for file in report
                 .routes
                 .iter()

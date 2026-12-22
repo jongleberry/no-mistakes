@@ -27,12 +27,11 @@ pub fn check_source(
         let Some(steps) = job.get("steps").and_then(Value::as_sequence) else {
             continue;
         };
-        let action_paths: Vec<_> = steps
+        let mut ready: BTreeMap<&str, bool> = steps
             .iter()
             .filter_map(|step| step.get("uses")?.as_str()?.strip_prefix("./"))
+            .map(|path| (path, false))
             .collect();
-        let mut ready: BTreeMap<&str, bool> =
-            action_paths.into_iter().map(|path| (path, false)).collect();
         for (index, step) in steps.iter().enumerate() {
             let Some(uses) = step.get("uses").and_then(Value::as_str) else {
                 continue;

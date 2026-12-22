@@ -28,6 +28,12 @@ and Oxlint use the same implementation.
   both directions (`child_process` and `node:child_process`), without treating
   packages or `node:`-only modules (`test` vs `node:test`) as aliases.
 
+Some modules must not be depended on at all. An opt-in target can report every
+static import declaration and `export ... from` of its source, including ones
+that bind or use nothing, and can cover the source's subpaths. Re-exports count
+because the rule already treats a re-export from a restricted source as a use of
+it.
+
 ## Disallowed
 
 ```ts

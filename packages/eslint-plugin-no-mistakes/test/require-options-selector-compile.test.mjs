@@ -11,7 +11,12 @@ const { compileImportedCallTargets } = require("../src/rules/imported-call-optio
 
 describe("selector compile", () => {
   it("skips incomplete targets and rejects an uncompilable pattern", () => {
-    assert.deepEqual(compileCallSelectors({}), { globals: [], locals: [], members: [] });
+    assert.deepEqual(compileCallSelectors({}), {
+      globals: [],
+      locals: [],
+      members: [],
+      identifiers: [],
+    });
     assert.deepEqual(
       compileCallSelectors({
         targets: [
@@ -54,7 +59,7 @@ describe("selector compile", () => {
           { receiverPatterns: ["*.responses"], optionsPosition: 1, requiredProperties: ["signal"] },
         ],
       }),
-      { globals: [], locals: [], members: [] },
+      { globals: [], locals: [], members: [], identifiers: [] },
     );
     const compiled = compileCallSelectors({
       targets: [

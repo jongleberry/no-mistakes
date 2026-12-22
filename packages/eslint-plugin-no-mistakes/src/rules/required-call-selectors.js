@@ -9,6 +9,7 @@ const { staticPropertyName } = require("./imported-call-options");
 const { bindingIdentifier, hasLocalBinding } = require("./no-global-fetch-outside-helper-bindings");
 const { compileCallSelectors, matchesReceiver } = require("./required-call-selector-compile");
 const {
+  identifierMatches,
   resolveLocalCalleeNames,
   resolveReceiver,
   staticMemberName,
@@ -21,7 +22,7 @@ function createCallSelectors(context, options) {
   const globalAliases = new Map();
   const memberAliases = new Map();
   const needsWalk = compiled.globals.length > 0 || compiled.members.length > 0;
-  const hasTargets = needsWalk || compiled.locals.length > 0;
+  const hasTargets = needsWalk || compiled.locals.length > 0 || compiled.identifiers.length > 0;
 
   function isGlobalRoot(node) {
     const current = unwrapExpression(node);
@@ -139,6 +140,7 @@ function createCallSelectors(context, options) {
 
   return {
     hasTargets,
+    identifierMatches: (node) => identifierMatches(node, compiled.identifiers),
     record(program) {
       if (!needsWalk) return;
       walk(program);

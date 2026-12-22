@@ -4,7 +4,8 @@ const { ruleSuppression } = require("../rule-suppression");
 const { unwrapSequence } = require("./async-ast");
 const { resultDiscarded } = require("./restricted-api-usage-discard");
 const { optionsSchema } = require("./restricted-api-usage-schema");
-const { importEqualsBinding, sourcesMatch } = require("./restricted-api-usage-sources");
+const { declarationBan } = require("./restricted-api-usage-declarations");
+const { importEqualsBinding, targetMatchesSource } = require("./restricted-api-usage-sources");
 const {
   findingMessage,
   mergeVisitors,
@@ -63,12 +64,15 @@ module.exports = {
           node.declaration?.type === "TSImportEqualsDeclaration"
         ) {
           const equals = importEqualsBinding(node.declaration, includeTypeImports);
-          if (equals) resolved.sourceLoad(node.declaration, equals.source);
+          if (equals && !declarationBan(targets, node.declaration, includeTypeImports)) {
+            resolved.sourceLoad(node.declaration, equals.source);
+          }
           continue;
         }
         if (node.type !== "ImportDeclaration") continue;
         const declTypeOnly = node.importKind === "type";
         if (declTypeOnly && !includeTypeImports) continue;
+        const banned = declarationBan(targets, node, includeTypeImports);
         for (const specifier of node.specifiers) {
           const specTypeOnly = declTypeOnly || specifier.importKind === "type";
           if (specTypeOnly && !includeTypeImports) continue;
@@ -86,10 +90,10 @@ module.exports = {
               typeOnly: specTypeOnly,
             });
           }
-          if (name === null) continue;
+          if (name === null || banned) continue;
           for (const target of targets) {
             if (
-              (target.source === undefined || sourcesMatch(target.source, node.source.value)) &&
+              (target.source === undefined || targetMatchesSource(target, node.source.value)) &&
               target.imported?.test(name)
             ) {
               report(specifier, target, name);
@@ -137,8 +141,14 @@ module.exports = {
         /^(reference|declaration|property|destructure|construct)Name/.test(key),
       ),
     );
+    function importDeclaration(node) {
+      const banned = declarationBan(targets, node, includeTypeImports);
+      if (banned) report(node, banned.target, banned.source);
+    }
     const base = {
       Program: recordImports,
+      ImportDeclaration: importDeclaration,
+      TSImportEqualsDeclaration: importDeclaration,
       CallExpression: invocation,
       ...resolved.visitors,
       ImportExpression(node) {

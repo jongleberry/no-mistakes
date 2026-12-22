@@ -93,6 +93,16 @@ function sourcesMatch(targetSource, actualSource) {
   return false;
 }
 
+// With includeSubpaths, `pkg` also covers `pkg/sub`, never `pkg-other`.
+function targetMatchesSource(target, actualSource) {
+  if (sourcesMatch(target.source, actualSource)) return true;
+  if (!target.includeSubpaths || typeof actualSource !== "string") return false;
+  return actualSource
+    .split("/")
+    .slice(0, -1)
+    .some((_, index, parts) => sourcesMatch(target.source, parts.slice(0, index + 1).join("/")));
+}
+
 function requireCallSource(node, context) {
   const expression = unwrapSequence(node);
   if (expression?.type !== "CallExpression") return null;
@@ -123,4 +133,5 @@ module.exports = {
   isBareNodeBuiltin,
   requireCallSource,
   sourcesMatch,
+  targetMatchesSource,
 };

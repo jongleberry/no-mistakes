@@ -1,6 +1,7 @@
 "use strict";
 
-const { unwrapExpression } = require("./async-ast");
+const { unwrapExpression, unwrapSequence } = require("./async-ast");
+const { matchesAny } = require("./async-patterns");
 const { memberPropertyName, resolveVariable } = require("./async-target-bindings");
 const { staticPropertyName } = require("./imported-call-options");
 
@@ -101,7 +102,21 @@ function resolveLocalCalleeNames(callee, context) {
   return null;
 }
 
+// Spelling only: the binding, if any, is never consulted.
+function identifierMatches(node, targets) {
+  const callee = unwrapSequence(node.callee);
+  if (callee?.type !== "Identifier") return [];
+  return targets
+    .filter((target) => matchesAny(callee.name, target.identifierNamePatterns))
+    .map((target) => ({
+      target,
+      resolved: { source: "identifier", calleeName: callee.name },
+      arguments: node.arguments,
+    }));
+}
+
 module.exports = {
+  identifierMatches,
   resolveLocalCalleeNames,
   resolveReceiver,
   staticMemberName,

@@ -13,6 +13,11 @@ that package in a custom list to keep direct registrations. The lint follows
 renamed imports and local `test.extend({})` bindings within the file. It
 never opens the imported module.
 
+Listed modules can supply both `test` and `expect` through renamed imports,
+namespace members or static `require` bindings. Direct named assertions from
+`@playwright/test` remain available. The lint recognizes `expect.soft`.
+Polling a URL string does not satisfy a web-first assertion.
+
 ## Disallowed
 
 ```ts

@@ -25,7 +25,7 @@ rules:
       registrationPackages: ["./fixture", "@suite/fixture"]
 ```
 
-List exact import specifiers whose named `test` export you trust. Renaming
+List exact import specifiers whose named `test` and `expect` exports you trust. Renaming
 that import or deriving a local registrar with `test.extend({})` keeps the
 proof. The default empty list leaves normal cross-file resolution in place.
 Other exports and differently spelled paths still require independent proof.
@@ -116,7 +116,10 @@ statements with static property names and stable bindings.
 
 ## Options
 
-The rule is disabled by default and has no rule-local options.
+The rule is disabled by default. `registrationPackages` is an array of exact
+module specifiers, defaulting to `[]`. A listed module supplies the named
+`test` and `expect` exports, including renamed imports. This adds to normal
+cross-file resolution and applies only to selected test files.
 
 ## Analysis
 
@@ -129,7 +132,9 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 Use the
 navigation assertion lint
 and interaction lint for
-plain tests with direct imports from `@playwright/test`.
+plain tests. Their `registrationPackages` list replaces the default test source.
+Include `@playwright/test` alongside fixture modules for mixed registrations.
+Direct named Playwright assertions remain available.
 
 ## Suppression
 

@@ -105,6 +105,9 @@ impl<'a> Modules<'a> {
         specifier: &str,
         name: &str,
     ) -> Result<ImportedExport<'a>, &'static str> {
+        if name == "expect" && self.configured(importer, specifier) {
+            return Ok(ImportedExport::Runner(Some(Export::Expect)));
+        }
         if specifier == "@playwright/test" {
             return Ok(ImportedExport::Runner(match name {
                 "test" => Some(Export::Test),

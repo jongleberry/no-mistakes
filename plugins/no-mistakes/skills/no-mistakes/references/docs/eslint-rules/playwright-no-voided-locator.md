@@ -90,6 +90,10 @@ shared modules and the SDK. The rule follows renamed imports and local
 Enable the rule explicitly with
 `"no-mistakes/playwright-no-voided-locator": "error"`.
 
+Listed modules can supply both `test` and `expect` through renamed imports,
+namespace members or static `require` bindings. Direct named assertions from
+`@playwright/test` remain available. Fixture assertions do not affect which calls this lint checks.
+
 ## Fix
 
 Use the locator in a web-first assertion or a Playwright action. Remove the

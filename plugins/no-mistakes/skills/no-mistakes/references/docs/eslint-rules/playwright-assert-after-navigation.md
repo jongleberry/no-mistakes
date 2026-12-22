@@ -42,6 +42,11 @@ export. It defaults to `["@playwright/test"]`. For example, use
 shared modules and the SDK. The rule follows renamed imports and local
 `test.extend()` bindings without opening the imported module.
 
+Listed modules can supply both `test` and `expect` through renamed imports,
+namespace members or static `require` bindings. Direct named assertions from
+`@playwright/test` remain available. The lint recognizes `expect.soft`.
+Polling a URL string does not satisfy a web-first assertion.
+
 ## Fix
 
 Add an awaited web-first assertion after navigation and before the next

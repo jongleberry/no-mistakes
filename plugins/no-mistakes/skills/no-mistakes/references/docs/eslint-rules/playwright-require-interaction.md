@@ -49,6 +49,11 @@ Use a tag in the test or suite title or in its `{ tag: ... }` details. Suite
 tags apply to tests registered through a locally named suite callback.
 Use `allowTags: []` to require interaction regardless of tags.
 
+Listed modules can supply both `test` and `expect` through renamed imports,
+namespace members or static `require` bindings. Direct named assertions from
+`@playwright/test` remain available. The lint recognizes `expect.soft`.
+Polling a URL string does not satisfy a web-first assertion.
+
 ## Fix
 
 Add a user action such as `click`, `fill`, or `press`. Opening the page,

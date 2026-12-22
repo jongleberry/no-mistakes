@@ -107,7 +107,30 @@ function subject(node, page, context, path = { scopes: [[]] }) {
 function assertion(callee, page, context) {
   const object = member(callee.object);
   const expect = call(object?.property.name === "not" ? object.object : callee.object);
-  if (!expect || !imported(expect.callee, "expect", context)) return null;
+  if (!expect) return null;
+  if (!imported(expect.callee, "expect", context)) {
+    const modifier = member(expect.callee);
+    if (
+      !context.options[0]?.registrationPackages ||
+      !modifier ||
+      !imported(modifier.object, "expect", context, true)
+    )
+      return null;
+    if (modifier.property.name === "poll") {
+      const callback = expect.arguments[0];
+      if (callback?.type !== "ArrowFunctionExpression" || callback.params.length) return null;
+      const read = member(call(callback.body)?.callee);
+      if (
+        read?.property.name !== "url" ||
+        callback.body.arguments.length ||
+        subject(read.object, page, context) !== "page"
+      )
+        return null;
+      // Polling a scalar is not a web-first page or locator assertion.
+      return false;
+    }
+    if (modifier.property.name !== "soft") return null;
+  }
   const path = { scopes: [[]] };
   const target = subject(expect.arguments[0], page, context, path);
   const matcher = callee.property.name;

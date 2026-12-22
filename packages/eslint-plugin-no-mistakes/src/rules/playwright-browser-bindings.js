@@ -12,7 +12,7 @@ const { literalString } = require("./module-mock-helpers");
 const { staticString } = require("./playwright-static-call-alias");
 const { identityCallback } = require("./playwright-navigation-bindings");
 
-function createBrowserBindings(context, modules, { navigation = false } = {}) {
+function createBrowserBindings(context, modules, { navigation = false, assertions = false } = {}) {
   function memberKey(node) {
     if (!node.computed && node.property.type === "Identifier") return node.property.name;
     return staticString(node.property, context);
@@ -32,11 +32,16 @@ function createBrowserBindings(context, modules, { navigation = false } = {}) {
     return match ? propertyKey(match) : null;
   }
 
+  function resolveMember(owner, key) {
+    if (assertions && owner?.kind === "namespace" && key === "expect") return { kind: "expect" };
+    return memberApi(owner, key, navigation);
+  }
+
   function resolveRegistrar(node, seen = new Set()) {
     node = unwrapExpression(node);
     if (node.type === "MemberExpression") {
       const owner = resolveRegistrar(node.object, seen);
-      return memberApi(owner, memberKey(node), navigation);
+      return resolveMember(owner, memberKey(node));
     }
     if (node.type === "CallExpression") {
       const cjs = registrarRequireSource(node, context, navigation);
@@ -52,7 +57,7 @@ function createBrowserBindings(context, modules, { navigation = false } = {}) {
     const def = variable.defs[0];
     if (def.type === "ImportBinding") {
       return importRegistrar(def, modules, (source, imported) =>
-        memberApi({ kind: "namespace", source }, imported, navigation),
+        resolveMember({ kind: "namespace", source }, imported),
       );
     }
     if (def.type !== "Variable") return null;
@@ -60,10 +65,9 @@ function createBrowserBindings(context, modules, { navigation = false } = {}) {
       ? def.node.id.type === "Identifier"
         ? resolveRegistrar(def.node.init, seen)
         : def.node.id.type === "ObjectPattern"
-          ? memberApi(
+          ? resolveMember(
               resolveRegistrar(def.node.init, seen),
               patternKeyForName(def.node.id, node.name),
-              navigation,
             )
           : null
       : null;

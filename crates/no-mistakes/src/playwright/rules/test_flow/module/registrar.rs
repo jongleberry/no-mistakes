@@ -27,14 +27,15 @@ impl<'a> Modules<'a> {
         }
     }
 
+    pub(super) fn configured(&self, importer: &Path, specifier: &str) -> bool {
+        self.plan
+            .flow_packages
+            .get(importer)
+            .is_some_and(|packages| packages.contains(specifier))
+    }
+
     pub fn registrar(&self, importer: &Path, import: &'a ImportRef) -> Proof {
-        if import.name.as_ref() == "test"
-            && self
-                .plan
-                .flow_packages
-                .get(importer)
-                .is_some_and(|packages| packages.contains(import.specifier.as_ref()))
-        {
+        if import.name.as_ref() == "test" && self.configured(importer, &import.specifier) {
             return Ok(true);
         }
         let file = match self.imported_export(importer, &import.specifier, &import.name)? {

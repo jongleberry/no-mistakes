@@ -24,12 +24,16 @@ const { resolveVariable, staticImportSource } = require("./async-target-bindings
 const { createBrowserBindings } = require("./playwright-browser-bindings");
 const bindings = new WeakMap();
 
-function imported(node, name, context) {
-  if (name === "test" && context.options[0]?.registrationPackages) {
+function imported(node, name, context, configuredOnly = false) {
+  if (context.options[0]?.registrationPackages) {
     if (!bindings.has(context)) {
-      bindings.set(context, createBrowserBindings(context, registrationModules(context)));
+      bindings.set(
+        context,
+        createBrowserBindings(context, registrationModules(context), { assertions: true }),
+      );
     }
-    return bindings.get(context).resolveRegistrar(node)?.kind === "test";
+    if (bindings.get(context).resolveRegistrar(node)?.kind === name) return true;
+    if (name === "test" || configuredOnly) return false;
   }
   if (node?.type !== "Identifier") return false;
   const def = resolveVariable(node, context)?.defs[0];

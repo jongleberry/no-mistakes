@@ -19,6 +19,8 @@ pub(super) enum Action {
     Choice,
     Local,
     Eval,
+    Declare,
+    Skip,
     Unknown,
 }
 
@@ -45,54 +47,46 @@ pub(super) fn action(kind: &str) -> Option<Action> {
     })
 }
 
+// Only statement actions can invalidate a method. Modifiers, types and
+// declaration metadata are not executable, even when the grammar grows.
+pub(super) fn element(kind: &str) -> Action {
+    if let Some(transfer) = action(kind) {
+        return transfer;
+    }
+    match kind {
+        "switch_section" | "catch_clause" | "global_statement" => Action::Sequence,
+        "variable_declaration" => Action::Declare,
+        "identifier"
+        | "generic_name"
+        | "this"
+        | "base"
+        | "interpolated_string_expression"
+        | "catch_filter_clause"
+        | "when_clause"
+        | "switch_expression_arm"
+        | "arrow_expression_clause" => Action::Eval,
+        k if k.ends_with("_expression") || k.ends_with("_literal") => Action::Eval,
+        _ => Action::Skip,
+    }
+}
+
 impl Collector<'_> {
     pub(super) fn walk_stmt(&mut self, node: Node<'_>, usings: &mut UsingScope, scope: &mut Scope) {
-        if let Some(next) = self.element(node, usings, scope.clone()).next {
+        if let Some(next) = self.walk_element(node, usings, scope.clone()).next {
             *scope = next;
         }
     }
 
-    pub(super) fn element(
+    pub(super) fn walk_element(
         &mut self,
         node: Node<'_>,
         usings: &mut UsingScope,
         mut state: Scope,
     ) -> Flow {
-        let transfer = match node.kind() {
-            "switch_section" | "catch_clause" | "global_statement" => Action::Sequence,
-            "variable_declaration" => {
-                self.walk_var_decl(node, usings, &mut state);
-                return Flow::through(state);
-            }
-            kind => match action(kind) {
-                Some(known) => known,
-                None if node.is_extra() => return Flow::through(state),
-                None if kind.ends_with("_expression")
-                    || kind.ends_with("_literal")
-                    || kind.ends_with("_pattern")
-                    || matches!(
-                        kind,
-                        "identifier"
-                            | "predefined_type"
-                            | "implicit_type"
-                            | "generic_name"
-                            | "catch_declaration"
-                            | "catch_filter_clause"
-                            | "when_clause"
-                            | "switch_expression_arm"
-                            | "arrow_expression_clause"
-                            | "discard"
-                            | "qualified_name"
-                            | "tuple_type"
-                            | "array_type"
-                    ) =>
-                {
-                    Action::Eval
-                }
-                None => Action::Unknown,
-            },
-        };
+        let transfer = element(node.kind());
         match transfer {
+            Action::Skip => {}
+            Action::Declare => self.walk_var_decl(node, usings, &mut state),
             Action::Break => {
                 return Flow {
                     breaks: Some(state),
@@ -118,13 +112,15 @@ impl Collector<'_> {
             Action::Loop => return self.walk_loop(node, usings, state),
             Action::Local => {
                 invalidate_mutations(node, self.state.source, &mut state);
-                let mut fn_scope = Scope::new();
+                let mut fn_scope = state.clone();
+                fn_scope
+                    .retain(|_, entry| matches!(entry.binding, super::types::Binding::Connection));
                 self.bind_parameters(node, usings, &mut fn_scope);
                 self.walk_function_body(node, usings, &mut fn_scope);
             }
             Action::Eval => self.walk_expr(node, usings, &mut state),
             Action::Unknown => {
-                self.uncertain.record(node, self.state.source);
+                self.uncertain.record(node, self.state.source, &state);
                 self.uncertain.invalidate(&mut state);
                 self.walk_expr(node, usings, &mut state.clone());
             }

@@ -120,7 +120,7 @@ impl Collector<'_> {
                     invalidate_mutations(body, self.state.source, &mut branch);
                 }
             }
-            let exit = self.element(arm, usings, branch);
+            let exit = self.walk_element(arm, usings, branch);
             merge(&mut result.next, exit.next);
             merge(&mut result.breaks, exit.breaks);
             merge(&mut result.continues, exit.continues);
@@ -131,7 +131,7 @@ impl Collector<'_> {
         if let Some(block) = finally {
             // Calls in finally can also run after a partial write or a return.
             invalidate_mutations(node, self.state.source, scope);
-            let cleanup = self.element(block, usings, scope.clone());
+            let cleanup = self.walk_element(block, usings, scope.clone());
             if cleanup.next.is_none() {
                 return Flow::default();
             }

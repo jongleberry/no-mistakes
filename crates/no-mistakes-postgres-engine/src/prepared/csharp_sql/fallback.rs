@@ -8,11 +8,27 @@ use tree_sitter::Node;
 #[derive(Default)]
 pub(super) struct Writes {
     names: BTreeSet<String>,
+    jumps: std::collections::BTreeMap<String, Scope>,
     creations: BTreeSet<usize>,
 }
 
 impl Writes {
-    pub(super) fn record(&mut self, mut node: Node<'_>, source: &str) {
+    pub(super) fn target(&self, node: Node<'_>, source: &str) -> Option<Scope> {
+        if node.kind() != "labeled_statement" {
+            return None;
+        }
+        self.jumps.get(label(node, source)?).cloned()
+    }
+
+    pub(super) fn record(&mut self, mut node: Node<'_>, source: &str, state: &Scope) {
+        if node.kind() == "goto_statement" {
+            if let Some(name) = label(node, source) {
+                self.jumps
+                    .entry(name.to_owned())
+                    .and_modify(|prior| super::branches::join(prior, state))
+                    .or_insert_with(|| state.clone());
+            }
+        }
         while let Some(parent) = node.parent() {
             if matches!(
                 parent.kind(),
@@ -49,4 +65,12 @@ impl Writes {
             }
         }
     }
+}
+
+fn label<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str> {
+    let mut cursor = node.walk();
+    let name = node
+        .named_children(&mut cursor)
+        .find(|child| child.kind() == "identifier")?;
+    source.get(name.byte_range()).map(super::types::clean_ident)
 }

@@ -56,8 +56,19 @@ impl Collector<'_> {
     ) -> Flow {
         let mut flow = Flow::through(entry.clone());
         for child in node.named_children(&mut node.walk()) {
-            let Some(state) = flow.next.take() else { break };
-            let exit = self.element(child, usings, state);
+            // A local function has its own entry even after a terminating
+            // sibling. Only a matching jump can restore straight-line flow.
+            let state = flow
+                .next
+                .take()
+                .or_else(|| self.uncertain.target(child, self.state.source));
+            let Some(state) = state else {
+                if child.kind() == "local_function_statement" {
+                    self.walk_element(child, usings, entry.clone());
+                }
+                continue;
+            };
+            let exit = self.walk_element(child, usings, state);
             merge(&mut flow.breaks, exit.breaks);
             merge(&mut flow.continues, exit.continues);
             flow.next = exit.next;
@@ -85,7 +96,7 @@ impl Collector<'_> {
         let mut stopped = None;
         let mut falls = true;
         for child in node.named_children(&mut node.walk()) {
-            let mut exit = self.element(child, usings, std::mem::take(&mut inner));
+            let mut exit = self.walk_element(child, usings, std::mem::take(&mut inner));
             merge(&mut stopped, exit.breaks);
             merge(&mut exit.next, exit.continues);
             let Some(next) = exit.next else {

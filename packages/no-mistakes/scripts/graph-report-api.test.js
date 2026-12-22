@@ -433,9 +433,12 @@ for (const withoutSdk of [true, false]) {
         assert.deepEqual(impacted.warnings, JSON.parse(impactedCli.stdout).warnings);
         assert.ok(impacted.warnings.some((w) => w.file === "missing/Missing.csproj"));
 
+        const why = await api.testsWhy({ root, config, test: owned, changed: file });
+        assert.match(why[file][0].fallbackReason, /missing\/Missing\.csproj/);
         await assert.rejects(
-          () => api.testsWhy({ root, config, test: owned, changed: file }),
-          /\.NET explanation has planner diagnostics.*missing\/Missing\.csproj/,
+          () =>
+            api.testsWhy({ root, config, test: "missing/Tests/MissingTests.cs", changed: file }),
+          /missing\/Missing\.csproj/,
         );
         const savedPlan = await api.testsPlan({
           root,
@@ -444,7 +447,7 @@ for (const withoutSdk of [true, false]) {
           changedFiles: [file],
         });
         const whyFromPlan = await api.testsWhy({ root, test: owned, planJson: savedPlan });
-        assert.ok(Array.isArray(whyFromPlan[owned]));
+        assert.ok(Array.isArray(whyFromPlan[file]));
         const comment = await api.testsComment({ planJson: savedPlan });
         assert.match(comment, /missing\/Missing\.csproj/);
       } finally {
@@ -503,9 +506,10 @@ test(
           props[0].message,
           /imported MSBuild file `Directory\.Build\.props` has invalid MSBuild XML.*\(affects billing\/Billing\.csproj, ledger\/Ledger\.csproj\)/,
         );
+        // Projects get no load failure of their own; plans still note them as incomplete.
         assert.ok(
           result.warnings.every(
-            (w) => w.file !== "billing/Billing.csproj" && w.file !== "ledger/Ledger.csproj",
+            (w) => w.type !== "dotnet-msbuild-fallback" || !w.file.endsWith(".csproj"),
           ),
         );
       }

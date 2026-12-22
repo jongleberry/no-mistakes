@@ -2,10 +2,9 @@
 
 Live Cargo explanations preserve the dependency and fallback paths recorded by Cargo planning.
 Cargo fallback steps carry the plan reason in `fallbackReason`, including files that could not be parsed.
-Live .NET calls to `testsWhy()` reject when .NET discovery or MSBuild evaluation
-emits planner diagnostics, because `Record<string, WhyStep[]>` carries no
-warnings array; pass a saved plan via `plan` or `planJson` to explain paths
-after inspecting `TestPlan.warnings`.
+Live .NET calls to `testsWhy()` follow `tests why`: a path that was found carries
+any failed .NET project in `fallbackReason`, and the call rejects when no path was
+found and a project failed to load, because that project could hold it.
 
 For `dotnet`, `testsTargets()` and `{ type: "testsTargets" }` in
 `analyzeProject()` include `dotnet-msbuild-fallback` entries in `warnings` for

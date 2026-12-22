@@ -285,18 +285,18 @@ fn dotnet_targets_why_and_impacted_checks_preserve_project_load_failures() {
         assert!(!err.contains("not owned by a dotnet test project"), "{err}");
     }
 
-    let why_err = crate::tests_why_json_impl(json!({
-        "root": root,
-        "config": config,
-        "test": owned,
-        "changed": changed
-    }))
-    .unwrap_err()
-    .to_string();
-    assert!(
-        why_err.contains(".NET explanation has planner diagnostics"),
-        "{why_err}"
-    );
+    let why = |test: &str| {
+        crate::tests_why_json_impl(json!({
+            "root": root,
+            "config": config,
+            "test": test,
+            "changed": changed
+        }))
+    };
+    let found: serde_json::Value = serde_json::from_str(&why(owned).unwrap()).unwrap();
+    let reason = found[changed][0]["fallback_reason"].as_str().unwrap();
+    assert!(reason.contains("missing/Missing.csproj"), "{reason}");
+    let why_err = why(unowned).unwrap_err().to_string();
     assert!(why_err.contains("missing/Missing.csproj"), "{why_err}");
 
     let impacted: serde_json::Value = serde_json::from_str(

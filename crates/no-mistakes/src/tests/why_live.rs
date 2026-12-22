@@ -44,23 +44,34 @@ fn run_live_analysis(
             serde_json::to_string(&(&plan.warnings, &plan.incomplete))?
         );
     }
-    let dotnet_diagnostics: Vec<_> = plan
+    with_dotnet_failures(&plan, steps_from_plan(&plan, test_rel, None))
+}
+
+/// A .NET project that failed to load cannot take back a path that was found,
+/// so found paths carry the failure. It could hold the missing path, so an
+/// empty result fails instead. File `.` is the SDK-absent note, not a project.
+fn with_dotnet_failures(
+    plan: &TestPlan,
+    mut steps: WhyStepsByChangedFile,
+) -> Result<WhyStepsByChangedFile> {
+    let failures = plan
         .warnings
         .iter()
-        .filter(|warning| {
-            matches!(
-                warning.r#type.as_str(),
-                "dotnet-msbuild-fallback" | "dotnet-incomplete-project"
-            )
-        })
-        .collect();
-    if !dotnet_diagnostics.is_empty() {
-        anyhow::bail!(
-            ".NET explanation has planner diagnostics: {}",
-            serde_json::to_string(&dotnet_diagnostics)?
-        );
+        .filter(|warning| warning.r#type == "dotnet-msbuild-fallback" && warning.file != ".")
+        .map(|warning| format!("{}: {}", warning.file, warning.message))
+        .collect::<Vec<_>>()
+        .join("; ");
+    if failures.is_empty() {
+        return Ok(steps);
     }
-    Ok(steps_from_plan(&plan, test_rel, None))
+    anyhow::ensure!(
+        !steps.is_empty(),
+        "cannot explain the test because configured .NET project(s) failed to load: {failures}"
+    );
+    for first in steps.values_mut().filter_map(|path| path.first_mut()) {
+        first.fallback_reason = Some(format!(".NET project(s) failed to load: {failures}"));
+    }
+    Ok(steps)
 }
 
 fn relative_path_str(root: &Path, path: &Path) -> String {

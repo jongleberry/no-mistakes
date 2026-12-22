@@ -135,7 +135,7 @@ fn read_from_plan(
         .with_context(|| format!("Failed to read plan from {}", plan_path.display()))?;
     let plan: TestPlan = serde_json::from_str(&content)?;
 
-    Ok(steps_from_plan(&plan, test_rel, changed_rel))
+    with_dotnet_failures(&plan, steps_from_plan(&plan, test_rel, changed_rel))
 }
 
 /// Convert a decoded plan into `tests why` steps. Keeping this pure lets

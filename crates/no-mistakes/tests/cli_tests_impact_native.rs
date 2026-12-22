@@ -375,26 +375,20 @@ fn dotnet_other_discovery_callers_never_drop_project_failures_silently() {
         );
     }
 
-    let why_live = run_cli(
-        &root,
-        &config,
-        true,
-        &[
-            "tests",
-            "why",
-            test_file,
-            "--changed",
-            changed,
-            "--format",
-            "json",
-        ],
-    );
-    assert_eq!(why_live.status.code(), Some(2));
-    let why_err = String::from_utf8_lossy(&why_live.stderr);
-    assert!(
-        why_err.contains(".NET explanation has planner diagnostics"),
-        "{why_err}"
-    );
+    let why = |test: &str| {
+        let args = [
+            "tests", "why", test, "--changed", changed, "--format", "json",
+        ];
+        run_cli(&root, &config, true, &args)
+    };
+    let found = why(test_file);
+    assert!(found.status.success());
+    let paths: serde_json::Value = serde_json::from_slice(&found.stdout).unwrap();
+    let reason = paths[changed][0]["fallback_reason"].as_str().unwrap();
+    assert!(reason.contains("missing/Missing.csproj"), "{reason}");
+    let lost = why("missing/Tests/MissingTests.cs");
+    assert_eq!(lost.status.code(), Some(2));
+    let why_err = String::from_utf8_lossy(&lost.stderr);
     assert!(why_err.contains("missing/Missing.csproj"), "{why_err}");
 }
 

@@ -11,6 +11,9 @@ use crate::integration_tests::project_config::prefix_globs;
 use crate::integration_tests::types::ConfigProject;
 use std::path::{Path, PathBuf};
 
+/// Load warnings, then each failed project with its reason.
+type Diagnostics = (Vec<DiscoveryProjectWarning>, Vec<(String, String)>);
+
 pub(super) struct DotnetTargetsDiscovery {
     pub(super) projects: Vec<ConfigProject>,
     pub(super) warnings: Vec<DiscoveryProjectWarning>,
@@ -31,7 +34,7 @@ pub(super) fn dotnet_projects_and_facts_from_visible_with_sources(
     visible_paths: &[PathBuf],
     sources: Option<&SourceStore>,
 ) -> (Vec<ConfigProject>, DotnetFactMap) {
-    let (projects, facts, _, _) = collect_projects(root, config, visible_paths, sources, false);
+    let (projects, facts, _) = collect_projects(root, config, visible_paths, sources, false);
     (projects, facts)
 }
 
@@ -41,7 +44,7 @@ pub(super) fn dotnet_targets_discovery_with_sources(
     visible_paths: &[PathBuf],
     sources: &SourceStore,
 ) -> DotnetTargetsDiscovery {
-    let (projects, _, warnings, failed_projects) =
+    let (projects, _, (warnings, failed_projects)) =
         collect_projects(root, config, visible_paths, Some(sources), true);
     DotnetTargetsDiscovery {
         projects,
@@ -65,12 +68,7 @@ fn collect_projects(
     visible_paths: &[PathBuf],
     sources: Option<&SourceStore>,
     include_diagnostics: bool,
-) -> (
-    Vec<ConfigProject>,
-    DotnetFactMap,
-    Vec<DiscoveryProjectWarning>,
-    Vec<(String, String)>,
-) {
+) -> (Vec<ConfigProject>, DotnetFactMap, Diagnostics) {
     let all_files =
         discover_files_from_visible(root, &config.filesystem.skip_directories, visible_paths);
     let configured = configured_projects(root, &config.tests.dotnet);
@@ -102,11 +100,11 @@ fn collect_projects(
             module_name_mapper: Vec::new(),
         });
     }
-    let (warnings, failed_projects) = match sources.filter(|_| include_diagnostics) {
-        Some(store) => collect_diagnostics(root, store, &configured, &facts),
-        None => (Vec::new(), Vec::new()),
-    };
-    (projects, facts, warnings, failed_projects)
+    let diagnostics = sources
+        .filter(|_| include_diagnostics)
+        .map(|store| collect_diagnostics(root, store, &configured, &facts))
+        .unwrap_or_default();
+    (projects, facts, diagnostics)
 }
 
 fn collect_diagnostics(
@@ -114,7 +112,7 @@ fn collect_diagnostics(
     sources: &SourceStore,
     configured: &[DotnetConfigProject],
     facts: &DotnetFactMap,
-) -> (Vec<DiscoveryProjectWarning>, Vec<(String, String)>) {
+) -> Diagnostics {
     let failures = project_failures(
         root,
         sources.msbuild_errors(),

@@ -337,9 +337,9 @@ CLI exit code is unchanged. `testsPlan()`, `testsImpact()`, and
 `warnings`. `testsTargets()` includes them in `warnings` and resolves when all
 requested files belong to loaded .NET projects, and rejects naming the unowned
 file(s) and failed project(s) when any requested file is unowned while a
-configured .NET project failed to load. Live `testsWhy()` rejects when .NET
-planner diagnostics are present; pass `plan` or `planJson` to explain a saved
-plan.
+configured .NET project failed to load. Live `testsWhy()` puts a failed .NET
+project on the path it found (`fallbackReason`) and rejects only when it finds
+no path.
 
 `check()` and `{ type: "check" }` reports from `analyzeProject()` include an
 optional `CheckReport.incomplete` array when a requested consumer cannot finish.

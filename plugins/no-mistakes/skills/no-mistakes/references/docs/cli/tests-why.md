@@ -19,11 +19,11 @@ For live Cargo plans, use `--framework cargo` with `--changed` and omit
 `await testsWhy({ framework: "cargo", changed: "src/lib.rs", test: "tests/probe.rs" })`.
 Omit `framework` with saved `plan` or `planJson`. Cargo fallback steps expose
 `fallback_reason` (Node `fallbackReason`) when the plan supplies a reason.
-Live .NET explanations exit `2` (and Node `testsWhy()` rejects) with `.NET
-explanation has planner diagnostics` when a configured .NET project or imported
-MSBuild file fails to load or falls back from MSBuild; inspect `warnings` on
-`tests plan` and pass `--plan` (`plan` / `planJson`) to explain paths from the
-saved plan.
+A .NET project or imported MSBuild file that fails to load, or falls back from
+MSBuild, does not remove a path that was found: its path and reason are on that
+path's first step in `fallback_reason` (Node `fallbackReason`). When no path is
+found, the command exits `2` (and Node `testsWhy()` rejects) naming the failed
+files. Fix them and rerun, or inspect `warnings` on `tests plan`.
 
 For a resource edge, JSON steps include optional `detail` provenance with the
 consumer file and sorted literal call sites. This is the same data preserved in

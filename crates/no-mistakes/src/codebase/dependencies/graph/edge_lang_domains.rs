@@ -114,36 +114,7 @@ fn normalize_route_handler(handler: &str) -> String {
         .to_string()
 }
 
-fn reference_target_allowed(file: &LangFileFacts, target: &LangFileFacts, reference: &str) -> bool {
-    if file.module.is_some() && file.module == target.module {
-        return true;
-    }
-    if reference.contains("::") && same_lang_package(file, target) {
-        return true;
-    }
-    if target.module.as_deref().is_some_and(|module| {
-        file.imports
-            .iter()
-            .chain(file.path_modules.iter())
-            .any(|import| import_reaches_module(import, module, reference))
-    }) {
-        return true;
-    }
-    if file.module.is_some() {
-        return false;
-    }
-    same_lang_package(file, target)
-}
-
-fn import_reaches_module(import: &str, module: &str, reference: &str) -> bool {
-    import == module
-        || import == reference
-        || import == format!("{module}.{reference}")
-        || import == format!("{module}/{reference}")
-        || import.starts_with(&format!("{module}."))
-        || Path::new(import).file_stem().and_then(|name| name.to_str())
-            == Path::new(module).file_stem().and_then(|name| name.to_str())
-}
+include!("reference_imports.rs");
 
 fn route_handler_names(handler: &str) -> Vec<String> {
     let trimmed = handler.replace(['\'', '"', ' '], "");

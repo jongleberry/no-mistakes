@@ -299,12 +299,14 @@ fn swift_versioned_manifest_toolchain_version_controls_targets_and_local_deps() 
         "{}",
         String::from_utf8_lossy(&without_tc.stderr)
     );
-    let default_rows: Vec<Value> = serde_json::from_str(&stdout(&without_tc)).unwrap();
+    let default_report: Value = serde_json::from_str(&stdout(&without_tc)).unwrap();
+    let default_rows = default_report["testTargets"].as_array().unwrap();
     let default_targets: Vec<&str> = default_rows
         .iter()
         .filter_map(|r| r["target"].as_str())
         .collect();
-    assert_eq!(default_targets, vec!["CoreTests"], "{default_rows:#?}");
+    assert_eq!(default_targets, vec!["CoreTests"], "{default_report:#?}");
+    assert_eq!(default_report["warnings"].as_array().unwrap().len(), 0);
 
     let with_v6 = run(&[
         "swift",
@@ -322,7 +324,8 @@ fn swift_versioned_manifest_toolchain_version_controls_targets_and_local_deps() 
         "{}",
         String::from_utf8_lossy(&with_v6.stderr)
     );
-    let v6_rows: Vec<Value> = serde_json::from_str(&stdout(&with_v6)).unwrap();
+    let v6_report: Value = serde_json::from_str(&stdout(&with_v6)).unwrap();
+    let v6_rows = v6_report["testTargets"].as_array().unwrap();
     let mut v6_targets: Vec<&str> = v6_rows
         .iter()
         .filter_map(|r| r["target"].as_str())
@@ -331,6 +334,7 @@ fn swift_versioned_manifest_toolchain_version_controls_targets_and_local_deps() 
     assert_eq!(
         v6_targets,
         vec!["CoreTests", "V6FeatureTests"],
-        "{v6_rows:#?}"
+        "{v6_report:#?}"
     );
+    assert_eq!(v6_report["warnings"].as_array().unwrap().len(), 0);
 }

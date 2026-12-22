@@ -39,22 +39,10 @@ impl DepGraph {
             return &self.edges;
         }
         self.effective_edges.get_or_init(|| {
-            let vitest_edges = self.materialize_vitest_setup_edges(None);
-            let nodes = self
-                .edges
-                .forward()
-                .keys()
-                .cloned()
-                .chain(
-                    vitest_edges
-                        .iter()
-                        .flat_map(|edge| [edge.from.clone(), edge.to.clone()]),
-                )
-                .collect::<Vec<_>>();
-            let edges = self.edges.edges().iter().cloned().chain(vitest_edges);
-            let mut index = EdgeIndex::from_edges_and_nodes(edges, nodes);
-            sort_edge_index_adjacency(&mut index);
-            index
+            self.edges.with_setup_edges(
+                self.materialize_vitest_setup_edges(None),
+                |(node, kind)| adjacency_sort_key(node, *kind),
+            )
         })
     }
 

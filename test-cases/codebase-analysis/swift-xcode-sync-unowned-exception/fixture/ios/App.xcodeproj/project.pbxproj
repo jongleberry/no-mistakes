@@ -1,0 +1,26 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	objectVersion = 77;
+	objects = {
+		R1 = { isa = PBXProject; mainGroup = G1; targets = (T_APP, T_UNIT, T_UI); };
+		G1 = { isa = PBXGroup; children = (VG_LOC, F_UI, S_UNIT); sourceTree = "<group>"; };
+		VG_LOC = { isa = PBXVariantGroup; children = (F_LOC); sourceTree = "<group>"; };
+		F_LOC = { isa = PBXFileReference; path = Sources/Localized.swift; sourceTree = "<group>"; };
+		F_UI = { isa = PBXFileReference; path = UITests/UITests.swift; sourceTree = "<group>"; };
+		S_UNIT = { isa = PBXFileSystemSynchronizedRootGroup; path = UnitTests; sourceTree = "<group>"; exceptions = (E_OWN, E_ADD, E_PHASE); };
+		E_OWN = { isa = PBXFileSystemSynchronizedBuildFileExceptionSet; target = T_UNIT; membershipExceptions = ("Excluded.swift"); };
+		E_ADD = { isa = PBXFileSystemSynchronizedBuildFileExceptionSet; target = T_UI; membershipExceptions = ("Helper.swift"); };
+		E_PHASE = { isa = PBXFileSystemSynchronizedBuildPhaseMembershipExceptionSet; buildPhase = P_UI; membershipExceptions = ("PhaseShared.swift"); };
+		B_LOC = { isa = PBXBuildFile; fileRef = VG_LOC; };
+		B_UI = { isa = PBXBuildFile; fileRef = F_UI; };
+		P_APP = { isa = PBXSourcesBuildPhase; files = (B_LOC); };
+		P_UNIT = { isa = PBXSourcesBuildPhase; files = (); };
+		P_UI = { isa = PBXSourcesBuildPhase; files = (B_UI); };
+		D_APP = { isa = PBXTargetDependency; target = T_APP; };
+		T_APP = { isa = PBXNativeTarget; name = App; buildPhases = (P_APP); productType = "com.apple.product-type.application"; };
+		T_UNIT = { isa = PBXNativeTarget; name = UnitTests; buildPhases = (P_UNIT); fileSystemSynchronizedGroups = (S_UNIT); productType = "com.apple.product-type.bundle.unit-test"; };
+		T_UI = { isa = PBXNativeTarget; name = UITests; buildPhases = (P_UI); dependencies = (D_APP); productType = "com.apple.product-type.bundle.ui-testing"; };
+	};
+	rootObject = R1;
+}

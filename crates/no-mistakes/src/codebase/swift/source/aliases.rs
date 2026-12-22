@@ -48,7 +48,7 @@ fn visible_aliases<'a>(
     let mut visited = HashSet::new();
     let mut pending = vec![(package, target)];
     while let Some((package, target)) = pending.pop() {
-        if !visited.insert((&package.package_root, &target.name)) {
+        if !visited.insert((package.identity_path(), &target.name)) {
             continue;
         }
         aliases.extend(
@@ -59,8 +59,8 @@ fn visible_aliases<'a>(
                 .flat_map(|file| file.aliases.iter().cloned()),
         );
         for dependency in &target.dependencies {
-            for (root, names) in swift_dependency_targets(facts, package, target, dependency) {
-                if let Some(owner) = facts.packages.iter().find(|p| p.package_root == root) {
+            for (key, names) in swift_dependency_targets(facts, package, target, dependency) {
+                if let Some(owner) = facts.packages.iter().find(|p| p.identity_path() == key) {
                     pending.extend(
                         names
                             .iter()

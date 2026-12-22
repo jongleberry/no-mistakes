@@ -8,6 +8,7 @@ struct DiscoveryRequest<'a> {
     runner: TestRunner,
     visible_paths: &'a [PathBuf],
     tsconfig: &'a crate::codebase::ts_resolver::TsConfig,
+    swift_facts: Option<&'a crate::codebase::swift::SwiftFactMap>,
 }
 
 impl<'a> DiscoveryRequest<'a> {
@@ -24,7 +25,16 @@ impl<'a> DiscoveryRequest<'a> {
             runner,
             visible_paths,
             tsconfig,
+            swift_facts: None,
         }
+    }
+
+    fn with_swift_facts(
+        mut self,
+        swift_facts: Option<&'a crate::codebase::swift::SwiftFactMap>,
+    ) -> Self {
+        self.swift_facts = swift_facts;
+        self
     }
 }
 
@@ -92,14 +102,13 @@ fn discover_from_projects_from_files(
                     .or_default()
                     .push(index);
             }
-            matched_targets.insert(targets::target_for_with_base(
-                request.runner,
-                project.config.as_deref(),
-                project.workspace,
-                project.runner_project_arg.as_deref(),
+            swift_projects::xcode::insert_project_targets(
+                &request,
+                files,
+                project,
                 &rel,
-                swift_base(request.config, request.runner, project.config.as_deref()),
-            ));
+                &mut matched_targets,
+            );
         }
         if !matched_targets.is_empty() {
             targets_by_path
@@ -170,17 +179,6 @@ fn discover_with_fallback(
         }
     }
     to_discovered(targets_by_path, used_fallback)
-}
-
-fn swift_base<'a>(
-    config: &'a NoMistakesConfig,
-    runner: TestRunner,
-    package: Option<&str>,
-) -> Option<&'a [String]> {
-    if runner != TestRunner::Swift {
-        return None;
-    }
-    config.tests.swift.base_command_for(package?)
 }
 
 fn to_discovered(

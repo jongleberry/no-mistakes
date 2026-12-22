@@ -1,0 +1,9 @@
+tests:
+  swift:
+    xcode:
+      projects:
+        - path: ios/App.xcodeproj
+          scheme: App
+          testPlan: DisabledOnly
+      testPlans:
+        - ios/DisabledOnly.xctestplan

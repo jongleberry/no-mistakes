@@ -76,7 +76,7 @@ pub(crate) fn collect_tree_syntax_gaps(
             continue;
         }
         for idx in (0..node.child_count()).rev() {
-            if let Some(child) = node.child(idx as u32) {
+            if let Some(child) = node.child(idx) {
                 stack.push(child);
             }
         }

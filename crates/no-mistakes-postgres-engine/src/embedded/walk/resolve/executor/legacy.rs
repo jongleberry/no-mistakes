@@ -11,7 +11,7 @@ pub(super) fn legacy_executor_call(
 ) -> EmbeddedSqlCall {
     let line = byte_offset_to_line(visitor.source, call.span.start as usize);
     let Some(argument) = crate::embedded::call_argument(call, sql_index).map(|arg| {
-        if sql_index == 0 {
+        if sql_index == 0 && visitor.executor_options.track_explain_write_rollback {
             crate::embedded::member_query_text(call).unwrap_or(arg)
         } else {
             arg

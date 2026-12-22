@@ -1,0 +1,23 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	objectVersion = 77;
+	objects = {
+		R1 = { isa = PBXProject; mainGroup = G1; targets = (T_EXP, T_SYNC, T_TESTS); };
+		G1 = { isa = PBXGroup; children = (F_DUAL, F_TEST, S_A, S_B); sourceTree = "<group>"; };
+		F_DUAL = { isa = PBXFileReference; path = SyncA/Dual.swift; sourceTree = "<group>"; };
+		F_TEST = { isa = PBXFileReference; path = Tests/SyncAppTests.swift; sourceTree = "<group>"; };
+		S_A = { isa = PBXFileSystemSynchronizedRootGroup; path = SyncA; sourceTree = "<group>"; exceptions = (E_A); };
+		S_B = { isa = PBXFileSystemSynchronizedRootGroup; path = SyncB; sourceTree = "<group>"; };
+		E_A = { isa = PBXFileSystemSynchronizedBuildFileExceptionSet; target = T_SYNC; membershipExceptions = ("Shared.swift"); };
+		B_DUAL = { isa = PBXBuildFile; fileRef = F_DUAL; };
+		B_TEST = { isa = PBXBuildFile; fileRef = F_TEST; };
+		P_EXP = { isa = PBXSourcesBuildPhase; files = (B_DUAL); };
+		P_TESTS = { isa = PBXSourcesBuildPhase; files = (B_TEST); };
+		D_SYNC = { isa = PBXTargetDependency; target = T_SYNC; };
+		T_EXP = { isa = PBXNativeTarget; name = ExplicitLib; buildPhases = (P_EXP); productType = "com.apple.product-type.framework"; };
+		T_SYNC = { isa = PBXNativeTarget; name = SyncApp; fileSystemSynchronizedGroups = (S_A, S_B); productType = "com.apple.product-type.application"; };
+		T_TESTS = { isa = PBXNativeTarget; name = SyncAppTests; buildPhases = (P_TESTS); dependencies = (D_SYNC); productType = "com.apple.product-type.bundle.unit-test"; };
+	};
+	rootObject = R1;
+}

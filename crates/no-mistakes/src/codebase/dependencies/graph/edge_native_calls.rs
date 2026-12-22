@@ -76,7 +76,7 @@ fn collect_native_call_edges(
             outputs.resolved_call_sites.extend(csharp_out.call_sites);
         }
     }
-    if !config.swift_packages.is_empty() {
+    if !config.swift_packages.is_empty() || !config.swift_xcode.is_empty() {
         let owned = edge_inputs
             .swift_facts
             .is_none_or(|f| !f.invocations_collected)
@@ -86,6 +86,7 @@ fn collect_native_call_edges(
                     edge_inputs.graph_files.all(),
                     &config.swift_packages,
                     config.swift_toolchain_version.as_deref(),
+                    &config.swift_xcode,
                     Some(sources),
                     true,
                 )

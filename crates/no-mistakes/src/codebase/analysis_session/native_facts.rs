@@ -4,6 +4,7 @@ use crate::codebase::dotnet::{
 };
 use crate::codebase::swift::{collect_swift_facts_with_options, SwiftFactMap};
 use crate::codebase::ts_source::SourceStore;
+use crate::config::v2::schema::XcodeConfig;
 use dashmap::mapref::entry::Entry;
 use dashmap::DashMap;
 use rustc_hash::FxBuildHasher;
@@ -42,8 +43,14 @@ impl<C: Hash> Hash for NativeKey<C> {
 type CacheMap<C, V> = DashMap<NativeKey<C>, Arc<OnceLock<Arc<V>>>, FxBuildHasher>;
 
 pub(super) struct NativeFactsCache {
-    swift: CacheMap<(Vec<String>, Option<String>), SwiftFactMap>,
+    swift: CacheMap<(Vec<String>, Option<String>, XcodeConfig), SwiftFactMap>,
     dotnet: CacheMap<Vec<DotnetConfigProject>, DotnetFactMap>,
+}
+
+pub(super) struct SwiftFactsQuery<'a> {
+    pub packages: &'a [String],
+    pub toolchain_version: Option<&'a str>,
+    pub xcode: &'a XcodeConfig,
 }
 
 impl NativeFactsCache {
@@ -54,38 +61,22 @@ impl NativeFactsCache {
         }
     }
 
-    pub(super) fn swift(
-        &self,
-        session: &AnalysisSession,
-        root: &Path,
-        files: &Arc<Vec<PathBuf>>,
-        packages: &[String],
-        toolchain_version: Option<&str>,
-        sources: &Arc<SourceStore>,
-    ) -> Arc<SwiftFactMap> {
-        self.swift_with_options(
-            session,
-            root,
-            files,
-            (packages, toolchain_version),
-            sources,
-            false,
-        )
-    }
-
     pub(super) fn swift_with_options(
         &self,
         session: &AnalysisSession,
         root: &Path,
         files: &Arc<Vec<PathBuf>>,
-        config: (&[String], Option<&str>),
+        query: SwiftFactsQuery<'_>,
         sources: &Arc<SourceStore>,
         include_invocations: bool,
     ) -> Arc<SwiftFactMap> {
-        let (packages, toolchain_version) = config;
         let key = NativeKey {
             root: root.to_path_buf(),
-            config: (packages.to_vec(), toolchain_version.map(str::to_owned)),
+            config: (
+                query.packages.to_vec(),
+                query.toolchain_version.map(str::to_owned),
+                query.xcode.clone(),
+            ),
             files: Arc::clone(files),
             sources: Arc::clone(sources),
         };
@@ -98,8 +89,9 @@ impl NativeFactsCache {
                 let facts = collect_swift_facts_with_options(
                     root,
                     files,
-                    packages,
-                    toolchain_version,
+                    query.packages,
+                    query.toolchain_version,
+                    query.xcode,
                     Some(sources),
                     include_invocations,
                 );

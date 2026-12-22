@@ -121,6 +121,41 @@ fn validate_matches_and_deduplicates_backslash_and_slash_package_keys() {
 }
 
 #[test]
+fn validate_accepts_xcode_containers_and_base_commands_and_rejects_invalid_suffixes() {
+    use super::super::super::schema::{XcodeConfig, XcodeContainerConfig};
+    let mut swift = SwiftConfig {
+        xcode: XcodeConfig {
+            projects: vec![XcodeContainerConfig {
+                path: "ios/Acme.xcodeproj".to_string(),
+                scheme: Some("Acme".to_string()),
+                test_plan: Some("ios/Acme.xctestplan".to_string()),
+            }],
+            workspaces: vec![XcodeContainerConfig {
+                path: "ios/Acme.xcworkspace".to_string(),
+                scheme: Some("Acme".to_string()),
+                test_plan: None,
+            }],
+            test_plans: vec!["ios/Acme.xctestplan".to_string()],
+        },
+        ..Default::default()
+    };
+    swift.base_commands.insert(
+        "ios/Acme.xcodeproj".to_string(),
+        vec!["xcodebuild".to_string(), "test".to_string()],
+    );
+    super::validate(&swift).unwrap();
+
+    swift.xcode.projects[0].path = "ios/NotAProject".to_string();
+    let err = super::validate(&swift).unwrap_err().to_string();
+    assert!(err.contains(".xcodeproj"), "{err}");
+
+    swift.xcode.projects[0].path = "ios/Acme.xcodeproj".to_string();
+    swift.xcode.test_plans = vec!["ios/NotAPlan.json".to_string()];
+    let err = super::validate(&swift).unwrap_err().to_string();
+    assert!(err.contains(".xctestplan"), "{err}");
+}
+
+#[test]
 fn toolchain_version_config_accepts_valid_and_rejects_invalid_values() {
     let fixture_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/swift-versioned-manifests");

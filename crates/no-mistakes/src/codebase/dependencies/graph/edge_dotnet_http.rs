@@ -16,7 +16,7 @@ fn prepare_native_graph_facts(
             .dotnet_facts
             .is_some_and(|f| !p.native_calls || f.invocations_collected);
     let need_swift = (p.swift || p.http || p.routes || p.native_calls)
-        && !config.swift_packages.is_empty()
+        && (!config.swift_packages.is_empty() || !config.swift_xcode.is_empty())
         && !inputs
             .swift_facts
             .is_some_and(|f| !p.native_calls || f.invocations_collected);
@@ -39,6 +39,7 @@ fn prepare_native_graph_facts(
             &files,
             &config.swift_packages,
             config.swift_toolchain_version.as_deref(),
+            &config.swift_xcode,
             sources,
             p.native_calls,
         )
@@ -72,11 +73,12 @@ fn prepare_swift_http_facts(
     sources: &SourceStore,
 ) -> Option<crate::codebase::swift::SwiftFactMap> {
     let config = inputs.config_options?;
-    let needed = inputs.plan.swift || inputs.plan.http || inputs.plan.routes || inputs.plan.native_calls;
+    let needed =
+        inputs.plan.swift || inputs.plan.http || inputs.plan.routes || inputs.plan.native_calls;
     let satisfied = inputs
         .swift_facts
         .is_some_and(|facts| !inputs.plan.native_calls || facts.invocations_collected);
-    if !needed || satisfied || config.swift_packages.is_empty() {
+    if !needed || satisfied || (config.swift_packages.is_empty() && config.swift_xcode.is_empty()) {
         return None;
     }
     Some(crate::codebase::swift::collect_swift_facts_with_options(
@@ -84,6 +86,7 @@ fn prepare_swift_http_facts(
         inputs.graph_files.all(),
         &config.swift_packages,
         config.swift_toolchain_version.as_deref(),
+        &config.swift_xcode,
         Some(sources),
         inputs.plan.native_calls,
     ))

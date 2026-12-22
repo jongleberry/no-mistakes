@@ -1,0 +1,9 @@
+tests:
+  swift:
+    xcode:
+      projects:
+        - path: ios/App.xcodeproj
+          scheme: App
+          testPlan: ios/TestPlans/App.xctestplan
+      testPlans:
+        - ios/TestPlans/App.xctestplan

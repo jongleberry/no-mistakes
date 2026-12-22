@@ -129,3 +129,29 @@ fn extend_edges_records_reverse_ordinals_for_new_targets() {
         Some(&[2][..])
     );
 }
+
+#[test]
+fn setup_edges_keep_base_ordinals_and_only_sort_affected_lists() {
+    let base = EdgeIndex::from_edges_and_nodes(
+        [edge("a", "z", 1), edge("b", "c", 1), edge("b", "d", 1)],
+        ["isolated".to_owned()],
+    );
+    let mut keyed = Vec::new();
+    let effective = base.with_setup_edges(
+        [edge("a", "m", 2), edge("a", "m", 2), edge("a", "z", 1)].into(),
+        |pair| {
+            keyed.push(pair.0.clone());
+            pair.clone()
+        },
+    );
+    assert!(!keyed.iter().any(|name| name == "c" || name == "d"));
+    assert_eq!(base.edges().len(), 3);
+    assert_eq!(effective.edges()[..3], *base.edges());
+    assert_eq!(effective.edges()[3..], [edge("a", "m", 2)]);
+    assert!(effective.forward()["isolated"].is_empty());
+    assert!(effective.forward()["m"].is_empty());
+    assert!(effective.forward()["z"].is_empty());
+    assert_eq!(effective.forward()["a"].ordinals, [0, 3]);
+    assert_eq!(effective.forward()["a"][0], ("m".to_owned(), 2));
+    assert_eq!(effective.reverse()["m"].ordinals, [3]);
+}

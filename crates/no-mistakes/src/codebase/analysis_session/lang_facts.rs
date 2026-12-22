@@ -108,17 +108,44 @@ impl AnalysisSession {
         toolchain_version: Option<&str>,
         sources: &Arc<SourceStore>,
     ) -> Arc<crate::codebase::swift::SwiftFactMap> {
-        self.lang_facts
-            .native
-            .swift(self, root, files, packages, toolchain_version, sources)
+        self.swift_facts_with_xcode(
+            root,
+            files,
+            packages,
+            toolchain_version,
+            &crate::config::v2::schema::XcodeConfig::default(),
+            sources,
+        )
     }
 
+    pub(crate) fn swift_facts_with_xcode(
+        &self,
+        root: &Path,
+        files: &Arc<Vec<PathBuf>>,
+        packages: &[String],
+        toolchain_version: Option<&str>,
+        xcode: &crate::config::v2::schema::XcodeConfig,
+        sources: &Arc<SourceStore>,
+    ) -> Arc<crate::codebase::swift::SwiftFactMap> {
+        self.swift_facts_with_options(
+            root,
+            files,
+            packages,
+            toolchain_version,
+            xcode,
+            sources,
+            false,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn swift_facts_with_options(
         &self,
         root: &Path,
         files: &Arc<Vec<PathBuf>>,
         packages: &[String],
         toolchain_version: Option<&str>,
+        xcode: &crate::config::v2::schema::XcodeConfig,
         sources: &Arc<SourceStore>,
         include_invocations: bool,
     ) -> Arc<crate::codebase::swift::SwiftFactMap> {
@@ -126,7 +153,11 @@ impl AnalysisSession {
             self,
             root,
             files,
-            (packages, toolchain_version),
+            native_facts::SwiftFactsQuery {
+                packages,
+                toolchain_version,
+                xcode,
+            },
             sources,
             include_invocations,
         )

@@ -24,7 +24,6 @@ impl PreparedTestPlanRequest {
     pub(crate) fn is_native_support(&self, path: &Path) -> bool {
         match path.extension().and_then(|ext| ext.to_str()) {
             Some("swift") => self
-                .prepared_test_projects
                 .swift_facts()
                 .and_then(|f| f.files.get(path))
                 .is_some_and(|f| f.is_support),

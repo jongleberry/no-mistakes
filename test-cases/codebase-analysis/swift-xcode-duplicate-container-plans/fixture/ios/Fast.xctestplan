@@ -1,0 +1,25 @@
+{
+  "testTargets": [
+    {
+      "enabled": true,
+      "target": {
+        "containerPath": "container:App.xcodeproj",
+        "name": "BothTests"
+      }
+    },
+    {
+      "enabled": false,
+      "target": {
+        "containerPath": "container:App.xcodeproj",
+        "name": "SlowOnlyTests"
+      }
+    },
+    {
+      "enabled": false,
+      "target": {
+        "containerPath": "container:App.xcodeproj",
+        "name": "DisabledTests"
+      }
+    }
+  ]
+}

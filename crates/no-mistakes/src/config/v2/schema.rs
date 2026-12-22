@@ -43,7 +43,7 @@ pub use tests_config::{
     PhpConfig, PlaywrightAppBinding, PlaywrightCoverageConfig, PlaywrightSelectorWrapper,
     PlaywrightSelectors, PlaywrightTestConfig, PythonConfig, RailsConfig, RouteCoverageFramework,
     RouteCoverageHelper, RouteCoverageSource, RustLangConfig, StorybookConfig, SwiftConfig,
-    TestProjectPolicy, Tests, VitestConfig,
+    TestProjectPolicy, Tests, VitestConfig, XcodeConfig, XcodeContainerConfig,
 };
 
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]

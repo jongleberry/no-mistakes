@@ -1,0 +1,12 @@
+tests:
+  swift:
+    xcode:
+      projects:
+        - path: ios/Broken.xcodeproj
+          scheme: Broken
+        - path: ios/NoScheme.xcodeproj
+      workspaces:
+        - path: ios/Broken.xcworkspace
+          scheme: BrokenWS
+      testPlans:
+        - ios/Broken.xctestplan

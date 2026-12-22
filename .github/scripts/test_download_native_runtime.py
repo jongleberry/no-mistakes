@@ -126,7 +126,7 @@ class NativeRuntimeDownloadTests(RetryTimeoutTestMixin, unittest.TestCase):
 
     @contextmanager
     def patch_curl(self, transport):
-        def run_download(command, config, archive, deadline):
+        def run_download(command, config, archive, deadline, *_):
             deadline.remaining()
             result = transport(command, input=config, text=True, stdout=subprocess.PIPE)
             if result is None:
@@ -270,7 +270,7 @@ class NativeRuntimeDownloadTests(RetryTimeoutTestMixin, unittest.TestCase):
         def advance(seconds):
             now[0] += seconds
 
-        def transfer_once(command, _config, _archive, deadline):
+        def transfer_once(command, _config, _archive, deadline, *_):
             deadline.remaining()
             self.calls.append((command, {}))
             raise subprocess.CalledProcessError(22, command, output="502")

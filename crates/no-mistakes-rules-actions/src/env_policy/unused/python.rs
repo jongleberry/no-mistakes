@@ -50,6 +50,8 @@ pub(crate) fn scan_source(source: &str, scan: &mut ScopeScan) {
         environ_names: imports.environ_names,
         getenv_names: imports.getenv_names,
         spawn_names: imports.spawn_names,
+        asyncio_names: imports.asyncio_names,
+        pty_names: imports.pty_names,
     };
     for statement in parsed.suite() {
         visitor.visit_stmt(statement);

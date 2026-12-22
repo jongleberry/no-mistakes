@@ -88,6 +88,12 @@ fn python_imports_and_process_spawns_are_unseen_readers() {
         "import runpy\nrunpy.run_module('deploy')",
         "import importlib\nimportlib.import_module('deploy')",
         "import ctypes\nprint(ctypes.CDLL('x'))",
+        "import asyncio\nasyncio.create_subprocess_exec('echo')",
+        "import asyncio\nasyncio.create_subprocess_shell('echo')",
+        "from asyncio import create_subprocess_exec\ncreate_subprocess_exec('echo')",
+        "import asyncio as aio\naio.create_subprocess_shell('echo')",
+        "import pty\npty.spawn(['echo'])",
+        "from pty import spawn\nspawn(['echo'])",
     ] {
         let files = MemoryFiles([("scripts/deploy.py", source)].into());
         let result = unused_result(&deploy, files);
@@ -120,6 +126,15 @@ fn runtime_read_variables_are_never_unused() {
         ("TZ", "ls -la"),
         ("TMPDIR", "echo ok"),
         ("LANGUAGE", "echo ok"),
+        ("HTTP_PROXY", "python scripts/build.py"),
+        ("http_proxy", "python scripts/build.py"),
+        ("HTTPS_PROXY", "echo ok"),
+        ("https_proxy", "echo ok"),
+        ("ALL_PROXY", "echo ok"),
+        ("NO_PROXY", "echo ok"),
+        ("no_proxy", "echo ok"),
+        ("SSL_CERT_FILE", "echo ok"),
+        ("ssl_cert_dir", "echo ok"),
     ] {
         let source = workflow(var, script);
         let files = MemoryFiles(

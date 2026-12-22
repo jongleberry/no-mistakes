@@ -64,3 +64,26 @@ jobs:
       RUNTIME_CONTROL: value
     steps:
       - run: date
+  proxy-vars:
+    env:
+      HTTP_PROXY: value
+      no_proxy: value
+      SSL_CERT_FILE: value
+      PROXY_CONTROL: value
+    steps:
+      - run: python scripts/no_spawn.py
+  asyncio-spawn:
+    env:
+      ASYNCIO_REGION: value
+    steps:
+      - run: python scripts/spawn_asyncio.py
+  asyncio-control:
+    env:
+      ASYNCIO_CONTROL: value
+    steps:
+      - run: python scripts/no_spawn.py
+  pty-spawn:
+    env:
+      PTY_REGION: value
+    steps:
+      - run: python scripts/spawn_pty.py

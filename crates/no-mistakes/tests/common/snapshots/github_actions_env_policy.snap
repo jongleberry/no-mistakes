@@ -514,6 +514,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "RUNTIME_CONTROL"
         },
         {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 72,
+          "message": ".github/workflows/unseen-imports.yml: job \"proxy-vars\" sets env `PROXY_CONTROL`, but no step, action input, or tracked script in its scope reads it. Remove `PROXY_CONTROL` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "PROXY_CONTROL: value",
+          "target": "PROXY_CONTROL"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 77,
+          "message": ".github/workflows/unseen-imports.yml: job \"asyncio-spawn\" env `ASYNCIO_REGION` may be read by opaque or unanalyzable code in scope (starts a child process through `asyncio`, which inherits the environment, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "ASYNCIO_REGION: value",
+          "target": "ASYNCIO_REGION"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 82,
+          "message": ".github/workflows/unseen-imports.yml: job \"asyncio-control\" sets env `ASYNCIO_CONTROL`, but no step, action input, or tracked script in its scope reads it. Remove `ASYNCIO_CONTROL` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "ASYNCIO_CONTROL: value",
+          "target": "ASYNCIO_CONTROL"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 87,
+          "message": ".github/workflows/unseen-imports.yml: job \"pty-spawn\" env `PTY_REGION` may be read by opaque or unanalyzable code in scope (starts a child process through `pty`, which inherits the environment, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "PTY_REGION: value",
+          "target": "PTY_REGION"
+        },
+        {
           "file": ".github/workflows/unseen-pwsh.yml",
           "line": 17,
           "message": ".github/workflows/unseen-pwsh.yml: job \"cargo\" env `CARGO_TERM_COLOR` may be read by opaque or unanalyzable code in scope (runs `cargo`, which may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",

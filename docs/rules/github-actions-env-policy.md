@@ -57,9 +57,13 @@ module is an unseen reader named by the module. A script that starts or loads
 code — `child_process`, `worker_threads` or `cluster` in JavaScript,
 `subprocess`, `multiprocessing`, `os.system`, `os.exec*`, `os.spawn*`,
 `os.popen`, `runpy`, `importlib` or `ctypes` in Python — passes its
-environment on and is an unseen reader. Variables the runtime or basic tools
+environment on and is an unseen reader. So are `asyncio.create_subprocess_exec`,
+`asyncio.create_subprocess_shell` and `pty.spawn`, however they are imported. Variables the runtime or basic tools
 read themselves are never called unused either: names starting with `NODE_`
 or `PYTHON`, plus `TZ` (which `date` and `ls` read), `TMPDIR` and `LANGUAGE`.
+`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY`, `SSL_CERT_FILE` and
+`SSL_CERT_DIR`, in upper or lower case, are never called unused either:
+`urllib` and common tools read proxy and certificate settings themselves.
 
 ## Valid example
 

@@ -9,6 +9,8 @@ pub(super) struct ImportScan {
     pub(super) environ_names: BTreeSet<String>,
     pub(super) getenv_names: BTreeSet<String>,
     pub(super) spawn_names: BTreeSet<String>,
+    pub(super) asyncio_names: BTreeSet<String>,
+    pub(super) pty_names: BTreeSet<String>,
     pub(super) module_roots: BTreeSet<String>,
     pub(super) relative_roots: BTreeSet<String>,
     shadowed: bool,
@@ -59,9 +61,19 @@ impl<'a> Visitor<'a> for ImportScan {
                         .to_string();
                     self.module_roots.insert(root);
                     let local = alias.asname.as_ref().unwrap_or(&alias.name).id.to_string();
-                    if alias.name.id.as_str() == "os" {
-                        self.os_names.insert(local);
-                    } else if self.recognizes(&local) {
+                    match alias.name.id.as_str() {
+                        "os" => {
+                            self.os_names.insert(local.clone());
+                        }
+                        "asyncio" => {
+                            self.asyncio_names.insert(local.clone());
+                        }
+                        "pty" => {
+                            self.pty_names.insert(local.clone());
+                        }
+                        _ => {}
+                    }
+                    if !matches!(alias.name.id.as_str(), "os") && self.recognizes(&local) {
                         self.shadowed = true;
                     }
                 }
@@ -71,6 +83,14 @@ impl<'a> Visitor<'a> for ImportScan {
                     .module
                     .as_ref()
                     .is_some_and(|module| module.id.as_str() == "os");
+                let from_asyncio = import
+                    .module
+                    .as_ref()
+                    .is_some_and(|module| module.id.as_str() == "asyncio");
+                let from_pty = import
+                    .module
+                    .as_ref()
+                    .is_some_and(|module| module.id.as_str() == "pty");
                 if import.level > 0 {
                     let root = import
                         .module
@@ -102,6 +122,14 @@ impl<'a> Visitor<'a> for ImportScan {
                             }
                             _ => {}
                         }
+                    } else if (from_asyncio
+                        && matches!(
+                            alias.name.id.as_str(),
+                            "create_subprocess_exec" | "create_subprocess_shell"
+                        ))
+                        || (from_pty && alias.name.id.as_str() == "spawn")
+                    {
+                        self.spawn_names.insert(local);
                     } else if self.recognizes(&local) {
                         self.shadowed = true;
                     }

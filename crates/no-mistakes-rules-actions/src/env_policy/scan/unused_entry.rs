@@ -39,8 +39,20 @@ const RUNTIME_READ: &[&str] = &[
     "LANGUAGE",
 ];
 
+const PROXY_READ: &[&str] = &[
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "ALL_PROXY",
+    "NO_PROXY",
+    "SSL_CERT_FILE",
+    "SSL_CERT_DIR",
+];
+
 fn runtime_read(name: &str) -> bool {
-    RUNTIME_READ.contains(&name) || name.starts_with("NODE_") || name.starts_with("PYTHON")
+    RUNTIME_READ.contains(&name)
+        || name.starts_with("NODE_")
+        || name.starts_with("PYTHON")
+        || PROXY_READ.contains(&name.to_ascii_uppercase().as_str())
 }
 
 pub(super) fn message(

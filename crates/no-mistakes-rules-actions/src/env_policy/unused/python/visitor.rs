@@ -10,6 +10,8 @@ pub(super) struct PyScan<'a> {
     pub(super) environ_names: BTreeSet<String>,
     pub(super) getenv_names: BTreeSet<String>,
     pub(super) spawn_names: BTreeSet<String>,
+    pub(super) asyncio_names: BTreeSet<String>,
+    pub(super) pty_names: BTreeSet<String>,
 }
 
 impl<'a> Visitor<'a> for PyScan<'_> {
@@ -60,19 +62,34 @@ impl<'a> Visitor<'a> for PyScan<'_> {
 
 impl PyScan<'_> {
     fn scan_spawn_call(&mut self, call: &ruff_python_ast::ExprCall) {
-        let spawned = match call.func.as_ref() {
+        let module = match call.func.as_ref() {
             Expr::Attribute(attribute) => {
-                spawn::is_os_spawn_attr(attribute.attr.id.as_str())
-                    && matches!(attribute.value.as_ref(), Expr::Name(name) if self.is_os_name(name.id.as_str()))
+                let attr = attribute.attr.id.as_str();
+                if spawn::is_os_spawn_attr(attr) && self.is_bound(&attribute.value, &self.os_names)
+                {
+                    Some("os")
+                } else if matches!(attr, "create_subprocess_exec" | "create_subprocess_shell")
+                    && self.is_bound(&attribute.value, &self.asyncio_names)
+                {
+                    Some("asyncio")
+                } else if attr == "spawn" && self.is_bound(&attribute.value, &self.pty_names) {
+                    Some("pty")
+                } else {
+                    None
+                }
             }
-            Expr::Name(name) => self.spawn_names.contains(name.id.as_str()),
-            _ => false,
+            Expr::Name(name) if self.spawn_names.contains(name.id.as_str()) => Some("os"),
+            _ => None,
         };
-        if spawned {
-            self.scan.hide(
-                "starts a child process through `os`, which inherits the environment, so environment readers cannot be proven absent",
-            );
+        if let Some(module) = module {
+            self.scan.hide(format!(
+                "starts a child process through `{module}`, which inherits the environment, so environment readers cannot be proven absent"
+            ));
         }
+    }
+
+    fn is_bound(&self, expr: &Expr, names: &BTreeSet<String>) -> bool {
+        matches!(expr, Expr::Name(name) if names.contains(name.id.as_str()))
     }
 
     fn scan_env_call(&mut self, call: &ruff_python_ast::ExprCall) -> bool {

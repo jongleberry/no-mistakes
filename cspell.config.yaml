@@ -58,6 +58,7 @@ words:
   - kwargs
   - getenv
   - asname
+  - asyncio
   - execv
   - spawnlp
   - popen

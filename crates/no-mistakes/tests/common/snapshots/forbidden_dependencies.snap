@@ -370,6 +370,387 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "import_forms_default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/violators/direct.mts",
+          "import": "dynamic-import",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden module 'timers/promises' via dynamic-import. Reproduce: no-mistakes dependencies 'src/violators/direct.mts' --target-module 'timers/promises' --relationship import --relationship workspace --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import { spawn, type ChildProcess } from \"node:child_process\";",
+          "target": "timers/promises"
+        },
+        {
+          "file": "src/violators/direct.mts",
+          "import": "import",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden file 'src/missing/blocked-dir/direct' via import.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import { spawn, type ChildProcess } from \"node:child_process\";",
+          "target": "src/missing/blocked-dir/direct"
+        },
+        {
+          "file": "src/violators/direct.mts",
+          "import": "import",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden module 'worker_threads' via import. Reproduce: no-mistakes dependencies 'src/violators/direct.mts' --target-module 'worker_threads' --relationship import --relationship workspace --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import { spawn, type ChildProcess } from \"node:child_process\";",
+          "target": "worker_threads"
+        },
+        {
+          "file": "src/violators/direct.mts",
+          "import": "import,type-import",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden module 'node:child_process' via import,type-import.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import { spawn, type ChildProcess } from \"node:child_process\";",
+          "target": "node:child_process"
+        },
+        {
+          "file": "src/violators/direct.mts",
+          "import": "require",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden module 'node:fs/promises' via require.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import { spawn, type ChildProcess } from \"node:child_process\";",
+          "target": "node:fs/promises"
+        },
+        {
+          "file": "src/violators/reexports.mts",
+          "import": "import",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden file 'src/missing/blocked-dir/reexport' via import.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export { readFile } from \"node:fs/promises\";",
+          "target": "src/missing/blocked-dir/reexport"
+        },
+        {
+          "file": "src/violators/reexports.mts",
+          "import": "import",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden file 'src/missing/listener' via import.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export { readFile } from \"node:fs/promises\";",
+          "target": "src/missing/listener"
+        },
+        {
+          "file": "src/violators/reexports.mts",
+          "import": "import",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden module 'node:fs/promises' via import.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export { readFile } from \"node:fs/promises\";",
+          "target": "node:fs/promises"
+        },
+        {
+          "file": "src/violators/reexports.mts",
+          "import": "import",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden module 'worker_threads' via import. Reproduce: no-mistakes dependencies 'src/violators/reexports.mts' --target-module 'worker_threads' --relationship import --relationship workspace --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export { readFile } from \"node:fs/promises\";",
+          "target": "worker_threads"
+        },
+        {
+          "file": "src/violators/runtime-loads.mts",
+          "import": "dynamic-import",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden file 'src/missing/blocked-dir/dynamic' via dynamic-import.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export async function loadRuntimeForms() {",
+          "target": "src/missing/blocked-dir/dynamic"
+        },
+        {
+          "file": "src/violators/runtime-loads.mts",
+          "import": "dynamic-import",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden module 'node:fs/promises' via dynamic-import.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export async function loadRuntimeForms() {",
+          "target": "node:fs/promises"
+        },
+        {
+          "file": "src/violators/runtime-loads.mts",
+          "import": "dynamic-import",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden module 'timers/promises' via dynamic-import. Reproduce: no-mistakes dependencies 'src/violators/runtime-loads.mts' --target-module 'timers/promises' --relationship import --relationship workspace --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export async function loadRuntimeForms() {",
+          "target": "timers/promises"
+        },
+        {
+          "file": "src/violators/runtime-loads.mts",
+          "import": "require",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden module 'node:child_process' via require.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export async function loadRuntimeForms() {",
+          "target": "node:child_process"
+        },
+        {
+          "file": "src/violators/runtime-loads.mts",
+          "import": "require",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden module 'worker_threads' via require. Reproduce: no-mistakes dependencies 'src/violators/runtime-loads.mts' --target-module 'worker_threads' --relationship import --relationship workspace --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export async function loadRuntimeForms() {",
+          "target": "worker_threads"
+        },
+        {
+          "file": "src/violators/runtime-loads.mts",
+          "import": "require-resolve",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden file 'src/missing/listener' via require-resolve.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "export async function loadRuntimeForms() {",
+          "target": "src/missing/listener"
+        },
+        {
+          "file": "src/violators/transitive.mts",
+          "import": "import",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden file 'missing/listener' via import.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import { runRelay } from \"../helpers/relay.mts\";",
+          "target": "missing/listener"
+        },
+        {
+          "file": "src/violators/transitive.mts",
+          "import": "import",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden module 'node:child_process' via import.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import { runRelay } from \"../helpers/relay.mts\";",
+          "target": "node:child_process"
+        },
+        {
+          "file": "src/violators/types.mts",
+          "import": "type-import",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden file 'src/missing/listener' via type-import.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
+          "target": "src/missing/listener"
+        },
+        {
+          "file": "src/violators/types.mts",
+          "import": "type-import",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden file 'src/secret/blocked.mts' via type-import. Reproduce: no-mistakes dependencies 'src/violators/types.mts' --filter 'src/secret/blocked.mts' --relationship import --relationship workspace --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
+          "target": "src/secret/blocked.mts"
+        },
+        {
+          "file": "src/violators/types.mts",
+          "import": "type-import",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden module 'node:child_process' via type-import.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
+          "target": "node:child_process"
+        },
+        {
+          "file": "src/violators/types.mts",
+          "import": "type-import",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden module 'timers/promises' via type-import. Reproduce: no-mistakes dependencies 'src/violators/types.mts' --target-module 'timers/promises' --relationship import --relationship workspace --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
+          "target": "timers/promises"
+        },
+        {
+          "file": "src/violators/types.mts",
+          "import": "type-import",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden module 'worker_threads' via type-import. Reproduce: no-mistakes dependencies 'src/violators/types.mts' --target-module 'worker_threads' --relationship import --relationship workspace --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
+          "target": "worker_threads"
+        },
+        {
+          "file": "src/violators/types.mts",
+          "import": "workspace-type-import",
+          "line": 1,
+          "message": "src/violators/*.mts reaches forbidden file 'packages/forbidden-ws/src/index.mts' via workspace-type-import. Reproduce: no-mistakes dependencies 'src/violators/types.mts' --filter 'packages/forbidden-ws/src/index.mts' --relationship import --relationship workspace --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
+          "target": "packages/forbidden-ws/src/index.mts"
+        },
+        {
+          "file": "src/workspace-type/violator.mts",
+          "import": "type-import",
+          "line": 1,
+          "message": "src/workspace-type/*.mts reaches forbidden file 'src/missing/listener' via type-import.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import type { WsShape } from \"@acme/forbidden-ws\";",
+          "target": "src/missing/listener"
+        },
+        {
+          "file": "src/workspace-type/violator.mts",
+          "import": "type-import",
+          "line": 1,
+          "message": "src/workspace-type/*.mts reaches forbidden module 'worker_threads' via type-import. Reproduce: no-mistakes dependencies 'src/workspace-type/violator.mts' --target-module 'worker_threads' --relationship workspace --relationship import-type --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import type { WsShape } from \"@acme/forbidden-ws\";",
+          "target": "worker_threads"
+        },
+        {
+          "file": "src/workspace-type/violator.mts",
+          "import": "workspace-type-import",
+          "line": 1,
+          "message": "src/workspace-type/*.mts reaches forbidden file 'packages/forbidden-ws/src/index.mts' via workspace-type-import. Reproduce: no-mistakes dependencies 'src/workspace-type/violator.mts' --filter 'packages/forbidden-ws/src/index.mts' --relationship workspace --relationship import-type --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import type { WsShape } from \"@acme/forbidden-ws\";",
+          "target": "packages/forbidden-ws/src/index.mts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "import_forms_type_imports": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/origins/type-violator.mts",
+          "import": "import",
+          "line": 1,
+          "message": "src/origins/*.mts reaches forbidden module 'worker_threads' via import. Reproduce: no-mistakes dependencies 'src/origins/type-violator.mts' --target-module 'worker_threads' --relationship import --relationship workspace --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
+          "target": "worker_threads"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "import_forms_type_imports_explicit_true": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/origins/type-violator.mts",
+          "import": "import,type-import",
+          "line": 1,
+          "message": "src/origins/*.mts reaches forbidden module 'worker_threads' via import,type-import. Reproduce: no-mistakes dependencies 'src/origins/type-violator.mts' --target-module 'worker_threads' --relationship import --relationship workspace --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
+          "target": "worker_threads"
+        },
+        {
+          "file": "src/origins/type-violator.mts",
+          "import": "type-import",
+          "line": 1,
+          "message": "src/origins/*.mts reaches forbidden file 'src/missing/blocked-dir/types' via type-import.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
+          "target": "src/missing/blocked-dir/types"
+        },
+        {
+          "file": "src/origins/type-violator.mts",
+          "import": "type-import",
+          "line": 1,
+          "message": "src/origins/*.mts reaches forbidden file 'src/missing/listener' via type-import.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
+          "target": "src/missing/listener"
+        },
+        {
+          "file": "src/origins/type-violator.mts",
+          "import": "type-import",
+          "line": 1,
+          "message": "src/origins/*.mts reaches forbidden file 'src/secret/blocked.mts' via type-import. Reproduce: no-mistakes dependencies 'src/origins/type-violator.mts' --filter 'src/secret/blocked.mts' --relationship import --relationship workspace --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
+          "target": "src/secret/blocked.mts"
+        },
+        {
+          "file": "src/origins/type-violator.mts",
+          "import": "type-import",
+          "line": 1,
+          "message": "src/origins/*.mts reaches forbidden module 'node:child_process' via type-import.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
+          "target": "node:child_process"
+        },
+        {
+          "file": "src/origins/type-violator.mts",
+          "import": "type-import",
+          "line": 1,
+          "message": "src/origins/*.mts reaches forbidden module 'timers/promises' via type-import. Reproduce: no-mistakes dependencies 'src/origins/type-violator.mts' --target-module 'timers/promises' --relationship import --relationship workspace --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
+          "target": "timers/promises"
+        },
+        {
+          "file": "src/origins/type-violator.mts",
+          "import": "type-import",
+          "line": 1,
+          "message": "src/origins/type-violator.mts reaches forbidden file 'src/missing/listener' via type-import.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
+          "target": "src/missing/listener"
+        },
+        {
+          "file": "src/origins/type-violator.mts",
+          "import": "type-import",
+          "line": 1,
+          "message": "src/origins/type-violator.mts reaches forbidden module 'node:child_process' via type-import.",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
+          "target": "node:child_process"
+        },
+        {
+          "file": "src/origins/type-violator.mts",
+          "import": "type-import",
+          "line": 1,
+          "message": "src/origins/type-violator.mts reaches forbidden module 'worker_threads' via type-import. Reproduce: no-mistakes dependencies 'src/origins/type-violator.mts' --target-module 'worker_threads' --relationship workspace --relationship import-type --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
+          "target": "worker_threads"
+        },
+        {
+          "file": "src/origins/type-violator.mts",
+          "import": "workspace-type-import",
+          "line": 1,
+          "message": "src/origins/*.mts reaches forbidden file 'packages/forbidden-ws/src/index.mts' via workspace-type-import. Reproduce: no-mistakes dependencies 'src/origins/type-violator.mts' --filter 'packages/forbidden-ws/src/index.mts' --relationship import --relationship workspace --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
+          "target": "packages/forbidden-ws/src/index.mts"
+        },
+        {
+          "file": "src/origins/type-violator.mts",
+          "import": "workspace-type-import",
+          "line": 1,
+          "message": "src/origins/type-violator.mts reaches forbidden file 'packages/forbidden-ws/src/index.mts' via workspace-type-import. Reproduce: no-mistakes dependencies 'src/origins/type-violator.mts' --filter 'packages/forbidden-ws/src/index.mts' --relationship workspace --relationship import-type --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import type { ChildProcess } from \"node:child_process\";",
+          "target": "packages/forbidden-ws/src/index.mts"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "import_type": {
     "exitCode": 1,
     "report": {

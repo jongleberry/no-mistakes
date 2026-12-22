@@ -102,6 +102,7 @@ pub(crate) const CATALOG_RULE_SPECS: &[CatalogRuleSpec] = &[
         prepare_offline: duplicate_keyed_lookups_offline,
         ..spec("postgres-no-duplicate-keyed-lookups", QuerySchema)
     },
+    spec("postgres-idempotent-insert", Complete),
 ];
 
 pub(crate) fn catalog_rule_spec(rule_id: &str) -> CatalogRuleSpec {

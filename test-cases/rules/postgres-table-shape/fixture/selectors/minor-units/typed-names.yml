@@ -1,0 +1,15 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: ['migrations/*.sql']
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      shapes:
+        - name: minor-units-typed
+          tablePattern: '^bad_currency_type$|^ok_prefixed_currency$'
+          matchColumnPattern: '^(.+)_minor_units$'
+          requiredColumns:
+            - names: ['currency_code', '$1_currency_code']
+              type: text
+              nullable: false

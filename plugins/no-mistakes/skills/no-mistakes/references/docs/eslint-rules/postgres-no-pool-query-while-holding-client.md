@@ -8,13 +8,15 @@ asks the pool for a second connection. When every connection is already checked
 out, each holder waits for a connection another holder will not return, and the
 pool deadlocks. Run the query on the client that is already held.
 
-The rule is best effort on a single file. It reports a straight-line checkout
-(`const client = await pool.connect()`, including inside bare blocks) or a
-configured `transactionHelpers` callback and then `pool.query`, `pool.connect`,
-or a configured checkout helper on that same pool, in the same statement list,
-with no branch, loop, or `try` between them. `client.release()` in that list
-drops the hold. Anything else is skipped silently. Branches, loops,
-`try`/`finally`, helpers, and cross-file calls belong to the Rust rule
+The rule is best effort on a single file. For a plain checkout
+(`const client = await pool.connect()`, including inside bare blocks), it
+reports straight-line statement lists only: `pool.query`, `pool.connect`, or a
+configured checkout helper on that same pool, with no branch, loop, or `try`
+between them (`client.release()` in that list drops the hold; branches, loops,
+and `try`/`finally` are skipped silently). In a configured `transactionHelpers`
+callback, `if` and `try` blocks are scanned and the hold carries past loops and
+`switch`, while loop and `switch` bodies are not scanned. Full control flow,
+helpers, and cross-file calls belong to the Rust rule
 [`postgres-held-client-imported-calls`](../../rules/postgres-held-client-imported-calls.md).
 
 ## Disallowed
@@ -295,10 +297,13 @@ callback's client rather than on the pool.
 
 The rule follows direct calls on a known pool, including string-literal
 members, inside straight-line statement lists, bare blocks, and configured
-`transactionHelpers` callbacks. It skips destructured methods, branches, loops,
-`try`/`finally`, and calls through helper bodies. Use
+`transactionHelpers` callbacks. It skips destructured methods and calls through
+helper bodies. For a plain `pool.connect()` checkout it skips branches, loops,
+and `try`/`finally`; in a `transactionHelpers` callback it scans `if` and `try`
+blocks and carries the hold past loops and `switch`, while leaving loop and
+`switch` bodies not scanned. Use
 [`postgres-held-client-imported-calls`](../../rules/postgres-held-client-imported-calls.md)
-for control flow and helper analysis.
+for full control flow and helper analysis.
 
 ## Suppression
 

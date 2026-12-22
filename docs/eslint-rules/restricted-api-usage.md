@@ -3,9 +3,30 @@
 ## Why
 
 A runtime wrapper can make an otherwise valid library API unsafe. Ban selected
-value imports before they become reachable, and optionally ban explicitly named
-calls anywhere in the configured files. This is an opt-in file-local rule with
-no built-in sources or API names. ESLint and Oxlint use the same implementation.
+value imports before they become reachable, and optionally ban compile-time
+type-only imports or explicitly named calls anywhere in the configured files.
+This is an opt-in file-local rule with no built-in sources or API names. ESLint
+and Oxlint use the same implementation.
+
+## Forms covered
+
+- Static `import` declarations (named, default, and namespace imports) and
+  `import ns = require("...")`, plus declaration-level and inline `type` imports
+  when `includeTypeImports: true`.
+- Re-exports (`export { ... } from`, `export * from`, `export * as ns from`),
+  plus type-only re-exports when `includeTypeImports: true`.
+- Dynamic `import("...")` and CommonJS `require("...")` (including sequence
+  callees such as `(0, require)("...")`) with static literal specifiers.
+- Namespace bindings (`import * as ns from "..."`): static restricted member
+  reads and destructured keys report the member; dynamic computed members report
+  `unanalyzable`; passing a restricted namespace on or re-exporting it
+  (`export { ns }`, `export default ns`, `helper(ns)`, `{ ...ns }`) asks for a
+  static named import; importing the namespace and using only allowed members
+  stays quiet.
+- Sequence callees such as `(0, setInterval)(tick, 1000)` and `(0, pages)()`.
+- Bare-importable Node.js built-ins match with or without the `node:` prefix in
+  both directions (`child_process` and `node:child_process`), without treating
+  packages or `node:`-only modules (`test` vs `node:test`) as aliases.
 
 ## Disallowed
 
@@ -13,13 +34,16 @@ no built-in sources or API names. ESLint and Oxlint use the same implementation.
 import { paginateEntries as pages } from "@example/client";
 import * as client from "@example/client";
 pages();
+(0, pages)();
 client.paginateEntries();
+export { client };
 export { paginateEntries as exportedPages } from "@example/client";
 export * from "@example/client";
 const { paginateEntries: entries } = client;
 const alias = client.paginateEntries;
 await import("@example/client");
 require("@example/client");
+(0, setInterval)(tick, 1000);
 other.paginateEntries();
 paginateEntries();
 ```
@@ -28,6 +52,7 @@ paginateEntries();
 
 ```ts
 import { ListEntriesCommand } from "@example/client";
+import * as client from "@example/client";
 import type { paginateEntries } from "@example/client";
 function paginate(items: string[]) {
   return items;

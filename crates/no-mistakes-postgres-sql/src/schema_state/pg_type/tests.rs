@@ -175,3 +175,45 @@ fn column_display_requires_an_explicit_catalog_builtin() {
     );
     assert_eq!(format_function_type(&bpchar), "character");
 }
+
+#[test]
+fn canonical_pg_type_name_matches_migration_replay_for_aliases_and_arrays() {
+    for (input, expected) in [
+        ("decimal", "numeric"),
+        ("decimal(10, 2)", "numeric(10,2)"),
+        ("decimal(10, 2)[]", "numeric(10,2)[]"),
+        ("dec", "numeric"),
+        ("dec(8, 2)", "numeric(8,2)"),
+        ("dec[]", "numeric[]"),
+        ("float4", "real"),
+        ("float4[]", "real[]"),
+        ("float8", "double precision"),
+        ("float8[]", "double precision[]"),
+        ("float", "double precision"),
+        ("float(24)", "real"),
+        ("float(53)", "double precision"),
+        ("float[]", "double precision[]"),
+        ("int4", "integer"),
+        ("int4[]", "integer[]"),
+        ("bool", "boolean"),
+        ("bool[]", "boolean[]"),
+        ("varchar", "character varying"),
+        ("varchar(64)", "character varying(64)"),
+        ("varchar(64)[]", "character varying(64)[]"),
+        ("timestamptz", "timestamp with time zone"),
+        ("timestamptz(6)", "timestamp(6) with time zone"),
+        ("timestamptz(6)[]", "timestamp(6) with time zone[]"),
+    ] {
+        assert_eq!(
+            super::canonical_pg_type_name(input).as_deref(),
+            Some(expected),
+            "input: {input}"
+        );
+    }
+    assert_eq!(super::canonical_pg_type_name(""), None);
+    assert_eq!(
+        super::canonical_pg_type_name("character varying(2048"),
+        None
+    );
+    assert_eq!(super::canonical_pg_type_name("integer extra"), None);
+}

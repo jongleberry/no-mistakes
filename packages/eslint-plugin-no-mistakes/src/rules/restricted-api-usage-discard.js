@@ -3,6 +3,7 @@
 const TRANSPARENT = new Set([
   "AwaitExpression",
   "ChainExpression",
+  "ParenthesizedExpression",
   "TSNonNullExpression",
   "TSAsExpression",
   "TSSatisfiesExpression",

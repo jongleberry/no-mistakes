@@ -95,12 +95,27 @@ pub(super) fn resolve_imported_callee(
     analyzer: &Analyzer<'_>,
     callee: &Expression<'_>,
 ) -> Option<(String, String)> {
-    let Expression::Identifier(id) = unwrap_ts_wrappers(callee) else {
-        return None;
-    };
-    let binding = analyzer.lookup_binding(id.name.as_str())?;
-    let ImportTarget::Named { specifier, export } = analyzer.imports.get(&binding)?;
-    Some((specifier.clone(), export.clone()))
+    match unwrap_ts_wrappers(callee) {
+        Expression::Identifier(id) => {
+            let binding = analyzer.lookup_binding(id.name.as_str())?;
+            let ImportTarget::Named { specifier, export } = analyzer.imports.get(&binding)? else {
+                return None;
+            };
+            Some((specifier.clone(), export.clone()))
+        }
+        expr => {
+            let member = expr.as_member_expression()?;
+            let Expression::Identifier(id) = unwrap_ts_wrappers(member.object()) else {
+                return None;
+            };
+            let binding = analyzer.lookup_binding(id.name.as_str())?;
+            let ImportTarget::Namespace { specifier } = analyzer.imports.get(&binding)? else {
+                return None;
+            };
+            let export = no_mistakes_ts_facts::ast::member_property_name(member)?.into_owned();
+            Some((specifier.clone(), export))
+        }
+    }
 }
 
 pub(super) fn call_executor_id(analyzer: &Analyzer<'_>, call: &CallExpression<'_>) -> Option<u32> {
@@ -126,23 +141,37 @@ pub(super) fn collect_imports(
         }
         let specifier = no_mistakes_ts_facts::ast::js_literal(&import.source).into_owned();
         for spec in import.specifiers.iter().flatten() {
-            let ImportDeclarationSpecifier::ImportSpecifier(named) = spec else {
-                continue;
+            let (local, target) = match spec {
+                ImportDeclarationSpecifier::ImportSpecifier(named) => {
+                    if named.import_kind == ImportOrExportKind::Type {
+                        continue;
+                    }
+                    let export =
+                        no_mistakes_ts_facts::ast::module_export_name(&named.imported).into_owned();
+                    (
+                        named.local.name.to_string(),
+                        ImportTarget::Named {
+                            specifier: specifier.clone(),
+                            export,
+                        },
+                    )
+                }
+                ImportDeclarationSpecifier::ImportDefaultSpecifier(default) => (
+                    default.local.name.to_string(),
+                    ImportTarget::Named {
+                        specifier: specifier.clone(),
+                        export: "default".to_owned(),
+                    },
+                ),
+                ImportDeclarationSpecifier::ImportNamespaceSpecifier(namespace) => (
+                    namespace.local.name.to_string(),
+                    ImportTarget::Namespace {
+                        specifier: specifier.clone(),
+                    },
+                ),
             };
-            if named.import_kind == ImportOrExportKind::Type {
-                continue;
-            }
-            let local = named.local.name.to_string();
-            let export =
-                no_mistakes_ts_facts::ast::module_export_name(&named.imported).into_owned();
             next_id += 1;
-            imports.insert(
-                next_id,
-                ImportTarget::Named {
-                    specifier: specifier.clone(),
-                    export,
-                },
-            );
+            imports.insert(next_id, target);
             top_scope.insert(local, next_id);
         }
     }

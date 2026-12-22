@@ -133,6 +133,7 @@ fn static_expression(
             let mut value = DynamicSql::anchored(normalized.sql, origin.line);
             value.anchor_offset = origin.offset;
             value.executed = normalized.concrete;
+            value.concrete = normalized.concrete;
             value
         });
     }

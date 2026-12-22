@@ -1,5 +1,5 @@
 use super::compile_fk::{compile_foreign_keys, ForeignCompiled};
-use super::compiled::{Compiled, ForbiddenCheck, NameTypeCheck, TypeCheck};
+use super::compiled::{Compiled, ForbiddenCheck, NameTypeCheck, NameTypeMode, TypeCheck};
 use super::Options;
 use anyhow::{bail, Result};
 use no_mistakes_postgres_engine::{require_catalog_path, AllowEntry, AllowList};
@@ -56,7 +56,11 @@ fn compile_type_rules(rules: &[super::TypeRule]) -> Result<Vec<TypeCheck>> {
             }
             let pattern = regex("typeRules", &rule.name_pattern)?;
             Ok(TypeCheck {
-                types: rule.types.clone(),
+                canonical_types: rule
+                    .types
+                    .iter()
+                    .map(|ty| canonical_base_type(ty))
+                    .collect(),
                 pattern,
                 raw: rule.name_pattern.clone(),
                 hint: optional_hint("typeRules", rule.hint.clone())?,
@@ -72,14 +76,44 @@ fn compile_name_types(rules: &[super::NameTypeRule]) -> Result<Vec<NameTypeCheck
             if rule.name_pattern.trim().is_empty() {
                 bail!("postgres-column-naming option nameTypeRules: namePattern is required");
             }
-            if rule.types.is_empty() {
-                bail!("postgres-column-naming option nameTypeRules: empty types");
-            }
+            let mode = match (&rule.types, &rule.forbidden_types) {
+                (Some(_), Some(_)) => {
+                    bail!(
+                        "postgres-column-naming option nameTypeRules: set either types or forbiddenTypes, not both"
+                    );
+                }
+                (Some(types), None) => {
+                    if types.is_empty() {
+                        bail!("postgres-column-naming option nameTypeRules: empty types");
+                    }
+                    let canonical = types.iter().map(|ty| canonical_base_type(ty)).collect();
+                    NameTypeMode::Allowed {
+                        display: types.clone(),
+                        canonical,
+                    }
+                }
+                (None, Some(forbidden)) => {
+                    if forbidden.is_empty() {
+                        bail!("postgres-column-naming option nameTypeRules: empty forbiddenTypes");
+                    }
+                    if forbidden.iter().any(|ty| ty.trim().is_empty()) {
+                        bail!(
+                            "postgres-column-naming option nameTypeRules: empty forbiddenTypes entry"
+                        );
+                    }
+                    NameTypeMode::Forbidden(
+                        forbidden.iter().map(|ty| canonical_base_type(ty)).collect(),
+                    )
+                }
+                (None, None) => {
+                    bail!("postgres-column-naming option nameTypeRules: empty types");
+                }
+            };
             let hint = optional_hint("nameTypeRules", rule.hint.clone())?;
             Ok(NameTypeCheck {
                 pattern: regex("nameTypeRules", &rule.name_pattern)?,
                 raw: rule.name_pattern.clone(),
-                types: rule.types.clone(),
+                mode,
                 hint,
             })
         })
@@ -127,7 +161,7 @@ pub(super) fn regex(option: &str, pattern: &str) -> Result<Regex> {
     })
 }
 
-pub(super) use super::types::lists_type;
+pub(super) use super::types::{canonical_base_type, lists_type};
 
 pub(super) fn optional_hint(option: &str, hint: Option<String>) -> Result<Option<String>> {
     match hint.as_deref() {

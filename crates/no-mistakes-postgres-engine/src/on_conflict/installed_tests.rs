@@ -6,6 +6,7 @@ use std::path::PathBuf;
 fn catalog(triggers: &[SqlTriggerFact]) -> Catalog<'_> {
     Catalog {
         schema: &[],
+        schema_catalog: None,
         triggers,
         replay_safe: &[],
         check_convergence: true,

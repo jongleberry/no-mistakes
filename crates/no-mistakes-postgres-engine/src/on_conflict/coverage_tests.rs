@@ -6,6 +6,7 @@ use no_mistakes_postgres_sql::statement_facts::{SqlStatementFileFacts, SqlValueF
 fn catalog(schema: &[SqlSchemaFileFacts]) -> Catalog<'_> {
     Catalog {
         schema,
+        schema_catalog: None,
         triggers: &[],
         replay_safe: &[],
         check_convergence: true,

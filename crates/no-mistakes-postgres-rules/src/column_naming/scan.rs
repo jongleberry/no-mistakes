@@ -1,5 +1,5 @@
 use super::compile::lists_type;
-use super::compiled::Compiled;
+use super::compiled::{Compiled, NameTypeMode};
 use super::foreign::foreign_key_texts;
 use super::require::require_text;
 use super::reserved::reserved_texts;
@@ -90,21 +90,34 @@ fn name_type_texts(column: &CatalogColumn, compiled: &Compiled) -> Vec<String> {
     compiled
         .name_type_rules
         .iter()
-        .filter(|rule| {
-            rule.pattern.is_match(&column.name)
-                && !lists_type(&rule.types, column.authored_data_type())
-        })
-        .map(|rule| {
-            let mut text = format!(
-                "column name matches {} but its type is {}; use {}",
-                rule.raw,
-                column.authored_data_type(),
-                join_or(&rule.types)
-            );
+        .filter_map(|rule| {
+            if !rule.pattern.is_match(&column.name) {
+                return None;
+            }
+            let mut text = match &rule.mode {
+                NameTypeMode::Allowed(types) if !lists_type(types, column.authored_data_type()) => {
+                    format!(
+                        "column name matches {} but its type is {}; use {}",
+                        rule.raw,
+                        column.authored_data_type(),
+                        join_or(types)
+                    )
+                }
+                NameTypeMode::Forbidden(forbidden)
+                    if lists_type(forbidden, column.authored_data_type()) =>
+                {
+                    format!(
+                        "column name matches {} and its type {} is forbidden",
+                        rule.raw,
+                        column.authored_data_type()
+                    )
+                }
+                _ => return None,
+            };
             if let Some(hint) = &rule.hint {
                 text.push_str(&format!(" ({hint})"));
             }
-            text
+            Some(text)
         })
         .collect()
 }

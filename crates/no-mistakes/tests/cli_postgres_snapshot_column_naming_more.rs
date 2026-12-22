@@ -198,3 +198,40 @@ fn postgres_column_naming_more_check_json_snapshot() {
     });
     assert_saved_fixture("postgres_column_naming_more", &cases);
 }
+
+#[test]
+fn postgres_column_naming_forbidden_types_check_json_snapshot() {
+    let rule = "postgres-column-naming";
+    let main = rules_path(rule, "fixture", "forbidden-types");
+    let unresolved = rules_path(rule, "fixture", "forbidden-types-unresolved");
+    let scope = rules_path(rule, "fixture", "forbidden-types-scope");
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_column_naming_forbidden_types",
+        &[
+            ("forbidden_types", main.clone(), main.join(".no-mistakes.yml")),
+            (
+                "forbidden_types_skip_generated",
+                main.clone(),
+                main.join("skip-generated.yml"),
+            ),
+            (
+                "forbidden_types_unresolved",
+                unresolved.clone(),
+                unresolved.join(".no-mistakes.yml"),
+            ),
+            (
+                "forbidden_types_scope",
+                scope.clone(),
+                scope.join(".no-mistakes.yml"),
+            ),
+            (
+                "invalid_both_types",
+                main,
+                rules_path(rule, "configs", "invalid-both-types.yml"),
+            ),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(report["invalid_both_types"]["exitCode"], 2);
+}

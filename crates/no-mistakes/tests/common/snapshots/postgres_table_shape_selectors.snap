@@ -1,0 +1,432 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "incomplete_pk": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "invalid_capture": {
+    "exitCode": 2,
+    "stderr": "error: ../../../configs/invalid-capture.yml:4: postgres-table-shape option requiredColumns.names: unknown capture $2\n"
+  },
+  "invalid_column_pattern": {
+    "exitCode": 2,
+    "stderr": "error: ../../../configs/invalid-column-pattern.yml:4: postgres-table-shape option matchColumnPattern: invalid regex (: regex parse error:\n    (\n    ^\nerror: unclosed group\n"
+  },
+  "minor_units": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_init.sql",
+          "line": 2,
+          "message": "migrations/01_init.sql: table:bad_missing_currency: (shape minor-units-currency) missing required column: one of currency_code, price_currency_code",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bad_missing_currency (",
+          "target": "table:bad_missing_currency"
+        },
+        {
+          "file": "migrations/01_init.sql",
+          "line": 28,
+          "message": "migrations/01_init.sql: table:bad_second_column_missing: (shape minor-units-currency) missing required column: one of currency_code, shipping_currency_code",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bad_second_column_missing (",
+          "target": "table:bad_second_column_missing"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "minor_units_named_capture": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_init.sql",
+          "line": 2,
+          "message": "migrations/01_init.sql: table:bad_missing_currency: (shape minor-units-named) missing required column price_currency_code",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bad_missing_currency (",
+          "target": "table:bad_missing_currency"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "minor_units_typed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_init.sql",
+          "line": 44,
+          "message": "migrations/01_init.sql: table:bad_currency_type: (shape minor-units-typed) missing required column: one of currency_code, price_currency_code with type text, NOT NULL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bad_currency_type (",
+          "target": "table:bad_currency_type"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scope_narrowing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/billing/migrations/01_billing.sql",
+          "line": 1,
+          "message": "packages/billing/migrations/01_billing.sql: table:public.billing_invoices: (shape minor-units-currency) missing required column: one of currency_code, amount_currency_code",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE billing_invoices (",
+          "target": "table:public.billing_invoices"
+        },
+        {
+          "file": "packages/billing/migrations/01_billing.sql",
+          "line": 1,
+          "message": "packages/billing/migrations/01_billing.sql: table:public.billing_invoices: (shape stored-polymorphic-pair) forbidden column entity_type",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE billing_invoices (",
+          "target": "table:public.billing_invoices"
+        },
+        {
+          "file": "packages/billing/migrations/01_billing.sql",
+          "line": 1,
+          "message": "packages/billing/migrations/01_billing.sql: table:public.billing_invoices: (shape uuidv7-created-at) column created_at must be generated as uuid_extract_timestamp(id)",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE billing_invoices (",
+          "target": "table:public.billing_invoices"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "stored_only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_init.sql",
+          "line": 10,
+          "message": "migrations/01_init.sql: table:bad_stored_pair: (shape stored-polymorphic-pair) forbidden column entity_type",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bad_stored_pair (",
+          "target": "table:bad_stored_pair"
+        },
+        {
+          "file": "migrations/01_init.sql",
+          "line": 38,
+          "message": "migrations/01_init.sql: table:bad_direct_forbidden: (shape no-stored-legacy-flag) forbidden column legacy_flag",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bad_direct_forbidden (",
+          "target": "table:bad_direct_forbidden"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "stored_only_default_off": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_init.sql",
+          "line": 10,
+          "message": "migrations/01_init.sql: table:bad_stored_pair: (shape all-polymorphic-pair) forbidden column entity_type",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bad_stored_pair (",
+          "target": "table:bad_stored_pair"
+        },
+        {
+          "file": "migrations/01_init.sql",
+          "line": 16,
+          "message": "migrations/01_init.sql: table:ok_generated_stored_id: (shape all-polymorphic-pair) forbidden column entity_type",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE ok_generated_stored_id (",
+          "target": "table:ok_generated_stored_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unanalyzable_expr": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:alt_generated_mismatch: (shape uuidv7-alt) missing required column: one of created_at, recorded_at with generated as uuid_extract_timestamp(id)",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "table:alt_generated_mismatch"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:alt_generated_unanalyzable: (shape uuidv7-alt) column recorded_at generated expression is unanalyzable: could not parse `uuid_extract_timestamp(+`: sql parser error: Expected: an expression, found: EOF",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "table:alt_generated_unanalyzable"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:bad_generated_expr: (shape uuidv7-named) column created_at generated expression is unanalyzable: could not parse `uuid_extract_timestamp(+`: sql parser error: Expected: an expression, found: EOF",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "table:bad_generated_expr"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:bad_pk_default: (shape uuidv7-named) primary key column id default expression is unanalyzable: could not parse `uuidv7(+`: sql parser error: Expected: an expression, found: EOF",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "table:bad_pk_default"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:bad_pk_empty_default: (shape uuidv7-named) primary key column id default expression is unanalyzable: could not parse `   `: empty expression",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "table:bad_pk_empty_default"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:bad_pk_trailing_tokens: (shape uuidv7-named) primary key column id default expression is unanalyzable: could not parse `uuidv7() garbage`: sql parser error: Expected: EOF, found: garbage at Line: 1, Column: 10",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "table:bad_pk_trailing_tokens"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:missing_generated_expr: (shape uuidv7-named) column created_at generated expression is unanalyzable: missing generated expression",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "table:missing_generated_expr"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:missing_generated_kind: (shape uuidv7-named) column created_at generated expression is unanalyzable: missing generated storage kind",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "table:missing_generated_kind"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "uuidv7_created_at": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_init.sql",
+          "line": 2,
+          "message": "migrations/01_init.sql: table:bad_default_now: (shape uuidv7-created-at) column created_at must be generated as uuid_extract_timestamp(id)",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bad_default_now (",
+          "target": "table:bad_default_now"
+        },
+        {
+          "file": "migrations/01_init.sql",
+          "line": 46,
+          "message": "migrations/01_init.sql: table:bad_other_column: (shape uuidv7-created-at) column created_at must be generated as uuid_extract_timestamp(id), found uuid_extract_timestamp(other_id)",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bad_other_column (",
+          "target": "table:bad_other_column"
+        },
+        {
+          "file": "migrations/01_init.sql",
+          "line": 53,
+          "message": "migrations/01_init.sql: table:bad_compound_expr: (shape uuidv7-created-at) column created_at must be generated as uuid_extract_timestamp(id), found uuid_extract_timestamp(id) + INTERVAL '1 second'",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bad_compound_expr (",
+          "target": "table:bad_compound_expr"
+        },
+        {
+          "file": "migrations/01_init.sql",
+          "line": 59,
+          "message": "migrations/01_init.sql: table:bad_at_time_zone: (shape uuidv7-created-at) column created_at must be generated as uuid_extract_timestamp(id), found uuid_extract_timestamp(id) AT TIME ZONE 'UTC'",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bad_at_time_zone (",
+          "target": "table:bad_at_time_zone"
+        },
+        {
+          "file": "migrations/01_init.sql",
+          "line": 65,
+          "message": "migrations/01_init.sql: table:bad_other_function: (shape uuidv7-created-at) column created_at must be generated as uuid_extract_timestamp(id), found custom_timestamp(id)",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bad_other_function (",
+          "target": "table:bad_other_function"
+        },
+        {
+          "file": "migrations/01_init.sql",
+          "line": 71,
+          "message": "migrations/01_init.sql: table:bad_alter_default: (shape uuidv7-created-at) column created_at must be generated as uuid_extract_timestamp(id)",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bad_alter_default (",
+          "target": "table:bad_alter_default"
+        },
+        {
+          "file": "migrations/01_init.sql",
+          "line": 78,
+          "message": "migrations/01_init.sql: table:bad_composite_pk: (shape uuidv7-created-at) column created_at must be generated as uuid_extract_timestamp(id)",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bad_composite_pk (",
+          "target": "table:bad_composite_pk"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "uuidv7_qualified_fn": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_init.sql",
+          "line": 86,
+          "message": "migrations/01_init.sql: table:qualified_pg_catalog: (shape uuidv7-pg-catalog) column created_at must be generated as pg_catalog.uuid_extract_timestamp(id), found public.uuid_extract_timestamp(id)",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE qualified_pg_catalog (",
+          "target": "table:qualified_pg_catalog"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

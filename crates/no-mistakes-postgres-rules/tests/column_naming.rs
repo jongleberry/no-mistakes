@@ -65,3 +65,39 @@ fn empty_catalog_keeps_ignore_pattern_unused() {
     assert!(evaluation.findings.is_empty(), "{:#?}", evaluation.findings);
     assert_eq!(evaluation.used_ignore_patterns, vec![false]);
 }
+
+#[test]
+fn forbidden_types_evaluates_saved_migration_fixture() {
+    use no_mistakes_postgres_engine::catalog::supplement::migration_shape_projection;
+    use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState};
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-column-naming/fixture/forbidden-types");
+    let sql = std::fs::read_to_string(root.join("migrations/01_money.sql")).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_named_files(&[("migrations/01_money.sql", &facts)]);
+    let catalog = migration_shape_projection(&state, Some("public"), None).unwrap();
+
+    let run = |config_name: &str| {
+        let raw = std::fs::read_to_string(root.join(config_name)).unwrap();
+        let mut config: FixtureConfig = serde_yaml::from_str(&raw).unwrap();
+        let options = &mut config.rules[0].options;
+        options.schema_catalog_path = "migrations/01_money.sql".into();
+        let compiled = compile(options, None).unwrap();
+        evaluate(&catalog, &compiled, &options.schema_catalog_path)
+    };
+
+    let all = run(".no-mistakes.yml");
+    assert_eq!(all.findings.len(), 8, "{:#?}", all.findings);
+    assert!(all
+        .findings
+        .iter()
+        .all(|f| f.message.contains("is forbidden")));
+
+    let skipped = run("skip-generated.yml");
+    assert_eq!(skipped.findings.len(), 7, "{:#?}", skipped.findings);
+    assert!(skipped
+        .findings
+        .iter()
+        .all(|f| f.target.as_deref() != Some("column:orders.computed_price")));
+}

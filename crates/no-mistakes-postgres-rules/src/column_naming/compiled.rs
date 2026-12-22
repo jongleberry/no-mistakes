@@ -34,10 +34,15 @@ pub(super) struct TypeCheck {
     pub(super) hint: Option<String>,
 }
 
+pub(super) enum NameTypeMode {
+    Allowed(Vec<String>),
+    Forbidden(Vec<String>),
+}
+
 pub(super) struct NameTypeCheck {
     pub(super) pattern: Regex,
     pub(super) raw: String,
-    pub(super) types: Vec<String>,
+    pub(super) mode: NameTypeMode,
     pub(super) hint: Option<String>,
 }
 

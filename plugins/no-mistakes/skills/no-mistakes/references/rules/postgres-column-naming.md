@@ -58,7 +58,8 @@ use `pg_catalog._uuid` to match a column declared that way. Listing only
 
 `typeRules` require a column whose type is one of `types` to match
 `namePattern`. `nameTypeRules` are the reverse: a matching name must use one
-of the listed types. Comparison is case-insensitive. A parenthetical length
+of the listed `types`, or must not use any of `forbiddenTypes` (set one or the
+other on each entry, never both). Comparison is case-insensitive. A parenthetical length
 or precision, such as `character varying(2048)`, `numeric(2,-3)`, or `timestamp(6) with time
 zone`, matches the base type `character varying` or `timestamp with time
 zone`. An array type such as `boolean[]` does not match `boolean`. Every
@@ -113,12 +114,20 @@ default to `[]`. `skipGeneratedColumns` defaults to `false`.
 `foreignKeys.reservedSuffixes`, and `foreignKeys.targetNames` default to `[]`.
 `foreignKeys.requireForeignKey` defaults to unset, which turns the check off.
 
-Empty `types`, an empty or invalid pattern, an empty hint, a duplicate
+Empty `types` or `forbiddenTypes`, setting both `types` and `forbiddenTypes` on
+the same `nameTypeRules` entry, an empty or invalid pattern, an empty hint, a duplicate
 suffix, pattern, or allow object, an unknown `targetMatch`, an unknown option
 key, and a `$n` past the pattern's groups fail configuration. An allow or
 exempt entry needs a non-empty reason. An `include` or `exclude` list that
 does not select `schemaCatalogPath` skips that catalog. A rule `message`
 replaces the built-in finding text.
+
+```yaml
+nameTypeRules:
+  - namePattern: '(^|_)price($|_)'
+    forbiddenTypes: ['numeric', 'real', 'double precision']
+    hint: 'store money in minor units using bigint'
+```
 
 ## Valid example
 

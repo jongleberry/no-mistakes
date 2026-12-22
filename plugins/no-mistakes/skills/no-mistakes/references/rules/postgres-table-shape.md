@@ -81,8 +81,12 @@ table per target. Without a check, the next table is built a different way.
 The rule reads tables, columns, foreign keys, primary keys, triggers, and enum
 names from the schema catalog. Every table and partitioned table is checked
 against every shape whose `tablePattern` matches. Set `matchColumns` to apply
-the shape only when all listed column names already exist. A table may match
-several shapes.
+the shape only when all listed column names already exist, `matchColumnPattern`
+to apply when any column matches a regex (capturing groups for required column
+`name` or `names`), `matchPrimaryKeyDefaultFunction` to apply when a primary
+key column defaults to a call to that function, and `storedColumnsOnly: true` to
+ignore generated columns (`STORED` or `VIRTUAL`) in `matchColumns`,
+`matchColumnPattern`, and `forbiddenColumns`. A table may match several shapes.
 
 Use `commentReasonTokens` to require evidence in the catalog's table comment.
 A matching table passes when its comment contains any configured token as a
@@ -107,12 +111,29 @@ is outside the first shape. A cursor table without a comment or matching
 allow entry produces a finding.
 
 A named required column must exist. Each mismatched property is its own
-finding: type (case-insensitive), nullability, a sole-column foreign key,
+finding: type (case-insensitive), nullability, `generatedFrom`, a sole-column foreign key,
 `ON DELETE`, and `references`. If several sole-column foreign keys exist, any
 one that satisfies the foreign-key properties passes; otherwise the finding
 uses the first key in name order. `references` compares unqualified table
 names, ASCII case-insensitively. No foreign key produces only the not-a-foreign-key
 finding.
+
+`generatedFrom: { function, column }` requires the column to be a generated
+column (`STORED` or `VIRTUAL`) whose expression is a single-argument call to
+`function(column)`. Both `matchPrimaryKeyDefaultFunction` and `generatedFrom`
+parse the PostgreSQL expression AST, so surrounding parentheses, `::type` casts,
+and `CAST(... AS type)` wrappers are ignored. An unqualified function name in
+config matches either an unqualified or schema-qualified SQL call; a
+schema-qualified config name requires that exact schema. When an expression
+cannot be parsed, or a generated column is missing its expression or storage
+kind, the rule reports an unanalyzable finding on the table and never treats it
+as a match or a pass.
+
+A `names` required column passes when at least one listed column name exists and
+satisfies every given property. Both `name` and `names` expand captures from
+`matchColumnPattern` (`$1`, `${1}`, `${name}`, or `$name`, with `$$` for a
+literal `$`). When multiple eligible columns match `matchColumnPattern`, each
+matching column's expanded requirement is checked.
 
 A `namePattern` column passes when at least one column matches the pattern and
 every given property. The same column may also satisfy a named requirement.
@@ -160,7 +181,16 @@ requirements.
 
 `shapes` defaults to `[]`. Each shape `name`
 is required and unique. `tablePattern` is a required regex. A required column
-has exactly one of `name` or `namePattern`. `references: []` is an error.
+has exactly one of `name`, `names`, or `namePattern`. `names: []` or a blank
+name is an error. `matchColumnPattern` is an optional regex; a blank or invalid
+pattern fails configuration, and any unknown or unclosed capture reference in
+`requiredColumns` (`name` or `names`) fails configuration.
+`matchPrimaryKeyDefaultFunction` is an optional unqualified or schema-qualified
+SQL function name (blank or invalid syntax fails configuration).
+`storedColumnsOnly` defaults to `false`; when `true`, generated columns (`STORED`
+or `VIRTUAL`) are excluded from `matchColumns`, `matchColumnPattern`, and
+`forbiddenColumns`. `generatedFrom` requires non-blank `function` (a valid SQL
+function name) and non-blank `column`. `references: []` is an error.
 `onDelete` is `cascade`, `restrict`, `set null`, `set default`, or `no action`.
 `primaryKeyTypes` defaults to `[]`; an empty string in the list is an error.
 `forbiddenColumns` and `requiredTriggers` default to `[]`.
@@ -168,6 +198,29 @@ has exactly one of `name` or `namePattern`. `references: []` is an error.
 must contain a character other than whitespace. Reason tokens must be nonempty and contain no whitespace.
 `bannedTablePatterns` defaults to `[]`; an empty message or invalid regex is
 an error. `allow` defaults to `[]`.
+
+```yaml
+shapes:
+  - name: uuidv7-created-at
+    tablePattern: '.'
+    matchColumns: [created_at]
+    matchPrimaryKeyDefaultFunction: uuidv7
+    requiredColumns:
+      - name: created_at
+        generatedFrom:
+          function: uuid_extract_timestamp
+          column: id
+  - name: minor-units-currency
+    tablePattern: '.'
+    matchColumnPattern: '^(.+)_minor_units$'
+    requiredColumns:
+      - names: ['currency_code', '$1_currency_code']
+  - name: stored-polymorphic-pair
+    tablePattern: '.'
+    storedColumnsOnly: true
+    matchColumns: [entity_type, entity_id]
+    forbiddenColumns: [entity_type]
+```
 
 ### Default-only range partitions
 

@@ -1,5 +1,5 @@
 use super::compile_fk::{compile_foreign_keys, ForeignCompiled};
-use super::compiled::{Compiled, ForbiddenCheck, NameTypeCheck, TypeCheck};
+use super::compiled::{Compiled, ForbiddenCheck, NameTypeCheck, NameTypeMode, TypeCheck};
 use super::Options;
 use anyhow::{bail, Result};
 use no_mistakes_postgres_engine::{require_catalog_path, AllowEntry, AllowList};
@@ -72,14 +72,41 @@ fn compile_name_types(rules: &[super::NameTypeRule]) -> Result<Vec<NameTypeCheck
             if rule.name_pattern.trim().is_empty() {
                 bail!("postgres-column-naming option nameTypeRules: namePattern is required");
             }
-            if rule.types.is_empty() {
-                bail!("postgres-column-naming option nameTypeRules: empty types");
-            }
+            let mode = match (&rule.types, &rule.forbidden_types) {
+                (Some(_), Some(_)) => {
+                    bail!(
+                        "postgres-column-naming option nameTypeRules: set either types or forbiddenTypes, not both"
+                    );
+                }
+                (Some(types), None) => {
+                    if types.is_empty() {
+                        bail!("postgres-column-naming option nameTypeRules: empty types");
+                    }
+                    if types.iter().any(|ty| ty.trim().is_empty()) {
+                        bail!("postgres-column-naming option nameTypeRules: empty types entry");
+                    }
+                    NameTypeMode::Allowed(types.clone())
+                }
+                (None, Some(forbidden)) => {
+                    if forbidden.is_empty() {
+                        bail!("postgres-column-naming option nameTypeRules: empty forbiddenTypes");
+                    }
+                    if forbidden.iter().any(|ty| ty.trim().is_empty()) {
+                        bail!(
+                            "postgres-column-naming option nameTypeRules: empty forbiddenTypes entry"
+                        );
+                    }
+                    NameTypeMode::Forbidden(forbidden.clone())
+                }
+                (None, None) => {
+                    bail!("postgres-column-naming option nameTypeRules: empty types");
+                }
+            };
             let hint = optional_hint("nameTypeRules", rule.hint.clone())?;
             Ok(NameTypeCheck {
                 pattern: regex("nameTypeRules", &rule.name_pattern)?,
                 raw: rule.name_pattern.clone(),
-                types: rule.types.clone(),
+                mode,
                 hint,
             })
         })

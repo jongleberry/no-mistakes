@@ -1,15 +1,18 @@
+mod column;
 mod parse;
+mod template;
 mod types;
 
-use super::{BannedOptions, ColumnOptions, Options, ShapeOptions, TriggerOptions, RULE_ID};
+use super::expr::parse_configured_function;
+use super::{BannedOptions, Options, ShapeOptions, TriggerOptions, RULE_ID};
 use anyhow::{bail, ensure, Result};
+use column::compile_column;
 use no_mistakes_postgres_engine::{require_catalog_path, AllowList, TriggerEvent};
-use parse::{
-    foreign_key_mode, parse_events, parse_on_delete, parse_timing, present_type, regex_of,
-};
+use parse::{parse_events, parse_timing, regex_of};
 
+pub(super) use template::NameTemplate;
 pub use types::Compiled;
-pub(super) use types::{Banned, RequiredColumn, Shape, TriggerNeed};
+pub(super) use types::{Banned, ColumnTarget, GeneratedFrom, RequiredColumn, Shape, TriggerNeed};
 
 pub fn compile(opts: &Options, message: Option<String>) -> Result<Compiled> {
     require_catalog_path(RULE_ID, &opts.schema_catalog_path)?;
@@ -75,18 +78,33 @@ fn compile_shape(shape: &ShapeOptions, name: &str) -> Result<Shape> {
     {
         bail!("{RULE_ID} option commentReasonTokens: expected a nonempty token without whitespace");
     }
+    let match_column_pattern = match shape.match_column_pattern.as_deref() {
+        Some(pattern) if pattern.trim().is_empty() => {
+            bail!("{RULE_ID} option matchColumnPattern: required");
+        }
+        Some(pattern) => Some(regex_of("matchColumnPattern", pattern)?),
+        None => None,
+    };
+    let match_primary_key_default_function = shape
+        .match_primary_key_default_function
+        .as_deref()
+        .map(|raw| parse_configured_function("matchPrimaryKeyDefaultFunction", raw))
+        .transpose()?;
     Ok(Shape {
         name: name.to_string(),
         table_pattern: regex_of("tablePattern", &shape.table_pattern)?,
         match_columns: shape.match_columns.clone(),
-        comment_reason_tokens: shape.comment_reason_tokens.clone(),
-        match_default_only_range_partition: shape.match_default_only_range_partition,
-        report_duplicate_column_sets: shape.report_duplicate_column_sets,
         columns: shape
             .required_columns
             .iter()
-            .map(compile_column)
+            .map(|column| compile_column(column, match_column_pattern.as_ref()))
             .collect::<Result<Vec<_>>>()?,
+        match_column_pattern,
+        match_primary_key_default_function,
+        stored_columns_only: shape.stored_columns_only,
+        comment_reason_tokens: shape.comment_reason_tokens.clone(),
+        match_default_only_range_partition: shape.match_default_only_range_partition,
+        report_duplicate_column_sets: shape.report_duplicate_column_sets,
         primary_key_types: shape.primary_key_types.clone(),
         forbidden: shape.forbidden_columns.clone(),
         triggers: shape
@@ -94,46 +112,6 @@ fn compile_shape(shape: &ShapeOptions, name: &str) -> Result<Shape> {
             .iter()
             .map(compile_trigger)
             .collect::<Result<Vec<_>>>()?,
-    })
-}
-
-fn compile_column(column: &ColumnOptions) -> Result<RequiredColumn> {
-    match (column.name.as_ref(), column.name_pattern.as_ref()) {
-        (Some(name), None) if !name.trim().is_empty() => {}
-        (None, Some(pattern)) if !pattern.trim().is_empty() => {}
-        _ => bail!("{RULE_ID} option requiredColumns: exactly one of name or namePattern"),
-    }
-    let references = match &column.references {
-        Some(tables) if tables.is_empty() => {
-            bail!("{RULE_ID} option references: must not be empty");
-        }
-        Some(tables) if tables.iter().any(|table| table.trim().is_empty()) => {
-            bail!("{RULE_ID} option references: blank table");
-        }
-        Some(tables) => Some(tables.clone()),
-        None => None,
-    };
-    let on_delete = column
-        .on_delete
-        .as_deref()
-        .map(parse_on_delete)
-        .transpose()?;
-    Ok(RequiredColumn {
-        name: column.name.clone(),
-        pattern_source: column.name_pattern.clone().unwrap_or_default(),
-        name_pattern: column
-            .name_pattern
-            .as_deref()
-            .map(|pattern| regex_of("namePattern", pattern))
-            .transpose()?,
-        data_type: present_type(column.data_type.as_deref())?,
-        nullable: column.nullable,
-        foreign_key: foreign_key_mode(
-            column.foreign_key,
-            on_delete.is_some() || references.is_some(),
-        )?,
-        on_delete,
-        references,
     })
 }
 

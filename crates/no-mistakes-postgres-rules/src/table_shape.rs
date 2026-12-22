@@ -3,6 +3,7 @@ use serde::Deserialize;
 
 mod check;
 mod compile;
+mod expr;
 mod name;
 mod scan;
 mod usage;
@@ -52,6 +53,9 @@ struct ShapeOptions {
     name: String,
     table_pattern: String,
     match_columns: Vec<String>,
+    match_column_pattern: Option<String>,
+    match_primary_key_default_function: Option<String>,
+    stored_columns_only: bool,
     comment_reason_tokens: Vec<String>,
     match_default_only_range_partition: bool,
     report_duplicate_column_sets: bool,
@@ -63,8 +67,16 @@ struct ShapeOptions {
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
+struct GeneratedFromOptions {
+    function: String,
+    column: String,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 struct ColumnOptions {
     name: Option<String>,
+    names: Option<Vec<String>>,
     name_pattern: Option<String>,
     #[serde(rename = "type")]
     data_type: Option<String>,
@@ -72,6 +84,7 @@ struct ColumnOptions {
     foreign_key: Option<bool>,
     on_delete: Option<String>,
     references: Option<Vec<String>>,
+    generated_from: Option<GeneratedFromOptions>,
 }
 
 #[derive(Deserialize, Default)]

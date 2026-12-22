@@ -1,0 +1,214 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "forbidden_types": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_money.sql",
+          "line": 10,
+          "message": "migrations/01_money.sql: column:orders.gross_price: column name matches (^|_)price($|_) and its type double precision is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "gross_price float8,",
+          "target": "column:orders.gross_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 17,
+          "message": "migrations/01_money.sql: column:orders.computed_price: column name matches (^|_)price($|_) and its type numeric is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "computed_price numeric GENERATED ALWAYS AS (price_minor_units / 100.0) STORED",
+          "target": "column:orders.computed_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 4,
+          "message": "migrations/01_money.sql: column:orders.total_price: column name matches (^|_)price($|_) and its type numeric is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "total_price numeric,",
+          "target": "column:orders.total_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 5,
+          "message": "migrations/01_money.sql: column:orders.unit_price: column name matches (^|_)price($|_) and its type numeric(12,2) is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "unit_price numeric(12, 2),",
+          "target": "column:orders.unit_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 6,
+          "message": "migrations/01_money.sql: column:orders.tax_price: column name matches (^|_)price($|_) and its type numeric(10,2) is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "tax_price decimal(10, 2),",
+          "target": "column:orders.tax_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 7,
+          "message": "migrations/01_money.sql: column:orders.fee_price: column name matches (^|_)price($|_) and its type real is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "fee_price real,",
+          "target": "column:orders.fee_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 8,
+          "message": "migrations/01_money.sql: column:orders.net_price: column name matches (^|_)price($|_) and its type real is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "net_price float4,",
+          "target": "column:orders.net_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 9,
+          "message": "migrations/01_money.sql: column:orders.list_price: column name matches (^|_)price($|_) and its type double precision is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "list_price double precision,",
+          "target": "column:orders.list_price"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "forbidden_types_scope": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/billing/migrations/01_billing.sql",
+          "line": 3,
+          "message": "packages/billing/migrations/01_billing.sql: column:public.billing_charges.total_price: column name matches (^|_)price($|_) and its type numeric is forbidden",
+          "rule": "postgres-column-naming",
+          "sourceLine": "total_price numeric,",
+          "target": "column:public.billing_charges.total_price"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "forbidden_types_skip_generated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_money.sql",
+          "line": 10,
+          "message": "migrations/01_money.sql: column:orders.gross_price: column name matches (^|_)price($|_) and its type double precision is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "gross_price float8,",
+          "target": "column:orders.gross_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 4,
+          "message": "migrations/01_money.sql: column:orders.total_price: column name matches (^|_)price($|_) and its type numeric is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "total_price numeric,",
+          "target": "column:orders.total_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 5,
+          "message": "migrations/01_money.sql: column:orders.unit_price: column name matches (^|_)price($|_) and its type numeric(12,2) is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "unit_price numeric(12, 2),",
+          "target": "column:orders.unit_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 6,
+          "message": "migrations/01_money.sql: column:orders.tax_price: column name matches (^|_)price($|_) and its type numeric(10,2) is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "tax_price decimal(10, 2),",
+          "target": "column:orders.tax_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 7,
+          "message": "migrations/01_money.sql: column:orders.fee_price: column name matches (^|_)price($|_) and its type real is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "fee_price real,",
+          "target": "column:orders.fee_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 8,
+          "message": "migrations/01_money.sql: column:orders.net_price: column name matches (^|_)price($|_) and its type real is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "net_price float4,",
+          "target": "column:orders.net_price"
+        },
+        {
+          "file": "migrations/01_money.sql",
+          "line": 9,
+          "message": "migrations/01_money.sql: column:orders.list_price: column name matches (^|_)price($|_) and its type double precision is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "list_price double precision,",
+          "target": "column:orders.list_price"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "forbidden_types_unresolved": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-column-naming skipped checks with unresolved PostgreSQL column types (first at migrations/01_unresolved.sql:3); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "invalid_both_types": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/invalid-both-types.yml:6: postgres-column-naming option nameTypeRules: set either types or forbiddenTypes, not both\n"
+  }
+}

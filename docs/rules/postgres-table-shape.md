@@ -11,8 +11,13 @@ table per target. Without a check, the next table is built a different way.
 The rule reads tables, columns, foreign keys, primary keys, triggers, and enum
 names replayed from configured migration SQL; a saved catalog or live connection can supply facts that replay leaves unknown. Every table and partitioned table is checked
 against every shape whose `tablePattern` matches. Set `matchColumns` to apply
-the shape only when all listed column names already exist. A table may match
-several shapes.
+the shape only when all listed column names already exist, `matchColumnPattern`
+to apply when at least one column name matches a pattern (making its captures
+available to required column names), `matchPrimaryKeyDefaultFunction` to apply
+when a primary key column defaults to a call to that function, and
+`storedColumnsOnly` to ignore generated columns (`STORED` or `VIRTUAL`) when
+evaluating `matchColumns`, `matchColumnPattern`, and `forbiddenColumns`. A table
+may match several shapes.
 
 With `reportWriteOnlyColumns` enabled, an unavailable migration view definition
 produces a finding at the catalog path naming the view, including views outside
@@ -81,12 +86,24 @@ is outside the first shape. A cursor table without a comment or matching
 allow entry produces a finding.
 
 A named required column must exist. Each mismatched property is its own
-finding: type (case-insensitive), nullability, a sole-column foreign key,
+finding: type (case-insensitive), nullability, `generatedFrom`, a sole-column foreign key,
 `ON DELETE`, and `references`. If several sole-column foreign keys exist, any
 one that satisfies the foreign-key properties passes; otherwise the finding
 uses the first key in name order. `references` compares unqualified table
 names, ASCII case-insensitively. No foreign key produces only the not-a-foreign-key
 finding.
+
+`generatedFrom` requires the column to be generated (`STORED` or `VIRTUAL`) from
+a single-argument call to the configured function on the configured column.
+Comparison parses the SQL expression, so casts and parentheses do not affect
+matching. An unparseable primary key default expression or generated expression
+is reported as unanalyzable and never treated as a match or a pass.
+
+A `names` required column passes when at least one of the listed column names
+exists and satisfies every given property. Both `name` and `names` can expand
+captures from `matchColumnPattern` (`$1`, `${1}`, `${name}`, or `$name`, with
+`$$` for a literal `$`). When several columns match `matchColumnPattern`, each
+matching column's expanded requirement is checked.
 
 A `namePattern` column passes when at least one column matches the pattern and
 every given property. The same column may also satisfy a named requirement.

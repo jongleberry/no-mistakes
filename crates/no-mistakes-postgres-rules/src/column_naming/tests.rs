@@ -66,6 +66,34 @@ fn every_option_error_is_reported() {
             "nameTypeRules: empty types",
         ),
         (
+            "schemaCatalogPath: schema.json\nnameTypeRules:\n  - namePattern: _at$\n",
+            "nameTypeRules: empty types",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nnameTypeRules:\n  - namePattern: _at$\n    types: [' ']\n",
+            "nameTypeRules: empty types entry",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nnameTypeRules:\n  - namePattern: price\n    forbiddenTypes: []\n",
+            "nameTypeRules: empty forbiddenTypes",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nnameTypeRules:\n  - namePattern: price\n    forbiddenTypes: [' ']\n",
+            "nameTypeRules: empty forbiddenTypes entry",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nnameTypeRules:\n  - namePattern: price\n    types: [bigint]\n    forbiddenTypes: [numeric]\n",
+            "nameTypeRules: set either types or forbiddenTypes, not both",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nnameTypeRules:\n  - namePattern: price\n    types: []\n    forbiddenTypes: [numeric]\n",
+            "nameTypeRules: set either types or forbiddenTypes, not both",
+        ),
+        (
+            "schemaCatalogPath: schema.json\nnameTypeRules:\n  - namePattern: '['\n    forbiddenTypes: [numeric]\n",
+            "nameTypeRules: invalid regex",
+        ),
+        (
             "schemaCatalogPath: schema.json\nnameTypeRules:\n  - namePattern: _at$\n    types: [uuid]\n    hint: ''\n",
             "nameTypeRules: empty hint",
         ),

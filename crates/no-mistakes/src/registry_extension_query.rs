@@ -156,10 +156,7 @@ fn analyze(
                 "also detected a container literal with {container_count} entries"
             ));
         }
-        let registrant = calls
-            .first()
-            .map(|c| c.registrant.clone())
-            .unwrap_or(key.clone());
+        let registrant = calls.first().map(|c| c.registrant.clone()).unwrap_or(key);
         let entries: Vec<RegistryEntry> = calls
             .iter()
             .map(|c| RegistryEntry {

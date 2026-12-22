@@ -116,10 +116,7 @@ pub fn build_coverage(inputs: CoverageInputs<'_>) -> CoverageReport {
             unsupported_dynamic,
             tests: tests.into_iter().map(|test| test.to_string()).collect(),
             tests_detail: tests_detail.into_iter().collect(),
-            selectors: selectors
-                .into_iter()
-                .map(|selector| selector.to_string())
-                .collect(),
+            selectors: selectors.into_iter().collect(),
             helper_references,
             line: app_selector.line,
             literal_exact: app_selector.is_literal_exact(),

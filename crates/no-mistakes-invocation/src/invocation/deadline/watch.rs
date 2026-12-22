@@ -32,7 +32,7 @@ pub(super) fn watch_deadline(
                 .with_phase(phase)
                 .into();
                 if let Some(report) = output.report_or_wait(&error) {
-                    output::emit(format!("{report}\n"), output.clone());
+                    output::emit(format!("{report}\n"), output);
                 }
             }
             crate::hooks::render_timeout_stderr(observer, message);

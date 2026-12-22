@@ -21,7 +21,7 @@ fn evaluate_helper_try_statement<'a>(
         branch_envs.push(block_env);
     }
     if let Some(handler) = &try_stmt.handler {
-        let mut handler_env = base_env.clone();
+        let mut handler_env = base_env;
         if let Some(param) = &handler.param {
             if let Some(name) = binding_identifier_name(&param.pattern) {
                 handler_env.remove(name);

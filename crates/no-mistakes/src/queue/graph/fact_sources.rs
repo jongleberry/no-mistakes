@@ -13,7 +13,7 @@ pub(super) fn queue_project_facts_from_ts(
             if excluded_by_filter(&path, filter, root) {
                 return None;
             }
-            facts.queue_project.clone().map(|queue| (path, queue))
+            facts.queue_project.map(|queue| (path, queue))
         })
         .collect()
 }

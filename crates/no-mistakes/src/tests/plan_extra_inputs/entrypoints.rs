@@ -75,7 +75,7 @@ pub(crate) fn trace_entrypoints(
                 let rel_test = relative_path(root, &test_path);
                 let path_conf = path_confidence(&edge_path);
                 let mut node_chain = Vec::new();
-                let mut curr = test_node.clone();
+                let mut curr = test_node;
                 node_chain.push(slash_node_name(&curr, root));
                 while let Some((parent, _)) = path_parents.get(&curr) {
                     node_chain.push(slash_node_name(parent, root));

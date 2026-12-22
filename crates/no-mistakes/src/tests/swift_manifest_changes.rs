@@ -48,12 +48,12 @@ pub(crate) fn analyze_swift_manifest_changes(
         for manifest in manifests {
             let file = relative_path(root, &manifest);
             let Some(base) = revisions.base_name() else {
-                analysis.handled_files.insert(manifest.clone());
+                analysis.handled_files.insert(manifest);
                 warning(&mut analysis, "swift-manifest-no-baseline", format!("Could not determine old content of `{file}`. Provide `--base` to enable targeted Swift dependency analysis; full-suite selection requires global fallback opt-in."), file);
                 continue;
             };
             let Some(before) = revisions.read_base(&manifest) else {
-                analysis.handled_files.insert(manifest.clone());
+                analysis.handled_files.insert(manifest);
                 warning(&mut analysis, "swift-manifest-no-baseline", format!("Could not read `{file}` at base ref `{base}`; full-suite selection requires global fallback opt-in"), file);
                 continue;
             };

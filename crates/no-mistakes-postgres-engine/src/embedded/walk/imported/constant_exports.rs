@@ -151,7 +151,7 @@ fn exported_constant(
                 .unwrap_or_else(|| vec![0; sql.len()]),
             sql,
             line: binding.line,
-            positions: binding.sql_source_positions.clone(),
+            positions: binding.sql_source_positions,
         },
     })
 }

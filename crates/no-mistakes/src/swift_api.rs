@@ -90,7 +90,7 @@ pub fn analyze_project(root: &Path, config_path: Option<&Path>) -> Result<SwiftR
         root,
         graph,
         targets,
-        base_commands: config.tests.swift.base_commands.clone(),
+        base_commands: config.tests.swift.base_commands,
         warnings,
     })
 }

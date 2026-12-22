@@ -92,7 +92,7 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
                 // Reconstruct path node chain and collect warnings in a single pass
                 let mut node_chain = Vec::new();
                 let mut reverse_details = Vec::new();
-                let mut curr = test_node.clone();
+                let mut curr = test_node;
                 node_chain.push(slash_node_name(&curr, root));
 
                 while let Some((parent, kind)) = path_parents.get(&curr) {

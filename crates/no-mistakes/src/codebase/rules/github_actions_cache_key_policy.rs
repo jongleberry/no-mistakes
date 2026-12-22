@@ -42,7 +42,7 @@ pub fn diagnostics_prepared(
     for rule in config.rule_applications(RULE_ID) {
         let options: no_mistakes_rules_actions::cache_key_policy::options::Options =
             rule.try_rule_options()?;
-        let selectors = options.allowed_hash_files_patterns.clone();
+        let selectors = options.allowed_hash_files_patterns;
         let audit = super::allow_audit::ExceptionAudit::new(
             root,
             config,

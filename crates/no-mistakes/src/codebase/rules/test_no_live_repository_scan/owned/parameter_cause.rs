@@ -98,9 +98,7 @@ impl Owners<'_> {
                 .get(&source)
                 .filter(|callers| !callers.is_empty())
             else {
-                return Err(forwarded
-                    .clone()
-                    .unwrap_or_else(|| missing_caller(facts, &source, line)));
+                return Err(forwarded.unwrap_or_else(|| missing_caller(facts, &source, line)));
             };
             let calls = paired
                 .as_ref()

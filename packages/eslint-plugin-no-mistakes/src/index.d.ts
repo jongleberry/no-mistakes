@@ -78,7 +78,12 @@ declare namespace plugin {
     unanalyzable?: PlaywrightRuleUnanalyzable;
   }
 
-  export interface PlaywrightRequireInteractionOptions {
+  export interface PlaywrightRegistrationOptions {
+    registrationPackages?: string[];
+  }
+  export type PlaywrightAssertAfterNavigationOptions = PlaywrightRegistrationOptions;
+  export type PlaywrightNoVoidedLocatorOptions = PlaywrightRegistrationOptions;
+  export interface PlaywrightRequireInteractionOptions extends PlaywrightRegistrationOptions {
     allowTags?: string[];
   }
 

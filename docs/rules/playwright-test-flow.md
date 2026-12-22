@@ -9,6 +9,11 @@ needs an awaited user action, such as a click or fill. Mark navigation-only
 tests with the `@smoke` tag on the test or an enclosing Playwright describe
 suite.
 
+A shared fixture can wrap its registrar in a helper the check cannot trace.
+With `registrationPackages`, the named `test` export of a listed module
+counts as a registrar even through that wrapper. Other imports still need
+the usual proof. An unresolved wrapper there leaves the flow incomplete.
+
 ## What it requires
 
 The check follows named imports and re-exports of a shared registrar derived

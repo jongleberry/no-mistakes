@@ -1,5 +1,5 @@
 use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
+use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts, PlaywrightFactPlan};
 use crate::codebase::dependencies::extract::ImportKind;
 use crate::codebase::dependencies::graph::DepGraph;
 use crate::fx::FxHashSet;
@@ -13,6 +13,7 @@ pub(super) struct Modules<'a> {
     pub facts: &'a CheckFactMap,
     graph: &'a DepGraph,
     session: &'a AnalysisSession,
+    plan: &'a PlaywrightFactPlan,
     registrars: registrar::RegistrarProofs<'a>,
 }
 
@@ -55,15 +56,6 @@ fn is_other_runner(specifier: &str) -> bool {
 type Resolution<'a> = Result<Option<Export<'a>>, &'static str>;
 
 impl<'a> Modules<'a> {
-    pub fn new(facts: &'a CheckFactMap, graph: &'a DepGraph, session: &'a AnalysisSession) -> Self {
-        Self {
-            facts,
-            graph,
-            session,
-            registrars: Default::default(),
-        }
-    }
-
     pub fn expect(&self, importer: &'a Path, import: &ImportRef) -> bool {
         matches!(
             self.import(

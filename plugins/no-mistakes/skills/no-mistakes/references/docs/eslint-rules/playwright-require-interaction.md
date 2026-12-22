@@ -5,6 +5,8 @@
 A navigational test can load the right page and still miss a broken user
 control. Exercise the control the test is meant to cover.
 
+Use `registrationPackages: ["./fixture", "@suite/fixture"]` to select exact named `test` providers. Include `"@playwright/test"` to retain the default provider. The rule follows renamed imports and `test.extend()` locally without reading the provider.
+
 ## Disallowed
 
 ```ts
@@ -28,7 +30,7 @@ test("filters orders", async ({ page }) => {
 ```
 
 The lint analyzes inline callbacks containing direct call statements from a
-named `test` import in `@playwright/test`. It skips callbacks with declarations,
+named `test` import in a selected module. It skips callbacks with declarations,
 helper calls, branches, or computed keys. A reachable direct `beforeEach` or
 `beforeAll` registration in the enclosing suite or file exempts the test
 regardless of the hook's contents. A hook skipped by a literal condition,

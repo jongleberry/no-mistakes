@@ -447,7 +447,17 @@ fn fact_plan_merges_test_files_per_project_and_ignores_unknown_html_id_settings(
         Arc::new(vec![discovered("d.spec.ts")]),
     );
     other.add_test_files_for_project(Some("web".into()), Arc::new(vec![discovered("e.spec.ts")]));
+    let spec = PathBuf::from("e.spec.ts");
+    plan.flow_packages
+        .insert(spec.clone(), BTreeSet::from(["./fixture".into()]));
+    other
+        .flow_packages
+        .insert(spec.clone(), BTreeSet::from(["@suite/fixture".into()]));
     plan.include(other);
+    assert_eq!(
+        plan.flow_packages[&spec],
+        BTreeSet::from(["./fixture".into(), "@suite/fixture".into()])
+    );
 
     let projects = plan
         .test_files_by_project()

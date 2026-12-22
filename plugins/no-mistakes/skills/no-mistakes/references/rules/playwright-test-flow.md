@@ -21,7 +21,14 @@ rules:
   - rule: playwright-test-flow
     tests:
       playwright: [browser]
+    options:
+      registrationPackages: ["./fixture", "@suite/fixture"]
 ```
+
+List exact import specifiers whose named `test` export you trust. Renaming
+that import or deriving a local registrar with `test.extend({})` keeps the
+proof. The default empty list leaves normal cross-file resolution in place.
+Other exports and differently spelled paths still require independent proof.
 
 ## What it requires
 

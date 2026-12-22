@@ -9,6 +9,8 @@ the same frame. A page locator combined with an iframe locator cannot
 confirm the destination. Clicking or hovering over such a composition leaves
 any missing destination assertions reportable.
 
+Use `registrationPackages: ["./fixture", "@suite/fixture"]` to select exact named `test` providers. Include `"@playwright/test"` to retain the default provider. The rule follows renamed imports and `test.extend()` locally without reading the provider.
+
 ## Disallowed
 
 ```ts
@@ -31,12 +33,12 @@ test("opens orders", async ({ page }) => {
 ```
 
 The lint analyzes inline callbacks containing direct call statements from a
-named `test` import in `@playwright/test`. It skips callbacks with declarations,
+named `test` import in a selected module. It skips callbacks with declarations,
 helper calls, branches, or computed keys.
 
 ## Options
 
-This rule has no options.
+The optional `registrationPackages` list replaces the default provider.
 
 ## Fix
 

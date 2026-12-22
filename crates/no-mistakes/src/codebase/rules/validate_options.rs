@@ -56,7 +56,7 @@ const VALIDATORS: &[&[RuleValidator]] = &[
     no_options::VALIDATORS,
     &[(
         crate::playwright::rules::PLAYWRIGHT_TEST_FLOW,
-        decode::<NoOptions>,
+        decode::<crate::playwright::rules::test_flow::Options>,
     )],
 ];
 

@@ -198,6 +198,7 @@ function createBrowserBindings(context, modules, { navigation = false } = {}) {
   }
 
   return {
+    resolveRegistrar,
     extractBeforeEachTarget,
     extractCallTarget,
     extractDescribeTarget,

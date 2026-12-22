@@ -108,6 +108,11 @@ fn playwright_test_flow_json_matches_snapshot() {
                 "playwright-selection/fixture",
                 ".no-mistakes.yml",
             ),
+            c(
+                "registration",
+                "playwright-test-flow/registration",
+                ".no-mistakes.yml",
+            ),
             c("guards", "playwright-test-flow/guards", ".no-mistakes.yml"),
             c(
                 "partial_flow_with_coverage",

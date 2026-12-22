@@ -1817,6 +1817,87 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "registration": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/origins.spec.ts",
+          "message": "test on line 10: could not resolve registrar `wrap` from `./adapter`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/origins.spec.ts",
+          "message": "test on line 6: could not resolve registrar `test` from `./providers`: the export is ambiguous across star re-exports"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/shared.spec.ts",
+          "message": "test on line 14: could not resolve registrar `test` from `./fixture.js`: the registrar fixture initializer uses an unsupported wrapper"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/shared.spec.ts",
+          "line": 11,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"loads\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/shared.spec.ts",
+          "line": 12,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/\");"
+        },
+        {
+          "file": "e2e/shared.spec.ts",
+          "line": 24,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "extended(\"loads\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/shared.spec.ts",
+          "line": 25,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/\");"
+        },
+        {
+          "file": "e2e/shared.spec.ts",
+          "line": 7,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "run(\"opens\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/shared.spec.ts",
+          "line": 8,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
   "scoped_missing_test_dirs": {
     "exitCode": 1,
     "report": {

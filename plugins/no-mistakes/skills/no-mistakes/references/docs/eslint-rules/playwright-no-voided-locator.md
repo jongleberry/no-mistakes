@@ -8,6 +8,8 @@ it leaves the test with no assertion or action on that element.
 statement. It stays silent when that call is the operand of `void`, or when a
 locator is stored and then discarded.
 
+Use `registrationPackages: ["./fixture", "@suite/fixture"]` to select exact named `test` providers. Include `"@playwright/test"` to retain the default provider. The rule follows renamed imports and `test.extend()` locally without reading the provider.
+
 ## Disallowed
 
 ```ts
@@ -81,7 +83,7 @@ origin is in an imported module.
 
 ## Options
 
-This rule has no options. Enable it explicitly with
+Enable the rule explicitly with
 `"no-mistakes/playwright-no-voided-locator": "error"`.
 
 ## Fix

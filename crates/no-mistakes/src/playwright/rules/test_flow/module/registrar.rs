@@ -1,4 +1,7 @@
-use super::{Export, ExportSearch, ImportedExport, Modules};
+use super::{
+    AnalysisSession, CheckFactMap, DepGraph, Export, ExportSearch, ImportedExport, Modules,
+    PlaywrightFactPlan,
+};
 use dashmap::DashMap;
 use no_mistakes_playwright::schema::ImportRef;
 use rustc_hash::FxBuildHasher;
@@ -9,7 +12,31 @@ type ProofMap<'a> = DashMap<(&'a Path, &'a str), Proof, FxBuildHasher>;
 pub(super) type RegistrarProofs<'a> = OnceLock<ProofMap<'a>>;
 
 impl<'a> Modules<'a> {
+    pub fn new(
+        facts: &'a CheckFactMap,
+        graph: &'a DepGraph,
+        session: &'a AnalysisSession,
+        plan: &'a PlaywrightFactPlan,
+    ) -> Self {
+        Self {
+            facts,
+            plan,
+            graph,
+            session,
+            registrars: Default::default(),
+        }
+    }
+
     pub fn registrar(&self, importer: &Path, import: &'a ImportRef) -> Proof {
+        if import.name.as_ref() == "test"
+            && self
+                .plan
+                .flow_packages
+                .get(importer)
+                .is_some_and(|packages| packages.contains(import.specifier.as_ref()))
+        {
+            return Ok(true);
+        }
         let file = match self.imported_export(importer, &import.specifier, &import.name)? {
             ImportedExport::Runner(Some(export)) => return Ok(matches!(export, Export::Test)),
             ImportedExport::Runner(None) => return Err("the registrar export could not be found"),

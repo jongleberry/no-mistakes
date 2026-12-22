@@ -115,7 +115,10 @@ pub(crate) fn collect_projected_swift_facts_with_config(
     )
 }
 
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "shared internal collector for SwiftPM, Xcode, projection, and invocation flags"
+)]
 fn collect_projected_swift_facts_inner(
     root: &Path,
     all_files: &[PathBuf],

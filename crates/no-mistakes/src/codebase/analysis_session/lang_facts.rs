@@ -138,7 +138,10 @@ impl AnalysisSession {
         )
     }
 
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "mirrors SwiftFactsQuery plus session/file/invocation options"
+    )]
     pub(crate) fn swift_facts_with_options(
         &self,
         root: &Path,

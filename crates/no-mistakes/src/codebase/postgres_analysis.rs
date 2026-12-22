@@ -35,13 +35,18 @@ pub enum RecoveryPath {
 type CollectProgram =
     fn(&CheckFactVariant<'_>, FileInput<'_, '_>, Option<Arc<str>>) -> CheckFileFacts;
 type FileSelection = fn(&Path, &Path, &CheckFactPlan) -> bool;
+pub struct LiteralSupport<'a> {
+    pub facts: FileIdMap<CheckFileFacts>,
+    pub load: &'a dyn Fn(&Path) -> Option<CheckFileFacts>,
+}
+
 type Project = fn(
     &AnalysisSession,
     &Path,
     &SourceStore,
     Option<&TsConfigCatalog>,
     &mut FileIdMap<CheckFileFacts>,
-    &FileIdMap<CheckFileFacts>,
+    LiteralSupport<'_>,
 ) -> u32;
 type Prepare = fn(&Path, &SourceStore, &CheckFactPlan, &CheckFactMap) -> MapPayload;
 #[derive(Debug, serde::Serialize)]

@@ -167,6 +167,7 @@ fn files_without_relative_candidates_are_left_untouched() {
         &sources,
         None,
         &mut files,
+        &FileIdMap::default(),
     );
     let stored = &files.get(&path).expect("file").postgres().embedded_sql[0].1;
     assert_eq!(stored.calls.len(), 1);
@@ -203,6 +204,7 @@ fn unproven_member_queries_without_relative_candidates_use_the_warning_line() {
             &sources,
             None,
             &mut files,
+            &FileIdMap::default(),
         )
     });
     assert_eq!(count, 2, "overlapping profiles count each span once");
@@ -227,6 +229,7 @@ fn unproven_member_queries_without_relative_candidates_use_the_warning_line() {
             &sources,
             None,
             &mut files,
+            &FileIdMap::default(),
         )
     });
     assert_eq!(quiet_count, 2);
@@ -294,6 +297,7 @@ fn missing_source_keeps_an_unsuppressed_relative_member() {
         &SourceStore::new(inventory),
         None,
         &mut files,
+        &FileIdMap::default(),
     );
     assert_eq!(count, 1, "unreadable source must not suppress the span");
 }

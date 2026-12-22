@@ -1,27 +1,29 @@
 use crate::codebase::check_facts::collect_helpers::collect_fact_map_with_sources;
-use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan, FactRequest};
+use crate::codebase::check_facts::{CheckFactPlan, CheckFileFacts, FactRequest};
 use crate::codebase::dependencies::extract::is_indexable;
+use crate::codebase::testing_analysis::vitest_excludes::ResolvedSpreads;
 use crate::codebase::ts_resolver::{ImportResolver, TsConfig};
+use crate::codebase::ts_source::FileIdMap;
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::PathSet;
 use std::collections::BTreeSet;
 use std::path::Path;
-use std::sync::Arc;
 
 pub(super) fn prepare(
     session: FactRequest<'_>,
     root: &Path,
     sources: &SourceStore,
     demand: &CheckFactPlan,
-    facts: &mut CheckFactMap,
-) {
+    facts: &mut FileIdMap<CheckFileFacts>,
+) -> ResolvedSpreads {
+    let mut spreads = ResolvedSpreads::default();
     let paths = &demand.vitest_default_exclude_paths;
     if paths.is_empty() {
-        return;
+        return spreads;
     }
     let imports: BTreeSet<_> = paths
         .iter()
-        .filter_map(|path| Some((path, facts.ts.get(path)?)))
+        .filter_map(|path| Some((path, facts.get(path)?)))
         .filter(|(_, facts)| facts.parse_error.is_none())
         .flat_map(|(path, facts)| {
             let excludes = &facts.vitest_default_excludes;
@@ -33,7 +35,7 @@ pub(super) fn prepare(
         })
         .collect();
     if imports.is_empty() {
-        return;
+        return spreads;
     }
     let visible: PathSet = sources.inventory().paths().iter().cloned().collect();
     let tsconfig = TsConfig::default();
@@ -50,7 +52,6 @@ pub(super) fn prepare(
         .map(|(_, _, target)| target)
         .filter(|target| {
             facts
-                .ts
                 .get(target)
                 .is_none_or(|file| !file.parsed && file.parse_error.is_none())
         })
@@ -65,19 +66,21 @@ pub(super) fn prepare(
         sources,
     );
     for (from, import, target) in imports {
-        let exports = helpers
-            .get(&target)
-            .or_else(|| facts.ts.get(&target).map(Arc::as_ref));
+        let exports = helpers.get(&target).or_else(|| facts.get(&target));
         let Some(globs) = exports
             .filter(|facts| facts.parse_error.is_none())
             .and_then(|facts| facts.vitest_default_excludes.exports.get(&import.name))
         else {
             continue;
         };
-        facts
-            .vitest_exclude_imports
+        spreads
             .entry(from.clone())
             .or_default()
             .insert(import.clone(), globs.clone());
     }
+    // The SQL proof must reuse these helper programs, including failed reads.
+    if demand.postgres_importer_evidence {
+        facts.extend(helpers);
+    }
+    spreads
 }

@@ -280,3 +280,18 @@ fn catalog_importer_views_check_json_snapshot() {
         assert_eq!(graph[field], report["playwright"]["report"][field]);
     }
 }
+
+#[test]
+fn catalog_supplemental_check_json_snapshot() {
+    let root = rules_path("postgres-catalog-counts", "supplemental", "");
+    let report = assert_saved_fixture_report(
+        "catalog_supplemental",
+        &[("mixed", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+    assert_eq!(
+        report["mixed"]["report"]["rules"].as_array().unwrap().len(),
+        11
+    );
+}

@@ -1,0 +1,61 @@
+filesystem:
+  skipDirectories: [omitted]
+projects:
+  samples:
+    root: omitted
+tests:
+  vitest:
+    configs: [omitted/vitest.config.ts]
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    include: ["src/**/*.ts"]
+    options:
+      schemaCatalogPath: schema.json
+      baselineFile: baseline.json
+      unanalyzableSql: advise
+      importSpecifier: "@example/db"
+      executorFactoryNames: [transaction]
+      executorTypeNames: [TransactionQuery]
+      shapes:
+        - {name: materialized, select: {kind: sql-shape, shape: materialized}}
+        - {name: lateral, select: {kind: sql-shape, shape: lateral}}
+  - rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - {name: calls, file: omitted/calls.ts, kind: ts-call-first-string-argument, target: tasks.schedule}
+        - {name: registry, file: registry.ts, kind: ts-const-array-property, target: jobs, property: id}
+      comparisons:
+        - {left: calls, right: registry}
+  - rule: react-no-nested-buttons-and-links
+    projects: [samples]
+    include: ["controls.tsx"]
+  - rule: vitest-default-excludes
+    scope: repository
+    options:
+      config: omitted/vitest.config.ts
+  - rule: csp-allowed-origins
+    scope: repository
+    include: ["src/browser.ts"]
+    options:
+      cspFiles: [omitted/policy.ts]
+  - rule: dynamodb-access-safety
+    projects: [samples]
+    include: ["store.ts"]
+    options:
+      schema:
+        tables:
+          bins:
+            partitionKey: pk
+  - rule: complexity
+    projects: [samples]
+    include: ["branch.ts"]
+    options:
+      max: 1
+  - rule: test-no-retries
+    projects: [samples]
+    include: ["retry.test.ts"]
+  - rule: test-no-duplicate-bodies
+    projects: [samples]
+    include: ["copies.test.ts"]

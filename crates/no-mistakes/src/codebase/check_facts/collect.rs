@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod entrypoints;
+pub(super) use remaining::project_sql;
+pub(super) mod remaining;
 
 pub(crate) use super::collect_helpers::graph_only_files;
 pub(super) use super::collect_helpers::request_sources;
@@ -34,8 +36,9 @@ fn collect_check_facts_inner(
     plan: CheckFactPlan,
     playwright: Option<PlaywrightFactPlan>,
     sources: Arc<crate::codebase::ts_source::SourceStore>,
-    ts: FileIdMap<CheckFileFacts>,
+    supplemental: super::SupplementalFactInput<'_, FileIdMap<CheckFileFacts>>,
 ) -> CheckFactMap {
+    let ts = supplemental.facts;
     let mut ts = if ts.is_empty() {
         FileIdMap::with_inventory(Arc::clone(sources.inventory()))
     } else {
@@ -48,7 +51,7 @@ fn collect_check_facts_inner(
     } else {
         plan.collected_ts_plan()
     };
-    let stats = CheckFactStats {
+    let mut stats = CheckFactStats {
         files_discovered: files.len() + graph_only_files.len(),
         ..CheckFactStats::default()
     };
@@ -105,7 +108,15 @@ fn collect_check_facts_inner(
         integration_runner_configs.extend(super::runner_config_facts(&ts));
         (ts, integration_runner_configs)
     });
-    complete_importer_evidence(session, root, &plan, &sources, &mut ts);
+    let (additional, vitest_exclude_imports) = remaining::prepare(
+        session,
+        root,
+        &sources,
+        &plan,
+        supplemental.call_sites,
+        &mut ts,
+    );
+    stats.files_discovered += additional;
     super::playwright_provenance::project(session, root, &sources, &plan, &mut ts);
     for (path, facts) in &ts {
         if facts.fact_extraction_panicked {
@@ -119,13 +130,7 @@ fn collect_check_facts_inner(
         .values()
         .filter(|facts| facts.parse_error.is_some())
         .count();
-    let unproven_member_query_sql = (crate::codebase::postgres_analysis::hooks().project)(
-        session.session,
-        root,
-        &sources,
-        plan.query_annotation_catalog.as_deref(),
-        &mut ts,
-    );
+    let unproven_member_query_sql = project_sql(session, root, &plan, &sources, &mut ts);
     let mut map = CheckFactMap {
         postgres_executor_warning_scans: Arc::clone(&plan.postgres_executor_warning_scans),
         sql_application: None,
@@ -144,7 +149,7 @@ fn collect_check_facts_inner(
         graph_files_complete,
         queue_paths: plan.queue.then(|| plan.queue_paths.clone()),
         ts: ts.map_values(Arc::new),
-        vitest_exclude_imports: Default::default(),
+        vitest_exclude_imports,
         graph_plan: collected_ts_plan,
         integration_runner_configs,
         playwright_source_files: Arc::new(Vec::new()),
@@ -165,34 +170,4 @@ fn collect_check_facts_inner(
     map.postgres_payload =
         (crate::codebase::postgres_analysis::hooks().prepare)(root, &sources, &plan, &map);
     map
-}
-
-pub(super) fn complete_importer_evidence(
-    session: super::FactRequest<'_>,
-    root: &Path,
-    plan: &CheckFactPlan,
-    sources: &crate::codebase::ts_source::SourceStore,
-    ts: &mut FileIdMap<CheckFileFacts>,
-) {
-    // Files outside both views can write exported SQL lists. Request only
-    // their importer proof, leaving existing graph and rule facts intact.
-    let needs_evidence = crate::codebase::postgres_analysis::hooks().needs_importer_evidence;
-    if plan.needs_sql_importers() && ts.values().any(needs_evidence) {
-        let missing = sources
-            .inventory()
-            .paths()
-            .iter()
-            .filter(|path| is_indexable(path) && !ts.contains_key(path))
-            .cloned()
-            .collect::<Vec<_>>();
-        if !missing.is_empty() {
-            let evidence = CheckFactPlan {
-                postgres_importer_evidence: true,
-                ..Default::default()
-            };
-            ts.extend(collect_fact_map_with_sources(
-                session, root, &missing, &evidence, None, sources,
-            ));
-        }
-    }
 }

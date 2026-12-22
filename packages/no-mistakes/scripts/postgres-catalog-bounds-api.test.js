@@ -383,3 +383,63 @@ test("catalog SQL sites and verdicts survive rule selection", { skip: !compiled 
     assert.deepEqual(actual, expected, file);
   }
 });
+
+test("SQL importer evidence preserves supplemental findings", { skip: !compiled }, async () => {
+  const { check } = require("../index.js");
+  const root = join(__dirname, "../../../test-cases/rules/postgres-catalog-counts/supplemental");
+  const cli =
+    process.env.NO_MISTAKES_TEST_CLI_PATH ||
+    join(
+      dirname(process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH),
+      process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes",
+    );
+  const sql = "postgres-catalog-counts";
+  const rules = [
+    "finite-set-consistency",
+    "react-no-nested-buttons-and-links",
+    "vitest-default-excludes",
+    "csp-allowed-origins",
+    "dynamodb-access-safety",
+    "complexity",
+    "test-no-retries",
+    "test-no-duplicate-bodies",
+  ];
+  async function run(only, expectedRules) {
+    const result = spawnSync(
+      cli,
+      [
+        "check",
+        "--root",
+        root,
+        "--format",
+        "json",
+        "--include-sql-verdicts",
+        ...only.flatMap((id) => ["--only", id]),
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 1, result.stderr);
+    const report = JSON.parse(result.stdout);
+    if (expectedRules) {
+      assert.deepEqual(
+        report.rules.filter((item) => item.rule !== sql),
+        expectedRules,
+      );
+    }
+    assert.deepEqual(report, await check({ root, only, includeSqlVerdicts: true }));
+    assert.deepEqual(report.incomplete ?? [], []);
+    return report;
+  }
+  const catalog = (report) =>
+    ["rules", "advisories", "sqlVerdicts"].map((field) =>
+      report[field].filter((item) => item.rule === sql),
+    );
+  const expected = catalog(await run([sql]));
+  assert.equal(expected[0].length, 2);
+  for (const group of [...rules.map((id) => [id]), rules]) {
+    const plain = await run(group);
+    assert.ok(plain.rules.length > 0, group.join(", "));
+    const mixed = await run([...group, sql], plain.rules);
+    assert.deepEqual(catalog(mixed), expected);
+  }
+});

@@ -58,7 +58,11 @@ pub(in crate::check) fn lines(results: &CheckResults) -> Vec<String> {
         );
         let (file, line) = rule_location(&failure.consumer, &file, None);
         out.push(annotation(
-            "error",
+            if failure.is_blocking() {
+                "error"
+            } else {
+                "warning"
+            },
             file,
             line,
             &failure.consumer,

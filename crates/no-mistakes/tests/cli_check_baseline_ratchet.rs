@@ -247,3 +247,62 @@ fn baseline_updated_tracks_bytes_on_repeated_writes() {
         insta::assert_snapshot!(case, serde_json::to_string_pretty(&second).unwrap());
     }
 }
+
+#[test]
+fn filter_only_msbuild_failure_preserves_baseline_and_annotation_severity() {
+    let saved = super::saved_fixture::materialize_path(&fixture("filter-evaluation"));
+    let root = saved.path();
+    let config = ["--config", "filter-evaluation.yml"];
+    let (code, initial) = check(root, &[config[0], config[1], "--write-baseline"]);
+    assert_eq!(code, 0, "{initial}");
+    assert_eq!(initial["incomplete"][0]["consumer"], "dotnet-test-filter");
+    assert_eq!(initial["baselineRatchet"]["baselineUpdated"], true);
+
+    let github = invoke(root, "github", &config);
+    let lines = String::from_utf8(github.stdout).unwrap();
+    assert!(github.status.success(), "{lines}");
+    assert!(
+        lines
+            .lines()
+            .any(|line| line.starts_with("::warning ")
+                && line.contains("title=dotnet-test-filter::")),
+        "{lines}"
+    );
+    assert!(!lines.contains("::error"), "{lines}");
+
+    let source = root.join("src/chart.ts");
+    let parked = root.join("chart.saved");
+    fs::rename(&source, &parked).unwrap();
+    let (code, stale) = check(root, &config);
+    assert_eq!(code, 1, "{stale}");
+    assert_eq!(
+        stale["baselineRatchet"]["stale"].as_array().unwrap().len(),
+        1
+    );
+    let (code, refreshed) = check(root, &[config[0], config[1], "--write-baseline"]);
+    assert_eq!(code, 0, "{refreshed}");
+    fs::rename(parked, source).unwrap();
+    let (code, new) = check(root, &config);
+    assert_eq!(code, 1, "{new}");
+    assert_eq!(new["baselineRatchet"]["new"].as_array().unwrap().len(), 1);
+
+    let blocked = invoke(
+        root,
+        "json",
+        &["--config", "blocking.yml", "--write-baseline"],
+    );
+    assert!(!blocked.status.success());
+    assert!(
+        String::from_utf8_lossy(&blocked.stderr).contains("cannot write the check baseline"),
+        "{blocked:?}"
+    );
+    let github = invoke(root, "github", &["--config", "blocking.yml"]);
+    let lines = String::from_utf8(github.stdout).unwrap();
+    assert!(!github.status.success());
+    assert!(
+        lines
+            .lines()
+            .any(|line| line.starts_with("::error ") && line.contains("title=dotnet::")),
+        "{lines}"
+    );
+}

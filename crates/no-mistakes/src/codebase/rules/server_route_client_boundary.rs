@@ -11,6 +11,7 @@ pub(crate) mod native;
 mod selection;
 use selection::{check_items, CheckContext};
 mod paths;
+pub(crate) use paths::uses_csharp_projects;
 use execution::{check_files, BorrowedFactItem};
 pub(super) use paths::{compile_exclude_glob, normalize_exclude};
 

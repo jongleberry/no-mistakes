@@ -1,3 +1,4 @@
+const { assertNativeCheckParity, hasBlockingIncomplete } = require("./native-check-parity");
 const assert = require("node:assert/strict");
 const {
   normalizeCheckFailurePaths,
@@ -129,7 +130,7 @@ for (const config of ["default", "ts", "blanket", "custom", "none", "excluded", 
           { encoding: "utf8" },
         );
         assert.equal(child.error, undefined);
-        const hasFailures = findings.length > 0 || Boolean(report.incomplete?.length);
+        const hasFailures = findings.length > 0 || hasBlockingIncomplete(report);
         assert.equal(child.status, hasFailures ? 1 : 0, child.stderr);
         assert.deepEqual(
           normalizeCheckFailurePaths(JSON.parse(child.stdout)),
@@ -141,8 +142,6 @@ for (const config of ["default", "ts", "blanket", "custom", "none", "excluded", 
     },
   );
 }
-
-const { assertNativeCheckParity } = require("./native-check-parity");
 
 for (const config of ["default", "blanket", "broken"]) {
   test(
@@ -169,7 +168,7 @@ for (const config of ["default", "blanket", "broken"]) {
             assert.ok(findings.some((row) => row.file === "Sources/App.swift"));
             assert.ok(!findings.some((row) => row.file.startsWith("outside/")));
           }
-          return findings.length > 0 || Boolean(report.incomplete?.length);
+          return findings.length > 0 || hasBlockingIncomplete(report);
         },
       });
     },

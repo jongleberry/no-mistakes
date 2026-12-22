@@ -164,52 +164,32 @@ export function forms(u: string, c: any, list: any[]) {
 
 #[test]
 fn factory_end_promise_chains_require_await_and_non_optional_links() {
-    let source = r#"
-export async function chains(url: string, noop: () => void, a: () => void, b: () => void) {
-  const tx1 = await beginTransaction();
-  await tx1.rollback().catch(noop);
-  await fetch(url);
-  const tx2 = await beginTransaction();
-  await tx2.commit().then(a)["finally"](b);
-  await fetch(url);
-  const tx3 = await beginTransaction();
-  tx3.rollback().catch(noop);
-  await fetch(url);
-  const tx4 = await beginTransaction();
-  await tx4.commit()?.catch(noop);
-  await fetch(url);
-  const tx5 = await beginTransaction();
-  await tx5.commit().other(noop);
-  await fetch(url);
-  const tx6 = await beginTransaction();
-  await tx6.commit()[0](noop);
-  await fetch(url);
-}
-"#;
+    let source = r#"export async function chains(url: string, noop: () => void, a: () => void, b: () => void) {
+  const tx1 = await beginTransaction(); await tx1.rollback().catch(noop); await fetch(url);
+  const tx2 = await beginTransaction(); await tx2.commit().then(a)["finally"](b); await fetch(url);
+  const tx3 = await beginTransaction(); tx3.rollback().catch(noop); await fetch(url);
+  const tx4 = await beginTransaction(); await tx4.commit()?.catch(noop); await fetch(url);
+  const tx5 = await beginTransaction(); await tx5.commit().other(noop); await fetch(url);
+  const tx6 = await beginTransaction(); await tx6.commit()[0](noop); await fetch(url);
+}"#;
     let checkouts = extract_factory_checkouts(source, &[&["commit", "rollback"]]);
     let fetches: Vec<u32> = source
         .match_indices("await fetch(url);")
         .map(|(i, _)| i as u32)
         .collect();
-    assert_eq!(fetches.len(), 6);
-    let holds_at = |name: &str, pos: u32| {
-        checkouts.iter().any(|c| {
+    let expected = [
+        ("tx1", false),
+        ("tx2", false),
+        ("tx3", true),
+        ("tx4", true),
+        ("tx5", true),
+        ("tx6", true),
+    ];
+    assert_eq!(fetches.len(), expected.len());
+    for (pos, (name, want)) in fetches.into_iter().zip(expected) {
+        let held = checkouts.iter().any(|c| {
             c.client_names.iter().any(|n| n == name) && pos >= c.hold_start && pos < c.hold_end
-        })
-    };
-    assert!(!holds_at("tx1", fetches[0]), "awaited .catch ends hold");
-    assert!(
-        !holds_at("tx2", fetches[1]),
-        "awaited .then['finally'] ends hold"
-    );
-    assert!(holds_at("tx3", fetches[2]), "unawaited chain stays held");
-    assert!(
-        holds_at("tx4", fetches[3]),
-        "optional chain link stays held"
-    );
-    assert!(holds_at("tx5", fetches[4]), "non-promise method stays held");
-    assert!(
-        holds_at("tx6", fetches[5]),
-        "non-string computed link stays held"
-    );
+        });
+        assert_eq!(held, want, "unexpected hold state for {name}");
+    }
 }

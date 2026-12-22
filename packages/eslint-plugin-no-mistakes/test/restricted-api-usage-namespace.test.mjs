@@ -193,7 +193,7 @@ describe(`${id} namespace, sequence, node: builtin, and includeTypeImports forms
     const rustSource = readFileSync(
       resolve(
         __dirname,
-        "../../../crates/no-mistakes-ts-analysis/src/ts_resolver/node_builtins.rs",
+        "../../../crates/no-mistakes-ts-facts/src/node_builtins.rs",
       ),
       "utf8",
     );

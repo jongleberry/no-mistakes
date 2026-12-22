@@ -1,0 +1,28 @@
+name: GhApiCheck
+on: push
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          gh api \
+            repos/a/b/issues?page=2
+      - run: |
+          gh api \
+            "repos/a/b/issues?page=2"
+      - working-directory: scripts
+        run: ./bad-api.sh
+      - working-directory: scripts
+        run: ./clean-api.sh
+      - run: bash bin/run-gh-api
+      - run: bash bin/run-gh-api-clean
+      - shell: pwsh
+        run: gh api repos/a/b/issues?page=2
+      - shell: pwsh
+        run: gh pr list
+  win:
+    runs-on: windows-latest
+    steps:
+      - run: gh api repos/a/b/issues?page=2
+      - shell: bash
+        run: gh api repos/a/b/issues?page=2

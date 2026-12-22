@@ -86,6 +86,9 @@ fn collect_rule_paths(rule: &str, value: &Value, field: &Field, refs: &mut Vec<R
             paths_at(value, "shebangDirs", field, Kind::Directory, refs);
             paths_at(value, "skillsLockfile", field, Kind::File, refs);
         }
+        "gh-api-argument-safety" => {
+            paths_at(value, "shellFiles", field, Kind::Glob, refs);
+        }
         "strict-package-layout" => {
             object_paths_at(value, "packages", "root", field, Kind::Directory, refs);
         }

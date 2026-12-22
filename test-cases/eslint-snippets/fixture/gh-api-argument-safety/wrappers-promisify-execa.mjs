@@ -1,0 +1,35 @@
+import { execFile, spawn } from "node:child_process";
+import util, { promisify, promisify as toAsync } from "node:util";
+import { execa, execaSync } from "execa";
+
+const execFileAsync = promisify(execFile);
+const aliasedPromisify = toAsync;
+const spawnAsync = aliasedPromisify(spawn);
+const utilExecAsync = util.promisify(execFile);
+const runAlias = execFileAsync;
+
+execFileAsync("gh", ["api", "repos/a/b/issues?page=2"]);
+execFileAsync("gh", ["api", "repos/a/b/issues", "-F", "page=2"]);
+spawnAsync("gh", ["api", "repos/a/b/issues?page=2"]);
+utilExecAsync("gh", ["api", "repos/a/b/issues", "-f", "page=2"]);
+runAlias("gh", ["api", "repos/a/b/issues", "--raw-field", "page=2"]);
+execa("gh", ["api", "repos/a/b/issues?page=2"]);
+execaSync("gh", ["api", "repos/a/b/issues", "--field", "page=2"]);
+
+const badArgs = ["api", "repos/a/b/issues?page=2"];
+execFileAsync("gh", badArgs);
+
+const cleanArgs = ["api", "-X", "GET", "repos/a/b/issues", "-F", "page=2"];
+execFileAsync("gh", cleanArgs);
+execFileAsync("gh", ["api", "--input", "body.json", "-X", "POST", "repos/a/b/issues"]);
+execFileAsync("gh", ["pr", "list", "--limit", "5"]);
+execa("git", ["api", "repos/a/b/issues?page=2"]);
+
+const mutatedArgs = ["api", "repos/a/b/issues?page=2"];
+mutatedArgs.push("-X", "GET");
+execFileAsync("gh", mutatedArgs);
+
+function shadowed(execFileAsync) {
+  execFileAsync("gh", ["api", "repos/a/b/issues?page=2"]);
+}
+export { shadowed };

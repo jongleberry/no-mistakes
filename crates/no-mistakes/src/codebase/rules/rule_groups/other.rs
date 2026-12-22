@@ -175,6 +175,7 @@ const GROUPS: &[(RuleGroup, &[&str])] = &[
             "forbidden-calls",
             "forbidden-dependencies",
             "forbidden-lint-suppressions",
+            "gh-api-argument-safety",
             "lint-rule-enforcement",
             "no-placeholder-never-type-reexports",
             "query-reached-per-item",

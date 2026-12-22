@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: gh-api-argument-safety
+    scope: repository
+    options:
+      wrappers:
+        - module: ./src/helpers/exec.ts
+          export: run
+          programPosition: 1

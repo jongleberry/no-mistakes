@@ -5,7 +5,7 @@ use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
-mod diagnostics;
+pub(crate) mod diagnostics;
 
 pub(in crate::codebase::rules) use no_mistakes_rules_actions::docker_build_secrets::Options;
 pub use no_mistakes_rules_actions::docker_build_secrets::RULE_ID;

@@ -1,0 +1,518 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "shell-advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 20,
+          "message": ".github/workflows/ci.yml:20: cannot verify gh api shell quoting (runs `gh api` under shell `pwsh`, which this rule cannot parse for unquoted path metacharacters).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "run: gh api repos/a/b/issues?page=2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 26,
+          "message": ".github/workflows/ci.yml:26: cannot verify gh api shell quoting (runs `gh api` under shell `pwsh`, which this rule cannot parse for unquoted path metacharacters).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api repos/a/b/issues?page=2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/unanalyzable-api.sh",
+          "line": 2,
+          "message": "scripts/unanalyzable-api.sh:2: cannot verify gh api shell quoting (unquoted shell expansion in `gh api` path).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api $ENDPOINT",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/unanalyzable-api.sh",
+          "line": 3,
+          "message": "scripts/unanalyzable-api.sh:3: cannot verify gh api shell quoting (unknown `gh api` flag `--mystery` leaves endpoint position uncertain).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --mystery repos/a/b/issues",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/unanalyzable-syntax.sh",
+          "line": 2,
+          "message": "scripts/unanalyzable-syntax.sh:2: cannot verify gh api shell quoting (shell script contains a syntax error).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api 'unterminated",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 28,
+          "message": ".github/workflows/ci.yml:28: job `win` step 2 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "run: gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 9,
+          "message": ".github/workflows/ci.yml:9: job `linux` step 1 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "bin/run-gh-api",
+          "line": 2,
+          "message": "bin/run-gh-api:2: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 3,
+          "message": "scripts/bad-api.sh:3: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 4,
+          "message": "scripts/bad-api.sh:4: passes unquoted `*` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues*",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 5,
+          "message": "scripts/bad-api.sh:5: passes unquoted `[` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues[0]",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 6,
+          "message": "scripts/bad-api.sh:6: passes unquoted `&` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues&per_page=100",
+          "target": "gh api"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shell-and-workflows": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 20,
+          "message": ".github/workflows/ci.yml:20: cannot verify gh api shell quoting (runs `gh api` under shell `pwsh`, which this rule cannot parse for unquoted path metacharacters).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "run: gh api repos/a/b/issues?page=2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 26,
+          "message": ".github/workflows/ci.yml:26: cannot verify gh api shell quoting (runs `gh api` under shell `pwsh`, which this rule cannot parse for unquoted path metacharacters).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "- run: gh api repos/a/b/issues?page=2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 28,
+          "message": ".github/workflows/ci.yml:28: job `win` step 2 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "run: gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 9,
+          "message": ".github/workflows/ci.yml:9: job `linux` step 1 passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "bin/run-gh-api",
+          "line": 2,
+          "message": "bin/run-gh-api:2: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 3,
+          "message": "scripts/bad-api.sh:3: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues?page=2",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 4,
+          "message": "scripts/bad-api.sh:4: passes unquoted `*` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues*",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 5,
+          "message": "scripts/bad-api.sh:5: passes unquoted `[` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues[0]",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/bad-api.sh",
+          "line": 6,
+          "message": "scripts/bad-api.sh:6: passes unquoted `&` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/a/b/issues&per_page=100",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/unanalyzable-api.sh",
+          "line": 2,
+          "message": "scripts/unanalyzable-api.sh:2: cannot verify gh api shell quoting (unquoted shell expansion in `gh api` path).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api $ENDPOINT",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/unanalyzable-api.sh",
+          "line": 3,
+          "message": "scripts/unanalyzable-api.sh:3: cannot verify gh api shell quoting (unknown `gh api` flag `--mystery` leaves endpoint position uncertain).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api --mystery repos/a/b/issues",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/unanalyzable-syntax.sh",
+          "line": 2,
+          "message": "scripts/unanalyzable-syntax.sh:2: cannot verify gh api shell quoting (shell script contains a syntax error).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api 'unterminated",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ts-ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/suppressions.ts",
+          "line": 10,
+          "message": "src/suppressions.ts:10: Use structured -f/-F fields instead of an endpoint query string.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await execFileAsync(\"gh\", [\"api\", \"repos/a/b/issues?page=3\"]);",
+          "target": "endpointQuery"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 16,
+          "message": "src/unsafe.ts:16: Use structured -f/-F fields instead of an endpoint query string.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await execFileAsync(\"gh\", [\"api\", \"repos/a/b/issues?page=2\"]);",
+          "target": "endpointQuery"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 17,
+          "message": "src/unsafe.ts:17: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await execFileAsync(\"gh\", [\"api\", \"repos/a/b/issues\", \"-F\", \"page=2\"]);",
+          "target": "missingMethod"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 19,
+          "message": "src/unsafe.ts:19: Use structured -f/-F fields instead of an endpoint query string.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await spawnAsync(\"gh\", [\"api\", \"repos/a/b/issues?page=2\"]);",
+          "target": "endpointQuery"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 21,
+          "message": "src/unsafe.ts:21: Use structured -f/-F fields instead of an endpoint query string.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await execa(\"gh\", [\"api\", \"repos/a/b/issues?page=2\"]);",
+          "target": "endpointQuery"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 22,
+          "message": "src/unsafe.ts:22: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "execaSync(\"gh\", [\"api\", \"repos/a/b/issues\", \"-f\", \"page=2\"]);",
+          "target": "missingMethod"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 25,
+          "message": "src/unsafe.ts:25: Use structured -f/-F fields instead of an endpoint query string.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await execFileAsync(\"gh\", badArgs);",
+          "target": "endpointQuery"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 27,
+          "message": "src/unsafe.ts:27: Use structured -f/-F fields instead of an endpoint query string.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await execFileAsync(\"gh\", [\"api\", `repos/${owner}/${repo}/issues?page=2`]);",
+          "target": "endpointQuery"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 28,
+          "message": "src/unsafe.ts:28: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await execFileAsync(\"gh\", [\"api\", `repos/${owner}/${repo}/issues`, \"--field\", \"page=2\"]);",
+          "target": "missingMethod"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 30,
+          "message": "src/unsafe.ts:30: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await runExec(\"gh\", [\"api\", \"repos/a/b/issues\", \"--raw-field\", \"page=2\"]);",
+          "target": "missingMethod"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 31,
+          "message": "src/unsafe.ts:31: Use structured -f/-F fields instead of an endpoint query string.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await runGh([\"api\", \"repos/a/b/issues?page=2\"]);",
+          "target": "endpointQuery"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 32,
+          "message": "src/unsafe.ts:32: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await runGhApi([\"repos/a/b/issues\", \"-F\", \"page=2\"]);",
+          "target": "missingMethod"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ts-wrappers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/suppressions.ts",
+          "line": 10,
+          "message": "src/suppressions.ts:10: Use structured -f/-F fields instead of an endpoint query string.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await execFileAsync(\"gh\", [\"api\", \"repos/a/b/issues?page=3\"]);",
+          "target": "endpointQuery"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "line": 15,
+          "message": "src/unanalyzable.ts:15: cannot verify gh api arguments (mutated `gh api` argument array cannot be checked statically).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await execFileAsync(\"gh\", mutatedArgs);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "line": 16,
+          "message": "src/unanalyzable.ts:16: cannot verify gh api arguments (dynamic element before `gh api` endpoint leaves path unreadable).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await execFileAsync(\"gh\", [\"api\", endpoint]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "line": 17,
+          "message": "src/unanalyzable.ts:17: cannot verify gh api arguments (dynamic `gh api` endpoint path cannot be inspected statically).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await execFileAsync(\"gh\", [\"api\", `${endpoint}`]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "line": 18,
+          "message": "src/unanalyzable.ts:18: cannot verify gh api arguments (uncertain arguments before `gh api` endpoint).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await execFileAsync(\"gh\", [\"api\", ...extra, \"repos/a/b/issues\"]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "line": 19,
+          "message": "src/unanalyzable.ts:19: cannot verify gh api arguments (cannot prove whether an explicit `--method` is passed with `gh api` field flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await execFileAsync(\"gh\", [\"api\", \"repos/a/b/issues\", \"-F\", \"page=2\", \"-X\", method]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unanalyzable.ts",
+          "line": 20,
+          "message": "src/unanalyzable.ts:20: cannot verify gh api arguments (unreadable `gh api` argument array passed to wrapper).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await runGhApi(dynamicArgs);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 16,
+          "message": "src/unsafe.ts:16: Use structured -f/-F fields instead of an endpoint query string.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await execFileAsync(\"gh\", [\"api\", \"repos/a/b/issues?page=2\"]);",
+          "target": "endpointQuery"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 17,
+          "message": "src/unsafe.ts:17: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await execFileAsync(\"gh\", [\"api\", \"repos/a/b/issues\", \"-F\", \"page=2\"]);",
+          "target": "missingMethod"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 19,
+          "message": "src/unsafe.ts:19: Use structured -f/-F fields instead of an endpoint query string.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await spawnAsync(\"gh\", [\"api\", \"repos/a/b/issues?page=2\"]);",
+          "target": "endpointQuery"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 21,
+          "message": "src/unsafe.ts:21: Use structured -f/-F fields instead of an endpoint query string.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await execa(\"gh\", [\"api\", \"repos/a/b/issues?page=2\"]);",
+          "target": "endpointQuery"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 22,
+          "message": "src/unsafe.ts:22: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "execaSync(\"gh\", [\"api\", \"repos/a/b/issues\", \"-f\", \"page=2\"]);",
+          "target": "missingMethod"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 25,
+          "message": "src/unsafe.ts:25: Use structured -f/-F fields instead of an endpoint query string.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await execFileAsync(\"gh\", badArgs);",
+          "target": "endpointQuery"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 27,
+          "message": "src/unsafe.ts:27: Use structured -f/-F fields instead of an endpoint query string.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await execFileAsync(\"gh\", [\"api\", `repos/${owner}/${repo}/issues?page=2`]);",
+          "target": "endpointQuery"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 28,
+          "message": "src/unsafe.ts:28: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await execFileAsync(\"gh\", [\"api\", `repos/${owner}/${repo}/issues`, \"--field\", \"page=2\"]);",
+          "target": "missingMethod"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 30,
+          "message": "src/unsafe.ts:30: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await runExec(\"gh\", [\"api\", \"repos/a/b/issues\", \"--raw-field\", \"page=2\"]);",
+          "target": "missingMethod"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 31,
+          "message": "src/unsafe.ts:31: Use structured -f/-F fields instead of an endpoint query string.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await runGh([\"api\", \"repos/a/b/issues?page=2\"]);",
+          "target": "endpointQuery"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 32,
+          "message": "src/unsafe.ts:32: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await runGhApi([\"repos/a/b/issues\", \"-F\", \"page=2\"]);",
+          "target": "missingMethod"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 34,
+          "message": "src/unsafe.ts:34: Use structured -f/-F fields instead of an endpoint query string.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await configuredExec(\"gh\", [\"api\", \"repos/a/b/issues?page=2\"]);",
+          "target": "endpointQuery"
+        },
+        {
+          "file": "src/unsafe.ts",
+          "line": 35,
+          "message": "src/unsafe.ts:35: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "await configuredGhApi([\"repos/a/b/issues\", \"-F\", \"page=2\"]);",
+          "target": "missingMethod"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

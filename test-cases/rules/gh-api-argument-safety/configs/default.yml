@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: gh-api-argument-safety
+    scope: repository
+    options:
+      unanalyzable: report
+      wrappers:
+        - module: ./src/helpers/configured-wrapper.ts
+          export: configuredExec
+        - module: ./src/helpers/configured-wrapper.ts
+          export: configuredGhApi
+          argumentPosition: 1
+          includesApi: false

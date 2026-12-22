@@ -146,7 +146,7 @@ fn has_action_runs_using(source: &str) -> bool {
         .is_some()
 }
 
-fn load_repo_script(root: &Path, sources: &SourceStore, script_rel: &str) -> ActionScriptRef {
+pub(crate) fn load_repo_script(root: &Path, sources: &SourceStore, script_rel: &str) -> ActionScriptRef {
     let Ok(repo_path) = RepoPath::parse(script_rel) else {
         return ActionScriptRef::Missing;
     };

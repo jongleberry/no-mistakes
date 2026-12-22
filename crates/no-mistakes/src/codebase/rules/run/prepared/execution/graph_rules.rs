@@ -14,6 +14,7 @@ mod coverage;
 mod cross_module;
 mod entrypoint_barrier;
 mod fragment_escape;
+mod gh_api_argument_safety;
 mod part0;
 mod part1;
 mod part2;
@@ -148,6 +149,7 @@ fn collect_application(
         &mut output.suppressed,
     )?;
     rate_limit_delay::collect(request, session, findings, advisories)?;
+    gh_api_argument_safety::collect(request, session, findings, advisories)?;
     postgres_held_client::collect(request, session, findings, advisories)?;
     queue_transaction::collect(request, session, findings, advisories)?;
     relative_imports::collect(request, session, findings, advisories)?;

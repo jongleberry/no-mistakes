@@ -130,6 +130,9 @@ suppression remains available when running ESLint.
 
 ## Related rules
 
+- [`gh-api-argument-safety`](../../rules/gh-api-argument-safety.md) is the
+  cross-file `no-mistakes check` rule that also follows imported wrappers,
+  configured `{ module, export }` wrappers, and shell/workflow `gh api` quoting.
 - [`require-options-on-imported-call`](require-options-on-imported-call.md)
   checks configured calls for visible options properties.
 - [`async-call-disposition`](async-call-disposition.md) checks promise handling.

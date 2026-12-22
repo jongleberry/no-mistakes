@@ -157,6 +157,9 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
                 (sites, failures)
             });
     let suppressed = accounting.into_public(include_suppressed);
+    for failure in sources.msbuild_failures(root) {
+        session.record_check_failure(failure);
+    }
     Ok(CheckResults {
         baseline_ratchet: None,
         baseline_sites,

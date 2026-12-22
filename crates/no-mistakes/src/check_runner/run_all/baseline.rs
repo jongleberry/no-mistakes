@@ -161,9 +161,6 @@ pub(super) fn finalize(
         include_sql_verdicts: inputs.include_sql_verdicts,
         session: inputs.session,
     })?;
-    for failure in inputs.sources.msbuild_failures(root) {
-        inputs.session.record_check_failure(failure);
-    }
     let failures = inputs.session.check_failures();
     for failure in &failures {
         if failure.consumer == no_mistakes::codebase::rules::finite_set_consistency::RULE_ID

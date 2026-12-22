@@ -19,8 +19,13 @@ for (const config of ["default", "opt-out", "broken"]) {
             (row) => row.rule === "server-route-client-boundary",
           );
           assert.deepEqual(report.warnings, []);
+          const fallback = (report.incomplete || []).filter((row) => row.consumer === "dotnet");
+          if (config !== "opt-out") {
+            assert.equal(fallback.length, 1);
+            assert.match(fallback[0].message, /executable not found.*dotnet-api\/Api\.csproj/);
+          }
           if (config === "default") {
-            assert.equal((report.incomplete || []).length, 0);
+            assert.equal(report.incomplete.length, 1);
             assert.ok(findings.some((row) => row.file === "rust-api/src/routes/client.rs"));
             assert.ok(findings.some((row) => row.file === "rust-api/src/routes/ts_helper.ts"));
             assert.ok(findings.some((row) => row.file === "rust-api/src/mixed/client.rs"));

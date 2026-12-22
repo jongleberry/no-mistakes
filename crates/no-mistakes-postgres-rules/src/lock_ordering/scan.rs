@@ -1,4 +1,7 @@
-use super::catalog_check::{catalog_order, locks_single_row, orders_by_catalog_key, CatalogOrder};
+use super::catalog_check::{
+    catalog_order, locks_interpolated_relation, locks_single_row, orders_by_catalog_key,
+    CatalogOrder,
+};
 use super::directive::{contains_for_update, has_safe_directive, has_safe_variant_directive};
 use super::{CompiledOptions, RULE_ID};
 use no_mistakes_postgres_engine::{EmbeddedSqlKind, SchemaCatalog, SqlStatementFileFacts};
@@ -7,15 +10,13 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::borrow::Cow;
 
 pub const UNPARSEABLE_TARGET: &str = "unparseable";
-pub(super) const UNRESOLVED_RELATION_TARGET: &str = "unresolved-relation";
 pub(super) const LOCK_ORDERING_TARGET: &str = "lock-ordering";
 pub(super) const UNANALYZABLE_TARGET: &str = "unanalyzable";
 mod messages;
 mod verdicts;
 mod versions;
 use messages::{
-    canonical_order_message, interpolated_relation_message, lock_ordering_message,
-    unanalyzable_message, unparseable_message,
+    canonical_order_message, lock_ordering_message, unanalyzable_message, unparseable_message,
 };
 pub use verdicts::evaluate_versions;
 pub use versions::prepared_findings;
@@ -87,6 +88,17 @@ fn lock_findings(
     locks: &[LockingSelectMetadata],
 ) -> Vec<RuleFinding> {
     let directive = &opts.safe_directive;
+    if locks.iter().any(locks_interpolated_relation) {
+        if opts.fail_unanalyzable {
+            return vec![finding(
+                file,
+                call.line,
+                unanalyzable_message(file, call.line, directive),
+                UNANALYZABLE_TARGET,
+            )];
+        }
+        return Vec::new();
+    }
     // A catalog unique key pinned by equality bounds the lock to one row, so an
     // `IN` / `= ANY` on another column is only a filter.
     let multi_row = |lock: &&LockingSelectMetadata| {
@@ -94,11 +106,8 @@ fn lock_findings(
             && !lock.skips_locked_rows
             && !catalog.is_some_and(|catalog| locks_single_row(lock, catalog))
     };
-    if locks
-        .iter()
-        .filter(multi_row)
-        .any(|lock| !lock.has_order_by)
-    {
+    let multi_row_locks: Vec<_> = locks.iter().filter(multi_row).collect();
+    if multi_row_locks.iter().any(|lock| !lock.has_order_by) {
         return vec![finding(
             file,
             call.line,
@@ -114,18 +123,8 @@ fn lock_findings(
         .filter(multi_row)
         .filter(|lock| !orders_by_catalog_key(lock, catalog))
         .collect();
-    match catalog_order(
-        !call.recovered_placeholder_positions.is_empty(),
-        &unordered,
-        catalog,
-    ) {
+    match catalog_order(&unordered, catalog) {
         CatalogOrder::Abstain => Vec::new(),
-        CatalogOrder::Interpolated => vec![finding(
-            file,
-            call.line,
-            interpolated_relation_message(file, call.line, directive),
-            UNRESOLVED_RELATION_TARGET,
-        )],
         CatalogOrder::Canonical => vec![finding(
             file,
             call.line,

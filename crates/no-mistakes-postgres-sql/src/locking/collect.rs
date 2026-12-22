@@ -1,3 +1,4 @@
+use super::relation_holes::recovered_relation_placeholder;
 use super::relations::locked_tables;
 use super::{
     has_for_update, locks_skip_locked, order_keys, set_expr_has_multi_row, unwrap_expr,
@@ -74,6 +75,10 @@ pub(crate) fn metadata_for_query(
             only_tables: locked_tables
                 .as_ref()
                 .map_or_else(Default::default, |tables| tables.only_tables.clone()),
+            has_recovered_relation_placeholder: recovered_relation_placeholder(
+                &query.body,
+                positions,
+            ),
             table_qualifiers: locked_tables.map(|tables| tables.qualifiers),
             order: query.order_by.as_ref().and_then(order_keys),
         })

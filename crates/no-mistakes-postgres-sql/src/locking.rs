@@ -4,6 +4,7 @@ use super::{canonical_order_keys, CanonicalOrderKey};
 use sqlparser::ast::{BinaryOperator, Expr, Function, LockClause, LockType, NonBlock, SetExpr};
 
 mod collect;
+mod relation_holes;
 mod relations;
 mod single_row;
 use collect::collect_from_statement;
@@ -28,6 +29,9 @@ pub struct LockingSelectMetadata {
     pub join_equalities: Vec<JoinEquality>,
     /// Base relations in `FROM` scanned exclusively with `ONLY`.
     pub only_tables: std::collections::BTreeSet<String>,
+    /// A locked query relation is a generated embedded-SQL interpolation marker,
+    /// so runtime text in relation position can alter trailing clauses.
+    pub has_recovered_relation_placeholder: bool,
 }
 
 /// Parse `sql` and return one record per `SELECT` that uses `FOR UPDATE`.
@@ -42,8 +46,8 @@ pub fn extract_locking_select_metadata(
 
 /// Like [`extract_locking_select_metadata`], where `positions` are the SQL line and column of
 /// each generated interpolation marker (`EmbeddedSqlCall::recovered_placeholder_positions`).
-/// Only identifiers at those positions count as bound values, so user-authored text that
-/// merely spells the marker stays a column.
+/// Only identifiers at those positions count as recovered interpolation markers, so
+/// user-authored text that merely spells the marker stays an ordinary identifier.
 pub fn extract_locking_select_metadata_with_placeholders(
     sql: &str,
     positions: &[(u32, u32)],

@@ -987,10 +987,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/lock.ts",
           "line": 16,
-          "message": "src/lock.ts:16: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "message": "src/lock.ts:16: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, add a `deadlock-safe` comment, or set unanalyzableSql: ignore",
           "rule": "postgres-lock-ordering",
           "sourceLine": "return query(`SELECT id FROM ${table} WHERE id = ANY($1) FOR UPDATE`, [ids]);",
-          "target": "lock-ordering"
+          "target": "unanalyzable"
         },
         {
           "file": "src/lock.ts",
@@ -1013,7 +1013,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "unanalyzable_ignored": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [
         {
@@ -1029,24 +1029,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "src/lock.ts",
-          "line": 16,
-          "message": "src/lock.ts:16: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(`SELECT id FROM ${table} WHERE id = ANY($1) FOR UPDATE`, [ids]);",
-          "target": "lock-ordering"
-        }
-      ],
-      "skills": [
-        {
-          "name": "postgresql-rules",
-          "rules": [
-            "postgres-lock-ordering"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },

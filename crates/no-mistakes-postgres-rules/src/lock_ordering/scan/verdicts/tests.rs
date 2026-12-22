@@ -16,6 +16,14 @@ use no_mistakes_postgres_engine::{
 use no_mistakes_postgres_sql::LockingSelectMetadata;
 
 fn lock(table: &str) -> LockingSelectMetadata {
+    locking(table, false)
+}
+
+fn interpolated_lock(table: &str) -> LockingSelectMetadata {
+    locking(table, true)
+}
+
+fn locking(table: &str, interpolated: bool) -> LockingSelectMetadata {
     LockingSelectMetadata {
         has_multi_row_predicate: true,
         has_order_by: false,
@@ -26,6 +34,7 @@ fn lock(table: &str) -> LockingSelectMetadata {
         pinned_columns: None,
         join_equalities: Vec::new(),
         only_tables: Default::default(),
+        has_recovered_relation_placeholder: interpolated,
     }
 }
 
@@ -83,9 +92,9 @@ fn catalog_key_order_abstains_without_a_catalog() {
 }
 
 #[test]
-fn an_interpolated_relation_that_is_in_the_catalog_is_still_unknown() {
+fn an_interpolated_relation_takes_precedence_over_catalog_membership() {
     let catalog = SchemaCatalog::from_json(fixture_input!("placeholder.json")).unwrap();
-    let locks = vec![lock("sql_placeholder_1")];
+    let locks = vec![interpolated_lock("sql_placeholder_1")];
     let metadata = Ok(Cow::Owned(locks));
     abstains(
         super::judge(
@@ -95,6 +104,30 @@ fn an_interpolated_relation_that_is_in_the_catalog_is_still_unknown() {
             Some(&catalog),
             &metadata,
         ),
-        "unknown-locked-relation",
+        "open-interpolated-relation",
+    );
+}
+
+#[test]
+fn an_open_interpolated_relation_abstains_before_row_order() {
+    let mut positioned = call(Some(fixture_input!("placeholder.sql")));
+    positioned.recovered_placeholder_positions.push((1, 15));
+    let locks = vec![interpolated_lock("sql_placeholder_1")];
+    let metadata = Ok(Cow::Owned(locks));
+    abstains(
+        super::judge("row-lock-order", false, &positioned, None, &metadata),
+        "open-interpolated-relation",
+    );
+}
+
+#[test]
+fn user_authored_marker_spelling_is_not_an_open_interpolation() {
+    let mut positioned = call(Some(fixture_input!("placeholder.sql")));
+    positioned.recovered_placeholder_positions.push((1, 15));
+    let locks = vec![lock("sql_placeholder_1")];
+    let metadata = Ok(Cow::Owned(locks));
+    assert_eq!(
+        super::judge("row-lock-order", false, &positioned, None, &metadata).status,
+        SqlVerdictStatus::Violation
     );
 }

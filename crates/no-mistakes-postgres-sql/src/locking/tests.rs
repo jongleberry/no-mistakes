@@ -1,6 +1,7 @@
 use super::collect::{collect_from_query, collect_from_set_expr, collect_queries_from_expr};
 use super::{
-    expr_has_multi_row, extract_locking_select_metadata, function_is_any, function_name_is_any,
+    expr_has_multi_row, extract_locking_select_metadata,
+    extract_locking_select_metadata_with_placeholders, function_is_any, function_name_is_any,
     order_keys, set_expr_has_multi_row, LockingSelectMetadata,
 };
 use crate::parse_postgres_sql;
@@ -366,4 +367,42 @@ fn constructed_set_expr_and_unnest_helpers() {
     );
     collect_queries_from_expr(&Expr::Identifier(Ident::new("id")), &mut locks, &[]);
     assert!(locks.is_empty());
+}
+
+#[test]
+fn only_a_relation_marker_at_a_recovered_position_is_interpolated() {
+    let sql = "SELECT * FROM sql_placeholder_1 WHERE id = ANY($1) FOR UPDATE";
+    let column = sql.find("sql_placeholder_1").unwrap() as u32 + 1;
+    let generated = extract_locking_select_metadata_with_placeholders(sql, &[(1, column)])
+        .expect("parse")
+        .into_iter()
+        .next()
+        .expect("one locking select");
+    assert!(generated.has_recovered_relation_placeholder);
+
+    for positions in [Vec::new(), vec![(1, 1)]] {
+        let user_authored = extract_locking_select_metadata_with_placeholders(sql, &positions)
+            .expect("parse")
+            .into_iter()
+            .next()
+            .expect("one locking select");
+        assert!(!user_authored.has_recovered_relation_placeholder);
+    }
+
+    let multiline = "SELECT\n  id\n  FROM sql_placeholder_1 WHERE id = ANY($1) FOR UPDATE";
+    let generated = extract_locking_select_metadata_with_placeholders(multiline, &[(3, 8)])
+        .expect("parse")
+        .into_iter()
+        .next()
+        .expect("one locking select");
+    assert!(generated.has_recovered_relation_placeholder);
+
+    let qualified = "SELECT * FROM audit.sql_placeholder_1 WHERE id = ANY($1) FOR UPDATE";
+    let column = qualified.find("sql_placeholder_1").unwrap() as u32 + 1;
+    let generated = extract_locking_select_metadata_with_placeholders(qualified, &[(1, column)])
+        .expect("parse")
+        .into_iter()
+        .next()
+        .expect("one locking select");
+    assert!(generated.has_recovered_relation_placeholder);
 }

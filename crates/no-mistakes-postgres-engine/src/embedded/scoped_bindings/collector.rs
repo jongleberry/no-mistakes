@@ -123,28 +123,9 @@ fn is_shadowed(factory: &str, at: u32, shadows: &HashMap<String, Vec<Span>>) -> 
 }
 
 fn bound_names(pattern: &BindingPattern<'_>, names: &mut HashSet<String>) {
-    match pattern {
-        BindingPattern::BindingIdentifier(identifier) => {
-            names.insert(identifier.name.to_string());
-        }
-        BindingPattern::ObjectPattern(object) => {
-            for property in &object.properties {
-                bound_names(&property.value, names);
-            }
-            if let Some(rest) = &object.rest {
-                bound_names(&rest.argument, names);
-            }
-        }
-        BindingPattern::ArrayPattern(array) => {
-            for element in array.elements.iter().filter_map(|e| e.as_binding_pattern()) {
-                bound_names(element, names);
-            }
-            if let Some(rest) = &array.rest {
-                bound_names(&rest.argument, names);
-            }
-        }
-        BindingPattern::AssignmentPattern(assignment) => bound_names(&assignment.left, names),
-    }
+    no_mistakes_ts_facts::ast::for_each_binding_name(pattern, &mut |name| {
+        names.insert(name.to_owned());
+    });
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

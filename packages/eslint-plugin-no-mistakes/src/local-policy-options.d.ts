@@ -112,3 +112,60 @@ export interface ServerRequireNullableFetchWrapperOptions {
   topLevelEntityPathPatterns?: string[];
   unanalyzable?: "finding" | "ignore";
 }
+
+export type ForbiddenMemberChainMode = "all" | "mutation";
+
+export interface ForbiddenMemberChain {
+  path: string | string[];
+  receiver?: string;
+  mode?: ForbiddenMemberChainMode;
+  message: string;
+}
+
+export interface ForbiddenMemberChainsOptions {
+  chains?: ForbiddenMemberChain[];
+}
+
+export type OptionLiteralValue = string | number | boolean | null;
+
+export interface ForbiddenSiblingOption {
+  objectPath?: string | string[];
+  whenProperty: string;
+  whenValue: OptionLiteralValue;
+  forbidProperty: string;
+  message?: string;
+}
+
+export interface RequireOptionsOnImportedCallTarget {
+  sourceSpecifierPatterns?: string[];
+  globalNamePatterns?: string[];
+  receiverPatterns?: string[];
+  calleeNamePatterns?: string[];
+  optionsPosition: number;
+  requiredProperties?: string[];
+  forbiddenSiblingOptions?: ForbiddenSiblingOption[];
+  propertyMatch?: "any" | "all";
+  message?: string;
+  allowedValueCallees?: Record<string, string[]>;
+  allowShorthand?: boolean;
+  maxArguments?: number;
+}
+
+export interface RequireOptionsOnImportedCallOptions {
+  targets?: RequireOptionsOnImportedCallTarget[];
+  message?: string;
+  checkedPathPatterns?: string[];
+  allowedPathPatterns?: string[];
+}
+
+export type CatchReporterSelector =
+  | string
+  | { callee: string | string[]; message?: string }
+  | { source: string; imported: string; member?: string | string[]; message?: string };
+
+export interface NoFixedStringCatchReportOptions {
+  reporters?: CatchReporterSelector[];
+  message?: string;
+  checkedPathPatterns?: string[];
+  allowedPathPatterns?: string[];
+}

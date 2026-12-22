@@ -1,0 +1,9 @@
+12:forbiddenChain: Use the shared client.
+15:unanalyzable: Cannot tell whether this member chain is `*.responses.create`. Use the shared client.
+16:unanalyzable: Cannot tell whether this member chain is `*.responses.create`. Use the shared client.
+18:unanalyzable: Cannot tell whether this member chain is `*.responses.create`. Use the shared client.
+26:unanalyzable: Cannot tell whether this member chain is `records.entry`. Use the records helper.
+27:unanalyzable: Cannot tell whether this member chain is `caches.users.delete`. Use the cache helper.
+27:unanalyzable: Cannot tell whether this member chain is `caches.*.delete`. Use the cache invalidation helper.
+32:unanalyzable: Cannot tell whether this member chain is `*.stores.*.clear`. Use the store reset helper.
+33:unanalyzable: Cannot tell whether this member chain is `*.stores.*.clear`. Use the store reset helper.

@@ -1,0 +1,24 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": { "correctness": "off" },
+  "rules": {
+    "no-mistakes/no-fixed-string-catch-report": [
+      "error",
+      {
+        "reporters": [
+          "toast.error",
+          "logger.error",
+          "x.error",
+          "window.toast.error",
+          "this.logger.error",
+          "*.logger.error"
+        ]
+      }
+    ]
+  }
+}

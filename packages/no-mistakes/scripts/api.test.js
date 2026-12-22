@@ -1411,6 +1411,7 @@ test("coverage-patch options expose aggregation, Git range and LCOV path control
   assert.match(declaration, /aggregate\?: CoveragePatchAggregate;/);
   assert.match(declaration, /head\?: string;/);
   assert.match(declaration, /ignoreWhitespaceEol\?: boolean;/);
+  assert.match(declaration, /requireRecords\?: boolean;/);
   assert.match(declaration, /stripPrefixes\?: string\[\];/);
   assert.match(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),

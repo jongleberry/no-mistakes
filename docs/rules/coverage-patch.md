@@ -21,9 +21,11 @@ one-line change fails even at 80%.
 The rule merges LCOV shards first, so a line covered in
 any shard counts as covered once.
 
-An entry whose reports hold no `SF:` record at all fails whatever the diff, so
-a broken coverage producer shows up on the next run, not on the next change to
-covered code.
+Reports are read only when the diff adds or modifies a line in a file the entry
+selects, so a missing or empty report goes unnoticed until then. Set
+`options.requireRecords` to catch a broken coverage producer on the next run
+instead. It is off by default because some repositories write a placeholder
+report on purpose when no coverage job ran.
 
 Run `no-mistakes check --format json` from the repository root after collecting
 coverage for the same checkout. The merge base of `options.base` and `options.head`

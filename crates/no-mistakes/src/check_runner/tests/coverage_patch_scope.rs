@@ -68,14 +68,13 @@ fn coverage_patch_reads_only_changed_files_and_skips_unchanged_ones() {
     let root = fixture.path().canonicalize().unwrap();
     commit_all(&root, "base");
 
-    // 1. Clean checkout: zero changed files -> only config and LCOV read, zero source files read,
-    // zero advisories.
+    // 1. Clean checkout: zero changed files -> only config read, zero source files read, zero advisories.
     let (clean, clean_reads, clean_work) = run_observed(&root, "config.yml");
     assert!(clean.rules.is_empty(), "{:?}", clean.rules);
     assert!(clean.advisories.is_empty(), "{:?}", clean.advisories);
     assert_eq!(
         clean_reads,
-        BTreeSet::from(["config.yml".to_string(), "coverage.lcov".to_string()]),
+        BTreeSet::from(["config.yml".to_string()]),
         "clean coverage-patch must not read unchanged files"
     );
     assert_eq!(

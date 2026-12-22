@@ -114,15 +114,12 @@ fn run_application(
     };
     let changed = super::changed_lines::changed_lines_cached(session, root, spec, &paths, RULE_ID)?;
     let mut output = AnalysisDiagnostics::default();
-    // An entry that selects no file covers nothing, so its reports are not its concern.
-    if paths.is_empty() {
-        return Ok(output);
-    }
-    let canonical_root = root.canonicalize()?;
-    let resolved_lcovs =
-        lcov_files::resolve_lcov_files(root, &canonical_root, &options.lcov_files)?;
-    measure_files::require_records(&resolved_lcovs, sources)?;
     if !changed.values().any(|lines| !lines.added.is_empty()) {
+        if options.require_records && !paths.is_empty() {
+            let resolved =
+                lcov_files::resolve_lcov_files(root, &root.canonicalize()?, &options.lcov_files)?;
+            measure_files::require_records(&resolved, sources)?;
+        }
         return Ok(output);
     }
     let baseline = options
@@ -136,6 +133,12 @@ fn run_application(
         &no_mistakes_invocation::RepoPath::slash_os_display(root),
         &options.strip_prefixes,
     );
+    let canonical_root = root.canonicalize()?;
+    let resolved_lcovs =
+        lcov_files::resolve_lcov_files(root, &canonical_root, &options.lcov_files)?;
+    if options.require_records {
+        measure_files::require_records(&resolved_lcovs, sources)?;
+    }
     let coverage_incomplete = measure_files::load_lcovs(
         policy,
         &mut coverage,

@@ -72,8 +72,7 @@ pub(super) fn measure_changed<'a>(
     }
 }
 
-/// Fail an entry whose reports together hold no `SF:` record, whatever the
-/// diff: a broken coverage producer must not pass until covered code changes.
+/// Fail a `requireRecords` entry whose reports together hold no `SF:` record.
 pub(super) fn require_records(
     resolved_lcovs: &[(String, std::path::PathBuf)],
     sources: &SourceStore,

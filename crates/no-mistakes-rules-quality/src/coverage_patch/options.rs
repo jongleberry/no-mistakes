@@ -24,6 +24,8 @@ pub struct CoveragePatchRuleOptions {
     #[serde(default)]
     pub ignore_whitespace_eol: bool,
     pub lcov_files: Vec<String>,
+    #[serde(default)]
+    pub require_records: bool,
     pub min: u32,
     #[serde(default)]
     pub aggregate: Aggregate,

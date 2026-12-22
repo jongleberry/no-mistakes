@@ -78,14 +78,9 @@ declare namespace plugin {
     unanalyzable?: PlaywrightRuleUnanalyzable;
   }
 
-  export interface PlaywrightRegistrationOptions {
-    registrationPackages?: string[];
-  }
-  export type PlaywrightAssertAfterNavigationOptions = PlaywrightRegistrationOptions;
-  export type PlaywrightNoVoidedLocatorOptions = PlaywrightRegistrationOptions;
-  export interface PlaywrightRequireInteractionOptions extends PlaywrightRegistrationOptions {
-    allowTags?: string[];
-  }
+  export type PlaywrightAssertAfterNavigationOptions = PlaywrightNoMetaChordOptions;
+  export type PlaywrightNoVoidedLocatorOptions = PlaywrightNoMetaChordOptions;
+  export type PlaywrightRequireInteractionOptions = import("./portable-options").InteractionOptions;
 
   export interface PlaywrightNoRawScrollPaginationOptions {
     cursorParams?: string[];

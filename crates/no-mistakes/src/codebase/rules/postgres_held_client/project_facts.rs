@@ -81,6 +81,7 @@ pub(super) fn project_held_checkouts(flow: &ValueFlowFacts) -> Vec<HeldCheckout>
             connect_offset: c.connect_call_start,
             hold_start: c.hold_start,
             hold_end: c.hold_end,
+            factory_end_methods: c.factory_end_methods.as_deref().map(|m| m.to_vec()),
         })
         .collect()
 }

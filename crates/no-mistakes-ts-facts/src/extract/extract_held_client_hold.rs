@@ -2,6 +2,10 @@ use super::extract_held_client::HeldClientCheckout;
 use super::extract_held_client_branch::{merge_branch, merge_plain, ConditionalAlias};
 use super::extract_held_client_guard_syntax::unwrap_logical_not_chain;
 use crate::extract::CallableId;
+use std::sync::Arc;
+
+#[path = "extract_held_client_factory.rs"]
+pub(super) mod factory;
 
 #[derive(Clone, PartialEq, Eq)]
 pub(super) struct Hold {
@@ -13,6 +17,8 @@ pub(super) struct Hold {
     pub(super) connect_call_end: u32,
     pub(super) start: u32,
     pub(super) end: u32,
+    pub(super) factory_end_methods: Option<Arc<[String]>>,
+    pub(super) scoped_id: Option<u32>,
 }
 
 pub(super) fn extend(active: &mut [Hold], end: u32) {
@@ -86,10 +92,7 @@ pub(super) fn union_keyed(
 ) -> Vec<Hold> {
     let mut out = left;
     for hold in right {
-        if let Some(prev) = out
-            .iter_mut()
-            .find(|prev| prev.connect_call_start == hold.connect_call_start)
-        {
+        if let Some(prev) = out.iter_mut().find(|prev| factory::same_hold(prev, &hold)) {
             match branch {
                 Some((key, consequent_positive)) => {
                     let right_names = hold.names.clone();
@@ -108,14 +111,11 @@ pub(super) fn union_keyed(
     reset_at(out, at)
 }
 
-fn emit(hold: &Hold, owner: Option<CallableId>, out: &mut Vec<HeldClientCheckout>) {
+pub(super) fn emit(hold: &Hold, owner: Option<CallableId>, out: &mut Vec<HeldClientCheckout>) {
     if hold.end <= hold.start {
         return;
     }
-    // Conditional aliases are not release proof: on the path where their
-    // predicate does not hold they can name a different value entirely.
-    // Only resolve_arm promotes one into the definite names, inside the arm
-    // of a matching later conditional.
+    // Conditional aliases are not release proof; resolve_arm promotes them.
     out.push(HeldClientCheckout {
         owner,
         client_names: hold.names.clone(),
@@ -126,6 +126,7 @@ fn emit(hold: &Hold, owner: Option<CallableId>, out: &mut Vec<HeldClientCheckout
         connect_call_end: hold.connect_call_end,
         hold_start: hold.start,
         hold_end: hold.end,
+        factory_end_methods: hold.factory_end_methods.clone(),
     });
 }
 

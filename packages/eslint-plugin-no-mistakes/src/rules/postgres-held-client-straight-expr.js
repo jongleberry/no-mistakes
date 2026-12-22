@@ -1,16 +1,19 @@
 "use strict";
 
-const { resolveRuntimeVariable } = require("./async-target-bindings");
-const { unboundGlobal } = require("./postgres-held-client-bindings");
 const {
   dropHold,
   holdByName,
   identName,
-  importBinding,
   propName,
   releaseName,
   unwrap,
 } = require("./postgres-held-client-straight-facts");
+const {
+  dropHoldIds,
+  matchTransactionHelperCall,
+  matchingEndIds,
+} = require("./postgres-held-client-straight-factory");
+const { externalCall } = require("./postgres-held-client-straight-helpers");
 
 function scanExpr(node, holds, pools, ctx) {
   let uncertain = false;
@@ -22,11 +25,30 @@ function scanExpr(node, holds, pools, ctx) {
       return;
     }
     if (current.type === "AwaitExpression") {
+      const ended = matchingEndIds(current, holds);
+      if (ended) {
+        for (const arg of ended.call.arguments ?? []) walk(arg, awaitDepth);
+        dropHoldIds(holds, ended.ids);
+        return;
+      }
       walk(current.argument, awaitDepth + 1);
       return;
     }
     if (current.type === "CallExpression") {
+      const tx = matchTransactionHelperCall(current, pools, ctx.env);
+      if (tx) {
+        for (const arg of current.arguments ?? []) {
+          if (unwrap(arg) !== tx.fn) walk(arg, awaitDepth);
+        }
+        ctx.scanTxCallback(tx, pools);
+        return;
+      }
       for (const arg of current.arguments ?? []) walk(arg, awaitDepth);
+      const ended = matchingEndIds(current, holds);
+      if (ended) {
+        dropHoldIds(holds, ended.ids);
+        return;
+      }
       const released = releaseName(current);
       if (released) dropHold(holds, released);
       if (!released && !knownCall(current, holds, pools, ctx, awaitDepth)) uncertain = true;
@@ -42,8 +64,9 @@ function scanExpr(node, holds, pools, ctx) {
       return;
     }
     for (const key of Object.keys(current)) {
-      if (key === "parent" || key === "loc" || key === "range" || key === "typeAnnotation")
+      if (key === "parent" || key === "loc" || key === "range" || key === "typeAnnotation") {
         continue;
+      }
       const child = current[key];
       if (Array.isArray(child)) child.forEach((item) => walk(item, awaitDepth));
       else if (child && child.type) walk(child, awaitDepth);
@@ -59,12 +82,15 @@ function knownCall(call, holds, pools, ctx, awaitDepth) {
   const object = identName(callee?.object);
   const heldPool = object && holds.find((hold) => hold.pool === object);
   if ((member === "query" || member === "connect") && pools.has(object)) {
-    if (!ctx.external && heldPool)
+    if (!ctx.external && heldPool) {
       ctx.hits.push({ node: call, client: heldPool.name, name: member });
+    }
     return true;
   }
   if (member && holdByName(holds, object)) return true;
   const called = identName(callee);
+  const directTx = called && holdByName(holds, called);
+  if (directTx && (directTx.factory || directTx.isTx)) return true;
   if (!ctx.external && called && ctx.env.checkoutHelpers.has(called)) {
     const passed = (call.arguments ?? [])
       .map((arg) => identName(arg))
@@ -73,49 +99,18 @@ function knownCall(call, holds, pools, ctx, awaitDepth) {
     if (held) ctx.hits.push({ node: call, client: held.name, name: called });
     return true;
   }
-  if (ctx.external && awaitDepth > 0 && holds.length && externalCall(call, callee, ctx)) {
-    ctx.hits.push({ node: call, client: holds[0].name, name: called || member || "call" });
-    return true;
+  if (ctx.external && awaitDepth > 0 && holds.length) {
+    if (externalCall(call, callee, ctx)) {
+      ctx.hits.push({ node: call, client: holds[0].name, name: called || member || "call" });
+      return true;
+    }
+    const txHold = holds.find((hold) => hold.factory || hold.isTx);
+    if (txHold && called && ctx.localExternalFns?.has(called)) {
+      ctx.hits.push({ node: call, client: txHold.name, name: called });
+      return true;
+    }
   }
   return false;
-}
-
-function externalCall(call, callee, ctx) {
-  if (call.optional) return false;
-  const name = identName(callee);
-  if (name && ctx.env.allowReceivers.has(name)) return false;
-  if (unboundGlobal(callee, ctx.context, "fetch")) return true;
-  if (
-    callee?.type === "MemberExpression" &&
-    propName(callee) === "fetch" &&
-    unboundGlobal(unwrap(callee.object), ctx.context, "globalThis")
-  ) {
-    return true;
-  }
-  const binding = importBinding(callee, ctx.imports, ctx.context);
-  if (binding && ctx.env.externalModules.has(binding.source)) return true;
-  if (callee?.type === "MemberExpression") {
-    const object = identName(callee.object);
-    if (object && ctx.env.allowReceivers.has(object)) return false;
-    return ctx.env.externalModules.has(receiverModule(unwrap(callee.object), ctx));
-  }
-  return false;
-}
-
-function receiverModule(receiver, ctx) {
-  if (receiver?.type !== "Identifier") return null;
-  const direct = importBinding(receiver, ctx.imports, ctx.context);
-  if (direct) return direct.source;
-  const variable = resolveRuntimeVariable(receiver, ctx.context);
-  if (variable?.defs.length !== 1) return null;
-  const [definition] = variable.defs;
-  if (definition.type !== "Variable") return null;
-  if (variable.references.some((reference) => reference.isWrite() && !reference.init)) return null;
-  const init = unwrap(definition.node.init);
-  if (init?.type !== "NewExpression") return null;
-  const constructor = unwrap(init.callee);
-  const target = constructor?.type === "MemberExpression" ? constructor.object : constructor;
-  return importBinding(target, ctx.imports, ctx.context)?.source ?? null;
 }
 
 module.exports = { scanExpr };

@@ -23,7 +23,7 @@ mod project_facts;
 mod project_facts_bun;
 mod rust_sites;
 
-pub use self::options::checkout_methods;
+pub use self::options::{checkout_methods, factory_end_groups};
 pub(crate) use self::options::validate_options;
 pub use no_mistakes_postgres_rules::held_client::RULE_ID;
 

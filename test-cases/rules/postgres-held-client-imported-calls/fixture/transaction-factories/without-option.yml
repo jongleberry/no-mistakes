@@ -1,0 +1,8 @@
+rules:
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    include:
+      - src/**/*.ts
+    exclude:
+      - src/db.ts
+      - src/other-db.ts

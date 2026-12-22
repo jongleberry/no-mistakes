@@ -109,3 +109,31 @@ fn postgres_held_client_annotated_aliases_and_method_receivers() {
     ];
     assert_saved_fixture_report("postgres_held_client_owner_aliases", &cases, &[], &[]);
 }
+
+#[test]
+fn postgres_held_client_transaction_factories_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "transaction-factories");
+    let cases = [
+        ("configured", root.clone(), root.join(".no-mistakes.yml")),
+        (
+            "without_option",
+            root.clone(),
+            root.join("without-option.yml"),
+        ),
+    ];
+    let reports = assert_saved_fixture_report(
+        "postgres_held_client_transaction_factories",
+        &cases,
+        &[],
+        &[],
+    );
+    assert_eq!(reports["without_option"]["exitCode"], 0);
+    assert_eq!(
+        reports["without_option"]["report"]["rules"],
+        serde_json::json!([])
+    );
+    assert_eq!(reports["configured"]["exitCode"], 1);
+    let findings = reports["configured"]["report"]["rules"].as_array().unwrap();
+    assert!(findings.iter().any(|f| f["target"] == "external-call"));
+    assert!(findings.iter().any(|f| f["target"] == "held-pool-query"));
+}

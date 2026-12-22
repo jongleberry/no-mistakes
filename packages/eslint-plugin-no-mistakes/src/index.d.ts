@@ -212,6 +212,8 @@ declare namespace plugin {
   export type PostgresPoolRequiresErrorListenerOptions =
     PgOptions.PostgresPoolRequiresErrorListenerOptions;
 
+  export type PostgresTransactionFactory = PgOptions.PostgresTransactionFactory;
+
   export type PostgresNoExternalCallWhileHoldingClientOptions =
     PgOptions.PostgresNoExternalCallWhileHoldingClientOptions;
 
@@ -221,15 +223,8 @@ declare namespace plugin {
   export type PostgresNoCorrelatedSqlBuilderOptions =
     PgOptions.PostgresNoCorrelatedSqlBuilderOptions;
 
-  export interface TsNoConstAliasesOptions {
-    unanalyzable?: RuleUnanalyzable;
-  }
-
-  export interface TsNoExportRenamingOptions {
-    allowDefaultReExports?: boolean;
-    includePathPatterns?: string[];
-    unanalyzable?: RuleUnanalyzable;
-  }
+  export type TsNoConstAliasesOptions = Policy.TsNoConstAliasesOptions;
+  export type TsNoExportRenamingOptions = Policy.TsNoExportRenamingOptions;
 
   export interface ReactNoNullishReactNodeOptions {
     unanalyzable?: RuleUnanalyzable;

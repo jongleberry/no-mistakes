@@ -16,14 +16,14 @@ pub struct HeldClientCheckout {
     pub client_names: Vec<String>,
     /// Declaring scopes in `client_names` order, or `None` for unresolved names.
     pub client_scopes: Vec<Option<usize>>,
-    /// Aliases hidden by a nested redeclaration (only closed-over helpers release them)
-    /// and their declaring scopes.
+    /// Aliases hidden by a nested redeclaration and their declaring scopes.
     pub hidden_names: Vec<String>,
     pub hidden_scopes: Vec<Option<usize>>,
     pub connect_call_start: u32,
     pub connect_call_end: u32,
     pub hold_start: u32,
     pub hold_end: u32,
+    pub factory_end_methods: Option<std::sync::Arc<[String]>>,
 }
 
 /// Same-file helper that releases a closed-over binding before a later checkout or external call.
@@ -31,8 +31,7 @@ pub struct HeldClientCheckout {
 pub struct HeldClosureGuard {
     pub owner: CallableId,
     pub name: String,
-    /// Declaring lexical scope of the released binding, resolved from the helper.
-    /// `None` when the name does not resolve to a local lexical binding.
+    /// Declaring lexical scope of the released binding, or `None` if unresolved.
     pub name_scope: Option<usize>,
     pub last_release: u32,
     pub immediate_call: Option<u32>,
@@ -41,8 +40,7 @@ pub struct HeldClosureGuard {
     pub after_release: Vec<u32>,
     /// Disjoint statement spans reached only after release, in source order.
     pub released_regions: Vec<(u32, u32)>,
-    /// Branch spans that end in a bare `return` outside any `try`, so a write
-    /// inside them cannot reach a later release.
+    /// Branch spans ending in bare `return` outside `try`, unreachable by a later release.
     pub exited_regions: Vec<(u32, u32)>,
 }
 
@@ -174,6 +172,8 @@ impl ImportCollector {
         let nonthrowing = owner.map_or_else(Default::default, |_| nonthrowing_calls(statements));
         let mut flow = Flow {
             checkout_methods: &self.checkout_methods,
+            factory_end_groups: &self.factory_end_groups,
+            scope_ids: (0, 1),
             bindings: Default::default(),
             owner,
             out: &mut self.value_flow.held_client.checkouts,

@@ -1,7 +1,8 @@
 use super::external::allowed_external_calls;
+use super::factory_holds::is_factory_client_call;
 use super::helpers::HelperResolver;
 use super::holds::{
-    active_client_names, active_held_pools, collect_held_callbacks, collect_held_checkouts,
+    active_client_names, active_holds, collect_held_callbacks, collect_held_checkouts,
 };
 use super::local_sites::{
     direct_hit, guard_suppresses, MSG_SAME_FILE_EXTERNAL, MSG_SAME_FILE_POOL,
@@ -35,22 +36,23 @@ pub(super) fn collect_findings(
 
     for file_id in ordered_files {
         let file = project.file(file_id);
-        let held_callbacks = collect_held_callbacks(project, &helpers, pools, file_id);
-        let held_checkouts = collect_held_checkouts(project, pools, file_id);
+        let held_callbacks = collect_held_callbacks(project, &helpers, pools, summaries, file_id);
+        let held_checkouts = collect_held_checkouts(project, &helpers, pools, summaries, file_id);
         if held_callbacks.is_empty() && held_checkouts.is_empty() {
             continue;
         }
         let mut reported = FxHashSet::default();
         for site in &file.call_sites {
-            let held_pools = active_held_pools(site, &held_callbacks, &held_checkouts);
-            if held_pools.is_empty() {
+            let (has_active_hold, held_pools) =
+                active_holds(site, &held_callbacks, &held_checkouts);
+            if !has_active_hold || is_factory_client_call(site, &held_checkouts) {
                 continue;
             }
-            let callback_pools = site.caller_id.and_then(|id| held_callbacks.get(&id));
+            let callback_hold = site.caller_id.and_then(|id| held_callbacks.get(&id));
             // Overlap can deadlock a deferred pool query even when the
             // callback never consumes the result of a network request.
             let joined = site.awaited
-                || (callback_pools.is_some()
+                || (callback_hold.is_some()
                     && site.callback_join
                     && !file.detached_results.contains(&site.offset));
             let direct = direct_hit(project, options, pools, file_id, site, &held_pools, joined);
@@ -75,11 +77,9 @@ pub(super) fn collect_findings(
             let all_names = active_client_names(site, &held_checkouts, None);
 
             let pool_reason = held_pools.iter().find_map(|&held_pool| {
-                let callback_hold = callback_pools.is_some_and(|pools| pools.contains(&held_pool));
-                let summary = summaries.summarize(
-                    *callee,
-                    site.awaited || (callback_hold && site.callback_join),
-                );
+                let in_callback = callback_hold.is_some_and(|cb| cb.pools.contains(&held_pool));
+                let summary = summaries
+                    .summarize(*callee, site.awaited || (in_callback && site.callback_join));
                 let passes_held = summary.queried_params.iter().any(|&param_idx| {
                     site.spread_at.is_none_or(|spread| param_idx < spread)
                         && site.arguments.get(param_idx).is_some_and(|arg| {
@@ -94,7 +94,7 @@ pub(super) fn collect_findings(
                         MSG_PASSED_POOL
                     })
                 } else if summary.queried_pools.contains(&held_pool)
-                    && !(same_file && !callback_hold && {
+                    && !(same_file && !in_callback && {
                         let names = active_client_names(site, &held_checkouts, Some(held_pool));
                         guard_suppresses(
                             file,
@@ -136,7 +136,7 @@ pub(super) fn collect_findings(
                 let summary = summaries.summarize(*callee, true);
                 let mut guarded = |effect| {
                     same_file
-                        && callback_pools.is_none()
+                        && callback_hold.is_none()
                         && guard_suppresses(
                             file,
                             site,

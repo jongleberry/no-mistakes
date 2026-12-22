@@ -42,8 +42,11 @@ through nested destructuring. Releasing the inner binding leaves the outer
 checkout held. A `var` checkout or alias stays in scope after its block ends.
 
 While a client from a pool may still be checked out — inside a configured
-`transactionHelpers` callback, or after `const client = await pool.connect()`
-until every path has released that client — the rule reports:
+`transactionHelpers` callback, after a configured `transactionFactories` call
+until its ending method (`commit`/`rollback` by default, awaited), `release()`,
+disposer (`[Symbol.asyncDispose]()` awaited or `[Symbol.dispose]()`), or scope
+exit for `await using`, or after `const client = await pool.connect()` until
+every path has released that client — the rule reports:
 
 - a direct `pool.query` or `pool.connect` on that pool
 - an awaited direct external call (`fetch`, `globalThis.fetch`, `Bun.redis`,
@@ -51,6 +54,15 @@ until every path has released that client — the rule reports:
   from `"bun"`, or a configured external module)
 - a same-file or imported helper that queries the held pool or performs an
   external call
+
+A query invoked directly on the returned transaction handle (such as
+`await query(...)` or `await query.query(...)`) is never reported as an external
+call or a pool-level query. An ending method awaited on only one branch leaves
+the transaction held on the other branch; calling an ending method without
+`await` does not end the hold. For a configured factory or a `transactionHelpers` entry that
+omits `poolArgument`, the rule infers the held pool from the helper's summary
+when it is a repository function and still reports external calls even when the
+helper comes from an external package.
 
 A same-file helper that releases the closed-over client on every path before
 its pool or `fetch` call is not reported. Passing the held pool into a parameter

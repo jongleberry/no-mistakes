@@ -63,11 +63,11 @@ impl super::extract_held_client_flow::Flow<'_> {
         active: &mut Vec<super::extract_held_client_hold::Hold>,
         expr: &Expression<'_>,
     ) -> bool {
-        let Some((name, _, end)) = release_call(expr) else {
-            return false;
-        };
-        super::extract_held_client_hold::close_name(active, name, end, self.owner, self.out);
-        true
+        if let Some((name, _, end)) = release_call(expr) {
+            super::extract_held_client_hold::close_name(active, name, end, self.owner, self.out);
+            return true;
+        }
+        self.apply_factory_end_expr(active, expr)
     }
 
     pub(super) fn apply_assignment(
@@ -85,7 +85,7 @@ impl super::extract_held_client_flow::Flow<'_> {
         } else {
             unknown_assignment_projections(&assign.left)
         };
-        self.bind_projections(active, projections, end, captured);
+        self.bind_projections(active, projections, end, captured, false);
     }
 }
 

@@ -112,3 +112,13 @@ export interface ServerRequireNullableFetchWrapperOptions {
   topLevelEntityPathPatterns?: string[];
   unanalyzable?: "finding" | "ignore";
 }
+
+export interface TsNoConstAliasesOptions {
+  unanalyzable?: "finding" | "ignore";
+}
+
+export interface TsNoExportRenamingOptions {
+  allowDefaultReExports?: boolean;
+  includePathPatterns?: string[];
+  unanalyzable?: "finding" | "ignore";
+}

@@ -7,6 +7,20 @@ const { straightHits } = require("./postgres-held-client-straight");
 
 const RULE_ID = "postgres-no-external-call-while-holding-client";
 const stringArray = { type: "array", items: { type: "string" } };
+const transactionFactoriesSchema = {
+  type: "array",
+  items: {
+    type: "object",
+    additionalProperties: false,
+    required: ["module", "export"],
+    properties: {
+      module: { type: "string", minLength: 1 },
+      export: { type: "string", minLength: 1 },
+      endMethods: { type: "array", items: { type: "string", minLength: 1 } },
+      poolArgument: { type: "integer", minimum: 0 },
+    },
+  },
+};
 
 module.exports = rule(
   {
@@ -22,9 +36,11 @@ module.exports = rule(
         properties: {
           allowModules: stringArray,
           allowReceivers: stringArray,
+          checkoutHelpers: stringArray,
           extraModules: stringArray,
           externalModules: stringArray,
           poolFactories: stringArray,
+          transactionFactories: transactionFactoriesSchema,
           transactionHelpers: stringArray,
         },
       },

@@ -40,8 +40,7 @@ function createBrowserBindings(context, modules, { navigation = false, assertion
   function resolveRegistrar(node, seen = new Set()) {
     node = unwrapExpression(node);
     if (node.type === "MemberExpression") {
-      const owner = resolveRegistrar(node.object, seen);
-      return resolveMember(owner, memberKey(node));
+      return resolveMember(resolveRegistrar(node.object, seen), memberKey(node));
     }
     if (node.type === "CallExpression") {
       const cjs = registrarRequireSource(node, context, navigation);

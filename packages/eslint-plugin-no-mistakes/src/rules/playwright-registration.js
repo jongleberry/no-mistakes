@@ -44,4 +44,33 @@ function imported(node, name, context, configuredOnly = false) {
   );
 }
 
-module.exports = { imported, registrationModules, registrationSchema };
+function assertionKind(expect, page, context) {
+  if (imported(expect.callee, "expect", context)) return "direct";
+  const modifier = expect.callee;
+  if (
+    !context.options[0]?.registrationPackages ||
+    modifier.type !== "MemberExpression" ||
+    modifier.computed ||
+    modifier.optional ||
+    !imported(modifier.object, "expect", context, true)
+  )
+    return null;
+  if (modifier.property.name === "soft") return "soft";
+  if (modifier.property.name !== "poll") return null;
+  const callback = expect.arguments[0];
+  if (callback?.type !== "ArrowFunctionExpression" || callback.params.length) return null;
+  const read = callback.body;
+  if (read.type !== "CallExpression" || read.optional || read.arguments.length) return null;
+  const method = read.callee;
+  // A direct URL read has no actions, but polling its scalar result is not web-first.
+  return method.type === "MemberExpression" &&
+    !method.computed &&
+    !method.optional &&
+    method.property.name === "url" &&
+    method.object.type === "Identifier" &&
+    resolveVariable(method.object, context) === page
+    ? "poll"
+    : null;
+}
+
+module.exports = { assertionKind, imported, registrationModules, registrationSchema };

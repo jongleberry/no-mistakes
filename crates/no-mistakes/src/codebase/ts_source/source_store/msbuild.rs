@@ -1,5 +1,6 @@
 use super::{once_lock_slot, SourceStore};
 use crate::codebase::dotnet::DotnetProjectFacts;
+use crate::invocation::RepoPath;
 use dashmap::DashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
@@ -59,9 +60,9 @@ impl SourceStore {
             } else {
                 "dotnet-test-filter"
             };
-            let message = reason.replace(root.to_string_lossy().as_ref(), ".");
+            let message = reason.replace(&RepoPath::slash_os_display(root), ".");
             if message.starts_with("dotnet executable unavailable:") {
-                missing.push((consumer, file.display().to_string(), message));
+                missing.push((consumer, RepoPath::slash_os_display(file), message));
                 continue;
             }
             let mut failure = CheckFailure::new(

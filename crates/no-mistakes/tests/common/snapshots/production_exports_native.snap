@@ -3,7 +3,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
   "broken_advise": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -112,6 +112,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "file": "csharp-bad-xml/Bad.csproj",
+          "message": "dotnet msbuild failed for `csharp-bad-xml/Bad.csproj`: MSBUILD : error MSB4025: The project file could not be loaded. Unexpected end of file has occurred. The following elements are not closed: PropertyGroup, Project. Line 4, position 1.  ./csharp-bad-xml/Bad.csproj; using static project analysis"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -132,6 +139,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "file": "csharp-bad-xml/Bad.csproj",
+          "message": "dotnet msbuild failed for `csharp-bad-xml/Bad.csproj`: MSBUILD : error MSB4025: The project file could not be loaded. Unexpected end of file has occurred. The following elements are not closed: PropertyGroup, Project. Line 4, position 1.  ./csharp-bad-xml/Bad.csproj; using static project analysis"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],

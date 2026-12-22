@@ -1,0 +1,6 @@
+id: no-rule-test-filter-discovery
+valid:
+  - "fn check() { session.test_file_filter(root, config); }"
+invalid:
+  - "fn check() { TestFileFilter::new(root, config); }"
+  - "fn check() { crate::codebase::testing_analysis::test_filter::TestFileFilter::new(root, config); }"

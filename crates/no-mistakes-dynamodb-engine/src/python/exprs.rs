@@ -2,13 +2,33 @@ use super::bindings::{self, Binding, Scope};
 use super::operations::{build_operation, op_kind, LoopState};
 use super::scope_flow::{as_comprehension, classify_expr, ExprKind};
 use super::{syntax, uncertain, Walker};
-use ruff_python_ast::visitor::{self, Visitor};
+
 use ruff_python_ast::{Comprehension, Expr, ExprCall, ExprContext};
 use ruff_text_size::Ranged;
 
 pub(super) fn walk_expr(walker: &mut Walker<'_>, expr: &Expr, scope: &Scope) {
-    let mut visitor = ExprWalker { walker, scope };
-    visitor.visit_expr(expr);
+    inspect_expr(walker, expr, &mut scope.clone(), false);
+}
+
+pub(super) fn inspect_expr(
+    walker: &mut Walker<'_>,
+    expr: &Expr,
+    scope: &mut Scope,
+    conditional: bool,
+) {
+    super::scope_flow::evaluate(
+        expr,
+        scope,
+        conditional,
+        bindings::resolve_expr,
+        |e, current| {
+            ExprWalker {
+                walker,
+                scope: current,
+            }
+            .inspect(e);
+        },
+    );
 }
 
 struct ExprWalker<'a, 'b> {
@@ -16,8 +36,8 @@ struct ExprWalker<'a, 'b> {
     scope: &'a Scope,
 }
 
-impl<'ast> Visitor<'ast> for ExprWalker<'_, '_> {
-    fn visit_expr(&mut self, expr: &'ast Expr) {
+impl ExprWalker<'_, '_> {
+    fn inspect(&mut self, expr: &Expr) {
         match classify_expr(expr) {
             ExprKind::Comprehension => {
                 if let Some((gens, key, value)) = as_comprehension(expr) {
@@ -50,11 +70,8 @@ impl<'ast> Visitor<'ast> for ExprWalker<'_, '_> {
                 if let Expr::Call(call) = expr {
                     self.check_call(call);
                 }
-                visitor::walk_expr(self, expr);
             }
-            ExprKind::Named | ExprKind::BoolOp | ExprKind::If | ExprKind::Container => {
-                visitor::walk_expr(self, expr);
-            }
+            ExprKind::Named | ExprKind::BoolOp | ExprKind::If | ExprKind::Container => {}
             ExprKind::Leaf => {}
         }
     }
@@ -70,7 +87,7 @@ impl ExprWalker<'_, '_> {
             {
                 walk_expr(self.walker, default, self.scope);
             }
-            bindings::hide_params(params, &mut inner);
+            bindings::bind_params(params, &mut inner, Binding::Local);
         }
         self.walker
             .in_loop(LoopState::None, |w| walk_expr(w, &lam.body, &inner));
@@ -115,7 +132,7 @@ impl ExprWalker<'_, '_> {
         if self
             .walker
             .handled_paginates
-            .contains(&call.range().start().to_u32())
+            .contains_key(&call.range().start().to_u32())
         {
             return;
         }

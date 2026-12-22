@@ -1,0 +1,18 @@
+baselineRatchet: .sites.jsonl
+tests:
+  dotnet:
+    projects:
+      sample:
+        project: Static.csproj
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: [src/chart.ts]
+      forbiddenModules: [sample-legacy]
+      relationships: [import]
+  - rule: no-empty-or-comments-only-files
+    scope: repository
+    severity: advisory
+    options:
+      extensions: ['.ts']

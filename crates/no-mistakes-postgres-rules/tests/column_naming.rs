@@ -150,3 +150,32 @@ fn canonical_pg_type_aliases_match_forbidden_allowed_and_type_rules() {
     assert!(targets.contains("column:alias_checks.bad_count"));
     assert!(targets.contains("column:alias_checks.updated_on"));
 }
+
+#[test]
+fn decimal_alias_reports_type_rule_and_accepts_name_type_rule_twin() {
+    use no_mistakes_postgres_engine::catalog::supplement::migration_shape_projection;
+    use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState};
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-column-naming/fixture/alias-behavior-change");
+    let sql = std::fs::read_to_string(root.join("migrations/01_decimal_alias.sql")).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_named_files(&[("migrations/01_decimal_alias.sql", &facts)]);
+    let catalog = migration_shape_projection(&state, Some("public"), None).unwrap();
+
+    let raw = std::fs::read_to_string(root.join(".no-mistakes.yml")).unwrap();
+    let mut config: FixtureConfig = serde_yaml::from_str(&raw).unwrap();
+    let options = &mut config.rules[0].options;
+    options.schema_catalog_path = "migrations/01_decimal_alias.sql".into();
+    let compiled = compile(options, None).unwrap();
+    let result = evaluate(&catalog, &compiled, &options.schema_catalog_path);
+
+    assert_eq!(result.findings.len(), 1, "{:#?}", result.findings);
+    assert_eq!(
+        result.findings[0].target.as_deref(),
+        Some("column:invoices.price")
+    );
+    assert!(result.findings[0]
+        .message
+        .contains("numeric column name does not match _amount$"));
+}

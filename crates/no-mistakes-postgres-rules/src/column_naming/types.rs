@@ -3,11 +3,6 @@ pub(super) fn canonical_base_type(data_type: &str) -> String {
     base_type(formatted.as_deref().unwrap_or(data_type)).to_ascii_lowercase()
 }
 
-pub(super) fn lists_canonical_type(canonical_types: &[String], data_type: &str) -> bool {
-    let actual = canonical_base_type(data_type);
-    canonical_types.iter().any(|ty| ty == &actual)
-}
-
 pub(super) fn lists_type(types: &[String], data_type: &str) -> bool {
     let actual = base_type(data_type);
     types

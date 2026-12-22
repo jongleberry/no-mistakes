@@ -161,7 +161,7 @@ pub(super) fn regex(option: &str, pattern: &str) -> Result<Regex> {
     })
 }
 
-pub(super) use super::types::{canonical_base_type, lists_canonical_type, lists_type};
+pub(super) use super::types::{canonical_base_type, lists_type};
 
 pub(super) fn optional_hint(option: &str, hint: Option<String>) -> Result<Option<String>> {
     match hint.as_deref() {

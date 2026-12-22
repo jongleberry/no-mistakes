@@ -2,6 +2,35 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "alias_behavior_change": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_decimal_alias.sql",
+          "line": 3,
+          "message": "migrations/01_decimal_alias.sql: column:invoices.price: numeric column name does not match _amount$",
+          "rule": "postgres-column-naming",
+          "sourceLine": "price numeric,",
+          "target": "column:invoices.price"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "forbidden_types": {
     "exitCode": 1,
     "report": {

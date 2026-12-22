@@ -1,3 +1,9 @@
+impl GraphBuildPlan {
+    pub(crate) fn needs_dotnet_facts(self) -> bool {
+        self.dotnet || self.http || self.routes || self.native_calls
+    }
+}
+
 fn prepare_native_graph_facts(
     session: &crate::codebase::analysis_session::AnalysisSession,
     inputs: &GraphEdgeBuildInputs<'_>,
@@ -10,7 +16,7 @@ fn prepare_native_graph_facts(
         return (None, None);
     };
     let p = inputs.plan;
-    let need_dotnet = (p.dotnet || p.http || p.routes || p.native_calls)
+    let need_dotnet = p.needs_dotnet_facts()
         && !config.dotnet_projects.is_empty()
         && !inputs
             .dotnet_facts
@@ -52,7 +58,7 @@ fn prepare_dotnet_http_facts(
     sources: &SourceStore,
 ) -> Option<crate::codebase::dotnet::DotnetFactMap> {
     let config = inputs.config_options?;
-    let needed = inputs.plan.dotnet || inputs.plan.http || inputs.plan.routes || inputs.plan.native_calls;
+    let needed = inputs.plan.needs_dotnet_facts();
     let satisfied = inputs
         .dotnet_facts
         .is_some_and(|facts| !inputs.plan.native_calls || facts.invocations_collected);

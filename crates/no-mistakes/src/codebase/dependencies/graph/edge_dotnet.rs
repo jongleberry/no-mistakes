@@ -23,9 +23,6 @@ fn collect_dotnet_edges_with_diagnostics(
     let facts = prepared_facts
         .or(owned_facts.as_ref())
         .expect("Dotnet facts are prepared or collected");
-    if let Some(store) = sources {
-        facts.projects.keys().for_each(|path| store.use_msbuild_project(path));
-    }
     let diagnostics = dotnet_project_diagnostics(facts);
 
     let mut edges = Vec::new();

@@ -7,6 +7,7 @@ use std::time::Duration;
 
 pub struct FinalizeInput<'a> {
     pub root: &'a std::path::Path,
+    pub graph_plan: Option<no_mistakes::codebase::dependencies::graph::GraphBuildPlan>,
     pub facts: &'a no_mistakes::codebase::check_facts::CheckFactMap,
     pub runner_config_deadlines:
         Option<Vec<no_mistakes::integration_tests::RunnerConfigDeadlineEvidence>>,

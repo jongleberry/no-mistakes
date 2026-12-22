@@ -1,5 +1,7 @@
 mod central_packages;
+mod check;
 mod config;
+pub use check::msbuild_failures;
 mod csharp;
 mod csharp_attributes;
 mod csharp_declarations;

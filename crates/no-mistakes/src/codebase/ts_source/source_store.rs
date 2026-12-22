@@ -42,7 +42,6 @@ pub struct SourceStore {
     pub(crate) rust_scans:
         OnceLock<crate::codebase::rules::test_no_live_repository_scan::rust::RustScans>,
     rust_test_skips: OnceLock<rust_parses::TestSkipSlots>,
-    msbuild_consumers: OnceLock<dashmap::DashSet<PathBuf>>,
     msbuild: OnceLock<msbuild::Slots>,
     ports: OnceLock<ports::Slots>,
     go: OnceLock<go::Slots>,
@@ -89,7 +88,6 @@ impl SourceStore {
             observer,
             rust_scans: OnceLock::new(),
             rust_test_skips: OnceLock::new(),
-            msbuild_consumers: OnceLock::new(),
             msbuild: OnceLock::new(),
             ports: OnceLock::new(),
             go: OnceLock::new(),

@@ -33,7 +33,10 @@ fn compute_target(
             classify(operation, target, resolver, workspace)
         }));
     }
-    rows.extend(unresolved_glob_alias_rows(&facts.namespaces.import_meta_globs, resolver));
+    rows.extend(unresolved_glob_alias_rows(
+        &facts.namespaces.import_meta_globs,
+        resolver,
+    ));
     let imports: Vec<ImportRow> = rows;
     let unresolved: Vec<String> = imports
         .iter()
@@ -48,7 +51,7 @@ fn compute_target(
     })
 }
 
-fn target_facts<'a>(
+fn target_imports<'a>(
     target: &super::super::shared::Target,
     facts: &'a crate::codebase::ts_source::facts::TsFactMap,
 ) -> Result<&'a crate::codebase::ts_source::facts::TsFileFacts> {
@@ -69,14 +72,6 @@ fn target_facts<'a>(
         );
     }
     Ok(facts)
-}
-
-#[cfg(test)]
-fn target_imports<'a>(
-    target: &super::super::shared::Target,
-    facts: &'a crate::codebase::ts_source::facts::TsFactMap,
-) -> Result<&'a [crate::codebase::dependencies::extract::ExtractedImport]> {
-    Ok(&target_facts(target, facts)?.imports)
 }
 
 /// Collect the union import demand once, then classify independent inputs in
@@ -135,7 +130,7 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
         .map(|(target, index)| {
             compute_target(
                 target,
-                target_facts(target, &facts)?,
+                target_imports(target, &facts)?,
                 &resolvers[index],
                 &workspace,
             )

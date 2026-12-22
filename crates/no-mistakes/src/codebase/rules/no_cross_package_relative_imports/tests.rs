@@ -423,7 +423,7 @@ fn import_meta_glob_aliases_are_unknown_only_when_no_tsconfig_path_names_them() 
         .iter()
         .map(|finding| (finding.file.as_str(), finding.line))
         .collect();
-    reported.sort();
+    reported.sort_unstable();
     // Resolvable aliases, an alias exclusion and an alias base stay quiet; the
     // ones no `paths` entry names are unknown, at the line of their call.
     assert_eq!(

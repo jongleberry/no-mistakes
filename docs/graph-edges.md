@@ -20,16 +20,21 @@ checked out. Vite scans a positive pattern that starts with `**` from the
 filesystem root, so it is a computed import; the other patterns of the call keep
 their edges. Inline object spreads in the options apply in property order, as in
 JavaScript; spreading `null` or `undefined` adds nothing, and `!0` / `!1` are
-booleans. A pattern or `base` that needs a tsconfig alias is also recorded as a
-computed import, because the facts pass cannot tell whether the alias exists. When
-it does not, an unresolvable positive pattern adds no edges (the other patterns
-keep theirs) and an unresolvable exclusion removes every edge of the call, since
-it may exclude any match.
-A computed pattern, a brace group that cannot be expanded exactly (a range such
-as `{1..3}`, an unclosed brace, more than 256 alternatives), or an option, value
-or spread that cannot be read makes the entire call a computed dynamic import with
-no guessed targets. A key that could be `base` keeps the files the patterns match
-and also records a computed import. See the [saved example](../fixtures/import-meta-glob/lazy.ts)
+booleans. A pattern or `base` that needs a tsconfig alias is an ordinary import
+when a `paths` entry names it. When none does, the graph reports it as an unknown
+import (`resolve-check` lists it as unresolved, and rules that read computed
+imports treat it as computed): an unresolvable positive pattern adds no edges
+(the other patterns keep theirs), and an unresolvable exclusion or `base` removes
+every edge of the call, since it may exclude any match.
+A computed pattern, an extglob group (`?(`, `*(`, `+(`, `@(`, `!(`; plain
+parentheses such as a `(marketing)` route group stay literal), a brace group that
+cannot be expanded exactly (a range such as `{1..3}`, an unclosed brace, more
+than 256 alternatives), a spread first argument, or an option value or spread
+that cannot be read (Vite accepts only literals, including `import`, `query` and
+`as`) makes the entire call a computed dynamic import with no guessed targets.
+A key that could be `base`, an option Vite does not know, or
+`caseSensitive: false` keeps the files the patterns match and also records a
+computed import. See the [saved example](../fixtures/import-meta-glob/lazy.ts)
 and the [Vite-recorded fixtures](../fixtures/import-meta-glob-vite).
 
 `DepGraph` is the canonical graph for `no-mistakes dependencies`,

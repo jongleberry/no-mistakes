@@ -155,14 +155,19 @@ fn an_alias_pattern_is_a_separate_fact_and_never_a_computed_import() {
     assert_eq!(glob.alias_inputs, ["!~missing/private.ts"]);
     assert!(glob.eager);
     let facts = facts_of("import-meta-glob-vite", "bare-negative");
-    assert!(facts.namespaces.import_meta_globs[0].alias_inputs.is_empty());
+    assert!(facts.namespaces.import_meta_globs[0]
+        .alias_inputs
+        .is_empty());
 }
 
 #[test]
 fn plain_parentheses_are_literal_and_extglob_groups_are_unknown() {
     let group = facts_of("import-meta-glob-vite", "route-group");
     assert!(group.imports.iter().all(|import| !import.computed));
-    assert_eq!(group.namespaces.import_meta_globs[0].patterns, ["../(marketing)/*.ts"]);
+    assert_eq!(
+        group.namespaces.import_meta_globs[0].patterns,
+        ["../(marketing)/*.ts"]
+    );
     let escaped = facts_of("import-meta-glob-vite", "route-group-escaped");
     assert!(escaped.imports.iter().all(|import| !import.computed));
     let extglob = facts_of("import-meta-glob-vite", "extglob-at");
@@ -186,7 +191,10 @@ fn an_alias_glob_adds_no_computed_import_for_any_reader() {
         let allocator = Allocator::default();
         let parsed = Parser::new(&allocator, &source, SourceType::ts()).parse();
         let facts = extract_import_facts_from_program_with_source(&parsed.program, &source);
-        assert!(facts.imports.iter().all(|import| !import.computed), "{path:?}");
+        assert!(
+            facts.imports.iter().all(|import| !import.computed),
+            "{path:?}"
+        );
         let glob = &facts.namespaces.import_meta_globs[0];
         let clean = path.file_name().is_some_and(|name| name == "clean.ts");
         assert_eq!(glob.alias_inputs.is_empty(), clean, "{path:?}");

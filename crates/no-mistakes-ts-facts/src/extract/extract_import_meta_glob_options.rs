@@ -8,6 +8,8 @@ struct GlobOptions {
     /// an option Vite does not know, or `caseSensitive: false`. The call keeps
     /// the files its patterns match and is also computed.
     uncertain: bool,
+    /// What to show for a `base` whose value is not a literal.
+    unreadable_base: Option<String>,
 }
 
 /// Applies an options object the way JavaScript evaluates it: properties in
@@ -41,8 +43,11 @@ fn apply_glob_options(object: &ObjectExpression<'_>, options: &mut GlobOptions) 
                     Some("caseSensitive") => options.uncertain |= !boolean_option(value)?,
                     Some("base") => {
                         // Vite treats an empty base as no base.
-                        options.base =
-                            Some(static_import_specifier(value)?).filter(|base| !base.is_empty());
+                        let Some(base) = static_import_specifier(value) else {
+                            options.unreadable_base = Some(computed_import_specifier(value));
+                            return None;
+                        };
+                        options.base = Some(base).filter(|base| !base.is_empty());
                     }
                     Some("as" | "import") => {
                         static_import_specifier(value)?;

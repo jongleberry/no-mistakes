@@ -70,7 +70,8 @@ fn record_import_meta_glob(collector: &mut ImportCollector, call: &CallExpressio
             Some(Expression::ObjectExpression(object))
                 if apply_glob_options(object, &mut options).is_some() => {}
             _ => {
-                collector.push_computed("<computed>", ImportKind::Dynamic, offset);
+                let specifier = options.unreadable_base.as_deref().unwrap_or("<computed>");
+                collector.push_computed(specifier, ImportKind::Dynamic, offset);
                 return;
             }
         }

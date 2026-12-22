@@ -19,7 +19,12 @@ fn report(file: &str) -> ResolveCheckReport {
 
 #[test]
 fn a_glob_alias_a_tsconfig_path_names_is_an_ordinary_import() {
-    for file in ["clean", "resolvable", "resolvable-exclusion", "resolvable-base"] {
+    for file in [
+        "clean",
+        "resolvable",
+        "resolvable-exclusion",
+        "resolvable-base",
+    ] {
         let report = report(file);
         assert!(report.all_resolve, "{file}");
         assert!(report.imports.iter().all(|row| !row.computed), "{file}");

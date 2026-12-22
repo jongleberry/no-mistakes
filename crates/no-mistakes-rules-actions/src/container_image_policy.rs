@@ -13,8 +13,7 @@ use std::{
     sync::Arc,
 };
 
-mod dockerfile_document;
-pub use dockerfile_document::DockerfileDocument;
+pub use crate::dockerfile_document::DockerfileDocument;
 
 pub trait ContainerHost: ActionsRuleHost {
     fn dockerfile_document(&self, path: &Path, source: Arc<str>) -> Arc<DockerfileDocument>;

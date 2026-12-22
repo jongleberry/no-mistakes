@@ -27,7 +27,16 @@ fn docker_build_secrets_json_matches_snapshot() {
             rules_path(RULE, "configs", &format!("{config}.yml")),
         ));
     }
-    for scenario in ["adoption", "clean", "uncertain"] {
+    for scenario in [
+        "adoption",
+        "clean",
+        "uncertain",
+        "script-dir",
+        "script-dir-variants",
+        "script-dir-uncertain",
+        "prefix-assignments",
+        "prefix-assignments-uncertain",
+    ] {
         let root = rules_path(RULE, "fixture", scenario);
         cases.push((scenario, root.clone(), root.join(".no-mistakes.yml")));
     }

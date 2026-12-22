@@ -48,6 +48,13 @@ pub(super) fn only_reads_symbol(semantic: &Semantic<'_>, symbol: SymbolId, strin
                             && numeric_index(&member.expression)
                             && only_evaluated(semantic, id)))
             }
+            AstKind::ForOfStatement(stmt) => {
+                let span = semantic.nodes().kind(node).span();
+                strings
+                    && !stmt.r#await
+                    && stmt.right.span().contains_inclusive(span)
+                    && !stmt.left.span().contains_inclusive(span)
+            }
             _ => false,
         }
     })

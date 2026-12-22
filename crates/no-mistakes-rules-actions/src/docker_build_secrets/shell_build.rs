@@ -2,6 +2,7 @@ use super::findings::unresolved;
 use super::options::CompiledOptions;
 use super::secret_expr::mask_github_expressions;
 use super::shell_invoke::{DirState, InvokedScript};
+use super::shell_walk::constants::ScriptOrigin;
 use super::shell_walk::ShellWalker;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 use tree_sitter::{Node, Parser};
@@ -10,6 +11,7 @@ pub(super) struct ShellScanCtx<'a> {
     pub(super) rel: &'a str,
     pub(super) base_line: usize,
     pub(super) fixed_target: Option<&'a str>,
+    pub(super) script_origin: Option<ScriptOrigin<'a>>,
     pub(super) policy: Unanalyzable,
     pub(super) options: &'a CompiledOptions,
 }
@@ -43,28 +45,25 @@ pub fn check_shell_source(
     if options.is_inactive() {
         return diagnostics;
     }
-    check_script_into(rel, script, 1, None, policy, options, &mut diagnostics);
-    diagnostics
-}
-
-pub(crate) fn check_script_into(
-    rel: &str,
-    script: &str,
-    base_line: usize,
-    fixed_target: Option<&str>,
-    policy: Unanalyzable,
-    options: &CompiledOptions,
-    diagnostics: &mut AnalysisDiagnostics,
-) -> Vec<InvokedScript> {
-    let mut invoked = Vec::new();
     let ctx = ShellScanCtx {
         rel,
-        base_line,
-        fixed_target,
+        base_line: 1,
+        fixed_target: None,
+        script_origin: None,
         policy,
         options,
     };
-    check_script_with_dir(&ctx, script, DirState::root(), 0, diagnostics, &mut invoked);
+    check_script_into(&ctx, script, &mut diagnostics);
+    diagnostics
+}
+
+pub(super) fn check_script_into(
+    ctx: &ShellScanCtx<'_>,
+    script: &str,
+    diagnostics: &mut AnalysisDiagnostics,
+) -> Vec<InvokedScript> {
+    let mut invoked = Vec::new();
+    check_script_with_dir(ctx, script, DirState::root(), 0, diagnostics, &mut invoked);
     invoked
 }
 
@@ -105,7 +104,7 @@ pub(super) fn check_script_with_dir(
         depth,
         diagnostics,
         invoked,
-        directory: super::shell_walk::constants::directory(root, script),
+        directory: super::shell_walk::constants::directory(root, script, ctx.script_origin),
         cd_functions: std::collections::BTreeSet::new(),
     }
     .walk(root, &mut dir);

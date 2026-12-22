@@ -3,7 +3,10 @@ use super::ops::{comparison, logical, unary};
 use super::template::{eval_template, StrPart};
 use super::{Ctx, Val};
 use crate::syntax_helpers::{cooked_property_key_name, unwrap_ts_wrappers};
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, StaticMemberExpression};
+use oxc_ast::ast::{
+    ComputedMemberExpression, Expression, ObjectExpression, ObjectPropertyKind,
+    StaticMemberExpression,
+};
 use std::rc::Rc;
 
 /// The elements a nested callback closes over, innermost last.
@@ -46,7 +49,9 @@ pub(super) fn eval(expr: &Expression<'_>, env: &Env<'_, '_>) -> Eval {
         Expression::NumericLiteral(n) => Ok(Val::Num(n.value)),
         Expression::NullLiteral(_) => Ok(Val::Null),
         Expression::TemplateLiteral(t) => eval_template(t, env),
-        Expression::Identifier(_) | Expression::StaticMemberExpression(_) => {
+        Expression::Identifier(_)
+        | Expression::StaticMemberExpression(_)
+        | Expression::ComputedMemberExpression(_) => {
             let value = place(expr, env)?;
             env.ctx.mark_shared(&value);
             Ok(value)
@@ -74,9 +79,13 @@ pub(super) fn eval(expr: &Expression<'_>, env: &Env<'_, '_>) -> Eval {
         Expression::CallExpression(call) if derived_call(call) => {
             super::derive_call::derive(call, env.ctx, Some(env)).map(Val::Arr)
         }
-        Expression::CallExpression(_) | Expression::NewExpression(_) => {
+        Expression::CallExpression(call) => {
+            if let Some(result) = super::builtins::array_join(call, env) {
+                return result;
+            }
             Err("it calls a function".into())
         }
+        Expression::NewExpression(_) => Err("it calls a function".into()),
         _ => Err("it uses syntax that is not a closed value".into()),
     }
 }
@@ -104,6 +113,14 @@ pub(super) fn place(expr: &Expression<'_>, env: &Env<'_, '_>) -> Eval {
                 if let Some(text) = env.ctx.const_strings.and_then(|map| map.get(name)) {
                     return Ok(Val::Str(text.clone()));
                 }
+                if let Some(value) = env.ctx.const_objects.and_then(|map| map.get(name)) {
+                    env.ctx
+                        .reads
+                        .borrow_mut()
+                        .entry(id.span.start)
+                        .or_insert_with(|| name.to_string());
+                    return Ok(value.clone());
+                }
                 if env.ctx.import_names.is_some_and(|set| set.contains(name)) {
                     return Ok(Val::DeferredStr(vec![StrPart::Import(name.to_owned())]));
                 }
@@ -111,7 +128,29 @@ pub(super) fn place(expr: &Expression<'_>, env: &Env<'_, '_>) -> Eval {
             Err(format!("it reads `{name}`, which is not its element"))
         }
         Expression::StaticMemberExpression(member) => field(member, env),
+        Expression::ComputedMemberExpression(member) => computed_field(member, env),
         _ => eval(expr, env),
+    }
+}
+
+fn computed_field(member: &ComputedMemberExpression<'_>, env: &Env<'_, '_>) -> Eval {
+    if member.optional {
+        return Err("it uses optional chaining".into());
+    }
+    let Val::Obj(fields) = place(&member.object, env)? else {
+        return Err("it indexes a non-object".into());
+    };
+    let Val::Str(key) = eval(&member.expression, env)? else {
+        return Err("it indexes with a non-string key".into());
+    };
+    let value = fields
+        .into_iter()
+        .find(|(k, _)| k == &key)
+        .map(|(_, value)| value)
+        .ok_or_else(|| format!("it reads missing field {key}"))?;
+    match value {
+        Val::Opaque(reason) => Err(reason),
+        other => Ok(other),
     }
 }
 
@@ -133,7 +172,7 @@ fn field(member: &StaticMemberExpression<'_>, env: &Env<'_, '_>) -> Eval {
     }
 }
 
-fn object_value(object: &ObjectExpression<'_>, env: &Env<'_, '_>) -> Eval {
+pub(super) fn object_value(object: &ObjectExpression<'_>, env: &Env<'_, '_>) -> Eval {
     let mut fields = Vec::new();
     for property in &object.properties {
         let ObjectPropertyKind::ObjectProperty(p) = property else {

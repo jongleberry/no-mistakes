@@ -1,4 +1,4 @@
-use super::super::Expr;
+use super::super::{Entry, Expr};
 use super::{compound, template, Scope};
 use crate::embedded::unpublished_sql_text;
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
@@ -106,6 +106,10 @@ pub(super) fn contributes_sql(expr: &Expr) -> bool {
         Expr::And(a, b) | Expr::Or(a, b) | Expr::Nullish(a, b) | Expr::Add(a, b) => {
             contributes_sql(a) || contributes_sql(b)
         }
+        Expr::Object(entries) => entries.iter().any(|entry| match entry {
+            Entry::Prop(key, value) => key == "text" && contributes_sql(value),
+            Entry::Spread(value) => contributes_sql(value),
+        }),
         _ => false,
     }
 }

@@ -80,7 +80,12 @@ fn source_values(
         Expression::ArrayExpression(array) if matches!(use_, SourceUse::Receiver) => {
             array_values_with_parent(array, ctx, parent)
         }
-        Expression::CallExpression(call) => derive_as(call, ctx, parent, use_),
+        Expression::CallExpression(call) => {
+            if let Some(result) = super::builtins::object_keys(call, ctx, parent) {
+                return result;
+            }
+            derive_as(call, ctx, parent, use_)
+        }
         _ => Err(match use_ {
             SourceUse::Spread => "spread is not a name or an array method call".into(),
             SourceUse::Receiver => format!(
@@ -163,17 +168,19 @@ fn derive_as(
             ("map", value) => out.push(value),
             ("flatMap", Val::Arr(values)) => out.extend(values),
             ("flatMap", value) => out.push(value),
-            (_, Val::Bool(true)) => {
-                ctx.shared
-                    .set(ctx.shared.get() || matches!(item, Val::Obj(_) | Val::Arr(_)));
-                out.push(item.clone());
-            }
-            (_, Val::Bool(false)) => {}
-            _ => {
-                return Err(format!(
-                    "callback {snippet} does not return a closed boolean"
-                ))
-            }
+            (_, value) => match super::builtins::filter_truthy(&value) {
+                Some(true) => {
+                    ctx.shared
+                        .set(ctx.shared.get() || matches!(item, Val::Obj(_) | Val::Arr(_)));
+                    out.push(item.clone());
+                }
+                Some(false) => {}
+                None => {
+                    return Err(format!(
+                        "callback {snippet} does not return a closed boolean"
+                    ))
+                }
+            },
         }
         if out.len() > MAX_MEMBERS {
             return Err("more than 4096 members".into());

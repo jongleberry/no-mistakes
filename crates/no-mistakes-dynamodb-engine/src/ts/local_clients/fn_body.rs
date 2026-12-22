@@ -1,4 +1,4 @@
-use super::ir::{lower_expr, ClientIr};
+use super::ir::{lower_expr_in_class, ClassCtx, ClientIr};
 use super::types::TypeIndex;
 use super::unwrap_keep_non_null;
 use crate::ts::imports::TsDynamoImports;
@@ -17,8 +17,10 @@ pub(super) fn collect_fn_return_exprs(
     imports: &TsDynamoImports,
     bindings: &FxHashMap<u32, u32>,
     types: &TypeIndex<'_>,
+    class_ctx: ClassCtx,
 ) -> Vec<ClientIr> {
     let mut finder = ReturnExprCollector {
+        class_ctx,
         imports,
         bindings,
         types,
@@ -49,6 +51,7 @@ struct ReturnExprCollector<'a> {
     imports: &'a TsDynamoImports,
     bindings: &'a FxHashMap<u32, u32>,
     types: &'a TypeIndex<'a>,
+    class_ctx: ClassCtx,
     out: Vec<ClientIr>,
 }
 
@@ -61,8 +64,9 @@ impl<'a> Visit<'a> for ReturnExprCollector<'_> {
 
     fn visit_return_statement(&mut self, ret: &ReturnStatement<'a>) {
         if let Some(arg) = &ret.argument {
-            self.out
-                .push(lower_expr(arg, self.imports, self.bindings, self.types));
+            let ir =
+                lower_expr_in_class(arg, self.imports, self.bindings, self.types, self.class_ctx);
+            self.out.push(ir);
         }
     }
 }

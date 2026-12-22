@@ -2,6 +2,7 @@ struct ObjAcc {
     obj: ResolvedObject,
     valid: bool,
     wrapper_agree: Option<Option<String>>,
+    promised_agree: Option<bool>,
     safe_methods: FxHashSet<String>,
     static_absent: FxHashSet<String>,
 }
@@ -23,6 +24,7 @@ impl Resolver {
                 static_non_client: FxHashSet::default(),
                 homogeneous: true,
                 homogeneous_wrapper: None,
+                homogeneous_promised: false,
                 has_dynamic_writes: false,
                 has_any_client: false,
             },
@@ -32,6 +34,7 @@ impl Resolver {
                 && !self.data.escaped.contains(&bid)
                 && !has_bad_write,
             wrapper_agree: None,
+            promised_agree: None,
             safe_methods: FxHashSet::default(),
             static_absent: FxHashSet::default(),
         };
@@ -61,6 +64,7 @@ impl Resolver {
         } else {
             None
         };
+        acc.obj.homogeneous_promised = acc.obj.homogeneous && acc.promised_agree.unwrap_or(false);
         ResolvedBinding::Object(acc.obj)
     }
 

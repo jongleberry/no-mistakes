@@ -1,4 +1,5 @@
 use super::helpers::eval_object_slot;
+use super::ir::expr_key_repr;
 use super::{
     is_direct_client_init, is_global_id, is_sdk_client_class, static_member_key,
     unwrap_keep_non_null, ClientSlot, ClientValue, LocalClientIndex, ResolvedBinding,
@@ -8,12 +9,12 @@ use crate::ts::literals::prop_key_name;
 use crate::ts::member_callee_path;
 use crate::ts::visit::TsCollector;
 use oxc_ast::ast::{
-    ArrowFunctionExpression, CallExpression, ChainElement, Class, Expression, Function,
-    IdentifierReference, ObjectExpression, ObjectMethodKind, ObjectMethodProperty,
-    ObjectPropertyKind, ReturnStatement, TSType,
+    ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, CallExpression, ChainElement,
+    Class, Expression, Function, IdentifierReference, ObjectExpression, ObjectMethodKind,
+    ObjectMethodProperty, ObjectPropertyKind, PrivateFieldExpression, ReturnStatement, TSType,
 };
 use oxc_ast_visit::Visit;
-use oxc_syntax::operator::LogicalOperator;
+use oxc_syntax::operator::{AssignmentOperator, LogicalOperator};
 use oxc_syntax::scope::ScopeFlags;
 
 struct EvalCtx<'a> {
@@ -23,6 +24,10 @@ struct EvalCtx<'a> {
 }
 
 impl EvalCtx<'_> {
+    fn class_ctx(&self) -> Option<(u32, bool)> {
+        self.collector.and_then(|c| c.current_class)
+    }
+
     fn eval(&self, expr: &Expression<'_>) -> ClientSlot {
         let orig = expr;
         let slot = self.eval_inner(unwrap_keep_non_null(expr));
@@ -37,13 +42,7 @@ impl EvalCtx<'_> {
         match expr {
             Expression::TSNonNullExpression(n) => self.eval(&n.expression).non_null(),
             Expression::ChainExpression(c) => self.eval_chain(&c.expression, false),
-            Expression::AwaitExpression(a) => {
-                if self.eval(&a.argument).state != ClientValue::Unrelated {
-                    ClientSlot::unproven()
-                } else {
-                    ClientSlot::unrelated()
-                }
-            }
+            Expression::AwaitExpression(a) => self.eval(&a.argument).awaited(),
             Expression::SequenceExpression(seq) => seq
                 .expressions
                 .last()
@@ -68,12 +67,16 @@ impl EvalCtx<'_> {
                         return ClientSlot::wrapper(path);
                     }
                 }
-                self.eval_member(&m.object, Some(m.property.name.as_str()), m.optional)
+                let name = m.property.name.as_str();
+                let kr = format!("lit:{name}");
+                self.eval_member(&m.object, Some(name), Some(&kr), m.optional)
             }
             Expression::ComputedMemberExpression(m) => {
                 let key = static_member_key(&m.expression);
-                self.eval_member(&m.object, key.as_deref(), m.optional)
+                let kr = expr_key_repr(&m.expression, &self.index.bindings);
+                self.eval_member(&m.object, key.as_deref(), kr.as_deref(), m.optional)
             }
+            Expression::PrivateFieldExpression(p) => self.eval_private_field(p, p.optional),
             Expression::LogicalExpression(log) => match log.operator {
                 LogicalOperator::Coalesce | LogicalOperator::Or => {
                     self.eval(&log.left).coalesce(self.eval(&log.right))
@@ -87,15 +90,17 @@ impl EvalCtx<'_> {
                 }
             },
             Expression::ConditionalExpression(cond) => {
-                let guard = super::guards::extract_client_guard(
+                let guard = super::guards::extract_client_guard_in_class(
                     &cond.test,
                     self.imports,
                     &self.index.bindings,
+                    self.class_ctx(),
                 );
                 let when_true = self.eval_branch(&cond.consequent, &guard.defined_when_true);
                 let when_false = self.eval_branch(&cond.alternate, &guard.defined_when_false);
                 when_true.join(&when_false)
             }
+            Expression::AssignmentExpression(assign) => self.eval_assign(assign),
             _ => ClientSlot::unrelated(),
         }
     }
@@ -132,50 +137,32 @@ impl EvalCtx<'_> {
             ChainElement::TSNonNullExpression(n) => self.eval(&n.expression).non_null(),
             ChainElement::CallExpression(call) => self.eval_call(call, opt || call.optional),
             ChainElement::StaticMemberExpression(m) => {
-                self.eval_member(&m.object, Some(m.property.name.as_str()), opt || m.optional)
+                let name = m.property.name.as_str();
+                let kr = format!("lit:{name}");
+                self.eval_member(&m.object, Some(name), Some(&kr), opt || m.optional)
             }
             ChainElement::ComputedMemberExpression(m) => {
                 let key = static_member_key(&m.expression);
-                self.eval_member(&m.object, key.as_deref(), opt || m.optional)
+                let kr = expr_key_repr(&m.expression, &self.index.bindings);
+                self.eval_member(&m.object, key.as_deref(), kr.as_deref(), opt || m.optional)
             }
-            ChainElement::PrivateFieldExpression(_) => ClientSlot::unrelated(),
+            ChainElement::PrivateFieldExpression(p) => {
+                self.eval_private_field(p, opt || p.optional)
+            }
         }
     }
 
     fn eval_call(&self, call: &CallExpression<'_>, optional: bool) -> ClientSlot {
         let callee = unwrap_keep_non_null(&call.callee);
         if let Expression::StaticMemberExpression(m) = callee {
-            if m.property.name == "from"
-                && is_sdk_client_class(&m.object, self.imports, &self.index.bindings)
-            {
-                return ClientSlot::sdk_client().downgrade_optional(optional || m.optional);
-            }
-            if m.property.name == "resolve"
-                && matches!(unwrap_keep_non_null(&m.object), Expression::Identifier(o)
-                    if o.name == "Promise" && is_global_id(o, &self.index.bindings))
-            {
-                if let Some(arg) = call.arguments.first().and_then(|a| a.as_expression()) {
-                    return if self.eval(arg).state != ClientValue::Unrelated {
-                        ClientSlot::unproven()
-                    } else {
-                        ClientSlot::unrelated()
-                    };
-                }
-            }
-            if m.property.name == "get" {
-                if let Expression::Identifier(pool) = unwrap_keep_non_null(&m.object) {
-                    return match self.index.resolve_ref(pool) {
-                        Some(ResolvedBinding::Map(w)) => ClientSlot::maybe_with_wrapper(w.clone()),
-                        Some(ResolvedBinding::UnprovenMap) => ClientSlot::unproven(),
-                        _ => ClientSlot::unrelated(),
-                    };
-                }
+            if let Some(slot) = self.eval_member_call(call, m, optional) {
+                return slot;
             }
         }
         if let Expression::Identifier(id) = callee {
             return match self.index.resolve_ref(id) {
-                Some(ResolvedBinding::Factory(w)) => {
-                    ClientSlot::client_with_wrapper(w.clone()).downgrade_optional(optional)
+                Some(ResolvedBinding::Factory { wrapper, promised }) => {
+                    ClientSlot::client_with(wrapper.clone(), *promised).downgrade_optional(optional)
                 }
                 Some(ResolvedBinding::PassThroughFactory {
                     param_indices,
@@ -189,5 +176,6 @@ impl EvalCtx<'_> {
     }
 }
 
+include!("eval_class.rs");
 include!("eval_members.rs");
 include!("eval_passthrough.rs");

@@ -33,6 +33,13 @@ pub fn run(args: ImpactArgs) -> Result<ExitCode> {
     };
     let output = super::plan_output::render(&plan, format, "tests impact")?;
     crate::invocation::commit_timeout()?;
+    if matches!(format, PlanFormat::Commands | PlanFormat::Paths) {
+        for warning in &plan.warnings {
+            if warning.r#type == "dotnet-msbuild-fallback" {
+                eprintln!("warning: {}: {}", warning.file, warning.message);
+            }
+        }
+    }
     print!("{output}");
 
     Ok(ExitCode::SUCCESS)

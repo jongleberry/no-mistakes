@@ -11,6 +11,7 @@ mod json;
 pub use json::{JsonLoadError, JsonParseOutcome};
 mod go;
 mod msbuild;
+pub(crate) use msbuild::MsbuildError;
 mod optional;
 mod ports;
 mod positional_yaml;

@@ -41,7 +41,12 @@ pub fn run(args: TargetsArgs) -> Result<ExitCode> {
     } else {
         args.format.unwrap_or(TargetsFormat::Json)
     };
-    if matches!(format, TargetsFormat::Commands) && !report.warnings.is_empty() {
+    // .NET load failures are reported without failing the lookup.
+    let has_blocking_warning = report
+        .warnings
+        .iter()
+        .any(|warning| warning.r#type != "dotnet-msbuild-fallback");
+    if matches!(format, TargetsFormat::Commands) && has_blocking_warning {
         let warnings = report
             .warnings
             .iter()
@@ -54,6 +59,13 @@ pub fn run(args: TargetsArgs) -> Result<ExitCode> {
     }
     let output = render_targets(&report, format)?;
     crate::invocation::commit_timeout()?;
+    if matches!(format, TargetsFormat::Commands | TargetsFormat::Paths) {
+        for warning in &report.warnings {
+            if warning.r#type == "dotnet-msbuild-fallback" {
+                eprintln!("warning: {}: {}", warning.file, warning.message);
+            }
+        }
+    }
     print!("{output}");
     Ok(ExitCode::SUCCESS)
 }
@@ -69,11 +81,26 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
     let by_path: BTreeMap<PathBuf, Vec<TestExecutionTarget>> =
         discovered.targets_by_path.into_iter().collect();
     let mut tests = Vec::new();
-    let mut warnings = Vec::new();
+    let mut warnings: Vec<TargetWarning> = discovered
+        .warnings
+        .into_iter()
+        .map(|warning| TargetWarning {
+            r#type: warning.r#type,
+            message: warning.message,
+            file: warning.file,
+        })
+        .collect();
+    let mut unowned = Vec::new();
     for raw in &args.files {
         let abs = resolve_input_file(&root, raw);
         let rel = relative_slash(&root, &abs);
-        if let Some(targets) = by_path.get(&abs) {
+        // A .NET target with no project is the file-name fallback, not an owner.
+        // A project that failed to load could be the owner it stands in for.
+        let targets = by_path.get(&abs).filter(|targets| {
+            discovered.failed_projects.is_empty()
+                || targets.iter().any(|target| target.config.is_some())
+        });
+        if let Some(targets) = targets {
             if args.framework == TestFramework::Cargo && targets.is_empty() {
                 warnings.push(TargetWarning {
                     r#type: "cargo-target-unresolved".into(),
@@ -85,6 +112,8 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
                 test_file: rel,
                 targets: targets.clone(),
             });
+        } else if !discovered.failed_projects.is_empty() {
+            unowned.push(rel);
         } else {
             warnings.push(TargetWarning {
                 r#type: "unmatched-test".to_string(),
@@ -97,8 +126,28 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
             });
         }
     }
+    if !unowned.is_empty() {
+        unowned.sort();
+        unowned.dedup();
+        let files = unowned
+            .iter()
+            .map(|file| format!("`{file}`"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let failed = discovered
+            .failed_projects
+            .iter()
+            .map(|(project, reason)| format!("{project} ({reason})"))
+            .collect::<Vec<_>>()
+            .join("; ");
+        bail!(
+            "cannot resolve {} test targets for {files} because configured project(s) failed to load: {failed}",
+            framework_name(args.framework)
+        );
+    }
     tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));
-    warnings.sort_by(|a, b| a.file.cmp(&b.file));
+    warnings
+        .sort_by(|a, b| (&a.file, &a.r#type, &a.message).cmp(&(&b.file, &b.r#type, &b.message)));
     Ok(TestsTargetsReport {
         framework: framework_name(args.framework).to_string(),
         tests,
@@ -108,46 +157,10 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
 
 mod commands;
 pub(super) use commands::fits_cargo_command;
+use commands::render_targets;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 use commands::target_command;
 pub use commands::{commands_for_plan, ensure_plan_commands_available, shell_join};
-
-fn render_targets(report: &TestsTargetsReport, format: TargetsFormat) -> Result<String> {
-    Ok(match format {
-        TargetsFormat::Json => format!("{}\n", serde_json::to_string(report)?),
-        TargetsFormat::Commands => {
-            let mut commands = Vec::new();
-            for row in &report.tests {
-                for target in &row.targets {
-                    commands.push(shell_join(&target_command(target)));
-                }
-            }
-            commands.sort();
-            commands.dedup();
-            commands
-                .into_iter()
-                .map(|command| format!("{command}\n"))
-                .collect()
-        }
-        TargetsFormat::Paths => report
-            .tests
-            .iter()
-            .map(|row| format!("{}\n", row.test_file))
-            .collect(),
-        TargetsFormat::Human => {
-            let mut out = String::new();
-            for row in &report.tests {
-                out.push_str(&format!("{}\n", row.test_file));
-                for target in &row.targets {
-                    out.push_str(&format!("  {}\n", shell_join(&target_command(target))));
-                }
-            }
-            for warning in &report.warnings {
-                out.push_str(&format!("warning: {}: {}\n", warning.file, warning.message));
-            }
-            out
-        }
-    })
-}
 
 fn resolve_input_file(root: &Path, raw: &Path) -> PathBuf {
     let path = no_mistakes::config::resolve(root, raw);

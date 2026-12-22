@@ -1102,7 +1102,7 @@ name and a required `reason`.
 Rust SQLx is supported by `postgres-bounded-statements`, `postgres-explicit-columns`,
 `postgres-no-offset`, and `postgres-no-transformed-uuid-predicates`.
 The same SQLx configuration enables `postgres-sql-statement-policy`,
-`postgres-required-predicates`, `postgres-sql-shape-policy`, `postgres-grouping-not-aggregation`, `postgres-no-duplicate-keyed-lookups`, `postgres-no-test-state-mutation`, `postgres-conflict-ordering`, `postgres-idempotent-insert`, `postgres-no-unbounded-sql-identifier`.
+`postgres-required-predicates`, `postgres-sql-shape-policy`, `postgres-grouping-not-aggregation`, `postgres-no-duplicate-keyed-lookups`, `postgres-no-test-state-mutation`, `postgres-conflict-ordering`, `postgres-idempotent-insert`, `postgres-no-generated-column-writes`, `postgres-json-relation-ids`, `postgres-no-unbounded-sql-identifier`.
 `postgres-lock-inventory`, `postgres-lock-reason`, and `postgres-lock-ordering`
 also analyze selected Rust files. A `lock-reason` comment above, or trailing the
 last line of, a wrapped statement covers its lock; `postgres-conflict-ordering`

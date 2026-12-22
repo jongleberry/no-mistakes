@@ -47,7 +47,7 @@ pub fn bind_allow_list(
         .flat_map(|statement| &statement.writes)
         .filter_map(|write| {
             let columns = write.column_keys.as_ref()?;
-            let table = catalog.and_then(|catalog| catalog.relation(&write.table));
+            let table = catalog.and_then(|catalog| catalog.proven_relation(&write.table));
             let table = table.map_or(write.table.as_str(), |table| table.name.as_str());
             Some(columns.iter().map(move |column| (table, column.as_str())))
         })
@@ -78,7 +78,7 @@ pub fn json_finding(
     if !opts.id_key_pattern.as_ref()?.is_match(&write.key) {
         return None;
     }
-    let table = catalog.and_then(|catalog| catalog.relation(&write.table));
+    let table = catalog.and_then(|catalog| catalog.proven_relation(&write.table));
     let table_name = table.map_or(write.table.as_str(), |table| table.name.as_str());
     let column = write.column.as_deref().or_else(|| {
         let index = write.column_index?;

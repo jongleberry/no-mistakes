@@ -98,11 +98,10 @@ fn visit_node(
                 check_pairs(rel, source, curr, "env_pair", "ENV", options, diagnostics);
             }
             "onbuild_instruction" => {
+                let start = stack.len();
                 let mut cursor = curr.walk();
-                let children: Vec<_> = curr.named_children(&mut cursor).collect();
-                for inner in children.into_iter().rev() {
-                    stack.push(inner);
-                }
+                stack.extend(curr.named_children(&mut cursor));
+                stack[start..].reverse();
             }
             _ => {}
         }

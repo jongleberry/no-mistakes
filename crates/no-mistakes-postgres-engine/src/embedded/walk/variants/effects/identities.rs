@@ -19,6 +19,10 @@ pub(super) struct EffectIdentities {
 
 impl EffectIdentities {
     pub(super) fn join(&mut self, visitor: &ScopeVisitor<'_>, before: &Self, other: Self) {
+        #[expect(
+            clippy::needless_collect,
+            reason = "must release immutable borrow of self.assigned before inserting in the loop"
+        )]
         for name in self
             .assigned
             .keys()

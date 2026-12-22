@@ -168,10 +168,10 @@ impl BodyWalker<'_, '_> {
         }
     }
 
-    pub(super) fn mark_unresolved(&mut self, origin: ExecutorOrigin) {
-        let effect = InventoryEffect::Unresolved { origin };
-        if !self.helper.effects.contains(&effect) {
-            self.helper.effects.push(effect);
-        }
+    pub(super) fn mark_unresolved(&mut self, origin: ExecutorOrigin, span: oxc_span::Span) {
+        self.helper.effects.push(InventoryEffect::Unresolved {
+            origin,
+            call_span: (span.start, span.end),
+        });
     }
 }

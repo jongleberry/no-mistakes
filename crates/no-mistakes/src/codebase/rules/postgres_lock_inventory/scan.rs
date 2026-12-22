@@ -11,6 +11,8 @@ use no_mistakes_postgres_engine::lock_inventory::{
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
+mod gaps;
+
 pub(super) fn collect(
     root: &Path,
     options: &CompiledOptions,
@@ -29,13 +31,14 @@ pub(super) fn collect(
         })
         .map(PathBuf::as_path)
         .collect();
+    let gaps = gaps::Gaps::collect(options, facts, &scanned_ts)?;
     let rows = files
         .par_iter()
         .filter_map(|path| {
             let row = match options.classify_file(root, path, &sql)? {
                 LockScanTarget::Sql => native(options, path, sources, facts),
                 LockScanTarget::TypeScript => {
-                    typescript(options, path, sources, facts, &scanned_ts)
+                    typescript(options, path, sources, facts, &scanned_ts, &gaps)
                 }
                 LockScanTarget::Rust => super::rust::scan(options, path, sources, facts),
             };
@@ -90,6 +93,7 @@ fn typescript(
     sources: &SourceStore,
     facts: &dyn SqlFactContext,
     scanned_ts: &FxHashSet<&Path>,
+    gaps: &gaps::Gaps,
 ) -> Result<FileInventory> {
     let mut row = FileInventory::default();
     let Some(file) = facts
@@ -135,7 +139,7 @@ fn typescript(
             source.as_deref(),
             Some(&embedded.inventory_helpers.covered_spans),
         );
-        let helper_calls: Vec<_> = embedded
+        let mut helper_calls: Vec<_> = embedded
             .inventory_helper_calls
             .iter()
             .filter(|entry| {
@@ -146,9 +150,15 @@ fn typescript(
             })
             .map(|entry| entry.call.clone())
             .collect();
+        gaps.append(
+            path,
+            embedded,
+            source.as_deref().unwrap_or_default(),
+            &mut helper_calls,
+        );
         if !helper_calls.is_empty() {
             let first_helper = row.sites.len();
-            let helper_statements = helper_call_statements(&helper_calls);
+            let helper_statements = gaps::helper_call_statements(&helper_calls);
             record_embedded_calls(
                 &mut row,
                 &helper_calls,
@@ -177,23 +187,4 @@ fn typescript(
         }
     }
     Ok(row)
-}
-
-fn helper_call_statements(
-    calls: &[crate::codebase::postgres::EmbeddedSqlCall],
-) -> Vec<crate::codebase::postgres::statement_facts::SqlStatementFileFacts> {
-    let synthetic = crate::codebase::postgres::EmbeddedSqlFileFacts {
-        calls: calls.to_vec(),
-        ..Default::default()
-    };
-    no_mistakes_postgres_engine::embedded_dml::embedded_call_facts_with_policy(
-        &synthetic,
-        false,
-        false,
-        crate::codebase::postgres::statement_facts::SqlLocationDemand::Full,
-        crate::codebase::postgres::statements::StatementPolicySources {
-            collect_lock_inventory: true,
-            ..Default::default()
-        },
-    )
 }

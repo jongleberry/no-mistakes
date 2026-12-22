@@ -10,8 +10,13 @@ When a TypeScript helper runs SQL through a recognized executor in scope,
 passing a transaction to it adds no duplicate lock or dynamic SQL gap.
 If the query has no direct inventory entry (for example, an untyped parameter
 or an excluded helper file), each resolved call can contribute a lock.
-A proven read adds nothing. Passing a transaction to an unknown helper,
-including through an options object, reports an unanalyzed call.
+Fixed reads and writes without locks add nothing. When a transaction reaches
+an in-scope helper, unreadable SQL or an unknown method receiving the executor
+produces one gap at that use, even across multiple callers. This includes
+options properties, destructured defaults and parameters with unfamiliar types.
+For example, two calls to a helper that runs `query(statement)` share one gap
+at that statement. If the helper is missing or excluded and its SQL cannot be
+resolved, each call reports a gap at the nearest in-scope call site.
 
 When a partially parsed SQL file contains a recovered routine or procedural
 statement, the check also reports top-level locks and configured helper calls

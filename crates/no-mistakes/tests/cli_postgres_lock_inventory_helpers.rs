@@ -120,10 +120,10 @@ fn unmodeled_syntax_in_helpers_reports_unresolved() {
     assert_eq!(
         lines,
         [
-            ("src/app.ts", 41),
-            ("src/app.ts", 42),
-            ("src/app.ts", 43),
-            ("src/app.ts", 44),
+            ("src/app.ts", 9),
+            ("src/app.ts", 17),
+            ("src/app.ts", 25),
+            ("src/app.ts", 34),
         ]
     );
 }
@@ -145,11 +145,11 @@ fn shadowed_sql_and_boolean_bindings_report_unresolved() {
     assert_eq!(
         lines,
         [
-            ("src/app.ts", 67),
-            ("src/app.ts", 68),
-            ("src/app.ts", 69),
-            ("src/app.ts", 70),
-            ("src/app.ts", 71),
+            ("src/app.ts", 6),
+            ("src/app.ts", 16),
+            ("src/app.ts", 26),
+            ("src/app.ts", 36),
+            ("src/app.ts", 50),
         ]
     );
 }
@@ -220,11 +220,11 @@ fn destructured_and_unmodeled_parameter_patterns_never_drop_locks() {
     assert_eq!(
         unanalyzed,
         [
-            ("src/app.ts", 98),
-            ("src/app.ts", 99),
-            ("src/app.ts", 100),
-            ("src/app.ts", 101),
-            ("src/app.ts", 102),
+            ("src/app.ts", 48),
+            ("src/app.ts", 52),
+            ("src/app.ts", 56),
+            ("src/app.ts", 60),
+            ("src/app.ts", 83),
         ]
     );
 }
@@ -311,7 +311,7 @@ fn namespace_and_options_read_twins_are_clean_and_rest_is_unknown() {
     );
     assert_eq!(
         report.unanalyzed.iter().map(|s| s.line).collect::<Vec<_>>(),
-        [22]
+        [13]
     );
 }
 
@@ -333,7 +333,7 @@ fn proven_member_executors_do_not_add_helper_gaps() {
                 .iter()
                 .map(|gap| (gap.file.as_str(), gap.line))
                 .collect::<Vec<_>>(),
-            [("src/app.ts", 19), ("src/app.ts", 20), ("src/app.ts", 21)]
+            [("src/app.ts", 11), ("src/app.ts", 19), ("src/app.ts", 20)]
         );
     }
 }
@@ -369,10 +369,77 @@ fn options_keep_the_executor_through_forwarding_fallbacks_and_captures() {
             gaps,
             [
                 ("src/app.ts", 12),
-                ("src/app.ts", 28),
                 ("src/helpers.ts", 31),
+                ("src/helpers.ts", 40),
             ],
             "{config}"
         );
     }
+}
+
+#[test]
+fn gap_ownership_depends_on_the_reachable_use_and_scan_scope() {
+    let root = rules_path(
+        "postgres-lock-inventory",
+        "fixture",
+        "executor-helper-ownership",
+    );
+    let locations = |config: &str| {
+        let report = run_config(&root, config);
+        assert!(report.sites.is_empty(), "{config}: {:?}", report.sites);
+        report
+            .unanalyzed
+            .into_iter()
+            .map(|g| (g.file, g.line))
+            .collect::<Vec<_>>()
+    };
+    let in_scope: Vec<_> = ["defaults", "indexed", "member", "plain"]
+        .into_iter()
+        .flat_map(|name| [9, 19].map(|line| (format!("src/{name}.ts"), line)))
+        .collect();
+    assert_eq!(locations("in.yml"), in_scope);
+    assert_eq!(
+        locations("out.yml"),
+        (10..=24)
+            .step_by(2)
+            .map(|line| ("src/app.ts".to_owned(), line))
+            .collect::<Vec<_>>()
+    );
+    assert_eq!(
+        locations("missing.yml"),
+        (9..=24)
+            .map(|line| ("src/missing.ts".to_owned(), line))
+            .collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn two_callers_share_one_leaf_gap_and_keep_their_own_locks() {
+    let root = rules_path(
+        "postgres-lock-inventory",
+        "fixture",
+        "executor-helper-ownership",
+    );
+    let report = run_config(&root, "chain.yml");
+    assert_eq!(
+        report
+            .unanalyzed
+            .iter()
+            .map(|g| (g.file.as_str(), g.line))
+            .collect::<Vec<_>>(),
+        [("src/chain.ts", 4)]
+    );
+    assert_eq!(
+        report
+            .sites
+            .iter()
+            .map(|s| (s.file.as_str(), s.line, s.category.as_str()))
+            .collect::<Vec<_>>(),
+        [
+            ("src/chain-app.ts", 8, "for-update"),
+            ("src/chain-app.ts", 8, "nowait"),
+            ("src/chain-app.ts", 9, "for-update"),
+            ("src/chain-app.ts", 9, "nowait"),
+        ]
+    );
 }

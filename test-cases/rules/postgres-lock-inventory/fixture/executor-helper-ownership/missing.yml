@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: postgres-lock-inventory
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [read, write]
+      executorFactoryNames: [beginTransaction]
+      executorTypeNames: [QueryExecutor]
+      trustedSqlTags:
+        - module: "@example/db"
+          name: sql
+      include: ["src/missing.ts"]

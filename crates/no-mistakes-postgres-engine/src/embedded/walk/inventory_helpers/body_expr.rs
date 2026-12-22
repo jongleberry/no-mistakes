@@ -8,8 +8,8 @@ use oxc_ast::ast::{
     ArrowFunctionExpression, BinaryExpression, BinaryOperator, BlockStatement, CallExpression,
     CatchClause, ConditionalExpression, DoWhileStatement, Expression, ForInStatement,
     ForOfStatement, ForStatement, Function, IdentifierReference, IfStatement, StaticBlock,
-    SwitchCase, TSType, TaggedTemplateExpression, UnaryExpression, UnaryOperator,
-    VariableDeclaration, WhileStatement,
+    StaticMemberExpression, SwitchCase, TSType, TaggedTemplateExpression, UnaryExpression,
+    UnaryOperator, VariableDeclaration, WhileStatement,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
@@ -27,10 +27,22 @@ impl<'a> Visit<'a> for BodyWalker<'a, '_> {
 
     fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
         if self.is_rest_name(id.name.as_str()) {
-            self.helper.rest_used = true;
+            self.helper.rest_uses.push((id.span.start, id.span.end));
         }
         if let Some(tracked) = self.lookup_tracked(id.name.as_str()).cloned() {
-            self.mark_unresolved(tracked.origin);
+            self.mark_unresolved(tracked.origin, id.span);
+        }
+    }
+
+    // A bound value like options.id does not expose options.query.
+    fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
+        if let Some((origin, _)) = resolve_tracked_expr(self, &member.object).and_then(|base| {
+            base.origin
+                .member(member.property.name.as_str(), base.callable_only)
+        }) {
+            self.mark_unresolved(origin, member.span);
+        } else {
+            walk::walk_static_member_expression(self, member);
         }
     }
 

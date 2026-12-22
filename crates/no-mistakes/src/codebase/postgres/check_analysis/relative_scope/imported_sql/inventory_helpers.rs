@@ -2,7 +2,7 @@ use super::locate::Locator;
 use super::program::Shared;
 use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::postgres::embedded::walk::inventory_helpers::{
-    InventoryHelperCall, InventoryHelperInvocation,
+    GapPath, InventoryHelperCall, InventoryHelperInvocation,
 };
 use crate::codebase::postgres::{
     EmbeddedSqlCall, EmbeddedSqlFileFacts, EmbeddedSqlKind, EmbeddedSqlOptions,
@@ -18,6 +18,8 @@ struct Batch {
     profile: usize,
     span: (u32, u32),
     calls: Vec<InventoryHelperCall>,
+    gaps: Vec<GapPath>,
+    result_type: Option<(u32, u32)>,
     covered: bool,
 }
 
@@ -38,6 +40,13 @@ pub(super) fn project(
             .1;
         if batch.covered {
             embedded.inventory_helpers.covered_spans.insert(batch.span);
+            if let Some(range) = batch.result_type {
+                embedded
+                    .inventory_helpers
+                    .result_types
+                    .insert(batch.span, range);
+            }
+            embedded.inventory_helpers.gap_paths.extend(batch.gaps);
             embedded.inventory_helper_calls.extend(batch.calls);
         }
         embedded.inventory_helper_invocations.clear();
@@ -65,6 +74,7 @@ fn collect_batches(
                             && call.execution_range == span
                             && !call.is_unanalyzable()
                     });
+                let mut gaps = Vec::new();
                 batches.push(Batch {
                     path: path.clone(),
                     profile,
@@ -72,8 +82,10 @@ fn collect_batches(
                     calls: if proven {
                         Vec::new()
                     } else {
-                        resolve_chunk(shared, path, options, chunk)
+                        resolve_chunk(shared, path, options, chunk, &mut gaps)
                     },
+                    gaps,
+                    result_type: chunk[0].call.result_type_range,
                     covered: !proven,
                 });
             }
@@ -94,17 +106,18 @@ fn resolve_chunk(
     path: &Path,
     options: &EmbeddedSqlOptions,
     chunk: &[InventoryHelperInvocation],
+    gaps: &mut Vec<GapPath>,
 ) -> Vec<InventoryHelperCall> {
     if chunk.iter().any(|item| item.call.callback_transport) {
         return Vec::new();
     }
     let template = &chunk[0].call;
     let mut out = Vec::new();
-    let mut unresolved = false;
+    let mut route = vec![(path.to_owned(), chunk[0].span)];
     let mut seen_sql: FxHashSet<(PathBuf, (u32, u32))> = FxHashSet::default();
     for item in chunk {
         let (Some(callee), Some(slot)) = (&item.callee, &item.slot) else {
-            unresolved = true;
+            gaps.push(route.clone());
             continue;
         };
         let mut visited = FxHashSet::default();
@@ -114,15 +127,10 @@ fn resolve_chunk(
             visited: &mut visited,
             seen_sql: &mut seen_sql,
             out: &mut out,
-            unresolved: &mut unresolved,
+            gaps,
+            route: &mut route,
         };
         resolve::walk_helper(shared, path, callee, slot, 0, &mut ctx);
-    }
-    if unresolved {
-        out.push(InventoryHelperCall {
-            call: template.clone(),
-            origin_file: None,
-        });
     }
     out
 }

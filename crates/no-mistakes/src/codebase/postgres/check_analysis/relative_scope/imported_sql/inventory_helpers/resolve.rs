@@ -21,7 +21,8 @@ pub(super) struct ResolveCtx<'a> {
     pub visited: &'a mut FxHashSet<(PathBuf, HelperKey, ExecutorSlot)>,
     pub seen_sql: &'a mut FxHashSet<(PathBuf, (u32, u32))>,
     pub out: &'a mut Vec<InventoryHelperCall>,
-    pub unresolved: &'a mut bool,
+    pub route: &'a mut super::GapPath,
+    pub gaps: &'a mut Vec<super::GapPath>,
 }
 
 pub(super) fn walk_helper(
@@ -33,11 +34,11 @@ pub(super) fn walk_helper(
     ctx: &mut ResolveCtx<'_>,
 ) {
     if depth >= MAX_DEPTH {
-        *ctx.unresolved = true;
+        ctx.gaps.push(ctx.route.clone());
         return;
     }
     let Some((target_path, key, helper)) = lookup_helper(shared, from, callee, ctx.options) else {
-        *ctx.unresolved = true;
+        ctx.gaps.push(ctx.route.clone());
         return;
     };
     if !ctx.visited.insert((target_path.clone(), key, slot.clone())) {
@@ -47,12 +48,15 @@ pub(super) fn walk_helper(
         walk_helper(shared, &target_path, alias, slot, depth + 1, ctx);
         return;
     }
-    if helper.rest_used
-        && helper
-            .rest_param
-            .is_some_and(|rest| slot.arg_index() >= rest)
+    if helper
+        .rest_param
+        .is_some_and(|rest| slot.arg_index() >= rest)
     {
-        *ctx.unresolved = true;
+        for span in helper.rest_uses {
+            ctx.route.push((target_path.clone(), span));
+            ctx.gaps.push(ctx.route.clone());
+            ctx.route.pop();
+        }
     }
     for effect in &helper.effects {
         // Passing the whole options object to an executor is not invoking it.
@@ -60,7 +64,14 @@ pub(super) fn walk_helper(
         let recorded = matches!(effect, InventoryEffect::ForwardCall { call_span, .. }
             if helper_query(shared, &target_path, ctx.options, *call_span)
                 .is_some_and(|call| !call.lock_helper_origin));
-        match effect.resolve_for_slot(slot, recorded) {
+        let resolution = effect.resolve_for_slot(slot, recorded);
+        let span = match effect {
+            InventoryEffect::ForwardCall { call_span, .. }
+            | InventoryEffect::DirectSql { call_span, .. }
+            | InventoryEffect::Unresolved { call_span, .. } => *call_span,
+        };
+        ctx.route.push((target_path.clone(), span));
+        match resolution {
             EffectResolution::Unrelated => {}
             EffectResolution::DirectSql {
                 call_span,
@@ -77,8 +88,9 @@ pub(super) fn walk_helper(
                 depth + 1,
                 ctx,
             ),
-            EffectResolution::Unresolved => *ctx.unresolved = true,
+            EffectResolution::Unresolved => ctx.gaps.push(ctx.route.clone()),
         }
+        ctx.route.pop();
     }
 }
 
@@ -143,6 +155,10 @@ fn record_direct_sql(
     }
     let existing = helper_query(shared, target_path, ctx.options, call_span);
     if let Some(call) = existing {
+        if call.is_unanalyzable() && call.variants.is_empty() {
+            ctx.gaps.push(ctx.route.clone());
+            return;
+        }
         ctx.out.push(InventoryHelperCall {
             call: super::anchor_call(call, ctx.template),
             origin_file: Some(target_path.to_path_buf()),
@@ -162,6 +178,6 @@ fn record_direct_sql(
             origin_file: None,
         });
     } else {
-        *ctx.unresolved = true;
+        ctx.gaps.push(ctx.route.clone());
     }
 }

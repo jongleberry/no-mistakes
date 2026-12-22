@@ -57,7 +57,7 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpressi
                 });
                 continue;
             }
-            walker.mark_unresolved(tracked.origin);
+            walker.mark_unresolved(tracked.origin, call.span);
             continue;
         }
         if let Expression::ObjectExpression(obj) = unwrap_ts_wrappers(expr) {

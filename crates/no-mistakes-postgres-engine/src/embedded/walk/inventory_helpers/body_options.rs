@@ -127,7 +127,7 @@ pub(super) fn walk_options_object<'a>(
                 if prop.key.is_computed() {
                     walker.visit_property_key(&prop.key);
                 }
-                walker.mark_unresolved(tracked.origin);
+                walker.mark_unresolved(tracked.origin, call.span);
                 continue;
             }
         }

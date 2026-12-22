@@ -21,7 +21,7 @@ pub enum ExecutorOrigin {
     Param(usize),
     ParamProp(usize, String),
     /// Name bound from parameter `usize` through an unmodeled pattern (nested
-    /// destructuring, array pattern, rest, computed key, or default).
+    /// destructuring, array pattern, rest, or computed key).
     ParamUnmodeled(usize),
 }
 
@@ -71,6 +71,7 @@ pub enum InventoryEffect {
     },
     Unresolved {
         origin: ExecutorOrigin,
+        call_span: (u32, u32),
     },
 }
 
@@ -89,14 +90,11 @@ pub enum EffectResolution<'a> {
 }
 
 impl InventoryEffect {
-    /// Single decision for how an effect interacts with a caller's executor
-    /// slot. Any effect on the passed argument that is not proven matched to
-    /// the slot resolves to `Unresolved` and is never silently dropped.
     pub fn resolve_for_slot(&self, slot: &ExecutorSlot, recorded: bool) -> EffectResolution<'_> {
         let origin = match self {
             Self::DirectSql { origin, .. }
             | Self::ForwardCall { origin, .. }
-            | Self::Unresolved { origin } => origin,
+            | Self::Unresolved { origin, .. } => origin,
         };
         if origin.param_index() != slot.arg_index() {
             return EffectResolution::Unrelated;
@@ -166,14 +164,18 @@ fn origin_matches_slot(origin: &ExecutorOrigin, slot: &ExecutorSlot) -> bool {
 pub struct InventoryHelper {
     pub effects: Vec<InventoryEffect>,
     pub rest_param: Option<usize>,
-    pub rest_used: bool,
+    pub rest_uses: Vec<(u32, u32)>,
     pub alias: Option<HelperCallee>,
 }
+
+pub type GapPath = Vec<(PathBuf, (u32, u32))>;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct InventoryHelpers {
     pub top_level: FxHashMap<String, InventoryHelper>,
     pub scoped: FxHashMap<u32, InventoryHelper>,
+    pub gap_paths: Vec<GapPath>,
+    pub result_types: FxHashMap<(u32, u32), (u32, u32)>,
     pub covered_spans: FxHashSet<(u32, u32)>,
 }
 

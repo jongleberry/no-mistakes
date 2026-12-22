@@ -29,7 +29,11 @@ pub(super) fn bind_parameter(
                 else {
                     continue;
                 };
-                if let BindingPattern::BindingIdentifier(id) = &prop.value {
+                let value = match &prop.value {
+                    BindingPattern::AssignmentPattern(default) => &default.left,
+                    other => other,
+                };
+                if let BindingPattern::BindingIdentifier(id) = value {
                     scope.insert(
                         id.name.to_string(),
                         ScopeBinding::Tracked(TrackedBinding {

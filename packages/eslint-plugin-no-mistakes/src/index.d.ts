@@ -15,6 +15,9 @@ declare namespace plugin {
   export type RestrictedMemberReadsOptions = Policy.RestrictedMemberReadsOptions;
   export type FactoryTarget = Policy.FactoryTarget;
   export type RestrictedFactoryUsageOptions = Policy.RestrictedFactoryUsageOptions;
+  export type RestrictedJsxAttributeValue = Policy.RestrictedJsxAttributeValue;
+  export type RestrictedJsxTarget = Policy.RestrictedJsxTarget;
+  export type RestrictedJsxOptions = Policy.RestrictedJsxOptions;
   export type NoEagerPromiseFanoutOptions = Policy.NoEagerPromiseFanoutOptions;
   export interface NoObjectAssignErrorOptions extends Policy.NoObjectAssignErrorOptions {}
 
@@ -234,24 +237,10 @@ declare namespace plugin {
 
   export interface ReactNoUsePromiseResolveOptions extends Policy.ReactNoUsePromiseResolveOptions {}
 
-  export interface NextjsNoManualScriptTagsOptions {
-    allowInlineScriptIds?: string[];
-    allowInlineScriptIdPatterns?: string[];
-    structuredDataComponent?: string;
-    structuredDataMessage?: string;
-    unanalyzable?: RuleUnanalyzable;
-  }
+  export interface NextjsNoManualScriptTagsOptions extends Policy.NextjsNoManualScriptTagsOptions {}
 
-  export interface ServerRequireNullableFetchWrapperOptions {
-    includePathPatterns?: string[];
-    excludePathPatterns?: string[];
-    getterCalleePatterns: string[];
-    requiredWrapperCallee: string;
-    nullableReturnTypeNames?: string[];
-    inferNullableFromTopLevelEntityPath?: boolean;
-    topLevelEntityPathPatterns?: string[];
-    unanalyzable?: RuleUnanalyzable;
-  }
+  export interface ServerRequireNullableFetchWrapperOptions
+    extends Policy.ServerRequireNullableFetchWrapperOptions {}
 }
 
 export = plugin;

@@ -1,0 +1,80 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": {
+    "correctness": "off"
+  },
+  "rules": {
+    "no-mistakes/restricted-jsx": [
+      "error",
+      {
+        "targets": [
+          {
+            "element": "main",
+            "message": "The layout already owns <main>."
+          },
+          {
+            "element": "input",
+            "message": "Use Field from @acme/ui instead of raw <input>."
+          },
+          {
+            "element": "script",
+            "attribute": "type",
+            "value": "application/ld+json",
+            "message": "Use JsonLd from @acme/seo instead of a raw JSON-LD <script>."
+          },
+          {
+            "element": "script",
+            "attribute": "async",
+            "value": true,
+            "message": "Use the script loader instead of <script async>."
+          },
+          {
+            "element": "div",
+            "attribute": "tabIndex",
+            "value": -1,
+            "message": "Use FocusRegion instead of tabIndex={-1}."
+          },
+          {
+            "element": "div",
+            "attribute": "data-mode",
+            "value": null,
+            "message": "Pass an explicit data-mode instead of null."
+          },
+          {
+            "element": "svg:path",
+            "message": "Use Icon from @acme/ui instead of raw <svg:path>."
+          },
+          {
+            "source": "@acme/ui",
+            "imported": "Markdown",
+            "requiredProp": "lang",
+            "message": "Pass lang on <Markdown> from @acme/ui."
+          },
+          {
+            "source": "@acme/ui",
+            "imported": "default",
+            "requiredProp": "lang",
+            "message": "Pass lang on default <Markdown> from @acme/ui."
+          },
+          {
+            "source": "@acme/legacy",
+            "imported": "LegacyBanner",
+            "message": "Use Banner from @acme/ui instead of <LegacyBanner>."
+          },
+          {
+            "source": "@acme/ui",
+            "imported": "Alert",
+            "attribute": "tone",
+            "value": "raw",
+            "message": "Use an explicit Alert tone instead of raw."
+          }
+        ]
+      }
+    ]
+  }
+}

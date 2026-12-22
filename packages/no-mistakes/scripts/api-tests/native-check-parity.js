@@ -10,6 +10,7 @@ async function assertNativeCheckParity({
   fixtureRelativeDir,
   configName,
   tempPrefix,
+  staticProjects = false,
   verify,
 }) {
   const cjs = require("../../index.js");
@@ -18,7 +19,10 @@ async function assertNativeCheckParity({
   assert.equal(esm.analyzeProject, cjs.analyzeProject);
   const directory = await mkdtemp(join(tmpdir(), tempPrefix));
   const project = join(directory, "project");
+  const originalPath = process.env.PATH;
   try {
+    // The isolated Vitest fork and its CLI child must see the same project facts.
+    if (staticProjects) process.env.PATH = "";
     await cp(join(__dirname, fixtureRelativeDir), project, { recursive: true });
     const root = await realpath(project);
     const cli =
@@ -46,6 +50,10 @@ async function assertNativeCheckParity({
       normalizeCheckFailurePaths(report),
     );
   } finally {
+    if (staticProjects) {
+      if (originalPath === undefined) delete process.env.PATH;
+      else process.env.PATH = originalPath;
+    }
     await rm(directory, { recursive: true, force: true });
   }
 }

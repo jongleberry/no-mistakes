@@ -1,0 +1,10 @@
+effort: max
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: Npgsql
+      include: ['src/**/*.cs']
+      executorNames: [ExecuteReader, ExecuteReaderAsync, ExecuteNonQueryAsync, ExecuteScalar]
+      executorTypeNames: [NpgsqlDataSource]
+      unanalyzableSql: fail

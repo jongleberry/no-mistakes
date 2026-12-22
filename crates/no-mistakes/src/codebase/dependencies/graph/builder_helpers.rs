@@ -153,11 +153,7 @@ fn merge_language_frontend_edges(
         session,
         FrontendEdgeFlags::new(inputs.plan.correspondence_frontends, inputs.plan.rust_test_plan),
     );
-    for (from, to, _) in &edges {
-        forward.entry(from.clone()).or_default();
-        forward.entry(to.clone()).or_default();
-    }
-    merge_edges(forward, reverse, edges);
+    merge_seeded_edges(forward, reverse, edges);
 }
 
 fn collect_terraform_edges_for_plan(inputs: &GraphEdgeBuildInputs<'_>) -> Vec<Edge> {
@@ -170,25 +166,6 @@ fn collect_terraform_edges_for_plan(inputs: &GraphEdgeBuildInputs<'_>) -> Vec<Ed
         inputs.config_options,
         &inputs.interner,
     )
-}
-
-fn sort_adjacency_lists(forward: &mut EdgeMap, reverse: &mut EdgeMap) {
-    // Each map entry is independent, so normalize both directional views in
-    // parallel before the final source-ordered flatten assigns ordinals.
-    let normalize = |adj: &mut Vec<(NodeId, EdgeKind)>| {
-        adj.sort_by_cached_key(|(n, k)| adjacency_sort_key(n, *k));
-        adj.dedup();
-    };
-    crate::perf_trace::trace("graph.forward_adjacency_normalization", || {
-        forward
-            .par_iter_mut()
-            .for_each(|(_, adjacent)| normalize(adjacent));
-    });
-    crate::perf_trace::trace("graph.reverse_adjacency_normalization", || {
-        reverse
-            .par_iter_mut()
-            .for_each(|(_, adjacent)| normalize(adjacent));
-    });
 }
 
 fn push_route_ref_edge(edges: &mut Vec<Edge>, source: &Path, target: &Path, interner: &PathInterner) {

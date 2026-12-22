@@ -3,8 +3,7 @@ use std::sync::Arc;
 
 use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
 use crate::codebase::postgres::{
-    EmbeddedSqlCall, EmbeddedSqlFileFacts, EmbeddedSqlKind, EmbeddedSqlOptions, EmbeddedSqlVariant,
-    SchemaCatalog,
+    EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlOptions, EmbeddedSqlVariant, SchemaCatalog,
 };
 use crate::codebase::ts_source::{FileInventory, SourceStore};
 
@@ -56,45 +55,17 @@ fn facts(path: &Path, profile: &EmbeddedSqlOptions, calls: Vec<EmbeddedSqlCall>)
         Ok(Arc::new(SchemaCatalog::default())),
     );
     let mut file = CheckFileFacts::default();
-    file.postgres_mut().embedded_sql.push((
-        profile.clone(),
-        EmbeddedSqlFileFacts {
-            forwarded_sql_slots: Default::default(),
-            lock_helper_summaries: Default::default(),
-            imported_lock_helpers: Default::default(),
-            inventory_helpers: Default::default(),
-            inventory_helper_invocations: Default::default(),
-            inventory_helper_calls: Default::default(),
-            transaction_callbacks: Default::default(),
-            path: path.to_path_buf(),
-            executor_bindings: Vec::new(),
-            calls,
-            call_spans: Vec::new(),
-            exported_helpers: Default::default(),
-            exported_constants: Default::default(),
-            exported_const_records: Default::default(),
-            imported_record_escapes: Vec::new(),
-            exported_programs: Default::default(),
-            pending_imported: Vec::new(),
-            imported_call_lines: Default::default(),
-            source_comment_spans: Vec::new(),
-            rust: None,
-            fragments: Vec::new(),
-            fragment_sites: Vec::new(),
-            fragment_variants: Vec::new(),
-            call_fragments: Default::default(),
-            runtime_loop_appends: Vec::new(),
-            param_append_fragments: Vec::new(),
-            matched_factory_names: Vec::new(),
-            matched_type_names: Vec::new(),
-            pending_relative: Default::default(),
-            undeclared_executor_types: Vec::new(),
-            unproven_member_queries: Vec::new(),
-            postgres_rule_ids: Vec::new(),
-            record_unproven_spans: true,
-            ratchet_unproven: None,
-        },
-    ));
+    file.postgres_mut().embedded_sql.push((profile.clone(), {
+        let source = std::fs::read_to_string(path).unwrap();
+        let mut embedded = crate::codebase::postgres::extract_embedded_sql_from_source(
+            path,
+            &source,
+            &EmbeddedSqlOptions::configured("@example/db", &[]),
+        );
+        assert_eq!(embedded.calls.len(), calls.len());
+        embedded.calls = calls;
+        embedded
+    }));
     facts.ts.insert(path.to_path_buf(), Arc::new(file));
     facts.postgres_mut().embedded.insert(
         (path.to_path_buf(), profile.clone()),
@@ -107,7 +78,14 @@ fn scan(
     opts: &super::super::CompiledOptions,
     calls: Vec<EmbeddedSqlCall>,
 ) -> anyhow::Result<Vec<super::super::RuleFinding>> {
-    let path = PathBuf::from("src/gap.ts");
+    let fixture = if calls.len() == 1 {
+        "ordering-missing-variant.ts"
+    } else {
+        "ordering-missing-insert.ts"
+    };
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-facts/source")
+        .join(fixture);
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(std::slice::from_ref(
         &path,
     ))));

@@ -93,9 +93,8 @@ export function lockRows(ids: string[]) {
 ```
 
 Fix: add `ORDER BY` so every locker visits rows in the same order, add
-`SKIP LOCKED` when skipping already-locked rows is correct, or put
-`/* deadlock-safe: ... */` or `-- deadlock-safe` in a comment within 200
-bytes before the call when a unique key makes the lock single-row. A marker must
+`SKIP LOCKED` when skipping already-locked rows is correct, or put a
+`/* deadlock-safe: ... */` comment on the statement, or `-- deadlock-safe` in the SQL text, when a unique key makes the lock single-row. A marker must
 be in an actual comment; comment-like text inside a JS or SQL string is inert.
 
 ```ts
@@ -109,8 +108,7 @@ query(`SELECT * FROM t WHERE id = ANY($1) FOR UPDATE`);
 For complete SQL alternatives, a configured `safeDirective` inside branch SQL
 authorizes only versions containing that comment. A marker in a shared SQL
 prefix applies to every version that includes the prefix. An executor-level
-source comment within 200 bytes before the actual invocation covers the whole
-call.
+source comment covers all alternatives of that invocation.
 
 Use `no-mistakes-disable-next-line postgres-lock-ordering` or
 `no-mistakes-disable-line` for a one-off, or `no-mistakes-disable-file`
@@ -279,11 +277,17 @@ is decoded lossily, so a stray byte alone does not drop a file.
 ## Rust SQLx files
 
 With `importSpecifier: sqlx`, `.rs` files that `include` selects are checked per
-statement. The safe directive must be a `/* deadlock-safe: reason */` block
-comment before the call (as in TypeScript); `//` comments are not directives. A
-directive waives every call that starts within 200 bytes after it, so one
-comment can also exempt a second call in that window; `postgres-conflict-ordering`
-shares the same lookback.
+statement. In Rust and TypeScript, put a `/* deadlock-safe: reason */` block
+comment directly above the statement, inside the call, or trailing the statement.
+When a Rust SQLx query is built in one statement and awaited in a later one, a
+marker on either the construction statement or every proven `.await` statement of
+that query waives it.
+A marker above a wrapped statement applies to the first outer executor.
+A trailing marker applies to the outer executor that finishes last. A nested
+executor needs its own marker. Neither placement crosses a function boundary
+or a blank line.
+Source `//` comments are not directives. SQL comments stay local to the
+alternatives containing them.
 `unanalyzableSql` decides what a gap costs, as it does for TypeScript: `fail`
 (default) reports it as an error, `advise` records an advisory and `ignore`
 drops it. A gap is dynamic SQL (an `unanalyzable` finding on the statement) or a

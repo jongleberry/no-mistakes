@@ -72,6 +72,7 @@ pub(super) fn record_statements(statements: &[Statement<'_>], visitor: &mut Scop
             _ => {}
         }
     }
+    visitor.seed_selecting_operands_in_statements(statements);
 }
 
 /// Binds a nested function declaration's own name into its enclosing scope,

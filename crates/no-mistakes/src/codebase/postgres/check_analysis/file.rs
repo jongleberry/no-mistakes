@@ -139,3 +139,20 @@ pub(crate) fn literal_import_specifiers(
     specifiers.dedup();
     specifiers
 }
+
+fn lock_syntax(
+    embedded: &[(EmbeddedSqlOptions, EmbeddedSqlFileFacts)],
+    source: &str,
+    program: &oxc_ast::ast::Program<'_>,
+) -> Option<LockReasonSyntax> {
+    embedded
+        .iter()
+        .flat_map(|(_, file)| &file.postgres_rule_ids)
+        .any(|id| {
+            matches!(
+                id.as_str(),
+                "postgres-lock-reason" | "postgres-lock-ordering" | "postgres-conflict-ordering"
+            )
+        })
+        .then(|| LockReasonSyntax::collect(source, program))
+}

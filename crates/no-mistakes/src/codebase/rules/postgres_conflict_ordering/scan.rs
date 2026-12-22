@@ -43,14 +43,25 @@ pub(super) fn scan_with_sources(
                 )
             })?;
         let rel = relative_slash_path(root, &file.path);
-        let source =
-            no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path)
-                .unwrap_or_default();
+        let (source, waivers) = match crate::codebase::rules::postgres_lock_ordering::ordering_input(
+            root,
+            sources,
+            prepared,
+            file,
+            RULE_ID,
+            &opts.safe_directive,
+        ) {
+            Ok(input) => input,
+            Err(gap) => {
+                findings.push(*gap);
+                continue;
+            }
+        };
         let statements = crate::codebase::rules::index_sql_variants(
             prepared.postgres_statements(path, Some(&opts.embedded))?,
         );
         if facts.wants_sql_verdicts() {
-            verdicts::record(&rel, &source, file, opts, catalog, &statements, facts);
+            verdicts::record(&rel, &waivers, file, opts, catalog, &statements, facts);
         }
         let mut residual_reported = None;
         for (call_index, variant_index, original, call) in
@@ -67,15 +78,12 @@ pub(super) fn scan_with_sources(
                 })
         {
             if has_safe_variant_directive(
-                &source,
-                file.call_spans.get(call_index).map_or(0, |span| span.0),
-                &file.source_comment_spans,
+                waivers[call_index],
                 call.sql_text.as_deref().unwrap_or_default(),
                 &opts.safe_directive,
             ) {
                 continue;
             }
-            let sql = call.sql_text.as_deref();
             // Retained alternatives are complete statements even when more
             // outcomes remain. Check them, and report the residual separately.
             if should_report_residual(
@@ -87,24 +95,7 @@ pub(super) fn scan_with_sources(
                 residual_reported = Some(call_index);
                 findings.push(unanalyzable_sql(&rel, call.line, DYNAMIC_INSERT_MESSAGE));
             }
-            if call.kind == EmbeddedSqlKind::Dynamic && call.variants.is_empty() {
-                if opts.fail_unanalyzable && recovered_sql_needs_insert_check(sql) {
-                    findings.push(unanalyzable_sql(
-                        &rel,
-                        call.line,
-                        if sql.is_none() {
-                            OPAQUE_SQL_MESSAGE
-                        } else {
-                            DYNAMIC_INSERT_MESSAGE
-                        },
-                    ));
-                }
-                continue;
-            }
-            let Some(sql) = sql else {
-                if opts.fail_unanalyzable {
-                    findings.push(unanalyzable_sql(&rel, call.line, OPAQUE_SQL_MESSAGE));
-                }
+            let Some(sql) = checkable_sql(&call, opts, &rel, &mut findings) else {
                 continue;
             };
             // Conflict-only preparation omits exact statements without a possible
@@ -162,6 +153,30 @@ pub(super) fn scan_with_sources(
     sql_sources::scan(root, opts, files, sources, catalog, &mut findings, facts)?;
     findings.sort();
     Ok(findings)
+}
+
+fn checkable_sql<'a>(
+    call: &'a crate::codebase::postgres::EmbeddedSqlCall,
+    opts: &CompiledOptions,
+    rel: &str,
+    findings: &mut crate::codebase::rules::PostgresFindings,
+) -> Option<&'a str> {
+    let sql = call.sql_text.as_deref();
+    if call.kind == EmbeddedSqlKind::Dynamic && call.variants.is_empty() {
+        if opts.fail_unanalyzable && recovered_sql_needs_insert_check(sql) {
+            let message = if sql.is_none() {
+                OPAQUE_SQL_MESSAGE
+            } else {
+                DYNAMIC_INSERT_MESSAGE
+            };
+            findings.push(unanalyzable_sql(rel, call.line, message));
+        }
+        return None;
+    }
+    if sql.is_none() && opts.fail_unanalyzable {
+        findings.push(unanalyzable_sql(rel, call.line, OPAQUE_SQL_MESSAGE));
+    }
+    sql
 }
 
 fn unanalyzable_sql(rel: &str, line: u32, message: &'static str) -> RuleFinding {

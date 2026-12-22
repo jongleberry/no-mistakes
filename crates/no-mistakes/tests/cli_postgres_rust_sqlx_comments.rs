@@ -200,3 +200,227 @@ fn rust_sqlx_lock_reason_needs_a_reason_for_each_sibling_snapshot() {
     expected.sort();
     assert_eq!(findings(&report["reasons"]), expected);
 }
+
+#[test]
+fn ordering_directive_binding_snapshot() {
+    for rule in ["postgres-lock-ordering", "postgres-conflict-ordering"] {
+        for language in ["rs", "ts"] {
+            let name = format!("directive-binding-{language}");
+            let root = rules_path(rule, "fixture", &name);
+            let report = assert_saved_fixture_report(
+                &format!("{rule}-{name}").replace('-', "_"),
+                &[("ordering", root.clone(), root.join(".no-mistakes.yml"))],
+                &[],
+                &["--include-sql-verdicts"],
+            );
+            let lines: Vec<_> = findings(&report["ordering"])
+                .into_iter()
+                .map(|(_, line, _)| line)
+                .collect();
+            let shift = u64::from(language == "ts");
+            assert_eq!(
+                lines,
+                [4, 7, 10, 20, 25, 29, 32, 38].map(|line| line + shift)
+            );
+        }
+    }
+}
+
+// Each source except local, recovered and unrelated exercises above, inline,
+// inside, trailing, blank gap and intervening comment, in that order. Keep
+// sibling calls on distinct lines.
+#[test]
+fn ordering_statement_waivers_snapshot() {
+    let expected: &[(&str, &[u64])] = &[
+        ("src/array.ts", &[7, 14, 21, 27, 36, 37, 46]),
+        ("src/assigned.ts", &[28]),
+        ("src/awaited.ts", &[23]),
+        ("src/callback.ts", &[6, 12, 24, 32, 40]),
+        ("src/chain.ts", &[31]),
+        ("src/closure.ts", &[6, 11, 21, 28, 35]),
+        ("src/exported.ts", &[19]),
+        ("src/field.ts", &[28]),
+        ("src/local.ts", &[]),
+        ("src/nested.ts", &[6, 12, 18, 24, 31, 32, 40]),
+        ("src/plain.ts", &[23]),
+        ("src/recovered.ts", &[6]),
+        ("src/returned.ts", &[32]),
+        ("src/unrelated.ts", &[5, 6]),
+        ("src/array.rs", &[5, 12, 19, 25, 34, 35, 44]),
+        ("src/assigned.rs", &[26]),
+        ("src/awaited.rs", &[21]),
+        ("src/callback.rs", &[4, 10, 22, 30, 38]),
+        ("src/chain.rs", &[33]),
+        ("src/closure.rs", &[4, 9, 19, 26, 33]),
+        ("src/deferred.rs", &[30]),
+        ("src/exported.rs", &[26]),
+        ("src/field.rs", &[30]),
+        ("src/local.rs", &[]),
+        ("src/nested.rs", &[4, 10, 16, 22, 29, 30, 38]),
+        ("src/plain.rs", &[21]),
+        ("src/returned.rs", &[30]),
+    ];
+    for rule in ["postgres-lock-ordering", "postgres-conflict-ordering"] {
+        for lang in ["rs", "ts"] {
+            let name = format!("directive-statements-{lang}");
+            let root = rules_path(rule, "fixture", &name);
+            let report = assert_saved_fixture_report(
+                &format!("{rule}-{name}").replace('-', "_"),
+                &[("ordering", root.clone(), root.join(".no-mistakes.yml"))],
+                &[],
+                &[],
+            );
+            let found = findings(&report["ordering"]);
+            for &(file, lines) in expected.iter().filter(|(file, _)| file.ends_with(lang)) {
+                let actual: Vec<_> = found
+                    .iter()
+                    .filter(|(path, ..)| path == file)
+                    .map(|(_, line, _)| *line)
+                    .collect();
+                assert_eq!(actual, lines, "{rule}: {file}");
+            }
+        }
+    }
+}
+
+#[test]
+fn ordering_deferred_await_waivers_snapshot() {
+    for (rule, violation, unanalyzable) in [
+        ("postgres-lock-ordering", "lock-ordering", "unanalyzable"),
+        (
+            "postgres-conflict-ordering",
+            "missing-canonical-order",
+            "unanalyzable-sql",
+        ),
+    ] {
+        let root = rules_path(rule, "fixture", "directive-deferred-rs");
+        let report = assert_saved_fixture_report(
+            &format!("{rule}_directive_deferred_rs").replace('-', "_"),
+            &[("ordering", root.clone(), root.join(".no-mistakes.yml"))],
+            &[],
+            &["--include-sql-verdicts"],
+        );
+        let mut expected = Vec::new();
+        for (file, lines) in [
+            ("src/locals.rs", &[18_u64, 42, 49, 56, 58, 65, 83][..]),
+            ("src/builders_and_clones.rs", &[26, 62, 69][..]),
+            (
+                "src/helpers_and_forwarding.rs",
+                &[12, 16, 21, 23, 52, 72, 76, 84, 88, 102][..],
+            ),
+            (
+                "src/same_statement.rs",
+                &[5, 12, 18, 27, 36, 43, 55, 60, 70, 71][..],
+            ),
+        ] {
+            for &line in lines {
+                expected.push((file.to_owned(), line, violation.to_owned()));
+            }
+        }
+        expected.push((
+            "src/builders_and_clones.rs".to_owned(),
+            20,
+            unanalyzable.to_owned(),
+        ));
+        expected.sort();
+        assert_eq!(findings(&report["ordering"]), expected, "{rule}");
+
+        let verdicts = report["ordering"]["report"]["sqlVerdicts"]
+            .as_array()
+            .unwrap();
+        assert_eq!(verdicts.len(), 61, "{rule}");
+        let count = |status: &str, evidence: Option<&str>| {
+            verdicts
+                .iter()
+                .filter(|v| {
+                    v["status"].as_str() == Some(status) && v["evidence"].as_str() == evidence
+                })
+                .count()
+        };
+        assert_eq!(
+            count("proven-clear", Some("policy-exemption")),
+            29,
+            "{rule}"
+        );
+        assert_eq!(count("proven-clear", Some("exact")), 1, "{rule}");
+        assert_eq!(count("violation", Some("exact")), 30, "{rule}");
+        assert_eq!(count("abstain", None), 1, "{rule}");
+    }
+}
+
+#[test]
+fn ordering_control_header_waivers_snapshot() {
+    let ts_files: &[(&str, &[u64])] = &[
+        (
+            "src/headers.ts",
+            &[4, 9, 24, 29, 44, 49, 64, 69, 84, 89, 104, 111],
+        ),
+        ("src/with.ts", &[4, 9, 22]),
+        (
+            "src/branches_and_unbraced.ts",
+            &[
+                7, 12, 14, 31, 41, 47, 54, 64, 87, 95, 116, 118, 124, 126, 128, 130,
+            ],
+        ),
+    ];
+    let rs_files: &[(&str, &[u64])] = &[
+        (
+            "src/headers.rs",
+            &[2, 7, 22, 27, 42, 47, 62, 67, 82, 87, 102, 110, 128, 133],
+        ),
+        (
+            "src/branches_and_callbacks.rs",
+            &[2, 12, 18, 25, 32, 42, 64, 70, 78, 98, 111],
+        ),
+    ];
+    for (rule, violation) in [
+        ("postgres-lock-ordering", "lock-ordering"),
+        ("postgres-conflict-ordering", "missing-canonical-order"),
+    ] {
+        for (lang, expected_files, (total, waived, violations)) in [
+            ("ts", ts_files, (55_usize, 23_usize, 31_usize)),
+            ("rs", rs_files, (48_usize, 22_usize, 25_usize)),
+        ] {
+            let fixture = format!("directive-control-{lang}");
+            let root = rules_path(rule, "fixture", &fixture);
+            let report = assert_saved_fixture_report(
+                &format!("{rule}_{fixture}").replace('-', "_"),
+                &[("ordering", root.clone(), root.join(".no-mistakes.yml"))],
+                &[],
+                &["--include-sql-verdicts"],
+            );
+            let mut expected = Vec::new();
+            for &(file, lines) in expected_files {
+                for &line in lines {
+                    expected.push((file.to_owned(), line, violation.to_owned()));
+                }
+            }
+            expected.sort();
+            assert_eq!(findings(&report["ordering"]), expected, "{rule} ({lang})");
+
+            let verdicts = report["ordering"]["report"]["sqlVerdicts"]
+                .as_array()
+                .unwrap();
+            assert_eq!(verdicts.len(), total, "{rule} ({lang})");
+            let count = |status: &str, evidence: Option<&str>| {
+                verdicts
+                    .iter()
+                    .filter(|v| {
+                        v["status"].as_str() == Some(status) && v["evidence"].as_str() == evidence
+                    })
+                    .count()
+            };
+            assert_eq!(
+                count("proven-clear", Some("policy-exemption")),
+                waived,
+                "{rule} ({lang})"
+            );
+            assert_eq!(count("proven-clear", Some("exact")), 1, "{rule} ({lang})");
+            assert_eq!(
+                count("violation", Some("exact")),
+                violations,
+                "{rule} ({lang})"
+            );
+        }
+    }
+}

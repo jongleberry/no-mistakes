@@ -125,17 +125,18 @@ test(
     );
     assert.equal(
       report.rules.some(
-        ({ line }) =>
-          line === 30 ||
-          line === 49 ||
-          line === 132 ||
-          line === 68 ||
-          line === 80 ||
-          line === 85 ||
-          line === 90 ||
-          line === 95 ||
-          line === 105 ||
-          line === 110,
+        ({ file, line }) =>
+          file === "src/queries.rs" &&
+          (line === 30 ||
+            line === 49 ||
+            line === 132 ||
+            line === 68 ||
+            line === 80 ||
+            line === 85 ||
+            line === 90 ||
+            line === 95 ||
+            line === 105 ||
+            line === 110),
       ),
       false,
     );

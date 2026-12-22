@@ -1,0 +1,26 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      aliases:
+        - object: column:valid_num_nonnulls.target_id
+          reason: generated COALESCE over topic_id and feed_id
+        - object: column:valid_num_nulls.target_id
+          reason: generated COALESCE over three foreign keys
+        - object: column:valid_xor.target_id
+          reason: generated COALESCE with boolean xor check
+        - object: column:valid_or_branches.target_id
+          reason: generated COALESCE with disjoint branch check
+        - object: column:miss_no_check.target_id
+          reason: missing one-target check
+        - object: column:miss_unvalidated_check.target_id
+          reason: unvalidated one-target check
+        - object: column:miss_no_fk.target_id
+          reason: orphan_id lacks a foreign key
+        - object: column:miss_both.target_id
+          reason: missing both foreign keys and one-target check
+        - object: column:miss_unrecognized.target_id
+          reason: literal fallback is not a column alias

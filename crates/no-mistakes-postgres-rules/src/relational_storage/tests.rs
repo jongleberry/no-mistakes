@@ -157,6 +157,15 @@ fn classify_prefers_uuid_arrays_then_unknown_identifiers_and_json() {
     assert!(types::matches_enum("priority", &enums));
 }
 
+fn alias_matches(table: &CatalogTable, column: &str) -> bool {
+    matches!(
+        alias::check_alias(None, table, column),
+        alias::AliasCheck::Matched
+    )
+}
+
 include!("tests_aliases.rs");
+
+include!("tests_complex_aliases.rs");
 
 include!("tests_options.rs");

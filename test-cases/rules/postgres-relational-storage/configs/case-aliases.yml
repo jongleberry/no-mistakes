@@ -1,0 +1,22 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      aliases:
+        - object: column:valid_threads.root_id
+          reason: self-root generated alias
+        - object: column:valid_omitted_else.root_id
+          reason: self-root generated alias with omitted ELSE
+        - object: column:valid_is_not_null.root_id
+          reason: self-root generated alias with IS NOT NULL branch
+        - object: column:miss_no_fk.root_id
+          reason: parent_id has no self-reference foreign key
+        - object: column:miss_unvalidated_fk.root_id
+          reason: self-reference foreign key is not validated
+        - object: column:miss_composite_pk.root_id
+          reason: id is part of a composite primary key
+        - object: column:miss_unrecognized_else.root_id
+          reason: non-null ELSE branch is unrecognized

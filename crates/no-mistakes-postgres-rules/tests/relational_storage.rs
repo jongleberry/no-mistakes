@@ -1,5 +1,6 @@
-use no_mistakes_postgres_engine::SchemaCatalog;
+use no_mistakes_postgres_engine::{SchemaCatalog, SchemaState};
 use no_mistakes_postgres_rules::relational_storage::{compile, evaluate, Compiled, Options};
+use no_mistakes_postgres_sql::extract_migration_facts;
 use serde::Deserialize;
 use std::path::PathBuf;
 
@@ -43,6 +44,19 @@ fn messages(name: &str, config: &str) -> Vec<String> {
     let json = std::fs::read_to_string(fixture(name).join("schema.json")).unwrap();
     let catalog = SchemaCatalog::from_json(&json).unwrap();
     evaluate(&compiled, &catalog, "schema.json")
+        .into_iter()
+        .map(|finding| finding.message)
+        .collect()
+}
+
+fn sql_messages(name: &str, config: &str) -> Vec<String> {
+    let compiled = compile_config(config).unwrap();
+    let ddl = std::fs::read_to_string(fixture(name).join("schema.sql")).unwrap();
+    let mut migration = extract_migration_facts(&ddl);
+    migration.set_path(PathBuf::from("schema.sql"));
+    let state = SchemaState::from_named_files(&[("schema.sql", &migration)]);
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+    evaluate(&compiled, &catalog, "schema.sql")
         .into_iter()
         .map(|finding| finding.message)
         .collect()
@@ -166,8 +180,111 @@ fn bad_configs_fail_during_option_parsing_or_compilation() {
         ("duplicate", "duplicate entry"),
         ("unknown-option", "unknown field"),
         ("empty-type", "expected a scalar type"),
+        ("conflict-json-off", "cannot be set when checkJson is false"),
+        (
+            "conflict-shared-pk",
+            "requires checkSharedPrimaryKeys: true",
+        ),
+        (
+            "conflict-both-object-pattern",
+            "cannot set both object and pattern",
+        ),
+        ("invalid-pattern-regex", "invalid regex"),
     ] {
         let error = compile_config(name).unwrap_err().to_string();
         assert!(error.contains(expected), "{name}: {error}");
     }
+}
+
+#[test]
+fn coalesce_and_case_aliases_report_exact_missing_proofs() {
+    let coalesce = sql_messages("coalesce-aliases", "coalesce-aliases");
+    for quiet in [
+        "valid_num_nonnulls.target_id",
+        "valid_num_nulls.target_id",
+        "valid_xor.target_id",
+        "valid_or_branches.target_id",
+    ] {
+        assert!(
+            coalesce.iter().all(|m| !m.contains(quiet)),
+            "{quiet}: {coalesce:#?}"
+        );
+    }
+    for expected in [
+        "valid_num_nonnulls.unlisted_target_id",
+        "no validated CHECK proves exactly one",
+        "is not validated",
+        "source column(s) orphan_id have no foreign key",
+        "source column(s) orphan_a, orphan_b have no foreign key and no validated CHECK",
+        "miss_unrecognized.target_id is not a generated foreign-key or self-root alias",
+    ] {
+        assert!(
+            coalesce.iter().any(|m| m.contains(expected)),
+            "{expected}: {coalesce:#?}"
+        );
+    }
+
+    let case = sql_messages("case-aliases", "case-aliases");
+    for quiet in [
+        "valid_threads.root_id",
+        "valid_omitted_else.root_id",
+        "valid_is_not_null.root_id",
+    ] {
+        assert!(
+            case.iter().all(|m| !m.contains(quiet)),
+            "{quiet}: {case:#?}"
+        );
+    }
+    for expected in [
+        "valid_threads.unlisted_root_id",
+        "parent_id has no validated self-reference foreign key to root_id",
+        "self-reference foreign key from parent_id to root_id is not validated",
+        "id is not the sole primary key",
+        "miss_unrecognized_else.root_id is not a generated foreign-key or self-root alias",
+    ] {
+        assert!(
+            case.iter().any(|m| m.contains(expected)),
+            "{expected}: {case:#?}"
+        );
+    }
+}
+
+#[test]
+fn shared_pks_name_patterns_pattern_exceptions_and_check_json_off() {
+    assert!(sql_messages("shared-primary-keys", "catalog-migrations").is_empty());
+    let shared = sql_messages("shared-primary-keys", "shared-primary-keys");
+    assert_eq!(shared.len(), 4, "{shared:#?}");
+    assert!(shared
+        .iter()
+        .any(|m| m.contains("column:profiles.id: column is a sole uuid primary key")));
+    assert!(shared
+        .iter()
+        .any(|m| m.contains("column:unrecognized_defaults.id")));
+    assert!(shared.iter().any(|m| m.contains(
+        "stale postgres-relational-storage sharedPrimaryKeys entry: column:ordered_items.id"
+    )));
+    assert!(shared.iter().any(|m| m.contains(
+        "stale postgres-relational-storage sharedPrimaryKeys entry: ^does_not_exist_.*\\.id$"
+    )));
+
+    let encoded = sql_messages("encoded-name-patterns", "encoded-name-patterns");
+    assert_eq!(encoded.len(), 3, "{encoded:#?}");
+    assert!(encoded
+        .iter()
+        .any(|m| m.contains("column:records.account_key: column is a text identifier")));
+    assert!(encoded.iter().any(
+        |m| m.contains("column:records.external_key: column is a character varying identifier")
+    ));
+    assert!(encoded.iter().any(|m| m
+        .contains("stale postgres-relational-storage encodedIdNamePatterns entry: ^unused_id$")));
+
+    let patterns = sql_messages("pattern-exceptions", "pattern-exceptions");
+    assert_eq!(patterns.len(), 3, "{patterns:#?}");
+    assert!(patterns
+        .iter()
+        .all(|m| m.contains("stale postgres-relational-storage")));
+
+    let no_json = sql_messages("fail", "check-json-off");
+    assert_eq!(no_json.len(), 5, "{no_json:#?}");
+    assert!(no_json.iter().all(|m| !m.contains("opaqueJson")));
 }

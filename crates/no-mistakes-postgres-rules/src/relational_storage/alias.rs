@@ -1,20 +1,78 @@
-use no_mistakes_postgres_engine::{CatalogCheck, CatalogColumn, CatalogTable};
+use super::{
+    alias_case, alias_coalesce, alias_sql, compile::Compiled, findings::RawColumn, types::Policy,
+};
+use no_mistakes_postgres_engine::{CatalogCheck, CatalogColumn, CatalogTable, SchemaCatalog};
 use no_mistakes_postgres_sql::parse_postgres_expression;
 use sqlparser::ast::{BinaryOperator, Expr, Ident};
+use std::collections::{BTreeMap, BTreeSet};
 
-pub(super) fn alias_matches(table: &CatalogTable, column: &str) -> bool {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum AliasCheck {
+    Matched,
+    Mismatch(Option<String>),
+}
+
+pub(super) fn check_aliases(
+    compiled: &Compiled,
+    catalog: &SchemaCatalog,
+    raw: &BTreeMap<String, RawColumn>,
+) -> (BTreeSet<String>, BTreeMap<String, Option<String>>) {
+    let mut shaped = BTreeSet::new();
+    let mut mismatches = BTreeMap::new();
+    for (object, column) in raw {
+        if !matches!(column.policy, Policy::Identifier(_))
+            || !compiled.aliases.iter().any(|e| e.matches_object(object))
+        {
+            continue;
+        }
+        let result = catalog
+            .logical_tables()
+            .find(|table| table.name == column.table)
+            .map_or(AliasCheck::Mismatch(None), |table| {
+                check_alias(Some(catalog), table, &column.column)
+            });
+        match result {
+            AliasCheck::Matched => {
+                shaped.insert(object.clone());
+            }
+            AliasCheck::Mismatch(detail) => {
+                mismatches.insert(object.clone(), detail);
+            }
+        }
+    }
+    (shaped, mismatches)
+}
+
+pub(super) fn check_alias(
+    catalog: Option<&SchemaCatalog>,
+    table: &CatalogTable,
+    column: &str,
+) -> AliasCheck {
     let Some(found) = find_column(table, column) else {
-        return false;
+        return AliasCheck::Mismatch(None);
     };
-    let name = found.name.clone();
-    let generated = found.generated_expression.clone();
-    let default = found.default_expression.clone();
-    expression_is_alias(table, generated.as_deref())
-        || expression_is_alias(table, default.as_deref())
+    let name = found.name.as_str();
+    let generated = found.generated_expression.as_deref();
+    let default = found.default_expression.as_deref();
+    if expression_is_alias(table, generated)
+        || expression_is_alias(table, default)
         || table
             .check_constraints
             .iter()
-            .any(|check| check_is_self_root(table, &name, check))
+            .any(|check| check_is_self_root(table, name, check))
+    {
+        return AliasCheck::Matched;
+    }
+    if let Some(expr) = generated.and_then(parse_postgres_expression) {
+        let expr = alias_sql::unwrap_nested(&expr);
+        if let Some(result) = alias_coalesce::try_check(table, name, expr) {
+            return result;
+        }
+        if let Some(result) = alias_case::try_check(catalog, table, name, expr) {
+            return result;
+        }
+    }
+    AliasCheck::Mismatch(None)
 }
 
 fn expression_is_alias(table: &CatalogTable, expression: Option<&str>) -> bool {
@@ -25,7 +83,8 @@ fn expression_is_alias(table: &CatalogTable, expression: Option<&str>) -> bool {
 }
 
 fn check_is_self_root(table: &CatalogTable, column: &str, check: &CatalogCheck) -> bool {
-    let Some(expression) = parse_postgres_expression(&strip_check(&check.definition)) else {
+    let Some(expression) = parse_postgres_expression(&alias_sql::strip_check(&check.definition))
+    else {
         return false;
     };
     has_primary_key_equality(table, column, &expression)
@@ -63,24 +122,26 @@ fn pairs_column_and_primary_key(
 }
 
 fn equality_names(left: &Expr, right: &Expr) -> Option<(Ident, Ident)> {
-    Some((column_ident(left)?, column_ident(right)?))
+    Some((
+        alias_sql::column_ident(left)?,
+        alias_sql::column_ident(right)?,
+    ))
 }
 
 fn single_column_sql(sql: &str) -> Option<Ident> {
-    column_ident(&parse_postgres_expression(sql)?)
-}
-
-fn column_ident(expression: &Expr) -> Option<Ident> {
-    match expression {
-        Expr::Nested(inner) => column_ident(inner),
-        Expr::Identifier(ident) => Some(ident.clone()),
-        Expr::CompoundIdentifier(parts) => parts.last().cloned(),
-        _ => None,
-    }
+    alias_sql::column_ident(&parse_postgres_expression(sql)?)
 }
 
 fn find_column<'a>(table: &'a CatalogTable, column: &str) -> Option<&'a CatalogColumn> {
     table.columns.iter().find(|item| item.name == column)
+}
+
+pub(super) fn resolve_column<'a>(table: &'a CatalogTable, ident: &Ident) -> Option<&'a str> {
+    table
+        .columns
+        .iter()
+        .find(|item| sql_matches_catalog(ident, &item.name))
+        .map(|item| item.name.as_str())
 }
 
 pub(super) fn is_primary_key(table: &CatalogTable, column: &str) -> bool {
@@ -88,6 +149,13 @@ pub(super) fn is_primary_key(table: &CatalogTable, column: &str) -> bool {
         .primary_key
         .as_ref()
         .is_some_and(|columns| columns.iter().any(|name| name == column))
+}
+
+pub(super) fn is_sole_primary_key(table: &CatalogTable, column: &str) -> bool {
+    table
+        .primary_key
+        .as_deref()
+        .is_some_and(|columns| columns.len() == 1 && columns[0] == column)
 }
 
 pub(super) fn is_foreign_key(table: &CatalogTable, column: &str) -> bool {
@@ -112,7 +180,7 @@ fn sql_is_foreign_key(table: &CatalogTable, ident: &Ident) -> bool {
     })
 }
 
-fn sql_matches_catalog(ident: &Ident, catalog_name: &str) -> bool {
+pub(super) fn sql_matches_catalog(ident: &Ident, catalog_name: &str) -> bool {
     if ident.quote_style.is_some() {
         ident.value == catalog_name
     } else {
@@ -127,19 +195,4 @@ pub(super) fn is_identity(identity: &Option<String>) -> bool {
             "a" | "d" | "always" | "by default"
         )
     })
-}
-
-fn strip_check(definition: &str) -> String {
-    let trimmed = definition.trim();
-    let prefix = "check";
-    if trimmed
-        .get(..prefix.len())
-        .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
-    {
-        let boundary = trimmed[prefix.len()..].chars().next();
-        if boundary.is_some_and(|ch| ch.is_whitespace() || ch == '(') {
-            return trimmed[prefix.len()..].trim_start().to_string();
-        }
-    }
-    trimmed.to_string()
 }

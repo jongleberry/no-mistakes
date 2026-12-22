@@ -31,7 +31,7 @@ pub(super) fn scan_with_sources(
     {
         let rel = relative_slash_path(root, path);
         if crate::codebase::postgres::prepared::rust_sql::supports(path, &opts.embedded)
-            && rust_gap::handle(facts, path, opts, &rel, &mut findings)
+            && rust_gap::handle(facts, sources, path, opts, &rel, &mut findings)
         {
             continue;
         }

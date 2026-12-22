@@ -1,7 +1,8 @@
+use crate::prepared::rust_sql::macros;
 use proc_macro2::Span;
 use syn::{
     punctuated::Punctuated, spanned::Spanned, visit::Visit, ExprArray, ExprCall, ExprIf, ExprMatch,
-    ExprMethodCall, ExprStruct, ExprTuple,
+    ExprMethodCall, ExprStruct, ExprTuple, Macro,
 };
 
 /// A sibling expression that is not a statement, in bytes.
@@ -25,8 +26,9 @@ pub struct Sibling {
 /// call and method-call arguments (closures included) and struct fields.
 /// A lock's comment window ends at its own sibling when a later sibling holds
 /// a lock, so a reason written for a later sibling never covers an earlier
-/// one. Sorted by start. Macro bodies are not parsed, so their arguments hold
-/// no siblings.
+/// one. Sorted by start. Macro inputs, `select!` arms included, are split by
+/// `macros::inputs`, as the SQL collector splits them. A macro body it cannot
+/// split has no siblings.
 pub fn siblings(file: &syn::File) -> Vec<Sibling> {
     let mut collector = Collector::default();
     collector.visit_file(file);
@@ -124,6 +126,19 @@ impl<'ast> Visit<'ast> for Collector {
     fn visit_expr_method_call(&mut self, expr: &'ast ExprMethodCall) {
         self.group(punctuated(&expr.args));
         syn::visit::visit_expr_method_call(self, expr);
+    }
+
+    fn visit_macro(&mut self, invocation: &'ast Macro) {
+        let Some(inputs) = macros::inputs(invocation) else {
+            return;
+        };
+        let items = inputs
+            .iter()
+            .map(|input| item(input.first, input.last, input.separator));
+        self.group(items.collect());
+        for expr in inputs.iter().flat_map(|input| &input.exprs) {
+            self.visit_expr(expr);
+        }
     }
 
     fn visit_expr_struct(&mut self, expr: &'ast ExprStruct) {

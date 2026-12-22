@@ -183,6 +183,6 @@ SELECT id FROM refunds WHERE id = $1 FOR UPDATE;
 SELECT pg_advisory_lock(42);
 ```
 
-Rust SQLx files that configuration selects are checked the same way: a `//` or `/* */` reason comment above or on the locking statement satisfies it. The reason covers its own statement, never the lock of a sibling `match` arm, branch, argument or element.
+Rust SQLx files that configuration selects are checked the same way: a `//` or `/* */` reason comment above or on the locking statement satisfies it. Every lock needs its own reason: a reason inside one sibling `match` arm, branch, argument, element, field or macro input never covers the lock of another sibling, while a reason above the whole statement covers them all.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-lock-reason.md).

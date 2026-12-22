@@ -1,5 +1,6 @@
 "use strict";
 
+const { registrationSchema } = require("./playwright-registration");
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { isFunction, unwrapExpression, unwrapTransparentParent } = require("./async-ast");
@@ -16,15 +17,9 @@ module.exports = rule(
       description: "require a user action in Playwright tests that navigate",
       recommended: false,
     },
-    schema: [
-      {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          allowTags: { type: "array", items: { type: "string" }, uniqueItems: true },
-        },
-      },
-    ],
+    schema: registrationSchema({
+      allowTags: { type: "array", items: { type: "string" }, uniqueItems: true },
+    }),
     messages: {
       missingAction:
         "This test navigates with page.goto but does not perform a user action. Add a click, fill, or other user action, or tag the test to opt out.",

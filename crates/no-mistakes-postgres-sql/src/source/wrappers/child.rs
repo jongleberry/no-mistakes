@@ -101,6 +101,7 @@ impl Context<'_, '_> {
             ordinal,
             sql: self.source.sql[span.start.offset..span.end.offset].to_string(),
             span,
+            decoded_body: None,
             facts,
         };
         finalize(&mut result.facts, &result.span);

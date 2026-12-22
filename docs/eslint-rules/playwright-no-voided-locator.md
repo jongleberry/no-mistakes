@@ -8,6 +8,18 @@ it leaves the test with no assertion or action on that element.
 statement. It stays silent when that call is the operand of `void`, or when a
 locator is stored and then discarded.
 
+## Shared fixtures
+
+`registrationPackages` selects exact import specifiers for `test`, including
+relative paths and aliases. The default is `["@playwright/test"]`. Include
+that package in a custom list to keep direct registrations. The lint follows
+renamed imports and local `test.extend({})` bindings within the file. It
+never opens the imported module.
+
+Listed modules can supply both `test` and `expect` through renamed imports,
+namespace members or static `require` bindings. Direct named assertions from
+`@playwright/test` remain available. Fixture assertions do not affect which calls this lint checks.
+
 ## Disallowed
 
 ```ts

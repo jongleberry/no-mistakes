@@ -12,6 +12,7 @@ mod registrar;
 pub(super) use registrar::fixture;
 
 pub(super) struct Syntax<'a, 'ast> {
+    pub packages: Option<&'a std::collections::BTreeSet<String>>,
     pub semantic: &'a Semantic<'ast>,
     pub imports: FxHashMap<SymbolId, ImportRef>,
     pub newlines: Vec<usize>,

@@ -124,6 +124,9 @@ pub(crate) fn collect_with_postgres(
                 &semantic.semantic,
                 &ts.imported_bindings,
                 flow_test,
+                variant
+                    .playwright
+                    .and_then(|plan| plan.flow_packages.get(path)),
             )
         })
         .filter(|facts| !facts.is_empty());

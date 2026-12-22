@@ -126,6 +126,7 @@ pub(super) fn project(
                 ordinal,
                 sql: source.sql[span.start.offset..span.end.offset].into(),
                 span,
+                decoded_body: None,
                 facts,
             });
         }

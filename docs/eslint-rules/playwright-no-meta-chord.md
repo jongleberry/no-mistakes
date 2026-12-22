@@ -41,3 +41,11 @@ a Playwright fixture or explicitly typed Locator parameter. Platform-specific su
 ## Related rules
 
 - [`playwright-literals`](playwright-literals.md)
+
+## Shared fixtures
+
+`registrationPackages` replaces the default `["@playwright/test"]` list of exact test sources.
+
+Listed modules can supply both `test` and `expect` through renamed imports,
+namespace members or static `require` bindings. Direct named assertions from
+`@playwright/test` remain available. Fixture assertions do not affect which calls this lint checks.

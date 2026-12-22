@@ -207,3 +207,31 @@ fn postgres_swift_postgresnio_construction_check_json_snapshot() {
             && finding["file"] == "Sources/DriverConstruction.swift"));
     assert!(report["advisories"].as_array().unwrap().is_empty());
 }
+
+#[test]
+fn postgres_native_bindings_check_json_snapshot() {
+    let root = rules_path("postgres-no-offset", "fixture", "native-bindings");
+    let report = assert_saved_fixture_report(
+        "postgres_native_bindings",
+        &[("native", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &report["native"]["report"];
+    assert_eq!(report["rules"].as_array().unwrap().len(), 3);
+    assert_eq!(report["advisories"].as_array().unwrap().len(), 3);
+}
+
+#[test]
+fn postgres_native_branches_check_json_snapshot() {
+    let root = rules_path("postgres-no-offset", "fixture", "native-branches");
+    let report = assert_saved_fixture_report(
+        "postgres_native_branches",
+        &[("branches", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &report["branches"]["report"];
+    assert_eq!(report["rules"].as_array().unwrap().len(), 31);
+    assert_eq!(report["advisories"].as_array().unwrap().len(), 4);
+}

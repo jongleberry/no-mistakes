@@ -1,0 +1,307 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "branches": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/Choices.cs",
+          "line": 47,
+          "message": "src/Choices.cs:47: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cmd.ExecuteReader();",
+          "target": "offset"
+        },
+        {
+          "file": "src/Exits.cs",
+          "line": 200,
+          "message": "src/Exits.cs:200: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cmd.ExecuteReader();",
+          "target": "offset"
+        },
+        {
+          "file": "src/Immutable.swift",
+          "line": 12,
+          "message": "src/Immutable.swift:12: postgres-no-offset application #1 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "conn.query(changing)",
+          "target": "offset"
+        },
+        {
+          "file": "src/Jumps.cs",
+          "line": 173,
+          "message": "src/Jumps.cs:173: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "read: cmd.ExecuteReader();",
+          "target": "offset"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/Choices.cs",
+          "line": 16,
+          "message": "src/Choices.cs:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "switch (mode) { case 1: cmd.CommandText = \"SELECT 1 OFFSET 1\"; if (flag) { break; } cmd.CommandText = \"SELECT 2\"; break; default: break; }",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/Choices.cs",
+          "line": 26,
+          "message": "src/Choices.cs:26: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "switch (mode) { case 1: cmd.CommandText = \"SELECT 1 OFFSET 1\"; while (flag) { break; } break; default: break; }",
+          "target": "offset#3"
+        },
+        {
+          "file": "src/Choices.cs",
+          "line": 36,
+          "message": "src/Choices.cs:36: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "switch (mode) { case 1: cmd.CommandText = \"SELECT 1 OFFSET 1\"; switch (mode) { default: break; } break; default: break; }",
+          "target": "offset#4"
+        },
+        {
+          "file": "src/Choices.cs",
+          "line": 46,
+          "message": "src/Choices.cs:46: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "if (flag) cmd.CommandText = \"SELECT 1 OFFSET 1\"; else cmd.CommandText = text;",
+          "target": "offset#5"
+        },
+        {
+          "file": "src/Choices.cs",
+          "line": 55,
+          "message": "src/Choices.cs:55: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "var cmd = new NpgsqlCommand(\"SELECT 1 OFFSET 1\", conn);",
+          "target": "offset#6"
+        },
+        {
+          "file": "src/Choices.cs",
+          "line": 6,
+          "message": "src/Choices.cs:6: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "switch (mode) { case 1: { cmd.CommandText = \"SELECT 1 OFFSET 1\"; break; } default: break; }",
+          "target": "offset"
+        },
+        {
+          "file": "src/Choices.cs",
+          "line": 65,
+          "message": "src/Choices.cs:65: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "var cmd = new NpgsqlCommand(\"SELECT 1 OFFSET 1\", conn);",
+          "target": "offset#7"
+        },
+        {
+          "file": "src/Exits.cs",
+          "line": 119,
+          "message": "src/Exits.cs:119: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cmd.CommandText = \"SELECT 1 OFFSET 1\";",
+          "target": "offset#6"
+        },
+        {
+          "file": "src/Exits.cs",
+          "line": 138,
+          "message": "src/Exits.cs:138: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "var cmd = new NpgsqlCommand(\"SELECT 4 OFFSET 1\", conn);",
+          "target": "offset#7"
+        },
+        {
+          "file": "src/Exits.cs",
+          "line": 148,
+          "message": "src/Exits.cs:148: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "var cmd = new NpgsqlCommand(\"SELECT 4 OFFSET 1\", conn);",
+          "target": "offset#8"
+        },
+        {
+          "file": "src/Exits.cs",
+          "line": 158,
+          "message": "src/Exits.cs:158: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "var cmd = new NpgsqlCommand(\"SELECT 4 OFFSET 1\", conn);",
+          "target": "offset#9"
+        },
+        {
+          "file": "src/Exits.cs",
+          "line": 168,
+          "message": "src/Exits.cs:168: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "var cmd = new NpgsqlCommand(\"SELECT 4 OFFSET 1\", conn);",
+          "target": "offset#10"
+        },
+        {
+          "file": "src/Exits.cs",
+          "line": 178,
+          "message": "src/Exits.cs:178: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "var cmd = new NpgsqlCommand(\"SELECT 4 OFFSET 1\", conn);",
+          "target": "offset#11"
+        },
+        {
+          "file": "src/Exits.cs",
+          "line": 188,
+          "message": "src/Exits.cs:188: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "var cmd = new NpgsqlCommand(\"SELECT 4 OFFSET 1\", conn);",
+          "target": "offset#12"
+        },
+        {
+          "file": "src/Exits.cs",
+          "line": 31,
+          "message": "src/Exits.cs:31: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cmd.CommandText = \"SELECT 1 OFFSET 1\";",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/Exits.cs",
+          "line": 53,
+          "message": "src/Exits.cs:53: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cmd.CommandText = \"SELECT 1 OFFSET 1\";",
+          "target": "offset#3"
+        },
+        {
+          "file": "src/Exits.cs",
+          "line": 75,
+          "message": "src/Exits.cs:75: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cmd.CommandText = \"SELECT 1 OFFSET 1\";",
+          "target": "offset#4"
+        },
+        {
+          "file": "src/Exits.cs",
+          "line": 9,
+          "message": "src/Exits.cs:9: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cmd.CommandText = \"SELECT 1 OFFSET 1\";",
+          "target": "offset"
+        },
+        {
+          "file": "src/Exits.cs",
+          "line": 97,
+          "message": "src/Exits.cs:97: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cmd.CommandText = \"SELECT 1 OFFSET 1\";",
+          "target": "offset#5"
+        },
+        {
+          "file": "src/Immutable.swift",
+          "line": 4,
+          "message": "src/Immutable.swift:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "let sql = \"SELECT 1 OFFSET 1\"",
+          "target": "offset"
+        },
+        {
+          "file": "src/Jumps.cs",
+          "line": 100,
+          "message": "src/Jumps.cs:100: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cmd.CommandText = \"SELECT 1 OFFSET 1\";",
+          "target": "offset#7"
+        },
+        {
+          "file": "src/Jumps.cs",
+          "line": 116,
+          "message": "src/Jumps.cs:116: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cmd.CommandText = \"SELECT 1 OFFSET 1\";",
+          "target": "offset#8"
+        },
+        {
+          "file": "src/Jumps.cs",
+          "line": 132,
+          "message": "src/Jumps.cs:132: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cmd.CommandText = \"SELECT 1 OFFSET 1\";",
+          "target": "offset#9"
+        },
+        {
+          "file": "src/Jumps.cs",
+          "line": 146,
+          "message": "src/Jumps.cs:146: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "var cmd = new NpgsqlCommand(\"SELECT 1 OFFSET 1\", conn);",
+          "target": "offset#10"
+        },
+        {
+          "file": "src/Jumps.cs",
+          "line": 159,
+          "message": "src/Jumps.cs:159: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cmd.CommandText = \"SELECT 1 OFFSET 1\";",
+          "target": "offset#11"
+        },
+        {
+          "file": "src/Jumps.cs",
+          "line": 24,
+          "message": "src/Jumps.cs:24: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "default: case 2: cmd.CommandText = \"SELECT 1 OFFSET 1\"; break;",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/Jumps.cs",
+          "line": 36,
+          "message": "src/Jumps.cs:36: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "var cmd = new NpgsqlCommand(\"SELECT 1 OFFSET 1\", conn);",
+          "target": "offset#3"
+        },
+        {
+          "file": "src/Jumps.cs",
+          "line": 52,
+          "message": "src/Jumps.cs:52: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cmd.CommandText = \"SELECT 1 OFFSET 1\";",
+          "target": "offset#4"
+        },
+        {
+          "file": "src/Jumps.cs",
+          "line": 68,
+          "message": "src/Jumps.cs:68: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cmd.CommandText = \"SELECT 1 OFFSET 1\";",
+          "target": "offset#5"
+        },
+        {
+          "file": "src/Jumps.cs",
+          "line": 8,
+          "message": "src/Jumps.cs:8: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "case 1: case 2: cmd.CommandText = \"SELECT 1 OFFSET 1\"; break;",
+          "target": "offset"
+        },
+        {
+          "file": "src/Jumps.cs",
+          "line": 84,
+          "message": "src/Jumps.cs:84: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cmd.CommandText = \"SELECT 1 OFFSET 1\";",
+          "target": "offset#6"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -19,7 +19,7 @@ pub(super) fn retain_unchanged(outer: &mut Scope, inner: &Scope) {
                 && before.transaction_valid == after.transaction_valid
             {
                 if before.sql != after.sql {
-                    before.sql = None;
+                    before.sql = vec![None];
                 }
                 return true;
             }
@@ -84,14 +84,14 @@ pub(super) fn invalidate_mutations(node: Node<'_>, source: &str, scope: &mut Sco
     scope.retain(|name, entry| {
         if let Binding::Command(command) = &mut entry.binding {
             if creations.contains(&command.creation) {
-                command.sql = None;
+                command.sql = vec![None];
             }
         }
         !removed.contains(name)
     });
 }
 
-fn collect_mutations(
+pub(super) fn collect_mutations(
     node: Node<'_>,
     source: &str,
     out: &mut BTreeSet<String>,
@@ -111,7 +111,20 @@ fn collect_mutations(
     }
 }
 
+pub(super) fn by_reference(node: Node<'_>) -> bool {
+    node.kind() == "argument"
+        && node
+            .children(&mut node.walk())
+            .any(|n| matches!(n.kind(), "ref" | "out"))
+}
+
 fn mutation_target<'a>(node: Node<'_>, source: &'a str) -> Option<(&'a str, bool)> {
+    if by_reference(node) {
+        let arg = node.named_children(&mut node.walk()).last()?;
+        if arg.kind() == "identifier" {
+            return Some((clean_ident(source.get(arg.byte_range())?), true));
+        }
+    }
     if node.kind() != "assignment_expression" {
         return None;
     }

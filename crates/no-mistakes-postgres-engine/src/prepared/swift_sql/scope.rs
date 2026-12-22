@@ -33,23 +33,6 @@ pub(super) fn collect_file_shadows(node: Node<'_>, source: &str, imports: &mut I
     }
 }
 
-pub(super) fn collect_mutations(node: Node<'_>, source: &str, out: &mut BTreeSet<String>) {
-    if node.kind() == "assignment" {
-        if let Some(target) = node
-            .child_by_field_name("target")
-            .or_else(|| node.named_child(0))
-        {
-            if let Some(name) = extract_assignable_ident(target, source) {
-                out.insert(name.to_owned());
-            }
-        }
-    }
-    let mut cursor = node.walk();
-    for child in node.named_children(&mut cursor) {
-        collect_mutations(child, source, out);
-    }
-}
-
 pub(super) fn extract_assignable_ident<'a>(node: Node<'a>, source: &'a str) -> Option<&'a str> {
     match node.kind() {
         "simple_identifier" | "identifier" => source.get(node.byte_range()).map(clean_ident),
@@ -107,5 +90,34 @@ fn collect_lambda_params<'a>(node: Node<'a>, source: &'a str, out: &mut Vec<&'a 
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
         collect_lambda_params(child, source, out);
+    }
+}
+
+pub(super) fn loop_names(node: Node<'_>, source: &str) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    let mut pending: Vec<_> = node.child_by_field_name("item").into_iter().collect();
+    while let Some(pattern) = pending.pop() {
+        for child in pattern.named_children(&mut pattern.walk()) {
+            match child.kind() {
+                "pattern" => pending.push(child),
+                "simple_identifier" if child.prev_sibling().is_none_or(|n| n.kind() != ".") => {
+                    names.insert(clean_ident(&source[child.byte_range()]).to_owned());
+                }
+                _ => {}
+            }
+        }
+    }
+    names
+}
+
+pub(super) fn assigned_value(
+    node: Node<'_>,
+    value: Option<super::types::Binding>,
+) -> Option<super::types::Binding> {
+    let mut cursor = node.walk();
+    if node.children(&mut cursor).any(|child| child.kind() == "=") {
+        value
+    } else {
+        None
     }
 }

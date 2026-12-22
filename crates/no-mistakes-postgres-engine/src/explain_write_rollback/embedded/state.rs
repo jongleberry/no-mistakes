@@ -49,8 +49,6 @@ pub(super) struct ExitStates {
     pub(super) normal: Option<FlowState>,
     pub(super) return_exit: Option<FlowState>,
     pub(super) throw_exit: Option<FlowState>,
-    pub(super) break_exit: Option<FlowState>,
-    pub(super) continue_exit: Option<FlowState>,
 }
 
 impl ExitStates {
@@ -66,15 +64,11 @@ impl ExitStates {
             normal: FlowState::join(self.normal, other.normal),
             return_exit: FlowState::join(self.return_exit, other.return_exit),
             throw_exit: FlowState::join(self.throw_exit, other.throw_exit),
-            break_exit: FlowState::join(self.break_exit, other.break_exit),
-            continue_exit: FlowState::join(self.continue_exit, other.continue_exit),
         }
     }
 
     pub(super) fn merge_all_exits(self) -> Option<FlowState> {
-        let mut out = FlowState::join(self.normal, self.return_exit);
-        out = FlowState::join(out, self.throw_exit);
-        out = FlowState::join(out, self.break_exit);
-        FlowState::join(out, self.continue_exit)
+        let out = FlowState::join(self.normal, self.return_exit);
+        FlowState::join(out, self.throw_exit)
     }
 }

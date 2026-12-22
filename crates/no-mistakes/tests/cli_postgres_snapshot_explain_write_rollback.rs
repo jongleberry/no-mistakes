@@ -28,8 +28,13 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
             ),
             (
                 "embedded_report",
-                embedded,
+                embedded.clone(),
                 rules_path(rule, "configs", "embedded-unanalyzable-report.yml"),
+            ),
+            (
+                "embedded_scoped",
+                embedded,
+                rules_path(rule, "configs", "embedded-include-exclude.yml"),
             ),
             (
                 "unanalyzable_report",
@@ -175,6 +180,9 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     assert!(embedded_files.contains(&("src/write-kinds.ts", "DELETE")));
     assert!(embedded_files.contains(&("src/write-kinds.ts", "SELECT INTO")));
     assert!(embedded_files.contains(&("src/write-kinds.ts", "CREATE TABLE AS")));
+    assert!(embedded_files.contains(&("src/loops.ts", "DELETE")));
+    assert!(embedded_files.contains(&("src/variants.ts", "DELETE")));
+    assert!(embedded_files.contains(&("src/nested/probe.ts", "DELETE")));
     assert!(embedded_files.contains(&("src/probe.js", "DELETE")));
     assert_eq!(embedded_advisories.len(), 3);
     assert!(embedded_advisories
@@ -184,6 +192,12 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
         .as_array()
         .unwrap();
     assert_eq!(embedded_report_rules.len(), embedded_rules.len() + 3);
+    let scoped_rules = reports["embedded_scoped"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert!(!scoped_rules
+        .iter()
+        .any(|f| f["file"] == "src/unsafe-forms.ts" || f["file"] == "src/probe.js"));
 }
 
 #[test]

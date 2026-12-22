@@ -40,7 +40,7 @@ pub(super) fn eval_call<'a>(
         let prefix = fact
             .sql_text
             .is_none()
-            .then(|| dynamic_prefix(call, &analyzer.const_strings))
+            .then(|| dynamic_prefix(call))
             .flatten();
         analyzer.recorded_in_fn.push((
             span,

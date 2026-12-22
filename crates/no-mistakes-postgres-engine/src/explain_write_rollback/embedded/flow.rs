@@ -5,12 +5,11 @@ pub(super) use super::state::{ExitStates, FlowState};
 use super::{EmbeddedExplainRollback, EnclosingRollbackHelper, RollbackStatus};
 use crate::embedded::EmbeddedSqlCall;
 use crate::fx::FxHashMap;
-use oxc_ast::ast::{BindingPattern, Program, Statement, VariableDeclarationKind};
+use oxc_ast::ast::{BindingPattern, Program, Statement};
 
 #[derive(Clone)]
 pub(super) enum ImportTarget {
     Named { specifier: String, export: String },
-    Namespace { specifier: String },
 }
 
 #[derive(Clone)]
@@ -33,7 +32,6 @@ pub(super) struct Analyzer<'a> {
     pub(super) call_map: &'a FxHashMap<(u32, u32), &'a EmbeddedSqlCall>,
     pub(super) imports: FxHashMap<String, ImportTarget>,
     pub(super) scopes: Vec<FxHashMap<String, u32>>,
-    pub(super) const_strings: FxHashMap<String, String>,
     pub(super) next_id: u32,
     pub(super) results: FxHashMap<(u32, u32), EmbeddedExplainRollback>,
     pub(super) active_helper: Option<ActiveHelper>,
@@ -132,8 +130,6 @@ impl<'a> Analyzer<'a> {
             exits.normal = step.normal;
             exits.return_exit = FlowState::join(exits.return_exit, step.return_exit);
             exits.throw_exit = FlowState::join(exits.throw_exit, step.throw_exit);
-            exits.break_exit = FlowState::join(exits.break_exit, step.break_exit);
-            exits.continue_exit = FlowState::join(exits.continue_exit, step.continue_exit);
         }
         exits
     }
@@ -146,13 +142,6 @@ impl<'a> Analyzer<'a> {
         let mut exits = ExitStates::normal_only(state);
         for d in &decl.declarations {
             if let Some(init) = &d.init {
-                if decl.kind == VariableDeclarationKind::Const {
-                    if let BindingPattern::BindingIdentifier(id) = &d.id {
-                        if let Some(s) = super::sql::leading_const_string(init) {
-                            self.const_strings.insert(id.name.to_string(), s);
-                        }
-                    }
-                }
                 if let Some(cur) = exits.normal.take() {
                     exits = exits.join(eval_expr(self, init, cur));
                 }
@@ -163,7 +152,9 @@ impl<'a> Analyzer<'a> {
     }
 
     pub(super) fn eval_function_decl(&mut self, func: &oxc_ast::ast::Function<'a>) {
-        let Some(body) = &func.body else { return };
+        let Some(body) = &func.body else {
+            return;
+        };
         self.scopes.push(FxHashMap::default());
         for param in &func.params.items {
             self.bind_pattern(&param.pattern);
@@ -182,7 +173,6 @@ pub(super) fn analyze_program<'a>(
         call_map,
         imports,
         scopes: vec![top_scope],
-        const_strings: FxHashMap::default(),
         next_id,
         results: FxHashMap::default(),
         active_helper: None,

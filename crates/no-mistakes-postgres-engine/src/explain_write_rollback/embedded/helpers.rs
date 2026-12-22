@@ -1,6 +1,5 @@
 //! Rollback helper callback and executor binding helpers.
-use super::expr::eval_expr;
-use super::flow::{ActiveHelper, Analyzer, FlowState, ImportTarget};
+use super::flow::{ActiveHelper, Analyzer, ImportTarget};
 use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
@@ -15,28 +14,15 @@ pub(super) fn eval_helper_callback<'a>(
     export: &str,
     callback_argument: usize,
 ) -> bool {
-    match unwrap_ts_wrappers(expr) {
-        Expression::ArrowFunctionExpression(arrow) => {
-            eval_arrow(
-                analyzer,
-                arrow,
-                Some((specifier, export, callback_argument)),
-            );
-            true
-        }
-        Expression::FunctionExpression(func) => {
-            if let Some(body) = &func.body {
-                eval_callback_body(
-                    analyzer,
-                    &func.params.items,
-                    Some((specifier, export, callback_argument)),
-                    |a, h| a.analyze_body(&body.statements, h),
-                );
-            }
-            true
-        }
-        _ => false,
-    }
+    let Expression::ArrowFunctionExpression(arrow) = unwrap_ts_wrappers(expr) else {
+        return false;
+    };
+    eval_arrow(
+        analyzer,
+        arrow,
+        Some((specifier, export, callback_argument)),
+    );
+    true
 }
 
 pub(super) fn eval_arrow<'a>(
@@ -44,27 +30,12 @@ pub(super) fn eval_arrow<'a>(
     arrow: &oxc_ast::ast::ArrowFunctionExpression<'a>,
     helper_meta: Option<(&str, &str, usize)>,
 ) {
-    eval_callback_body(
-        analyzer,
-        &arrow.params.items,
-        helper_meta,
-        |a, h| match &arrow.body {
-            ArrowFunctionBody::FunctionBody(block) => a.analyze_body(&block.statements, h),
-            other => {
-                if let Some(expr) = other.as_expression() {
-                    let prev_helper = a.active_helper.take();
-                    let prev_recorded = std::mem::take(&mut a.recorded_in_fn);
-                    a.active_helper = h;
-                    let joined = eval_expr(a, expr, FlowState::default())
-                        .merge_all_exits()
-                        .unwrap_or_default();
-                    a.finalize_recorded(joined);
-                    a.active_helper = prev_helper;
-                    a.recorded_in_fn = prev_recorded;
-                }
-            }
-        },
-    );
+    let ArrowFunctionBody::FunctionBody(block) = &arrow.body else {
+        return;
+    };
+    eval_callback_body(analyzer, &arrow.params.items, helper_meta, |a, h| {
+        a.analyze_body(&block.statements, h);
+    });
 }
 
 fn eval_callback_body<'a>(
@@ -99,24 +70,11 @@ pub(super) fn resolve_imported_callee(
     analyzer: &Analyzer<'_>,
     callee: &Expression<'_>,
 ) -> Option<(String, String)> {
-    match unwrap_ts_wrappers(callee) {
-        Expression::Identifier(id) => match analyzer.imports.get(id.name.as_str())? {
-            ImportTarget::Named { specifier, export } => Some((specifier.clone(), export.clone())),
-            ImportTarget::Namespace { .. } => None,
-        },
-        Expression::StaticMemberExpression(member) => {
-            let Expression::Identifier(obj) = unwrap_ts_wrappers(&member.object) else {
-                return None;
-            };
-            match analyzer.imports.get(obj.name.as_str())? {
-                ImportTarget::Namespace { specifier } => {
-                    Some((specifier.clone(), member.property.name.to_string()))
-                }
-                ImportTarget::Named { .. } => None,
-            }
-        }
-        _ => None,
-    }
+    let Expression::Identifier(id) = unwrap_ts_wrappers(callee) else {
+        return None;
+    };
+    let ImportTarget::Named { specifier, export } = analyzer.imports.get(id.name.as_str())?;
+    Some((specifier.clone(), export.clone()))
 }
 
 pub(super) fn call_executor_id(analyzer: &Analyzer<'_>, call: &CallExpression<'_>) -> Option<u32> {
@@ -142,36 +100,22 @@ pub(super) fn collect_imports(
         }
         let specifier = no_mistakes_ts_facts::ast::js_literal(&import.source).into_owned();
         for spec in import.specifiers.iter().flatten() {
-            let (local, target) = match spec {
-                ImportDeclarationSpecifier::ImportSpecifier(named)
-                    if named.import_kind != ImportOrExportKind::Type =>
-                {
-                    let export =
-                        no_mistakes_ts_facts::ast::module_export_name(&named.imported).into_owned();
-                    (
-                        named.local.name.to_string(),
-                        ImportTarget::Named {
-                            specifier: specifier.clone(),
-                            export,
-                        },
-                    )
-                }
-                ImportDeclarationSpecifier::ImportDefaultSpecifier(def) => (
-                    def.local.name.to_string(),
-                    ImportTarget::Named {
-                        specifier: specifier.clone(),
-                        export: "default".into(),
-                    },
-                ),
-                ImportDeclarationSpecifier::ImportNamespaceSpecifier(ns) => (
-                    ns.local.name.to_string(),
-                    ImportTarget::Namespace {
-                        specifier: specifier.clone(),
-                    },
-                ),
-                _ => continue,
+            let ImportDeclarationSpecifier::ImportSpecifier(named) = spec else {
+                continue;
             };
-            imports.insert(local.clone(), target);
+            if named.import_kind == ImportOrExportKind::Type {
+                continue;
+            }
+            let local = named.local.name.to_string();
+            let export =
+                no_mistakes_ts_facts::ast::module_export_name(&named.imported).into_owned();
+            imports.insert(
+                local.clone(),
+                ImportTarget::Named {
+                    specifier: specifier.clone(),
+                    export,
+                },
+            );
             next_id += 1;
             top_scope.insert(local, next_id);
         }

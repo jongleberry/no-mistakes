@@ -10,7 +10,6 @@ mod expr;
 mod flow;
 mod flow_control;
 mod helpers;
-mod loops;
 pub mod sql;
 mod state;
 
@@ -74,11 +73,6 @@ pub fn collect(
     let mut call_map = FxHashMap::default();
     for (&span, call) in facts.call_spans.iter().zip(&facts.calls) {
         call_map.insert(span, call);
-    }
-    for pending in &facts.pending_relative.calls {
-        if let Some(&span) = facts.pending_relative.call_spans.get(&pending.seq) {
-            call_map.entry(span).or_insert(&pending.call);
-        }
     }
     if call_map.is_empty() {
         return Vec::new();

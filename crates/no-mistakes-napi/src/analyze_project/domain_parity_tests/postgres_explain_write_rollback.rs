@@ -50,7 +50,9 @@ fn prepared_explain_write_rollback_embedded_check_matches_standalone() {
         .unwrap(),
     );
     let findings = standalone["rules"].as_array().unwrap();
-    assert!(!findings.is_empty());
+    assert!(findings.iter().any(|f| f["file"] == "src/loops.ts"));
+    assert!(findings.iter().any(|f| f["file"] == "src/variants.ts"));
+    assert!(findings.iter().any(|f| f["file"] == "src/nested/probe.ts"));
     assert!(findings
         .iter()
         .all(|f| f["rule"] == "postgres-explain-write-rollback"));

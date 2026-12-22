@@ -34,10 +34,6 @@ fn set_expr_write_kind(expr: &SetExpr) -> Option<&'static str> {
         SetExpr::Delete(_) => Some("DELETE"),
         SetExpr::Merge(_) => Some("MERGE"),
         SetExpr::Select(select) if select.into.is_some() => Some("SELECT INTO"),
-        SetExpr::Query(inner) => query_write_kind(inner),
-        SetExpr::SetOperation { left, right, .. } => {
-            set_expr_write_kind(left).or_else(|| set_expr_write_kind(right))
-        }
         _ => None,
     }
 }

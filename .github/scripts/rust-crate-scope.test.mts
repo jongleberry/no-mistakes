@@ -1,3 +1,4 @@
+// ci-suite: rust-selectors
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -17,6 +18,7 @@ import {
 } from "./rust-crate-scope.mts";
 import { scopeOutput, triggersRust } from "./rust-pr-scope.mts";
 import { clippyArgs } from "./rust-clippy-scope.mts";
+import { runTestsGateScript } from "./fixtures/run-tests-gate.mts";
 import artifactFixture from "../../test-cases/build-artifact-source/scenarios.json" with { type: "json" };
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
@@ -59,11 +61,20 @@ const gateBaseEnv = {
   WINDOWS_REQUIRED: "true",
   MACOS_EVENT: "pull_request",
 };
+const gateEnvironment = (results, extraEnv) => ({
+  ...gateBaseEnv,
+  RESULTS: JSON.stringify(results),
+  ...extraEnv,
+});
 const runTestsGate = (results, extraEnv = {}) =>
+  runTestsGateScript(gateEnvironment(results, extraEnv));
+const runTestsGateCli = (results, extraEnv = {}) =>
   spawnSync(process.execPath, [path.join(import.meta.dirname, "tests-gate.mts")], {
     encoding: "utf8",
-    env: { ...gateBaseEnv, RESULTS: JSON.stringify(results), ...extraEnv },
+    env: gateEnvironment(results, extraEnv),
   });
+const scopeFor = (...paths) => scopeOutput(paths.map((path) => ({ status: "M", path })));
+const fullScope = () => scopeOutput(null, { all: true });
 
 test("workspace graph loads Cargo manifests and transitive reverse dependencies", () => {
   const expectedMembers =
@@ -527,7 +538,7 @@ test("workspace graph failures explain the fallback on stderr and keep stdout pa
     { cwd: import.meta.dirname, encoding: "utf8" },
   );
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(`${result.stdout}native=true\n`, runScopeCli(["--all"]).stdout);
+  assert.equal(`${result.stdout}native=true\n`, fullScope());
   assert.match(result.stderr, /Could not load the Cargo workspace graph; selecting all crates:/);
   assert.match(result.stderr, /does-not-exist-workspace-dir/);
   assert.doesNotMatch(result.stderr, /import json, pathlib/);
@@ -550,10 +561,9 @@ test("workspace graph failures explain the fallback on stderr and keep stdout pa
 
 test("a non-source change keeps JS consumers for an otherwise internal Rust PR", () => {
   const rust = "M\0crates/no-mistakes-rules-queues/src/priority_mix.rs\0";
-  const result = runScopeCli([], rust + "M\0README.md\0");
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /^rust-queues-rules=true$/m);
-  assert.doesNotMatch(result.stdout, /^internal-rust=/m);
+  const stdout = scopeFor("crates/no-mistakes-rules-queues/src/priority_mix.rs", "README.md");
+  assert.match(stdout, /^rust-queues-rules=true$/m);
+  assert.doesNotMatch(stdout, /^internal-rust=/m);
 });
 
 test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
@@ -663,13 +673,20 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
       ),
     ],
   ]) {
-    const result = runScopeCli(args, input);
-    assert.equal(result.status, 0, result.stderr);
     const internal =
       input.includes("crates/no-mistakes-rules-queues/") ||
       input.includes("crates/no-mistakes-playwright/");
-    const expected = input ? "shadow=false\n" + stdout : stdout;
-    assert.equal(result.stdout, internal ? "internal-rust=true\n" + expected : expected);
+    const prefixed = input ? "shadow=false\n" + stdout : stdout;
+    const expected = internal ? "internal-rust=true\n" + prefixed : prefixed;
+    // One real CLI run per mode: a diff on stdin, and --all.
+    if (args.includes("--all") || input === "M\0crates/no-mistakes-lockfile/src/lib.rs\0") {
+      const result = runScopeCli(args, input);
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stdout, expected);
+      continue;
+    }
+    const changed = input.split("\0").filter((field) => field && field !== "M");
+    assert.equal(scopeFor(...changed), expected);
   }
 });
 
@@ -759,9 +776,11 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
 test("the coverage gate has no standalone library job to wait for or skip", () => {
   assert.equal(workflow.jobs["standalone-pr"], undefined);
   assert.equal(workflow.jobs.changes.outputs["rust-standalone"], undefined);
-  assert.equal(runTestsGate({ changes: { result: "success" } }).status, 0);
+  assert.equal(runTestsGateCli({ changes: { result: "success" } }).status, 0);
   const stale = { "standalone-pr": { result: "skipped" } };
-  assert.equal(runTestsGate(stale, { RUST_REQUIRED: "true" }).status, 1);
+  const rejected = runTestsGateCli(stale, { RUST_REQUIRED: "true" });
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.stderr, /^standalone-pr: skipped$/m);
 });
 
 test("the PostgreSQL step runs all four default-feature crate suites", () => {
@@ -796,7 +815,7 @@ test("main and measurement pushes select all Rust jobs", (t) => {
   const { run } = workflow.jobs.changes.steps.find(({ id }) => id === "rust-paths");
   const sqlFixture = "fixtures/postgres/erased-visit/walk.sql";
   const scoped = scopeOutput([{ status: "M", path: sqlFixture }]);
-  const full = runScopeCli(["--all"]).stdout;
+  const full = fullScope();
   assert.notEqual(scoped, full);
   const stub =
     'git() { if [[ "$1" == diff && "$BASE_SHA" != "$HEAD_SHA" ]]; then printf "M\\0%s\\0" "$SCOPE_FIXTURE"; fi; }';
@@ -1310,7 +1329,7 @@ test("workspace member globs fail open even when triggersRust inspects derived o
     { cwd: import.meta.dirname, encoding: "utf8" },
   );
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(`${result.stdout}native=true\n`, runScopeCli(["--all"]).stdout);
+  assert.equal(`${result.stdout}native=true\n`, fullScope());
   assert.match(result.stderr, /Could not load the Cargo workspace graph; selecting all crates:/);
   assert.match(result.stderr, /glob member unsupported: crates\/\*/);
 });
@@ -1453,7 +1472,7 @@ test("lazy dynamic-container owner lookup failures and missing ast-grep in CI bo
     { cwd: import.meta.dirname, encoding: "utf8" },
   );
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(`${result.stdout}native=true\n`, runScopeCli(["--all"]).stdout);
+  assert.equal(`${result.stdout}native=true\n`, fullScope());
   assert.match(result.stderr, /Could not load the Cargo workspace graph; selecting all crates:/);
 
   const installStep = workflow.jobs.changes.steps.find(({ name }) => name === "Install ast-grep");
@@ -1482,7 +1501,7 @@ test("lazy dynamic-container owner lookup failures and missing ast-grep in CI bo
     },
   });
   assert.equal(missingAstGrep.status, 0, missingAstGrep.stderr);
-  assert.equal(readFileSync(output, "utf8"), runScopeCli(["--all"]).stdout);
+  assert.equal(readFileSync(output, "utf8"), fullScope());
   assert.match(missingAstGrep.stderr, /ast-grep is unavailable; selecting all Rust crates\./);
 });
 

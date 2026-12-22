@@ -1,3 +1,4 @@
+// ci-suite: rust-selectors
 import assert from "node:assert/strict";
 import { stripTypeScriptTypes } from "node:module";
 import { existsSync, readFileSync, statSync } from "node:fs";

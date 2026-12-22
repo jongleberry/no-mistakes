@@ -14,6 +14,7 @@ pub mod docker_build_secrets;
 pub mod docker_host_ports;
 pub mod download_integrity;
 pub mod env_policy;
+pub mod gh_api_shell;
 pub mod job_lines;
 pub mod job_permissions;
 pub mod job_timeouts;

@@ -33,7 +33,7 @@ pub(super) fn load_settings_from_visible(
         root,
         cli_playwright_configs,
         cli_project.clone(),
-        app.clone(),
+        app,
         visible_paths,
     )? {
         return Ok(settings);

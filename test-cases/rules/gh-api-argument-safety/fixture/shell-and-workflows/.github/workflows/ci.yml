@@ -1,0 +1,47 @@
+name: GhApiCheck
+on: push
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          gh api \
+            repos/a/b/issues?page=2
+      - run: |
+          gh api \
+            "repos/a/b/issues?page=2"
+      - run: gh api repos/${{ github.repository }}/issues?page=2
+      - run: gh api repos/${{ github.repository }}/issues
+      - run: gh api "repos/${{ github.repository }}/issues?page=2"
+      - run: gh api "repos/${{ github.repository }}/issues" -F page=2
+      - run: gh api -X GET "repos/${{ github.repository }}/issues" -F page=2
+      - run: echo $(gh api repos/a/b/issues?page=2)
+      - run: gh api repos/a/b/issues?page=2 | jq .
+      - run: |
+          cat <<'EOF'
+          gh api repos/a/b/issues?page=2
+          EOF
+      - shell: pwsh
+        run: gh api repos/a/b/issues?page=2
+      - shell: pwsh
+        run: gh pr list
+  win:
+    runs-on: windows-latest
+    steps:
+      - run: gh api repos/a/b/issues?page=2
+      - shell: bash
+        run: gh api repos/a/b/issues?page=2
+  containerized:
+    runs-on: self-hosted
+    container: ubuntu:24.04
+    steps:
+      - run: gh api repos/a/b/issues?page=2
+      - run: gh api "repos/a/b/issues?page=2"
+  job-default:
+    runs-on: self-hosted
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: gh api repos/a/b/issues?page=2
+      - run: gh api "repos/a/b/issues?page=2"

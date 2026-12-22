@@ -104,6 +104,8 @@ mod cli_check_rules_forbidden_calls_extends;
 mod cli_check_rules_forbidden_calls_matrix;
 #[path = "cli_check_rules_forbidden_calls_workspace_package.rs"]
 mod cli_check_rules_forbidden_calls_workspace_package;
+#[path = "cli_check_rules_gh_api_argument_safety.rs"]
+mod cli_check_rules_gh_api_argument_safety;
 #[path = "cli_check_rules_github.rs"]
 mod cli_check_rules_github;
 #[path = "cli_check_rules_gitignored.rs"]

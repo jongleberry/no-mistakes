@@ -216,6 +216,7 @@
   "ForbiddenLintSuppressionsOptions",
   "FunctionComplexity",
   "GetSkillOptions",
+  "GhApiArgumentSafetyOptions",
   "GitDiffRevisions",
   "GitHubActionsCacheKeyShape",
   "GitHubActionsCacheSetupPolicyOptions",

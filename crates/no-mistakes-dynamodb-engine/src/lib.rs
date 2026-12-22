@@ -1,5 +1,7 @@
 //! Static DynamoDB SDK analysis and runtime access budget checking for no-mistakes.
 
+#![deny(clippy::redundant_clone)]
+
 pub mod budgets;
 pub(crate) mod control_flow_shared;
 pub mod evaluate;

@@ -13,8 +13,6 @@ use regress::Regex;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-const DEFAULT_IGNORE_PATTERNS: &[&str] = &["/node_modules/"];
-
 pub(super) struct JestPatterns {
     pub path: PathBuf,
     pub warnings: Vec<PatternWarning>,
@@ -50,6 +48,9 @@ pub(super) fn build_match_globs(
     };
     let configured = options.test_match.is_some() || options.test_regex.is_some();
     let mut include = Vec::new();
+    if options.test_regex_has_dynamic {
+        include.extend(super::test_match::widen_roots_globs(root, effective_roots));
+    }
     if let Some(patterns) = options.test_match.as_deref() {
         include.extend(build_test_match_include_globs(
             &scope,
@@ -137,7 +138,7 @@ fn build_exclude_globs(
     visible_files: Option<&PathSet>,
     compiler: &mut JestPatterns,
 ) -> Result<Vec<String>> {
-    let default_ignores = DEFAULT_IGNORE_PATTERNS.iter().map(|s| (*s).to_string());
+    let default_ignores = std::iter::once("/node_modules/".to_string());
     let ignores = options
         .test_path_ignore_patterns
         .as_deref()
@@ -156,7 +157,7 @@ fn build_exclude_globs(
     let ordered_test_match = compile_ordered_test_match(
         scope.effective_root_dir,
         options.test_match.as_deref(),
-        options.test_match_has_dynamic,
+        options.test_match_has_dynamic || options.test_regex_has_dynamic,
         &mut compiler.warnings,
         &compiler.path,
     );

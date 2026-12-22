@@ -1,32 +1,15 @@
 use super::mapper::slash_path;
 use super::test_match::{classify_positive_syntax, push_warning, resolve_root_dir_relative};
-use super::test_match_regex::compile_full_path_regex;
 use super::test_match_syntax::{
-    build_literal_separator_globset, classify_glob_syntax, glob_escape_literal,
-    is_applicable_jest_negation, GlobSyntax,
+    classify_glob_syntax, glob_escape_literal, is_applicable_jest_negation, GlobSyntax,
 };
 use crate::codebase::playwright_facts::test_patterns::PatternWarning;
-use globset::GlobSet;
-use regex::Regex;
+use no_mistakes_rule_kernel::workspace_glob::WorkspaceGlob;
 use std::path::Path;
-
-enum CompiledRule {
-    Glob(GlobSet),
-    Regex(Regex),
-}
-
-impl CompiledRule {
-    fn is_match(&self, target: &str) -> bool {
-        match self {
-            Self::Glob(set) => set.is_match(target),
-            Self::Regex(re) => re.is_match(target),
-        }
-    }
-}
 
 pub(super) struct OrderedTestMatch {
     has_positive: bool,
-    rules: Vec<(bool, CompiledRule)>,
+    rules: Vec<(bool, WorkspaceGlob)>,
 }
 
 impl OrderedTestMatch {
@@ -60,7 +43,7 @@ pub(super) fn compile_ordered_test_match(
     let mut has_positive = false;
     let mut rules = Vec::with_capacity(patterns.len());
     for raw in patterns {
-        if raw == "!" || raw.starts_with("!!") {
+        if raw == "!" || raw.starts_with("!!") || raw.starts_with("!(") {
             push_warning(warnings, config_path, raw);
             return None;
         }
@@ -81,14 +64,9 @@ pub(super) fn compile_ordered_test_match(
             classify_positive_syntax(inner)
         };
         let compiled = match syntax {
-            GlobSyntax::PlainGlob => {
-                let full_pattern = expand_full_path_pattern(effective_root_dir, is_negated, inner);
-                build_literal_separator_globset(&[full_pattern])
-                    .ok()
-                    .map(CompiledRule::Glob)
+            GlobSyntax::PlainGlob | GlobSyntax::Extglob => {
+                compile_full_path_glob(effective_root_dir, is_negated, inner)
             }
-            GlobSyntax::Extglob => compile_full_path_regex(effective_root_dir, is_negated, inner)
-                .map(CompiledRule::Regex),
             GlobSyntax::Unsupported => None,
         };
         match compiled {
@@ -117,6 +95,34 @@ fn expand_full_path_pattern(effective_root_dir: &Path, is_negated: bool, inner: 
             let escaped_base = glob_escape_literal(&slash_path(&base));
             return format!("{escaped_base}/{tail}");
         }
+        if !inner.starts_with("**/") && inner != "**" {
+            return format!(
+                "{}/{}",
+                glob_escape_literal(&slash_path(effective_root_dir)),
+                inner
+            );
+        }
     }
     inner.to_string()
+}
+
+pub(super) fn compile_full_path_glob(
+    root: &Path,
+    negated: bool,
+    inner: &str,
+) -> Option<WorkspaceGlob> {
+    // Jest accepts bare alternations. WorkspaceGlob spells them @(a|b).
+    let mut pattern = String::new();
+    for ch in inner.chars() {
+        if ch == '(' && !pattern.ends_with(['?', '*', '+', '@']) {
+            pattern.push('@');
+        }
+        pattern.push(ch);
+    }
+    // A trailing slash before ** requires a descendant in Jest.
+    if pattern.ends_with("/**") {
+        pattern.push_str("/*");
+    }
+    let full = expand_full_path_pattern(root, negated, &pattern);
+    WorkspaceGlob::compile(full.trim_start_matches('/')).ok()
 }

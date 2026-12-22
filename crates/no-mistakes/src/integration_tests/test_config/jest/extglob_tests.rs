@@ -1,5 +1,5 @@
 use super::parse_config_input;
-use super::test_match_regex::compile_full_path_regex;
+use super::test_match_ordered::compile_full_path_glob;
 use super::test_match_syntax::{classify_glob_syntax, GlobSyntax};
 use crate::codebase::test_discovery::compile_project_filter;
 use crate::codebase::ts_resolver::{ScopedImportResolver, TsConfig, TsConfigCatalog};
@@ -128,7 +128,7 @@ fn unsupported_positive_extglob_and_missing_visible_files_widen_with_warning() {
 }
 
 #[test]
-fn extglob_syntax_classification_and_regex_compilation_cover_edge_cases() {
+fn extglob_syntax_classification_and_glob_compilation_cover_edge_cases() {
     assert_eq!(classify_glob_syntax(""), GlobSyntax::Unsupported);
     assert_eq!(
         classify_glob_syntax("src//a.test.js"),
@@ -156,22 +156,22 @@ fn extglob_syntax_classification_and_regex_compilation_cover_edge_cases() {
     );
 
     let root = Path::new("/repo");
-    let combo = compile_full_path_regex(root, false, "**/src/{a*,b?}.@(spec|test).js").unwrap();
+    let combo = compile_full_path_glob(root, false, "**/src/{a*,b?}.@(spec|test).js").unwrap();
     assert!(combo.is_match("repo/src/alpha.spec.js"));
     assert!(combo.is_match("repo/src/b1.test.js"));
     assert!(!combo.is_match("repo/src/c1.test.js"));
 
-    let globstar_only = compile_full_path_regex(root, false, "**").unwrap();
+    let globstar_only = compile_full_path_glob(root, false, "**").unwrap();
     assert!(globstar_only.is_match("repo/anything.js"));
 
-    let trailing = compile_full_path_regex(root, false, "**/**/src/t?.@(spec|test)/**").unwrap();
+    let trailing = compile_full_path_glob(root, false, "**/**/src/t?.@(spec|test)/**").unwrap();
     assert!(trailing.is_match("repo/src/t1.spec/x.js"));
     assert!(!trailing.is_match("repo/src/t1.spec"));
 
-    let root_only = compile_full_path_regex(root, false, "<rootDir>").unwrap();
+    let root_only = compile_full_path_glob(root, false, "<rootDir>").unwrap();
     assert!(root_only.is_match("repo"));
 
     let fs_root =
-        compile_full_path_regex(Path::new("/"), false, "<rootDir>/a.@(spec|test).js").unwrap();
+        compile_full_path_glob(Path::new("/"), false, "<rootDir>/a.@(spec|test).js").unwrap();
     assert!(fs_root.is_match("a.spec.js"));
 }

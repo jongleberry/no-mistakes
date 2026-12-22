@@ -1,6 +1,6 @@
 use super::mapper::slash_path;
 use super::matchers::MatchScope;
-use super::test_match_regex::compile_full_path_regex;
+use super::test_match_ordered::compile_full_path_glob;
 use super::test_match_syntax::{classify_glob_syntax, GlobSyntax};
 use crate::codebase::playwright_facts::test_patterns::PatternWarning;
 use crate::codebase::test_discovery::literal_path_glob;
@@ -10,7 +10,17 @@ use crate::fx::PathSet;
 use crate::integration_tests::project_config::{build_globset, prefix_globs};
 use std::path::{Path, PathBuf};
 
-fn widen_roots_globs(root: &Path, effective_roots: &[PathBuf]) -> Vec<String> {
+pub(super) fn normalize_pattern(raw: &str) -> String {
+    let (prefix, body) = raw.strip_prefix('!').map_or(("", raw), |s| ("!", s));
+    let path = body
+        .split('/')
+        .filter(|part| *part != ".")
+        .collect::<Vec<_>>()
+        .join("/");
+    format!("{prefix}{path}")
+}
+
+pub(super) fn widen_roots_globs(root: &Path, effective_roots: &[PathBuf]) -> Vec<String> {
     effective_roots
         .iter()
         .flat_map(|dir| prefix_globs(root, dir, &["**/*".to_string()]))
@@ -44,7 +54,7 @@ pub(super) fn expand_test_match_pattern(
         }
         return prefix_globs(root, &base, &[tail.to_string()]);
     }
-    expand_under_roots(root, effective_roots, raw.strip_prefix("./").unwrap_or(raw))
+    expand_under_roots(root, effective_roots, raw)
 }
 
 pub(super) fn build_test_match_include_globs(
@@ -59,7 +69,7 @@ pub(super) fn build_test_match_include_globs(
     let mut has_positive = false;
     let mut widen_to_roots = has_dynamic;
     for raw in patterns {
-        if raw.starts_with('!') {
+        if raw.starts_with('!') && !raw.starts_with("!(") {
             continue;
         }
         has_positive = true;
@@ -81,9 +91,9 @@ pub(super) fn build_test_match_include_globs(
             GlobSyntax::Extglob => {
                 match (
                     visible_files,
-                    compile_full_path_regex(scope.effective_root_dir, false, raw),
+                    compile_full_path_glob(scope.effective_root_dir, false, raw),
                 ) {
-                    (Some(files), Some(re)) => {
+                    (Some(files), Some(matcher)) => {
                         for path in files {
                             if !scope
                                 .effective_roots
@@ -93,7 +103,7 @@ pub(super) fn build_test_match_include_globs(
                                 continue;
                             }
                             let full = slash_path(path);
-                            if re.is_match(full.trim_start_matches('/')) {
+                            if matcher.is_match(full.trim_start_matches('/')) {
                                 include.push(literal_path_glob(&relative_slash_path(
                                     scope.root, path,
                                 )));
@@ -131,7 +141,7 @@ pub(super) fn classify_positive_syntax(raw: &str) -> GlobSyntax {
             }
             tail
         })
-        .unwrap_or_else(|| raw.strip_prefix("./").unwrap_or(raw));
+        .unwrap_or(raw);
     classify_glob_syntax(target)
 }
 

@@ -172,3 +172,19 @@ fn jest_dynamic_positive_test_match_widens_to_roots_and_keeps_spec_file() {
     assert_eq!(plan["fallback_triggered"], true);
     assert!(!plan["warnings"].as_array().unwrap().is_empty());
 }
+
+#[test]
+fn jest_dynamic_regex_keeps_all_candidates_in_roots() {
+    for fixture in ["jest-regex-spread", "jest-regex-call"] {
+        let plan = run_plan(fixture, "src/shared.js");
+        assert_eq!(
+            selected(&plan),
+            vec!["src/app.test.js", "src/feature.spec.js", "src/shared.js"]
+        );
+        assert_eq!(plan["fallback_triggered"], true);
+        assert!(!plan["warnings"].as_array().unwrap().is_empty());
+    }
+    let plan = run_plan("jest-regex-static", "src/shared.js");
+    assert_eq!(selected(&plan), vec!["src/app.test.js"]);
+    assert_eq!(plan["fallback_triggered"], false);
+}

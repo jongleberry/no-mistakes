@@ -25,7 +25,7 @@ const MATRIX_FILES: &[&str] = &[
     "test-fixtures/spec.spec.js",
 ];
 
-fn parse_one(raw: &str, source: &str, visible: &[&str]) -> ConfigProject {
+pub(super) fn parse_one(raw: &str, source: &str, visible: &[&str]) -> ConfigProject {
     let root = Path::new("/repo");
     let files = visible
         .iter()

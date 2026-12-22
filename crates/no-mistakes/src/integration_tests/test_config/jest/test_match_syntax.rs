@@ -1,14 +1,10 @@
-use crate::codebase::glob_normalize;
-use anyhow::Result;
-use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum GlobSyntax {
     /// Proven equivalent between `globset` (`literal_separator(true)`) and Jest (`dot: true`).
     PlainGlob,
-    /// Proven extglob (`?(`, `*(`, `+(`, `@(`) or `(a|b)` group; compiles to full-path `Regex`.
+    /// Proven extglob (`?(`, `*(`, `+(`, `@(`) or `(a|b)` group; compiles to `WorkspaceGlob`.
     Extglob,
-    /// Unproven syntax (`!(...)`, nesting, ranges, negated/POSIX classes, `\`, `$`, `^`, `#`, etc.).
+    /// Unproven syntax (`!(...)`, nesting, brace ranges, negated/POSIX classes, `\`, `$`, `^`, `#`, etc.).
     Unsupported,
 }
 
@@ -67,7 +63,7 @@ fn classify_segment(segment: &str) -> GlobSyntax {
                 has_extglob = true;
                 i = next;
             }
-            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'.' | b'_' | b'-' | b'*' | b'?' => i += 1,
+            byte if is_simple_atom(byte) => i += 1,
             b'{' => {
                 let Some(next) = scan_simple_brace(bytes, i) else {
                     return GlobSyntax::Unsupported;
@@ -90,11 +86,7 @@ fn classify_segment(segment: &str) -> GlobSyntax {
     }
 }
 
-pub(super) fn scan_simple_extglob(
-    bytes: &[u8],
-    open_paren: usize,
-    require_pipe: bool,
-) -> Option<usize> {
+fn scan_simple_extglob(bytes: &[u8], open_paren: usize, require_pipe: bool) -> Option<usize> {
     let mut i = open_paren + 1;
     let mut pipes = 0usize;
     let mut item_len = 0usize;
@@ -114,7 +106,7 @@ pub(super) fn scan_simple_extglob(
             }
             b'*' if bytes.get(i + 1) == Some(&b'*') => return None,
             b'?' | b'*' | b'+' | b'@' if bytes.get(i + 1) == Some(&b'(') => return None,
-            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'.' | b'_' | b'-' | b'*' | b'?' => {
+            byte if is_simple_atom(byte) => {
                 item_len += 1;
                 i += 1;
             }
@@ -129,7 +121,7 @@ pub(super) fn scan_simple_extglob(
     None
 }
 
-pub(super) fn scan_simple_brace(bytes: &[u8], start: usize) -> Option<usize> {
+fn scan_simple_brace(bytes: &[u8], start: usize) -> Option<usize> {
     let mut i = start + 1;
     let mut commas = 0usize;
     let mut item_len = 0usize;
@@ -144,7 +136,7 @@ pub(super) fn scan_simple_brace(bytes: &[u8], start: usize) -> Option<usize> {
                 item_len = 0;
             }
             b'.' if bytes.get(i + 1) == Some(&b'.') => return None,
-            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'.' | b'_' | b'-' | b'*' | b'?' => {
+            byte if is_simple_atom(byte) => {
                 item_len += 1;
             }
             _ => return None,
@@ -154,7 +146,7 @@ pub(super) fn scan_simple_brace(bytes: &[u8], start: usize) -> Option<usize> {
     None
 }
 
-pub(super) fn scan_simple_class(bytes: &[u8], start: usize) -> Option<usize> {
+fn scan_simple_class(bytes: &[u8], start: usize) -> Option<usize> {
     let mut i = start + 1;
     let mut len = 0usize;
     while i < bytes.len() {
@@ -184,14 +176,10 @@ pub(super) fn glob_escape_literal(value: &str) -> String {
         .collect()
 }
 
-pub(super) fn build_literal_separator_globset(patterns: &[String]) -> Result<GlobSet> {
-    let mut builder = GlobSetBuilder::new();
-    for pattern in patterns {
-        builder.add(
-            GlobBuilder::new(&glob_normalize::normalize(pattern))
-                .literal_separator(true)
-                .build()?,
-        );
-    }
-    Ok(builder.build()?)
+fn is_simple_atom(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric()
+        || matches!(
+            byte,
+            b'.' | b'_' | b'-' | b'*' | b'?' | b'+' | b'@' | b' ' | 128..=255
+        )
 }

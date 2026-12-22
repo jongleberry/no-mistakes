@@ -68,7 +68,8 @@ pub fn parsed_file(file: &syn::File) -> syn::Result<RustSqlFile> {
 
 /// `parsed_file` with the execution analysis optional: only the
 /// unbounded-identifier rule reads executions, so a configuration without it
-/// collects the calls alone and never pays for the flow analysis.
+/// skips the per-execution records. The flow analysis itself always runs
+/// because it enriches the shared call records every Rust SQL rule reads.
 pub fn parsed_file_collecting(
     file: &syn::File,
     collect_executions: bool,

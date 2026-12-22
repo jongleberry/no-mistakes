@@ -1,13 +1,26 @@
 use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
+mod alternatives;
+mod generated;
 mod keys;
+mod named;
 mod pk;
 mod properties;
-use properties::{column_properties_match, column_scalar_properties_match, trigger_covers};
+use properties::trigger_covers;
 
-use super::compile::{RequiredColumn, Shape};
+use super::compile::{ColumnTarget, RequiredColumn, Shape};
+use super::expr::is_generated_column;
 use super::scan::{report, shape_text};
 use no_mistakes_postgres_engine::{CatalogColumn, CatalogObjectRef, CatalogTable, SchemaCatalog};
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use regex::Captures;
+
+pub(super) struct CheckContext<'a> {
+    pub(super) path: &'a str,
+    pub(super) table: &'a CatalogTable,
+    pub(super) shape: &'a Shape,
+    pub(super) catalog: &'a SchemaCatalog,
+    pub(super) object: &'a CatalogObjectRef,
+}
 
 pub(super) fn check_shape(
     findings: &mut Vec<RuleFinding>,
@@ -15,33 +28,30 @@ pub(super) fn check_shape(
     table: &CatalogTable,
     shape: &Shape,
     catalog: &SchemaCatalog,
+    captures: &[Captures<'_>],
 ) -> bool {
     let object = CatalogObjectRef::Table(table.name.clone());
+    let ctx = CheckContext {
+        path,
+        table,
+        shape,
+        catalog,
+        object: &object,
+    };
     let mut deferred_type = false;
-    super::scan::check_comment(findings, path, table, shape, &object);
+    pk::check_comment(findings, &ctx);
     for column in shape
         .columns
         .iter()
         .filter(|_| catalog.shape_category_known(&table.name, Category::Columns))
     {
-        deferred_type |= if let Some(pattern) = &column.name_pattern {
-            (column.foreign_key.is_none()
-                || catalog.shape_category_known(&table.name, Category::Constraints))
-                && check_pattern(
-                    findings,
-                    path,
-                    table,
-                    shape,
-                    catalog,
-                    &object,
-                    (pattern, column),
-                )
-        } else {
-            check_named(findings, path, table, shape, catalog, &object, column)
-        };
+        deferred_type |= check_required_column(findings, &ctx, column, captures);
     }
     for forbidden in &shape.forbidden {
-        if table.columns.iter().any(|column| column.name == *forbidden) {
+        if table.columns.iter().any(|column| {
+            column.name == *forbidden
+                && (!shape.stored_columns_only || !is_generated_column(column))
+        }) {
             findings.push(report(
                 path,
                 &object,
@@ -82,103 +92,95 @@ pub(super) fn check_shape(
     deferred_type
 }
 
-fn check_named(
+fn check_required_column(
     findings: &mut Vec<RuleFinding>,
-    path: &str,
-    table: &CatalogTable,
-    shape: &Shape,
-    catalog: &SchemaCatalog,
-    object: &CatalogObjectRef,
-    required: &RequiredColumn,
+    ctx: &CheckContext<'_>,
+    column: &RequiredColumn,
+    captures: &[Captures<'_>],
 ) -> bool {
-    let name = required.name.as_deref().unwrap_or_default();
-    let Some(column) = table.columns.iter().find(|column| column.name == name) else {
-        if !catalog.skipped().has_column(&table.name, name) {
-            findings.push(report(
-                path,
-                object,
-                &shape_text(shape, &format!("missing required column {name}")),
-            ));
+    match &column.target {
+        ColumnTarget::Name(template) => {
+            check_named_targets(findings, ctx, column, template, captures)
         }
-        return false;
-    };
-    let mut deferred_type = false;
-    if let Some(expected) = &required.data_type {
-        if !column.could_have_type(expected) {
-            findings.push(report(
-                path,
-                object,
-                &shape_text(
-                    shape,
-                    &format!(
-                        "column {name} must be {expected}, found {}",
-                        column.data_type
-                    ),
-                ),
-            ));
-        } else {
-            deferred_type = column.type_uncertainty.is_some();
+        ColumnTarget::Names(templates) => {
+            check_alternative_targets(findings, ctx, column, templates, captures)
+        }
+        ColumnTarget::Pattern { regex, source } => {
+            check_pattern_target(findings, ctx, column, regex, source)
         }
     }
-    keys::push_nullable(findings, path, object, shape, name, required, column);
-    if catalog.shape_category_known(&table.name, Category::Constraints)
-        && !catalog.skipped().dropped_foreign_key(&table.name, name)
-    {
-        keys::push_foreign_key(findings, path, table, object, shape, name, required);
-    }
-    deferred_type
 }
 
-fn check_pattern(
+fn check_named_targets(
     findings: &mut Vec<RuleFinding>,
-    path: &str,
-    table: &CatalogTable,
-    shape: &Shape,
-    catalog: &SchemaCatalog,
-    object: &CatalogObjectRef,
-    (pattern, required): (&regex::Regex, &RequiredColumn),
+    ctx: &CheckContext<'_>,
+    column: &RequiredColumn,
+    template: &super::compile::NameTemplate,
+    captures: &[Captures<'_>],
 ) -> bool {
-    let mut possible_match = false;
-    let matched = table.columns.iter().any(|column| {
-        if !pattern.is_match(&column.name) || !column_properties_match(table, column, required) {
-            return false;
+    let mut seen = Vec::new();
+    let mut deferred = false;
+    for name in alternatives::expand_single(template, captures) {
+        if seen.iter().any(|existing| existing == &name) {
+            continue;
         }
-        if required.data_type.is_some() && column.type_uncertainty.is_some() {
-            possible_match = true;
-            return false;
-        }
-        true
-    });
-    if possible_match && !matched {
-        return true;
+        seen.push(name.clone());
+        deferred |= named::check_named(findings, ctx, &name, column);
     }
-    if !matched {
-        let skipped = catalog
-            .skipped()
-            .columns(&table.name)
-            .is_some_and(|cols| cols.iter().any(|col| pattern.is_match(col)));
-        let dropped_fk = required.foreign_key.is_some()
-            && table.columns.iter().any(|column| {
-                pattern.is_match(&column.name)
-                    && column_scalar_properties_match(column, required)
-                    && catalog
-                        .skipped()
-                        .dropped_foreign_key(&table.name, &column.name)
-            });
-        if !skipped && !dropped_fk {
-            findings.push(report(
-                path,
-                object,
-                &shape_text(
-                    shape,
-                    &format!(
-                        "no column matches {}{}",
-                        required.pattern_source,
-                        keys::pattern_suffix(required)
-                    ),
-                ),
-            ));
-        }
+    deferred
+}
+
+fn check_alternative_targets(
+    findings: &mut Vec<RuleFinding>,
+    ctx: &CheckContext<'_>,
+    column: &RequiredColumn,
+    templates: &[super::compile::NameTemplate],
+    captures: &[Captures<'_>],
+) -> bool {
+    if column.foreign_key.is_some()
+        && !ctx
+            .catalog
+            .shape_category_known(&ctx.table.name, Category::Constraints)
+    {
+        return false;
     }
-    false
+    let mut seen = Vec::new();
+    let mut deferred = false;
+    for candidates in alternatives::expand_alternatives(templates, captures) {
+        if seen.iter().any(|existing| existing == &candidates) {
+            continue;
+        }
+        let missing = format!(
+            "missing required column: one of {}{}",
+            candidates.join(", "),
+            keys::pattern_suffix(column)
+        );
+        deferred |= alternatives::check_matching(
+            findings,
+            ctx,
+            column,
+            |name| candidates.iter().any(|candidate| candidate == name),
+            missing,
+        );
+        seen.push(candidates);
+    }
+    deferred
+}
+
+fn check_pattern_target(
+    findings: &mut Vec<RuleFinding>,
+    ctx: &CheckContext<'_>,
+    column: &RequiredColumn,
+    regex: &regex::Regex,
+    source: &str,
+) -> bool {
+    if column.foreign_key.is_some()
+        && !ctx
+            .catalog
+            .shape_category_known(&ctx.table.name, Category::Constraints)
+    {
+        return false;
+    }
+    let missing = format!("no column matches {source}{}", keys::pattern_suffix(column));
+    alternatives::check_matching(findings, ctx, column, |name| regex.is_match(name), missing)
 }

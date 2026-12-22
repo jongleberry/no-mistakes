@@ -1,0 +1,19 @@
+{
+  "formatVersion": 2,
+  "coverage": "ordering",
+  "schema": "public",
+  "tables": {
+    "items": {
+      "relationKind": "table",
+      "primaryKey": {
+        "columns": [
+          "id"
+        ],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "foreignKeys": {},
+      "indexes": {}
+    }
+  },
+  "extensions": {}
+}

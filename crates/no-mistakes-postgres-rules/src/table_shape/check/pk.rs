@@ -116,3 +116,32 @@ pub(super) fn trigger_label(trigger: &TriggerNeed) -> String {
     };
     format!("{timing} {events} {each}")
 }
+
+pub(super) fn check_comment(findings: &mut Vec<RuleFinding>, ctx: &super::CheckContext<'_>) {
+    if !ctx.shape.comment_reason_tokens.is_empty()
+        && !ctx
+            .table
+            .comment
+            .as_deref()
+            .unwrap_or_default()
+            .split_whitespace()
+            .any(|word| {
+                ctx.shape
+                    .comment_reason_tokens
+                    .iter()
+                    .any(|token| token == word)
+            })
+    {
+        findings.push(report(
+            ctx.path,
+            ctx.object,
+            &shape_text(
+                ctx.shape,
+                &format!(
+                    "add a table comment containing one of these reason tokens: {}",
+                    ctx.shape.comment_reason_tokens.join(", "),
+                ),
+            ),
+        ));
+    }
+}

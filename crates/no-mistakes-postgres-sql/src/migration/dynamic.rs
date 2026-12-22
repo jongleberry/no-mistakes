@@ -1,7 +1,4 @@
 //! Statically recoverable SQL embedded in executable PL/pgSQL routine bodies.
-//!
-//! PostgreSQL's tokenizer, rather than a source regex, owns comments, escapes,
-//! dollar tags, and semicolons in strings.
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 mod bindings;
@@ -11,7 +8,6 @@ mod literal;
 mod remap;
 mod routine;
 pub(super) use remap::{location_offset, remap_fact_lines, remap_search_path_positions};
-
 use routine::RoutineBody;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,25 +24,26 @@ pub(super) struct CallRange {
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct DynamicSql {
-    pub(super) sql: String,
-    pub(super) line: usize,
+pub(crate) struct DynamicSql {
+    pub(crate) sql: String,
+    pub(crate) line: usize,
     source_lines: Vec<usize>,
     source_bytes: Vec<Origin>,
     anchor_offset: usize,
     pub(super) execution_origin: Option<Origin>,
     pub(super) source_order: Vec<usize>,
-    pub(super) executed: bool,
+    pub(crate) executed: bool,
+    pub(crate) concrete: bool,
     pub(super) rollbackable: bool,
     pub(super) direct_server_event: Option<crate::schema_state::SqlSchemaEvent>,
-    pub(super) unreachable: bool,
-    pub(super) stored_routine: bool,
+    pub(crate) unreachable: bool,
+    pub(crate) stored_routine: bool,
     pub(super) trigger_function: bool,
     pub(super) procedural_control: bool,
     pub(super) handler_free: bool,
     pub(super) starts_in_declarations: bool,
     /// A validated SELECT carried by a cursor or FOR wrapper, not a second wrapper.
-    pub(super) query_payload: bool,
+    pub(crate) query_payload: bool,
     pub(super) body_start: Option<usize>,
     pub(super) call_range: Option<CallRange>,
     pub(super) clear_outer_wrapper: bool,
@@ -65,6 +62,7 @@ impl DynamicSql {
             source_order: Vec::new(),
             // A literal is certain until its assignment/execution scope narrows it.
             executed: true,
+            concrete: true,
             rollbackable: false,
             direct_server_event: None,
             unreachable: false,
@@ -80,7 +78,7 @@ impl DynamicSql {
         }
     }
 
-    pub(super) fn source_line(&self, decoded_line: usize) -> usize {
+    pub(crate) fn source_line(&self, decoded_line: usize) -> usize {
         self.source_lines
             .get(decoded_line.saturating_sub(1))
             .copied()
@@ -103,7 +101,7 @@ impl DynamicSql {
         remap::position_for_origin(sql, self.source_origin(0))
     }
 
-    pub(super) fn execution_position(&self, sql: &str) -> (usize, usize) {
+    pub(crate) fn execution_position(&self, sql: &str) -> (usize, usize) {
         remap::position_for_origin(
             sql,
             self.execution_origin
@@ -117,7 +115,7 @@ impl DynamicSql {
     }
 }
 
-pub(super) fn extract(sql: &str) -> Vec<DynamicSql> {
+pub(crate) fn extract(sql: &str) -> Vec<DynamicSql> {
     expression::extract(sql)
 }
 

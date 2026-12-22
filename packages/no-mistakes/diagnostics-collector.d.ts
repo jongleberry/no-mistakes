@@ -54,6 +54,10 @@ export function collectDiagnostics(
   >,
 ): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.PostgresCatalog> | string>>;
 export function collectDiagnostics(
+  operation: "postgresIdempotentInsert",
+  options: Api.PostgresIdempotentInsertBatchOptions,
+): Promise<DiagnosticsResult<Api.PostgresIdempotentInsertReport>>;
+export function collectDiagnostics(
   operation: "postgresLockInventory",
   options: Api.WithInvocationOptions<Api.PostgresLockInventoryOptions>,
 ): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.LockInventoryReport>>>;

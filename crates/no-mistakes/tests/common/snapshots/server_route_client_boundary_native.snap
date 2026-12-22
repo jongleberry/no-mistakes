@@ -26,6 +26,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "codebase": [],
       "incomplete": [
         {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for dotnet-api/Api.csproj"
+        },
+        {
           "consumer": "server-route-client-boundary",
           "file": "dotnet-api/BrokenRoutes/Broken.cs",
           "message": "failed to parse C# source: syntax error"
@@ -86,6 +90,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for dotnet-api/Api.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],

@@ -1,3 +1,3 @@
 import { vi } from "vitest";
 
-vi.mocked(require("@example/jobs")["enqueue"]);
+vi.mocked(require("@example/jobs")["enqueue"]).mockResolvedValue(undefined);

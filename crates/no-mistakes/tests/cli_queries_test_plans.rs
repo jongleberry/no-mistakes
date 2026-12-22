@@ -62,6 +62,8 @@ mod cli_tests_impact_diff;
 mod cli_tests_impact_features;
 #[path = "cli_tests_impact_native.rs"]
 mod cli_tests_impact_native;
+#[path = "cli_dotnet_encoding.rs"]
+mod cli_dotnet_encoding;
 #[path = "cli_tests_impact_rendering.rs"]
 mod cli_tests_impact_rendering;
 #[path = "cli_tests_impact_symbol.rs"]

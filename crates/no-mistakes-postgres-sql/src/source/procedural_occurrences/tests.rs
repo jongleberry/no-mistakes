@@ -22,6 +22,7 @@ fn statement(facts: PostgresSqlStatementKind, start: usize, end: usize) -> Postg
         ordinal: 0,
         span: span(start, end),
         sql: String::new(),
+        decoded_body: None,
         facts,
     }
 }

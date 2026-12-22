@@ -23,6 +23,15 @@ impl DepGraph {
             .get_for_kind(specifier, kind)
     }
 
+    /// `import.meta.glob` alias patterns or bases in `importer`, with the call's
+    /// line, that no tsconfig path names: the unknown imports of a glob whose
+    /// alias does not resolve.
+    pub(crate) fn unresolved_glob_aliases(&self, importer: &Path) -> &[(String, u32)] {
+        self.import_targets
+            .get(importer)
+            .map_or(&[], |targets| targets.unresolved_glob_aliases.as_slice())
+    }
+
     /// Only a proven external builtin has no file. Keep unknown paths
     /// distinct from known non-matches so callers can retain reachable tests.
     #[doc(hidden)]

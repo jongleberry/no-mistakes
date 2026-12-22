@@ -2,6 +2,14 @@ use super::{
     PostgresSqlDiagnostic, PostgresSqlExpression, PostgresSqlSpan, PostgresSqlStatement, Serialize,
 };
 
+/// Statement text and span in the decoded enclosing PL/pgSQL body.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PostgresSqlDecodedBodySlice {
+    pub span: PostgresSqlSpan,
+    pub sql: String,
+}
+
 /// Literal provenance uses original source coordinates; children use decoded SQL coordinates.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

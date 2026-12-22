@@ -1,0 +1,350 @@
+{
+  "vite": "8.4.3",
+  "cases": {
+    "app/argument-spread.ts": {
+      "error": "Invalid glob import syntax: Could only use literals"
+    },
+    "app/bare-base-negative.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/bare-base-positive.ts": {
+      "unbounded": "positive bare ** is scanned from the filesystem root"
+    },
+    "app/bare-negative-common.ts": {
+      "files": [
+        "routes/nested/deep.ts",
+        "routes/private.ts",
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/bare-negative-root.ts": {
+      "files": [
+        "routes/nested/deep.ts",
+        "routes/nested/private.ts",
+        "routes/private.ts",
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/bare-negative.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/bare-positive-negative.ts": {
+      "unbounded": "positive bare ** is scanned from the filesystem root"
+    },
+    "app/bare-positive-with-pattern.ts": {
+      "unbounded": "positive bare ** is scanned from the filesystem root"
+    },
+    "app/bare-positive.ts": {
+      "unbounded": "positive bare ** is scanned from the filesystem root"
+    },
+    "app/bare-unresolved-negative-eager.ts": {
+      "error": "Invalid glob: \"~missing/private.ts\" (resolved: \"~missing/private.ts\"). It must start with '/' or './'"
+    },
+    "app/bare-unresolved-negative.ts": {
+      "error": "Invalid glob: \"~missing/*.ts\" (resolved: \"~missing/*.ts\"). It must start with '/' or './'"
+    },
+    "app/bare-unresolved-positive.ts": {
+      "error": "Invalid glob: \"~missing/*.ts\" (resolved: \"~missing/*.ts\"). It must start with '/' or './'"
+    },
+    "app/brace-cap.ts": {
+      "files": [],
+      "eager": false
+    },
+    "app/brace-dir-dot.ts": {
+      "files": [
+        "routes/.nested/page.ts",
+        "routes/nested/deep.ts",
+        "routes/nested/private.ts"
+      ],
+      "eager": false
+    },
+    "app/brace-dot-eager.ts": {
+      "files": [
+        "routes/.hidden.ts",
+        "routes/public.ts"
+      ],
+      "eager": true
+    },
+    "app/brace-dot.ts": {
+      "files": [
+        "routes/.hidden.ts",
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/brace-escaped.ts": {
+      "files": [
+        "catalog/{braced}.ts"
+      ],
+      "eager": false
+    },
+    "app/brace-leading.ts": {
+      "error": "Invalid glob: \"{../routes,../src/routes}/*.ts\" (resolved: \"{../routes,../src/routes}/*.ts\"). It must start with '/' or './'"
+    },
+    "app/brace-literal-class.ts": {
+      "files": [
+        "catalog/{braced}.ts"
+      ],
+      "eager": false
+    },
+    "app/brace-negated.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/brace-nested.ts": {
+      "files": [
+        "routes/.hidden.ts",
+        "routes/private.ts",
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/brace-plain.ts": {
+      "files": [
+        "routes/private.ts",
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/brace-range.ts": {
+      "files": [
+        "nums/file1.ts",
+        "nums/file2.ts"
+      ],
+      "eager": false
+    },
+    "app/brace-single.ts": {
+      "files": [],
+      "eager": false
+    },
+    "app/brace-slash.ts": {
+      "files": [
+        "routes/public.ts",
+        "src/routes/a.ts"
+      ],
+      "eager": false
+    },
+    "app/extglob-at.ts": {
+      "files": [],
+      "eager": false
+    },
+    "app/extglob-not.ts": {
+      "files": [
+        "routes/.hidden.ts",
+        "routes/.nested/page.ts",
+        "routes/nested/deep.ts",
+        "routes/nested/private.ts",
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/extglob-plus.ts": {
+      "files": [],
+      "eager": false
+    },
+    "app/extglob-question.ts": {
+      "files": [],
+      "eager": false
+    },
+    "app/extglob-star.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/negative-dot-bare.ts": {
+      "files": [
+        "routes/.hidden.ts"
+      ],
+      "eager": false
+    },
+    "app/negative-dot.ts": {
+      "files": [
+        "routes/.hidden.ts"
+      ],
+      "eager": false
+    },
+    "app/option-as-literal.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/option-case-insensitive.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/option-computed-key.ts": {
+      "error": "Vite is unable to parse the glob options as the value is not static"
+    },
+    "app/option-expression.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": true
+    },
+    "app/option-getter.ts": {
+      "error": "Parse failed with 1 error:"
+    },
+    "app/option-identifier.ts": {
+      "error": "Vite is unable to parse the glob options as the value is not static"
+    },
+    "app/option-import-identifier.ts": {
+      "error": "Vite is unable to parse the glob options as the value is not static"
+    },
+    "app/option-import-literal.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/option-method-other.ts": {
+      "error": "Parse failed with 1 error:"
+    },
+    "app/option-not-one.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/option-object-identifier.ts": {
+      "error": "Invalid glob import syntax: Expected the second argument to be an object literal, but got \"Identifier\""
+    },
+    "app/option-query-identifier.ts": {
+      "error": "Vite is unable to parse the glob options as the value is not static"
+    },
+    "app/option-query-object-identifier.ts": {
+      "error": "Vite is unable to parse the glob options as the value is not static"
+    },
+    "app/option-query-object.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/option-query-string.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/option-unknown-identifier.ts": {
+      "error": "Vite is unable to parse the glob options as the value is not static"
+    },
+    "app/option-unknown-literal.ts": {
+      "error": "Unknown glob option \"unknown\""
+    },
+    "app/route-group-escaped.ts": {
+      "files": [
+        "(marketing)/page.ts"
+      ],
+      "eager": false
+    },
+    "app/route-group.ts": {
+      "files": [],
+      "eager": false
+    },
+    "app/spread-base-after.ts": {
+      "files": [
+        "src/routes/a.ts",
+        "src/routes/private.ts"
+      ],
+      "eager": false
+    },
+    "app/spread-base-before.ts": {
+      "files": [
+        "routes/private.ts",
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/spread-base-nested.ts": {
+      "files": [
+        "src/routes/a.ts",
+        "src/routes/private.ts"
+      ],
+      "eager": false
+    },
+    "app/spread-call.ts": {
+      "error": "Parse failed with 1 error:"
+    },
+    "app/spread-computed-key.ts": {
+      "files": [
+        "routes/private.ts",
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/spread-eager-after.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/spread-eager-before.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": true
+    },
+    "app/spread-empty.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": true
+    },
+    "app/spread-exhaustive-off.ts": {
+      "files": [
+        "routes/nested/deep.ts",
+        "routes/nested/private.ts",
+        "routes/private.ts",
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/spread-exhaustive-on.ts": {
+      "files": [
+        "routes/.hidden.ts",
+        "routes/.nested/page.ts",
+        "routes/nested/deep.ts",
+        "routes/nested/private.ts",
+        "routes/private.ts",
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/spread-identifier.ts": {
+      "error": "Vite is unable to parse the glob options as the value is not static"
+    },
+    "app/spread-null.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": true
+    },
+    "app/spread-other-options.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": true
+    },
+    "app/spread-undefined.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": true
+    }
+  }
+}

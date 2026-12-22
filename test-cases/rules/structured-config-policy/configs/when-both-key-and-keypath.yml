@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: structured-config-policy
+    scope: repository
+    options:
+      policies:
+        - files: ["packages/*/package.json"]
+          when:
+            - key: exports
+              keyPath: [exports, "./*"]
+          requiredKeys: [publishConfig.access]

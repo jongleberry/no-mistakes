@@ -173,14 +173,14 @@ test("structured trigger events and cast types remain named public contracts", (
   );
 });
 
-test("EXPLAIN write rollback exports the required standalone SQL scope", () => {
+test("EXPLAIN write rollback exports SQL, executor, and rollback helper options", () => {
   const declaration = readFileSync(
     join(packageRoot, "postgres-explain-write-rollback-types.d.ts"),
     "utf8",
   );
   assert.match(
     declaration,
-    /export interface PostgresExplainWriteRollbackOptions \{\s*(?:\/\*\*.*?\*\/\s*)?sqlInclude: string\[\];\s*(?:\/\*\*.*?\*\/\s*)?unanalyzable\?: Unanalyzable;/,
+    /export interface PostgresExplainWriteRollbackHelper \{[\s\S]*export interface PostgresExplainWriteRollbackOptions \{[\s\S]*sqlInclude\?: string\[\];[\s\S]*importSpecifier\?: string;[\s\S]*rollbackHelpers\?: PostgresExplainWriteRollbackHelper\[\];[\s\S]*unanalyzable\?: Unanalyzable;/,
   );
   assert.match(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),

@@ -1,0 +1,15 @@
+rules:
+  - rule: postgres-explain-write-rollback
+    scope: repository
+    options:
+      importSpecifier: "@acme/db"
+      executorFactoryNames: [getClient]
+      executorTypeNames: [PoolClient]
+      rollbackHelpers:
+        - module: "@acme/db/testing"
+          export: withRolledBackTransaction
+          callbackArgument: 0
+        - module: "src/tx-helper.ts"
+          export: runRolledBack
+          callbackArgument: 1
+      unanalyzable: advise

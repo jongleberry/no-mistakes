@@ -112,10 +112,10 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rule.strict_rule_options::<rules::shellcheck_runner::Options>()?
             .validate_paths(rule, context.root)
     }),
-    (
-        rules::structured_config_policy::RULE_ID,
-        decode::<rules::structured_config_policy::Options>,
-    ),
+    (rules::structured_config_policy::RULE_ID, |rule, _| {
+        let options: rules::structured_config_policy::Options = rule.strict_rule_options()?;
+        options.validate()
+    }),
     (
         rules::tsconfig_alias_folder_mapping::RULE_ID,
         decode::<rules::tsconfig_alias_folder_mapping::Options>,

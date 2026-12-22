@@ -23,7 +23,17 @@ fn markdown_child_links_json_matches_snapshot() {
             (
                 "fragment_ignored",
                 rules_path(RULE, "fixture", "fragment"),
+                whole_file.clone(),
+            ),
+            (
+                "fragment_and_whole_file",
+                rules_path(RULE, "fixture", "fragment-and-whole"),
                 whole_file,
+            ),
+            (
+                "fragment_default_off",
+                rules_path(RULE, "fixture", "fragment"),
+                rules_path(RULE, "configs", "default.yml"),
             ),
             (
                 "fragment_counts",

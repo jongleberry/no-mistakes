@@ -1,0 +1,6 @@
+{
+  "name": "@sample/wildcard-array",
+  "exports": {
+    "./*": ["./dist/*.js"]
+  }
+}

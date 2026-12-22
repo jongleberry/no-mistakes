@@ -11,7 +11,8 @@ for a directory of Markdown children.
 ## What it requires
 
 Configured parent documents must link each matching child, including the
-supported canonical HTML-list form.
+supported canonical HTML-list form. A group can optionally require at least one
+link to the whole child file so fragment-only links do not satisfy coverage.
 
 ## Valid example
 

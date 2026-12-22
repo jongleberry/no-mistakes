@@ -1,4 +1,4 @@
-use super::compile::lists_type;
+use super::compile::lists_canonical_type;
 use super::compiled::{Compiled, NameTypeMode};
 use super::foreign::foreign_key_texts;
 use super::require::require_text;
@@ -69,7 +69,7 @@ fn type_texts(column: &CatalogColumn, compiled: &Compiled) -> Vec<String> {
         .type_rules
         .iter()
         .filter(|rule| {
-            lists_type(&rule.types, column.authored_data_type())
+            lists_canonical_type(&rule.canonical_types, column.authored_data_type())
                 && !rule.pattern.is_match(&column.name)
         })
         .map(|rule| {
@@ -95,16 +95,18 @@ fn name_type_texts(column: &CatalogColumn, compiled: &Compiled) -> Vec<String> {
                 return None;
             }
             let mut text = match &rule.mode {
-                NameTypeMode::Allowed(types) if !lists_type(types, column.authored_data_type()) => {
+                NameTypeMode::Allowed { display, canonical }
+                    if !lists_canonical_type(canonical, column.authored_data_type()) =>
+                {
                     format!(
                         "column name matches {} but its type is {}; use {}",
                         rule.raw,
                         column.authored_data_type(),
-                        join_or(types)
+                        join_or(display)
                     )
                 }
                 NameTypeMode::Forbidden(forbidden)
-                    if lists_type(forbidden, column.authored_data_type()) =>
+                    if lists_canonical_type(forbidden, column.authored_data_type()) =>
                 {
                     format!(
                         "column name matches {} and its type {} is forbidden",

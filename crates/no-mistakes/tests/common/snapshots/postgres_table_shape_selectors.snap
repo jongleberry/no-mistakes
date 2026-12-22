@@ -24,6 +24,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "exitCode": 2,
     "stderr": "error: ../../../configs/invalid-column-pattern.yml:4: postgres-table-shape option matchColumnPattern: invalid regex (: regex parse error:\n    (\n    ^\nerror: unclosed group\n"
   },
+  "literal_dollar": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_init.sql",
+          "line": 18,
+          "message": "migrations/01_init.sql: table:bad_price_double_dollar: (shape literal-double-dollar) missing required column price$$code",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bad_price_double_dollar (",
+          "target": "table:bad_price_double_dollar"
+        },
+        {
+          "file": "migrations/01_init.sql",
+          "line": 30,
+          "message": "migrations/01_init.sql: table:bad_escaped_dollar: (shape escaped-dollar-with-pattern) missing required column price$code",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bad_escaped_dollar (",
+          "target": "table:bad_escaped_dollar"
+        },
+        {
+          "file": "migrations/01_init.sql",
+          "line": 7,
+          "message": "migrations/01_init.sql: table:bad_price_usd: (shape literal-single-dollar) missing required column price$usd",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bad_price_usd (",
+          "target": "table:bad_price_usd"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "minor_units": {
     "exitCode": 1,
     "report": {

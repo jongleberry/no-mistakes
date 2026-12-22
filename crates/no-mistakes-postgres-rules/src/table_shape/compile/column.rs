@@ -1,7 +1,7 @@
 use super::super::expr::parse_configured_function;
 use super::super::{ColumnOptions, GeneratedFromOptions, RULE_ID};
 use super::parse::{foreign_key_mode, parse_on_delete, present_type, regex_of};
-use super::template::parse_name_template;
+use super::template::{parse_name_template, NameTemplate};
 use super::types::{ColumnTarget, GeneratedFrom, RequiredColumn};
 use anyhow::{bail, Result};
 use regex::Regex;
@@ -15,9 +15,12 @@ pub(super) fn compile_column(
         column.names.as_deref(),
         column.name_pattern.as_deref(),
     ) {
-        (Some(name), None, None) if !name.trim().is_empty() => ColumnTarget::Name(
-            parse_name_template("requiredColumns.name", name, match_column_pattern)?,
-        ),
+        (Some(name), None, None) if !name.trim().is_empty() => {
+            ColumnTarget::Name(match match_column_pattern {
+                Some(pattern) => parse_name_template("requiredColumns.name", name, Some(pattern))?,
+                None => NameTemplate::literal(name),
+            })
+        }
         (None, Some(names), None) => {
             if names.is_empty() {
                 bail!("{RULE_ID} option requiredColumns.names: must not be empty");

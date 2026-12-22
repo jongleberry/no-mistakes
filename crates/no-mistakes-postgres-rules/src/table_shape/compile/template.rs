@@ -16,6 +16,13 @@ enum TemplatePart {
 }
 
 impl NameTemplate {
+    pub(super) fn literal(raw: &str) -> Self {
+        Self {
+            parts: vec![TemplatePart::Literal(raw.to_string())],
+            uses_captures: false,
+        }
+    }
+
     pub(in super::super) fn uses_captures(&self) -> bool {
         self.uses_captures
     }

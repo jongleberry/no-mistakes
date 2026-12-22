@@ -70,10 +70,6 @@ fn every_option_error_is_reported() {
             "nameTypeRules: empty types",
         ),
         (
-            "schemaCatalogPath: schema.json\nnameTypeRules:\n  - namePattern: _at$\n    types: [' ']\n",
-            "nameTypeRules: empty types entry",
-        ),
-        (
             "schemaCatalogPath: schema.json\nnameTypeRules:\n  - namePattern: price\n    forbiddenTypes: []\n",
             "nameTypeRules: empty forbiddenTypes",
         ),
@@ -276,4 +272,13 @@ fn referenced_column_option_rejects_unknown_keys_and_non_booleans() {
             .to_string();
         assert!(error.contains(expected), "{error}");
     }
+}
+
+#[test]
+fn name_type_rules_types_keeps_accepting_blank_entries() {
+    let options: Options = serde_yaml::from_str(
+        "schemaCatalogPath: schema.json\nnameTypeRules:\n  - namePattern: _at$\n    types: [text, '']\n",
+    )
+    .unwrap();
+    assert!(compile(&options, None).is_ok());
 }

@@ -127,6 +127,22 @@ fn stored_columns_only_and_unanalyzable_and_incomplete_fixtures_work() {
     let scope = selector_dir("scope-narrowing");
     let incomplete = eval_sql_fixture(&scope, "migrations/01_incomplete.sql", "incomplete.yml");
     assert!(incomplete.is_empty(), "{incomplete:#?}");
+
+    let dollar = selector_dir("literal-dollar");
+    let dollar_findings = eval_sql_fixture(&dollar, "migrations/01_init.sql", ".no-mistakes.yml");
+    assert_eq!(dollar_findings.len(), 3, "{dollar_findings:#?}");
+    assert!(dollar_findings
+        .iter()
+        .any(|m| m.contains("table:bad_price_usd")
+            && m.contains("missing required column price$usd")));
+    assert!(dollar_findings
+        .iter()
+        .any(|m| m.contains("table:bad_price_double_dollar")
+            && m.contains("missing required column price$$code")));
+    assert!(dollar_findings
+        .iter()
+        .any(|m| m.contains("table:bad_escaped_dollar")
+            && m.contains("missing required column price$code")));
 }
 
 #[test]

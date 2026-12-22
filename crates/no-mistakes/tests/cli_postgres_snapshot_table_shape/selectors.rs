@@ -5,6 +5,7 @@ fn postgres_table_shape_selectors_check_json_snapshot() {
     let uuidv7 = selector("uuidv7-created-at");
     let minor = selector("minor-units");
     let stored = selector("stored-only");
+    let dollar = selector("literal-dollar");
     let unanalyzable = selector("unanalyzable-expr");
     let scope = selector("scope-narrowing");
     let report = super::check_json_snapshot::assert_saved_fixture_report(
@@ -34,6 +35,11 @@ fn postgres_table_shape_selectors_check_json_snapshot() {
                 "minor_units_typed",
                 minor,
                 selector("minor-units").join("typed-names.yml"),
+            ),
+            (
+                "literal_dollar",
+                dollar.clone(),
+                dollar.join(".no-mistakes.yml"),
             ),
             (
                 "stored_only",

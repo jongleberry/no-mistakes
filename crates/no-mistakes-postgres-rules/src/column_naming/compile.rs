@@ -56,7 +56,11 @@ fn compile_type_rules(rules: &[super::TypeRule]) -> Result<Vec<TypeCheck>> {
             }
             let pattern = regex("typeRules", &rule.name_pattern)?;
             Ok(TypeCheck {
-                types: rule.types.clone(),
+                canonical_types: rule
+                    .types
+                    .iter()
+                    .map(|ty| canonical_base_type(ty))
+                    .collect(),
                 pattern,
                 raw: rule.name_pattern.clone(),
                 hint: optional_hint("typeRules", rule.hint.clone())?,
@@ -82,10 +86,11 @@ fn compile_name_types(rules: &[super::NameTypeRule]) -> Result<Vec<NameTypeCheck
                     if types.is_empty() {
                         bail!("postgres-column-naming option nameTypeRules: empty types");
                     }
-                    if types.iter().any(|ty| ty.trim().is_empty()) {
-                        bail!("postgres-column-naming option nameTypeRules: empty types entry");
+                    let canonical = types.iter().map(|ty| canonical_base_type(ty)).collect();
+                    NameTypeMode::Allowed {
+                        display: types.clone(),
+                        canonical,
                     }
-                    NameTypeMode::Allowed(types.clone())
                 }
                 (None, Some(forbidden)) => {
                     if forbidden.is_empty() {
@@ -96,7 +101,9 @@ fn compile_name_types(rules: &[super::NameTypeRule]) -> Result<Vec<NameTypeCheck
                             "postgres-column-naming option nameTypeRules: empty forbiddenTypes entry"
                         );
                     }
-                    NameTypeMode::Forbidden(forbidden.clone())
+                    NameTypeMode::Forbidden(
+                        forbidden.iter().map(|ty| canonical_base_type(ty)).collect(),
+                    )
                 }
                 (None, None) => {
                     bail!("postgres-column-naming option nameTypeRules: empty types");
@@ -154,7 +161,7 @@ pub(super) fn regex(option: &str, pattern: &str) -> Result<Regex> {
     })
 }
 
-pub(super) use super::types::lists_type;
+pub(super) use super::types::{canonical_base_type, lists_canonical_type, lists_type};
 
 pub(super) fn optional_hint(option: &str, hint: Option<String>) -> Result<Option<String>> {
     match hint.as_deref() {

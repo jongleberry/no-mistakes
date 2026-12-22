@@ -28,14 +28,17 @@ pub(super) enum TargetMode {
 }
 
 pub(super) struct TypeCheck {
-    pub(super) types: Vec<String>,
+    pub(super) canonical_types: Vec<String>,
     pub(super) pattern: Regex,
     pub(super) raw: String,
     pub(super) hint: Option<String>,
 }
 
 pub(super) enum NameTypeMode {
-    Allowed(Vec<String>),
+    Allowed {
+        display: Vec<String>,
+        canonical: Vec<String>,
+    },
     Forbidden(Vec<String>),
 }
 

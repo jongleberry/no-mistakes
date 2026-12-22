@@ -59,7 +59,10 @@ use `pg_catalog._uuid` to match a column declared that way. Listing only
 `typeRules` require a column whose type is one of `types` to match
 `namePattern`. `nameTypeRules` are the reverse: a matching name must use one
 of the listed `types`, or must not use any of `forbiddenTypes` (set one or the
-other on each entry, never both). Comparison is case-insensitive. A parenthetical length
+other on each entry, never both). Comparison is case-insensitive and normalizes
+PostgreSQL type aliases (such as `decimal`, `dec`, `float4`, `float8`, `float`,
+`int4`, `bool`, `varchar`, and `timestamptz`, with modifiers or arrays) to the
+same canonical spelling that migration replay produces. A parenthetical length
 or precision, such as `character varying(2048)`, `numeric(2,-3)`, or `timestamp(6) with time
 zone`, matches the base type `character varying` or `timestamp with time
 zone`. An array type such as `boolean[]` does not match `boolean`. Every

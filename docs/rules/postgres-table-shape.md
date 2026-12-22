@@ -100,10 +100,12 @@ matching. An unparseable primary key default expression or generated expression
 is reported as unanalyzable and never treated as a match or a pass.
 
 A `names` required column passes when at least one of the listed column names
-exists and satisfies every given property. Both `name` and `names` can expand
-captures from `matchColumnPattern` (`$1`, `${1}`, `${name}`, or `$name`, with
-`$$` for a literal `$`). When several columns match `matchColumnPattern`, each
-matching column's expanded requirement is checked.
+exists and satisfies every given property. When `matchColumnPattern` is set,
+both `name` and `names` expand captures from `matchColumnPattern` (`$1`, `${1}`,
+`${name}`, or `$name`, with `$$` for a literal `$`). Without
+`matchColumnPattern`, `name` is treated as a literal column name (so identifiers
+containing `$` keep their exact spelling). When several columns match
+`matchColumnPattern`, each matching column's expanded requirement is checked.
 
 A `namePattern` column passes when at least one column matches the pattern and
 every given property. The same column may also satisfy a named requirement.

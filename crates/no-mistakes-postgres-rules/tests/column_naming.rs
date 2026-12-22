@@ -101,3 +101,52 @@ fn forbidden_types_evaluates_saved_migration_fixture() {
         .iter()
         .all(|f| f.target.as_deref() != Some("column:orders.computed_price")));
 }
+
+#[test]
+fn canonical_pg_type_aliases_match_forbidden_allowed_and_type_rules() {
+    use no_mistakes_postgres_engine::catalog::supplement::migration_shape_projection;
+    use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState};
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-column-naming/fixture/type-aliases");
+    let sql = std::fs::read_to_string(root.join("migrations/01_aliases.sql")).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_named_files(&[("migrations/01_aliases.sql", &facts)]);
+    let catalog = migration_shape_projection(&state, Some("public"), None).unwrap();
+
+    let raw = std::fs::read_to_string(root.join(".no-mistakes.yml")).unwrap();
+    let mut config: FixtureConfig = serde_yaml::from_str(&raw).unwrap();
+    let options = &mut config.rules[0].options;
+    options.schema_catalog_path = "migrations/01_aliases.sql".into();
+    let compiled = compile(options, None).unwrap();
+    let result = evaluate(&catalog, &compiled, &options.schema_catalog_path);
+
+    let targets: std::collections::BTreeSet<_> = result
+        .findings
+        .iter()
+        .filter_map(|f| f.target.as_deref())
+        .collect();
+    assert_eq!(result.findings.len(), 22, "{:#?}", result.findings);
+    assert!(targets.contains("column:alias_checks.bad_decimal"));
+    assert!(targets.contains("column:alias_checks.bad_decimal_arr"));
+    assert!(targets.contains("column:alias_checks.bad_dec"));
+    assert!(targets.contains("column:alias_checks.bad_dec_arr"));
+    assert!(targets.contains("column:alias_checks.bad_float4"));
+    assert!(targets.contains("column:alias_checks.bad_float4_arr"));
+    assert!(targets.contains("column:alias_checks.bad_float8"));
+    assert!(targets.contains("column:alias_checks.bad_float8_arr"));
+    assert!(targets.contains("column:alias_checks.bad_float"));
+    assert!(targets.contains("column:alias_checks.bad_float_24"));
+    assert!(targets.contains("column:alias_checks.bad_float_53"));
+    assert!(targets.contains("column:alias_checks.bad_float_arr"));
+    assert!(targets.contains("column:alias_checks.bad_int4"));
+    assert!(targets.contains("column:alias_checks.bad_int4_arr"));
+    assert!(targets.contains("column:alias_checks.bad_bool"));
+    assert!(targets.contains("column:alias_checks.bad_bool_arr"));
+    assert!(targets.contains("column:alias_checks.bad_varchar"));
+    assert!(targets.contains("column:alias_checks.bad_varchar_arr"));
+    assert!(targets.contains("column:alias_checks.bad_timestamptz_at"));
+    assert!(targets.contains("column:alias_checks.bad_timestamptz_arr"));
+    assert!(targets.contains("column:alias_checks.bad_count"));
+    assert!(targets.contains("column:alias_checks.updated_on"));
+}

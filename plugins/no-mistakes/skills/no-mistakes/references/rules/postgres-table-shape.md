@@ -130,9 +130,11 @@ kind, the rule reports an unanalyzable finding on the table and never treats it
 as a match or a pass.
 
 A `names` required column passes when at least one listed column name exists and
-satisfies every given property. Both `name` and `names` expand captures from
-`matchColumnPattern` (`$1`, `${1}`, `${name}`, or `$name`, with `$$` for a
-literal `$`). When multiple eligible columns match `matchColumnPattern`, each
+satisfies every given property. When `matchColumnPattern` is set, both `name`
+and `names` expand captures from `matchColumnPattern` (`$1`, `${1}`, `${name}`,
+or `$name`, with `$$` for a literal `$`). Without `matchColumnPattern`, `name`
+is treated as a literal column name so identifiers containing `$` keep their
+exact spelling. When multiple eligible columns match `matchColumnPattern`, each
 matching column's expanded requirement is checked.
 
 A `namePattern` column passes when at least one column matches the pattern and

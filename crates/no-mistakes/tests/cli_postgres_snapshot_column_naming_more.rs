@@ -203,6 +203,7 @@ fn postgres_column_naming_more_check_json_snapshot() {
 fn postgres_column_naming_forbidden_types_check_json_snapshot() {
     let rule = "postgres-column-naming";
     let main = rules_path(rule, "fixture", "forbidden-types");
+    let aliases = rules_path(rule, "fixture", "type-aliases");
     let unresolved = rules_path(rule, "fixture", "forbidden-types-unresolved");
     let scope = rules_path(rule, "fixture", "forbidden-types-scope");
     let report = super::check_json_snapshot::assert_saved_fixture_report(
@@ -213,6 +214,11 @@ fn postgres_column_naming_forbidden_types_check_json_snapshot() {
                 "forbidden_types_skip_generated",
                 main.clone(),
                 main.join("skip-generated.yml"),
+            ),
+            (
+                "type_aliases",
+                aliases.clone(),
+                aliases.join(".no-mistakes.yml"),
             ),
             (
                 "forbidden_types_unresolved",

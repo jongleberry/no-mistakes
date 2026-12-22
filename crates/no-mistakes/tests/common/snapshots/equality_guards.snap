@@ -53,22 +53,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "sites.ts",
-          "line": 139,
-          "message": "sites.ts:139: executed SQL is not statically recoverable for bounded statements",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "await query(`SELECT old.id FROM ${config.table} old WHERE old.id = $1",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "sites.ts",
-          "line": 139,
-          "message": "sites.ts:139: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`SELECT old.id FROM ${config.table} old WHERE old.id = $1",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "sites.ts",
           "line": 14,
           "message": "sites.ts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (voteTable = 'a_votes')",
           "rule": "postgres-no-offset",
@@ -77,11 +61,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "sites.ts",
+          "line": 140,
+          "message": "sites.ts:140: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (config.table = 'a_votes')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "ORDER BY old.id LIMIT 10 ${unionRewrite === 'zzz' ? 'OFFSET 1' : ''}`, [id])",
+          "target": "offset#7"
+        },
+        {
+          "file": "sites.ts",
+          "line": 140,
+          "message": "sites.ts:140: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (config.table = 'b_votes')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "ORDER BY old.id LIMIT 10 ${unionRewrite === 'zzz' ? 'OFFSET 1' : ''}`, [id])",
+          "target": "offset#7"
+        },
+        {
+          "file": "sites.ts",
           "line": 155,
           "message": "sites.ts:155: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (voteTable = 'a_votes')",
           "rule": "postgres-no-offset",
           "sourceLine": "ORDER BY old.id LIMIT 10 ${voteTable === 'a_votes' ? 'OFFSET 1' : ''}`, [id])",
-          "target": "offset#7"
+          "target": "offset#8"
         },
         {
           "file": "sites.ts",
@@ -105,7 +105,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "sites.ts:181: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (voteTable = 'a_votes')",
           "rule": "postgres-no-offset",
           "sourceLine": "? 'OFFSET 1'",
-          "target": "offset#9"
+          "target": "offset#10"
         },
         {
           "file": "sites.ts",
@@ -113,7 +113,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "sites.ts:182: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (voteTable = 'b_votes')",
           "rule": "postgres-no-offset",
           "sourceLine": ": 'OFFSET 2'}`, [id])",
-          "target": "offset#10"
+          "target": "offset#11"
         },
         {
           "file": "sites.ts",

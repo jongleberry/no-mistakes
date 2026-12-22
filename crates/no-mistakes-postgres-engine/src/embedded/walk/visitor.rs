@@ -65,6 +65,7 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
         self.walk_variable_declarator_bindings(declaration);
         self.bind_domain_local(declaration);
         self.bind_domain_destructure(declaration);
+        self.note_domain_taint(declaration);
     }
     fn visit_update_expression(&mut self, expression: &oxc_ast::ast::UpdateExpression<'a>) {
         self.walk_update_binding(expression);

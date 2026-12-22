@@ -73,7 +73,7 @@ impl Module<'_, '_> {
 
     /// Plain object rows of a top-level `[ { ... }, ... ] as const`.
     /// Callers check `literal_as_const`, so elements are literals or objects with
-    /// non-computed string-literal properties.
+    /// non-computed string or primitive metadata properties.
     pub(super) fn object_rows(&self, name: &str) -> Option<Vec<BTreeMap<String, String>>> {
         let item = self.consts.get(name)?;
         let Expression::ArrayExpression(array) = unwrap_ts_wrappers(item.init.as_ref()?) else {
@@ -90,14 +90,22 @@ impl Module<'_, '_> {
                 let ObjectPropertyKind::ObjectProperty(prop) = property else {
                     return None;
                 };
-                let key = cooked_property_key_name(&prop.key)?;
-                let Expression::StringLiteral(value) = unwrap_ts_wrappers(&prop.value) else {
+                if prop.key.is_computed() {
                     return None;
-                };
+                }
+                let key = cooked_property_key_name(&prop.key)?;
                 if key == "__proto__" || key.is_empty() {
                     return None;
                 }
-                row.insert(key.into_owned(), value.value.as_str()?.to_owned());
+                if let Expression::StringLiteral(value) = unwrap_ts_wrappers(&prop.value) {
+                    row.insert(key.into_owned(), value.value.as_str()?.to_owned());
+                } else if crate::embedded::walk::closed_values::domains::row::is_primitive_metadata(
+                    &prop.value,
+                ) {
+                    row.remove(key.as_ref());
+                } else {
+                    return None;
+                }
             }
             if row.is_empty() {
                 return None;

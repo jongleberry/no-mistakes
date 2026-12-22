@@ -1,0 +1,3930 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "issue_8455": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "sqlVerdicts": [
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/lock.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "../types.mts",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            278,
+            338
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue_8456": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "sqlVerdicts": [
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/insert.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@data-stores/psql",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            330,
+            502
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue_8467": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "sqlVerdicts": [
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/lock.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@data-stores/psql",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            322,
+            503
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "matrix": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 100,
+          "message": "src/abstain-metadata.mts:100: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${nestedExp.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 100,
+          "message": "src/abstain-metadata.mts:100: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${nestedExp.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 104,
+          "message": "src/abstain-metadata.mts:104: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${runtimeExp.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 104,
+          "message": "src/abstain-metadata.mts:104: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${runtimeExp.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 110,
+          "message": "src/abstain-metadata.mts:110: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${parent.retentionDays} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 110,
+          "message": "src/abstain-metadata.mts:110: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${parent.retentionDays} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 117,
+          "message": "src/abstain-metadata.mts:117: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await tx(`LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 117,
+          "message": "src/abstain-metadata.mts:117: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await tx(`LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 122,
+          "message": "src/abstain-metadata.mts:122: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${parent?.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 122,
+          "message": "src/abstain-metadata.mts:122: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${parent?.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 51,
+          "message": "src/abstain-metadata.mts:51: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${parent.retentionDays} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 51,
+          "message": "src/abstain-metadata.mts:51: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${parent.retentionDays} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 52,
+          "message": "src/abstain-metadata.mts:52: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${parent.active} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 52,
+          "message": "src/abstain-metadata.mts:52: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${parent.active} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 53,
+          "message": "src/abstain-metadata.mts:53: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${parent.archivedAt} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 53,
+          "message": "src/abstain-metadata.mts:53: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${parent.archivedAt} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 54,
+          "message": "src/abstain-metadata.mts:54: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${parent.note} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 54,
+          "message": "src/abstain-metadata.mts:54: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${parent.note} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 60,
+          "message": "src/abstain-metadata.mts:60: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 60,
+          "message": "src/abstain-metadata.mts:60: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 66,
+          "message": "src/abstain-metadata.mts:66: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 66,
+          "message": "src/abstain-metadata.mts:66: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 72,
+          "message": "src/abstain-metadata.mts:72: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 72,
+          "message": "src/abstain-metadata.mts:72: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 79,
+          "message": "src/abstain-metadata.mts:79: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 79,
+          "message": "src/abstain-metadata.mts:79: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 86,
+          "message": "src/abstain-metadata.mts:86: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 86,
+          "message": "src/abstain-metadata.mts:86: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 92,
+          "message": "src/abstain-metadata.mts:92: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${localExp.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 92,
+          "message": "src/abstain-metadata.mts:92: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${localExp.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 96,
+          "message": "src/abstain-metadata.mts:96: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${importedExp.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-metadata.mts",
+          "line": 96,
+          "message": "src/abstain-metadata.mts:96: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await query(`LOCK TABLE ${importedExp.table} IN ACCESS EXCLUSIVE MODE`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-nested-ternary.mts",
+          "line": 17,
+          "message": "src/abstain-nested-ternary.mts:17: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await write(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-nested-ternary.mts",
+          "line": 17,
+          "message": "src/abstain-nested-ternary.mts:17: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-nested-ternary.mts",
+          "line": 26,
+          "message": "src/abstain-nested-ternary.mts:26: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await write(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-nested-ternary.mts",
+          "line": 26,
+          "message": "src/abstain-nested-ternary.mts:26: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-nested-ternary.mts",
+          "line": 35,
+          "message": "src/abstain-nested-ternary.mts:35: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await write(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-nested-ternary.mts",
+          "line": 35,
+          "message": "src/abstain-nested-ternary.mts:35: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-nested-ternary.mts",
+          "line": 44,
+          "message": "src/abstain-nested-ternary.mts:44: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await write(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-nested-ternary.mts",
+          "line": 44,
+          "message": "src/abstain-nested-ternary.mts:44: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-nested-ternary.mts",
+          "line": 54,
+          "message": "src/abstain-nested-ternary.mts:54: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await write(`INSERT INTO ${p.table} (id, user_id) VALUES (${idVal} $1)`, [1])",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-nested-ternary.mts",
+          "line": 54,
+          "message": "src/abstain-nested-ternary.mts:54: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(`INSERT INTO ${p.table} (id, user_id) VALUES (${idVal} $1)`, [1])",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-nested-ternary.mts",
+          "line": 61,
+          "message": "src/abstain-nested-ternary.mts:61: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"INSERT INTO sql_placeholder_1 (sql_placeholder_2 user_id) VALUES (sql_placeholder_3 $1)\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await write(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-nested-ternary.mts",
+          "line": 61,
+          "message": "src/abstain-nested-ternary.mts:61: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"INSERT INTO sql_placeholder_1 (sql_placeholder_2 user_id) VALUES (sql_placeholder_3 $1)\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-nested-ternary.mts",
+          "line": 70,
+          "message": "src/abstain-nested-ternary.mts:70: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await write(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-nested-ternary.mts",
+          "line": 70,
+          "message": "src/abstain-nested-ternary.mts:70: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await write(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 100,
+          "message": "src/abstain-optional-clause.mts:100: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 100,
+          "message": "src/abstain-optional-clause.mts:100: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 113,
+          "message": "src/abstain-optional-clause.mts:113: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 113,
+          "message": "src/abstain-optional-clause.mts:113: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 129,
+          "message": "src/abstain-optional-clause.mts:129: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 129,
+          "message": "src/abstain-optional-clause.mts:129: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 26,
+          "message": "src/abstain-optional-clause.mts:26: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 26,
+          "message": "src/abstain-optional-clause.mts:26: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 50,
+          "message": "src/abstain-optional-clause.mts:50: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 50,
+          "message": "src/abstain-optional-clause.mts:50: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 63,
+          "message": "src/abstain-optional-clause.mts:63: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 63,
+          "message": "src/abstain-optional-clause.mts:63: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 76,
+          "message": "src/abstain-optional-clause.mts:76: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 76,
+          "message": "src/abstain-optional-clause.mts:76: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(",
+          "target": "offset"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 88,
+          "message": "src/abstain-optional-clause.mts:88: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "row-lock-order"
+        },
+        {
+          "file": "src/abstain-optional-clause.mts",
+          "line": 88,
+          "message": "src/abstain-optional-clause.mts:88: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(",
+          "target": "offset"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "sqlSkippedStatements": {
+        "postgres-no-offset": 31
+      },
+      "sqlVerdicts": [
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-metadata.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1056,
+            1116
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-metadata.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1125,
+            1192
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-metadata.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1358,
+            1418
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-metadata.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1594,
+            1654
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-metadata.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1791,
+            1841
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-metadata.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2025,
+            2085
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-metadata.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2261,
+            2321
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-metadata.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2502,
+            2562
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-metadata.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            1056,
+            1116
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-metadata.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            1125,
+            1192
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-metadata.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            1358,
+            1418
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-metadata.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            1594,
+            1654
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-metadata.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            1791,
+            1841
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-metadata.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            2025,
+            2085
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-metadata.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            2261,
+            2321
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-metadata.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            2502,
+            2562
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-nested-ternary.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1101,
+            919
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-nested-ternary.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1291,
+            1471
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-nested-ternary.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1649,
+            1831
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-nested-ternary.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2021,
+            2201
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-nested-ternary.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            564,
+            744
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-nested-ternary.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            1101,
+            919
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-nested-ternary.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            1291,
+            1471
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-nested-ternary.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            1649,
+            1831
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-nested-ternary.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            2021,
+            2201
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-nested-ternary.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            564,
+            744
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-optional-clause.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1005,
+            1200
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-optional-clause.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1349,
+            1574
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-optional-clause.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1874,
+            2073
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-optional-clause.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2356,
+            2522
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-optional-clause.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2744,
+            2939
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-optional-clause.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            3228,
+            3495
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-optional-clause.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            3705,
+            3900
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-optional-clause.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            1005,
+            1200
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-optional-clause.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            1349,
+            1574
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-optional-clause.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            1874,
+            2073
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-optional-clause.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            2356,
+            2522
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-optional-clause.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            2744,
+            2939
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-optional-clause.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            3228,
+            3495
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/clean-optional-clause.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            3705,
+            3900
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1513,
+            1581
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1590,
+            1651
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1660,
+            1725
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1734,
+            1793
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1976,
+            2036
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2210,
+            2270
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2446,
+            2506
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2701,
+            2761
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2987,
+            3047
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            3236,
+            3298
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            3430,
+            3495
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            3627,
+            3690
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            3819,
+            3883
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            4066,
+            4134
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            4268,
+            4318
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            4448,
+            4509
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            1513,
+            1581
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            1590,
+            1651
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            1660,
+            1725
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            1734,
+            1793
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            1976,
+            2036
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            2210,
+            2270
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            2446,
+            2506
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            2701,
+            2761
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            2987,
+            3047
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            3236,
+            3298
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            3430,
+            3495
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            3627,
+            3690
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            3819,
+            3883
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            4066,
+            4134
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            4268,
+            4318
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-metadata.mts",
+          "knownPrefix": "LOCK TABLE sql_placeholder_1 IN ACCESS EXCLUSIVE MODE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            4448,
+            4509
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-nested-ternary.mts",
+          "knownPrefix": "INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1032,
+            889
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-nested-ternary.mts",
+          "knownPrefix": "INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1187,
+            1346
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-nested-ternary.mts",
+          "knownPrefix": "INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1509,
+            1631
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-nested-ternary.mts",
+          "knownPrefix": "INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1882,
+            1953
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-nested-ternary.mts",
+          "knownPrefix": "INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2473,
+            2603
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-nested-ternary.mts",
+          "knownPrefix": "INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            552,
+            709
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-nested-ternary.mts",
+          "knownPrefix": "INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            1032,
+            889
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-nested-ternary.mts",
+          "knownPrefix": "INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            1187,
+            1346
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-nested-ternary.mts",
+          "knownPrefix": "INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            1509,
+            1631
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-nested-ternary.mts",
+          "knownPrefix": "INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            1882,
+            1953
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-nested-ternary.mts",
+          "knownPrefix": "INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            2473,
+            2603
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-nested-ternary.mts",
+          "knownPrefix": "INSERT INTO sql_placeholder_1 (id, user_id) VALUES (sql_placeholder_2 $1)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            552,
+            709
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-nested-ternary.mts",
+          "knownPrefix": "INSERT INTO sql_placeholder_1 (sql_placeholder_2 user_id) VALUES (sql_placeholder_3 $1)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2128,
+            2308
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-nested-ternary.mts",
+          "knownPrefix": "INSERT INTO sql_placeholder_1 (sql_placeholder_2 user_id) VALUES (sql_placeholder_3 $1)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            2128,
+            2308
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1755,
+            1919
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2117,
+            2281
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2485,
+            2648
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2797,
+            2987
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            3197,
+            3361
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            3582,
+            3746
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            1755,
+            1919
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            2117,
+            2281
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            2485,
+            2648
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            2797,
+            2987
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            3197,
+            3361
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1_accounts WHERE updated_at < $1::timestamptz sql_placeholder_2 ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            3582,
+            3746
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            1398,
+            1555
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-no-offset",
+          "span": [
+            787,
+            951
+          ],
+          "status": "abstain",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1398,
+            1555
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/abstain-optional-clause.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            787,
+            951
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "violations": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/violations-revealed.mts",
+          "line": 20,
+          "message": "src/violations-revealed.mts:20: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (parent.table = 'ledger_chunks')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(`SELECT id FROM ${parent.table} ORDER BY id LIMIT 10 OFFSET 5`, [])",
+          "target": "offset"
+        },
+        {
+          "file": "src/violations-revealed.mts",
+          "line": 20,
+          "message": "src/violations-revealed.mts:20: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (parent.table = 'ledgers')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(`SELECT id FROM ${parent.table} ORDER BY id LIMIT 10 OFFSET 5`, [])",
+          "target": "offset"
+        },
+        {
+          "file": "src/violations-revealed.mts",
+          "line": 27,
+          "message": "src/violations-revealed.mts:27: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (p.table = 'gamma_accounts')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "`SELECT id FROM ${p.table} ORDER BY id ${p.name === 'beta' ? 'LIMIT 10' : p.name === 'gamma' ? 'LIMIT 10 OFFSET 5' : 'LIMIT 5'}`,",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/violations-revealed.mts",
+          "line": 40,
+          "message": "src/violations-revealed.mts:40: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment (provider = 'alpha')",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "`SELECT id FROM ${provider}_accounts WHERE id = ANY($1::uuid[]) ${filter} FOR UPDATE`,",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/violations-revealed.mts",
+          "line": 40,
+          "message": "src/violations-revealed.mts:40: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment (provider = 'beta')",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "`SELECT id FROM ${provider}_accounts WHERE id = ANY($1::uuid[]) ${filter} FOR UPDATE`,",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "src/violations-revealed.mts",
+          "line": 40,
+          "message": "src/violations-revealed.mts:40: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment (provider = 'gamma')",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "`SELECT id FROM ${provider}_accounts WHERE id = ANY($1::uuid[]) ${filter} FOR UPDATE`,",
+          "target": "lock-ordering"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/violations-revealed.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1107,
+            955
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/violations-revealed.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1342,
+            1485
+          ],
+          "status": "violation",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/violations-revealed.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            687,
+            760
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/violations-revealed.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            1107,
+            955
+          ],
+          "status": "violation",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/violations-revealed.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            1342,
+            1485
+          ],
+          "status": "proven-clear",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/violations-revealed.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            687,
+            760
+          ],
+          "status": "violation",
+          "subcheck": "offset"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

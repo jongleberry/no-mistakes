@@ -2,7 +2,8 @@
 
 const { mergeFramePaths, locatorSteps } = require("./playwright-frame-path");
 const { LOCATOR_MATCHERS } = require("./playwright-locator-catalog");
-const { resolveVariable, staticImportSource } = require("./async-target-bindings");
+const { resolveVariable } = require("./async-target-bindings");
+const { imported } = require("./playwright-registration");
 
 const LOCATORS = new Set([
   "locator",
@@ -38,26 +39,6 @@ const PAGE_MATCHERS = new Set(["toHaveTitle", "toHaveURL"]);
 const PAGE_READS = new Set(["title", "screenshot"]);
 const NON_ACTIONS = new Set(["hover", "setChecked", "waitForLoadState", "waitForURL"]);
 const KEYBOARD_ACTIONS = new Set(["down", "up", "press", "type", "insertText"]);
-
-const { registrationModules } = require("./playwright-registration");
-const { createBrowserBindings } = require("./playwright-browser-bindings");
-const bindings = new WeakMap();
-
-function imported(node, name, context) {
-  if (name === "test" && context.options[0]?.registrationPackages) {
-    if (!bindings.has(context)) {
-      bindings.set(context, createBrowserBindings(context, registrationModules(context)));
-    }
-    return bindings.get(context).resolveRegistrar(node)?.kind === "test";
-  }
-  if (node?.type !== "Identifier") return false;
-  const def = resolveVariable(node, context)?.defs[0];
-  return (
-    staticImportSource(def) === "@playwright/test" &&
-    def.node.type === "ImportSpecifier" &&
-    def.node.imported.name === name
-  );
-}
 
 function member(node) {
   return node?.type === "MemberExpression" && !node.computed && !node.optional ? node : null;

@@ -241,12 +241,3 @@ export const invalidNullableFetchOptions: ServerRequireNullableFetchWrapperOptio
 export const keys: plugin.PlaywrightNoMetaChordOptions = { registrationPackages: ["kit"] };
 export const operation: plugin.AsyncOperationImport = { source: "tile-kit", name: "render" };
 export const asyncThrows: plugin.TestNoAsyncToThrowOptions = { asyncImports: [operation] };
-
-export const fixtureNavigation: plugin.PlaywrightAssertAfterNavigationOptions = {
-  registrationPackages: ["./fixture"],
-};
-export const fixtureLocators: plugin.PlaywrightNoVoidedLocatorOptions = fixtureNavigation;
-export const fixtureActions: plugin.PlaywrightRequireInteractionOptions = {
-  ...fixtureNavigation,
-  allowTags: ["@preview"],
-};

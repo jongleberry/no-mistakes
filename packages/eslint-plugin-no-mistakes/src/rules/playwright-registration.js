@@ -20,4 +20,24 @@ function registrationModules(context) {
   return new Set(context.options[0]?.registrationPackages ?? ["@playwright/test"]);
 }
 
-module.exports = { registrationModules, registrationSchema };
+const { resolveVariable, staticImportSource } = require("./async-target-bindings");
+const { createBrowserBindings } = require("./playwright-browser-bindings");
+const bindings = new WeakMap();
+
+function imported(node, name, context) {
+  if (name === "test" && context.options[0]?.registrationPackages) {
+    if (!bindings.has(context)) {
+      bindings.set(context, createBrowserBindings(context, registrationModules(context)));
+    }
+    return bindings.get(context).resolveRegistrar(node)?.kind === "test";
+  }
+  if (node?.type !== "Identifier") return false;
+  const def = resolveVariable(node, context)?.defs[0];
+  return (
+    staticImportSource(def) === "@playwright/test" &&
+    def.node.type === "ImportSpecifier" &&
+    def.node.imported.name === name
+  );
+}
+
+module.exports = { imported, registrationModules, registrationSchema };

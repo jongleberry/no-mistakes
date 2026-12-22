@@ -162,7 +162,20 @@ fn lock_timeout_exits_75_not_the_deadline_code() {
     assert_eq!(output.status.code(), Some(75));
     let error = &json(&output)["error"];
     assert_eq!(error["kind"], "lock_timeout");
+    assert_eq!(error["exitCode"], 75);
     assert_eq!(error["holder"]["pid"], 4242);
+    let message = error["message"].as_str().unwrap();
+    assert!(message.contains("--lock-timeout"), "{message}");
+    assert!(
+        message.contains("--timeout limits the command itself"),
+        "{message}"
+    );
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(stderr.contains("--lock-timeout"), "{stderr}");
+    assert!(
+        stderr.contains("--timeout limits the command itself"),
+        "{stderr}"
+    );
 }
 
 #[test]

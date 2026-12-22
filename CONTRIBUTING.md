@@ -47,8 +47,12 @@ remain ignored by source discovery while their committed files are copied intact
    Text-format coverage for
    `agents-md-max-size` moved into that JSON snapshot: the empty pass, the
    over-limit message, the rule id, and the disabled skip. Regenerate on purpose with
-   `INSTA_UPDATE=1 cargo test -p no-mistakes --test suite_cli_rules check_json_snapshot`
-   or `cargo insta review`. In `packages/eslint-plugin-no-mistakes`, fixture
+   `INSTA_UPDATE=1 pnpm run snapshots -- <filter>` or `cargo insta review`.
+   Rule snapshots are split across `suite_cli_rules`, `suite_cli_postgres`
+   (PostgreSQL rules) and `suite_cli_package_config` (package and config rules),
+   so a PostgreSQL filter passed to `--test suite_cli_rules` runs zero tests and
+   exits 0. The script runs the filter in every `suite_*` target and fails when
+   nothing ran. In `packages/eslint-plugin-no-mistakes`, fixture
    diagnostics use Vitest `toMatchFileSnapshot` with relative paths and sorted
    findings. CI does not pass `-u`. Update with `pnpm exec vitest run <test> -u`
    only when that output change is intended.
@@ -106,7 +110,9 @@ mkdir -p .coverage-patch
 
 # LCOV from the focused tests that exercise the change. Run Rust coverage
 # behind the machine's coverage lock (see Shared machines and memory).
-cargo llvm-cov -p <crate> --test <suite> --lcov --output-path .coverage-patch/rust.lcov
+# Pass any test filter after `--`; appending a filter directly fails with
+# "unrecognized subcommand".
+cargo llvm-cov -p <crate> --test <suite> --lcov --output-path .coverage-patch/rust.lcov -- <filter>
 pnpm exec vitest run <test-file> --coverage --coverage.reporter=lcov \
   --coverage.reportsDirectory=.coverage-patch/javascript
 

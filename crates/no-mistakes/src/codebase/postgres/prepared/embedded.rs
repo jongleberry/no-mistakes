@@ -57,8 +57,10 @@ pub(super) fn collect(
         let non_ts_calls = NonTsCallCache::new();
         let rel = crate::codebase::ts_source::relative_slash_path(root, path);
         // Executions serve only the unbounded-identifier rule; without it the
-        // other Rust SQL rules never pay for the flow analysis. The gate is a
-        // union across profiles because extraction is cached per file.
+        // other Rust SQL rules never pay for the execution records. The flow
+        // analysis itself always runs because it enriches the shared call
+        // records every Rust SQL rule reads. The gate is a union across
+        // profiles because extraction is cached per file.
         let collect_executions = plan.embedded_sql_options.iter().any(|profile| {
             plan.embedded_sql_rule_ids
                 .get(profile)

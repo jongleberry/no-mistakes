@@ -11,10 +11,14 @@ mod execute;
 mod execution_callee_tests;
 #[cfg(test)]
 mod helper_evaluate_tests;
+#[cfg(test)]
+mod helper_mutation_tests;
 mod literals;
 mod macros;
 #[cfg(test)]
 mod pattern_binding_tests;
+#[cfg(test)]
+mod pattern_scope_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

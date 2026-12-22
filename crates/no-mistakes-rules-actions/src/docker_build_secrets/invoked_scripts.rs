@@ -1,7 +1,8 @@
 use super::findings::unresolved;
 use super::options::CompiledOptions;
-use super::shell_build::check_script_into;
+use super::shell_build::{check_script_into, ShellScanCtx};
 use super::shell_invoke::InvokedScript;
+use super::shell_walk::constants::ScriptOrigin;
 use super::ActionScriptRef;
 use crate::workflow_script_paths::scripts::resolve_rel_path;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
@@ -12,8 +13,9 @@ const MAX_INVOKED_SCRIPT_VISITS: usize = 64;
 
 #[derive(Default)]
 pub(super) struct ScriptScanState {
-    visited: BTreeSet<(String, String)>,
-    scanned: BTreeMap<String, Vec<InvokedScript>>,
+    visited: BTreeSet<(String, String, bool)>,
+    scanned: BTreeMap<(String, bool), Vec<InvokedScript>>,
+    reported_paths: BTreeSet<String>,
 }
 
 pub(super) struct RunDefaults<'a> {
@@ -56,12 +58,11 @@ fn is_windows_runner_label(label: &str) -> bool {
 }
 
 fn windows_default_shell(job: &Mapping) -> Option<&'static str> {
-    let runs_on = mapping_get(job, "runs-on")?;
-    let is_windows = match runs_on {
+    let is_windows = match mapping_get(job, "runs-on")? {
         Value::String(label) => is_windows_runner_label(label),
         Value::Sequence(items) => items
             .iter()
-            .any(|item| item.as_str().is_some_and(is_windows_runner_label)),
+            .any(|i| i.as_str().is_some_and(is_windows_runner_label)),
         _ => false,
     };
     is_windows.then_some("pwsh")
@@ -105,45 +106,57 @@ pub(super) fn scan_invoked_tokens(
     let mut queue = VecDeque::new();
     enqueue_invoked(&base, tokens, &mut queue);
     let mut visits = 0usize;
-    while let Some((call_base, path)) = queue.pop_front() {
-        if !state.visited.insert((call_base.clone(), path.clone())) {
+    while let Some((call_base, path, sourced)) = queue.pop_front() {
+        let visit_key = (call_base.clone(), path.clone(), sourced);
+        if !state.visited.insert(visit_key) {
             continue;
         }
         if visits >= MAX_INVOKED_SCRIPT_VISITS {
-            diagnostics.unanalyzable(
-                policy,
-                unresolved(
-                    &path,
-                    1,
-                    "unanalyzable",
-                    "invoked script traversal limit reached",
-                ),
+            let diag = unresolved(
+                &path,
+                1,
+                "unanalyzable",
+                "invoked script traversal limit reached",
             );
+            diagnostics.unanalyzable(policy, diag);
             break;
         }
         visits += 1;
-        let nested = if let Some(cached) = state.scanned.get(&path) {
+        let cache_key = (path.clone(), sourced);
+        let nested = if let Some(cached) = state.scanned.get(&cache_key) {
             cached.clone()
         } else {
+            let mut local = AnalysisDiagnostics::default();
             let discovered = match load_script(&path) {
-                ActionScriptRef::Found(src) => {
-                    check_script_into(&path, &src, 1, None, policy, options, diagnostics)
-                }
-                ActionScriptRef::Unreadable(error) => {
-                    diagnostics.unanalyzable(
+                ActionScriptRef::Found(src) => check_script_into(
+                    &ShellScanCtx {
+                        rel: &path,
+                        base_line: 1,
+                        fixed_target: None,
+                        script_origin: Some(ScriptOrigin {
+                            path: &path,
+                            allow_dollar_zero: !sourced,
+                        }),
                         policy,
-                        unresolved(
-                            &path,
-                            1,
-                            "unanalyzable",
-                            &format!("cannot read script ({error})"),
-                        ),
-                    );
+                        options,
+                    },
+                    &src,
+                    &mut local,
+                ),
+                ActionScriptRef::Unreadable(error) => {
+                    let msg = format!("cannot read script ({error})");
+                    local.unanalyzable(policy, unresolved(&path, 1, "unanalyzable", &msg));
                     Vec::new()
                 }
                 ActionScriptRef::Missing => Vec::new(),
             };
-            state.scanned.insert(path, discovered.clone());
+            if state.reported_paths.insert(path) {
+                diagnostics.append(local);
+            } else {
+                merge_unique(&mut diagnostics.findings, local.findings);
+                merge_unique(&mut diagnostics.advisories, local.advisories);
+            }
+            state.scanned.insert(cache_key, discovered.clone());
             discovered
         };
         enqueue_invoked(&call_base, &nested, &mut queue);
@@ -153,10 +166,12 @@ pub(super) fn scan_invoked_tokens(
 fn enqueue_invoked(
     caller_base: &str,
     items: &[InvokedScript],
-    queue: &mut VecDeque<(String, String)>,
+    queue: &mut VecDeque<(String, String, bool)>,
 ) {
     for item in items {
-        let Some(call_base) = (if item.dir.is_empty() {
+        let Some(call_base) = (if item.from_root {
+            Some(item.dir.clone())
+        } else if item.dir.is_empty() {
             Some(caller_base.to_owned())
         } else {
             resolve_rel_path(caller_base, &item.dir)
@@ -164,7 +179,15 @@ fn enqueue_invoked(
             continue;
         };
         if let Some(path) = resolve_rel_path(&call_base, &item.token) {
-            queue.push_back((call_base, path));
+            queue.push_back((call_base, path, item.sourced));
         }
     }
+}
+
+fn merge_unique<T: PartialEq>(target: &mut Vec<T>, items: Vec<T>) {
+    items.into_iter().for_each(|i| {
+        if !target.contains(&i) {
+            target.push(i);
+        }
+    });
 }

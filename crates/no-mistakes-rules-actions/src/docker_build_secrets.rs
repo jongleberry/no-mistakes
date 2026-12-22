@@ -16,7 +16,7 @@ mod shell_walk;
 pub const RULE_ID: &str = "docker-build-secrets";
 
 pub use action_step::{check_workflow_yaml, ActionScriptRef};
-pub use dockerfile::{check_dockerfile_source, check_dockerfile_tree};
+pub use dockerfile::{check_dockerfile_document, check_dockerfile_source};
 pub use findings::unresolved;
 pub use options::{compile_options, validate_options, CompiledOptions, Options};
 pub use shell_build::check_shell_source;

@@ -2,12 +2,13 @@ use super::super::super::findings::{CollectedOrigins, DeferredPolicy};
 use super::super::registries::ConstArrays;
 use super::super::scopes::LexicalScopes;
 use super::detect::{
-    csp_header_object_value, expr_contains_csp_fragment, is_csp_header_name,
-    is_static_csp_policy_string, object_is_csp_source_map,
+    call_has_csp_callee, csp_header_object_value, is_csp_header_name, is_static_csp_policy_string,
+    object_is_csp_source_map,
 };
 use super::eval::eval_static_string;
 use super::join::{try_eval_join_call, JoinEval};
 use super::policy_value::{commit_policy_value, eval_policy_value, PolicyValue};
+use super::shape::{expr_contains_any_csp_fragment, expr_has_csp_policy_shape};
 use super::CspExprResult;
 use no_mistakes_ts_analysis::text::line_number;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -126,19 +127,27 @@ fn collect_csp_call_args(
     arrays: &ConstArrays,
     scopes: &LexicalScopes,
 ) -> CspExprResult {
+    let is_csp_callee = call_has_csp_callee(call);
+    let matches = |expr: &Expression<'_>| {
+        if is_csp_callee {
+            expr_contains_any_csp_fragment(expr)
+        } else {
+            expr_has_csp_policy_shape(expr)
+        }
+    };
     let mut resolved = Vec::new();
     let mut deferred = Vec::new();
     let mut saw_csp_arg = false;
     for arg in &call.arguments {
         match arg {
             Argument::SpreadElement(spread) => {
-                if expr_contains_csp_fragment(&spread.argument) {
+                if matches(&spread.argument) {
                     return CspExprResult::Unanalyzable(call.span.start);
                 }
             }
             other => {
                 let expr = other.to_expression();
-                if !expr_contains_csp_fragment(expr) {
+                if !matches(expr) {
                     continue;
                 }
                 saw_csp_arg = true;

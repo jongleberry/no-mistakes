@@ -3,8 +3,8 @@ use crate::prepared::rust_sql::bindings;
 use crate::{EmbeddedSqlCall, EmbeddedSqlKind};
 use syn::Path as RustPath;
 use syn::{
-    spanned::Spanned, visit::Visit, ExprCall, ExprClosure, ImplItemFn, ItemFn,
-    ItemImpl, ItemMod, ItemTrait, Macro, TraitItemFn,
+    spanned::Spanned, visit::Visit, ExprCall, ExprClosure, ImplItemFn, ItemFn, ItemImpl, ItemMod,
+    ItemTrait, Macro, TraitItemFn,
 };
 
 pub(super) struct Collector {

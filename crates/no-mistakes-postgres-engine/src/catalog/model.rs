@@ -54,6 +54,7 @@ pub struct CatalogCheck {
 pub struct CatalogUnique {
     pub name: String,
     pub columns: Vec<String>,
+    pub definition: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

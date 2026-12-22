@@ -103,6 +103,13 @@ export interface PostgresCatalogComparisonOverload {
   left: PostgresCatalogComparisonOperand;
   right: PostgresCatalogComparisonOperand;
 }
+export interface PostgresCatalogUniqueConstraint {
+  columns: string[];
+}
+export interface PostgresCompleteCatalogUniqueConstraint extends PostgresCatalogUniqueConstraint {
+  /** `pg_get_constraintdef` text such as `UNIQUE (email) DEFERRABLE INITIALLY DEFERRED`; absent in older catalogs. */
+  definition?: string;
+}
 export interface PostgresCatalogTable {
   /** Whether pg_cast permits implicit varchar to integer conversion. Absent means unknown. */
   implicitVarcharToIntegerCast?: boolean;
@@ -121,7 +128,7 @@ export interface PostgresCatalogTable {
   columns: Record<string, PostgresCatalogColumn>;
   /** `definition` is `pg_get_constraintdef` text such as `PRIMARY KEY (id)`; absent in older catalogs. */
   primaryKey: { columns: string[]; definition?: string } | null;
-  uniqueConstraints: Record<string, { columns: string[] }>;
+  uniqueConstraints: Record<string, PostgresCatalogUniqueConstraint>;
   indexes: Record<string, PostgresCatalogIndex>;
 }
 export interface PostgresCatalogForeignKey {
@@ -135,14 +142,28 @@ export interface PostgresCatalogForeignKey {
   definition?: string;
 }
 export type PostgresCatalogPolicyCommand = "all" | "select" | "insert" | "update" | "delete";
+export interface PostgresCatalogPolicyDetails {
+  /** Raw role names as in `pg_policies.roles`, including `"public"` for `PUBLIC`. */
+  roles: string[];
+  /** `pg_get_expr(polqual, polrelid)` `USING` predicate, or `null` when omitted. */
+  using: string | null;
+  /** `pg_get_expr(polwithcheck, polrelid)` `WITH CHECK` expression, or `null` when omitted. */
+  withCheck: string | null;
+}
 export interface PostgresCatalogRowSecurity {
   enabled: boolean;
   forced: boolean;
   /** Policy commands keyed by name, quoted where required. */
   policies: Record<string, PostgresCatalogPolicyCommand>;
+  /** Policy roles and predicates keyed by policy name, quoted where required. Absent in older catalogs. */
+  policyDetails?: Record<string, PostgresCatalogPolicyDetails>;
 }
-export interface PostgresCompleteCatalogTable extends Omit<PostgresCatalogTable, "columns"> {
+export interface PostgresCompleteCatalogTable extends Omit<
+  PostgresCatalogTable,
+  "columns" | "uniqueConstraints"
+> {
   columns: Record<string, PostgresCompleteCatalogColumn>;
+  uniqueConstraints: Record<string, PostgresCompleteCatalogUniqueConstraint>;
   comment: string | null;
   /** Whether PostgreSQL records a direct inheritance child or partition in any schema. */
   hasDescendants?: boolean;

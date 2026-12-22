@@ -1,0 +1,28 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 },
+        "email": { "dataType": "text", "nullable": false, "ordinalPosition": 2 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "uniqueConstraints": {
+        "accounts_email_key": {
+          "columns": ["email"]
+        }
+      },
+      "rowSecurity": {
+        "enabled": true,
+        "forced": false,
+        "policies": {
+          "public_select": "select"
+        }
+      },
+      "indexes": {}
+    }
+  }
+}

@@ -63,7 +63,8 @@
       "rowSecurity": {
         "enabled": false,
         "forced": false,
-        "policies": {}
+        "policies": {},
+        "policyDetails": {}
       },
       "triggers": {},
       "uniqueConstraints": {},

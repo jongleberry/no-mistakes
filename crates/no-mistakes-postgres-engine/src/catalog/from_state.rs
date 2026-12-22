@@ -159,6 +159,7 @@ fn convert_table(
                 pg_quote_ident(&unique.name),
                 SnapshotKeyConstraint {
                     columns: unique.columns.iter().map(|c| pg_quote_ident(c)).collect(),
+                    definition: None,
                 },
             )
         })

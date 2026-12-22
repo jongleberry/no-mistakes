@@ -6,6 +6,16 @@ pub struct CatalogRowSecurity {
     pub enabled: bool,
     pub forced: bool,
     pub policies: std::collections::BTreeMap<String, PolicyCommand>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub policy_details: Option<std::collections::BTreeMap<String, CatalogPolicyDetails>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogPolicyDetails {
+    pub roles: Vec<String>,
+    pub using: Option<String>,
+    pub with_check: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]

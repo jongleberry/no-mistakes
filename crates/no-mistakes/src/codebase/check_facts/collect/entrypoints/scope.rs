@@ -5,9 +5,6 @@ use crate::codebase::ts_source::{FileIdMap, SourceStore};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-#[path = "vitest_spreads.rs"]
-mod vitest_spreads;
-
 pub(super) fn collect_with_scope(
     session: crate::codebase::check_facts::FactRequest<'_>,
     root: &Path,
@@ -45,24 +42,12 @@ pub(super) fn collect_with_scope(
     } else {
         None
     };
-    let mut supplemental_plan = CheckFactPlan {
-        nested_control_paths: Arc::clone(&plan.nested_control_paths),
-        vitest_default_exclude_paths: Arc::clone(&plan.vitest_default_exclude_paths),
-        csp_allowed_origins_paths: Arc::clone(&plan.csp_allowed_origins_paths),
-        dynamodb_access_safety_scans: Arc::clone(&plan.dynamodb_access_safety_scans),
-        complexity_paths: Arc::clone(&plan.complexity_paths),
-        test_reliability_paths: Arc::clone(&plan.test_reliability_paths),
-        test_body_paths: Arc::clone(&plan.test_body_paths),
-        ..Default::default()
-    };
-    supplemental_plan.inherit_literal_targets(&plan);
-    supplemental_plan.require_call_site_paths(supplemental_call_sites);
     plan.playwright_test_flow &= playwright
         .as_ref()
         .is_some_and(|plan| !plan.flow_tests().is_empty());
     let flow_scoped =
         plan.playwright_test_flow && precollected.is_empty() && supplemental_call_sites.is_empty();
-    let mut map = if sql_seeds.is_some() || flow_scoped {
+    if sql_seeds.is_some() || flow_scoped {
         let mut map = crate::codebase::check_facts::batch::collect_check_fact_batch_with_sql_seeds(
             session.session,
             vec![crate::codebase::check_facts::batch::BatchCheckFactRequest {
@@ -103,69 +88,11 @@ pub(super) fn collect_with_scope(
                 plan,
                 playwright,
                 Arc::clone(&sources),
-                precollected,
+                SupplementalFactInput {
+                    facts: precollected,
+                    call_sites: supplemental_call_sites,
+                },
             )
         }
-    };
-    collect_missing(
-        session,
-        root,
-        &sources,
-        supplemental_call_sites,
-        &supplemental_plan,
-        &mut map,
-    );
-    vitest_spreads::prepare(session, root, &sources, &supplemental_plan, &mut map);
-    // Later suppression checks use the lexical projection produced on the AST's owner.
-    for path in supplemental_plan.test_body_paths.iter() {
-        if let Some(projected) = map
-            .ts
-            .get(path)
-            .and_then(|facts| facts.duplicate_body_directives.as_ref())
-        {
-            sources.cache_duplicate_body_directives(path, projected);
-        }
     }
-    map
-}
-
-fn collect_missing(
-    session: crate::codebase::check_facts::FactRequest<'_>,
-    root: &Path,
-    sources: &SourceStore,
-    supplemental_call_sites: &[PathBuf],
-    plan: &CheckFactPlan,
-    facts: &mut CheckFactMap,
-) {
-    // Keep the requested spelling as the address of a supplemental read failure.
-    let missing: std::collections::BTreeSet<_> = supplemental_call_sites
-        .iter()
-        .chain(plan.nested_control_paths.iter())
-        .chain(plan.vitest_default_exclude_paths.iter())
-        .chain(plan.csp_allowed_origins_paths.iter())
-        .chain(plan.dynamodb_access_safety_scans.keys())
-        .chain(plan.complexity_paths.keys())
-        .chain(plan.test_reliability_paths.keys())
-        .chain(plan.test_body_paths.iter())
-        .filter(|path| !facts.ts.contains_key(path))
-        .cloned()
-        .collect();
-    if missing.is_empty() {
-        return;
-    }
-    let supplemental = super::super::collect_fact_map_with_sources(
-        session,
-        root,
-        &missing.into_iter().collect::<Vec<_>>(),
-        plan,
-        None,
-        sources,
-    );
-    facts.stats.files_discovered += supplemental.len();
-    facts.stats.files_parsed += supplemental.values().filter(|file| file.parsed).count();
-    facts.stats.parse_errors += supplemental
-        .values()
-        .filter(|file| file.parse_error.is_some())
-        .count();
-    facts.ts.extend(supplemental.map_values(Arc::new));
 }

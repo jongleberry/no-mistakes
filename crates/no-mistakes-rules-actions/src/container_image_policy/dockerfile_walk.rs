@@ -58,11 +58,10 @@ impl DockerfileState {
                 "from_instruction" if !in_onbuild => self.handle_from(curr, ctx),
                 "copy_instruction" => self.handle_copy(curr, ctx, in_onbuild),
                 "onbuild_instruction" => {
+                    let start = stack.len();
                     let mut cursor = curr.walk();
-                    let children: Vec<_> = curr.named_children(&mut cursor).collect();
-                    for inner in children.into_iter().rev() {
-                        stack.push((inner, true));
-                    }
+                    stack.extend(curr.named_children(&mut cursor).map(|inner| (inner, true)));
+                    stack[start..].reverse();
                 }
                 _ => {}
             }

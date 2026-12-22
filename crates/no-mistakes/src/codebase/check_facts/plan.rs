@@ -175,3 +175,18 @@ mod head_calls_only;
 mod tests;
 
 mod lint_suppressions;
+
+impl CheckFactPlan {
+    // Graph and supplemental projections parse their own files. Include the
+    // importer proof on that same program without adding executor scans.
+    pub(super) fn needs_sql_importers(&self) -> bool {
+        self.embedded_sql || !self.embedded_sql_options.is_empty()
+    }
+
+    pub(super) fn needs_sql_program(&self) -> bool {
+        self.query_annotation
+            || self.query_annotation_heads
+            || self.postgres_importer_evidence
+            || self.needs_sql_importers()
+    }
+}

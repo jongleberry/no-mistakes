@@ -65,13 +65,12 @@ fn resolve_config_json_impl_returns_the_same_named_triggers() {
     ))
     .unwrap();
     let report: serde_json::Value = serde_json::from_str(&output).unwrap();
-    let names: Vec<&str> = report["vitestFullSuiteTriggers"]
+    assert!(report["vitestFullSuiteTriggers"]
         .as_array()
         .unwrap()
         .iter()
         .filter_map(|trigger| trigger["name"].as_str())
-        .collect();
-    assert!(names.contains(&"postgres-resources"));
+        .any(|name| name == "postgres-resources"));
     assert_eq!(
         report["fullSuiteTriggers"][0]["framework"].as_str(),
         Some("vitest")

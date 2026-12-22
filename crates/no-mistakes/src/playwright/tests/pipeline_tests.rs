@@ -385,14 +385,12 @@ fn analyze_test_file_with_selector_targets_extracts_edges() {
         selector_exclude: vec![],
     };
     let analysis = analyze(&root, &settings).unwrap();
-    let selector_edges: Vec<_> = analysis
-        .edges
-        .edges
-        .iter()
-        .filter(|e| matches!(e, crate::playwright::analysis::types::Edge::Selector { .. }))
-        .collect();
     assert!(
-        !selector_edges.is_empty(),
+        analysis
+            .edges
+            .edges
+            .iter()
+            .any(|e| matches!(e, crate::playwright::analysis::types::Edge::Selector { .. })),
         "expected selector edges when app_selector_targets is non-empty"
     );
 }

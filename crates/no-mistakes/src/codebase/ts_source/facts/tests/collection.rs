@@ -149,8 +149,9 @@ fn source_facts_preserve_owned_public_api_and_reuse_physical_read() {
     assert!(std::sync::Arc::ptr_eq(source, &expected));
     assert!(facts[&file].symbols.is_none());
     std::sync::Arc::make_mut(&mut facts.get_mut(&file).unwrap().react_components).clear();
-    let owned: Vec<(PathBuf, TsFileFacts)> = facts.into_iter().collect();
-    assert_eq!(owned.len(), 1);
+    let mut entries = facts.into_iter();
+    let _: (PathBuf, TsFileFacts) = entries.next().unwrap();
+    assert!(entries.next().is_none());
     assert_eq!(sources.physical_read_count(), 1);
 }
 

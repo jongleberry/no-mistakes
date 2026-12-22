@@ -311,13 +311,7 @@ fn test_plan_dotnet_project_file_without_baseline_warns_without_causal_selection
     );
     let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
     assert_eq!(plan["fallback_triggered"], false);
-    let selected: Vec<&str> = plan["selected_tests"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|test| test["test_file"].as_str().unwrap())
-        .collect();
-    assert!(selected.is_empty(), "{plan:#}");
+    assert!(plan["selected_tests"].as_array().unwrap().is_empty(), "{plan:#}");
     assert!(plan["warnings"]
         .as_array()
         .unwrap()
@@ -391,13 +385,7 @@ fn test_plan_dotnet_multiple_project_files_without_baseline_warn_without_fallbac
     );
     let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
     assert_eq!(plan["fallback_triggered"], false);
-    let selected: Vec<&str> = plan["selected_tests"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|test| test["test_file"].as_str().unwrap())
-        .collect();
-    assert!(selected.is_empty(), "{plan:#}");
+    assert!(plan["selected_tests"].as_array().unwrap().is_empty(), "{plan:#}");
     assert_eq!(
         plan["warnings"]
             .as_array()

@@ -20,6 +20,8 @@ impl CommentIndex {
         index.declarations.clone_from(&syntax.declarations);
         index.statements.clone_from(&syntax.statements);
         index.block_opens.clone_from(&syntax.block_opens);
+        index.siblings.clone_from(&syntax.siblings);
+        index.lock_offsets = locks.offsets();
         index.call_ends = syntax
             .call_ends
             .iter()
@@ -125,6 +127,9 @@ impl CommentIndex {
             Some((l, _)) => (l, usize::MAX),
             None => (end_line, usize::MAX),
         };
+        let trailing_limit = self
+            .sibling_limit(offset)
+            .map_or(trailing_limit, |l| l.min(trailing_limit));
         let first = self
             .comments
             .partition_point(|c| (c.end_line, c.end_col) < after_prev.max((line, 1)));
@@ -150,7 +155,7 @@ impl CommentIndex {
         )
     }
 
-    fn position(&self, offset: usize) -> (usize, usize) {
+    pub(super) fn position(&self, offset: usize) -> (usize, usize) {
         let line = self.line_starts.partition_point(|&start| start <= offset);
         (line, offset - self.line_starts[line - 1] + 1)
     }

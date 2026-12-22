@@ -119,12 +119,10 @@ fn another_max_rule_keeps_recovery_without_widening_the_low_html_rule() {
     let root = fixture();
     let low = run(&root, Some(".no-mistakes-report.yml"), None);
     let mixed = run(&root, Some(".no-mistakes-mixed.yml"), None);
-    let html = mixed
-        .rules
-        .iter()
-        .filter(|row| row.rule == RULE)
-        .collect::<Vec<_>>();
-    assert_eq!(html.len(), low.rules.len());
+    assert_eq!(
+        mixed.rules.iter().filter(|row| row.rule == RULE).count(),
+        low.rules.len()
+    );
     assert_eq!(targets(&mixed), targets(&low));
     // Shared max recovery may enrich the expression's display value; low
     // must still diagnose the same source sites instead of using it as proof.

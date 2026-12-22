@@ -70,3 +70,46 @@ fn rust_sqlx_lock_ordering_check_snapshot() {
         ]
     );
 }
+
+fn ordering_with_policy(mode: &str) -> serde_json::Value {
+    let fixture = format!("rust-sqlx-{mode}");
+    let root = rules_path("postgres-lock-ordering", "fixture", &fixture);
+    assert_saved_fixture_report(
+        &format!("postgres_lock_ordering_rust_sqlx_{mode}"),
+        &[("ordering", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    )
+}
+
+#[test]
+fn rust_sqlx_lock_ordering_unanalyzable_sql_ignore_drops_every_gap_snapshot() {
+    let reports = ordering_with_policy("ignore");
+    // The parse failure and the dynamic statement are dropped; the real
+    // ordering finding stays.
+    assert_eq!(
+        locations(&reports["ordering"]),
+        [("src/accounts.rs".into(), 2, "lock-ordering".into())]
+    );
+    assert!(reports["ordering"]["report"]["advisories"]
+        .as_array()
+        .is_none_or(Vec::is_empty));
+}
+
+#[test]
+fn rust_sqlx_lock_ordering_unanalyzable_sql_advise_reports_gaps_as_advisories_snapshot() {
+    let reports = ordering_with_policy("advise");
+    assert_eq!(
+        locations(&reports["ordering"]),
+        [("src/accounts.rs".into(), 2, "lock-ordering".into())]
+    );
+    let advisories = reports["ordering"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    let mut files: Vec<_> = advisories
+        .iter()
+        .map(|a| a["file"].as_str().unwrap())
+        .collect();
+    files.sort_unstable();
+    assert_eq!(files, ["src/dynamic.rs", "src/invalid.rs"]);
+}

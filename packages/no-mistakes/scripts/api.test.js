@@ -181,11 +181,26 @@ test("forbidden dependency selectors and origin exceptions have public option ty
   assert.match(declarations, /forbiddenModules\?: string\[\];/);
   assert.match(declarations, /forbiddenFiles\?: string\[\];/);
   assert.match(declarations, /relationships\?: Relationship\[\];/);
+  assert.match(declarations, /includeTypeImports\?: boolean;/);
   assert.match(declarations, /exceptions\?: ForbiddenDependencyException\[\];/);
   assert.match(declarations, /allowedFiles: string\[\];/);
   assert.match(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
     /export type \* from "\.\/forbidden-dependency-types";/,
+  );
+
+  const pluginSrc = join(packageRoot, "..", "eslint-plugin-no-mistakes", "src");
+  const localPolicy = readFileSync(join(pluginSrc, "local-policy-options.d.ts"), "utf8");
+  assert.match(localPolicy, /export interface RestrictedApiTarget \{/);
+  assert.match(
+    localPolicy,
+    /export interface RestrictedApiUsageOptions \{[\s\S]*?includeTypeImports\?: boolean;[\s\S]*?targets: RestrictedApiTarget\[\];/,
+  );
+  const pluginIndex = readFileSync(join(pluginSrc, "index.d.ts"), "utf8");
+  assert.match(pluginIndex, /export type RestrictedApiTarget = Policy\.RestrictedApiTarget;/);
+  assert.match(
+    pluginIndex,
+    /export type RestrictedApiUsageOptions = Policy\.RestrictedApiUsageOptions;/,
   );
 });
 

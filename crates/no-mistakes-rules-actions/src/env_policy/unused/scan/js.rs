@@ -1,6 +1,6 @@
 use super::ScopeScan;
 use no_mistakes_ts_facts::env_reads;
-use no_mistakes_ts_facts::node_builtins::is_bare_node_builtin;
+use no_mistakes_ts_facts::node_builtins::alternate_node_builtin_specifier;
 use std::path::Path;
 
 pub(crate) fn scan_js(path: &str, source: &str, scan: &mut ScopeScan) {
@@ -33,7 +33,9 @@ fn scan_js_import(path: &str, specifier: &str, scan: &mut ScopeScan) {
         scan.hide(format!(
             "tracked file `{path}` uses `{root}`, which passes the environment to child processes or workers outside visible code"
         ));
-    } else if !specifier.starts_with("node:") && !is_bare_node_builtin(bare) {
+    } else if !specifier.starts_with("node:")
+        && alternate_node_builtin_specifier(specifier).is_none()
+    {
         scan.hide(format!(
             "tracked file `{path}` imports `{specifier}`, which is not a Node.js built-in module, so it may read environment variables outside visible code"
         ));

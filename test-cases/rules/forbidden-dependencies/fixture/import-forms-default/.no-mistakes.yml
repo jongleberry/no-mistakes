@@ -1,0 +1,70 @@
+version: 2
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots:
+        - src/violators/*.mts
+        - src/clean/allowed.mts
+      forbiddenModules:
+        - child_process
+        - "fs/*"
+        - node:worker_threads
+        - "node:timers/*"
+        - node:test
+      forbiddenFiles:
+        - "**/listener"
+        - "**/exempt-listener"
+        - "**/blocked-dir/**"
+        - src/secret/blocked.mts
+        - packages/forbidden-ws/**
+      exceptions:
+        - roots:
+            - src/clean/allowed.mts
+          allowedFiles:
+            - "**/exempt-listener"
+      relationships:
+        - import
+        - workspace
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots:
+        - src/clean/node-only-builtins.mts
+      forbiddenModules:
+        - test
+        - "test/*"
+        - sqlite
+      relationships:
+        - import
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots:
+        - src/clean/npm-subpaths.mts
+      forbiddenModules:
+        - "node:*"
+      relationships:
+        - import
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots:
+        - package.json
+      forbiddenModules:
+        - "node:*"
+      relationships:
+        - package
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots:
+        - src/workspace-type/*.mts
+      forbiddenModules:
+        - node:worker_threads
+      forbiddenFiles:
+        - "**/listener"
+        - packages/forbidden-ws/**
+      relationships:
+        - workspace
+        - import-type

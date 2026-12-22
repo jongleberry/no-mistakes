@@ -306,10 +306,25 @@ With `importSpecifier: sqlx`, `.rs` files that `include` selects are checked.
 Put the `lock-reason:` marker in a `//` or `/* */` comment on the line above the
 locking statement (including `.await` chains) or on its first line; a trailing
 `;` ends the statement, and a comment trailing the last line of a wrapped
-statement counts. The window of a lock in the header of a `match`, `if`, `for`,
-`while` or `let ... else` stops at the opening `{` of its body, so a reason
-written inside the body never covers the header lock. `helpers` match direct and
-method calls by terminal name. Dynamic SQL, a parse error or unprepared facts
-(`effort: low`) is reported as unanalyzable, never silently skipped; the
-configured `unanalyzable` policy applies to Rust SQLx files as to any other
-(default `advise`, so it is an advisory unless set to `report`; `ignore` drops it).
+statement counts. The window of a lock stops at the first nested block `{`
+after the call: the body of a `match`, `if`, `for`, `while`, `loop` or
+`let ... else`, a closure body such as `.map_err(|e| { ... })`, an `async` or
+plain block. A reason written inside the body never covers the header lock.
+The window also ends at the lock's own sibling when the statement holds several
+expressions: a `match` arm, an `if` or `else` branch, a tuple or array element,
+a call or method-call argument (a closure included) and a struct field. When a
+later sibling holds a lock, a reason on that later sibling never covers the
+earlier sibling's lock: a reason before the separating comma (or before `else`)
+belongs to the sibling it follows, and a reason on the same line after the comma
+belongs to the next sibling. A reason above the whole statement still covers
+every sibling. A reason trailing the statement covers the last sibling that
+holds a lock, so `with_timeout(lock_row(db), LIMIT); // lock-reason: ...` is
+accepted, but with two locks it covers only the later one. Macro arguments are not parsed, so a call inside
+a macro is not a lock site. `helpers` match direct and method calls by terminal
+name; a raw identifier (`r#lock_account_row`) matches `lock_account_row`.
+Dynamic SQL, a parse error or unprepared facts (`effort: low`) is reported as
+unanalyzable instead of skipped, and the configured `unanalyzable` policy
+applies to Rust SQLx files as to any other (default `advise`, so it is an
+advisory unless set to `report`). With `unanalyzable: ignore` or
+`unanalyzableSql: ignore` the gap is discarded, including a file whose facts
+were not prepared.

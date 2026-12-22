@@ -27,30 +27,24 @@ pub(super) fn function_types(
     Vec<Option<crate::schema_state::SqlQualifiedName>>,
 ) {
     use sqlparser::ast::DataType;
-    let mut types: Vec<_> = function
-        .args
-        .iter()
-        .flatten()
-        .map(|arg| &arg.data_type)
-        .collect();
+    let (mut formatted, mut names) = (Vec::new(), Vec::new());
+    let mut push = |ty: &DataType| {
+        formatted.push(format_function_type(ty));
+        names.push(crate::schema_state::pg_type::lookup_name(ty));
+    };
+    for arg in function.args.iter().flatten() {
+        push(&arg.data_type);
+    }
     match &function.return_type {
         Some(FunctionReturnType::DataType(DataType::Table(Some(columns)))) => {
-            types.extend(columns.iter().map(|column| &column.data_type));
+            columns.iter().for_each(|column| push(&column.data_type));
         }
         Some(FunctionReturnType::SetOf(data_type) | FunctionReturnType::DataType(data_type)) => {
-            types.push(data_type);
+            push(data_type);
         }
         None => (),
     }
-    types
-        .into_iter()
-        .map(|ty| {
-            (
-                format_function_type(ty),
-                crate::schema_state::pg_type::lookup_name(ty),
-            )
-        })
-        .unzip()
+    (formatted, names)
 }
 
 pub(super) fn project_arguments(

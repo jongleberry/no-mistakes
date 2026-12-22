@@ -61,13 +61,12 @@ fn napi_root_package_jsconfig_and_query_suffix_parity() {
         json!({ "files": ["src/util.js"], "root": js_root }),
     );
     assert_eq!(js_dep["tsconfig_provenance"][0]["config"], "jsconfig.json");
-    let js_files: Vec<&str> = js_dep["files"]
+    assert!(js_dep["files"]
         .as_array()
         .unwrap()
         .iter()
         .map(|f| f["path"].as_str().unwrap())
-        .collect();
-    assert!(js_files.contains(&"src/app.js"));
+        .any(|path| path == "src/app.js"));
 
     let q_root = fixture_dir("ts-query-suffix-imports");
     let q_rc = call_json(

@@ -20,6 +20,7 @@ pub(super) fn has_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {
 pub(super) fn project(
     files: &mut FileIdMap<CheckFileFacts>,
     sources: &SourceStore,
+    support: &FileIdMap<CheckFileFacts>,
     resolve: impl Fn(&str, &Path) -> Option<PathBuf>,
 ) {
     let mut exporters = BTreeMap::<PathBuf, BTreeSet<String>>::new();
@@ -34,7 +35,7 @@ pub(super) fn project(
     if exporters.is_empty() {
         return;
     }
-    let written = written_exporters(files, sources, &exporters, false, &resolve);
+    let written = written_exporters(files, sources, support, &exporters, false, &resolve);
     for path in exporters.keys() {
         let Some(postgres) = files
             .get_mut(path)
@@ -57,6 +58,7 @@ pub(super) fn project(
 pub(super) fn written_exporters(
     files: &FileIdMap<CheckFileFacts>,
     sources: &SourceStore,
+    support: &FileIdMap<CheckFileFacts>,
     exporters: &BTreeMap<PathBuf, BTreeSet<String>>,
     strings: bool,
     resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
@@ -68,6 +70,7 @@ pub(super) fn written_exporters(
         }
         let evidence = files
             .get(path)
+            .or_else(|| support.get(path))
             .and_then(|file| file.postgres().importer_evidence.as_ref());
         let Some(evidence) = evidence else {
             written.extend(exporters.keys().cloned());
@@ -88,6 +91,7 @@ pub(super) fn written_exporters(
                     matches!(
                         files
                             .get(&target)
+                            .or_else(|| support.get(&target))
                             .and_then(|file| file.postgres().importer_evidence.as_ref())
                             .and_then(|facts| facts.literals.get(name, ImportKind::Query)),
                         Some(ExportedLiterals::Values(_))

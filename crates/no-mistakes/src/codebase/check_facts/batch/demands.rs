@@ -13,6 +13,7 @@ pub(super) fn demands_by_path(
     {
         let graph_only = super::super::graph_only_files(&request.files, &request.graph_files);
         let graph_plan = CheckFactPlan {
+            postgres_importer_evidence: request.plan.needs_sql_importers(),
             forbidden_call_arguments: request.plan.forbidden_call_arguments.clone(),
             graph: request.plan.graph,
             call_site_paths: request.plan.call_site_paths.clone(),
@@ -101,6 +102,7 @@ pub(super) fn demands_by_path(
         supplemental.retain(|path| !is_owned_config(path));
         if !supplemental.is_empty() {
             let supplemental_plan = CheckFactPlan {
+                postgres_importer_evidence: request.plan.needs_sql_importers(),
                 nested_control_paths: request.plan.nested_control_paths.clone(),
                 vitest_default_exclude_paths: request.plan.vitest_default_exclude_paths.clone(),
                 csp_allowed_origins_paths: request.plan.csp_allowed_origins_paths.clone(),

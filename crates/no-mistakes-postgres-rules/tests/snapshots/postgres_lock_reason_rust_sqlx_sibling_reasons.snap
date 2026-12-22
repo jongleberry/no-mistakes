@@ -1,0 +1,506 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "reasons": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/array.rs",
+          "line": 20,
+          "message": "src/array.rs:20: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = [lock_debit_row(db).await?, ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, other()]; // lock-reason: prevents: double posting; writer: ledger compactor",
+          "target": "helper"
+        },
+        {
+          "file": "src/array.rs",
+          "line": 25,
+          "message": "src/array.rs:25: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = [lock_debit_row(db).await?, ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, other()];",
+          "target": "for-update"
+        },
+        {
+          "file": "src/array.rs",
+          "line": 25,
+          "message": "src/array.rs:25: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = [lock_debit_row(db).await?, ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, other()];",
+          "target": "helper"
+        },
+        {
+          "file": "src/array.rs",
+          "line": 4,
+          "message": "src/array.rs:4: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = [lock_debit_row(db).await? /* lock-reason: prevents: double debit; writer: checkout retry worker */, ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, other()];",
+          "target": "for-update"
+        },
+        {
+          "file": "src/array.rs",
+          "line": 9,
+          "message": "src/array.rs:9: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = [lock_debit_row(db).await?, /* lock-reason: prevents: double posting; writer: ledger compactor */ ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, other()];",
+          "target": "helper"
+        },
+        {
+          "file": "src/call_arguments.rs",
+          "line": 20,
+          "message": "src/call_arguments.rs:20: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "consume(lock_debit_row(db).await?, ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, other()); // lock-reason: prevents: double posting; writer: ledger compactor",
+          "target": "helper"
+        },
+        {
+          "file": "src/call_arguments.rs",
+          "line": 25,
+          "message": "src/call_arguments.rs:25: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "consume(lock_debit_row(db).await?, ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, other());",
+          "target": "for-update"
+        },
+        {
+          "file": "src/call_arguments.rs",
+          "line": 25,
+          "message": "src/call_arguments.rs:25: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "consume(lock_debit_row(db).await?, ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, other());",
+          "target": "helper"
+        },
+        {
+          "file": "src/call_arguments.rs",
+          "line": 4,
+          "message": "src/call_arguments.rs:4: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "consume(lock_debit_row(db).await? /* lock-reason: prevents: double debit; writer: checkout retry worker */, ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, other());",
+          "target": "for-update"
+        },
+        {
+          "file": "src/call_arguments.rs",
+          "line": 9,
+          "message": "src/call_arguments.rs:9: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "consume(lock_debit_row(db).await?, /* lock-reason: prevents: double posting; writer: ledger compactor */ ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, other());",
+          "target": "helper"
+        },
+        {
+          "file": "src/closure_arguments.rs",
+          "line": 20,
+          "message": "src/closure_arguments.rs:20: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "run_both(|| lock_debit_row(db), || ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db), other); // lock-reason: prevents: double posting; writer: ledger compactor",
+          "target": "helper"
+        },
+        {
+          "file": "src/closure_arguments.rs",
+          "line": 25,
+          "message": "src/closure_arguments.rs:25: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "run_both(|| lock_debit_row(db), || ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db), other);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/closure_arguments.rs",
+          "line": 25,
+          "message": "src/closure_arguments.rs:25: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "run_both(|| lock_debit_row(db), || ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db), other);",
+          "target": "helper"
+        },
+        {
+          "file": "src/closure_arguments.rs",
+          "line": 4,
+          "message": "src/closure_arguments.rs:4: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "run_both(|| lock_debit_row(db) /* lock-reason: prevents: double debit; writer: checkout retry worker */, || ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db), other);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/closure_arguments.rs",
+          "line": 9,
+          "message": "src/closure_arguments.rs:9: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "run_both(|| lock_debit_row(db), || /* lock-reason: prevents: double posting; writer: ledger compactor */ ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db), other);",
+          "target": "helper"
+        },
+        {
+          "file": "src/if_else.rs",
+          "line": 20,
+          "message": "src/if_else.rs:20: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = if paid { lock_debit_row(db).await? } else { ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await? }; // lock-reason: prevents: double posting; writer: ledger compactor",
+          "target": "helper"
+        },
+        {
+          "file": "src/if_else.rs",
+          "line": 25,
+          "message": "src/if_else.rs:25: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = if paid { lock_debit_row(db).await? } else { ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await? };",
+          "target": "for-update"
+        },
+        {
+          "file": "src/if_else.rs",
+          "line": 25,
+          "message": "src/if_else.rs:25: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = if paid { lock_debit_row(db).await? } else { ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await? };",
+          "target": "helper"
+        },
+        {
+          "file": "src/if_else.rs",
+          "line": 4,
+          "message": "src/if_else.rs:4: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = if paid { lock_debit_row(db).await? } /* lock-reason: prevents: double debit; writer: checkout retry worker */ else { ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await? };",
+          "target": "for-update"
+        },
+        {
+          "file": "src/if_else.rs",
+          "line": 9,
+          "message": "src/if_else.rs:9: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = if paid { lock_debit_row(db).await? } else { /* lock-reason: prevents: double posting; writer: ledger compactor */ ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await? };",
+          "target": "helper"
+        },
+        {
+          "file": "src/join.rs",
+          "line": 20,
+          "message": "src/join.rs:20: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "::tokio::join!(::sqlx::query(\"SELECT id FROM accounts WHERE id = $1 FOR UPDATE\").fetch_one(db), ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR SHARE\").fetch_one(db)); // lock-reason: prevents: double posting; writer: ledger compactor",
+          "target": "for-update"
+        },
+        {
+          "file": "src/join.rs",
+          "line": 25,
+          "message": "src/join.rs:25: PostgreSQL for-share lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "::tokio::join!(::sqlx::query(\"SELECT id FROM accounts WHERE id = $1 FOR UPDATE\").fetch_one(db), ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR SHARE\").fetch_one(db));",
+          "target": "for-share"
+        },
+        {
+          "file": "src/join.rs",
+          "line": 25,
+          "message": "src/join.rs:25: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "::tokio::join!(::sqlx::query(\"SELECT id FROM accounts WHERE id = $1 FOR UPDATE\").fetch_one(db), ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR SHARE\").fetch_one(db));",
+          "target": "for-update"
+        },
+        {
+          "file": "src/join.rs",
+          "line": 4,
+          "message": "src/join.rs:4: PostgreSQL for-share lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "::tokio::join!(::sqlx::query(\"SELECT id FROM accounts WHERE id = $1 FOR UPDATE\").fetch_one(db) /* lock-reason: prevents: double debit; writer: checkout retry worker */, ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR SHARE\").fetch_one(db));",
+          "target": "for-share"
+        },
+        {
+          "file": "src/join.rs",
+          "line": 9,
+          "message": "src/join.rs:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "::tokio::join!(::sqlx::query(\"SELECT id FROM accounts WHERE id = $1 FOR UPDATE\").fetch_one(db), /* lock-reason: prevents: double posting; writer: ledger compactor */ ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR SHARE\").fetch_one(db));",
+          "target": "for-update"
+        },
+        {
+          "file": "src/match_arms.rs",
+          "line": 20,
+          "message": "src/match_arms.rs:20: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = match mode { Mode::Debit => lock_debit_row(db).await?, Mode::Credit => ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, _ => 0 }; // lock-reason: prevents: double posting; writer: ledger compactor",
+          "target": "helper"
+        },
+        {
+          "file": "src/match_arms.rs",
+          "line": 25,
+          "message": "src/match_arms.rs:25: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = match mode { Mode::Debit => lock_debit_row(db).await?, Mode::Credit => ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, _ => 0 };",
+          "target": "for-update"
+        },
+        {
+          "file": "src/match_arms.rs",
+          "line": 25,
+          "message": "src/match_arms.rs:25: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = match mode { Mode::Debit => lock_debit_row(db).await?, Mode::Credit => ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, _ => 0 };",
+          "target": "helper"
+        },
+        {
+          "file": "src/match_arms.rs",
+          "line": 4,
+          "message": "src/match_arms.rs:4: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = match mode { Mode::Debit => lock_debit_row(db).await? /* lock-reason: prevents: double debit; writer: checkout retry worker */, Mode::Credit => ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, _ => 0 };",
+          "target": "for-update"
+        },
+        {
+          "file": "src/match_arms.rs",
+          "line": 9,
+          "message": "src/match_arms.rs:9: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = match mode { Mode::Debit => lock_debit_row(db).await?, /* lock-reason: prevents: double posting; writer: ledger compactor */ Mode::Credit => ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, _ => 0 };",
+          "target": "helper"
+        },
+        {
+          "file": "src/method_arguments.rs",
+          "line": 20,
+          "message": "src/method_arguments.rs:20: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "report.merge(lock_debit_row(db).await?, ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, other()); // lock-reason: prevents: double posting; writer: ledger compactor",
+          "target": "helper"
+        },
+        {
+          "file": "src/method_arguments.rs",
+          "line": 25,
+          "message": "src/method_arguments.rs:25: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "report.merge(lock_debit_row(db).await?, ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, other());",
+          "target": "for-update"
+        },
+        {
+          "file": "src/method_arguments.rs",
+          "line": 25,
+          "message": "src/method_arguments.rs:25: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "report.merge(lock_debit_row(db).await?, ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, other());",
+          "target": "helper"
+        },
+        {
+          "file": "src/method_arguments.rs",
+          "line": 4,
+          "message": "src/method_arguments.rs:4: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "report.merge(lock_debit_row(db).await? /* lock-reason: prevents: double debit; writer: checkout retry worker */, ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, other());",
+          "target": "for-update"
+        },
+        {
+          "file": "src/method_arguments.rs",
+          "line": 9,
+          "message": "src/method_arguments.rs:9: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "report.merge(lock_debit_row(db).await?, /* lock-reason: prevents: double posting; writer: ledger compactor */ ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, other());",
+          "target": "helper"
+        },
+        {
+          "file": "src/select.rs",
+          "line": 20,
+          "message": "src/select.rs:20: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "::tokio::select! { _ = ::sqlx::query(\"SELECT id FROM accounts WHERE id = $1 FOR UPDATE\").fetch_one(db) => 1, _ = ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR SHARE\").fetch_one(db) => 2 }; // lock-reason: prevents: double posting; writer: ledger compactor",
+          "target": "for-update"
+        },
+        {
+          "file": "src/select.rs",
+          "line": 25,
+          "message": "src/select.rs:25: PostgreSQL for-share lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "::tokio::select! { _ = ::sqlx::query(\"SELECT id FROM accounts WHERE id = $1 FOR UPDATE\").fetch_one(db) => 1, _ = ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR SHARE\").fetch_one(db) => 2 };",
+          "target": "for-share"
+        },
+        {
+          "file": "src/select.rs",
+          "line": 25,
+          "message": "src/select.rs:25: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "::tokio::select! { _ = ::sqlx::query(\"SELECT id FROM accounts WHERE id = $1 FOR UPDATE\").fetch_one(db) => 1, _ = ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR SHARE\").fetch_one(db) => 2 };",
+          "target": "for-update"
+        },
+        {
+          "file": "src/select.rs",
+          "line": 4,
+          "message": "src/select.rs:4: PostgreSQL for-share lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "::tokio::select! { _ = ::sqlx::query(\"SELECT id FROM accounts WHERE id = $1 FOR UPDATE\").fetch_one(db) /* lock-reason: prevents: double debit; writer: checkout retry worker */ => 1, _ = ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR SHARE\").fetch_one(db) => 2 };",
+          "target": "for-share"
+        },
+        {
+          "file": "src/select.rs",
+          "line": 9,
+          "message": "src/select.rs:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "::tokio::select! { _ = ::sqlx::query(\"SELECT id FROM accounts WHERE id = $1 FOR UPDATE\").fetch_one(db) => 1, /* lock-reason: prevents: double posting; writer: ledger compactor */ _ = ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR SHARE\").fetch_one(db) => 2 };",
+          "target": "for-update"
+        },
+        {
+          "file": "src/struct_fields.rs",
+          "line": 20,
+          "message": "src/struct_fields.rs:20: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = Entry { debit: lock_debit_row(db).await?, credit: ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, note: other() }; // lock-reason: prevents: double posting; writer: ledger compactor",
+          "target": "helper"
+        },
+        {
+          "file": "src/struct_fields.rs",
+          "line": 25,
+          "message": "src/struct_fields.rs:25: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = Entry { debit: lock_debit_row(db).await?, credit: ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, note: other() };",
+          "target": "for-update"
+        },
+        {
+          "file": "src/struct_fields.rs",
+          "line": 25,
+          "message": "src/struct_fields.rs:25: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = Entry { debit: lock_debit_row(db).await?, credit: ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, note: other() };",
+          "target": "helper"
+        },
+        {
+          "file": "src/struct_fields.rs",
+          "line": 4,
+          "message": "src/struct_fields.rs:4: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = Entry { debit: lock_debit_row(db).await? /* lock-reason: prevents: double debit; writer: checkout retry worker */, credit: ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, note: other() };",
+          "target": "for-update"
+        },
+        {
+          "file": "src/struct_fields.rs",
+          "line": 9,
+          "message": "src/struct_fields.rs:9: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = Entry { debit: lock_debit_row(db).await?, credit: /* lock-reason: prevents: double posting; writer: ledger compactor */ ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, note: other() };",
+          "target": "helper"
+        },
+        {
+          "file": "src/try_join.rs",
+          "line": 20,
+          "message": "src/try_join.rs:20: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "::tokio::try_join!(::sqlx::query(\"SELECT id FROM accounts WHERE id = $1 FOR UPDATE\").fetch_one(db), ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR SHARE\").fetch_one(db))?; // lock-reason: prevents: double posting; writer: ledger compactor",
+          "target": "for-update"
+        },
+        {
+          "file": "src/try_join.rs",
+          "line": 25,
+          "message": "src/try_join.rs:25: PostgreSQL for-share lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "::tokio::try_join!(::sqlx::query(\"SELECT id FROM accounts WHERE id = $1 FOR UPDATE\").fetch_one(db), ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR SHARE\").fetch_one(db))?;",
+          "target": "for-share"
+        },
+        {
+          "file": "src/try_join.rs",
+          "line": 25,
+          "message": "src/try_join.rs:25: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "::tokio::try_join!(::sqlx::query(\"SELECT id FROM accounts WHERE id = $1 FOR UPDATE\").fetch_one(db), ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR SHARE\").fetch_one(db))?;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/try_join.rs",
+          "line": 4,
+          "message": "src/try_join.rs:4: PostgreSQL for-share lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "::tokio::try_join!(::sqlx::query(\"SELECT id FROM accounts WHERE id = $1 FOR UPDATE\").fetch_one(db) /* lock-reason: prevents: double debit; writer: checkout retry worker */, ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR SHARE\").fetch_one(db))?;",
+          "target": "for-share"
+        },
+        {
+          "file": "src/try_join.rs",
+          "line": 9,
+          "message": "src/try_join.rs:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "::tokio::try_join!(::sqlx::query(\"SELECT id FROM accounts WHERE id = $1 FOR UPDATE\").fetch_one(db), /* lock-reason: prevents: double posting; writer: ledger compactor */ ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR SHARE\").fetch_one(db))?;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/tuple.rs",
+          "line": 20,
+          "message": "src/tuple.rs:20: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = (lock_debit_row(db).await?, ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, other()); // lock-reason: prevents: double posting; writer: ledger compactor",
+          "target": "helper"
+        },
+        {
+          "file": "src/tuple.rs",
+          "line": 25,
+          "message": "src/tuple.rs:25: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = (lock_debit_row(db).await?, ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, other());",
+          "target": "for-update"
+        },
+        {
+          "file": "src/tuple.rs",
+          "line": 25,
+          "message": "src/tuple.rs:25: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = (lock_debit_row(db).await?, ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, other());",
+          "target": "helper"
+        },
+        {
+          "file": "src/tuple.rs",
+          "line": 4,
+          "message": "src/tuple.rs:4: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = (lock_debit_row(db).await? /* lock-reason: prevents: double debit; writer: checkout retry worker */, ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, other());",
+          "target": "for-update"
+        },
+        {
+          "file": "src/tuple.rs",
+          "line": 9,
+          "message": "src/tuple.rs:9: PostgreSQL helper lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = (lock_debit_row(db).await?, /* lock-reason: prevents: double posting; writer: ledger compactor */ ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR UPDATE\").fetch_one(db).await?, other());",
+          "target": "helper"
+        },
+        {
+          "file": "src/vec.rs",
+          "line": 20,
+          "message": "src/vec.rs:20: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = vec![::sqlx::query(\"SELECT id FROM accounts WHERE id = $1 FOR UPDATE\").fetch_one(db), ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR SHARE\").fetch_one(db)]; // lock-reason: prevents: double posting; writer: ledger compactor",
+          "target": "for-update"
+        },
+        {
+          "file": "src/vec.rs",
+          "line": 25,
+          "message": "src/vec.rs:25: PostgreSQL for-share lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = vec![::sqlx::query(\"SELECT id FROM accounts WHERE id = $1 FOR UPDATE\").fetch_one(db), ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR SHARE\").fetch_one(db)];",
+          "target": "for-share"
+        },
+        {
+          "file": "src/vec.rs",
+          "line": 25,
+          "message": "src/vec.rs:25: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = vec![::sqlx::query(\"SELECT id FROM accounts WHERE id = $1 FOR UPDATE\").fetch_one(db), ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR SHARE\").fetch_one(db)];",
+          "target": "for-update"
+        },
+        {
+          "file": "src/vec.rs",
+          "line": 4,
+          "message": "src/vec.rs:4: PostgreSQL for-share lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = vec![::sqlx::query(\"SELECT id FROM accounts WHERE id = $1 FOR UPDATE\").fetch_one(db) /* lock-reason: prevents: double debit; writer: checkout retry worker */, ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR SHARE\").fetch_one(db)];",
+          "target": "for-share"
+        },
+        {
+          "file": "src/vec.rs",
+          "line": 9,
+          "message": "src/vec.rs:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "let _x = vec![::sqlx::query(\"SELECT id FROM accounts WHERE id = $1 FOR UPDATE\").fetch_one(db), /* lock-reason: prevents: double posting; writer: ledger compactor */ ::sqlx::query(\"SELECT id FROM ledgers WHERE id = $1 FOR SHARE\").fetch_one(db)];",
+          "target": "for-update"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

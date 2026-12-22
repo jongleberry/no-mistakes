@@ -2,7 +2,7 @@ use super::body::{BodyWalker, ScopeBinding, TrackedBinding};
 use super::model::ExecutorOrigin;
 use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{BindingPattern, Expression};
+use oxc_ast::ast::{BindingPattern, ChainElement, Expression, LogicalOperator};
 
 pub(super) fn bind_parameter(
     pattern: &BindingPattern<'_>,
@@ -76,6 +76,33 @@ pub(super) fn resolve_tracked_expr(
             Some(TrackedBinding {
                 origin,
                 callable_only,
+            })
+        }
+        Expression::LogicalExpression(choice) if choice.operator == LogicalOperator::Coalesce => {
+            let Expression::Identifier(fallback) = unwrap_ts_wrappers(&choice.right) else {
+                return None;
+            };
+            if !walker
+                .ctx
+                .executor_bindings
+                .contains(fallback.name.as_str())
+                || walker.lookup_binding(fallback.name.as_str()).is_some()
+            {
+                return None;
+            }
+            let Expression::ChainExpression(chain) = unwrap_ts_wrappers(&choice.left) else {
+                return None;
+            };
+            let ChainElement::StaticMemberExpression(member) = &chain.expression else {
+                return None;
+            };
+            let base = resolve_tracked_expr(walker, &member.object)?;
+            let ExecutorOrigin::Param(index) = base.origin else {
+                return None;
+            };
+            Some(TrackedBinding {
+                origin: ExecutorOrigin::ParamProp(index, member.property.name.to_string()),
+                callable_only: true,
             })
         }
         Expression::CallExpression(call) if !call.optional => resolve_tracked_bind(walker, call),

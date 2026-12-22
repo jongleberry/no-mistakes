@@ -55,7 +55,12 @@ pub(super) fn walk_helper(
         *ctx.unresolved = true;
     }
     for effect in &helper.effects {
-        match effect.resolve_for_slot(slot) {
+        // Passing the whole options object to an executor is not invoking it.
+        // Reuse the recorded query or gap before attempting helper resolution.
+        let recorded = matches!(effect, InventoryEffect::ForwardCall { call_span, .. }
+            if helper_query(shared, &target_path, ctx.options, *call_span)
+                .is_some_and(|call| !call.lock_helper_origin));
+        match effect.resolve_for_slot(slot, recorded) {
             EffectResolution::Unrelated => {}
             EffectResolution::DirectSql {
                 call_span,
@@ -107,23 +112,23 @@ fn lookup_helper(
         HelperKey::Top(name) => embedded.inventory_helpers.top_level.get(name)?,
         HelperKey::Scoped(start) => embedded.inventory_helpers.scoped.get(start)?,
     };
-    let mut helper = helper.clone();
-    for effect in &mut helper.effects {
-        if let InventoryEffect::ForwardCall {
-            origin, call_span, ..
-        } = effect
-        {
-            if super::proven_call(embedded, *call_span).is_some_and(|call| !call.lock_helper_origin)
-            {
-                *effect = InventoryEffect::DirectSql {
-                    origin: origin.clone(),
-                    call_span: *call_span,
-                    fallback_sql: None,
-                };
-            }
-        }
-    }
-    Some((target_path, key, helper))
+    Some((target_path, key, helper.clone()))
+}
+
+fn helper_query<'a>(
+    shared: &'a Shared<'_, impl FnMut(&str, &Path) -> Option<PathBuf>>,
+    target_path: &Path,
+    options: &EmbeddedSqlOptions,
+    span: (u32, u32),
+) -> Option<&'a EmbeddedSqlCall> {
+    let (_, embedded) = shared
+        .files
+        .get(target_path)?
+        .postgres()
+        .embedded_sql
+        .iter()
+        .find(|(profile, _)| profile == options)?;
+    super::recorded_call(embedded, span)
 }
 
 fn record_direct_sql(
@@ -136,15 +141,7 @@ fn record_direct_sql(
     if !ctx.seen_sql.insert((target_path.to_path_buf(), call_span)) {
         return;
     }
-    let existing = shared.files.get(target_path).and_then(|file| {
-        let (_, embedded) = file
-            .postgres()
-            .embedded_sql
-            .iter()
-            .find(|(profile, _)| profile == ctx.options)?;
-        let index = embedded.call_spans.iter().position(|s| *s == call_span)?;
-        embedded.calls.get(index)
-    });
+    let existing = helper_query(shared, target_path, ctx.options, call_span);
     if let Some(call) = existing {
         ctx.out.push(InventoryHelperCall {
             call: super::anchor_call(call, ctx.template),

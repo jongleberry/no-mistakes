@@ -92,7 +92,7 @@ impl InventoryEffect {
     /// Single decision for how an effect interacts with a caller's executor
     /// slot. Any effect on the passed argument that is not proven matched to
     /// the slot resolves to `Unresolved` and is never silently dropped.
-    pub fn resolve_for_slot(&self, slot: &ExecutorSlot) -> EffectResolution<'_> {
+    pub fn resolve_for_slot(&self, slot: &ExecutorSlot, recorded: bool) -> EffectResolution<'_> {
         let origin = match self {
             Self::DirectSql { origin, .. }
             | Self::ForwardCall { origin, .. }
@@ -109,6 +109,10 @@ impl InventoryEffect {
             }
         }
         match self {
+            Self::ForwardCall { call_span, .. } if recorded => EffectResolution::DirectSql {
+                call_span: *call_span,
+                fallback_sql: None,
+            },
             Self::DirectSql {
                 call_span,
                 fallback_sql,

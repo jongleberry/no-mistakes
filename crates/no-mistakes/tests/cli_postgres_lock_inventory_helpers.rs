@@ -337,3 +337,42 @@ fn proven_member_executors_do_not_add_helper_gaps() {
         );
     }
 }
+
+#[test]
+fn options_keep_the_executor_through_forwarding_fallbacks_and_captures() {
+    let root = rules_path(
+        "postgres-lock-inventory",
+        "fixture",
+        "executor-helper-query-options",
+    );
+    for config in [".no-mistakes.yml", "explicit.yml"] {
+        let report = run_config(&root, config);
+        let locks: Vec<_> = report
+            .sites
+            .iter()
+            .map(|s| (s.file.as_str(), s.line, s.category.as_str()))
+            .collect();
+        assert_eq!(
+            locks,
+            [
+                ("src/app.ts", 10, "for-update"),
+                ("src/helpers.ts", 35, "for-share"),
+            ],
+            "{config}"
+        );
+        let gaps: Vec<_> = report
+            .unanalyzed
+            .iter()
+            .map(|g| (g.file.as_str(), g.line))
+            .collect();
+        assert_eq!(
+            gaps,
+            [
+                ("src/app.ts", 12),
+                ("src/app.ts", 28),
+                ("src/helpers.ts", 31),
+            ],
+            "{config}"
+        );
+    }
+}

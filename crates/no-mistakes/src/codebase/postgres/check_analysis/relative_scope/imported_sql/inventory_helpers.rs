@@ -58,7 +58,13 @@ fn collect_batches(
                 .chunk_by(|a, b| a.span == b.span)
             {
                 let span = chunk[0].span;
-                let proven = proven_call(embedded, span).is_some();
+                let proven = recorded_call(embedded, span)
+                    .is_some_and(|call| !call.is_unanalyzable())
+                    || embedded.calls.iter().any(|call| {
+                        call.lock_helper_origin
+                            && call.execution_range == span
+                            && !call.is_unanalyzable()
+                    });
                 batches.push(Batch {
                     path: path.clone(),
                     profile,
@@ -76,13 +82,11 @@ fn collect_batches(
     batches
 }
 
-// Use the executor analysis for every receiver spelling, including calls
-// inside a forwarding helper whose receiver cannot be resolved as a helper.
-fn proven_call(embedded: &EmbeddedSqlFileFacts, span: (u32, u32)) -> Option<&EmbeddedSqlCall> {
-    embedded
-        .calls
-        .iter()
-        .find(|call| call.execution_range == span && !call.is_unanalyzable())
+// Receiver spelling does not establish an executor. Use the prepared call
+// at the exact source span, both at transaction sites and inside helpers.
+fn recorded_call(embedded: &EmbeddedSqlFileFacts, span: (u32, u32)) -> Option<&EmbeddedSqlCall> {
+    let index = embedded.call_spans.iter().position(|s| *s == span)?;
+    embedded.calls.get(index)
 }
 
 fn resolve_chunk(

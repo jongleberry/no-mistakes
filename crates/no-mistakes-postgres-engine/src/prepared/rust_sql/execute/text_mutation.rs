@@ -9,12 +9,7 @@ pub(super) fn string_mutation(flow: &mut Flow, call: &syn::ExprMethodCall) {
     if flow.probing {
         return;
     }
-    mutate_string(
-        &mut flow.scopes,
-        &flow.bindings,
-        &flow.locals,
-        call,
-    );
+    mutate_string(&mut flow.scopes, &flow.bindings, &flow.locals, call);
 }
 
 /// The scope-level half of `string_mutation`, shared with the helper prelude

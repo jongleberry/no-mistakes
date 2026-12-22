@@ -211,4 +211,3 @@ fn a_let_pattern_inside_a_helper_branch_still_only_shadows() {
         "{found:#?}"
     );
 }
-

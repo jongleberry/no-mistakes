@@ -20,6 +20,19 @@ is a required positional argument, as in the examples above. Omitted
 
 Node API: `testsTargets(options)`.
 
+For `dotnet`, every configured project or imported MSBuild file that failed to
+load is reported as a `dotnet-msbuild-fallback` warning with its `file` and
+reason — in `warnings` for `--format json`, in stdout for `--format human`, and
+on `stderr` for `--format commands` and `--format paths`. Without the .NET SDK,
+a malformed imported MSBuild file such as `Directory.Build.props` is reported
+once under its own path with `(affects ...)`. When every requested file is owned
+by a project that loaded, `tests targets dotnet` exits `0` (including `--format
+commands`) and `testsTargets()` resolves. When any requested file has no owner
+and at least one configured .NET project failed to load, that failed project
+could be its owner: `tests targets dotnet` exits `2` (`testsTargets()` rejects)
+with an error naming the unowned file(s) and the failed project(s) with their
+reasons instead of emitting `unmatched-test`.
+
 Swift targets use `["swift", "test"]` unless `tests.swift.baseCommands` sets a
 literal argv for that declared package. `--package-path` and `--filter` are
 still appended, and the lookup does not run the argv.

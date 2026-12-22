@@ -17,12 +17,23 @@ pub(super) fn check(ctx: &NativeContext<'_>) -> Result<AnalysisDiagnostics> {
     let facts = collect_dotnet_facts_with_sources(ctx.root, ctx.files, &projects, Some(ctx.sources));
 
     let mut uncertain_csproj = BTreeSet::new();
+    let mut seen_import_errors = BTreeSet::new();
     for (proj_path, proj) in &facts.projects {
         if let Some(err) = &proj.xml_error {
             diagnostics.unanalyzable(
                 ctx.policy,
                 native_uncertain(ctx, proj_path, 1, &format!("failed to parse .csproj: {err}")),
             );
+            uncertain_csproj.insert(proj_path.clone());
+        }
+        for (import_path, err) in &proj.import_xml_errors {
+            if seen_import_errors.insert(import_path.clone()) {
+                let msg = format!(
+                    "failed to parse imported MSBuild file `{}`: {err}",
+                    relative_slash_path(ctx.root, import_path)
+                );
+                diagnostics.unanalyzable(ctx.policy, native_uncertain(ctx, import_path, 1, &msg));
+            }
             uncertain_csproj.insert(proj_path.clone());
         }
         if !proj.unresolved_compile_includes.is_empty() {

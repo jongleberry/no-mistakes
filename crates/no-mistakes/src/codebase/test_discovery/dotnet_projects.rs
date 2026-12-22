@@ -1,66 +1,83 @@
+use crate::codebase::dotnet::{
+    collect_dotnet_facts_with_sources, configured_projects, project_failures, DotnetConfigProject,
+    DotnetFactMap,
+};
+use crate::codebase::testing_analysis::discovered_tests::DiscoveryProjectWarning;
+use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::ts_source::{discover_files_from_visible, relative_slash_path, SourceStore};
+use crate::config::resolve;
 use crate::config::v2::schema::NoMistakesConfig;
 use crate::integration_tests::project_config::prefix_globs;
 use crate::integration_tests::types::ConfigProject;
 use std::path::{Path, PathBuf};
+
+pub(super) struct DotnetTargetsDiscovery {
+    pub(super) projects: Vec<ConfigProject>,
+    pub(super) warnings: Vec<DiscoveryProjectWarning>,
+    pub(super) failed_projects: Vec<(String, String)>,
+}
 
 pub(super) fn dotnet_projects_from_visible(
     root: &Path,
     config: &NoMistakesConfig,
     visible_paths: &[PathBuf],
 ) -> Vec<ConfigProject> {
-    dotnet_projects_and_facts_from_visible(root, config, visible_paths).0
-}
-
-pub(super) fn dotnet_projects_and_facts_from_visible(
-    root: &Path,
-    config: &NoMistakesConfig,
-    visible_paths: &[PathBuf],
-) -> (Vec<ConfigProject>, crate::codebase::dotnet::DotnetFactMap) {
-    dotnet_projects_and_facts_from_visible_with_sources(root, config, visible_paths, None)
+    dotnet_projects_and_facts_from_visible_with_sources(root, config, visible_paths, None).0
 }
 
 pub(super) fn dotnet_projects_and_facts_from_visible_with_sources(
     root: &Path,
     config: &NoMistakesConfig,
     visible_paths: &[PathBuf],
-    sources: Option<&crate::codebase::ts_source::SourceStore>,
-) -> (Vec<ConfigProject>, crate::codebase::dotnet::DotnetFactMap) {
-    collect_projects(root, config, visible_paths, sources)
+    sources: Option<&SourceStore>,
+) -> (Vec<ConfigProject>, DotnetFactMap) {
+    let (projects, facts, _, _) = collect_projects(root, config, visible_paths, sources, false);
+    (projects, facts)
+}
+
+pub(super) fn dotnet_targets_discovery_with_sources(
+    root: &Path,
+    config: &NoMistakesConfig,
+    visible_paths: &[PathBuf],
+    sources: &SourceStore,
+) -> DotnetTargetsDiscovery {
+    let (projects, _, warnings, failed_projects) =
+        collect_projects(root, config, visible_paths, Some(sources), true);
+    DotnetTargetsDiscovery {
+        projects,
+        warnings,
+        failed_projects,
+    }
 }
 
 pub(super) fn dotnet_projects_lossy_from_visible(
     root: &Path,
     config: &NoMistakesConfig,
     visible_paths: &[PathBuf],
-    sources: Option<&crate::codebase::ts_source::SourceStore>,
+    sources: Option<&SourceStore>,
 ) -> Vec<ConfigProject> {
-    collect_projects(root, config, visible_paths, sources).0
+    collect_projects(root, config, visible_paths, sources, false).0
 }
 
 fn collect_projects(
     root: &Path,
     config: &NoMistakesConfig,
     visible_paths: &[PathBuf],
-    sources: Option<&crate::codebase::ts_source::SourceStore>,
-) -> (Vec<ConfigProject>, crate::codebase::dotnet::DotnetFactMap) {
-    let all_files = crate::codebase::ts_source::discover_files_from_visible(
-        root,
-        &config.filesystem.skip_directories,
-        visible_paths,
-    );
-    let configured = crate::codebase::dotnet::configured_projects(root, &config.tests.dotnet);
-    let facts = crate::codebase::dotnet::collect_dotnet_facts_with_sources(
-        root,
-        &all_files,
-        &configured,
-        sources,
-    );
+    sources: Option<&SourceStore>,
+    include_diagnostics: bool,
+) -> (
+    Vec<ConfigProject>,
+    DotnetFactMap,
+    Vec<DiscoveryProjectWarning>,
+    Vec<(String, String)>,
+) {
+    let all_files =
+        discover_files_from_visible(root, &config.filesystem.skip_directories, visible_paths);
+    let configured = configured_projects(root, &config.tests.dotnet);
+    let facts = collect_dotnet_facts_with_sources(root, &all_files, &configured, sources);
     let mut projects = Vec::new();
-    for configured_project in configured {
-        let project_path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
-            root,
-            std::path::Path::new(&configured_project.project),
-        ));
+    for configured_project in &configured {
+        let project_path = normalize_path(&resolve(root, Path::new(&configured_project.project)));
         let Some(project_facts) = facts.projects.get(&project_path) else {
             continue;
         };
@@ -72,14 +89,10 @@ fn collect_projects(
             workspace: false,
             policy_name: Some(configured_project.name.clone()),
             runner_project_arg: Some(project_facts.root_namespace.clone()),
-            // Exact compile memberships are authoritative even when two
-            // project directories nest. Only glob policies use precedence.
-            scope: if configured_project.include.is_empty() {
-                None
-            } else {
-                project_scope(root, &project_path)
-            },
-            include: project_includes(root, &facts, &configured_project, &project_path),
+            scope: (!configured_project.include.is_empty())
+                .then(|| project_scope(root, &project_path))
+                .flatten(),
+            include: project_includes(root, &facts, configured_project, &project_path),
             exclude: prefix_globs(root, root, &configured_project.exclude),
             directory_fallback: None,
             declared_deadlines: Default::default(),
@@ -89,33 +102,79 @@ fn collect_projects(
             module_name_mapper: Vec::new(),
         });
     }
-    (projects, facts)
+    let (warnings, failed_projects) = match sources.filter(|_| include_diagnostics) {
+        Some(store) => collect_diagnostics(root, store, &configured, &facts),
+        None => (Vec::new(), Vec::new()),
+    };
+    (projects, facts, warnings, failed_projects)
+}
+
+fn collect_diagnostics(
+    root: &Path,
+    sources: &SourceStore,
+    configured: &[DotnetConfigProject],
+    facts: &DotnetFactMap,
+) -> (Vec<DiscoveryProjectWarning>, Vec<(String, String)>) {
+    let failures = project_failures(
+        root,
+        sources.msbuild_errors(),
+        &[],
+        |path| facts.projects.contains_key(path) || facts.failed_projects.contains(path),
+        "dotnet",
+    );
+    let warnings: Vec<DiscoveryProjectWarning> = failures
+        .iter()
+        .map(|failure| DiscoveryProjectWarning {
+            r#type: "dotnet-msbuild-fallback".into(),
+            file: failure.file.as_deref().map_or_else(
+                || ".".into(),
+                no_mistakes_invocation::RepoPath::slash_os_display,
+            ),
+            message: failure.message.clone(),
+        })
+        .collect();
+    let mut failed = Vec::new();
+    for configured_project in configured {
+        let project_path = normalize_path(&resolve(root, Path::new(&configured_project.project)));
+        let rel = relative_slash_path(root, &project_path);
+        if let Some(warning) = warnings.iter().find(|w| w.file == rel) {
+            failed.push((rel, warning.message.clone()));
+            continue;
+        }
+        if let Some(project_facts) = facts.projects.get(&project_path) {
+            for import_path in project_facts.import_xml_errors.keys() {
+                let import_rel = relative_slash_path(root, import_path);
+                if let Some(warning) = warnings.iter().find(|w| w.file == import_rel) {
+                    failed.push((rel.clone(), warning.message.clone()));
+                }
+            }
+        }
+    }
+    failed.sort();
+    failed.dedup();
+    (warnings, failed)
 }
 
 fn project_scope(root: &Path, project_path: &Path) -> Option<String> {
     project_path
         .parent()
-        .map(|path| crate::codebase::ts_source::relative_slash_path(root, path))
+        .map(|path| relative_slash_path(root, path))
 }
 
 fn project_includes(
     root: &Path,
-    facts: &crate::codebase::dotnet::DotnetFactMap,
-    project: &crate::codebase::dotnet::DotnetConfigProject,
+    facts: &DotnetFactMap,
+    project: &DotnetConfigProject,
     project_path: &PathBuf,
 ) -> Vec<String> {
     if !project.include.is_empty() {
         return prefix_globs(root, root, &project.include);
     }
-    // Classification labels selected files. Every compile member can be
-    // changed directly, including linked helpers outside the project tree.
     facts
         .files_by_project
         .get(project_path)
         .into_iter()
         .flatten()
-        .map(|path| {
-            super::literal_path_glob(&crate::codebase::ts_source::relative_slash_path(root, path))
-        })
+        .map(|path| super::literal_path_glob(&relative_slash_path(root, path)))
         .collect()
 }

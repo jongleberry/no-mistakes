@@ -179,3 +179,315 @@ fn dotnet_plans_and_impact_report_missing_unreadable_and_invalid_projects() {
             .all(|w| w["type"] != "dotnet-msbuild-fallback"));
     }
 }
+
+fn run_cli(root: &Path, config: &Path, without_sdk: bool, args: &[&str]) -> std::process::Output {
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
+    if without_sdk {
+        cmd.env("PATH", "");
+    }
+    cmd.args(args)
+        .arg("--root")
+        .arg(root)
+        .arg("--config")
+        .arg(config)
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn dotnet_tests_targets_warns_for_owned_files_and_exits_2_when_unowned_file_has_failed_projects() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/server-route-client-boundary/dotnet-unreadable-projects");
+    let config = root.join("plan.yml");
+    let owned = "billing/Tests/InvoicesTests.cs";
+    let unowned = "missing/Tests/MissingTests.cs";
+    let failed_projects = [
+        "missing/Missing.csproj",
+        "unreadable/Unreadable.csproj",
+        "invalid/Invalid.csproj",
+        "unrecognized/Unrecognized.csproj",
+    ];
+
+    for without_sdk in [true, false] {
+        if !without_sdk && Command::new("dotnet").arg("--version").output().is_err() {
+            continue;
+        }
+        let json_out = run_cli(
+            &root,
+            &config,
+            without_sdk,
+            &["tests", "targets", "dotnet", owned, "--format", "json"],
+        );
+        assert!(
+            json_out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&json_out.stderr)
+        );
+        let report: serde_json::Value = serde_json::from_slice(&json_out.stdout).unwrap();
+        assert_eq!(report["tests"][0]["testFile"], owned);
+        assert!(!report["tests"][0]["targets"].as_array().unwrap().is_empty());
+        let warnings = report["warnings"].as_array().unwrap();
+        for project in failed_projects {
+            assert!(
+                warnings
+                    .iter()
+                    .any(|w| w["type"] == "dotnet-msbuild-fallback" && w["file"] == project),
+                "missing {project} in {warnings:?}"
+            );
+        }
+
+        let human_out = run_cli(
+            &root,
+            &config,
+            without_sdk,
+            &["tests", "targets", "dotnet", owned, "--format", "human"],
+        );
+        assert!(human_out.status.success());
+        let human_stdout = String::from_utf8_lossy(&human_out.stdout);
+        assert!(human_stdout.contains(owned), "{human_stdout}");
+        for project in failed_projects {
+            assert!(human_stdout.contains(project), "{project}: {human_stdout}");
+        }
+
+        for (format, expected_stdout) in [
+            ("commands", "dotnet test billing/Billing.csproj"),
+            ("paths", owned),
+        ] {
+            let out = run_cli(
+                &root,
+                &config,
+                without_sdk,
+                &["tests", "targets", "dotnet", owned, "--format", format],
+            );
+            assert!(
+                out.status.success(),
+                "{format}: {}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            assert!(String::from_utf8_lossy(&out.stdout).contains(expected_stdout));
+            let stderr = String::from_utf8_lossy(&out.stderr);
+            for project in failed_projects {
+                assert!(stderr.contains(project), "{format} {project}: {stderr}");
+            }
+        }
+
+        for files in [vec![unowned], vec![owned, unowned]] {
+            for format in ["json", "human", "commands", "paths"] {
+                let mut args = vec!["tests", "targets", "dotnet"];
+                args.extend(&files);
+                args.extend(["--format", format]);
+                let out = run_cli(&root, &config, without_sdk, &args);
+                assert_eq!(out.status.code(), Some(2), "{files:?} {format}");
+                assert!(out.stdout.is_empty(), "{files:?} {format}");
+                let stderr = String::from_utf8_lossy(&out.stderr);
+                assert!(
+                    stderr.contains("`missing/Tests/MissingTests.cs`"),
+                    "{stderr}"
+                );
+                assert!(
+                    !stderr.contains("`billing/Tests/InvoicesTests.cs`"),
+                    "{stderr}"
+                );
+                assert!(
+                    !stderr.contains("not owned by a dotnet test project"),
+                    "{stderr}"
+                );
+                for project in failed_projects {
+                    assert!(stderr.contains(project), "{project}: {stderr}");
+                }
+            }
+        }
+    }
+
+    if Command::new("dotnet").arg("--version").output().is_ok() {
+        let clean_cfg = root.join("clean-targets.yml");
+        let clean_json = run_cli(
+            &root,
+            &clean_cfg,
+            false,
+            &["tests", "targets", "dotnet", unowned, "--format", "json"],
+        );
+        assert!(clean_json.status.success());
+        let report: serde_json::Value = serde_json::from_slice(&clean_json.stdout).unwrap();
+        assert_eq!(report["warnings"][0]["type"], "unmatched-test");
+        assert!(report["warnings"][0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("not owned by a dotnet test project"));
+        let clean_cmds = run_cli(
+            &root,
+            &clean_cfg,
+            false,
+            &[
+                "tests", "targets", "dotnet", unowned, "--format", "commands",
+            ],
+        );
+        assert_eq!(clean_cmds.status.code(), Some(2));
+    }
+}
+
+#[test]
+fn dotnet_other_discovery_callers_never_drop_project_failures_silently() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/server-route-client-boundary/dotnet-unreadable-projects");
+    let config = root.join("plan.yml");
+    let changed = "billing/Routes/InvoicesController.cs";
+    let test_file = "billing/Tests/InvoicesTests.cs";
+
+    let impacted_json = run_cli(
+        &root,
+        &config,
+        true,
+        &["impacted-checks", changed, "--format", "json"],
+    );
+    assert!(impacted_json.status.success());
+    let impacted: serde_json::Value = serde_json::from_slice(&impacted_json.stdout).unwrap();
+    assert!(impacted["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|c| c["name"] == "dotnet"));
+    assert!(impacted["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|w| w["file"] == "missing/Missing.csproj"));
+
+    for args in [
+        vec!["impacted-checks", changed, "--format", "paths"],
+        vec![
+            "tests",
+            "plan",
+            "dotnet",
+            "--changed-file",
+            changed,
+            "--format",
+            "commands",
+        ],
+        vec!["tests", "impact", changed, "--format", "paths"],
+    ] {
+        let out = run_cli(&root, &config, true, &args);
+        assert!(out.status.success(), "{args:?}");
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            stderr.contains("missing/Missing.csproj"),
+            "{args:?}: {stderr}"
+        );
+    }
+
+    let why_live = run_cli(
+        &root,
+        &config,
+        true,
+        &[
+            "tests",
+            "why",
+            test_file,
+            "--changed",
+            changed,
+            "--format",
+            "json",
+        ],
+    );
+    assert_eq!(why_live.status.code(), Some(2));
+    let why_err = String::from_utf8_lossy(&why_live.stderr);
+    assert!(
+        why_err.contains(".NET explanation has planner diagnostics"),
+        "{why_err}"
+    );
+    assert!(why_err.contains("missing/Missing.csproj"), "{why_err}");
+}
+
+#[test]
+fn malformed_directory_build_props_without_sdk_is_reported_once_with_affected_projects() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/server-route-client-boundary/dotnet-broken-build-props");
+    let config = root.join("plan.yml");
+    let changed = "billing/Routes/InvoicesController.cs";
+    let test_file = "billing/Tests/InvoicesTests.cs";
+
+    for args in [
+        vec![
+            "tests", "targets", "dotnet", test_file, "--format", "json",
+        ],
+        vec![
+            "tests",
+            "plan",
+            "dotnet",
+            "--changed-file",
+            changed,
+            "--format",
+            "json",
+        ],
+        vec!["tests", "impact", changed, "--format", "json"],
+        vec!["impacted-checks", changed, "--format", "json"],
+    ] {
+        let out = run_cli(&root, &config, true, &args);
+        assert!(
+            out.status.success(),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let json: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        let warnings: Vec<_> = json["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|w| w["type"] == "dotnet-msbuild-fallback")
+            .collect();
+        let props: Vec<_> = warnings
+            .iter()
+            .filter(|w| w["file"] == "Directory.Build.props")
+            .collect();
+        assert_eq!(props.len(), 1, "{args:?}: {warnings:?}");
+        let msg = props[0]["message"].as_str().unwrap();
+        assert!(
+            msg.contains(
+                "imported MSBuild file `Directory.Build.props` has invalid MSBuild XML"
+            ),
+            "{msg}"
+        );
+        assert!(
+            msg.contains("(affects billing/Billing.csproj, ledger/Ledger.csproj)"),
+            "{msg}"
+        );
+        assert!(
+            warnings
+                .iter()
+                .all(|w| w["file"] != "billing/Billing.csproj"
+                    && w["file"] != "ledger/Ledger.csproj"),
+            "projects must not be blamed for imported XML: {warnings:?}"
+        );
+    }
+
+    let deps = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .env("PATH", "")
+        .args([
+            "dependencies",
+            changed,
+            "--relationship",
+            "dotnet",
+            "--format",
+            "json",
+            "--root",
+        ])
+        .arg(&root)
+        .output()
+        .unwrap();
+    assert!(
+        deps.status.success(),
+        "{}",
+        String::from_utf8_lossy(&deps.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_slice(&deps.stdout).unwrap();
+    let diagnostics = report["diagnostics"].as_array().unwrap();
+    let props: Vec<_> = diagnostics
+        .iter()
+        .filter(|d| d["file"] == "Directory.Build.props")
+        .collect();
+    assert_eq!(props.len(), 1, "{diagnostics:?}");
+    assert!(props[0]["detail"]
+        .as_str()
+        .unwrap()
+        .contains("(affects billing/Billing.csproj, ledger/Ledger.csproj)"));
+}

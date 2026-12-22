@@ -15,7 +15,9 @@ separate entry.
 
 When MSBuild fails, static results remain available. A configured .NET project
 that is missing, unreadable or invalid is also recorded in `incomplete` with its
-path and reason while findings from readable projects remain available. A
+path and reason while findings from readable projects remain available. Without
+the .NET SDK, a malformed imported MSBuild file such as `Directory.Build.props`
+is recorded once under its own path with the configured projects it affects. A
 project failure that can affect a check blocks baseline writes. A warning from
 test filtering alone preserves baseline checks, including stale and new findings.
 

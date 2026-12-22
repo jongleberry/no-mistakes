@@ -105,6 +105,8 @@ export interface CheckReport {
    * input limitations. Omitted when none were captured.
    * MSBuild fallback keeps static results, and missing, unreadable or invalid
    * configured .NET projects are reported with `file` and the failure reason.
+   * Without the SDK, a malformed imported MSBuild file (such as `Directory.Build.props`)
+   * is reported once under its own `file` with the configured projects it affects.
    * Consumer "dotnet" blocks the check and baseline writes. "dotnet-test-filter"
    * is a non-blocking warning and leaves baseline comparison and writes enabled.
    */

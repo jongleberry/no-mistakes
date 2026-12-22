@@ -43,6 +43,7 @@ pub(crate) struct DotnetProjectFacts {
     pub widened_compile_files: BTreeSet<PathBuf>,
     pub uncertain_removed_files: BTreeSet<PathBuf>,
     pub xml_error: Option<String>,
+    pub import_xml_errors: BTreeMap<PathBuf, String>,
     pub unresolved_compile_includes: BTreeSet<String>,
     pub unresolved_package_references: BTreeSet<String>,
     pub unresolved_project_references: BTreeSet<String>,

@@ -21,6 +21,7 @@ pub(super) struct Metadata {
     pub(super) widened: BTreeSet<PathBuf>,
     pub(super) uncertain_removed: BTreeSet<PathBuf>,
     pub(super) error: Option<String>,
+    pub(super) import_errors: BTreeMap<PathBuf, String>,
     pub(super) unresolved_includes: BTreeSet<String>,
     pub(super) skipped_imports: BTreeSet<String>,
     pub(super) package_references: BTreeSet<String>,

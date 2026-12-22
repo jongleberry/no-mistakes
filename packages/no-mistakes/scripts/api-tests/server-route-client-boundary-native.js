@@ -114,3 +114,49 @@ for (const staticProjects of [true, false]) {
     );
   }
 }
+
+for (const [config, affected] of [
+  ["check", "billing/Billing.csproj, ledger/Ledger.csproj"],
+  ["single", "billing/Billing.csproj"],
+]) {
+  test(
+    `dotnet-broken-build-props ${config} (without SDK) reports Directory.Build.props once with affected projects`,
+    { skip: !addon?.endsWith(".node") },
+    async () => {
+      await assertNativeCheckParity({
+        addon,
+        staticProjects: true,
+        fixtureRelativeDir:
+          "../../../../test-cases/rules/server-route-client-boundary/dotnet-broken-build-props",
+        configName: config,
+        tempPrefix: "no-mistakes-dotnet-broken-props-parity-",
+        verify(report) {
+          const incomplete = report.incomplete || [];
+          const props = incomplete.filter(
+            (item) => item.file?.replaceAll("\\", "/") === "Directory.Build.props",
+          );
+          assert.equal(props.length, 1, JSON.stringify(incomplete));
+          assert.equal(props[0].consumer, "dotnet");
+          assert.ok(
+            props[0].message.includes(
+              "imported MSBuild file `Directory.Build.props` has invalid MSBuild XML",
+            ),
+            props[0].message,
+          );
+          assert.ok(props[0].message.includes(`(affects ${affected})`), props[0].message);
+          assert.ok(
+            incomplete.every(
+              (item) =>
+                item.file !== "billing/Billing.csproj" && item.file !== "ledger/Ledger.csproj",
+            ),
+            JSON.stringify(incomplete),
+          );
+          assert.ok(
+            report.rules.some((row) => row.file === "billing/Routes/InvoicesController.cs"),
+          );
+          return true;
+        },
+      });
+    },
+  );
+}

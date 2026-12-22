@@ -372,6 +372,81 @@ for (const withoutSdk of [true, false]) {
             );
           }
         }
+
+        const owned = "billing/Tests/InvoicesTests.cs";
+        const unowned = "missing/Tests/MissingTests.cs";
+        const ownedCli = spawnSync(
+          cli,
+          ["tests", "targets", "dotnet", owned, "--root", root, "--config", config, "--json"],
+          { encoding: "utf8" },
+        );
+        assert.equal(ownedCli.status, 0, ownedCli.stderr);
+        const ownedReport = await api.testsTargets({
+          root,
+          config,
+          framework: "dotnet",
+          files: [owned],
+        });
+        const batchedOwned = await api.analyzeProject({
+          root,
+          config,
+          reports: [{ type: "testsTargets", framework: "dotnet", files: [owned] }],
+        });
+        assert.deepEqual(batchedOwned.reports[0].result, ownedReport);
+        assert.deepEqual(ownedReport.warnings, JSON.parse(ownedCli.stdout).warnings);
+        assert.equal(ownedReport.tests[0].testFile, owned);
+        assert.ok(ownedReport.tests[0].targets.length > 0);
+        for (const projectFile of [
+          "missing/Missing.csproj",
+          "unreadable/Unreadable.csproj",
+          "invalid/Invalid.csproj",
+          "unrecognized/Unrecognized.csproj",
+        ]) {
+          assert.ok(ownedReport.warnings.some((w) => w.file === projectFile));
+        }
+
+        for (const files of [[unowned], [owned, unowned]]) {
+          const failedCli = spawnSync(
+            cli,
+            ["tests", "targets", "dotnet", ...files, "--root", root, "--config", config, "--json"],
+            { encoding: "utf8" },
+          );
+          assert.equal(failedCli.status, 2);
+          await assert.rejects(
+            () => api.testsTargets({ root, config, framework: "dotnet", files }),
+            (err) => {
+              assert.match(err.message, /`missing\/Tests\/MissingTests\.cs`/);
+              assert.doesNotMatch(err.message, /not owned by a dotnet test project/);
+              assert.match(err.message, /missing\/Missing\.csproj/);
+              return true;
+            },
+          );
+        }
+
+        const impactedCli = spawnSync(
+          cli,
+          ["impacted-checks", file, "--root", root, "--config", config, "--format", "json"],
+          { encoding: "utf8" },
+        );
+        assert.equal(impactedCli.status, 0, impactedCli.stderr);
+        const impacted = await api.impactedChecks({ root, config, changedFiles: [file] });
+        assert.deepEqual(impacted.warnings, JSON.parse(impactedCli.stdout).warnings);
+        assert.ok(impacted.warnings.some((w) => w.file === "missing/Missing.csproj"));
+
+        await assert.rejects(
+          () => api.testsWhy({ root, config, test: owned, changed: file }),
+          /\.NET explanation has planner diagnostics.*missing\/Missing\.csproj/,
+        );
+        const savedPlan = await api.testsPlan({
+          root,
+          config,
+          framework: "dotnet",
+          changedFiles: [file],
+        });
+        const whyFromPlan = await api.testsWhy({ root, test: owned, planJson: savedPlan });
+        assert.ok(Array.isArray(whyFromPlan[owned]));
+        const comment = await api.testsComment({ planJson: savedPlan });
+        assert.match(comment, /missing\/Missing\.csproj/);
       } finally {
         if (original === undefined) delete process.env.PATH;
         else process.env.PATH = original;
@@ -379,3 +454,64 @@ for (const withoutSdk of [true, false]) {
     },
   );
 }
+
+test(
+  "malformed Directory.Build.props without SDK is reported once with affected projects across Node APIs",
+  { skip: !compiled, timeout: 60000 },
+  async () => {
+    const api = require("../index.js");
+    const cli =
+      process.env.NO_MISTAKES_TEST_CLI_PATH ||
+      join(dirname(addon), process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
+    const root = join(
+      repository,
+      "test-cases/rules/server-route-client-boundary/dotnet-broken-build-props",
+    );
+    const config = join(root, "plan.yml");
+    const changed = "billing/Routes/InvoicesController.cs";
+    const testFile = "billing/Tests/InvoicesTests.cs";
+    const original = process.env.PATH;
+    try {
+      process.env.PATH = "";
+      for (const [cliArgs, runApi] of [
+        [
+          ["tests", "targets", "dotnet", testFile, "--config", config],
+          () => api.testsTargets({ root, config, framework: "dotnet", files: [testFile] }),
+        ],
+        [
+          ["tests", "plan", "dotnet", "--changed-file", changed, "--config", config],
+          () => api.testsPlan({ root, config, framework: "dotnet", changedFiles: [changed] }),
+        ],
+        [
+          ["tests", "impact", changed, "--config", config],
+          () => api.testsImpact({ root, config, entrypoints: [changed] }),
+        ],
+        [
+          ["impacted-checks", changed, "--config", config],
+          () => api.impactedChecks({ root, config, changedFiles: [changed] }),
+        ],
+      ]) {
+        const child = spawnSync(cli, [...cliArgs, "--root", root, "--format", "json"], {
+          encoding: "utf8",
+        });
+        assert.equal(child.status, 0, child.stderr);
+        const result = await runApi();
+        assert.deepEqual(result.warnings, JSON.parse(child.stdout).warnings);
+        const props = result.warnings.filter((w) => w.file === "Directory.Build.props");
+        assert.equal(props.length, 1, JSON.stringify(result.warnings));
+        assert.match(
+          props[0].message,
+          /imported MSBuild file `Directory\.Build\.props` has invalid MSBuild XML.*\(affects billing\/Billing\.csproj, ledger\/Ledger\.csproj\)/,
+        );
+        assert.ok(
+          result.warnings.every(
+            (w) => w.file !== "billing/Billing.csproj" && w.file !== "ledger/Ledger.csproj",
+          ),
+        );
+      }
+    } finally {
+      if (original === undefined) delete process.env.PATH;
+      else process.env.PATH = original;
+    }
+  },
+);

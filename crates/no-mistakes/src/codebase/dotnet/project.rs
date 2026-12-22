@@ -66,14 +66,19 @@ pub(in crate::codebase::dotnet) fn parse_project(
         parse_with_sources(&project_path, &source, all_files, inventory_set, sources)
     });
     if sdk_unavailable {
-        if let (Some(store), Some(error)) = (sources, &facts.xml_error) {
-            store.record_msbuild_error(
-                &project_path,
-                format!(
-                    "configured dotnet project `{}` at `{label}` has invalid MSBuild XML: {error}",
-                    config.name,
-                ),
-            );
+        if let Some(store) = sources {
+            if let Some(error) = &facts.xml_error {
+                store.record_msbuild_error(
+                    &project_path,
+                    format!(
+                        "configured dotnet project `{}` at `{label}` has invalid MSBuild XML: {error}",
+                        config.name,
+                    ),
+                );
+            }
+            for (import_path, error) in &facts.import_xml_errors {
+                store.record_msbuild_import_error(import_path, &project_path, error.clone());
+            }
         }
     }
     finalize_project_facts(

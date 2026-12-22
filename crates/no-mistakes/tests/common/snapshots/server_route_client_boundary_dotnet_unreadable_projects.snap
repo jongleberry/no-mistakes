@@ -2,6 +2,84 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "broken_build_props": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "file": "Directory.Build.props",
+          "message": "imported MSBuild file `Directory.Build.props` has invalid MSBuild XML: the root node was opened but never closed (affects billing/Billing.csproj, ledger/Ledger.csproj)"
+        },
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for billing/Billing.csproj, ledger/Ledger.csproj"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "billing/Routes/InvoicesController.cs",
+          "line": 13,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "return await client.GetStringAsync(upstreamUrl);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "broken_build_props_single": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "file": "Directory.Build.props",
+          "message": "imported MSBuild file `Directory.Build.props` has invalid MSBuild XML: the root node was opened but never closed (affects billing/Billing.csproj)"
+        },
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for billing/Billing.csproj"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "billing/Routes/InvoicesController.cs",
+          "line": 13,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "return await client.GetStringAsync(upstreamUrl);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "clean": {
     "exitCode": 1,
     "report": {

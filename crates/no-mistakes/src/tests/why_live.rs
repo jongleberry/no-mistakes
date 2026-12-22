@@ -44,6 +44,22 @@ fn run_live_analysis(
             serde_json::to_string(&(&plan.warnings, &plan.incomplete))?
         );
     }
+    let dotnet_diagnostics: Vec<_> = plan
+        .warnings
+        .iter()
+        .filter(|warning| {
+            matches!(
+                warning.r#type.as_str(),
+                "dotnet-msbuild-fallback" | "dotnet-incomplete-project"
+            )
+        })
+        .collect();
+    if !dotnet_diagnostics.is_empty() {
+        anyhow::bail!(
+            ".NET explanation has planner diagnostics: {}",
+            serde_json::to_string(&dotnet_diagnostics)?
+        );
+    }
     Ok(steps_from_plan(&plan, test_rel, None))
 }
 

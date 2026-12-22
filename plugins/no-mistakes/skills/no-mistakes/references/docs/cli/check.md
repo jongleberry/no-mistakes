@@ -264,9 +264,12 @@ when the skill's text clearly covers it; run `no-mistakes skill` to list skills.
 
 When `dotnet msbuild` cannot evaluate a configured project, or when a configured
 .NET project is missing, unreadable or invalid, `check` keeps findings from
-readable projects and records the failed project and reason in `incomplete`. A
-missing SDK produces one entry listing the valid projects evaluated statically,
-while missing, unreadable or invalid projects keep their own `file` and reason.
+readable projects and records the failed project and reason in `incomplete`.
+Without the SDK, a malformed imported MSBuild file such as
+`Directory.Build.props` is reported once under its own `file` with the
+configured in-scope projects it affects (`(affects ...)`), a missing SDK
+produces one entry listing the valid projects evaluated statically, and
+missing, unreadable or invalid project files keep their own `file` and reason.
 Read `consumer` before deciding whether the run failed.
 
 - `dotnet` means a check used project contents that could change the result.

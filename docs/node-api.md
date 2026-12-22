@@ -1,6 +1,6 @@
 # Node/N-API Guide
 
-The async `testsWhy()` binding mirrors `tests why` for live Cargo paths and saved plans.
+The async `testsWhy()` binding mirrors `tests why` for live Cargo paths and saved plans, and rejects live .NET requests when .NET planner diagnostics are present.
 
 The Node package exposes the same Rust analysis as the CLI. Applications
 receive structured reports directly, without subprocess startup or output
@@ -22,11 +22,18 @@ upstream lock independently of the SQL lock type.
 When MSBuild evaluation fails, or a configured .NET project is missing,
 unreadable or invalid, `dependencies()`, `dependents()` and their
 `analyzeProject()` reports retain edges from readable projects and include a
-`dotnet-msbuild-fallback` diagnostic for each affected project. A missing SDK
-produces one diagnostic listing the projects. Import-only reports stay unchanged.
+`dotnet-msbuild-fallback` diagnostic for each affected project. Without the
+.NET SDK, a malformed imported MSBuild file such as `Directory.Build.props` is
+reported once under its own `file` with the configured projects it affects, and
+a missing SDK produces one diagnostic listing the valid projects evaluated
+statically. Import-only reports stay unchanged.
 
-`testsPlan()` and `testsImpact()` report the same .NET project failures in
-`warnings` without changing selected tests or fallback decisions.
+`testsPlan()`, `testsImpact()` and `impactedChecks()` report the same .NET
+project and imported MSBuild failures in `warnings` without changing selected
+tests or fallback decisions. `testsTargets()` includes those `warnings` and
+resolves when every requested file belongs to a loaded .NET project, and
+rejects naming the unowned files and failed projects when any requested file
+has no owner while a configured .NET project failed to load.
 
 For configured Go modules, `dependencies()` and `dependents()` report
 `go-implements` in `via` when a concrete type satisfies an interface.

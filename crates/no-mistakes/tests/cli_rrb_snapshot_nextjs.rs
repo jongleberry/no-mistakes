@@ -187,6 +187,7 @@ fn server_route_client_boundary_native_json_matches_snapshot() {
 #[test]
 fn server_route_client_boundary_dotnet_unreadable_projects_json_matches_snapshot() {
     let dir = "rules/server-route-client-boundary/dotnet-unreadable-projects";
+    let props = "rules/server-route-client-boundary/dotnet-broken-build-props";
     assert_saved_fixture_with_env(
         "server_route_client_boundary_dotnet_unreadable_projects",
         &[
@@ -202,6 +203,8 @@ fn server_route_client_boundary_dotnet_unreadable_projects_json_matches_snapshot
             c("narrow_include", dir, "narrow-include.yml"),
             c("forbidden_dependencies", dir, "forbidden-dependencies.yml"),
             c("storybook_filter", dir, "storybook-filter.yml"),
+            c("broken_build_props", props, "check.yml"),
+            c("broken_build_props_single", props, "single.yml"),
         ],
         &[("PATH", "")],
     );

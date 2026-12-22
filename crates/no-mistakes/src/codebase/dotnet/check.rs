@@ -45,11 +45,13 @@ pub fn msbuild_failures(
 
 pub(crate) fn project_failures(
     root: &Path,
-    errors: impl Iterator<Item = (std::path::PathBuf, String)>,
+    errors: impl Iterator<Item = crate::codebase::ts_source::MsbuildError>,
     projects: &[super::DotnetConfigProject],
     additional: impl Fn(&std::path::PathBuf) -> bool,
     consumer: &str,
 ) -> Vec<CheckFailure> {
+    use crate::codebase::ts_source::MsbuildError;
+
     let root = super::normalize_path(root);
     let configured = projects
         .iter()
@@ -57,26 +59,61 @@ pub(crate) fn project_failures(
             super::normalize_path(&crate::config::resolve(&root, Path::new(&project.project)))
         })
         .collect::<crate::fx::FxHashSet<_>>();
+    let in_scope = |path: &std::path::PathBuf| configured.contains(path) || additional(path);
     let mut failures = Vec::new();
     let mut missing = Vec::new();
-    for (path, reason) in errors {
-        if !(configured.contains(&path) || additional(&path)) {
-            continue;
+    for record in errors {
+        match record {
+            MsbuildError::Project { path, reason } => {
+                if !in_scope(&path) {
+                    continue;
+                }
+                let file = path.strip_prefix(&root).unwrap_or(&path);
+                let message = reason.replace(&RepoPath::slash_os_display(&root), ".");
+                if message.starts_with("dotnet executable unavailable:") {
+                    missing.push((RepoPath::slash_os_display(file), message));
+                    continue;
+                }
+                let message = if message.starts_with("dotnet msbuild ") {
+                    format!("{message}; using static project analysis")
+                } else {
+                    message
+                };
+                let mut failure = CheckFailure::new(consumer, message);
+                failure.file = Some(file.to_owned());
+                failures.push(failure);
+            }
+            MsbuildError::Import {
+                file,
+                reason,
+                projects: affected,
+            } => {
+                let mut names: Vec<String> = affected
+                    .iter()
+                    .filter(|path| in_scope(path))
+                    .map(|path| {
+                        RepoPath::slash_os_display(path.strip_prefix(&root).unwrap_or(path))
+                    })
+                    .collect();
+                if names.is_empty() {
+                    continue;
+                }
+                names.sort();
+                names.dedup();
+                let rel_file = file.strip_prefix(&root).unwrap_or(&file);
+                let label = RepoPath::slash_os_display(rel_file);
+                let reason = reason.replace(&RepoPath::slash_os_display(&root), ".");
+                let mut failure = CheckFailure::new(
+                    consumer,
+                    format!(
+                        "imported MSBuild file `{label}` has invalid MSBuild XML: {reason} (affects {})",
+                        names.join(", ")
+                    ),
+                );
+                failure.file = Some(rel_file.to_owned());
+                failures.push(failure);
+            }
         }
-        let file = path.strip_prefix(&root).unwrap_or(&path);
-        let message = reason.replace(&RepoPath::slash_os_display(&root), ".");
-        if message.starts_with("dotnet executable unavailable:") {
-            missing.push((RepoPath::slash_os_display(file), message));
-            continue;
-        }
-        let message = if message.starts_with("dotnet msbuild ") {
-            format!("{message}; using static project analysis")
-        } else {
-            message
-        };
-        let mut failure = CheckFailure::new(consumer, message);
-        failure.file = Some(file.to_owned());
-        failures.push(failure);
     }
     missing.sort();
     if let Some((_, message)) = missing.first() {

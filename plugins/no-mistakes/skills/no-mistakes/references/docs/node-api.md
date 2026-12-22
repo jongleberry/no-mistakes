@@ -327,10 +327,19 @@ const { analyzeProject } = require("no-mistakes");
 
 For `dependencies()`, `dependents()` and their batched `analyzeProject()`
 reports, look for `dotnet-msbuild-fallback` in `diagnostics`. Each entry gives
-the failed, missing, unreadable or invalid configured .NET project in `file` and
-the failure reason in `detail`. If the SDK is missing, one entry lists valid
-projects evaluated statically in `detail` and has a null `file`.
-Static edges from readable projects remain available and the CLI exit code is unchanged.
+the failed, missing, unreadable or invalid configured .NET project (or, without
+the SDK, a malformed imported MSBuild file such as `Directory.Build.props` once
+with `(affects ...)`) in `file` and the failure reason in `detail`. If the SDK
+is missing, one entry lists valid projects evaluated statically in `detail` and
+has a null `file`. Static edges from readable projects remain available and the
+CLI exit code is unchanged. `testsPlan()`, `testsImpact()`, and
+`impactedChecks()` surface the same `dotnet-msbuild-fallback` entries in
+`warnings`. `testsTargets()` includes them in `warnings` and resolves when all
+requested files belong to loaded .NET projects, and rejects naming the unowned
+file(s) and failed project(s) when any requested file is unowned while a
+configured .NET project failed to load. Live `testsWhy()` rejects when .NET
+planner diagnostics are present; pass `plan` or `planJson` to explain a saved
+plan.
 
 `check()` and `{ type: "check" }` reports from `analyzeProject()` include an
 optional `CheckReport.incomplete` array when a requested consumer cannot finish.

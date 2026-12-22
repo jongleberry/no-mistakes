@@ -86,10 +86,11 @@ fn requested_dotnet_project_errors_are_retained_in_the_prepared_catalog() {
         .failed_projects
         .iter()
         .any(|path| path.ends_with("missing/Missing.csproj")));
-    assert!(sources
-        .msbuild_errors()
-        .any(|(path, reason)| path.ends_with("missing/Missing.csproj")
-            && reason.contains("could not be read")));
+    assert!(sources.msbuild_errors().any(|record| matches!(
+        record,
+        crate::codebase::ts_source::MsbuildError::Project { path, reason }
+            if path.ends_with("missing/Missing.csproj") && reason.contains("could not be read")
+    )));
 }
 
 #[test]

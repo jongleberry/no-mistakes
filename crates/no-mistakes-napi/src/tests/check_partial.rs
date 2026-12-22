@@ -220,3 +220,97 @@ fn missing_unreadable_and_invalid_dotnet_projects_report_incomplete_and_keep_fin
     assert!(no_dotnet.get("incomplete").is_none(), "{no_dotnet}");
     assert!(no_dotnet["rules"].as_array().unwrap().is_empty());
 }
+
+#[test]
+fn dotnet_targets_why_and_impacted_checks_preserve_project_load_failures() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/server-route-client-boundary/dotnet-unreadable-projects")
+        .canonicalize()
+        .unwrap();
+    let config = root.join("plan.yml");
+    let owned = "billing/Tests/InvoicesTests.cs";
+    let unowned = "missing/Tests/MissingTests.cs";
+    let changed = "billing/Routes/InvoicesController.cs";
+
+    let owned_targets: serde_json::Value = serde_json::from_str(
+        &crate::tests_targets_json_impl(json!({
+            "root": root,
+            "config": config,
+            "framework": "dotnet",
+            "files": [owned]
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(owned_targets["tests"][0]["testFile"], owned);
+    assert!(!owned_targets["tests"][0]["targets"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    assert!(owned_targets["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|w| w["file"] == "missing/Missing.csproj"));
+
+    let batched_targets: serde_json::Value = serde_json::from_str(
+        &crate::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(
+            json!({
+                "root": root,
+                "config": config,
+                "reports": [{
+                    "type": "testsTargets",
+                    "framework": "dotnet",
+                    "files": [owned]
+                }]
+            })
+            .to_string(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(owned_targets, batched_targets["reports"][0]["result"]);
+
+    for files in [vec![unowned], vec![owned, unowned]] {
+        let err = crate::tests_targets_json_impl(json!({
+            "root": root,
+            "config": config,
+            "framework": "dotnet",
+            "files": files
+        }))
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("`missing/Tests/MissingTests.cs`"), "{err}");
+        assert!(err.contains("missing/Missing.csproj"), "{err}");
+        assert!(!err.contains("not owned by a dotnet test project"), "{err}");
+    }
+
+    let why_err = crate::tests_why_json_impl(json!({
+        "root": root,
+        "config": config,
+        "test": owned,
+        "changed": changed
+    }))
+    .unwrap_err()
+    .to_string();
+    assert!(
+        why_err.contains(".NET explanation has planner diagnostics"),
+        "{why_err}"
+    );
+    assert!(why_err.contains("missing/Missing.csproj"), "{why_err}");
+
+    let impacted: serde_json::Value = serde_json::from_str(
+        &crate::impacted_checks_json_impl(json!({
+            "root": root,
+            "config": config,
+            "changedFiles": [changed]
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    assert!(impacted["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|w| w["file"] == "missing/Missing.csproj"));
+}

@@ -85,7 +85,7 @@ fn is_module_const_ref(expr: &Expression<'_>, env: &Env<'_, '_>) -> bool {
         return false;
     };
     let name = id.name.as_str();
-    if env.elems.iter().any(|(bound, _)| bound == name) {
+    if env.elems.iter().any(|(bound, _)| bound == name) || env.ctx.is_shadowed(name) {
         return false;
     }
     env.ctx
@@ -107,5 +107,20 @@ pub(super) fn expression_kind(expr: &Expression<'_>) -> &'static str {
         Expression::StaticMemberExpression(_) => "member expression",
         Expression::NewExpression(_) => "new expression",
         _ => "expression",
+    }
+}
+
+pub(super) fn annotate_opaque(value: &mut Val, snippet: &str) {
+    if let Val::Obj(fields) = value {
+        for (_, field) in fields {
+            if let Val::Opaque(why) = field {
+                if !why.starts_with("callback ")
+                    && !why.contains(" callback ")
+                    && why != super::derive_call::EXHAUSTED
+                {
+                    *why = format!("callback {snippet} is not pure: {why}");
+                }
+            }
+        }
     }
 }

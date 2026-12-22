@@ -124,15 +124,17 @@ impl ScopeVisitor<'_> {
         if let Some(text) = self.domains().loop_joins.get(&call.span.start) {
             return Some(text.clone());
         }
+        let domains = self.domains();
         let in_function = !self.function_scopes.is_empty();
+        let call_start = call.span.start;
         derived::join_text(
             call,
-            &self.domains().values,
-            &self.domains().module_const_strings,
+            &domains.values,
+            &domains.module_const_strings,
             self.source,
             &|name| {
-                self.domain_scope(name) != Some(0)
-                    || (in_function && self.domains().exported.contains(name))
+                !domains.reassigned.is_module_binding(name, call_start)
+                    || (in_function && domains.exported.contains(name))
             },
         )
     }

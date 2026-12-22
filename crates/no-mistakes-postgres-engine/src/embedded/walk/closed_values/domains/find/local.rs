@@ -100,9 +100,13 @@ impl ScopeVisitor<'_> {
             self.missing_domain(id.name.as_str(), reason);
             return;
         };
-        if rows.items.iter().all(|row| row.contains_key(field)) {
+        if rows.items.iter().all(|row| row.has_field(field)) {
+            let has_deferred = rows
+                .items
+                .iter()
+                .any(|row| row.deferred.contains_key(field));
             // Only the first match for each key can ever be returned.
-            let rows = if rows.count == rows.items.len() {
+            let rows = if rows.count == rows.items.len() && !has_deferred {
                 let mut seen = std::collections::BTreeSet::new();
                 let items: Vec<_> = rows
                     .items

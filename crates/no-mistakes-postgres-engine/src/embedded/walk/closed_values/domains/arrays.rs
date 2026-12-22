@@ -149,14 +149,13 @@ impl ScopeVisitor<'_> {
             program,
             source,
             &mut vals,
-            &const_strings,
-            &mut |event, vals| match event {
+            &mut |event, vals, active_consts| match event {
                 derived::ModuleEvent::Candidate(start) => {
                     let vals = vals.expect("candidate event carries vals");
                     if let Some(candidate) = candidates.next_if(|c| c.1.span().start == start) {
                         if unsafe_names.contains(&candidate.0) {
                             let ctx = Ctx::new(vals, source)
-                                .with_const_strings(&const_strings)
+                                .with_const_strings(active_consts)
                                 .with_import_names(&import_names);
                             let _ = derived::expression_values(candidate.1, &ctx);
                             let _ = close::check_projections(ctx, domains, &exports);
@@ -165,7 +164,7 @@ impl ScopeVisitor<'_> {
                                 candidate,
                                 vals,
                                 consts::Consts {
-                                    strings: &const_strings,
+                                    strings: active_consts,
                                     imports: &import_names,
                                 },
                                 &mut derived_sets,

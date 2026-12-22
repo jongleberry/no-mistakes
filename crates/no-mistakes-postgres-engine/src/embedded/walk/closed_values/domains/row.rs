@@ -22,6 +22,9 @@ impl Row {
     pub(super) fn contains_key(&self, key: &str) -> bool {
         self.strings.contains_key(key)
     }
+    pub(super) fn has_field(&self, key: &str) -> bool {
+        self.strings.contains_key(key) || self.deferred.contains_key(key)
+    }
     pub(super) fn insert(&mut self, key: String, value: String) {
         self.strings.insert(key, value);
     }

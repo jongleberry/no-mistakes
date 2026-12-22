@@ -112,9 +112,10 @@ impl ScopeVisitor<'_> {
             return domain.rows.items.iter().collect();
         }
         survivors(&domain.rows.items, |row| {
-            guards
-                .iter()
-                .all(|guard| guard.accepts(row.get(guard.key.as_str())))
+            guards.iter().all(|guard| {
+                row.deferred.contains_key(guard.key.as_str())
+                    || guard.accepts(row.get(guard.key.as_str()))
+            })
         })
     }
 

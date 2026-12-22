@@ -59,6 +59,9 @@ fn source_values(
                     _ => Err(format!("{} is not an array", id.name)),
                 };
             }
+            if ctx.is_shadowed(id.name.as_str()) {
+                return Err(format!("{} is not a closed const array", id.name));
+            }
             ctx.reads
                 .borrow_mut()
                 .entry(id.span.start)
@@ -150,7 +153,7 @@ fn derive_as(
                 format!("callback {snippet} is not pure: {why}")
             }
         })?;
-        annotate_opaque(&mut value, &snippet);
+        super::template::annotate_opaque(&mut value, &snippet);
         if too_large(&value) {
             return Err(format!(
                 "callback {snippet} builds a value that is too large"
@@ -181,18 +184,6 @@ fn derive_as(
 }
 fn names_callback(why: &str) -> bool {
     why.starts_with("callback ") || why.contains(" callback ")
-}
-
-fn annotate_opaque(value: &mut Val, snippet: &str) {
-    if let Val::Obj(fields) = value {
-        for (_, field) in fields {
-            if let Val::Opaque(why) = field {
-                if !names_callback(why) && why != EXHAUSTED {
-                    *why = format!("callback {snippet} is not pure: {why}");
-                }
-            }
-        }
-    }
 }
 
 fn expression_kind(expr: &Expression<'_>) -> &'static str {

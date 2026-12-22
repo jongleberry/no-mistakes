@@ -384,6 +384,7 @@ fn const_array_sql_expansion_check_json_snapshot() {
     for clean in [
         "src/property-keys-clean.mts",
         "src/template-expansion-clean.mts",
+        "src/review-soundness-clean.mts",
     ] {
         assert!(
             !rules.iter().any(|f| f["file"] == clean),
@@ -393,12 +394,16 @@ fn const_array_sql_expansion_check_json_snapshot() {
         assert!(!file_verdicts.is_empty(), "no verdicts for {clean}");
         for v in file_verdicts {
             assert_eq!(v["status"], "proven-clear", "{clean}: {v:?}");
-            assert_eq!(v["evidence"], "exhaustive-union", "{clean}: {v:?}");
+            assert!(
+                v["evidence"] == "exhaustive-union" || v["evidence"] == "exact",
+                "{clean}: {v:?}"
+            );
         }
     }
     for abstain in [
         "src/property-keys-abstain.mts",
         "src/template-expansion-abstain.mts",
+        "src/review-soundness-abstain.mts",
     ] {
         let inv: Vec<_> = rules
             .iter()

@@ -154,3 +154,40 @@ fn reading_opaque_field_in_later_projection_aborts_that_projection() {
     .unwrap();
     assert_eq!(ok, vec![Val::Str("alpha".into())]);
 }
+
+#[test]
+fn shadowed_names_are_not_substituted_and_opaque_fields_mark_shared() {
+    let mut vals = Vals::default();
+    vals.insert(
+        "ROWS".into(),
+        vec![Val::Obj(vec![("table".into(), Val::Str("alpha".into()))])],
+    );
+    let mut consts = FxHashMap::default();
+    consts.insert("alias".into(), "t".into());
+
+    let allocator = Allocator::default();
+    let src = "const OUT = ROWS.map((r) => `${alias}.${r.table}`);";
+    let parsed = Parser::new(&allocator, src, SourceType::ts()).parse();
+    let Statement::VariableDeclaration(v) = &parsed.program.body[0] else {
+        panic!("expected const");
+    };
+    let init = v.declarations[0].init.as_ref().unwrap();
+    let ctx = Ctx::new(&vals, src)
+        .with_const_strings(&consts)
+        .with_shadowed(&|name| name == "alias");
+    assert!(expression_values(init, &ctx).is_err());
+
+    let src2 = "const OUT = [...ROWS.map((r) => ({ table: r.table, ref: r ?? r }))];";
+    let parsed2 = Parser::new(&allocator, src2, SourceType::ts()).parse();
+    let Statement::VariableDeclaration(v2) = &parsed2.program.body[0] else {
+        panic!("expected const");
+    };
+    let Expression::ArrayExpression(arr) = v2.declarations[0].init.as_ref().unwrap() else {
+        panic!("expected array");
+    };
+    let ctx2 = Ctx::new(&vals, src2);
+    let mut shares = Vec::new();
+    let out = super::array_values_by_element(arr, &ctx2, &mut shares).unwrap();
+    assert_eq!(out.len(), 1);
+    assert_eq!(shares, vec![true]);
+}

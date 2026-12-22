@@ -16,12 +16,12 @@ use std::cell::Cell;
 /// `receiver.map(pure).join('sep')` over closed arrays, as one closed string.
 /// `shadowed` says a name is rebound where the call runs, so its array is not
 /// the module's.
-pub(in crate::embedded::walk) fn join_text(
+pub(in crate::embedded::walk) fn join_text<'a>(
     call: &CallExpression<'_>,
-    vals: &Vals,
-    const_strings: &crate::fx::FxHashMap<String, String>,
-    source: &str,
-    shadowed: &dyn Fn(&str) -> bool,
+    vals: &'a Vals,
+    const_strings: &'a crate::fx::FxHashMap<String, String>,
+    source: &'a str,
+    shadowed: &'a dyn Fn(&str) -> bool,
 ) -> Option<String> {
     eval_join(call, vals, const_strings, source, shadowed).map(|(_, text)| text)
 }
@@ -31,7 +31,7 @@ fn eval_join<'a>(
     vals: &'a Vals,
     const_strings: &'a crate::fx::FxHashMap<String, String>,
     source: &'a str,
-    shadowed: &dyn Fn(&str) -> bool,
+    shadowed: &'a dyn Fn(&str) -> bool,
 ) -> Option<(Ctx<'a>, String)> {
     let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
         return None;
@@ -45,7 +45,9 @@ fn eval_join<'a>(
     if chain::chain_root_name(&member.object).is_none_or(shadowed) {
         return None;
     }
-    let ctx = Ctx::new(vals, source).with_const_strings(const_strings);
+    let ctx = Ctx::new(vals, source)
+        .with_const_strings(const_strings)
+        .with_shadowed(shadowed);
     let values = expression_values(&member.object, &ctx).ok()?;
     if values.len() > 64 {
         return None;
@@ -66,6 +68,9 @@ pub(in super::super) enum ModuleEvent<'a> {
     PureJoin(Ctx<'a>, u32),
 }
 
+type ConstStrings = crate::fx::FxHashMap<String, String>;
+type OnEvent<'b> = &'b mut dyn FnMut(ModuleEvent<'_>, Option<&mut Vals>, &ConstStrings);
+
 /// Walk `program` in module-evaluation order, closing each candidate at its
 /// declaration and clearing proven-pure `.join(literal)` calls whose inputs
 /// are fresh at that point.
@@ -73,13 +78,12 @@ pub(in super::super) fn walk_module_order<'a>(
     program: &'a Program<'a>,
     source: &'a str,
     vals: &mut Vals,
-    const_strings: &crate::fx::FxHashMap<String, String>,
-    on_event: &mut dyn FnMut(ModuleEvent<'_>, Option<&mut Vals>),
+    on_event: OnEvent<'_>,
 ) {
     let mut scan = ModuleOrder {
         source,
         vals,
-        const_strings,
+        const_strings: ConstStrings::default(),
         on_event,
         scopes: Vec::new(),
         deferred_depth: 0,
@@ -90,16 +94,10 @@ pub(in super::super) fn walk_module_order<'a>(
 struct ModuleOrder<'a, 'b> {
     source: &'a str,
     vals: &'b mut Vals,
-    const_strings: &'a crate::fx::FxHashMap<String, String>,
-    on_event: &'b mut dyn FnMut(ModuleEvent<'_>, Option<&mut Vals>),
+    const_strings: ConstStrings,
+    on_event: OnEvent<'b>,
     scopes: Vec<FxHashSet<String>>,
     deferred_depth: usize,
-}
-
-impl ModuleOrder<'_, '_> {
-    fn is_shadowed(&self, name: &str) -> bool {
-        self.scopes.iter().skip(1).any(|scope| scope.contains(name))
-    }
 }
 
 impl<'a> Visit<'a> for ModuleOrder<'a, '_> {
@@ -116,12 +114,24 @@ impl<'a> Visit<'a> for ModuleOrder<'a, '_> {
     }
 
     fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
-        if self.deferred_depth == 0 && self.scopes.len() > 1 {
-            if let Some(scope) = self.scopes.last_mut() {
+        if self.deferred_depth == 0 {
+            if self.scopes.len() == 1 && decl.kind.is_const() {
                 for item in &decl.declarations {
-                    crate::embedded::walk::resolve::for_each_bound_name(&item.id, &mut |name| {
-                        scope.insert(name.to_owned());
-                    });
+                    super::super::arrays::consts::maybe_record_const_string(
+                        item,
+                        &mut self.const_strings,
+                    );
+                }
+            } else if self.scopes.len() > 1 {
+                if let Some(scope) = self.scopes.last_mut() {
+                    for item in &decl.declarations {
+                        crate::embedded::walk::resolve::for_each_bound_name(
+                            &item.id,
+                            &mut |name| {
+                                scope.insert(name.to_owned());
+                            },
+                        );
+                    }
                 }
             }
         }
@@ -131,7 +141,11 @@ impl<'a> Visit<'a> for ModuleOrder<'a, '_> {
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
         if self.deferred_depth == 0 && self.scopes.len() == 1 {
             if let Some(init) = decl.init.as_ref().map(unwrap_ts_wrappers) {
-                (self.on_event)(ModuleEvent::Candidate(init.span().start), Some(self.vals));
+                (self.on_event)(
+                    ModuleEvent::Candidate(init.span().start),
+                    Some(self.vals),
+                    &self.const_strings,
+                );
             }
         }
         walk::walk_variable_declarator(self, decl);
@@ -161,12 +175,20 @@ impl<'a> Visit<'a> for ModuleOrder<'a, '_> {
         if self.deferred_depth > 0 {
             return;
         }
-        if let Some((ctx, _)) =
-            eval_join(call, self.vals, self.const_strings, self.source, &|name| {
-                self.is_shadowed(name)
-            })
-        {
-            (self.on_event)(ModuleEvent::PureJoin(ctx, call.span.end), None);
+        let scopes = &self.scopes;
+        let is_shadowed = |name: &str| scopes.iter().skip(1).any(|scope| scope.contains(name));
+        if let Some((ctx, _)) = eval_join(
+            call,
+            self.vals,
+            &self.const_strings,
+            self.source,
+            &is_shadowed,
+        ) {
+            (self.on_event)(
+                ModuleEvent::PureJoin(ctx, call.span.end),
+                None,
+                &self.const_strings,
+            );
         }
         walk::walk_call_expression(self, call);
     }

@@ -58,7 +58,6 @@ impl Template {
                 else {
                     return false;
                 };
-                input.count = resolved.len();
                 input.values = resolved;
             }
             if input.values.iter().any(|v| {

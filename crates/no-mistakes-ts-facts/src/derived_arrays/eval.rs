@@ -8,8 +8,7 @@ use oxc_ast::ast::{
 };
 use std::rc::Rc;
 
-/// The elements a nested callback closes over, innermost last. A value copied
-/// out of one may share an object or array with a root const array.
+/// The elements a nested callback closes over, innermost last.
 pub(super) struct Env<'ctx, 'vals> {
     pub elems: Rc<Vec<(String, Val)>>,
     pub ctx: &'ctx Ctx<'vals>,
@@ -35,12 +34,6 @@ pub(super) fn child_env<'ctx, 'vals>(
     }
 }
 
-fn share(env: &Env<'_, '_>, value: &Val) {
-    if matches!(value, Val::Obj(_) | Val::Arr(_)) {
-        env.ctx.shared.set(true);
-    }
-}
-
 type Eval = Result<Val, String>;
 
 pub(super) fn eval(expr: &Expression<'_>, env: &Env<'_, '_>) -> Eval {
@@ -56,7 +49,7 @@ pub(super) fn eval(expr: &Expression<'_>, env: &Env<'_, '_>) -> Eval {
         Expression::TemplateLiteral(t) => eval_template(t, env),
         Expression::Identifier(_) | Expression::StaticMemberExpression(_) => {
             let value = place(expr, env)?;
-            share(env, &value);
+            env.ctx.mark_shared(&value);
             Ok(value)
         }
         Expression::ObjectExpression(object) => object_value(object, env),
@@ -110,11 +103,13 @@ pub(super) fn place(expr: &Expression<'_>, env: &Env<'_, '_>) -> Eval {
                     other => Ok(other.clone()),
                 };
             }
-            if let Some(text) = env.ctx.const_strings.and_then(|map| map.get(name)) {
-                return Ok(Val::Str(text.clone()));
-            }
-            if env.ctx.import_names.is_some_and(|set| set.contains(name)) {
-                return Ok(Val::DeferredStr(vec![StrPart::Import(name.to_owned())]));
+            if !env.ctx.is_shadowed(name) {
+                if let Some(text) = env.ctx.const_strings.and_then(|map| map.get(name)) {
+                    return Ok(Val::Str(text.clone()));
+                }
+                if env.ctx.import_names.is_some_and(|set| set.contains(name)) {
+                    return Ok(Val::DeferredStr(vec![StrPart::Import(name.to_owned())]));
+                }
             }
             Err(format!("it reads `{name}`, which is not its element"))
         }
@@ -157,6 +152,7 @@ fn object_value(object: &ObjectExpression<'_>, env: &Env<'_, '_>) -> Eval {
             Err(reason) if reason == super::derive_call::EXHAUSTED => return Err(reason),
             Err(reason) => {
                 env.ctx.had_opaque.set(true);
+                env.ctx.shared.set(true);
                 Val::Opaque(reason)
             }
         };

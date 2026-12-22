@@ -70,7 +70,12 @@ impl ScopeVisitor<'_> {
         field: &str,
         position: u32,
     ) -> Arc<Rows> {
-        if rows.count != rows.items.len() {
+        if rows.count != rows.items.len()
+            || rows
+                .items
+                .iter()
+                .any(|row| row.deferred.contains_key(field))
+        {
             return rows.clone();
         }
         let Some(active) = self
@@ -80,8 +85,14 @@ impl ScopeVisitor<'_> {
             return rows.clone();
         };
         let key_field = active.field.as_deref().unwrap_or("");
-        let allowed = self
-            .guarded_rows(active)
+        let guarded = self.guarded_rows(active);
+        if guarded
+            .iter()
+            .any(|row| row.deferred.contains_key(key_field))
+        {
+            return rows.clone();
+        }
+        let allowed = guarded
             .into_iter()
             .filter_map(|row| row.get(key_field).map(String::as_str))
             .collect::<FxHashSet<_>>();

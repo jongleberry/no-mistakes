@@ -9,6 +9,7 @@ pub struct Ctx<'a> {
     pub(super) vals: &'a Vals,
     pub(super) const_strings: Option<&'a FxHashMap<String, String>>,
     pub(super) import_names: Option<&'a FxHashSet<String>>,
+    pub(super) shadowed: Option<&'a dyn Fn(&str) -> bool>,
     pub(super) projections: std::cell::RefCell<Vec<u32>>,
     pub(super) reads: std::cell::RefCell<FxHashMap<u32, String>>,
     pub(super) source: &'a str,
@@ -36,6 +37,7 @@ impl<'a> Ctx<'a> {
             vals,
             const_strings: None,
             import_names: None,
+            shadowed: None,
             projections: Default::default(),
             reads: Default::default(),
             source,
@@ -51,5 +53,17 @@ impl<'a> Ctx<'a> {
     pub fn with_import_names(mut self, import_names: &'a FxHashSet<String>) -> Self {
         self.import_names = Some(import_names);
         self
+    }
+    pub fn with_shadowed(mut self, shadowed: &'a dyn Fn(&str) -> bool) -> Self {
+        self.shadowed = Some(shadowed);
+        self
+    }
+    pub(super) fn is_shadowed(&self, name: &str) -> bool {
+        self.shadowed.is_some_and(|f| f(name))
+    }
+    pub(super) fn mark_shared(&self, value: &super::Val) {
+        if matches!(value, super::Val::Obj(_) | super::Val::Arr(_)) {
+            self.shared.set(true);
+        }
     }
 }

@@ -109,9 +109,15 @@ fn standalone_check_detects_native_boundary_violations() {
     let config = crate::config::v2::load_v2_config(&root, Some(&root.join("default.yml")))
         .expect("load native boundary config");
     let findings = super::super::check(&root, &config).expect("standalone native boundary check");
-    assert!(findings.iter().any(|f| f.file == "rust-api/src/routes/client.rs"));
-    assert!(findings.iter().any(|f| f.file == "dotnet-api/Routes/OrdersClient.cs"));
-    assert!(findings.iter().any(|f| f.file == "swift-api/Sources/Api/Routes/ItemsClient.swift"));
+    assert!(findings
+        .iter()
+        .any(|f| f.file == "rust-api/src/routes/client.rs"));
+    assert!(findings
+        .iter()
+        .any(|f| f.file == "dotnet-api/Routes/OrdersClient.cs"));
+    assert!(findings
+        .iter()
+        .any(|f| f.file == "swift-api/Sources/Api/Routes/ItemsClient.swift"));
 }
 
 #[test]
@@ -132,4 +138,29 @@ async fn send(client: &Client, url: &str) {
     assert!(error.is_none());
     assert!(facts.has_server_route_shape);
     assert_eq!(facts.client_call_lines, vec![9, 10]);
+}
+
+#[test]
+fn boundary_reuses_msbuild_between_scope_and_diagnostics() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/server-route-client-boundary/native")
+        .canonicalize()
+        .unwrap();
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let _guard = crate::diagnostics::InvocationGuard::install(observer.clone());
+    crate::ast::with_request_parse_cache(|| {
+        crate::check_runner::run_all_with_evidence(
+            root.clone(),
+            Some(root.join("dotnet.yml")),
+            None,
+            false,
+            false,
+        )
+    })
+    .unwrap();
+
+    // One configured project, requested by both phases in this check.
+    let work = observer.snapshot().work;
+    assert_eq!(work.get("msbuild.evaluations"), Some(&1));
+    assert_eq!(work.get("msbuild.requests"), Some(&2));
 }

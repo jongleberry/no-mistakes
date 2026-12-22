@@ -1,4 +1,5 @@
 """Download exact native runtime artifacts within one verified, bounded invocation."""
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 from dataclasses import dataclass, field
 import json
@@ -114,9 +115,34 @@ def is_range_rejection(error):
     )
 
 
-def run_transfer_process(command, config, archive, deadline):
+def validate_resume(headers, offset, total, archive):
+    # curl follows redirects. Only the final response describes the appended bytes.
+    blocks = headers.replace("\r\n", "\n").strip().split("\n\n")
+    lines = blocks[-1].splitlines()
+    ranges = [line.partition(":")[2].strip() for line in lines
+              if line.partition(":")[0].lower() == "content-range"]
+    match = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)", ranges[0], re.I) if len(ranges) == 1 else None
+    if match and lines[0].split()[1:2] == ["206"]:
+        start, end, size = map(int, match.groups())
+        if start == offset <= end < size and total in (None, size):
+            return
+    # Discard any unverified suffix before retrying or checking a complete prefix.
+    with archive.open("r+b") as output:
+        output.truncate(offset)
+    raise subprocess.CalledProcessError(RANGE_UNSUPPORTED, "curl")
+
+
+def run_transfer_process(command, config, archive, deadline, total=None, reconnect=True):
+    offset = partial_bytes(archive)
+    if offset:
+        command = [*command[:-1], "--dump-header", "-", command[-1]]
     deadline.remaining()
-    process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                               text=True, encoding="latin-1")
+    # Drain redirects concurrently so a full pipe cannot stall curl. Signed
+    # Location headers stay in memory and never reach diagnostics.
+    reader = ThreadPoolExecutor(max_workers=1)
+    response = reader.submit(process.stdout.read) if offset else None
     try:
         with suppress(BrokenPipeError):
             process.stdin.write(config)
@@ -124,6 +150,8 @@ def run_transfer_process(command, config, archive, deadline):
             process.stdin.close()
         received = partial_bytes(archive)
         last_progress = time.monotonic()
+        window_start, window_bytes = last_progress, offset
+        behind = False
         while process.poll() is None:
             deadline.remaining()
             time.sleep(PROGRESS_POLL_SECONDS)
@@ -135,7 +163,16 @@ def run_transfer_process(command, config, archive, deadline):
             elif now - last_progress >= STALL_SECONDS:
                 raise StallTimeoutError(
                     f"no new bytes for {STALL_SECONDS} seconds after {received} bytes")
-        stdout = process.stdout.read()
+            # Two independent windows avoid reacting to a brief dip. On the last
+            # attempt there is no replacement connection, so keep making progress.
+            elapsed = now - window_start
+            if reconnect and total and elapsed >= STALL_SECONDS:
+                slow = (current - window_bytes) * deadline.remaining() < (total - current) * elapsed
+                if slow and behind:
+                    raise StallTimeoutError("sustained throughput below deadline requirement")
+                behind = slow
+                window_start, window_bytes = now, current
+        stdout = response.result()[-3:] if response else process.stdout.read()
         if process.returncode != 0:
             raise subprocess.CalledProcessError(process.returncode, command, output=stdout)
         return subprocess.CompletedProcess(command, process.returncode, stdout)
@@ -146,7 +183,12 @@ def run_transfer_process(command, config, archive, deadline):
             process.wait()
         raise
     finally:
+        reader.shutdown()
         process.stdout.close()
+        if response and partial_bytes(archive) > offset:
+            # A killed curl has no trailing --write-out status.
+            headers = re.sub(r"(?<=\n)[0-9]{3}\Z", "", response.result())
+            validate_resume(headers, offset, total, archive)
 
 
 def preserve_partial(archive):
@@ -158,30 +200,11 @@ def preserve_partial(archive):
 def download(repo, artifact, token, archive, deadline, progress=None):
     url = f"https://api.github.com/repos/{repo}/actions/artifacts/{artifact['id']}/zip"
     config = f"header = {json.dumps('Authorization: Bearer ' + token)}\n"
-    name = artifact.get("name")
-    try:
-        transfer(url, archive, config, deadline, resume=True, progress=progress, artifact_name=name)
-    except subprocess.CalledProcessError as error:
-        received = partial_bytes(archive)
-        if not is_range_rejection(error) or received == 0:
-            raise
-        try:
-            verify(archive, artifact["digest"], deadline)
-        except DownloadError:
-            pass
-        else:
-            print(f"native runtime download using complete {name or archive.name} after "
-                  f"the endpoint rejected a range request with {received} bytes present",
-                  file=sys.stderr)
-            return
-        preserved = preserve_partial(archive)
-        print(f"native runtime download cannot resume {name or archive.name}: the artifact "
-              f"endpoint rejected HTTP range requests after {received} bytes; preserved those "
-              f"bytes in {preserved.name} and restarting from byte 0", file=sys.stderr)
-        transfer(url, archive, config, deadline, resume=False, progress=progress, artifact_name=name)
+    transfer(url, archive, config, deadline, resume=True, progress=progress,
+             artifact_name=artifact.get("name"), artifact=artifact)
 
 
-def transfer(url, archive, config, deadline, resume, progress=None, artifact_name=None):
+def transfer(url, archive, config, deadline, resume, progress=None, artifact_name=None, artifact=None):
     label = artifact_name or archive.name
     for attempt in range(DOWNLOAD_ATTEMPTS):
         if progress is not None:
@@ -190,13 +213,31 @@ def transfer(url, archive, config, deadline, resume, progress=None, artifact_nam
             with suppress(FileNotFoundError):
                 archive.unlink()
         try:
-            run_transfer_process(download_command(url, archive, resume), config, archive, deadline)
+            run_transfer_process(download_command(url, archive, resume), config, archive, deadline,
+                                 (artifact or {}).get("size_in_bytes"), attempt + 1 < DOWNLOAD_ATTEMPTS)
             return
         except StallTimeoutError as error:
             if attempt + 1 == DOWNLOAD_ATTEMPTS:
                 raise
             reason = str(error)
         except subprocess.CalledProcessError as error:
+            received = partial_bytes(archive)
+            if resume and artifact and received and is_range_rejection(error):
+                try:
+                    verify(archive, artifact["digest"], deadline)
+                except DownloadError:
+                    if attempt + 1 == DOWNLOAD_ATTEMPTS:
+                        raise
+                else:
+                    print(f"native runtime download using complete {label} after range rejection",
+                          file=sys.stderr)
+                    return
+                preserved = preserve_partial(archive)
+                print(f"native runtime download cannot resume {label}: endpoint rejected HTTP "
+                      f"range requests; preserved those bytes in "
+                      f"{preserved.name} and restarting from byte 0", file=sys.stderr)
+                resume = False
+                continue
             if attempt + 1 == DOWNLOAD_ATTEMPTS or not is_transient_transfer_error(error):
                 raise
             reason = f"curl exit {error.returncode}"

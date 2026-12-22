@@ -1516,8 +1516,9 @@ files for the same local scheduling delay. It cannot exclude pauses imposed by
 the host, so retained wall timings remain diagnostic evidence rather than a
 CPU-work measurement.
 
-A passing test that takes 5,000 ms or more fails this timing check on Linux and
-macOS. Windows runs the helper with `--report-only`: a threshold breach emits a
+On Linux and macOS, an isolated native call that uses 5,000 ms or more of
+process CPU time fails this check. Wall time is informational. Windows runs
+the helper with `--report-only`, so a threshold breach emits a
 workflow warning and remains visible in the summary and artifacts, without
 failing an otherwise passing test run. Missing or malformed reports still fail
 on every platform. The existing Vitest timeouts and test-failure gates remain

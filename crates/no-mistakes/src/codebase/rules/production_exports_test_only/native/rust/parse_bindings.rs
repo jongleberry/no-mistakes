@@ -1,5 +1,5 @@
 use super::parse::{ParsedRustFile, RustIdentRef, RustPathRef};
-use super::parse_attrs::is_test_item;
+use super::parse_attrs::{is_test_item, item_attrs};
 use proc_macro2::{TokenStream, TokenTree};
 use syn::punctuated::Punctuated;
 use syn::token::Comma;
@@ -105,20 +105,7 @@ pub(super) fn item_binding_names(item: &Item) -> Vec<(String, RustNs, bool)> {
 }
 
 pub(super) fn item_is_test(item: &Item) -> bool {
-    let attrs = match item {
-        Item::Fn(i) => &i.attrs,
-        Item::Struct(i) => &i.attrs,
-        Item::Enum(i) => &i.attrs,
-        Item::Trait(i) => &i.attrs,
-        Item::Type(i) => &i.attrs,
-        Item::Const(i) => &i.attrs,
-        Item::Static(i) => &i.attrs,
-        Item::Union(i) => &i.attrs,
-        Item::Mod(i) => &i.attrs,
-        Item::ForeignMod(i) => &i.attrs,
-        _ => return false,
-    };
-    is_test_item(attrs)
+    is_test_item(item_attrs(item))
 }
 
 pub(super) fn lookup_local_shadow(locals: &[Vec<(String, bool)>], name: &str) -> LocalShadow {

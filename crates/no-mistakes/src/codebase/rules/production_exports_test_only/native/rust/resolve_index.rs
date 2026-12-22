@@ -23,15 +23,18 @@ pub(super) struct DeclKey {
 }
 
 pub(super) struct ModIndex {
-    /// One entry per Cargo target that compiles the file: a shared `mod` file is indexed in each.
-    pub(super) file_mod: HashMap<PathBuf, Vec<(ModKey, bool)>>,
+    /// One entry per Cargo target that compiles the file: `(mod_key, is_test_mod, is_cfg_mod)`.
+    pub(super) file_mod: HashMap<PathBuf, Vec<(ModKey, bool, bool)>>,
     pub(super) known_mods: HashSet<ModKey>,
     pub(super) decls: BTreeMap<DeclKey, (PathBuf, RustDecl)>,
     pub(super) decls_by_mod: HashMap<ModKey, Vec<DeclKey>>,
-    pub(super) reexports: HashMap<DeclKey, (ModKey, String)>,
+    /// `DeclKey -> Vec<(target_mod, target_name, is_cfg_gated)>`.
+    pub(super) reexports: HashMap<DeclKey, Vec<(ModKey, String, bool)>>,
     pub(super) reexports_by_mod: HashMap<ModKey, Vec<DeclKey>>,
-    pub(super) external_reexports_by_mod: HashMap<ModKey, HashSet<String>>,
-    pub(super) glob_reexports: HashMap<ModKey, Vec<ModKey>>,
+    /// `ModKey -> (name -> has_unconditional_external_reexport)`.
+    pub(super) external_reexports_by_mod: HashMap<ModKey, HashMap<String, bool>>,
+    /// `ModKey -> Vec<(target_mod, is_cfg_gated)>`.
+    pub(super) glob_reexports: HashMap<ModKey, Vec<(ModKey, bool)>>,
     pub(super) exports_cache: HashMap<ModKey, ModuleExports>,
     pub(super) unanalyzable: Vec<(PathBuf, usize, String)>,
     pub(super) broken_crates: BTreeSet<PathBuf>,
@@ -57,7 +60,7 @@ pub(super) fn build_index(
         broken_crates: initial_broken.clone(),
     };
     let mut attached: HashSet<(PathBuf, PathBuf, String)> = HashSet::new();
-    let mut queue: VecDeque<(PathBuf, ModKey, bool)> = VecDeque::new();
+    let mut queue: VecDeque<(PathBuf, ModKey, bool, bool)> = VecDeque::new();
     for (dir, pkg) in &ws.packages {
         let targets = parsed
             .keys()
@@ -70,16 +73,17 @@ pub(super) fn build_index(
             };
             if parsed.contains_key(root) && attached.insert((root.clone(), dir.clone(), target.clone())) {
                 let key = ModKey { crate_dir: dir.clone(), target, mod_path: Vec::new() };
-                queue.push_back((root.clone(), key, false));
+                queue.push_back((root.clone(), key, false, false));
             }
         }
     }
-    while let Some((file, mk, is_test_mod)) = queue.pop_front() {
+    while let Some((file, mk, is_test_mod, is_cfg_mod)) = queue.pop_front() {
         idx.known_mods.insert(mk.clone());
-        idx.file_mod.entry(file.clone()).or_default().push((mk.clone(), is_test_mod));
+        idx.file_mod.entry(file.clone()).or_default().push((mk.clone(), is_test_mod, is_cfg_mod));
         let Some(pf) = parsed.get(&file) else { continue };
         for md in &pf.mod_decls {
             let child_test = is_test_mod || md.in_cfg_test;
+            let child_cfg = is_cfg_mod || md.is_cfg_gated;
             let parent_mk = extend_mod(&mk, &md.parent_mod);
             idx.known_mods.insert(parent_mk.clone());
             if let Some(target) = resolve_mod_file(&file, mk.mod_path.is_empty(), &md.parent_mod, &md.name, md.path_attr.as_deref(), parsed) {
@@ -87,7 +91,7 @@ pub(super) fn build_index(
                 child_path.push(md.name.clone());
                 let child_mk = ModKey { crate_dir: mk.crate_dir.clone(), target: mk.target.clone(), mod_path: child_path };
                 if attached.insert((target.clone(), mk.crate_dir.clone(), mk.target.clone())) {
-                    queue.push_back((target, child_mk, child_test));
+                    queue.push_back((target, child_mk, child_test, child_cfg));
                 }
             } else if !child_test && !ctx.options.test(&file) {
                 idx.unanalyzable.push((
@@ -108,18 +112,20 @@ pub(super) fn build_index(
                     mod_path: Vec::new(),
                 };
                 idx.known_mods.insert(mk.clone());
-                idx.file_mod.insert(file.clone(), vec![(mk, false)]);
+                idx.file_mod.insert(file.clone(), vec![(mk, false, false)]);
             }
         }
     }
     for (file, pf) in parsed {
-        for (base_mod, file_test) in idx.file_mod.get(file).cloned().unwrap_or_default() {
+        for (base_mod, file_test, file_cfg) in idx.file_mod.get(file).cloned().unwrap_or_default() {
             if file_test { continue; }
             for decl in &pf.decls {
                 let m = extend_mod(&base_mod, &decl.mod_path);
                 idx.known_mods.insert(m.clone());
                 let dk = DeclKey { module: m.clone(), name: decl.name.clone() };
-                idx.decls.insert(dk.clone(), (file.clone(), decl.clone()));
+                let mut d = decl.clone();
+                if file_cfg { d.is_cfg_gated = true; }
+                idx.decls.insert(dk.clone(), (file.clone(), d));
                 idx.decls_by_mod.entry(m).or_default().push(dk);
             }
             for u in &pf.uses {

@@ -1,8 +1,8 @@
 use super::parse::{ParsedRustFile, RustPathRef};
 use super::resolve_index::{build_index, DeclKey, ModIndex, ModKey};
 use super::resolve_paths::{
-    extend_mod, follow_reexports, lookup_scoped, resolve_item_path, resolve_platform_exports,
-    ScopedMap,
+    extend_mod, follow_reexports_all, lookup_scoped, resolve_item_path_all,
+    resolve_platform_exports, ScopedMap,
 };
 use super::resolve_report::{findings, Consumed};
 use super::resolve_scope::{FileScopes, IdentResolution};
@@ -35,7 +35,7 @@ pub(super) fn analyze(
     let platform = resolve_platform_exports(ctx, &idx);
     let mut sets = ConsumerSets::default();
     for (file, pf) in parsed {
-        for (base_mod, file_cfg_test) in idx.file_mod.get(file).cloned().unwrap_or_default() {
+        for (base_mod, file_cfg_test, _) in idx.file_mod.get(file).cloned().unwrap_or_default() {
             let file_is_test = ctx.options.test(file) || file_cfg_test;
             sets.collect_file(ws, &mut idx, file, pf, &base_mod, file_is_test);
         }
@@ -70,7 +70,7 @@ impl ConsumerSets {
             } else {
                 (&scopes.prod_mod_aliases, None)
             };
-            if let Some(decl_key) = resolve_qualified_ref(&cur_mod, pref, mod_aliases, ws, idx) {
+            for decl_key in resolve_qualified_ref(&cur_mod, pref, mod_aliases, ws, idx) {
                 self.record(&decl_key, &cur_mod, file, is_test, idx);
             }
         }
@@ -116,33 +116,39 @@ impl ConsumerSets {
 fn resolve_qualified_ref(
     cur: &ModKey,
     pref: &RustPathRef,
-    (primary, fallback): (&ScopedMap<ModKey>, Option<&ScopedMap<ModKey>>),
+    (primary, fallback): (&ScopedMap<Vec<ModKey>>, Option<&ScopedMap<Vec<ModKey>>>),
     ws: &OrdinaryWorkspace,
     idx: &ModIndex,
-) -> Option<DeclKey> {
+) -> Vec<DeclKey> {
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
     if let Some(first) = pref.segments.first() {
         let aliased = lookup_scoped(primary, &pref.mod_path, &pref.scope, first)
             .or_else(|| fallback.and_then(|fb| lookup_scoped(fb, &pref.mod_path, &pref.scope, first)));
-        if let Some(aliased) = aliased {
+        if let Some(targets) = aliased {
             let rest = &pref.segments[1..];
-            for split in [rest.len(), rest.len().saturating_sub(1)] {
-                if split == 0 { continue; }
-                let mut target = aliased.clone();
-                target.mod_path.extend(rest[..split - 1].iter().cloned());
-                let key = DeclKey { module: target, name: rest[split - 1].clone() };
-                if let Some(found) = follow_reexports(key, idx) {
-                    return Some(found);
+            for aliased in targets {
+                for split in [rest.len(), rest.len().saturating_sub(1)] {
+                    if split == 0 { continue; }
+                    let mut target = aliased.clone();
+                    target.mod_path.extend(rest[..split - 1].iter().cloned());
+                    let key = DeclKey { module: target, name: rest[split - 1].clone() };
+                    for (found, _) in follow_reexports_all(key, idx) {
+                        if seen.insert(found.clone()) { out.push(found); }
+                    }
                 }
             }
+            if !out.is_empty() { return out; }
         }
     }
     let mut expanded = pref.segments.clone();
     for len in [expanded.len(), expanded.len().saturating_sub(1)] {
         if len < 2 { continue; }
         expanded.truncate(len);
-        if let Some(found) = resolve_item_path(cur, &expanded, ws, idx) {
-            return Some(found);
+        for (found, _) in resolve_item_path_all(cur, &expanded, ws, idx) {
+            if seen.insert(found.clone()) { out.push(found); }
         }
+        if !out.is_empty() { return out; }
     }
-    None
+    out
 }

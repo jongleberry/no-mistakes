@@ -1,13 +1,15 @@
 use super::parse::{ParsedRustFile, RustItemBinding};
-use super::parse_attrs::{collect_use_tree, has_cfg_test, is_test_item};
+use super::parse_attrs::{
+    collect_use_tree, has_cfg_test, has_non_test_cfg, is_test_item, item_has_non_test_cfg, UseFlags,
+};
 use super::parse_bindings::{collect_pat_bindings, item_binding_names, item_is_test, scan_tokens, RustNs};
 use syn::visit::{self, Visit};
 use syn::{
-    Arm, Attribute, Block, ExprClosure, ExprConst, ExprForLoop, ExprIf, ExprRepeat, ExprStruct,
-    ExprWhile, GenericArgument, ImplItemConst, ImplItemFn, ImplItemType, Item, ItemConst,
-    ItemEnum, ItemFn, ItemForeignMod, ItemImpl, ItemMacro, ItemMod, ItemStatic, ItemStruct,
-    ItemTrait, ItemType, ItemUnion, ItemUse, Local, Macro, PatGuard, PatIdent, PatStruct, Path,
-    TraitBound, TraitItemConst, TraitItemFn, TraitItemType, TypeArray, TypePath,
+    Arm, Attribute, Block, ExprBlock, ExprClosure, ExprConst, ExprForLoop, ExprIf, ExprRepeat,
+    ExprStruct, ExprWhile, GenericArgument, ImplItemConst, ImplItemFn, ImplItemType, Item,
+    ItemConst, ItemEnum, ItemFn, ItemForeignMod, ItemImpl, ItemMacro, ItemMod, ItemStatic,
+    ItemStruct, ItemTrait, ItemType, ItemUnion, ItemUse, Local, Macro, PatGuard, PatIdent,
+    PatStruct, Path, TraitBound, TraitItemConst, TraitItemFn, TraitItemType, TypeArray, TypePath,
 };
 
 pub(super) fn collect_refs(file: &syn::File, out: &mut ParsedRustFile) {
@@ -16,7 +18,9 @@ pub(super) fn collect_refs(file: &syn::File, out: &mut ParsedRustFile) {
         scope: Vec::new(),
         locals: Vec::new(),
         next_scope: 0,
+        block_depth: 0,
         in_cfg_test: false,
+        in_cfg_gated: false,
         out,
     };
     visitor.visit_file(file);
@@ -27,17 +31,20 @@ pub(super) struct RefVisitor<'a> {
     pub(super) scope: Vec<usize>,
     pub(super) locals: Vec<Vec<(String, bool)>>,
     pub(super) next_scope: usize,
+    pub(super) block_depth: usize,
     pub(super) in_cfg_test: bool,
+    pub(super) in_cfg_gated: bool,
     pub(super) out: &'a mut ParsedRustFile,
 }
 
 macro_rules! cfg_test_item_visitors {
     ($($method:ident: $node:ident,)*) => {$(
         fn $method(&mut self, node: &'ast $node) {
-            let prev = self.in_cfg_test;
+            let (pt, pc) = (self.in_cfg_test, self.in_cfg_gated);
             if is_test_item(&node.attrs) { self.in_cfg_test = true; }
+            if has_non_test_cfg(&node.attrs) { self.in_cfg_gated = true; }
             visit::$method(self, node);
-            self.in_cfg_test = prev;
+            (self.in_cfg_test, self.in_cfg_gated) = (pt, pc);
         }
     )*};
 }
@@ -47,9 +54,10 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
 
     fn visit_item(&mut self, node: &'ast Item) {
         let in_test = self.in_cfg_test || item_is_test(node);
+        let in_cfg = self.in_cfg_gated || item_has_non_test_cfg(node);
         for (name, ns, is_pat_value) in item_binding_names(node) {
             self.out.item_bindings.push(RustItemBinding {
-                mod_path: self.mod_path.clone(), scope: self.scope.clone(), name, in_cfg_test: in_test, ns, is_pat_value,
+                mod_path: self.mod_path.clone(), scope: self.scope.clone(), name, in_cfg_test: in_test, is_cfg_gated: in_cfg, ns, is_pat_value,
             });
         }
         self.visit_without_locals(|this| visit::visit_item(this, node));
@@ -57,21 +65,17 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
 
     fn visit_block(&mut self, node: &'ast Block) {
         self.next_scope += 1;
+        self.block_depth += 1;
         self.scope.push(self.next_scope);
         self.locals.push(Vec::new());
         visit::visit_block(self, node);
         self.locals.pop();
         self.scope.pop();
+        self.block_depth -= 1;
     }
 
-    fn visit_local(&mut self, node: &'ast Local) {
-        if let Some(init) = &node.init {
-            self.visit_expr(&init.expr);
-            if let Some((_, diverge)) = &init.diverge { self.visit_expr(diverge); }
-        }
-        self.visit_pat(&node.pat);
-        if let Some(frame) = self.locals.last_mut() { collect_pat_bindings(&node.pat, frame); }
-    }
+    fn visit_expr_block(&mut self, node: &'ast ExprBlock) { self.visit_cfg_expr_block(node); }
+    fn visit_local(&mut self, node: &'ast Local) { self.visit_local_stmt(node); }
 
     fn visit_item_fn(&mut self, node: &'ast ItemFn) { self.visit_fn_like(&node.attrs, &node.sig, Some(&node.block)); }
     fn visit_impl_item_fn(&mut self, node: &'ast ImplItemFn) { self.visit_fn_like(&node.attrs, &node.sig, Some(&node.block)); }
@@ -118,33 +122,26 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
     fn visit_generic_argument(&mut self, node: &'ast GenericArgument) { self.visit_generic_arg(node); }
 
     fn visit_item_use(&mut self, node: &'ast ItemUse) {
-        if self.scope.is_empty() { return; }
-        let in_test = self.in_cfg_test || has_cfg_test(&node.attrs);
-        let mut prefix = Vec::new();
-        collect_use_tree(&node.tree, &self.mod_path, &self.scope, &mut prefix, false, in_test, self.out);
+        if self.block_depth == 0 { return; }
+        let flags = UseFlags {
+            is_reexport: false,
+            in_cfg_test: self.in_cfg_test || has_cfg_test(&node.attrs),
+            is_cfg_gated: self.in_cfg_gated || has_non_test_cfg(&node.attrs),
+        };
+        collect_use_tree(&node.tree, &self.mod_path, &self.scope, &mut Vec::new(), flags, self.out);
     }
 
-    fn visit_item_mod(&mut self, node: &'ast ItemMod) {
-        let prev_test = self.in_cfg_test;
-        if has_cfg_test(&node.attrs) { self.in_cfg_test = true; }
-        if let Some((_, items)) = &node.content {
-            let saved_scope = std::mem::take(&mut self.scope);
-            self.mod_path.push(node.ident.to_string());
-            for item in items { self.visit_item(item); }
-            self.mod_path.pop();
-            self.scope = saved_scope;
-        }
-        self.in_cfg_test = prev_test;
-    }
+    fn visit_item_mod(&mut self, node: &'ast ItemMod) { self.visit_inline_mod(node); }
 
     fn visit_item_impl(&mut self, node: &'ast ItemImpl) {
-        let prev = self.in_cfg_test;
+        let (pt, pc) = (self.in_cfg_test, self.in_cfg_gated);
         if is_test_item(&node.attrs) { self.in_cfg_test = true; }
+        if has_non_test_cfg(&node.attrs) { self.in_cfg_gated = true; }
         self.visit_generics(&node.generics);
         if let Some((path, _)) = &node.trait_ { self.visit_type_positioned_path(path); }
         self.visit_type(&node.self_ty);
         for item in &node.items { self.visit_impl_item(item); }
-        self.in_cfg_test = prev;
+        (self.in_cfg_test, self.in_cfg_gated) = (pt, pc);
     }
 
     cfg_test_item_visitors! {

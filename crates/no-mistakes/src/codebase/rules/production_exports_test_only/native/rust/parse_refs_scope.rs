@@ -1,5 +1,5 @@
 use super::parse::{RustIdentRef, RustPathRef};
-use super::parse_attrs::is_test_item;
+use super::parse_attrs::{has_cfg_test, has_non_test_cfg, is_test_item};
 use super::parse_bindings::{
     collect_fn_arg_bindings, collect_pat_bindings, lookup_local_shadow, LocalShadow, RustNs,
 };
@@ -108,9 +108,12 @@ impl RefVisitor<'_> {
         sig: &'ast Signature,
         body: Option<&'ast Block>,
     ) {
-        let prev = self.in_cfg_test;
+        let (prev_test, prev_cfg) = (self.in_cfg_test, self.in_cfg_gated);
         if is_test_item(attrs) {
             self.in_cfg_test = true;
+        }
+        if has_non_test_cfg(attrs) {
+            self.in_cfg_gated = true;
         }
         self.visit_signature(sig);
         if let Some(block) = body {
@@ -120,7 +123,47 @@ impl RefVisitor<'_> {
             self.visit_block(block);
             self.locals.pop();
         }
-        self.in_cfg_test = prev;
+        (self.in_cfg_test, self.in_cfg_gated) = (prev_test, prev_cfg);
+    }
+
+    pub(super) fn visit_cfg_expr_block(&mut self, node: &syn::ExprBlock) {
+        let (pt, pc) = (self.in_cfg_test, self.in_cfg_gated);
+        if has_cfg_test(&node.attrs) { self.in_cfg_test = true; }
+        if has_non_test_cfg(&node.attrs) { self.in_cfg_gated = true; }
+        syn::visit::visit_expr_block(self, node);
+        (self.in_cfg_test, self.in_cfg_gated) = (pt, pc);
+    }
+
+    pub(super) fn visit_local_stmt(&mut self, node: &syn::Local) {
+        let (pt, pc) = (self.in_cfg_test, self.in_cfg_gated);
+        let local_cfg = has_non_test_cfg(&node.attrs);
+        let local_test = has_cfg_test(&node.attrs);
+        if local_test { self.in_cfg_test = true; }
+        if local_cfg { self.in_cfg_gated = true; }
+        if let Some(init) = &node.init {
+            self.visit_expr(&init.expr);
+            if let Some((_, diverge)) = &init.diverge { self.visit_expr(diverge); }
+        }
+        self.visit_pat(&node.pat);
+        (self.in_cfg_test, self.in_cfg_gated) = (pt, pc);
+        if !local_cfg && (!local_test || self.in_cfg_test) {
+            if let Some(frame) = self.locals.last_mut() { collect_pat_bindings(&node.pat, frame); }
+        }
+    }
+
+    pub(super) fn visit_inline_mod(&mut self, node: &syn::ItemMod) {
+        let (pt, pc) = (self.in_cfg_test, self.in_cfg_gated);
+        if has_cfg_test(&node.attrs) { self.in_cfg_test = true; }
+        if has_non_test_cfg(&node.attrs) { self.in_cfg_gated = true; }
+        if let Some((_, items)) = &node.content {
+            let saved_scope = std::mem::take(&mut self.scope);
+            let name = if self.block_depth > 0 { format!("{}#{}", node.ident, self.next_scope) } else { node.ident.to_string() };
+            self.mod_path.push(name);
+            for item in items { self.visit_item(item); }
+            self.mod_path.pop();
+            self.scope = saved_scope;
+        }
+        (self.in_cfg_test, self.in_cfg_gated) = (pt, pc);
     }
 
     pub(super) fn visit_cond_expr(&mut self, expr: &Expr) {

@@ -13,13 +13,14 @@ pub(super) fn index_reexports(
     idx: &mut ModIndex,
 ) {
     for (file, pf) in parsed {
-        for (base_mod, file_test) in idx.file_mod.get(file).cloned().unwrap_or_default() {
+        for (base_mod, file_test, file_cfg) in idx.file_mod.get(file).cloned().unwrap_or_default() {
         if file_test { continue; }
         for u in pf.uses.iter().filter(|u| u.is_reexport) {
             let cur_mod = extend_mod(&base_mod, &u.mod_path);
+            let re_cfg = file_cfg || u.is_cfg_gated;
             if u.is_glob {
                 match resolve_mod_path(&cur_mod, &u.segments, ws, idx) {
-                    Some(target_mod) => idx.glob_reexports.entry(cur_mod).or_default().push(target_mod),
+                    Some(target_mod) => idx.glob_reexports.entry(cur_mod).or_default().push((target_mod, re_cfg)),
                     None => unresolved_reexport(ctx, ws, idx, file, u, &cur_mod, &u.segments),
                 }
             } else if u.segments.len() >= 2 {
@@ -28,13 +29,15 @@ pub(super) fn index_reexports(
                 match resolve_mod_path(&cur_mod, mod_segs, ws, idx) {
                     Some(target_mod) => {
                         let dk = DeclKey { module: cur_mod.clone(), name: exported };
-                        idx.reexports.insert(dk.clone(), (target_mod, item.clone()));
-                        idx.reexports_by_mod.entry(cur_mod).or_default().push(dk);
+                        idx.reexports.entry(dk.clone()).or_default().push((target_mod, item.clone(), re_cfg));
+                        let list = idx.reexports_by_mod.entry(cur_mod).or_default();
+                        if !list.contains(&dk) { list.push(dk); }
                     }
                     None => {
                         unresolved_reexport(ctx, ws, idx, file, u, &cur_mod, mod_segs);
                         if exported != "_" {
-                            idx.external_reexports_by_mod.entry(cur_mod).or_default().insert(exported);
+                            let uncond = idx.external_reexports_by_mod.entry(cur_mod).or_default().entry(exported).or_insert(false);
+                            if !re_cfg { *uncond = true; }
                         }
                     }
                 }

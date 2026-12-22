@@ -152,6 +152,11 @@ fn production_exports_native_check_json_snapshot() {
         "fixture/native/edge-cases/rust-glob-consts-and-patterns",
         ".",
     );
+    let edge_rust_glob_cfg_and_fn_mod = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-glob-cfg-and-fn-mod",
+        ".",
+    );
     assert_saved_fixture(
         "production_exports_native",
         &[
@@ -324,6 +329,11 @@ fn production_exports_native_check_json_snapshot() {
                 "edge_rust_glob_consts_and_patterns",
                 edge_rust_glob_consts_and_patterns.clone(),
                 edge_rust_glob_consts_and_patterns.join("default.yml"),
+            ),
+            (
+                "edge_rust_glob_cfg_and_fn_mod",
+                edge_rust_glob_cfg_and_fn_mod.clone(),
+                edge_rust_glob_cfg_and_fn_mod.join("default.yml"),
             ),
         ],
     );

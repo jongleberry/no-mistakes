@@ -720,10 +720,13 @@ tracks resolved public declarations without falling back to raw name-only hits:
   explicit `use` imports (including renamed ones), same-module items, items and imports
   inside a function or block, local variables, parameters, closure parameters, and
   pattern bindings (including guarded `match` arms) shadow a glob only in their matching
-  namespace. A barrel's own declarations and explicit `pub use` re-exports win over its
-  glob re-exports in the same namespace at every level of a chain. When multiple globs in
-  the same scope match (such as `#[cfg(unix)]` and `#[cfg(windows)]` alternatives), every
-  matching declaration is credited. For an explicit `use` whose target is outside the
+  namespace and only when they exist unconditionally (anything under a non-test `#[cfg]`,
+  `#[cfg_attr]`, or inside a `#[cfg]` module or block adds its target without hiding globs
+  or outer scopes). A barrel's own declarations and explicit `pub use` re-exports win over
+  its glob re-exports in the same namespace at every level of a chain when unconditional,
+  and explicit re-exports through a glob keep every `#[cfg]` alternative. When multiple
+  globs in the same scope match (such as `#[cfg(unix)]` and `#[cfg(windows)]`
+  alternatives), every matching declaration is credited. For an explicit `use` whose target is outside the
   workspace (`std`, `core`, or an external crate — plain, renamed, block-level, or
   `pub use` in a barrel), the target's namespace is unknown, so to avoid false test-only
   reports it shadows globs in test references and does not shadow globs in production

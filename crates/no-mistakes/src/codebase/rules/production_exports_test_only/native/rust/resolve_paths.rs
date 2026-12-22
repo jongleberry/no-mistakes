@@ -56,52 +56,82 @@ pub(super) fn resolve_mod_path(
     idx.known_mods.contains(&target).then_some(target)
 }
 
-pub(super) fn resolve_item_path(
+pub(super) fn resolve_item_path_all(
     cur: &ModKey,
     segs: &[String],
     ws: &OrdinaryWorkspace,
     idx: &ModIndex,
-) -> Option<DeclKey> {
+) -> Vec<(DeclKey, bool)> {
     if segs.len() < 2 {
-        return None;
+        return Vec::new();
     }
-    let target_mod = resolve_mod_path(cur, &segs[..segs.len() - 1], ws, idx)?;
-    follow_reexports(DeclKey { module: target_mod, name: segs.last()?.clone() }, idx)
+    let Some(target_mod) = resolve_mod_path(cur, &segs[..segs.len() - 1], ws, idx) else {
+        return Vec::new();
+    };
+    let Some(last) = segs.last() else { return Vec::new() };
+    follow_reexports_all(DeclKey { module: target_mod, name: last.clone() }, idx)
 }
 
-pub(super) fn follow_reexports(key: DeclKey, idx: &ModIndex) -> Option<DeclKey> {
-    follow_visited(key, idx, &mut HashSet::new())
+/// Follows explicit and glob re-exports, keeping every `#[cfg]` alternative along the way.
+/// Each returned pair is `(decl_key, is_cfg_gated)`.
+pub(super) fn follow_reexports_all(key: DeclKey, idx: &ModIndex) -> Vec<(DeclKey, bool)> {
+    let mut out = Vec::new();
+    let mut visited = HashSet::new();
+    follow_all_visited(key, false, idx, &mut visited, &mut out);
+    out
 }
 
-/// `visited` is shared across glob branches so modules that glob re-export each other end the walk.
-fn follow_visited(mut key: DeclKey, idx: &ModIndex, visited: &mut HashSet<DeclKey>) -> Option<DeclKey> {
-    while visited.insert(key.clone()) {
-        if idx.decls.contains_key(&key) {
-            return Some(key);
+fn push_decl_cfg(out: &mut Vec<(DeclKey, bool)>, dk: DeclKey, cfg: bool) {
+    if let Some((_, existing)) = out.iter_mut().find(|(k, _)| k == &dk) {
+        *existing &= cfg;
+    } else {
+        out.push((dk, cfg));
+    }
+}
+
+/// `visited` tracks `(DeclKey, path_cfg)` so glob re-export cycles terminate.
+fn follow_all_visited(
+    key: DeclKey,
+    path_cfg: bool,
+    idx: &ModIndex,
+    visited: &mut HashSet<(DeclKey, bool)>,
+    out: &mut Vec<(DeclKey, bool)>,
+) {
+    if !visited.insert((key.clone(), path_cfg)) {
+        return;
+    }
+    let mut has_uncond_direct = false;
+    if let Some((_, decl)) = idx.decls.get(&key) {
+        push_decl_cfg(out, key.clone(), path_cfg || decl.is_cfg_gated);
+        if !decl.is_cfg_gated {
+            has_uncond_direct = true;
         }
-        if let Some((target_mod, target_name)) = idx.reexports.get(&key) {
-            key = DeclKey { module: target_mod.clone(), name: target_name.clone() };
-            continue;
-        }
-        if let Some(globs) = idx.glob_reexports.get(&key.module) {
-            for target_mod in globs {
-                let next = DeclKey { module: target_mod.clone(), name: key.name.clone() };
-                if let Some(found) = follow_visited(next, idx, visited) {
-                    return Some(found);
-                }
+    }
+    if let Some(targets) = idx.reexports.get(&key) {
+        for (target_mod, target_name, re_cfg) in targets {
+            let next = DeclKey { module: target_mod.clone(), name: target_name.clone() };
+            follow_all_visited(next, path_cfg || *re_cfg, idx, visited, out);
+            if !*re_cfg {
+                has_uncond_direct = true;
             }
         }
-        return None;
     }
-    None
+    if !has_uncond_direct {
+        if let Some(globs) = idx.glob_reexports.get(&key.module) {
+            for (target_mod, glob_cfg) in globs {
+                let next = DeclKey { module: target_mod.clone(), name: key.name.clone() };
+                follow_all_visited(next, path_cfg || *glob_cfg, idx, visited, out);
+            }
+        }
+    }
 }
 
 pub(super) fn resolve_platform_exports(ctx: &NativeContext<'_>, idx: &ModIndex) -> HashSet<DeclKey> {
     let mut consumed = HashSet::new();
     for (file, names) in ctx.options.platform_exports() {
-        for (mk, _) in idx.file_mod.get(file).into_iter().flatten() {
+        for (mk, _, _) in idx.file_mod.get(file).into_iter().flatten() {
             for name in names {
-                if let Some(found) = follow_reexports(DeclKey { module: mk.clone(), name: name.clone() }, idx) {
+                for (found, _) in follow_reexports_all(DeclKey { module: mk.clone(), name: name.clone() }, idx) {
                     consumed.insert(found);
                 }
             }

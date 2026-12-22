@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      nameTypeRules:
+        - namePattern: '(^|_)price($|_)'
+          types: [bigint]
+          forbiddenTypes: [numeric]

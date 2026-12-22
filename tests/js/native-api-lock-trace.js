@@ -15,6 +15,7 @@ const LOCK_FREE_METHODS = new Set([
   "releasePlanningArtifactLock",
   "parsePostgresSqlJson",
   "extractExecutedPostgresSqlJson",
+  "postgresIdempotentInsertJson",
 ]);
 
 function relativeDisplay(value, cwd) {

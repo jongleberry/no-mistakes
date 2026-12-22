@@ -1,3 +1,8 @@
+pub(super) fn canonical_base_type(data_type: &str) -> String {
+    let formatted = no_mistakes_postgres_sql::schema_state::canonical_pg_type_name(data_type);
+    base_type(formatted.as_deref().unwrap_or(data_type)).to_ascii_lowercase()
+}
+
 pub(super) fn lists_type(types: &[String], data_type: &str) -> bool {
     let actual = base_type(data_type);
     types

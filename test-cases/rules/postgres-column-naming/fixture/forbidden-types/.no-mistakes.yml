@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: ['migrations/*.sql']
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      nameTypeRules:
+        - namePattern: '(^|_)price($|_)'
+          forbiddenTypes: ['numeric', 'real', 'double precision']
+          hint: 'store money in minor units using bigint'

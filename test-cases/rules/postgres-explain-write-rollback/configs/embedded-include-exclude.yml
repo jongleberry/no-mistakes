@@ -11,6 +11,9 @@ rules:
         - module: "@acme/db/testing"
           export: withRolledBackTransaction
           callbackArgument: 0
+        - module: "@acme/db/testing"
+          export: default
+          callbackArgument: 0
         - module: "src/tx-helper.ts"
           export: runRolledBack
           callbackArgument: 1

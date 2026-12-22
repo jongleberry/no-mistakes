@@ -15,6 +15,14 @@ module and called in scoped files.
 `unanalyzableSql: advise` reports non-failing residual advisories; `--include-sql-verdicts` adds [per-subcheck SQL verdicts](../docs/postgres-sql-verdicts.md).
 
 `include` / `exclude` select source files (empty include means all files).
+`schemaCatalogPath` optionally points to a complete `no-mistakes postgres
+catalog` snapshot (`coverage: "complete"`). A missing, invalid, or
+ordering-only rule-level catalog is an error, never a clean result; an
+inherited `projects.<name>.postgres.schemaCatalogPath` that is not a valid
+complete catalog falls back to no-catalog mode. When both the catalog and
+selected SQL describe a table, the complete catalog wins for table/column facts
+and seeds baseline triggers ahead of positioned SQL trigger and inline table
+events.
 `sqlInclude` defaults to `**/*.sql`. `scanEmbedded` defaults to `true`.
 `checkConvergence`, `checkVolatility`, `checkArbiter`, `checkTriggers`, and
 `checkGenerated` default to `true`. `replaySafeTriggerFunctions` defaults to

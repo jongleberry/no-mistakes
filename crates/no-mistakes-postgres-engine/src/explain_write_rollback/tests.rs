@@ -101,7 +101,9 @@ fn every_embedded_fixture_executor_call_has_one_recorded_rollback_status() {
 
     let options = crate::EmbeddedSqlOptions {
         import_specifier: "@acme/db".to_owned(),
-        executor_names: vec!["write".to_owned(), "getClient".to_owned()],
+        executor_names: vec!["write".to_owned()],
+        executor_factory_names: vec!["getClient".to_owned()],
+        executor_type_names: vec!["PoolClient".to_owned()],
         track_explain_write_rollback: true,
         ..crate::EmbeddedSqlOptions::default()
     };

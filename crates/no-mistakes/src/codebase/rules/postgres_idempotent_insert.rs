@@ -3,7 +3,9 @@ use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 pub(crate) use no_mistakes_postgres_rules::idempotent_insert::Options;
-pub use no_mistakes_postgres_rules::idempotent_insert::RULE_ID;
+pub use no_mistakes_postgres_rules::idempotent_insert::{
+    evaluate_sql_batch, BatchPolicyOptions, BatchReport, SqlInput, SqlParseDiagnostic, RULE_ID,
+};
 pub(crate) use no_mistakes_postgres_rules::idempotent_insert::{compile_options, CompiledOptions};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};

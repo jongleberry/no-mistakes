@@ -7,8 +7,15 @@
     ]
   ],
   [
+    "verified",
+    3,
+    [
+      "target/coverage-bundle/suite.tar.zst"
+    ]
+  ],
+  [
     "stall",
-    2,
+    6,
     []
   ],
   [

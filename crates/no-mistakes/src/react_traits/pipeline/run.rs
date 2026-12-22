@@ -139,7 +139,7 @@ fn aggregate_children_inner(
         if visited.contains(&key) {
             continue;
         }
-        visited.insert(key.clone());
+        visited.insert(key);
         let child_path = crate::codebase::ts_resolver::normalize_path(
             &no_mistakes_invocation::RepoPath::resolve_os_path(root, &child_ref.file),
         );

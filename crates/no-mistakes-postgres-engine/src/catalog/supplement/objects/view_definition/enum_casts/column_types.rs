@@ -137,7 +137,7 @@ fn view_output_source(
             continue;
         }
         let original = binding.original_column(&exposed)?;
-        return Some((source_relation.clone(), original.to_string()));
+        return Some((source_relation, original.to_string()));
     }
     None
 }

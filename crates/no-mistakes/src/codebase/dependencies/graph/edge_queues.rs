@@ -198,7 +198,7 @@ fn collect_dashboard_queue_relationships(
             ));
             if worker_file != processor_file {
                 relationships.push(DashboardQueueRelationship::new(
-                    queue_job.clone(),
+                    queue_job,
                     NodeId::file_in(interner, worker_file),
                     EdgeKind::QueueWorker,
                 ));

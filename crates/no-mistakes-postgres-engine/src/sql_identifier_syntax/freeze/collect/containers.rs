@@ -13,7 +13,7 @@ pub(super) fn object(object: &ObjectExpression<'_>) -> Node {
                         if key == "__proto__" && !property.key.is_computed() {
                             Field::Unknown
                         } else {
-                            Field::Key(key.to_string())
+                            Field::Key(key)
                         }
                     }),
                     span(property.value.span()),
@@ -23,7 +23,7 @@ pub(super) fn object(object: &ObjectExpression<'_>) -> Node {
                         if key == "__proto__" && !property.key.is_computed() {
                             Field::Unknown
                         } else {
-                            Field::Key(key.to_string())
+                            Field::Key(key)
                         }
                     }),
                     span(property.value.span()),

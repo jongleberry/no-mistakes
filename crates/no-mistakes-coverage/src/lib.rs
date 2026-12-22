@@ -1,5 +1,7 @@
 //! LCOV coverage parsing, merging, path normalization, and deterministic serialization.
 
+#![deny(clippy::redundant_clone)]
+
 pub mod merge;
 pub mod model;
 pub mod normalize;

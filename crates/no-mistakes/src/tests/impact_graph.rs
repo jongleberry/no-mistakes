@@ -365,7 +365,7 @@ fn build_test_impact_graph_for_request(
             (Vec::new(), fact_paths, true),
             no_mistakes::codebase::check_facts::CheckFactPlan {
                 graph: fact_plan,
-                graph_context: fact_context.clone(),
+                graph_context: fact_context,
                 ..Default::default()
             },
             playwright,
@@ -382,7 +382,7 @@ fn build_test_impact_graph_for_request(
                 .map(|(path, facts)| (path.clone(), Arc::clone(&facts.ts))),
             checks.graph_plan(),
         );
-        facts.integration_route_links = checks.integration_route_links.clone();
+        facts.integration_route_links = checks.integration_route_links;
     } else {
         facts.extend(
         crate::codebase::ts_source::facts::collect_ts_facts_with_context_sources_and_session_serializing_paths(

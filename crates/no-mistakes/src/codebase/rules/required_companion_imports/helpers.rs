@@ -80,7 +80,7 @@ pub(super) fn source_info(
     let stem = base.strip_suffix(extension.as_str())?.to_string();
     let source_path = rel.strip_suffix(extension.as_str())?.to_string();
     let import_path = if opts.strip_source_prefix.is_empty() {
-        source_path.clone()
+        source_path
     } else {
         let source_prefix = normalize_relative_pattern(&opts.strip_source_prefix);
         glob_rels

@@ -41,7 +41,7 @@ pub(crate) fn dependencies(root: &Path, policy: &TestProjectPolicy) -> Vec<Vites
                 resolution_base: root.to_path_buf(),
                 declaration_path: declaration.clone(),
                 declaration_line: 0,
-                trigger_paths: BTreeSet::from([declaration.clone(), path.clone()]),
+                trigger_paths: BTreeSet::from([declaration, path.clone()]),
                 resolver_candidate_paths: BTreeSet::from([path]),
                 conservative_specifiers: BTreeSet::new(),
                 transitive_trigger_paths: BTreeSet::new(),

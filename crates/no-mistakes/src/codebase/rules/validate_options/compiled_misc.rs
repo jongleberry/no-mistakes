@@ -52,6 +52,10 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::forbidden_calls::RULE_ID, |rule, _| {
         rules::forbidden_calls::config::validate(&rule.strict_rule_options()?).map(drop)
     }),
+    (
+        rules::gh_api_argument_safety::RULE_ID,
+        rules::gh_api_argument_safety::validate_rule,
+    ),
     (rules::lint_rule_enforcement::RULE_ID, |rule, _| {
         rule.strict_rule_options::<rules::lint_rule_enforcement::Options>()?
             .validate()

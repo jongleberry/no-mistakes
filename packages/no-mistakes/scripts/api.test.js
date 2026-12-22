@@ -361,6 +361,7 @@ test("check rule options compile from the package root", () => {
       join(repositoryRoot, "fixtures/node-api/github-actions-env-policy/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-no-poll-wait-job/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-run-command-policy/public.mts"),
+      join(repositoryRoot, "fixtures/node-api/gh-api-argument-safety/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-step-timeouts/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-workflow-script-paths/public.mts"),
       join(repositoryRoot, "fixtures/node-api/postgres-lock-inventory/public.mts"),
@@ -1086,6 +1087,22 @@ test("GitHub Actions run command policy exports named option types", () => {
   assert.match(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
     /export type \* from "\.\/github-actions-run-command-policy-types";/,
+  );
+});
+
+test("gh-api-argument-safety exports named option types", () => {
+  const declarations = readFileSync(join(packageRoot, "gh-api-argument-safety-types.d.ts"), "utf8");
+  assert.match(declarations, /export (?:type|interface) GhApiArgumentSafetyOptions\b/);
+  for (const field of [
+    "methodMessage?: string;",
+    "shellQuotingMessage?: string;",
+    "unanalyzable?: Unanalyzable;",
+  ]) {
+    assert.ok(declarations.includes(field), `missing ${field}`);
+  }
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export type \* from "\.\/gh-api-argument-safety-types";/,
   );
 });
 

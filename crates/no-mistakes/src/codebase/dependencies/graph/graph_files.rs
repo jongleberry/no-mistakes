@@ -26,7 +26,7 @@ impl GraphFiles {
             &snapshot.paths_for(root),
         );
         Self::from_files_with_resource_candidates(
-            all.clone(),
+            all,
             // Resource candidates are deliberately derived before source
             // discovery filters `fixtures`, `dist`, and similar directories.
             // They are runtime inputs, not files to parse or resolve imports

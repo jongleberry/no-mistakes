@@ -83,11 +83,6 @@ pub(super) fn extract_var_decl(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<St
             continue;
         }
         let ty = spec.child_by_field_name("type").map(|t| ctx.text(t));
-        let mut ncur = spec.walk();
-        let names: Vec<_> = spec
-            .children_by_field_name("name", &mut ncur)
-            .map(|n| ctx.text(n).to_owned())
-            .collect();
         let vals: Vec<_> = spec
             .child_by_field_name("value")
             .map(|v| {
@@ -95,7 +90,12 @@ pub(super) fn extract_var_decl(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<St
                 v.named_children(&mut vcur).collect()
             })
             .unwrap_or_default();
-        for (idx, name) in names.into_iter().enumerate() {
+        let mut ncur = spec.walk();
+        for (idx, name) in spec
+            .children_by_field_name("name", &mut ncur)
+            .map(|n| ctx.text(n).to_owned())
+            .enumerate()
+        {
             let target = (name != "_").then_some(name);
             if let Some(&val) = vals.get(idx) {
                 extract_assign(target, val, ty, ctx, out);

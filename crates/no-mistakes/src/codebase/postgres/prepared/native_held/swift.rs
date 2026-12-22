@@ -158,11 +158,10 @@ pub(super) fn find_descendant<'a>(node: Node<'a>, kind: &str) -> Option<Node<'a>
         if cur_node.kind() == kind {
             return Some(cur_node);
         }
+        let base = stack.len();
         let mut cur = cur_node.walk();
-        let children: Vec<_> = cur_node.named_children(&mut cur).collect();
-        for child in children.into_iter().rev() {
-            stack.push(child);
-        }
+        stack.extend(cur_node.named_children(&mut cur));
+        stack[base..].reverse();
     }
     None
 }

@@ -113,10 +113,8 @@ pub(super) fn member_call(call: Node<'_>, ctx: &CsCtx<'_>) -> Option<(String, St
     let name = func.child_by_field_name("name")?;
     let recv = if let Some(path) = member_path(expr, ctx) {
         path
-    } else if let Some(builder_ty) = is_pool_builder_ctor(expr, ctx) {
-        builder_ty.to_owned()
     } else {
-        return None;
+        is_pool_builder_ctor(expr, ctx)?.to_owned()
     };
     Some((recv, ctx.text(name).to_owned()))
 }

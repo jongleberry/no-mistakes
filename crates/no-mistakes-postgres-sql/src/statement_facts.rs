@@ -21,7 +21,10 @@ pub use bounds::{
 };
 #[doc(hidden)]
 pub use grouping::SqlGroupingQuery;
-pub use insert::SqlInsertFact;
+pub use insert::{
+    SqlAssignmentFact, SqlConflictArbiter, SqlConflictWhereProof, SqlInsertFact,
+    SqlOnConflictAction, SqlOnConflictFact, SqlValueForm,
+};
 #[doc(hidden)]
 pub use isolation::{SqlIsolation, SqlIsolationChanges, SqlIsolationEffect};
 pub use iteration::{
@@ -136,65 +139,16 @@ pub struct SqlStatementFileFacts {
     pub no_complete_statements: bool,
     /// Source-ordered failed statement starts from the existing recovery pass.
     pub parse_failures: Vec<super::types::SqlUnanalyzableStatement>,
+    /// `INSERT` facts inside procedural `DO ... EXECUTE`, read only by `postgres-idempotent-insert`.
+    #[doc(hidden)]
+    pub dynamic_execute_inserts: Vec<SqlInsertFact>,
+    /// `CREATE/DROP TRIGGER` facts inside procedural `DO ... EXECUTE`, read only by `postgres-idempotent-insert`.
+    #[doc(hidden)]
+    pub dynamic_execute_triggers: Vec<SqlTriggerFact>,
+    /// Parse failures inside procedural `DO ... EXECUTE`, read only by `postgres-idempotent-insert`.
+    #[doc(hidden)]
+    pub dynamic_execute_parse_failures: Vec<super::types::SqlUnanalyzableStatement>,
     pub insert_keyword_count: usize,
     pub has_top_level_not_exists: bool,
     pub origin_line: usize,
-}
-/// `ON CONFLICT` action recovered from an INSERT.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SqlOnConflictFact {
-    pub action: SqlOnConflictAction,
-    pub arbiter: SqlConflictArbiter,
-    pub assignments: Vec<SqlAssignmentFact>,
-    pub where_proof: SqlConflictWhereProof,
-    #[doc(hidden)]
-    pub copies_conflict_keys_only: bool,
-}
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SqlOnConflictAction {
-    DoNothing,
-    DoUpdate,
-}
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SqlConflictArbiter {
-    Columns(Vec<String>),
-    /// Source expression dependencies; `unknown` means membership cannot be proven.
-    Expressions {
-        columns: Vec<String>,
-        /// Columns that participate in one expression and must move together.
-        groups: Vec<Vec<String>>,
-        unknown: bool,
-    },
-    Constraint(String),
-    Unknown,
-}
-
-/// One SET/VALUES assignment classified without keeping the sqlparser AST.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SqlAssignmentFact {
-    pub column: String,
-    pub form: SqlValueForm,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SqlValueForm {
-    Literal,
-    Null,
-    Excluded { column: String },
-    SelfRef { column: String },
-    Coalesce { args: Vec<SqlValueForm> },
-    Greatest { args: Vec<SqlValueForm> },
-    Least { args: Vec<SqlValueForm> },
-    Placeholder,
-    Volatile { name: String },
-    Subquery,
-    Other,
-}
-
-/// Conjunctive no-op proofs on `ON CONFLICT … WHERE`.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct SqlConflictWhereProof {
-    pub distinct_from_excluded: Vec<String>,
-    pub null_and_excluded_not_null: Vec<String>,
-    pub disjunctive: bool,
 }

@@ -1,0 +1,23 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: ['migrations/*.sql']
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      shapes:
+        - name: stored-polymorphic-pair
+          tablePattern: '.'
+          storedColumnsOnly: true
+          matchColumns: [entity_type, entity_id]
+          forbiddenColumns: [entity_type]
+        - name: no-stored-legacy-flag
+          tablePattern: '_forbidden$'
+          storedColumnsOnly: true
+          forbiddenColumns: [legacy_flag]
+        - name: stored-minor-units
+          tablePattern: '.'
+          storedColumnsOnly: true
+          matchColumnPattern: '^(.+)_minor_units$'
+          requiredColumns:
+            - names: ['currency_code', '$1_currency_code']

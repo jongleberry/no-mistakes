@@ -29,6 +29,7 @@ export const {
   fetches,
   flow,
   generatePostgresCatalog,
+  postgresIdempotentInsert,
   postgresLockInventory,
   parsePostgresSql,
   impactedChecks,

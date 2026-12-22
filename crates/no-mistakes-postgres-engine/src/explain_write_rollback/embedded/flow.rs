@@ -10,6 +10,7 @@ use oxc_ast::ast::{BindingPattern, Program, Statement};
 #[derive(Clone)]
 pub(super) enum ImportTarget {
     Named { specifier: String, export: String },
+    Namespace { specifier: String },
 }
 
 #[derive(Clone)]

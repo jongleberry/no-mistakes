@@ -30,6 +30,28 @@ pub(crate) struct ImportTargetRecord {
     workspace_entry: Option<FileNode>,
     dependency_eligible: bool,
     literal_require_export: bool,
+    graph_edges: u8,
+}
+
+pub(crate) const ORDERED_IMPORT_EDGES: [EdgeKind; 6] = [
+    EdgeKind::Import,
+    EdgeKind::TypeImport,
+    EdgeKind::DynamicImport,
+    EdgeKind::ConditionalDynamicImport,
+    EdgeKind::Require,
+    EdgeKind::RequireResolve,
+];
+
+pub(crate) const fn import_edge_bit(kind: EdgeKind) -> u8 {
+    match kind {
+        EdgeKind::Import => 1 << 0,
+        EdgeKind::TypeImport => 1 << 1,
+        EdgeKind::DynamicImport => 1 << 2,
+        EdgeKind::ConditionalDynamicImport => 1 << 3,
+        EdgeKind::Require => 1 << 4,
+        EdgeKind::RequireResolve => 1 << 5,
+        _ => 0,
+    }
 }
 
 impl FileImportTargets {
@@ -83,6 +105,7 @@ impl FileImportTargets {
 fn merge_record(current: &mut ImportTargetRecord, next: ImportTargetRecord) {
     current.literal_require_export &= next.literal_require_export;
     current.workspace_entry = current.workspace_entry.take().or(next.workspace_entry);
+    current.graph_edges |= next.graph_edges;
     if current.target == next.target {
         current.dependency_eligible |= next.dependency_eligible;
     } else {
@@ -119,6 +142,7 @@ impl From<ImportTarget> for ImportTargetRecord {
             workspace_entry: None,
             dependency_eligible: true,
             literal_require_export: false,
+            graph_edges: 0,
         }
     }
 }

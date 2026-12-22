@@ -34,7 +34,7 @@ For each indexable JS/TS/JSX/TSX file matched by the rule's `include`/`exclude` 
 - `<audio src="...">`, `<video src="...">`, `<source src="...">` checked against `media-src`
 - `fetch("...")`, `new WebSocket("...")`, and `new EventSource("...")` (including `window.`/`globalThis.`/`self.` qualifiers) checked against `connect-src`
 
-Protocol-relative URLs (`//cdn.example.com/a.js`) are checked as `https://` origins. Template literals and string concatenations with a complete static origin prefix (such as `` `https://cdn.example.com/${path}` ``) are checked against that static origin, and conditional expressions with static branches check every branch. Relative paths (including guaranteed relative prefixes such as `` `/api/${id}` ``), `data:`, and `blob:` URLs pass cleanly.
+Protocol-relative URLs (`//cdn.example.com/a.js`) are checked as `https://` origins. Template literals and string concatenations with a complete static origin prefix (such as `` `https://cdn.example.com/${path}` ``) are checked against that static origin, and conditional expressions with static branches check every branch. Lexical `const` bindings (including single-hop named imports) whose values are string literals, conditionals over string literals, or templates/concatenations built from them evaluate every possible alternative up to 16 distinct values: every possible request origin must be allowed, while policy alternatives are intersected so a request is allowed only when every possible policy allows it. `let`, reassigned, runtime, partly unknown, shadowed, or >16-alternative values stay unanalyzable. Relative paths (including guaranteed relative prefixes such as `` `/api/${id}` ``), `data:`, and `blob:` URLs pass cleanly.
 
 Policy parsing follows browser CSP3 semantics:
 

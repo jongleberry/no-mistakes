@@ -1,16 +1,18 @@
-use super::super::super::findings::{CollectedOrigins, DeferredPart, DeferredPolicy};
-use super::super::registries::{ConstArrays, RegistryJoin};
+use super::super::super::findings::{CollectedOrigins, DeferredPolicy};
+use super::super::registries::ConstArrays;
+use super::super::scopes::LexicalScopes;
 use super::detect::{
-    array_contains_csp_fragment, csp_header_object_value, expr_contains_csp_fragment,
-    is_csp_header_name, is_static_csp_policy_string, object_is_csp_source_map,
+    csp_header_object_value, expr_contains_csp_fragment, is_csp_header_name,
+    is_static_csp_policy_string, object_is_csp_source_map,
 };
-use super::eval::{csp_array_strings, eval_csp_text, eval_static_string, unwrap_join_array_target};
+use super::eval::eval_static_string;
+use super::join::{try_eval_join_call, JoinEval};
+use super::policy_value::{commit_policy_value, eval_policy_value, PolicyValue};
 use super::CspExprResult;
 use no_mistakes_ts_analysis::text::line_number;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Argument, BinaryOperator, CallExpression, Expression, ObjectExpression};
 use oxc_span::GetSpan;
-use std::borrow::Cow;
 use std::collections::HashSet;
 
 pub(in super::super) fn try_collect_call(
@@ -18,19 +20,27 @@ pub(in super::super) fn try_collect_call(
     source: &str,
     out: &mut CollectedOrigins,
     arrays: &ConstArrays,
+    scopes: &LexicalScopes,
 ) -> CspExprResult {
-    if let Some(join_result) = try_eval_join_call(call, arrays) {
+    if let Some(join_result) = try_eval_join_call(call, arrays, scopes, true) {
         return match join_result {
-            JoinEval::Resolved(joined) => {
-                if is_static_csp_policy_string(&joined) {
-                    out.csp_strings.push(joined);
+            JoinEval::Resolved(values) => {
+                if values.iter().any(|v| is_static_csp_policy_string(v)) {
+                    if !values.iter().all(|v| is_static_csp_policy_string(v)) {
+                        return CspExprResult::Unanalyzable(call.span.start);
+                    }
+                    out.csp_strings.extend(values);
                 }
                 CspExprResult::Resolved
             }
-            JoinEval::Deferred(parts) => {
+            JoinEval::Deferred {
+                parts,
+                require_policy,
+            } => {
                 out.deferred_policies.push(DeferredPolicy {
                     line: line_number(source, call.span.start),
                     parts,
+                    require_policy,
                 });
                 CspExprResult::Resolved
             }
@@ -38,31 +48,37 @@ pub(in super::super) fn try_collect_call(
             JoinEval::Ignored => CspExprResult::Ignored,
         };
     }
-    if let Some(span) = header_setter_unanalyzable_span(call, arrays) {
-        return CspExprResult::Unanalyzable(span);
+    if let Some(arg) = header_setter_value(call) {
+        return match arg.as_expression() {
+            Some(expr) => commit_policy_value(
+                eval_policy_value(expr, arrays, scopes),
+                expr.span().start,
+                source,
+                out,
+            ),
+            None => CspExprResult::Unanalyzable(arg.span().start),
+        };
     }
-    if call
-        .arguments
-        .iter()
-        .any(|arg| arg_is_unresolvable_csp(arg, arrays))
-    {
-        CspExprResult::Unanalyzable(call.span.start)
-    } else {
-        CspExprResult::Ignored
-    }
+    collect_csp_call_args(call, source, out, arrays, scopes)
 }
 
 pub(in super::super) fn try_collect_object(
     obj: &ObjectExpression<'_>,
+    source: &str,
+    out: &mut CollectedOrigins,
     arrays: &ConstArrays,
+    scopes: &LexicalScopes,
 ) -> CspExprResult {
     if object_is_csp_source_map(obj) {
         return CspExprResult::Unanalyzable(obj.span.start);
     }
     if let Some(value) = csp_header_object_value(obj) {
-        if !is_resolvable_csp_expr(value, arrays) {
-            return CspExprResult::Unanalyzable(value.span().start);
-        }
+        return commit_policy_value(
+            eval_policy_value(value, arrays, scopes),
+            value.span().start,
+            source,
+            out,
+        );
     }
     CspExprResult::Ignored
 }
@@ -93,86 +109,62 @@ pub(in super::super) fn is_dynamic_policy_candidate(
     }
 }
 
-enum JoinEval {
-    Resolved(String),
-    Deferred(Vec<DeferredPart>),
-    Unanalyzable,
-    Ignored,
-}
-
-fn try_eval_join_call(call: &CallExpression<'_>, arrays: &ConstArrays) -> Option<JoinEval> {
-    if let Some(joined) = arrays.eval_join(call) {
-        return Some(match joined {
-            RegistryJoin::Resolved(text) => JoinEval::Resolved(text),
-            RegistryJoin::Deferred(parts) => JoinEval::Deferred(parts),
-        });
-    }
-    let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
-        return None;
-    };
-    if member.optional || member.property.name.as_str() != "join" || call.arguments.len() > 1 {
-        return None;
-    }
-    let (array, unfiltered) = unwrap_join_array_target(&member.object)?;
-    let separator = match call.arguments.first() {
-        None => Some(Cow::Borrowed(",")),
-        Some(arg) => arg.as_expression().and_then(eval_static_string),
-    };
-    if unfiltered {
-        if let (Some(sep), Some(items)) = (separator, csp_array_strings(array, arrays)) {
-            return Some(JoinEval::Resolved(items.join(&sep)));
-        }
-    }
-    if array_contains_csp_fragment(array) {
-        Some(JoinEval::Unanalyzable)
-    } else {
-        Some(JoinEval::Ignored)
-    }
-}
-
-fn header_setter_unanalyzable_span(call: &CallExpression<'_>, arrays: &ConstArrays) -> Option<u32> {
+fn header_setter_value<'a>(call: &'a CallExpression<'a>) -> Option<&'a Argument<'a>> {
     if call.arguments.len() < 2 {
         return None;
     }
     let first = call.arguments[0].as_expression()?;
-    if !eval_static_string(first).is_some_and(|name| is_csp_header_name(&name)) {
-        return None;
-    }
-    let second = &call.arguments[1];
-    match second.as_expression() {
-        Some(value) if is_resolvable_csp_expr(value, arrays) => None,
-        _ => Some(second.span().start),
-    }
+    eval_static_string(first)
+        .is_some_and(|name| is_csp_header_name(&name))
+        .then(|| &call.arguments[1])
 }
 
-fn arg_is_unresolvable_csp(arg: &Argument<'_>, arrays: &ConstArrays) -> bool {
-    match arg {
-        Argument::SpreadElement(spread) => expr_contains_csp_fragment(&spread.argument),
-        other => {
-            let expr = other.to_expression();
-            expr_contains_csp_fragment(expr) && !is_resolvable_csp_expr(expr, arrays)
+fn collect_csp_call_args(
+    call: &CallExpression<'_>,
+    source: &str,
+    out: &mut CollectedOrigins,
+    arrays: &ConstArrays,
+    scopes: &LexicalScopes,
+) -> CspExprResult {
+    let mut resolved = Vec::new();
+    let mut deferred = Vec::new();
+    let mut saw_csp_arg = false;
+    for arg in &call.arguments {
+        match arg {
+            Argument::SpreadElement(spread) => {
+                if expr_contains_csp_fragment(&spread.argument) {
+                    return CspExprResult::Unanalyzable(call.span.start);
+                }
+            }
+            other => {
+                let expr = other.to_expression();
+                if !expr_contains_csp_fragment(expr) {
+                    continue;
+                }
+                saw_csp_arg = true;
+                match eval_policy_value(expr, arrays, scopes) {
+                    PolicyValue::Resolved(vals) => resolved.extend(vals),
+                    PolicyValue::Deferred {
+                        resolved: res,
+                        deferred: def,
+                    } => {
+                        resolved.extend(res);
+                        deferred.extend(def);
+                    }
+                    PolicyValue::Unanalyzable => {
+                        return CspExprResult::Unanalyzable(call.span.start)
+                    }
+                }
+            }
         }
     }
-}
-
-fn is_resolvable_csp_expr(expr: &Expression<'_>, arrays: &ConstArrays) -> bool {
-    let inner = unwrap_ts_wrappers(expr);
-    if let Some(text) = eval_csp_text(inner, arrays) {
-        return is_static_csp_policy_string(&text);
+    if !saw_csp_arg {
+        return CspExprResult::Ignored;
     }
-    if let Expression::TemplateLiteral(template) = inner {
-        if arrays.defer_template(template).is_some() {
-            return true;
-        }
-    }
-    match inner {
-        Expression::ArrayExpression(array) => csp_array_strings(array, arrays)
-            .is_some_and(|items| items.iter().any(|item| is_static_csp_policy_string(item))),
-        Expression::CallExpression(call) => match try_eval_join_call(call, arrays) {
-            Some(JoinEval::Resolved(joined)) => is_static_csp_policy_string(&joined),
-            Some(JoinEval::Deferred(_)) => true,
-            _ => false,
-        },
-        _ => false,
-    }
+    let value = if deferred.is_empty() {
+        PolicyValue::Resolved(resolved)
+    } else {
+        PolicyValue::Deferred { resolved, deferred }
+    };
+    commit_policy_value(value, call.span.start, source, out)
 }

@@ -13,13 +13,16 @@ no built-in sources or API names. ESLint and Oxlint use the same implementation.
 import { paginateEntries as pages } from "@example/client";
 import * as client from "@example/client";
 pages();
+(0, pages)();
 client.paginateEntries();
+export { client };
 export { paginateEntries as exportedPages } from "@example/client";
 export * from "@example/client";
 const { paginateEntries: entries } = client;
 const alias = client.paginateEntries;
 await import("@example/client");
 require("@example/client");
+(0, setInterval)(tick, 1000);
 other.paginateEntries();
 paginateEntries();
 ```
@@ -28,6 +31,7 @@ paginateEntries();
 
 ```ts
 import { ListEntriesCommand } from "@example/client";
+import * as client from "@example/client";
 import type { paginateEntries } from "@example/client";
 function paginate(items: string[]) {
   return items;
@@ -41,6 +45,7 @@ client.send(new ListEntriesCommand({ cursor }));
 ```js
 {
   'no-mistakes/restricted-api-usage': ['error', {
+    includeTypeImports: false,
     targets: [{
       source: '@example/client',
       importedNamePattern: '^paginate[A-Z]',
@@ -51,8 +56,18 @@ client.send(new ListEntriesCommand({ cursor }));
 }
 ```
 
+- `includeTypeImports`: optional boolean, default `false`. When `true`,
+  declaration-level and inline `type` imports, `import type ns = require("...")`,
+  type-only re-exports (`export type { ... } from`, `export { type ... } from`,
+  `export type * from`, `export type * as ns from`), and namespace references in
+  TypeScript type positions (`ns.Member`, `typeof ns.member`, `(typeof ns)["member"]`,
+  `typeof ns`, `export type { ns }`) are also checked against `targets`.
 - `targets`: restrictions; omitted means no restrictions. An empty array is invalid.
 - `source`: exact module specifier for imports, re-exports, and dynamic loads.
+  Bare-importable Node.js built-ins match with or without the `node:` prefix in
+  both directions (`child_process` and `node:child_process`, `fs/promises` and
+  `node:fs/promises`), while npm packages and `node:`-only built-ins (`test` vs
+  `node:test`, `sqlite` vs `node:sqlite`) stay distinct.
 - `importedNamePattern`: JavaScript regular expression for the original exported
   name, including `default`. `source` is optional. With `source`, only imports
   from that module match. Without it, a named value import from any module
@@ -198,21 +213,29 @@ and `ignores: ['backend/modules/client-contract.test.mts']` alongside the rule.
 The named import, namespace call, ordinary command, ordinary `paginate()` helper,
 and excluded contract-test cases then preserve the intended prevention policy.
 
-- Import-origin calls use lexical binding identity, so a parameter shadowing an
-  import is allowed. Declaration-level and specifier-level type imports are ignored.
-- Namespace accesses accept static string keys, optional calls, and transparent
-  TypeScript wrappers. Reads report before aliasing, construction, `.call` /
-  `.apply` forwarding, or tagged templates can hide the restricted API.
+- Import-origin calls (including sequence callees such as `(0, fn)()`) use lexical
+  binding identity, so a parameter shadowing an import is allowed. Declaration-level
+  and specifier-level type imports are ignored unless `includeTypeImports: true`.
+- Namespace accesses accept static string keys, optional calls, sequence receivers
+  such as `(0, ns).member`, and transparent TypeScript wrappers. Importing a
+  namespace and using only allowed members stays quiet. Reads of restricted members
+  report before aliasing, construction, `.call` / `.apply` forwarding, or tagged
+  templates can hide the restricted API.
 - Destructuring reports the matching key, including renamed, defaulted,
   `for...of`, and assignment patterns, and a static computed key. The local
   binding keeps that imported name, so a later call of the local is the same
   restricted import.
-- Type-only re-exports are ignored. Dynamic imports and global `require` loads
-  of a configured source ask for a static named import, including when a custom
+- Type-only re-exports are ignored unless `includeTypeImports: true`. Dynamic
+  imports and global `require` loads (including `(0, require)("...")`) of a
+  configured source ask for a static named import, including when a custom
   message is configured.
-- Assigning the whole namespace to another variable also asks for a static named
-  import before the original binding is hidden. A rest destructure copies the
-  whole namespace and reports the rest element with the same static import rewrite.
+- Passing a restricted namespace on as a value (assigning to a variable or
+  property, passing as an argument, returning, placing in an object/array,
+  spreading `{ ...ns }`, or entering a multi-candidate expression) or
+  re-exporting it (`export { ns }`, `export default ns`, `export = ns`) asks for
+  a static named import before the original binding is hidden. A rest destructure
+  copies the whole namespace and reports the rest element with the same static
+  import rewrite.
 - A plain assignment such as `const alias = ns.member` is not followed past that
   member, and nested namespace objects are not inspected. A dynamic member of a
   resolved namespace, `import name = require("pkg")`, or `require("pkg")` module is

@@ -18,8 +18,10 @@ export interface ForbiddenDependenciesOptions {
   forbiddenModules?: string[];
   /** Repository-relative file globs. */
   forbiddenFiles?: string[];
-  /** Relationship filters; omission follows all relationships. */
+  /** Relationship filters; omission follows all runtime relationships. */
   relationships?: Relationship[];
+  /** Also follow compile-time type-only imports and workspace type imports (default `false`). */
+  includeTypeImports?: boolean;
   /** Matching exceptions union their file allowances for each selected origin. */
   exceptions?: ForbiddenDependencyException[];
 }

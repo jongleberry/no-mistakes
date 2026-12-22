@@ -1,0 +1,10 @@
+{
+  "name": "forbidden-dependencies-import-forms-default",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "dependencies": {
+    "events": "^3.3.0",
+    "test": "^1.0.0",
+    "sqlite": "^5.0.0"
+  }
+}

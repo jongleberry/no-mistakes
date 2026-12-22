@@ -1,9 +1,10 @@
 "use strict";
 
 const { ruleSuppression } = require("../rule-suppression");
-const { unwrapExpression } = require("./async-ast");
+const { unwrapSequence } = require("./async-ast");
 const { resultDiscarded } = require("./restricted-api-usage-discard");
-const { targetSchema } = require("./restricted-api-usage-schema");
+const { optionsSchema } = require("./restricted-api-usage-schema");
+const { importEqualsBinding, sourcesMatch } = require("./restricted-api-usage-sources");
 const {
   findingMessage,
   mergeVisitors,
@@ -21,13 +22,7 @@ module.exports = {
   meta: {
     type: "problem",
     docs: { description: "restrict configured API imports and calls", recommended: false },
-    schema: [
-      {
-        type: "object",
-        properties: { targets: { type: "array", items: targetSchema, minItems: 1 } },
-        additionalProperties: false,
-      },
-    ],
+    schema: [optionsSchema],
     messages: {
       restrictedApi: "{{message}}",
       unanalyzable:
@@ -35,7 +30,9 @@ module.exports = {
     },
   },
   create(context) {
-    const targets = (context.options[0]?.targets || []).map((target) => ({
+    const rawOptions = context.options[0] || {};
+    const includeTypeImports = Boolean(rawOptions.includeTypeImports);
+    const targets = (rawOptions.targets || []).map((target) => ({
       ...target,
       imported: target.importedNamePattern ? new RegExp(target.importedNamePattern) : null,
       call: target.callNamePattern ? new RegExp(target.callNamePattern) : null,
@@ -51,11 +48,30 @@ module.exports = {
       if (!rememberFinding(reported, node, message)) return;
       context.report({ node, messageId: "restrictedApi", data: { message } });
     }
+    const resolved = namespaceVisitors({
+      context,
+      targets,
+      report,
+      bindings,
+      suppressed,
+      includeTypeImports,
+    });
     function recordImports(program) {
       for (const node of program.body) {
-        if (node.type !== "ImportDeclaration" || node.importKind === "type") continue;
+        if (
+          node.type === "ExportNamedDeclaration" &&
+          node.declaration?.type === "TSImportEqualsDeclaration"
+        ) {
+          const equals = importEqualsBinding(node.declaration, includeTypeImports);
+          if (equals) resolved.sourceLoad(node.declaration, equals.source);
+          continue;
+        }
+        if (node.type !== "ImportDeclaration") continue;
+        const declTypeOnly = node.importKind === "type";
+        if (declTypeOnly && !includeTypeImports) continue;
         for (const specifier of node.specifiers) {
-          if (specifier.importKind === "type") continue;
+          const specTypeOnly = declTypeOnly || specifier.importKind === "type";
+          if (specTypeOnly && !includeTypeImports) continue;
           // A default import is the default value, not a module namespace.
           const name =
             specifier.type === "ImportSpecifier"
@@ -63,14 +79,17 @@ module.exports = {
               : specifier.type === "ImportDefaultSpecifier"
                 ? "default"
                 : null;
-          bindings.set(resolveVariable(specifier.local, context), {
-            source: node.source.value,
-            name,
-          });
+          if (!specTypeOnly || name === null) {
+            bindings.set(resolveVariable(specifier.local, context), {
+              source: node.source.value,
+              name,
+              typeOnly: specTypeOnly,
+            });
+          }
           if (name === null) continue;
           for (const target of targets) {
             if (
-              (target.source === undefined || target.source === node.source.value) &&
+              (target.source === undefined || sourcesMatch(target.source, node.source.value)) &&
               target.imported?.test(name)
             ) {
               report(specifier, target, name);
@@ -79,12 +98,11 @@ module.exports = {
         }
       }
     }
-    const resolved = namespaceVisitors({ context, targets, report, bindings, suppressed });
     function namespaceBinding(expression) {
-      return resolveNamespace(expression, context, bindings);
+      return resolveNamespace(expression, context, bindings, { includeTypeImports });
     }
     function invocation(node) {
-      const callee = unwrapExpression(node.callee);
+      const callee = unwrapSequence(node.callee);
       if (
         callee.type === "Identifier" &&
         callee.name === "require" &&
@@ -100,6 +118,7 @@ module.exports = {
         callee.type === "Identifier" && bindings.size
           ? bindings.get(resolveVariable(callee, context))
           : null;
+      const runtimeBinding = binding?.typeOnly ? null : binding;
       const namespace = isMember ? namespaceBinding(callee.object) : null;
       for (const target of targets) {
         // Namespace accesses report at the member itself, including calls.
@@ -108,8 +127,8 @@ module.exports = {
           name !== null &&
           target.call?.test(name) &&
           (!target.discardedResultOnly || resultDiscarded(node));
-        if (lexical || matches(target, binding, binding?.name ?? null)) {
-          report(node, target, binding?.name ?? name);
+        if (lexical || matches(target, runtimeBinding, runtimeBinding?.name ?? null)) {
+          report(node, target, runtimeBinding?.name ?? name);
         }
       }
     }

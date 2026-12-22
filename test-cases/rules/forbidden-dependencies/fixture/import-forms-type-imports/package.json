@@ -1,0 +1,8 @@
+{
+  "name": "forbidden-dependencies-import-forms-type-imports",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "dependencies": {
+    "test": "^1.0.0"
+  }
+}

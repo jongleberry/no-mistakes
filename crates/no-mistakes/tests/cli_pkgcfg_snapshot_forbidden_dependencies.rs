@@ -163,6 +163,26 @@ fn forbidden_dependencies_json_matches_snapshot() {
                 rules_path("forbidden-dependencies", "fixture", "dotnet-slnx-empty")
                     .join(".no-mistakes.yml"),
             ),
+            (
+                "import_forms_default",
+                rules_path("forbidden-dependencies", "fixture", "import-forms-default"),
+                rules_path("forbidden-dependencies", "fixture", "import-forms-default")
+                    .join(".no-mistakes.yml"),
+            ),
+            (
+                "import_forms_type_imports",
+                rules_path(
+                    "forbidden-dependencies",
+                    "fixture",
+                    "import-forms-type-imports",
+                ),
+                rules_path(
+                    "forbidden-dependencies",
+                    "fixture",
+                    "import-forms-type-imports",
+                )
+                .join(".no-mistakes.yml"),
+            ),
         ],
         &[("PATH", "")],
     );

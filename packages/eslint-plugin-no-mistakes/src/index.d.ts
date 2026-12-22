@@ -18,6 +18,8 @@ declare namespace plugin {
   export type RestrictedJsxAttributeValue = Policy.RestrictedJsxAttributeValue;
   export type RestrictedJsxTarget = Policy.RestrictedJsxTarget;
   export type RestrictedJsxOptions = Policy.RestrictedJsxOptions;
+  export type RestrictedApiTarget = Policy.RestrictedApiTarget;
+  export type RestrictedApiUsageOptions = Policy.RestrictedApiUsageOptions;
   export type NoEagerPromiseFanoutOptions = Policy.NoEagerPromiseFanoutOptions;
   export interface NoObjectAssignErrorOptions extends Policy.NoObjectAssignErrorOptions {}
 
@@ -237,10 +239,9 @@ declare namespace plugin {
 
   export interface ReactNoUsePromiseResolveOptions extends Policy.ReactNoUsePromiseResolveOptions {}
 
-  export interface NextjsNoManualScriptTagsOptions extends Policy.NextjsNoManualScriptTagsOptions {}
-
-  export interface ServerRequireNullableFetchWrapperOptions
-    extends Policy.ServerRequireNullableFetchWrapperOptions {}
+  export type NextjsNoManualScriptTagsOptions = Policy.NextjsNoManualScriptTagsOptions;
+  export type ServerRequireNullableFetchWrapperOptions =
+    Policy.ServerRequireNullableFetchWrapperOptions;
 }
 
 export = plugin;

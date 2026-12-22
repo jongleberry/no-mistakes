@@ -10,10 +10,24 @@ that must not reach server-only modules through an indirect graph path.
 ## What it catches
 
 It traces the configured relationship families from each selected root and
-reports a path that reaches a forbidden file or module. NuGet `PackageReference`
-module nodes reached via `dotnet-project` match `forbiddenModules`
-case-insensitively to follow NuGet package identity; other module ecosystems
-and `forbiddenFiles` remain case-sensitive.
+reports a path that reaches a forbidden file or module:
+
+- Static `import` declarations, `export ... from` / `export * from` re-exports,
+  CommonJS `require()` / `require.resolve()`, and literal dynamic `import()`.
+- Compile-time type-only imports, inline `type` specifiers, type-only re-exports,
+  `import("...").Type` references, and workspace type imports when
+  `includeTypeImports: true` (default `false`), or for `type-import` when
+  `relationships` explicitly lists `import-type`.
+- Bare-importable Node.js built-in modules in both spellings (`child_process`
+  and `node:child_process`, `fs/promises` and `node:fs/promises`) on JS/TS import
+  edges, without treating npm packages or `node:`-only built-ins (`test` vs
+  `node:test`, `package.json` dependencies) as built-in aliases.
+- Unresolved relative paths (such as `export * from "../missing/listener"`),
+  matched against `forbiddenFiles` (and `exceptions[].allowedFiles`) using the
+  normalized repository-relative path the import would have.
+- NuGet `PackageReference` module nodes reached via `dotnet-project` match
+  `forbiddenModules` case-insensitively to follow NuGet package identity; other
+  module ecosystems and `forbiddenFiles` remain case-sensitive.
 
 ## Resource reads during class definition
 
@@ -63,12 +77,14 @@ Compliant example: client code imports from `web/app/public-api.ts`, and that
 public boundary owns any server-only implementation detail.
 
 `relationships` limits which graph edges participate in reachability. Use
-`import` plus `workspace` for import/module boundaries: `import` includes
-static, dynamic, and `require()` imports as well as compile-time type-only
-dependencies, while `workspace` follows imports through local workspace package
-entry points. Omitting `relationships` uses every standard relationship family,
-including routes, tests, queues, resources, and Playwright edges; keep that
-broader behavior only when the boundary intentionally spans those domains.
+`import` plus `workspace` for import/module boundaries: by default
+(`includeTypeImports: false`), `import` covers runtime static, dynamic, and
+`require()` imports and `workspace` follows runtime imports through local
+workspace package entry points; set `includeTypeImports: true` to also follow
+compile-time type-only imports and workspace type imports. Omitting
+`relationships` uses every standard runtime relationship family, including
+routes, tests, queues, resources, and Playwright edges; keep that broader
+behavior only when the boundary intentionally spans those domains.
 
 Unused `exceptions[].allowedFiles` entries produce non-failing `unused-allow-entry` advisories by default only when all matching source roots and target files were checked with no graph parse failures. Overlapping exceptions are all credited when they suppress a forbidden dependency. Remove stale entries; narrowed scopes stay silent.
 

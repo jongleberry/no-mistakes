@@ -805,12 +805,17 @@ and a named root ignores shadowing. File scope stays on the lint config. See
 
 An opt-in file-local import and call policy. `targets` entries select an exact
 `importedNamePattern` (with an exact `source`, or alone for any source), an independent lexical
-`callNamePattern`, or both. `message` supplies a local reason and safe rewrite.
+`callNamePattern`, or both. Bare-importable Node built-ins match with or without `node:` in both
+directions (`child_process` and `node:child_process`), while packages and `node:`-only modules stay
+distinct. `message` supplies a local reason and safe rewrite. `includeTypeImports: true` (default
+`false`) extends `importedNamePattern` and `source` checks to declaration-level and inline
+type-only imports, type-only re-exports, and namespace uses in TypeScript type positions.
 `discardedResultOnly: true` limits `callNamePattern` to calls whose result is
 discarded (expression statement, `void`, non-final comma operand, awaited or not).
-Type-only imports are ignored; imported aliases and namespace calls use lexical
-binding identity. Lexical call patterns intentionally also match unrelated
-bindings with those names. Strict lexical selectors
+Imported aliases, namespace calls, and sequence callees (`(0, fn)()`) use lexical
+binding identity; a namespace import stays quiet when only allowed members are accessed and reports
+when a restricted member is accessed or the namespace itself is passed on or re-exported. Lexical
+call patterns intentionally also match unrelated bindings with those names. Strict lexical selectors
 (`referenceNamePattern`, `declarationNamePattern`, `propertyNamePattern`,
 `destructureNamePattern`, `constructNamePattern` with `constructArgumentCount`) are separate opt-ins for
 owners who intend the names themselves to be forbidden. `referenceNamePattern`

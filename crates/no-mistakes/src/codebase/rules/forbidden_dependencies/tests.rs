@@ -261,3 +261,38 @@ mod globs;
 mod prepared_support;
 
 mod allowance_audit;
+
+#[test]
+fn import_forms_default_and_type_imports_match_across_standalone_and_shared_facts() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/forbidden-dependencies/fixture");
+    for name in ["import-forms-default", "import-forms-type-imports"] {
+        let root = crate::codebase::ts_resolver::normalize_path(&base.join(name));
+        let config = crate::config::v2::load_v2_config(&root, None).unwrap();
+        let graph_plan = graph_plan(&config).expect("forbidden-dependencies plan");
+        let (fact_plan, fact_context) =
+            crate::codebase::dependencies::graph::ts_fact_plan_and_context_for_plan(
+                &root, graph_plan,
+            );
+        let files =
+            crate::codebase::ts_source::discover_files(&root, &config.filesystem.skip_directories);
+        let shared = crate::codebase::check_facts::collect_check_facts(
+            &root,
+            files,
+            crate::codebase::check_facts::CheckFactPlan {
+                graph: fact_plan,
+                graph_context: fact_context,
+                ..Default::default()
+            },
+        );
+        let standalone = check(&root, &config, None).unwrap();
+        let with_facts = check_with_facts(&root, &config, None, None, &shared).unwrap();
+        assert_eq!(with_facts, standalone, "parity mismatch on {name}");
+        assert!(
+            standalone
+                .iter()
+                .all(|finding| !finding.file.contains("clean")),
+            "clean twins must stay quiet in {name}: {standalone:?}"
+        );
+    }
+}

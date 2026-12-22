@@ -1,16 +1,16 @@
 use super::{allow_audit::MissingFiles};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, NodeId};
-use crate::codebase::dependencies::relationship_filter;
 use crate::codebase::rules::config_diagnostic::ConfigAnchor;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use helpers::{edge_kind_str, repro_command};
+use helpers::{edge_kind_str, effective_allowed_edges, repro_command};
 use std::path::Path;
 
 mod config_check;
 mod helpers;
 mod shared;
+mod supplemental;
 pub use config_check::check_with_config;
 pub use shared::{
     check_with_prepared_facts_and_graph, eligible_partial_graph_plan, PreparedConfig,
@@ -86,7 +86,7 @@ fn check_rule_application(
         Ok(selectors) => selectors,
         Err(finding) => return Ok((vec![*finding], Vec::new())),
     };
-    let allowed = relationship_filter(&opts.relationships);
+    let allowed = effective_allowed_edges(opts);
     let mut inferred = scope.inferred_roots.cloned().unwrap_or_default();
     let source_filter =
         super::path_filter::RulePathFilter::new_with_inferred(root, config, rule, &mut inferred)?;
@@ -153,6 +153,22 @@ fn check_rule_application(
                 target: Some(target_name),
             });
         }
+        supplemental::collect_supplemental_findings(
+            graph,
+            &entries,
+            &supplemental::OriginSupplementalContext {
+                root,
+                resolved_path: &resolved_path,
+                root_str,
+                file: &file,
+                opts,
+                allowed: allowed.as_ref(),
+                module_matcher: module_matcher.as_ref(),
+                file_matcher: file_matcher.as_ref(),
+                selectors: &selectors,
+            },
+            &mut findings,
+        );
     }
     let app_dotnet_diags =
         shared::application_dotnet_diagnostics(graph, &reached_files, allowed.as_ref());

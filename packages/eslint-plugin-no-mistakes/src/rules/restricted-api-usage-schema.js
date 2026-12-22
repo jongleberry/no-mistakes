@@ -33,4 +33,13 @@ const targetSchema = {
   additionalProperties: false,
 };
 
-module.exports = { targetSchema };
+const optionsSchema = {
+  type: "object",
+  properties: {
+    includeTypeImports: { type: "boolean" },
+    targets: { type: "array", items: targetSchema, minItems: 1 },
+  },
+  additionalProperties: false,
+};
+
+module.exports = { optionsSchema, targetSchema };

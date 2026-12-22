@@ -18,7 +18,12 @@ reports a path that reaches a forbidden file or module.
 `excludeRoots` removes origins using the same selectors. `forbiddenModules` and
 `forbiddenFiles` are glob patterns for blocked module specifiers and file paths.
 `relationships` selects graph edge kinds. Omitted `relationships` follows all
-standard edge families; other lists default empty.
+standard runtime edge families; other lists default empty. `includeTypeImports`
+defaults to `false`; set `includeTypeImports: true` to also follow compile-time
+type-only imports (`type-import`, including `import type`, inline `type`
+specifiers, `export type ... from`, and `import("...").Type`) and workspace type
+imports (`workspace-type-import`). An explicit `relationships: [import-type]`
+continues to follow `type-import` even when `includeTypeImports` is omitted.
 
 With `resource` enabled, check computed field keys and field decorator expressions
 when a class has no callers. Their literal file reads run during class definition.
@@ -40,7 +45,8 @@ rules:
     projects: [web]
     options:
       roots: ["web/app"]
-      forbiddenModules: ["fs", "node:*"]
+      forbiddenModules: ["fs", "child_process"]
+      includeTypeImports: true
       relationships: [import, workspace]
 ```
 
@@ -53,10 +59,22 @@ path separators, as in the existing `forbiddenFiles` matcher. Prefer `**` when
 expressing recursive directory policies explicitly. NuGet `PackageReference`
 module nodes reached via `dotnet-project` match `forbiddenModules`
 case-insensitively to follow NuGet package identity (reporting the original
-`PackageReference` spelling in `target` and `Reproduce:` commands). Other
+`PackageReference` spelling in `target` and `Reproduce:` commands). On JS/TS
+import edges (`import`, `type-import`, `dynamic-import`,
+`conditional-dynamic-import`, `require`, `require-resolve`), bare-importable
+Node.js built-ins match in both directions (`child_process` and
+`node:child_process`, `fs/promises` and `node:fs/promises`, or `node:*` matching
+`child_process`), reporting the authored specifier spelling. Packages and
+`node:`-only built-ins (`test` vs `node:test`, `sqlite` vs `node:sqlite`, and
+`package.json` `package` edges) are never treated as built-in aliases. Other
 module ecosystems and `forbiddenFiles` remain case-sensitive. Patterns do not
-resolve import specifiers: the shared resolver resolves imports first, and the
-rule matches their canonical graph file paths.
+resolve import specifiers for existing files: the shared resolver resolves
+imports first, and the rule matches their canonical graph file paths. When a
+relative specifier (`./...`, `../...`, `.`, `..`) does not resolve on disk, the
+rule normalizes it against the importing file's directory and matches
+`forbiddenFiles` (and `exceptions[].allowedFiles`) against the repository-relative
+path the import would have (for example, `export * from "../missing/listener"`
+in `packages/web/src/index.ts` matches `packages/web/missing/listener`).
 
 Root patterns expand only over the request's discovered graph files; they do
 not walk the filesystem or widen the configured project/include scope. Literal
@@ -166,12 +184,14 @@ public boundary owns any server-only implementation detail.
 Move the dependency behind an allowed boundary or remove the import.
 
 `relationships` limits which graph edges participate in reachability. Use
-`import` plus `workspace` for import/module boundaries: `import` includes
-static, dynamic, and `require()` imports as well as compile-time type-only
-dependencies, while `workspace` follows imports through local workspace package
-entry points. Omitting `relationships` uses every standard relationship family,
-including routes, tests, queues, resources, and Playwright edges; keep that
-broader behavior only when the boundary intentionally spans those domains.
+`import` plus `workspace` for import/module boundaries: by default
+(`includeTypeImports: false`), `import` covers static, dynamic, and `require()`
+runtime imports, and `workspace` follows runtime imports through local workspace
+package entry points; add `includeTypeImports: true` when compile-time type-only
+imports must also be blocked. Omitting `relationships` uses every standard
+runtime relationship family, including routes, tests, queues, resources, and
+Playwright edges; keep that broader behavior only when the boundary
+intentionally spans those domains.
 
 ## Suppression
 

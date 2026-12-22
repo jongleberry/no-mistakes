@@ -8,6 +8,7 @@ pub(in crate::codebase::rules) struct Options {
     pub forbidden_modules: Vec<String>,
     pub forbidden_files: Vec<String>,
     pub relationships: Vec<RelationshipArg>,
+    pub include_type_imports: bool,
     pub(super) exceptions: Vec<Exception>,
 }
 

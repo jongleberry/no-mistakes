@@ -55,3 +55,49 @@ fn exact_match_preserves_all_via_kinds_while_folded_match_keeps_only_dotnet() {
         Some(vec![EdgeKind::DotnetProjectDependency])
     );
 }
+
+#[test]
+fn node_builtins_match_bidirectionally_on_js_imports_without_treating_packages_as_builtins() {
+    let bare = ModuleGlobMatcher::new(&["child_process".to_string(), "fs/*".to_string()])
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        bare.matched_via("node:child_process", &[EdgeKind::Import]),
+        Some(vec![EdgeKind::Import])
+    );
+    assert_eq!(
+        bare.matched_via(
+            "node:fs/promises",
+            &[EdgeKind::TypeImport, EdgeKind::Require]
+        ),
+        Some(vec![EdgeKind::TypeImport, EdgeKind::Require])
+    );
+    assert_eq!(bare.matched_via("node:path", &[EdgeKind::Import]), None);
+
+    let prefixed =
+        ModuleGlobMatcher::new(&["node:child_process".to_string(), "node:*".to_string()])
+            .unwrap()
+            .unwrap();
+    assert_eq!(
+        prefixed.matched_via(
+            "child_process",
+            &[EdgeKind::Import, EdgeKind::PackageDependency]
+        ),
+        Some(vec![EdgeKind::Import])
+    );
+    assert_eq!(
+        prefixed.matched_via("events", &[EdgeKind::PackageDependency]),
+        None
+    );
+    assert_eq!(prefixed.matched_via("test", &[EdgeKind::Import]), None);
+    assert_eq!(prefixed.matched_via("sharp", &[EdgeKind::Import]), None);
+
+    let pkg_test = ModuleGlobMatcher::new(&["test".to_string(), "sharp".to_string()])
+        .unwrap()
+        .unwrap();
+    assert_eq!(pkg_test.matched_via("node:test", &[EdgeKind::Import]), None);
+    assert_eq!(
+        pkg_test.matched_via("node:sharp", &[EdgeKind::Import]),
+        None
+    );
+}

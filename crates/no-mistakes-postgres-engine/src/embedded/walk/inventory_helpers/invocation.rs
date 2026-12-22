@@ -80,9 +80,7 @@ impl ScopeVisitor<'_> {
         let mut fact = EmbeddedSqlCall::default();
         super::super::transaction::annotate_receiver(self, receiver, call.span.start, &mut fact);
         super::super::transaction::annotate_pending_receiver(self, receiver, &mut fact);
-        if fact.transaction_id.is_none() {
-            return None;
-        }
+        fact.transaction_id?;
         fact.lock_scope_analysis = true;
         fact.callback_transport = arg_index == 0
             && call.arguments.len() == 2

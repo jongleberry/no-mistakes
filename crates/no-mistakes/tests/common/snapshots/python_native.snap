@@ -1,0 +1,296 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "python-native": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app.py",
+          "import": "apply_async",
+          "line": 139,
+          "message": "Celery task `billing.charge` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "charge_order.apply_async(args=[name])",
+          "target": "billing.charge"
+        },
+        {
+          "file": "app.py",
+          "import": "delay",
+          "line": 138,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_receipt.delay(name)",
+          "target": "send_receipt"
+        },
+        {
+          "file": "app.py",
+          "import": "delay",
+          "line": 140,
+          "message": "Celery task `sync_ledger` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "sync_ledger.delay(name)",
+          "target": "sync_ledger"
+        },
+        {
+          "file": "app.py",
+          "import": "delay",
+          "line": 141,
+          "message": "Celery task `notify_order` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "notify_order.delay(name)",
+          "target": "notify_order"
+        },
+        {
+          "file": "app.py",
+          "import": "delay",
+          "line": 152,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_receipt.delay(order_id)",
+          "target": "send_receipt"
+        },
+        {
+          "file": "app.py",
+          "import": "send_task",
+          "line": 142,
+          "message": "Celery task `audit.log` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "celery_app.send_task(\"audit.log\", args=[name])",
+          "target": "audit.log"
+        },
+        {
+          "file": "app.py",
+          "import": "send_task",
+          "line": 143,
+          "message": "Celery task may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "celery_app.send_task(name)"
+        },
+        {
+          "file": "app.py",
+          "line": 103,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "list(scan_pager.paginate(TableName=\"orders\"))",
+          "target": "scan"
+        },
+        {
+          "file": "app.py",
+          "line": 103,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "list(scan_pager.paginate(TableName=\"orders\"))",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "app.py",
+          "line": 104,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "sclient.get_paginator(dynamic_op)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "app.py",
+          "line": 106,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.get_item(TableName=\"orders\", Key={\"pk\": {\"S\": row_id}, \"tenantId\": {\"S\": \"TENANT#x\"}})",
+          "target": "per-row-read"
+        },
+        {
+          "file": "app.py",
+          "line": 107,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.scan(**extra_kwargs)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "app.py",
+          "line": 113,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "table.scan()",
+          "target": "scan"
+        },
+        {
+          "file": "app.py",
+          "line": 115,
+          "message": "KeyConditionExpression references `bad`, expected `pk` or `sk`",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "table.query(KeyConditionExpression=Key(\"bad\").eq(\"x\"))",
+          "target": "invalid-key-condition"
+        },
+        {
+          "file": "app.py",
+          "line": 117,
+          "message": "DynamoDB tenant key `tenantId` = `BAD#nope` on table `orders` must start with tenant prefix `TENANT#`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "table.put_item(Item={\"pk\": \"o4\", \"tenantId\": \"BAD#nope\"})",
+          "target": "missing-tenant-key"
+        },
+        {
+          "file": "app.py",
+          "line": 119,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "dyn.query(KeyConditionExpression=Key(\"pk\").eq(\"x\"))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "app.py",
+          "line": 125,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "param_client.scan(TableName=\"orders\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "app.py",
+          "line": 130,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.scan(TableName=param)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "app.py",
+          "line": 133,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "local.scan(TableName=\"orders\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "app.py",
+          "line": 27,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.scan(TableName=\"orders\")",
+          "target": "scan"
+        },
+        {
+          "file": "app.py",
+          "line": 33,
+          "message": "Index `missing` is not declared on DynamoDB table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.query(",
+          "target": "invalid-index"
+        },
+        {
+          "file": "app.py",
+          "line": 38,
+          "message": "ConsistentRead cannot be enabled on Global Secondary Index `byStatus` of table `orders`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.query(",
+          "target": "gsi-strong-read"
+        },
+        {
+          "file": "app.py",
+          "line": 49,
+          "message": "KeyConditionExpression references `bad`, expected `pk` or `sk`",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.query(",
+          "target": "invalid-key-condition"
+        },
+        {
+          "file": "app.py",
+          "line": 54,
+          "message": "Cannot verify dynamodb-access-safety: unresolved key condition attribute alias. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.query(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "app.py",
+          "line": 59,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.query(",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "app.py",
+          "line": 68,
+          "message": "DynamoDB item/key on table `orders` omits required tenant key attribute `tenantId`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.put_item(",
+          "target": "missing-tenant-key"
+        },
+        {
+          "file": "app.py",
+          "line": 72,
+          "message": "DynamoDB PutItem on table `sessions` omits configured TTL attribute `expiresAt`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.put_item(",
+          "target": "missing-ttl"
+        },
+        {
+          "file": "app.py",
+          "line": 76,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.batch_write_item(",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "app.py",
+          "line": 76,
+          "message": "BatchWriteItem request contains 3 items, exceeding the DynamoDB limit of 2.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.batch_write_item(",
+          "target": "oversized-batch"
+        },
+        {
+          "file": "app.py",
+          "line": 85,
+          "message": "TransactItems request contains 3 items, exceeding the DynamoDB limit of 2.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.transact_write_items(",
+          "target": "oversized-batch"
+        },
+        {
+          "file": "app.py",
+          "line": 88,
+          "message": "Duplicate target on table `orders` within one DynamoDB transaction (first seen on line 87).",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "{\"Delete\": {\"TableName\": \"orders\", \"Key\": {\"pk\": {\"S\": \"same\"}, \"sk\": {\"S\": \"1\"}}}},",
+          "target": "duplicate-transaction-target"
+        },
+        {
+          "file": "app.py",
+          "line": 95,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for page in scan_pager.paginate(TableName=\"orders\"):",
+          "target": "scan"
+        },
+        {
+          "file": "app.py",
+          "line": 95,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "for page in scan_pager.paginate(TableName=\"orders\"):",
+          "target": "unbounded-paginator"
+        }
+      ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-no-enqueue-in-transaction"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

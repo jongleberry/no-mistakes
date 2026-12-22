@@ -42,7 +42,8 @@ type TestGlobs = fn(
     &VisiblePathSnapshot,
     Option<&dyn PreparedProjects>,
 ) -> Vec<String>;
-type FilterFromVisible = fn(&Path, &NoMistakesConfig, &[PathBuf]) -> test_filter::TestFileFilter;
+type FilterFromVisible =
+    fn(&Path, &NoMistakesConfig, &[PathBuf], Option<&SourceStore>) -> test_filter::TestFileFilter;
 type LegacyFilterFromVisible =
     fn(&Path, &NoMistakesConfig, &[PathBuf]) -> anyhow::Result<runner_filter::TestFilter>;
 type CollectReliability = for<'a> fn(

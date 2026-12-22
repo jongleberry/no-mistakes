@@ -1,0 +1,11 @@
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      roots:
+        - callbackOf: { global: setTimeout, argument: 0 }
+          files: src/**
+      targets:
+        - function: { file: src/api/topics.ts, symbol: load }
+        - moduleExport: { module: "src/api/**", export: "*" }
+      traversal: direct

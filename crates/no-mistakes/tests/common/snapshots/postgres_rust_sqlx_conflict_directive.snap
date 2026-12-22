@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "conflicts": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/directive.rs",
+          "line": 8,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\").execute(db).await?;",
+          "target": "missing-canonical-order"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-conflict-ordering"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -1,6 +1,8 @@
+use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
 mod override_files;
-use crate::config::v2::schema::{NoMistakesConfig, TestProjectPolicy};
+pub(super) mod xcode;
+use crate::config::v2::schema::{NoMistakesConfig, SwiftConfig, TestProjectPolicy};
 use crate::integration_tests::project_config::prefix_globs;
 use crate::integration_tests::types::ConfigProject;
 pub(super) use override_files::{collect_plan_facts, traversal_projects};
@@ -11,8 +13,19 @@ pub(super) fn swift_projects_from_visible(
     config: &NoMistakesConfig,
     visible_paths: &[PathBuf],
 ) -> Vec<ConfigProject> {
-    if visible_paths.is_empty() || config.tests.swift.packages.is_empty() {
-        return swift_projects_from_facts(root, config, &Default::default());
+    swift_projects_and_facts_from_visible(root, config, visible_paths).0
+}
+
+pub(super) fn swift_projects_and_facts_from_visible(
+    root: &Path,
+    config: &NoMistakesConfig,
+    visible_paths: &[PathBuf],
+) -> (Vec<ConfigProject>, crate::codebase::swift::SwiftFactMap) {
+    if visible_paths.is_empty()
+        || (config.tests.swift.packages.is_empty() && config.tests.swift.xcode.is_empty())
+    {
+        let facts = crate::codebase::swift::SwiftFactMap::default();
+        return (swift_projects_from_facts(root, config, &facts), facts);
     }
     let all_files = crate::codebase::ts_source::discover_files_from_visible(
         root,
@@ -20,7 +33,8 @@ pub(super) fn swift_projects_from_visible(
         visible_paths,
     );
     let facts = collect_plan_facts(root, &all_files, config, None);
-    swift_projects_from_facts(root, config, &facts)
+    let projects = swift_projects_from_facts(root, config, &facts);
+    (projects, facts)
 }
 
 pub(super) fn swift_projects_from_facts(
@@ -38,16 +52,35 @@ fn from_packages(
     packages: &[crate::codebase::swift::SwiftPackageFacts],
 ) -> Vec<ConfigProject> {
     let mut projects = Vec::new();
-    for package in &config.tests.swift.packages {
-        let package_slash = crate::config::v2::schema::SwiftConfig::normalize_package_key(package);
-        let package_root = crate::codebase::ts_resolver::normalize_path(
-            &no_mistakes_invocation::RepoPath::resolve_os_path(root, &package_slash),
-        );
+    let mut package_entries: Vec<(String, PathBuf, bool)> = config
+        .tests
+        .swift
+        .packages
+        .iter()
+        .map(|package| {
+            let slash = SwiftConfig::normalize_package_key(package);
+            let pkg_root = normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
+                root, &slash,
+            ));
+            (slash, pkg_root, true)
+        })
+        .collect();
+    for pkg in packages
+        .iter()
+        .filter(|pkg| pkg.xcode.is_none() && pkg.targets.values().any(|t| t.is_test))
+    {
+        let pkg_root = normalize_path(&pkg.package_root);
+        if !package_entries.iter().any(|(_, seen, _)| seen == &pkg_root) {
+            let slash = SwiftConfig::normalize_package_key(&relative_slash_path(root, &pkg_root));
+            package_entries.push((slash, pkg_root, false));
+        }
+    }
+    for (package_slash, package_root, explicit) in &package_entries {
         let package_projects = packages
             .iter()
             .find(|candidate| {
-                crate::codebase::ts_resolver::normalize_path(&candidate.package_root)
-                    == package_root
+                candidate.xcode.is_none()
+                    && normalize_path(&candidate.package_root) == *package_root
             })
             .map(|pkg| {
                 let complete = !pkg.targets.values().any(|t| t.is_test && t.guessed_root);
@@ -87,7 +120,7 @@ fn from_packages(
                 override_files::configure(root, config, facts, pkg, entries)
             })
             .unwrap_or_default();
-        if package_projects.is_empty() {
+        if package_projects.is_empty() && *explicit {
             projects.push(ConfigProject {
                 config: Some(package_slash.to_string()),
                 workspace: false,
@@ -107,6 +140,7 @@ fn from_packages(
             projects.extend(package_projects);
         }
     }
+    xcode::extend_xcode_projects(root, packages, &mut projects);
     apply_configured_projects(root, config, &mut projects);
     projects
 }

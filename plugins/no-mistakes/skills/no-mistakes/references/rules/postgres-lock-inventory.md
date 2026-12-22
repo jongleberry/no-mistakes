@@ -294,8 +294,16 @@ that share a marker window.
 
 ## Rust SQLx files
 
-Rust lock sites, reason comments and helper acquisition order are not admitted
-yet. When `importSpecifier: sqlx`, executors and `include` select a `.rs` file,
-both `postgres lock-inventory` and `check` report it as unanalyzed (`Rust SQLx
-lock sites are not admitted`, also in `failedScans`) instead of skipping
-it. Narrow `include`/`exclude` to the TypeScript and SQL paths to silence it.
+When `importSpecifier: sqlx`, executors and `include` select a `.rs` file, lock
+sites (`FOR UPDATE`, advisory locks), configured `helpers` and
+`requireReasonComment` markers are inventoried like TypeScript. Helpers match a
+direct call (`lock_row(db)`, `ledger::lock_row(db)`) or a method call
+(`db.lock_row()`) by terminal name; calls inside macro bodies are not seen.
+Reason markers are `//` or `/* */` comments; `///` doc comments never match.
+
+A selected file that cannot be analyzed is reported, never skipped. A whole-file
+failure, `Rust source could not be analyzed` (parse error or facts not prepared,
+e.g. `effort: low`), appears in both `unanalyzed` and `failedScans`. Dynamic SQL
+(`executor SQL could not be resolved`) appears in `unanalyzed` only, so a
+consumer must read `unanalyzed` to see every gap. Narrow `include`/`exclude` to
+silence a path.

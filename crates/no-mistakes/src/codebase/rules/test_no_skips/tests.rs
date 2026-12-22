@@ -200,3 +200,56 @@ fn cargo_target_roots_classifies_auto_targets_relative_to_root() {
         RustModuleRootKind::Standalone
     );
 }
+
+#[test]
+fn cross_package_mounts_share_facts_and_skip_unrelated_targets() {
+    let root = fixture_root("mounts");
+    let config = load_v2_config(&root, None).expect("fixture config");
+    let files = load_fixture_files(
+        &root,
+        &[
+            "Cargo.toml",
+            "outer/Cargo.toml",
+            "outer/src/lib.rs",
+            "outer/inner/Cargo.toml",
+            "outer/inner/src/lib.rs",
+            "outer/inner/src/cases.rs",
+            "outer/inner/src/clean.rs",
+            "peer/Cargo.toml",
+            "peer/src/lib.rs",
+            "unrelated/Cargo.toml",
+            "unrelated/src/lib.rs",
+            "unrelated/src/unused.rs",
+        ],
+    );
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    let findings = check_prepared(&root, &config, &files, &sources, None, false).expect("mounts");
+    assert_eq!(findings.len(), 2);
+    assert_eq!(
+        sources.rust_parse_count(),
+        5,
+        "three roots and two selected files"
+    );
+}
+
+#[test]
+fn unavailable_inventory_target_keeps_read_failure() {
+    let root = fixture_root("mounts");
+    let config = load_v2_config(&root, None).expect("fixture config");
+    // The target disappeared between discovery and the first source read.
+    let files = load_fixture_files(
+        &root,
+        &[
+            "broken/Cargo.toml",
+            "broken/src/main.rs",
+            "broken/src/cases.rs",
+        ],
+    );
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    let err =
+        check_prepared(&root, &config, &files, &sources, None, false).expect_err("missing target");
+    assert!(
+        err.to_string().contains("failed to read Rust target"),
+        "{err}"
+    );
+}

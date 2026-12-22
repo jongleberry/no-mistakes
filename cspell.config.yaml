@@ -52,6 +52,9 @@ words:
   - arm64
   - aspnet
   - asynq
+  - boto
+  - kwargs
+  - paginators
   - Basenames
   - baselined
   - bullmq

@@ -3,27 +3,28 @@ use super::rust_aliases::{
     TestPathResolution,
 };
 use super::rust_aliases_resolve::ResolveSeen;
+use super::rust_children::ModuleStep;
 use std::collections::HashSet;
 
 pub(super) enum GlobTarget {
-    LocalModule(Vec<String>),
+    LocalModule(Vec<ModuleStep>),
     External(Vec<String>),
     Incomplete(IncompleteResolution),
 }
 
 struct GlobTargetCtx<'a> {
-    caller_mod: &'a [String],
+    caller_mod: &'a [ModuleStep],
     seen: &'a mut ResolveSeen,
-    visited_prefix_globs: &'a mut HashSet<(Vec<String>, usize)>,
+    visited_prefix_globs: &'a mut HashSet<(Vec<ModuleStep>, usize)>,
 }
 
 impl ModuleUseIndex {
     pub(super) fn eval_glob_targets(
         &self,
-        current_mod: &[String],
+        current_mod: &[ModuleStep],
         prefix: &[String],
         segs: &[String],
-        caller_mod: &[String],
+        caller_mod: &[ModuleStep],
         seen: &mut ResolveSeen,
     ) -> TestPathResolution {
         let mut incomplete = None;
@@ -58,17 +59,16 @@ impl ModuleUseIndex {
 
     pub(super) fn resolve_glob_targets(
         &self,
-        current_mod: &[String],
+        current_mod: &[ModuleStep],
         prefix: &[String],
-        caller_mod: &[String],
+        caller_mod: &[ModuleStep],
         seen: &mut ResolveSeen,
     ) -> Vec<GlobTarget> {
         let mut out = Vec::new();
-        let mut visited_prefix_globs = HashSet::new();
         let mut ctx = GlobTargetCtx {
             caller_mod,
             seen,
-            visited_prefix_globs: &mut visited_prefix_globs,
+            visited_prefix_globs: &mut HashSet::new(),
         };
         self.collect_glob_targets(current_mod, prefix, false, &mut ctx, &mut out);
         out
@@ -76,7 +76,7 @@ impl ModuleUseIndex {
 
     fn collect_glob_targets(
         &self,
-        current_mod: &[String],
+        current_mod: &[ModuleStep],
         prefix: &[String],
         require_exported: bool,
         ctx: &mut GlobTargetCtx<'_>,
@@ -86,6 +86,10 @@ impl ModuleUseIndex {
             out.push(GlobTarget::LocalModule(current_mod.to_vec()));
             return;
         };
+        if let Some(reason) = self.missing_scope(head, current_mod) {
+            out.push(GlobTarget::Incomplete(reason.clone()));
+            return;
+        }
         match head.as_str() {
             "self" => {
                 return self.collect_glob_targets(current_mod, tail, require_exported, ctx, out)
@@ -102,16 +106,13 @@ impl ModuleUseIndex {
         if self.expand_glob_bindings(current_mod, head, tail, require_exported, ctx, out) {
             return;
         }
-        let mut child_mod = current_mod.to_vec();
-        child_mod.push(head.clone());
-        if self.modules.contains_key(&child_mod) {
-            self.collect_glob_targets(&child_mod, tail, true, ctx, out);
-            return;
-        }
-        if self.unresolved_modules.contains(&child_mod) {
-            out.push(GlobTarget::Incomplete(
-                IncompleteResolution::UnresolvedModule(child_mod.join("::")),
-            ));
+        if let Some(children) = self.children(current_mod, head, ctx.caller_mod) {
+            for child in children {
+                match child {
+                    Ok(path) => self.collect_glob_targets(&path, tail, true, ctx, out),
+                    Err(reason) => out.push(GlobTarget::Incomplete(reason)),
+                }
+            }
             return;
         }
         let before = out.len();
@@ -123,7 +124,7 @@ impl ModuleUseIndex {
 
     fn expand_glob_bindings(
         &self,
-        current_mod: &[String],
+        current_mod: &[ModuleStep],
         head: &String,
         tail: &[String],
         require_exported: bool,
@@ -158,7 +159,7 @@ impl ModuleUseIndex {
 
     fn expand_prefix_globs(
         &self,
-        current_mod: &[String],
+        current_mod: &[ModuleStep],
         prefix: &[String],
         require_exported: bool,
         ctx: &mut GlobTargetCtx<'_>,

@@ -29,4 +29,6 @@ export function lockRows(ids: string[]) {
 }
 ```
 
+Rust SQLx files that configuration selects are checked per statement like TypeScript. The rule judges one statement at a time, so acquisition order across awaited helpers is not part of it. `unanalyzableSql` decides whether a Rust file that cannot be analyzed fails, is advised or is ignored.
+
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-lock-ordering.md).

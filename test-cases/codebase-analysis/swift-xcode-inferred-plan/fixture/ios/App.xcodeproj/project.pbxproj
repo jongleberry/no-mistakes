@@ -1,0 +1,23 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	objectVersion = 56;
+	objects = {
+		R1 = { isa = PBXProject; mainGroup = G1; targets = (T_APP, T_SMOKE, T_SLOW); };
+		G1 = { isa = PBXGroup; children = (F_APP, F_SMOKE, F_SLOW); sourceTree = "<group>"; };
+		F_APP = { isa = PBXFileReference; path = Sources/Router.swift; sourceTree = "<group>"; };
+		F_SMOKE = { isa = PBXFileReference; path = Tests/SmokeTests.swift; sourceTree = "<group>"; };
+		F_SLOW = { isa = PBXFileReference; path = Tests/SlowTests.swift; sourceTree = "<group>"; };
+		B_APP = { isa = PBXBuildFile; fileRef = F_APP; };
+		B_SMOKE = { isa = PBXBuildFile; fileRef = F_SMOKE; };
+		B_SLOW = { isa = PBXBuildFile; fileRef = F_SLOW; };
+		P_APP = { isa = PBXSourcesBuildPhase; files = (B_APP); };
+		P_SMOKE = { isa = PBXSourcesBuildPhase; files = (B_SMOKE); };
+		P_SLOW = { isa = PBXSourcesBuildPhase; files = (B_SLOW); };
+		D_APP = { isa = PBXTargetDependency; target = T_APP; };
+		T_APP = { isa = PBXNativeTarget; name = App; buildPhases = (P_APP); productType = "com.apple.product-type.application"; };
+		T_SMOKE = { isa = PBXNativeTarget; name = SmokeTests; buildPhases = (P_SMOKE); dependencies = (D_APP); productType = "com.apple.product-type.bundle.unit-test"; };
+		T_SLOW = { isa = PBXNativeTarget; name = SlowTests; buildPhases = (P_SLOW); dependencies = (D_APP); productType = "com.apple.product-type.bundle.unit-test"; };
+	};
+	rootObject = R1;
+}

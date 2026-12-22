@@ -28,8 +28,8 @@ mod statement_api_tests;
 mod tests;
 pub use byte_origins::SqlByteOrigins;
 pub use call::{
-    EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlVariant, ParamAppendOwner,
-    MAX_EMBEDDED_SQL_VARIANTS, MAX_FROZEN_OBJECT_SQL_VARIANTS,
+    EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlReceiverEvidence, EmbeddedSqlVariant,
+    ParamAppendOwner, MAX_EMBEDDED_SQL_VARIANTS, MAX_FROZEN_OBJECT_SQL_VARIANTS,
 };
 mod dml_kind;
 pub mod helpers;
@@ -39,10 +39,12 @@ mod options;
 #[cfg(test)]
 mod parent_fields_tests;
 mod placeholders;
+mod syntax_names;
 pub use placeholders::{
     count_placeholders, internal_bind, publish_placeholders_with_positions, renumber_placeholders,
     INTERNAL_BIND, INTERNAL_PLACEHOLDER,
 };
+pub use syntax_names::EmbeddedSqlSyntaxNames;
 pub mod receiver_types;
 pub mod relative;
 pub mod undeclared;

@@ -1347,7 +1347,7 @@ test("dynamodb-access-safety and analyzeDynamodb export named declarations", () 
   const declarations = readFileSync(join(packageRoot, "dynamodb-types.d.ts"), "utf8");
   assert.ok(
     declarations.includes(
-      'export type DynamoLanguage = "rust" | "typescript" | "go" | "csharp" | "swift";',
+      'export type DynamoLanguage = "rust" | "typescript" | "go" | "python" | "csharp" | "swift";',
     ),
   );
   assert.match(declarations, /unresolvedSendLines\?: number\[\];/);
@@ -1413,6 +1413,31 @@ test("dynamodb-access-safety and analyzeDynamodb export named declarations", () 
     assert.ok(budgetsTypes.includes(`${field}?: string;`));
     assert.ok(budgetsTypes.includes(`${field}: string | null;`));
   }
+});
+
+test("swift query reports expose structured warnings", () => {
+  const reportTypes = readFileSync(join(packageRoot, "report-types.d.ts"), "utf8");
+  assert.match(
+    reportTypes,
+    /export interface SwiftWarning \{[^}]*type: "swift-xcode-incomplete";[^}]*file: string;[^}]*message: string;/s,
+  );
+  assert.match(
+    reportTypes,
+    /export interface SwiftImportersReport \{[^}]*importers: SwiftImporterRow\[\];[^}]*warnings: SwiftWarning\[\];/s,
+  );
+  assert.match(
+    reportTypes,
+    /export interface SwiftTestTargetsReport \{[^}]*testTargets: SwiftTestTargetRow\[\];[^}]*warnings: SwiftWarning\[\];/s,
+  );
+  const indexCiInfra = readFileSync(join(packageRoot, "index-ci-infra.d.ts"), "utf8");
+  assert.match(
+    indexCiInfra,
+    /export function swiftImporters\([\s\S]*?Promise<WithInvocationResult<SwiftImportersReport>>;/,
+  );
+  assert.match(
+    indexCiInfra,
+    /export function swiftTestTargets\([\s\S]*?Promise<WithInvocationResult<SwiftTestTargetsReport>>;/,
+  );
 });
 
 test("setup edge details preserve Jest declaration names", () => {

@@ -154,16 +154,121 @@ test("async check preserves SQLx conflict and trigger order", { skip: !compiled 
   assert.deepEqual(report.incomplete.map(({ consumer }) => consumer).sort(), [
     "postgres-conflict-ordering",
     "postgres-idempotent-insert",
+    "postgres-json-relation-ids",
+    "postgres-no-generated-column-writes",
   ]);
   assert.deepEqual(
-    report.rules.map(({ rule, file, line }) => [rule, file, line]),
+    report.rules.map(({ rule, file, line, target }) => [rule, file, line, target]),
     [
-      ["postgres-conflict-ordering", "src/input.rs", 8],
-      ["postgres-conflict-ordering", "src/input.rs", 10],
-      ["postgres-conflict-ordering", "src/input.rs", 12],
-      ["postgres-idempotent-insert", "src/input.rs", 7],
-      ["postgres-idempotent-insert", "src/input.rs", 8],
-      ["postgres-idempotent-insert", "src/input.rs", 16],
+      ["postgres-conflict-ordering", "src/input.rs", 8, "unanalyzable-sql"],
+      ["postgres-conflict-ordering", "src/input.rs", 10, "missing-canonical-order"],
+      ["postgres-conflict-ordering", "src/input.rs", 12, "unresolved-arbiter"],
+      ["postgres-idempotent-insert", "src/input.rs", 7, "insert"],
+      ["postgres-idempotent-insert", "src/input.rs", 8, "insert"],
+      ["postgres-idempotent-insert", "src/input.rs", 16, "insert"],
+      ["postgres-no-generated-column-writes", "src/input.rs", 3, "created_at"],
+      ["postgres-no-generated-column-writes", "src/input.rs", 4, "unanalyzable"],
+      ["postgres-no-generated-column-writes", "src/input.rs", 8, "unanalyzable"],
+    ],
+  );
+  assert.deepEqual(
+    report.advisories.map(({ rule, file, line, target }) => [rule, file, line, target]),
+    [
+      ["postgres-json-relation-ids", "src/input.rs", 5, "column:orders.details"],
+      ["postgres-json-relation-ids", "src/input.rs", 6, "column:missing.orders.details"],
     ],
   );
 });
+
+test(
+  "async check and analyzeProject preserve SQLx schema provenance",
+  { skip: !compiled },
+  async () => {
+    const { analyzeProject, check } = require("../index.js");
+    const fixtureRoot = join(
+      __dirname,
+      "../../../test-cases/rules/postgres-no-generated-column-writes/fixture/rust-sqlx-provenance",
+    );
+    const report = await check({ root: fixtureRoot });
+    const project = await analyzeProject({
+      root: fixtureRoot,
+      reports: [{ type: "check" }],
+    });
+    assert.deepEqual(project.reports[0].result, report);
+    assert.deepEqual(
+      report.incomplete
+        .map(({ consumer, file }) => [consumer, file.endsWith("src/invalid.rs")])
+        .sort(),
+      [
+        ["postgres-json-relation-ids", true],
+        ["postgres-no-generated-column-writes", true],
+      ],
+    );
+    assert.deepEqual(
+      report.rules.map(({ rule, file, line, target }) => [rule, file, line, target]),
+      [
+        ["postgres-no-generated-column-writes", "src/queries.rs", 2, "created_at"],
+        ["postgres-no-generated-column-writes", "src/queries.rs", 3, "unanalyzable"],
+        ["postgres-no-generated-column-writes", "src/queries.rs", 4, "computed_at"],
+        ["postgres-no-generated-column-writes", "src/queries.rs", 8, "unanalyzable"],
+      ],
+    );
+    assert.deepEqual(
+      report.advisories.map(({ rule, file, line, target }) => [rule, file, line, target]),
+      [
+        ["postgres-json-relation-ids", "src/queries.rs", 13, "column:orders.details"],
+        ["postgres-json-relation-ids", "src/queries.rs", 15, "column:missing.orders.details"],
+        ["postgres-json-relation-ids", "src/queries.rs", 16, "table:missing.orders"],
+        ["postgres-json-relation-ids", "src/queries.rs", 18, "column:missing.orders.extra"],
+      ],
+    );
+  },
+);
+
+test(
+  "async check admits Rust SQLx lock sites to the three lock rules",
+  { skip: !compiled },
+  async () => {
+    const { check } = require("../index.js");
+    const cases = join(__dirname, "../../../test-cases/rules");
+    const findings = async (rule, fixture, name) =>
+      (await check({ root: join(cases, rule, "fixture", fixture) })).rules
+        .filter((finding) => finding.rule === name)
+        .map(({ file, line, target }) => [file, line, target])
+        .sort((left, right) => left[1] - right[1] || left[0].localeCompare(right[0]));
+
+    // Inventory: a dynamic executor is reported, a clean file is quiet.
+    assert.deepEqual(
+      await findings("postgres-lock-inventory", "rust-sqlx-dynamic", "postgres-lock-inventory"),
+      [["src/accounts.rs", 3, "unanalyzable"]],
+    );
+    assert.deepEqual(
+      await findings("postgres-lock-inventory", "rust-sqlx-clean", "postgres-lock-inventory"),
+      [],
+    );
+    // Reason: reasoned sites stay quiet, bare ones are reported, wrapped layouts included.
+    assert.deepEqual(await findings("postgres-lock-reason", "rust-sqlx", "postgres-lock-reason"), [
+      ["src/ledger.rs", 12, "for-update"],
+      ["src/ledger.rs", 15, "helper"],
+    ]);
+    assert.deepEqual(
+      await findings("postgres-lock-reason", "rust-sqlx-wrapped", "postgres-lock-reason"),
+      [
+        ["src/wrapped.rs", 12, "for-update"],
+        ["src/wrapped.rs", 28, "helper"],
+        ["src/wrapped.rs", 43, "helper"],
+        ["src/wrapped.rs", 56, "for-update"],
+        ["src/wrapped.rs", 71, "helper"],
+      ],
+    );
+    // Ordering: an unordered multi-row lock and unanalyzable files are reported.
+    assert.deepEqual(
+      await findings("postgres-lock-ordering", "rust-sqlx", "postgres-lock-ordering"),
+      [
+        ["src/invalid.rs", 1, "unanalyzable"],
+        ["src/accounts.rs", 2, "lock-ordering"],
+        ["src/dynamic.rs", 2, "unanalyzable"],
+      ],
+    );
+  },
+);

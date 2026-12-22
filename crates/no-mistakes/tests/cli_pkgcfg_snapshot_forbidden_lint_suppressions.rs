@@ -1,4 +1,4 @@
-use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_with_env, rules_path};
 use std::path::PathBuf;
 
 fn cfg(name: &str) -> PathBuf {
@@ -28,7 +28,7 @@ fn forbidden_lint_suppressions_json_matches_snapshot() {
 #[test]
 fn forbidden_lint_suppressions_native_json_matches_snapshot() {
     let root = rules_path("forbidden-lint-suppressions", "native", ".");
-    assert_saved_fixture(
+    assert_saved_fixture_with_env(
         "forbidden_lint_suppressions_native",
         &[
             ("default", root.clone(), root.join("default.yml")),
@@ -49,6 +49,7 @@ fn forbidden_lint_suppressions_native_json_matches_snapshot() {
             ("swift_all_id", root.clone(), root.join("swift-all-id.yml")),
             ("broken", root.clone(), root.join("broken.yml")),
         ],
+        &[("PATH", "")],
     );
 }
 

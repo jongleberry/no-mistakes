@@ -60,11 +60,10 @@ pub(super) fn ts_statement_segment(node: Node<'_>, source: &str) -> Segment {
                 tokens.extend_from_slice(bytes);
             }
         } else {
+            let start = stack.len();
             let mut cursor = cur.walk();
-            let children: Vec<_> = cur.children(&mut cursor).collect();
-            for child in children.into_iter().rev() {
-                stack.push(child);
-            }
+            stack.extend(cur.children(&mut cursor));
+            stack[start..].reverse();
         }
     }
     Segment { tokens, syntax }

@@ -1,14 +1,78 @@
 # `dynamodb-access-safety`
 
 Detects unsafe, unbounded, or schema-invalid DynamoDB SDK access patterns in
-Rust, Go, C#, Swift and TypeScript without making live AWS calls.
+Rust, Go, C#, Swift, Python and TypeScript without making live AWS calls.
 
 C# and Swift reads share these checks. A local AmazonDynamoDBClient calling ScanAsync or a DynamoDBClient calling scan reads across partitions. A Query with a partition-key equality and a limit avoids that scan. Async page loops with early exits do not prove complete traversal.
 
 Go SDK v2 reads use the same table and index checks. A direct scan on a
 local SDK client is evidence. A method called `Scan` on an unrelated client
-is insufficient. A call shaped like an SDK read with an untraced receiver
-is reported as unanalyzable because the table and read limits cannot be verified.
+is insufficient. An untraced receiver or input can make a read,
+write, batch or transaction unanalyzable. For example, passing a prebuilt
+request to a DynamoDB client's `PutItem` hides the table and item. A local
+cache's `PutItem` method alone gives no evidence of a DynamoDB write.
+
+Python `boto3` low-level clients, sessions, paginators, and `Table` resources
+use the same table, index, key-condition, tenant/TTL, batch, transaction, and
+pagination checks. Proven `Key("...")` expressions are evaluated against the
+configured schema. Dynamic `**kwargs` calls, dynamic `get_paginator` names, and
+untraced receivers using DynamoDB keyword arguments are reported as unanalyzable.
+
+Go SDK v2 writes, batches and transactions use inline request literals.
+Both Go and Python distinguish resending an entire batch from passing only
+`UnprocessedKeys` (get) or `UnprocessedItems` (write) into the next request.
+For example, a counted loop that replaces the request with the returned subset
+and sleeps before retrying avoids the warning. A branch that can continue
+before the delay prevents that proof.
+
+A caller can return the response after an error guard. When leftovers
+are nonempty, surface a failure (raise, panic or return an error), return
+the leftovers or retry them. A break, continue, bare return or return of
+nil or None alone drops the work. When the pending set is empty, breaking
+or returning safely ends the retry loop. An unused result is a
+discard. Passing the result to an opaque helper leaves its handling unproven.
+A limit supplied at runtime can be valid even when the checker cannot prove
+its value. Indexed chunks can differ between iterations.
+
+Go transaction comparisons retain the types of literal string, number
+and readable binary values. A string `"1"` and a number `1` identify
+different targets.
+
+Go can check inline keys and items for a configured tenant attribute
+and writes for a configured TTL attribute. An imported type or a struct
+with promoted methods could be a DynamoDB client. The Go check can rule
+out a receiver when it traces the type to a concrete same-file struct
+without embedded fields.
+
+### Batch outcomes and receiver origins
+
+The saved `native-outcomes/exits.{go,py,js}` examples iterate over independent batches. Each branch runs with nonempty leftovers. “Discard” means a finding, “handled” means the caller gets the data or a failure, and “unproven” means the checker cannot verify handling. The TypeScript column records the current adapter's output on JavaScript. “Quiet” means no diagnostic even though handling is unclear or the items are lost.
+
+| Branch action | Go | Python | TypeScript |
+| --- | --- | --- | --- |
+| Break | Discard | Discard | Quiet |
+| Continue | Discard | Discard | Quiet |
+| Bare return | Discard | Discard | Discard |
+| Return nil, None or null | Discard | Discard | Quiet |
+| Return an explicit error | Handled | Handled | Handled |
+| Return leftovers | Handled | Handled | Handled |
+| Raise or throw | See panic | Handled | Handled |
+| Panic | Handled | See raise | See throw |
+| Log only | Unproven | Unproven | Quiet |
+| Call a callback | Unproven | Unproven | Quiet |
+| Return an opaque helper result | Unproven | Unproven | Quiet |
+
+In `native-outcomes/receivers.{go,py,js}` each call has DynamoDB evidence but no traceable client construction. “Unknown” means an `unanalyzable` report. Inheritance models embedding and structural types model interfaces where appropriate.
+
+| Receiver origin | Go | Python | TypeScript |
+| --- | --- | --- | --- |
+| Parameter | Unknown | Unknown | Unknown |
+| Field | Unknown | Unknown | Unknown |
+| Embedded or inherited | Unknown | Unknown | Unknown |
+| Interface or protocol | Unknown | Unknown | Unknown |
+| Imported type | Unknown | Unknown | Unknown |
+| Alias of unknown client | Unknown | Unknown | Unknown |
+| Factory result | Unknown | Unknown | Unknown |
 
 ## Why and when
 

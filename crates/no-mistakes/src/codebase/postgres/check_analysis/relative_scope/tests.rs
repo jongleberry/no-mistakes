@@ -137,6 +137,7 @@ fn files_without_relative_candidates_are_left_untouched() {
                         pending_imported: Vec::new(),
                         imported_call_lines: Default::default(),
                         source_comment_spans: Vec::new(),
+                        rust: None,
                         fragments: Vec::new(),
                         fragment_variants: Vec::new(),
                         fragment_sites: Vec::new(),
@@ -166,6 +167,10 @@ fn files_without_relative_candidates_are_left_untouched() {
         &sources,
         None,
         &mut files,
+        crate::codebase::postgres_analysis::LiteralSupport {
+            facts: FileIdMap::default(),
+            load: &|_| None,
+        },
     );
     let stored = &files.get(&path).expect("file").postgres().embedded_sql[0].1;
     assert_eq!(stored.calls.len(), 1);
@@ -202,6 +207,10 @@ fn unproven_member_queries_without_relative_candidates_use_the_warning_line() {
             &sources,
             None,
             &mut files,
+            crate::codebase::postgres_analysis::LiteralSupport {
+                facts: FileIdMap::default(),
+                load: &|_| None,
+            },
         )
     });
     assert_eq!(count, 2, "overlapping profiles count each span once");
@@ -226,6 +235,10 @@ fn unproven_member_queries_without_relative_candidates_use_the_warning_line() {
             &sources,
             None,
             &mut files,
+            crate::codebase::postgres_analysis::LiteralSupport {
+                facts: FileIdMap::default(),
+                load: &|_| None,
+            },
         )
     });
     assert_eq!(quiet_count, 2);
@@ -293,6 +306,10 @@ fn missing_source_keeps_an_unsuppressed_relative_member() {
         &SourceStore::new(inventory),
         None,
         &mut files,
+        crate::codebase::postgres_analysis::LiteralSupport {
+            facts: FileIdMap::default(),
+            load: &|_| None,
+        },
     );
     assert_eq!(count, 1, "unreadable source must not suppress the span");
 }
@@ -313,6 +330,7 @@ fn embedded_facts(path: &Path, spans: Vec<(u32, u32)>) -> EmbeddedSqlFileFacts {
         pending_imported: Vec::new(),
         imported_call_lines: Default::default(),
         source_comment_spans: Vec::new(),
+        rust: None,
         fragments: Vec::new(),
         fragment_variants: Vec::new(),
         fragment_sites: Vec::new(),

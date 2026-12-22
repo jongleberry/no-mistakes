@@ -7,7 +7,7 @@ const EXPECTED_IMPORTS: usize = 66;
 const EXPECTED_ENQUEUES: usize = 7;
 const EXPECTED_WORKERS: usize = 6;
 const EXPECTED_ROUTES: usize = 89;
-const EXPECTED_EDGES: usize = 481;
+const EXPECTED_EDGES: usize = 473;
 const EXPECTED_QUEUE_EDGES: usize = 266;
 const EXPECTED_GLOB_MATCHES: usize = 263;
 
@@ -17,6 +17,7 @@ fn language_frontend_adapters_drive_production_collectors() {
     let facts = collect_language_frontend_facts(&fixture);
     let edges = collect_language_frontend_edges(&fixture);
     let globs = match_language_frontend_queue_globs(&fixture);
+    assert_distinct_edges(&fixture);
     assert_eq!(
         facts,
         LanguageFrontendSummary {
@@ -87,4 +88,26 @@ fn queue_glob_match_evaluates_enqueue_and_worker_lists_independently() {
         enqueue_only + worker_only,
         "independent list evaluation must union disjoint enqueue and worker matches"
     );
+}
+
+fn assert_distinct_edges(fixture: &LanguageFrontendFixture) {
+    let raw = collect_language_frontend_edges_for_bench(LanguageFrontendEdgeRequest {
+        root: &fixture.root,
+        all_files: &fixture.files,
+        languages: &fixture.languages,
+        queue_enqueues: &fixture.queue_enqueues,
+        queue_workers: &fixture.queue_workers,
+        queue_cluster: fixture.queue_cluster.clone(),
+    });
+    let distinct: std::collections::HashSet<_> = raw.into_iter().collect();
+    let mut triples: Vec<_> = distinct
+        .iter()
+        .map(|(from, to, kind)| {
+            let from = from.display_name(&fixture.root).replace('\\', "/");
+            let to = to.display_name(&fixture.root).replace('\\', "/");
+            format!("{from}\t{to}\t{kind:?}")
+        })
+        .collect();
+    triples.sort();
+    insta::assert_snapshot!("language_frontend_edges", triples.join("\n"));
 }

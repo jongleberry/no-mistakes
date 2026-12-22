@@ -313,6 +313,10 @@ fn install_failure_cleanup(identity: PathBuf) -> (Arc<[AtomicI32; 2]>, AbortClea
                 }
                 std::thread::sleep(Duration::from_millis(10));
             }
+            #[expect(
+                clippy::exit,
+                reason = "The cleanup thread must fail the isolated helper after reaping children"
+            )]
             std::process::exit(1);
         }
     });

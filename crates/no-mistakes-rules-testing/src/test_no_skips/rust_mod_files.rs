@@ -1,4 +1,5 @@
 use super::rust::RustFileFacts;
+use super::rust_children::ModuleStep;
 use super::rust_mod_paths::candidate_paths;
 use no_mistakes_invocation::platform::path::normalize_os_path;
 use std::collections::{HashMap, HashSet};
@@ -10,6 +11,7 @@ pub(super) type ModuleBindings = HashMap<String, Vec<(Vec<String>, bool)>>;
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct ModuleScope {
+    pub(super) children: HashMap<String, Vec<usize>>,
     pub(super) bindings: ModuleBindings,
     pub(super) globs: Vec<(Vec<String>, bool)>,
 }
@@ -22,6 +24,7 @@ pub enum RustModuleLoadError {
 
 #[derive(Debug, Clone)]
 pub(super) struct ExternalModDecl {
+    pub(super) item: usize,
     pub(super) ident: String,
     pub(super) explicit_path: Option<String>,
 }
@@ -29,7 +32,7 @@ pub(super) struct ExternalModDecl {
 #[derive(Debug, Clone, Default)]
 pub(super) struct RustModuleFacts {
     pub(super) scope: ModuleScope,
-    pub(super) inline_mods: Vec<(String, RustModuleFacts)>,
+    pub(super) inline_mods: Vec<(ModuleStep, RustModuleFacts)>,
     pub(super) external_mods: Vec<ExternalModDecl>,
 }
 
@@ -42,7 +45,7 @@ pub(super) struct LoadedExternalModule {
 impl RustModuleFacts {
     pub(super) fn from_items(items: &[Item]) -> Self {
         let mut facts = Self::default();
-        for item in items {
+        for (position, item) in items.iter().enumerate() {
             match item {
                 Item::Use(import) => {
                     let exported = !matches!(import.vis, Visibility::Inherited);
@@ -50,10 +53,19 @@ impl RustModuleFacts {
                 }
                 Item::Mod(module) => {
                     let ident = module.ident.to_string();
+                    facts
+                        .scope
+                        .children
+                        .entry(ident.clone())
+                        .or_default()
+                        .push(position);
                     if let Some((_, inner)) = &module.content {
-                        facts.inline_mods.push((ident, Self::from_items(inner)));
+                        facts
+                            .inline_mods
+                            .push((ModuleStep::new(ident, position), Self::from_items(inner)));
                     } else {
                         facts.external_mods.push(ExternalModDecl {
+                            item: position,
                             ident,
                             explicit_path: explicit_mod_path(&module.attrs),
                         });

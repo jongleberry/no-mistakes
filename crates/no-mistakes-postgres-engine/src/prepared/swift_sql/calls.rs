@@ -59,7 +59,7 @@ impl Collector<'_> {
                 Some(first) => Some(first),
                 None => Some("$0"),
             };
-            self.set_binding(target, Some(binding), &mut lambda_scope);
+            self.set_binding(target, Some(binding), None, &mut lambda_scope);
         }
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {

@@ -3,6 +3,7 @@ use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
+mod rust_gap;
 mod verdicts;
 mod versions;
 pub(super) fn scan_with_sources(
@@ -23,8 +24,17 @@ pub(super) fn scan_with_sources(
     let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);
     for path in files
         .iter()
-        .filter(|path| crate::codebase::dependencies::extract::is_indexable(path))
+        .filter(|path| {
+            crate::codebase::dependencies::extract::is_indexable(path)
+                || crate::codebase::postgres::prepared::rust_sql::supports(path, &opts.embedded)
+        })
     {
+        let rel = relative_slash_path(root, path);
+        if crate::codebase::postgres::prepared::rust_sql::supports(path, &opts.embedded)
+            && rust_gap::handle(facts, sources, path, opts, &rel, &mut findings)
+        {
+            continue;
+        }
         let file = prepared
             .embedded_sql(path, &opts.embedded)
             .with_context(|| {
@@ -33,7 +43,6 @@ pub(super) fn scan_with_sources(
                     path.display()
                 )
             })?;
-        let rel = relative_slash_path(root, &file.path);
         let source =
             no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path)
                 .unwrap_or_default();

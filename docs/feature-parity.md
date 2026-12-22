@@ -1,4 +1,4 @@
-<!-- cspell:ignore psycopg executemany npgsql postgresnio xcstrings stringsdict resx -->
+<!-- cspell:ignore psycopg executemany npgsql postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan -->
 
 # Feature Parity
 
@@ -26,7 +26,7 @@ async Node `check()`, and `analyzeProject()` check reports.
 
 The PostgreSQL statement family also checks configured Rust SQLx functions
 and inline SQLx query macros through CLI `check` and async Node `check()`. Bounded statements, explicit columns,
-no offset, transformed UUID predicates, statement and shape policies, required predicates, grouping, duplicate keyed lookups, test mutation, conflict ordering, and idempotent inserts share the prepared PostgreSQL
+no offset, transformed UUID predicates, statement and shape policies, required predicates, grouping, duplicate keyed lookups, test mutation, conflict ordering, idempotent inserts, generated column writes, and JSON relation IDs share the prepared PostgreSQL
 statement facts used for SQL files and TypeScript and JavaScript executors.
 `postgres-lock-written-rows-only` and `postgres-require-query-annotation` also
 prove awaited Rust SQLx execution on a pool, a connection, or a borrowed
@@ -45,12 +45,16 @@ second await still counts as an execution for the annotation rule. See [Rust SQL
 
 The same four PostgreSQL statement rules also check
 [configured Python executors](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#python-psycopg-executors),
-[configured C# Npgsql commands and transactions](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#c-npgsql-executors),
-and [configured Swift PostgresNIO connection closures](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#swift-postgresnio-executors)
+[configured C# Npgsql construction chains, commands, and transactions](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#c-npgsql-executors),
+and [configured Swift PostgresNIO direct client calls and connection closures](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#swift-postgresnio-executors)
 through the CLI and async Node API. This covers SQL literals on proven
-PostgreSQL driver connections, cursors, commands, and scoped closures.
+PostgreSQL driver clients, connections, cursors, commands, and scoped closures.
 C# and Swift retain configured calls with unproven receivers as unresolved SQL.
-An explicit null Npgsql transaction leaves a proven connection usable.
+A receiver produced only by an unrecognized constructor, factory, or method is
+kept when its evidence matches `executorFactoryNames` or `executorTypeNames`,
+or when a proven driver annotation establishes it; unrelated factory-produced
+receivers are not treated as PostgreSQL. An explicit null Npgsql transaction
+leaves a proven connection usable.
 
 The [check baseline](configuration/baseline-ratchet.md) tracks PostgreSQL
 analysis gaps from configured SQL files and TypeScript, JavaScript, Rust SQLx,
@@ -195,7 +199,11 @@ TS/JS [`queue-no-enqueue-in-transaction`](rules/queue-no-enqueue-in-transaction.
 reports direct calls to configured queue publishers in inline transaction
 callbacks or while scoped transaction handles are live. Rust, CLI `check`,
 async Node `check()`, and `analyzeProject()` check reports share the same
-call identity, transaction scope, and suppression.
+call identity, transaction scope, and suppression. Python `boto3` DynamoDB
+operations (`languages: ["python"]`) and Celery transaction enqueue checks
+(`beginTransactions` with `celery` `delay`/`apply_async`/`send_task`) share
+one request-scoped Python AST parse across CLI `check`, async Node `check()`,
+and `analyzeDynamodb()`.
 Configured inline callbacks also cover Rails Sidekiq and Active Job, Laravel
 dispatch, and direct Go kafka-go and Rust Kafka submissions with literal
 broker and topic identities. These checks leave queue graph extraction unchanged.
@@ -544,7 +552,7 @@ references, extracts lowercase function/method/call references (plus Rust
 `delegate`/members), and supports `symbols --mode signature-impact`. `effects`
 explicitly rejects non-TS/JS entry files.
 Playwright, React, Next.js fetches, and applying every remaining rule family to every language it
-can (beyond the 14 shipped Rust SQLx and 4 shipped Python psycopg PostgreSQL rules, tracked in
+can (beyond the 19 shipped Rust SQLx and 4 shipped Python psycopg PostgreSQL rules, tracked in
 [#8229](https://github.com/jongleberry/no-mistakes/issues/8229)) are later work. Aside from the
 shipped `no-mistakes swift importers|test-targets` CLI (and its N-API / `analyzeProject` bindings),
 no additional per-language CLIs are planned: one `no-mistakes` invocation analyzes every
@@ -559,7 +567,7 @@ per-language surface when those stacks are configured.
 | Domain                  | Module graph                                   | Test plan                                                                | HTTP routes                                                                             | Queues                                                                            | Status                           |
 | ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------- |
 | TypeScript / JavaScript | yes                                            | Vitest, Playwright, Jest, Bun, Node                                      | Express, Hono, Koa, Fastify, NestJS, Bun, Next.js, Remix file routes                    | BullMQ, glide-mq; Kafka static topics                                             | shipped (tRPC procedures opt-in) |
-| Swift                   | `swift-import`, `swift-ref`, `swift-package`   | `tests plan swift`, semantic `Package.swift` / `Package.resolved` impact | opt-in Vapor/Hummingbird routes (`projects.*.routes`); client `http` edges | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
+| Swift                   | `swift-import`, `swift-ref`, `swift-package`   | `tests plan swift`, semantic `Package.swift` / `Package.resolved` impact, opt-in Xcode `.xcodeproj` / `.xcworkspace` / `.xctestplan` (`xcodebuild test`) | opt-in Vapor/Hummingbird routes (`projects.*.routes`); client `http` edges | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
 | .NET / C#               | `dotnet-using`, `dotnet-ref`, `dotnet-project` | `tests plan dotnet`, semantic project / central NuGet / lock impact      | ASP.NET minimal APIs (`MapGroup`, helpers) + `[Route]`/`[HttpGet]` AST + `HttpClient` AST | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
 | Python, Django, Celery  | `python-import`, `python-ref`                  | `tests plan python`                                                      | Django `path(`, Flask, FastAPI                                                          | Celery `.delay(` / `@shared_task`                                                 | shipped (v1 extractors + plan)   |
 | Go, Asynq               | `go-import`, `go-ref`, `go-implements`         | `tests plan go`                                                          | net/http (incl. Go 1.22 verbs), Chi `.Route`/`.Mount`, Gin, Echo, Fiber AST + `net/http` client AST | Asynq `NewTask` / `HandleFunc`; Kafka static topics                               | shipped (v1 + HTTP + test lint)  |
@@ -1087,15 +1095,18 @@ and `symbols --mode signature-impact` answer from `syn`-backed declarations and
 references (with syntax-masked fallback when a file fails to parse), covering
 lowercase `pub fn`, `pub const`, `pub static`, `pub use`, and `macro_rules!`
 while excluding string literals and doc comments. `Cargo.lock` diffs participate in
-`lockfile diff`. Fourteen PostgreSQL rules (`postgres-bounded-statements`,
+`lockfile diff`. Nineteen PostgreSQL rules (`postgres-bounded-statements`,
 `postgres-explicit-columns`, `postgres-no-offset`,
 `postgres-no-transformed-uuid-predicates`, `postgres-lock-written-rows-only`,
 `postgres-sql-statement-policy`, `postgres-required-predicates`,
 `postgres-sql-shape-policy`, `postgres-grouping-not-aggregation`, `postgres-no-duplicate-keyed-lookups`, `postgres-no-test-state-mutation`,
 `postgres-conflict-ordering`, `postgres-idempotent-insert`,
-and `postgres-require-query-annotation`) are shipped for configured Rust SQLx
+`postgres-no-generated-column-writes`, `postgres-json-relation-ids`,
+`postgres-require-query-annotation`, `postgres-lock-inventory`,
+`postgres-lock-reason`, and `postgres-lock-ordering`) are shipped for configured Rust SQLx
 executors; remaining PostgreSQL rules over Rust SQL
-(catalog provenance in #8292, identifiers in #8293 and lock analysis in #8294) are later work.
+(identifiers in #8293) are later work. Lock acquisition order
+across awaited helpers is not analyzed; it needs its own cross-helper analysis.
 There is no dedicated `no-mistakes rust` CLI.
 
 | Feature          | TS/JS reference     | Rust equivalent                                                                                                                                                                                                                                                                                                      |
@@ -1108,7 +1119,7 @@ There is no dedicated `no-mistakes rust` CLI.
 | HTTP clients     | `fetch` `http` edge | `reqwest::get` / `reqwest::Client::new().get` static literals; computed URLs are non-edges                                                                                                                                                                                                                           |
 | Queues           | BullMQ              | declined: no Rust job facts; Kafka static topics                                                                                                                                                                                                                                                                     |
 | Lockfile         | npm-family          | `Cargo.lock` name, version, and checksum (`lockfile diff`)                                                                                                                                                                                                                                                           |
-| Checks           | `unique-exports`    | `rust-*` filesystem rules, `coverage-patch`, `complexity`, `crap`, `duplication`, `test-correspondence`, `test-no-live-repository-scan`, `dynamodb-access-safety`, `query-reached-per-item`, and 14 Rust SQLx PostgreSQL rules                                                                                          |
+| Checks           | `unique-exports`    | `rust-*` filesystem rules, `coverage-patch`, `complexity`, `crap`, `duplication`, `test-correspondence`, `test-no-live-repository-scan`, `dynamodb-access-safety`, `query-reached-per-item`, and 19 Rust SQLx PostgreSQL rules                                                                                          |
 
 The Rust fact pass records no language-specific queue jobs. Rust files
 selected by a queue glob are still eligible for the shared Kafka scanner.
@@ -1850,9 +1861,10 @@ check reports share the same static Oxlint, flat and legacy ESLint, and Biome co
 The opt-in [`dynamodb-access-safety`](rules/dynamodb-access-safety.md) rule, [`dynamodb analyze`](cli/dynamodb-analyze.md), and async `analyzeDynamodb()` share static AWS SDK DynamoDB fact extraction and validation across Rust (`aws-sdk-dynamodb`) and TypeScript/JavaScript (`@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`) without requiring live AWS credentials.
 
 C# (Amazon.DynamoDBv2) and Swift (AWSDynamoDB) support local Scan, Query and GetItem requests and async Query and Scan pagination. Write, transaction and retry proofs remain outside these read adapters.
-Go SDK v2 support covers direct `Scan`, `Query`, and `GetItem` calls on local
+Go SDK v2 support covers direct reads, writes, batches and transactions on local
 clients built with `dynamodb.New` or `NewFromConfig`. Inline input literals
 supply table, index, key condition, filter, limit and consistency facts.
+Go and Python recognize counted loops that retry only the returned batch subset after a delay.
 Go requires explicit rule selection. The check flags an unbounded `HasMorePages`
 loop whose only statement fetches the next page. Other loops and wrappers
 do not establish safety. Other native SDKs remain unsupported.

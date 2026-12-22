@@ -7,6 +7,7 @@ use super::CheckFileFacts;
 use crate::codebase::postgres::embedded::{
     EmbeddedSqlFileFacts, ExportedLiterals, ImportKind, ImportRequest, ImportedLiterals,
 };
+use crate::codebase::postgres_analysis::LiteralSupport;
 use crate::codebase::ts_source::{FileIdMap, SourceStore};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -35,6 +36,7 @@ pub(super) fn has_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {
 pub(super) fn project(
     files: &mut FileIdMap<CheckFileFacts>,
     sources: &SourceStore,
+    mut support: LiteralSupport<'_>,
     resolve: impl Fn(&str, &Path) -> Option<PathBuf>,
 ) {
     let mut pending = Vec::new();
@@ -45,7 +47,7 @@ pub(super) fn project(
                     .requests
                     .iter()
                     .filter_map(|request| {
-                        let found = follow(files, path, request, &resolve)?;
+                        let found = follow(files, &mut support, path, request, &resolve)?;
                         Some((request.clone(), found))
                     })
                     .collect();
@@ -55,6 +57,7 @@ pub(super) fn project(
             }
         }
     }
+    let support = &support.facts;
     let mut string_lists = BTreeMap::<PathBuf, BTreeSet<String>>::new();
     let mut object_lists = BTreeMap::<PathBuf, BTreeSet<String>>::new();
     for (_, _, found) in &pending {
@@ -79,31 +82,15 @@ pub(super) fn project(
     let written_strings = if string_lists.is_empty() {
         BTreeSet::new()
     } else {
-        written_exporters(files, sources, &string_lists, true, &resolve)
+        written_exporters(files, sources, support, &string_lists, true, &resolve)
     };
     let written_objects = if object_lists.is_empty() {
         BTreeSet::new()
     } else {
-        written_exporters(files, sources, &object_lists, false, &resolve)
+        written_exporters(files, sources, support, &object_lists, false, &resolve)
     };
     for (path, profile, found) in pending {
-        let mut literals = ImportedLiterals::default();
-        for (request, (origin, _, resolved)) in found {
-            match (request.kind, resolved) {
-                (ImportKind::Type | ImportKind::Query, Resolved::Values(values)) => {
-                    literals.insert(&request, values);
-                }
-                (ImportKind::Filter | ImportKind::Find, Resolved::Values(values))
-                    if !written_strings.contains(&origin) =>
-                {
-                    literals.insert(&request, values);
-                }
-                (ImportKind::Find, Resolved::Rows(rows)) if !written_objects.contains(&origin) => {
-                    literals.insert_rows(&request, rows);
-                }
-                _ => {}
-            }
-        }
+        let literals = build_literals(found, &written_strings, &written_objects);
         if !literals.is_empty() {
             if let Some((_, facts)) = files
                 .get_mut(&path)
@@ -117,12 +104,41 @@ pub(super) fn project(
             }
         }
     }
-    export_trust::project(files, sources, resolve);
+    export_trust::project(files, sources, support, resolve);
+}
+
+fn build_literals(
+    found: Vec<(ImportRequest, Found)>,
+    written_strings: &BTreeSet<PathBuf>,
+    written_objects: &BTreeSet<PathBuf>,
+) -> ImportedLiterals {
+    let mut literals = ImportedLiterals::default();
+    for (request, (origin, _, resolved)) in found {
+        match (request.kind, resolved) {
+            (
+                ImportKind::Type | ImportKind::Query | ImportKind::Const,
+                Resolved::Values(values),
+            ) => {
+                literals.insert(&request, values);
+            }
+            (ImportKind::Filter | ImportKind::Find, Resolved::Values(values))
+                if !written_strings.contains(&origin) =>
+            {
+                literals.insert(&request, values);
+            }
+            (ImportKind::Find, Resolved::Rows(rows)) if !written_objects.contains(&origin) => {
+                literals.insert_rows(&request, rows);
+            }
+            _ => {}
+        }
+    }
+    literals
 }
 
 /// Join what the fact pass read from each module along the re-export chain.
 fn follow(
     files: &FileIdMap<CheckFileFacts>,
+    support: &mut LiteralSupport<'_>,
     from: &Path,
     request: &ImportRequest,
     resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
@@ -130,7 +146,18 @@ fn follow(
     let mut path = resolve(&request.specifier, from)?;
     let mut name = request.imported.clone();
     for _ in 0..DEPTH {
-        let evidence = files.get(&path)?.postgres().importer_evidence.as_ref()?;
+        let evidence = files
+            .get(&path)
+            .or_else(|| {
+                if !support.facts.contains_key(&path) {
+                    let facts = (support.load)(&path)?;
+                    support.facts.insert(path.clone(), facts);
+                }
+                support.facts.get(&path)
+            })?
+            .postgres()
+            .importer_evidence
+            .as_ref()?;
         match evidence.literals.get(&name, request.kind)? {
             ExportedLiterals::Values(values) => {
                 return Some((path, name, Resolved::Values(values.clone())));

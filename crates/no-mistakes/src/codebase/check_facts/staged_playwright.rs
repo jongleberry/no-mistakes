@@ -156,14 +156,17 @@ pub(super) fn collect_with_precollected_ts_sources_and_session(
         );
         integration_runner_configs
     });
-    super::playwright_provenance::project(session, root, &sources, &plan, &mut ts);
-    let unproven_member_query_sql = (crate::codebase::postgres_analysis::hooks().project)(
-        session.session,
+    let (additional, spreads) = super::collect::remaining::prepare(
+        session,
         root,
         &sources,
-        plan.query_annotation_catalog.as_deref(),
+        &plan,
+        supplemental_call_sites,
         &mut ts,
     );
+    super::playwright_provenance::project(session, root, &sources, &plan, &mut ts);
+    let unproven_member_query_sql =
+        super::collect::project_sql(session, root, &plan, &sources, &mut ts);
     let integration_route_links = (playwright_hooks::hooks().route_links)(
         root,
         &plan,
@@ -180,7 +183,7 @@ pub(super) fn collect_with_precollected_ts_sources_and_session(
         graph_files_complete,
         plan,
         has_indexable_graph_only,
-        files_discovered: partitions.files_discovered,
+        files_discovered: partitions.files_discovered + additional,
         ts,
         playwright_source_files: playwright.source_files(),
         playwright_test_files_by_project: playwright.test_files_by_project(),
@@ -188,6 +191,7 @@ pub(super) fn collect_with_precollected_ts_sources_and_session(
         playwright_matcher_warnings: playwright.matcher_warnings(),
         integration_runner_configs,
     });
+    map.vitest_exclude_imports = spreads;
     map.unproven_member_query_sql = unproven_member_query_sql;
     map
 }

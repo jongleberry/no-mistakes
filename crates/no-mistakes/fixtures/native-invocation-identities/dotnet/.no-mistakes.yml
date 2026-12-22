@@ -1,0 +1,6 @@
+version: 2
+tests:
+  dotnet:
+    projects:
+      App:
+        project: src/App/App.csproj

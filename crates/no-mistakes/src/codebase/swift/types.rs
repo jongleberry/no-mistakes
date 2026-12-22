@@ -10,6 +10,19 @@ pub(crate) struct SwiftPackageFacts {
     pub local_package_bindings: BTreeMap<String, String>,
     pub products: BTreeMap<String, Vec<String>>,
     pub targets: BTreeMap<String, SwiftTargetFacts>,
+    pub xcode: Option<super::xcode::SwiftXcodeOrigin>,
+}
+
+impl SwiftPackageFacts {
+    /// Unique path key for this package or Xcode project: the `.xcodeproj`
+    /// path for Xcode projects (since sibling `.xcodeproj` bundles share a
+    /// `package_root`) and `package_root` for SwiftPM packages.
+    pub(crate) fn identity_path(&self) -> &std::path::Path {
+        self.xcode
+            .as_ref()
+            .map(|origin| origin.project_path.as_path())
+            .unwrap_or(self.package_root.as_path())
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -23,6 +36,7 @@ pub(crate) struct SwiftTargetFacts {
     pub roots: Vec<PathBuf>,
     pub sources: Option<Vec<PathBuf>>,
     pub exclude: Vec<PathBuf>,
+    pub root_excludes: BTreeMap<PathBuf, Vec<PathBuf>>,
     pub members: Vec<PathBuf>,
 }
 
@@ -45,6 +59,7 @@ pub(crate) struct SwiftFileFacts {
     pub endpoint_paths: Vec<String>,
     pub routes: Vec<NativeRouteFact>,
     pub http_call_facts: Vec<NativeHttpCallFact>,
+    pub invocations: super::source::invocations::SwiftFileInvocations,
     pub exports: super::exports::SwiftExportFacts,
 }
 
@@ -55,4 +70,6 @@ pub(crate) struct SwiftFactMap {
     pub declarations: HashMap<String, BTreeSet<PathBuf>>,
     pub files_by_target: HashMap<String, BTreeSet<PathBuf>>,
     pub unread_files: BTreeSet<PathBuf>,
+    pub invocations_collected: bool,
+    pub xcode_diagnostics: Vec<super::xcode::SwiftXcodeDiagnostic>,
 }

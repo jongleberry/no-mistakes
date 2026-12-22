@@ -1,7 +1,7 @@
 # `dynamodb`
 
-DynamoDB analysis extracts SDK access patterns across Rust, Go, C#, Swift and TypeScript and
-evaluates cost and concurrency metrics without contacting AWS.
+DynamoDB analysis extracts SDK access patterns across Rust, Go, C#, Swift, Python and
+TypeScript and evaluates cost and concurrency metrics without contacting AWS.
 
 | Topic | Outcome |
 | --- | --- |

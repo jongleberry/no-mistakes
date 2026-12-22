@@ -29,6 +29,7 @@ fn verdict_recording_errors_when_embedded_path_has_no_statement_facts() {
             pending_imported: Vec::new(),
             imported_call_lines: Default::default(),
             source_comment_spans: Vec::new(),
+            rust: None,
             fragments: Vec::new(),
             fragment_sites: Vec::new(),
             fragment_variants: Vec::new(),

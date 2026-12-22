@@ -197,13 +197,12 @@ fn dependents_cli_covers_mixed_symbol_and_plain_entrypoints() {
 
     assert!(output.status.success());
     let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    let paths: Vec<_> = json["files"]
+    assert!(json["files"]
         .as_array()
         .unwrap()
         .iter()
         .filter_map(|file| file["path"].as_str())
-        .collect();
-    assert!(paths.contains(&"uses-alpha.mts"));
+        .any(|path| path == "uses-alpha.mts"));
 }
 
 #[test]

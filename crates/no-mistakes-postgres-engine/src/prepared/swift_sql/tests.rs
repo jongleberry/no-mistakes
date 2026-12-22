@@ -120,11 +120,19 @@ fn unresolved_factory_receiver() {
         "../../../../../test-cases/swift-postgresnio/Factory.swift"
     ))
     .unwrap();
-    assert_eq!(calls.len(), 1);
-    for call in calls {
+    assert_eq!(calls.len(), 3);
+    for call in &calls {
         assert_eq!(call.kind, EmbeddedSqlKind::Dynamic);
         assert!(call.sql_text.is_none());
+        assert!(call
+            .unproven_receiver_evidence
+            .as_ref()
+            .is_some_and(|evidence| evidence.factory_names.contains("makeConnection")));
     }
+    assert!(calls[1]
+        .unproven_receiver_evidence
+        .as_ref()
+        .is_some_and(|evidence| evidence.factory_names.contains("prepare")));
 }
 
 #[test]
@@ -138,7 +146,7 @@ fn retains_unproven_executors() {
         .filter(|call| call.kind == EmbeddedSqlKind::Dynamic)
         .map(|call| call.line)
         .collect();
-    assert_eq!(lines, [4, 5, 6, 7, 9, 13, 14, 15, 16, 16, 18]);
+    assert_eq!(lines, [4, 5, 6, 9, 13, 14, 15, 16, 16, 18]);
 }
 
 #[test]
@@ -203,5 +211,116 @@ fn loop_restores_receiver_and_literal() {
             Some("SELECT 5"),
             Some("SELECT 4 OFFSET 4"),
         ]
+    );
+}
+
+#[test]
+fn annotated_declarations_and_bare_factory_calls() {
+    let source = r#"
+import PostgresNIO
+
+func annotated(cfg: PostgresClientConfiguration, logger: Logger) async throws {
+    let client: PostgresClient = PostgresClient(configuration: cfg)
+    try await client.withConnection { conn in
+        _ = try await conn.query("SELECT 1 OFFSET 1", logger: logger)
+    }
+
+    let direct: PostgresConnection = connectDirect()
+    _ = try await direct.query("SELECT 2 OFFSET 2", logger: logger)
+
+    let mystery: MysteryConnection = makeConnection()
+    try await mystery.withConnection { conn in
+        _ = try await conn.query("SELECT 3 OFFSET 3", logger: logger)
+    }
+}
+"#;
+    let calls = extract(source).unwrap();
+    assert_eq!(calls.len(), 3);
+    assert_eq!(calls[0].kind, EmbeddedSqlKind::Inline);
+    assert_eq!(calls[0].sql_text.as_deref(), Some("SELECT 1 OFFSET 1"));
+    assert_eq!(calls[1].kind, EmbeddedSqlKind::Inline);
+    assert_eq!(calls[2].kind, EmbeddedSqlKind::Dynamic);
+    let evidence = calls[2]
+        .unproven_receiver_evidence
+        .as_ref()
+        .expect("mystery connection keeps receiver evidence");
+    assert!(evidence.factory_names.contains("makeConnection"));
+    assert!(evidence.type_names.contains("MysteryConnection"));
+}
+
+#[test]
+fn review_binding_chains_annotations_and_reassignment() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/swift-postgresnio/Review.swift"
+    ))
+    .unwrap();
+    assert_eq!(calls.len(), 13);
+
+    assert_eq!(calls[0].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[0].sql_text, None);
+    assert!(calls[0]
+        .unproven_receiver_evidence
+        .as_ref()
+        .is_some_and(|evidence| evidence.factory_names.contains("makeCache")));
+
+    assert_eq!(calls[1].kind, EmbeddedSqlKind::Inline);
+    assert_eq!(calls[1].sql_text.as_deref(), Some("SELECT 2 OFFSET 2"));
+
+    assert_eq!(calls[2].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[2].unproven_receiver_evidence, None);
+    assert_eq!(calls[3].kind, EmbeddedSqlKind::Inline);
+    assert_eq!(calls[3].sql_text.as_deref(), Some("SELECT 4 OFFSET 4"));
+    assert_eq!(calls[4].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[4].unproven_receiver_evidence, None);
+    assert_eq!(calls[5].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[5].unproven_receiver_evidence, None);
+    assert_eq!(calls[6].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[6].unproven_receiver_evidence, None);
+    let rooted = calls[7]
+        .unproven_receiver_evidence
+        .as_ref()
+        .expect("custom static type survives a previously driver-rooted value");
+    assert!(rooted.type_names.contains("DatabaseClient"));
+    assert!(rooted.factory_names.contains("makeDatabaseClient"));
+    let inferred_rooted = calls[8]
+        .unproven_receiver_evidence
+        .as_ref()
+        .expect("an unproven reassignment replaces heuristic chain proof");
+    assert!(inferred_rooted.type_names.is_empty());
+    assert!(inferred_rooted.factory_names.contains("makeDatabaseClient"));
+    assert_eq!(calls[9].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[9].unproven_receiver_evidence, None);
+    assert_eq!(calls[10].kind, EmbeddedSqlKind::Dynamic);
+    assert!(calls[10]
+        .unproven_receiver_evidence
+        .as_ref()
+        .is_some_and(|evidence| evidence.factory_names.contains("reconnect")));
+    let typed = calls[11]
+        .unproven_receiver_evidence
+        .as_ref()
+        .expect("variable reassignment keeps its declared type");
+    assert!(typed.type_names.contains("DatabaseClient"));
+    assert!(typed
+        .factory_names
+        .contains("makeReplacementDatabaseClient"));
+    assert_eq!(calls[12].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[12].unproven_receiver_evidence, None);
+}
+
+#[test]
+fn postgres_client_direct_executor_reads_sql() {
+    let source = r#"
+import PostgresNIO
+
+func direct(client: PostgresClient, logger: Logger) async throws {
+    _ = try await client.query("SELECT id FROM accounts OFFSET 10", logger: logger)
+}
+"#;
+    let calls = extract(source).unwrap();
+    assert_eq!(calls.len(), 1);
+    assert_eq!(calls[0].kind, EmbeddedSqlKind::Inline);
+    assert_eq!(
+        calls[0].sql_text.as_deref(),
+        Some("SELECT id FROM accounts OFFSET 10")
     );
 }

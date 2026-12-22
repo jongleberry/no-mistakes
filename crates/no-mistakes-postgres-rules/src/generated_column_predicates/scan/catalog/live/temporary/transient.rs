@@ -57,6 +57,10 @@ impl TemporaryCursor<'_> {
                 .filter(|k| k.starts_with("pg_temp."))
                 .cloned()
                 .collect();
+            #[expect(
+                clippy::needless_collect,
+                reason = "must release immutable borrow of self.temp_keys before refreshing keys"
+            )]
             for key in keys.union(&self.temp_keys).cloned().collect::<Vec<_>>() {
                 self.refresh_key(&key);
             }

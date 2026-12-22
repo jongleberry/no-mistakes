@@ -5,6 +5,7 @@ use std::path::Path;
 mod lexers;
 mod lookup;
 mod scan;
+mod statements;
 #[cfg(test)]
 mod tests;
 mod typescript;
@@ -32,6 +33,10 @@ pub struct CommentIndex {
     declarations: no_mistakes_postgres_engine::fx::FxHashMap<u32, u32>,
     call_ends: no_mistakes_postgres_engine::fx::FxHashMap<u32, (usize, usize)>,
     function_scope_changes: Vec<(u32, Option<u32>)>,
+    statements: Vec<(u32, u32)>,
+    block_opens: Vec<u32>,
+    siblings: Vec<no_mistakes_postgres_engine::prepared::rust_sql::call_sites::Sibling>,
+    lock_offsets: Vec<u32>,
 }
 
 impl CommentIndex {
@@ -58,6 +63,10 @@ impl CommentIndex {
             declarations: Default::default(),
             call_ends: Default::default(),
             function_scope_changes: Vec::new(),
+            statements: Vec::new(),
+            block_opens: Vec::new(),
+            siblings: Vec::new(),
+            lock_offsets: Vec::new(),
         }
     }
 
@@ -115,6 +124,21 @@ impl CommentIndex {
 pub struct LockSites {
     pub calls: Vec<u32>,
     pub origins: Vec<(u32, u32)>,
+}
+
+impl LockSites {
+    /// Every lock offset, sorted.
+    fn offsets(&self) -> Vec<u32> {
+        let mut all: Vec<u32> = self
+            .calls
+            .iter()
+            .copied()
+            .chain(self.origins.iter().map(|&(_, offset)| offset))
+            .collect();
+        all.sort_unstable();
+        all.dedup();
+        all
+    }
 }
 
 pub struct TsComments<'a> {

@@ -47,10 +47,7 @@ impl ScopeVisitor<'_> {
                     return;
                 };
                 let row = Row::from_iter([(String::new(), text.to_owned())]);
-                let rows = Arc::new(Rows {
-                    items: vec![row],
-                    count: 1,
-                });
+                let rows = Arc::new(Rows::plain(vec![row], 1));
                 self.domain_bind(
                     id.name.as_str(),
                     Domain {
@@ -103,9 +100,15 @@ impl ScopeVisitor<'_> {
             self.missing_domain(id.name.as_str(), reason);
             return;
         };
-        if rows.items.iter().all(|row| row.contains_key(field)) {
+        if rows.items.iter().all(|row| row.has_field(field)) {
+            // When any row defers the lookup key (imported const), keep all rows
+            // including potential duplicates as a sound over-approximation.
+            let has_deferred = rows
+                .items
+                .iter()
+                .any(|row| row.deferred.contains_key(field));
             // Only the first match for each key can ever be returned.
-            let rows = if rows.count == rows.items.len() {
+            let rows = if rows.count == rows.items.len() && !has_deferred {
                 let mut seen = std::collections::BTreeSet::new();
                 let items: Vec<_> = rows
                     .items
@@ -119,10 +122,7 @@ impl ScopeVisitor<'_> {
                 if items.is_empty() {
                     return;
                 }
-                Arc::new(Rows {
-                    count: items.len(),
-                    items,
-                })
+                Arc::new(rows.filtered(items))
             } else {
                 rows
             };

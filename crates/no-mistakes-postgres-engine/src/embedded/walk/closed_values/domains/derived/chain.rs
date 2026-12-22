@@ -126,26 +126,33 @@ pub(in super::super) fn shared_roots(
     array: &ArrayExpression<'_>,
     name: &str,
     all: &mut Vals,
+    consts: super::super::arrays::consts::Consts<'_>,
     source: &str,
     safe: &mut crate::fx::FxHashSet<u32>,
     chains: Chains,
 ) -> Shared {
-    let ctx = Ctx::new(all, source);
+    let ctx = Ctx::new(all, source)
+        .with_const_strings(consts.strings)
+        .with_import_names(consts.imports);
     let mut shares = Vec::new();
     let evaluated = array_values_by_element(array, &ctx, &mut shares);
+    let had_opaque = ctx.had_opaque();
     let mut pairs = Vec::new();
+    let mut revoked = false;
     for chain in chains.0 {
-        let revoke = evaluated.is_err() && chain.effects;
+        let revoke = (evaluated.is_err() || had_opaque) && chain.effects;
         if only_strings(all, &chain.root) {
             // Strings hold nothing to write through, but a callback that is
             // handed the array can still replace them.
             if revoke && chain.receiver {
                 safe.remove(&chain.span);
+                revoked = true;
             }
             continue;
         }
         if revoke {
             safe.remove(&chain.span);
+            revoked = true;
         }
         // An element that was never reached may share too.
         if shares.get(chain.element).copied().unwrap_or(true) {
@@ -154,12 +161,26 @@ pub(in super::super) fn shared_roots(
     }
     let failure = match evaluated {
         Ok(values) => {
+            let why = revoked.then(|| first_opaque(&values)).flatten();
             all.insert(name.to_string(), values);
-            None
+            why
         }
         Err(why) => Some(why),
     };
     Shared { pairs, failure }
+}
+
+fn first_opaque(values: &[Val]) -> Option<String> {
+    for value in values {
+        if let Val::Obj(fields) = value {
+            for (_, field) in fields {
+                if let Val::Opaque(why) = field {
+                    return Some(why.clone());
+                }
+            }
+        }
+    }
+    None
 }
 
 pub(in super::super) fn has_call_spread(array: &ArrayExpression<'_>) -> bool {

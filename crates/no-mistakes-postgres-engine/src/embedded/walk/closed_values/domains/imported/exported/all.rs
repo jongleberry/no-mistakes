@@ -22,6 +22,7 @@ impl ModuleLiterals {
                 ImportKind::Query,
                 ImportKind::Filter,
                 ImportKind::Find,
+                ImportKind::Const,
             ] {
                 if let Some(literals) = super::literals(&module, source, name, kind) {
                     found.insert((name.clone(), kind), literals);

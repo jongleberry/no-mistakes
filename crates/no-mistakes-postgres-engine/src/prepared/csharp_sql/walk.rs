@@ -1,6 +1,6 @@
 use super::super::literal_sql::CallCollector;
 use super::scope::{collect_file_shadows, invalidate_mutations, retain_unchanged};
-use super::types::{clean_ident, Binding, NpgsqlType, Scope, UsingScope};
+use super::types::{annotation_binding, clean_ident, Binding, Scope, ScopeEntry, UsingScope};
 use crate::EmbeddedSqlCall;
 use tree_sitter::Node;
 
@@ -79,20 +79,23 @@ impl<'a> Collector<'a> {
             if name.is_empty() {
                 continue;
             }
-            let binding = param
+            let ty = param
                 .child_by_field_name("type")
-                .and_then(|ty| self.state.source.get(ty.byte_range()))
-                .and_then(|raw| usings.resolve_type(raw))
-                .and_then(|kind| match kind {
-                    NpgsqlType::Connection => Some(Binding::Connection),
-                    NpgsqlType::DataSource => Some(Binding::DataSource),
-                    NpgsqlType::Transaction => Some(Binding::Transaction),
-                    NpgsqlType::Command => None,
-                });
+                .and_then(|ty| self.state.source.get(ty.byte_range()));
+            let binding = ty
+                .and_then(|raw| annotation_binding(raw, usings))
+                .or_else(|| ty.map(|_| Binding::Declared));
             scope.remove(name);
             if let Some(binding) = binding {
                 let stamp = self.next_stamp();
-                scope.insert(name.to_owned(), (binding, stamp));
+                scope.insert(
+                    name.to_owned(),
+                    ScopeEntry {
+                        binding,
+                        stamp,
+                        static_type: ty.map(|raw| raw.trim().to_owned()),
+                    },
+                );
             }
         }
     }

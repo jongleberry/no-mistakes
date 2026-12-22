@@ -18,6 +18,10 @@ impl CommentIndex {
             .map(|&byte| index.position(byte as usize))
             .collect();
         index.declarations.clone_from(&syntax.declarations);
+        index.statements.clone_from(&syntax.statements);
+        index.block_opens.clone_from(&syntax.block_opens);
+        index.siblings.clone_from(&syntax.siblings);
+        index.lock_offsets = locks.offsets();
         index.call_ends = syntax
             .call_ends
             .iter()
@@ -67,7 +71,7 @@ impl CommentIndex {
                 .flatten()
                 .map(|line| self.contiguous_above(line, eligible));
             for comment in comments
-                .iter()
+                .into_iter()
                 .filter(|c| eligible(c))
                 .chain(preceding.flatten())
             {
@@ -95,9 +99,13 @@ impl CommentIndex {
         &self,
         start: (usize, usize),
         offset: u32,
-    ) -> (&[CommentSpan], [Option<usize>; 2]) {
+    ) -> (Vec<&CommentSpan>, [Option<usize>; 2]) {
         let line = start.0;
-        let end = self.call_ends.get(&offset).copied().unwrap_or(start);
+        let statement = self.statement_at(offset);
+        let end =
+            self.call_ends.get(&offset).copied().unwrap_or_else(|| {
+                statement.map_or(start, |(_, end, _)| self.position(end as usize))
+            });
         let end_line = end.0;
         let before_call = self.semicolons.partition_point(|&pos| pos < start);
         let prev_semi = before_call
@@ -112,20 +120,32 @@ impl CommentIndex {
             .copied()
             .filter(|&(l, _)| l <= end_line);
         let after_prev = prev_semi.map_or((1, 1), |(l, c)| (l, c + 1));
+        let cut = statement.is_some_and(|(_, _, cut)| cut);
         let trailing_limit = match next_semi {
+            _ if cut => end,
             Some((l, c)) if self.last_code_col(l) > c => (l, c),
             Some((l, _)) => (l, usize::MAX),
             None => (end_line, usize::MAX),
         };
+        let trailing_limit = self
+            .sibling_limit(offset)
+            .map_or(trailing_limit, |l| l.min(trailing_limit));
         let first = self
             .comments
             .partition_point(|c| (c.end_line, c.end_col) < after_prev.max((line, 1)));
         let rest = &self.comments[first..];
         let count = rest.partition_point(|c| (c.start_line, c.start_col) <= trailing_limit);
+        let earlier = self.earlier_sibling_spans(offset);
+        let comments = rest[..count].iter().filter(|c| {
+            let at = (c.start_line, c.start_col);
+            !earlier.iter().any(|&(start, end)| start <= at && at < end)
+        });
         let declaration = self
             .declarations
             .get(&offset)
-            .map(|&byte| self.position(byte as usize))
+            .copied()
+            .or(statement.map(|(start, ..)| start))
+            .map(|byte| self.position(byte as usize))
             .filter(|&(row, col)| {
                 row < line
                     && self
@@ -135,12 +155,12 @@ impl CommentIndex {
             })
             .map(|pos| pos.0);
         (
-            &rest[..count],
+            comments.collect(),
             [prev_semi.is_none().then_some(line), declaration],
         )
     }
 
-    fn position(&self, offset: usize) -> (usize, usize) {
+    pub(super) fn position(&self, offset: usize) -> (usize, usize) {
         let line = self.line_starts.partition_point(|&start| start <= offset);
         (line, offset - self.line_starts[line - 1] + 1)
     }

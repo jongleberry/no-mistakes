@@ -29,6 +29,13 @@ pub(super) fn read<'s>(
         let (kind, pagination) = match method {
             "Scan" => (Kind::Scan, State::Unknown),
             "Query" => (Kind::Query, State::Unknown),
+            "PutItem" => (Kind::PutItem, State::NotApplicable),
+            "UpdateItem" => (Kind::UpdateItem, State::NotApplicable),
+            "DeleteItem" => (Kind::DeleteItem, State::NotApplicable),
+            "BatchWriteItem" => (Kind::BatchWriteItem, State::NotApplicable),
+            "BatchGetItem" => (Kind::BatchGetItem, State::NotApplicable),
+            "TransactWriteItems" => (Kind::TransactWriteItems, State::NotApplicable),
+            "TransactGetItems" => (Kind::TransactGetItems, State::NotApplicable),
             "GetItem" => (Kind::GetItem, State::NotApplicable),
             _ => return None,
         };

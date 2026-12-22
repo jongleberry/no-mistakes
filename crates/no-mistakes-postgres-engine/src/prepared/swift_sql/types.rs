@@ -1,7 +1,16 @@
+use super::super::assignment_type::AssignmentBinding;
+use crate::EmbeddedSqlReceiverEvidence;
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
-pub(super) type Scope = BTreeMap<String, (Binding, u32)>;
+pub(super) type Scope = BTreeMap<String, ScopeEntry>;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct ScopeEntry {
+    pub(super) binding: Binding,
+    pub(super) stamp: u32,
+    pub(super) static_type: Option<String>,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Binding {
@@ -9,6 +18,15 @@ pub(super) enum Binding {
     Client,
     Connection,
     Transaction,
+    UnknownPostgres,
+    Declared,
+    Unproven(EmbeddedSqlReceiverEvidence),
+}
+
+impl Binding {
+    pub(super) fn resolved(&self) -> Option<Self> {
+        (!matches!(self, Self::Declared)).then(|| self.clone())
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -75,6 +93,53 @@ pub(super) fn clean_ident(raw: &str) -> &str {
         .strip_prefix('`')
         .and_then(|s| s.strip_suffix('`'))
         .unwrap_or(trimmed)
+}
+
+pub(super) fn annotation_binding(raw: &str, imports: &ImportScope) -> Option<Binding> {
+    match imports.resolve_type(raw) {
+        Some(SwiftPgType::Client) => Some(Binding::Client),
+        Some(SwiftPgType::Connection) => Some(Binding::Connection),
+        Some(SwiftPgType::Query) | None => None,
+    }
+}
+
+impl AssignmentBinding<ImportScope> for Binding {
+    fn annotation(raw: &str, imports: &ImportScope) -> Option<Self> {
+        annotation_binding(raw, imports)
+    }
+
+    fn has_exact_driver_type(&self) -> bool {
+        matches!(
+            self,
+            Binding::Client | Binding::Connection | Binding::Transaction
+        )
+    }
+
+    fn unknown_postgres() -> Self {
+        Binding::UnknownPostgres
+    }
+
+    fn into_unproven(self) -> Result<EmbeddedSqlReceiverEvidence, Self> {
+        match self {
+            Binding::Unproven(evidence) => Ok(evidence),
+            binding => Err(binding),
+        }
+    }
+
+    fn from_unproven(evidence: EmbeddedSqlReceiverEvidence) -> Self {
+        Binding::Unproven(evidence)
+    }
+
+    fn type_tail(raw: &str) -> String {
+        type_tail(raw)
+    }
+}
+
+pub(super) fn type_tail(raw: &str) -> String {
+    let normalized = normalize_type(raw);
+    let base = normalized.split('<').next().unwrap_or_default();
+    let base = base.trim_end_matches(['?', '!']);
+    clean_ident(base.rsplit('.').next().unwrap_or_default()).to_owned()
 }
 
 fn normalize_type(raw: &str) -> String {

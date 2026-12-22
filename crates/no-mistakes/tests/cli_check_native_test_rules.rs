@@ -1,6 +1,15 @@
 use super::check_json_snapshot::{assert_saved_fixture, rules_path};
 
 #[test]
+fn test_no_skips_mounts_check_json_snapshot() {
+    let root = rules_path("test-no-skips", "mounts", "");
+    assert_saved_fixture(
+        "test_no_skips_mounts",
+        &[("default", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
 fn test_no_skips_identity_check_json_snapshot() {
     let root = rules_path("test-no-skips", "identity", "");
     assert_saved_fixture(
@@ -70,6 +79,24 @@ fn test_no_retries_native_check_json_snapshot() {
     assert_saved_fixture(
         "test_no_retries_native",
         &[("native", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
+fn test_no_skips_cfg_alternatives_check_json_snapshot() {
+    let root = rules_path("test-no-skips", "cfg-alternatives", "");
+    assert_saved_fixture(
+        "test_no_skips_cfg_alternatives",
+        &[("default", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
+fn test_no_skips_path_overrides_check_json_snapshot() {
+    let root = rules_path("test-no-skips", "path-overrides", "");
+    assert_saved_fixture(
+        "test_no_skips_path_overrides",
+        &[("default", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }
 

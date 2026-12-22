@@ -151,7 +151,7 @@ SQL-file/native-SQL analysis where supported.
 | `executorFactoryNames` | Empty | Named imports (from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty) whose call result bound with `const`, `let`, `using`, or `await using` is an executor inside the declaring block. |
 | `executorTypeNames` | Empty | Imported type names (`import type` or inline `type` specifiers) from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty, whose annotated parameters, including optional and inline-destructured ones, are executors inside the declaring function. |
 | `trustedSqlTags` | Empty | Named imports of `name` from `module`, or a subpath of `module`, are parameterized SQL tags. A renamed local binding is trusted. A default import is not. A shadowed or rebound local fails closed. The same name from another module, or a sibling prefix such as `@example/dbx`, stays untrusted. |
-| `reportUnmatchedExecutorNames` | `false` | Opt in to one finding per `executorFactoryNames` / `executorTypeNames` entry that none of the files this rule scans imports from `importSpecifier`, its subpaths, or a relative path that resolves into that package (a typo or a wrong module silently disables checking). Reported against the config file, so line suppression does not apply; remove the entry or leave this off to silence it. Rust rule only. See Reporting unmatched names. |
+| `reportUnmatchedExecutorNames` | `false` | Opt in to one finding per `executorFactoryNames` / `executorTypeNames` entry that none of the files this rule scans imports from `importSpecifier`, its subpaths, or a relative path that resolves into that package, and that does not appear as a call target or type name in any scanned C# or Swift file (a typo or a wrong module silently disables checking). Reported against the config file, so line suppression does not apply; remove the entry or leave this off to silence it. Rust rule only. See Reporting unmatched names. |
 
 `executorFactoryNames` and `executorTypeNames` add scoped executors: `tx` in
 `await using tx = await openTransaction()` or `run` in `run: TxExecutor` is scanned
@@ -275,3 +275,18 @@ executor SQL. See [suppression hygiene](../docs/configuration/suppressions.md).
 
 The rule reads SQL from executor calls in application source. Source text
 is decoded lossily, so a stray byte alone does not drop a file.
+
+## Rust SQLx files
+
+With `importSpecifier: sqlx`, `.rs` files that `include` selects are checked per
+statement. The safe directive must be a `/* deadlock-safe: reason */` block
+comment before the call (as in TypeScript); `//` comments are not directives. A
+directive waives every call that starts within 200 bytes after it, so one
+comment can also exempt a second call in that window; `postgres-conflict-ordering`
+shares the same lookback.
+`unanalyzableSql` decides what a gap costs, as it does for TypeScript: `fail`
+(default) reports it as an error, `advise` records an advisory and `ignore`
+drops it. A gap is dynamic SQL (an `unanalyzable` finding on the statement) or a
+whole file that cannot be analyzed: a parse error or unprepared facts
+(`effort: low`), reported once on line 1 as `unanalyzable`. Ordering across
+awaited helper calls is not judged: each statement stands alone.

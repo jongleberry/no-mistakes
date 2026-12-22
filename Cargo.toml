@@ -92,6 +92,8 @@ redundant_else = "deny"
 many_single_char_names = "deny"
 similar_names = "deny"
 mem_forget = "deny"
+exit = "deny"
+needless_collect = "deny"
 ref_as_ptr = "deny"
 ref_option_ref = "deny"
 

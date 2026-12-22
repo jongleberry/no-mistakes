@@ -23,7 +23,8 @@ fn join(scope: &mut Scope, other: &Scope) {
         if proof == next {
             return true;
         }
-        let (Binding::Command(left), Binding::Command(right)) = (&mut proof.0, &next.0) else {
+        let (Binding::Command(left), Binding::Command(right)) = (&mut proof.binding, &next.binding)
+        else {
             return false;
         };
         if left.creation != right.creation

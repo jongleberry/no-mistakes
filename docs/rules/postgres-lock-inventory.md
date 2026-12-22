@@ -106,7 +106,8 @@ on neighboring records. Edits at the same insertion point can still conflict.
 
 ## Rust SQLx
 
-Selected Rust SQLx files are reported as unanalyzed, by the standalone inventory
-and by `check` alike, until their lock sites, reason comments and helper order
-are proved. This keeps the two outputs in agreement and never counts a silent
-skip as a clean scan.
+Selected Rust SQLx files get the same inventory as TypeScript: executor lock
+sites, configured helper calls and reason comments. A file the rule cannot
+analyze (a parse error, SQL built at run time, missing facts) is reported as
+unanalyzed by the standalone inventory and by `check` alike, so a silent skip is
+never counted as a clean scan.

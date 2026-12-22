@@ -639,9 +639,12 @@
   "SuppressedFinding",
   "SuppressedFindingDomain",
   "SwiftImporterRow",
+  "SwiftImportersReport",
   "SwiftOptions",
   "SwiftPackageBaseCommands",
   "SwiftTestTargetRow",
+  "SwiftTestTargetsReport",
+  "SwiftWarning",
   "SymbolEntrypoint",
   "SymbolExport",
   "SymbolFile",
@@ -782,5 +785,7 @@
   "WorkspaceRelativeImportAllowEntry",
   "WriteCheckBaselineOptions",
   "WritePlanningImpactArtifactsOptions",
+  "XcodeConfig",
+  "XcodeContainerConfig",
   "ZshReadonlyParameterOptions"
 ]

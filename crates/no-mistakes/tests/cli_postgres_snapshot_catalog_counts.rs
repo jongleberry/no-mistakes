@@ -246,3 +246,74 @@ fn orchard_check_json_snapshot() {
         &[],
     );
 }
+
+#[test]
+fn catalog_selection_check_json_snapshot() {
+    let root = rules_path("postgres-catalog-counts", "selection", "");
+    let report = assert_saved_fixture_report(
+        "catalog_selection",
+        &[("catalog", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[
+            "--only",
+            "requires:schemaCatalogPath",
+            "--include-sql-verdicts",
+        ],
+    );
+    let catalog = &report["catalog"]["report"];
+    assert_eq!(catalog["rules"].as_array().unwrap().len(), 2);
+    assert_eq!(catalog["sqlVerdicts"].as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn catalog_importer_views_check_json_snapshot() {
+    let root = rules_path("postgres-catalog-counts", "selection", "");
+    let report = assert_saved_fixture_report(
+        "catalog_importer_views",
+        &["graph", "playwright"].map(|case| (case, root.clone(), root.join(format!("{case}.yml")))),
+        &[],
+        &["--include-sql-verdicts"],
+    );
+    let graph = &report["graph"]["report"];
+    assert_eq!(graph["rules"].as_array().unwrap().len(), 2);
+    for field in ["rules", "advisories", "sqlVerdicts"] {
+        assert_eq!(graph[field], report["playwright"]["report"][field]);
+    }
+}
+
+#[test]
+fn catalog_supplemental_check_json_snapshot() {
+    let root = rules_path("postgres-catalog-counts", "supplemental", "");
+    let report = assert_saved_fixture_report(
+        "catalog_supplemental",
+        &[("mixed", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+    assert_eq!(
+        report["mixed"]["report"]["rules"].as_array().unwrap().len(),
+        11
+    );
+}
+
+#[test]
+fn catalog_literal_selection_check_json_snapshot() {
+    for kind in ["type", "query", "filter", "find"] {
+        let root = rules_path("postgres-catalog-counts", &format!("{kind}-selection"), "");
+        let report = assert_saved_fixture_report(
+            &format!("catalog_{kind}_selection"),
+            &[".no-mistakes", "graph", "playwright"]
+                .map(|case| (case, root.clone(), root.join(format!("{case}.yml")))),
+            &[],
+            &["--include-sql-verdicts"],
+        );
+        let alone = &report[".no-mistakes"]["report"];
+        assert_eq!(alone["rules"].as_array().unwrap().len(), 1, "{kind}");
+        assert_eq!(alone["sqlVerdicts"].as_array().unwrap().len(), 1, "{kind}");
+        for field in ["rules", "advisories", "sqlVerdicts"] {
+            for case in ["graph", "playwright"] {
+                assert_eq!(alone[field], report[case]["report"][field], "{kind} {case}");
+            }
+        }
+    }
+}

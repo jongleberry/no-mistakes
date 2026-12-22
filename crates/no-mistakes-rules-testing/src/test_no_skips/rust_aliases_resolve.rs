@@ -1,14 +1,15 @@
 use super::rust_aliases::{
     is_builtin_non_test_attr, known_test, IncompleteResolution, ModuleUseIndex, TestPathResolution,
 };
+use super::rust_children::ModuleStep;
 use std::collections::HashSet;
 
 const MAX_GLOB_DEPTH: usize = 32;
 
 #[derive(Default)]
 pub(super) struct ResolveSeen {
-    pub(super) bindings: HashSet<(Vec<String>, String, usize)>,
-    pub(super) active_globs: HashSet<(Vec<String>, usize)>,
+    pub(super) bindings: HashSet<(Vec<ModuleStep>, String, usize)>,
+    pub(super) active_globs: HashSet<(Vec<ModuleStep>, usize)>,
 }
 
 struct BindingOutcome {
@@ -20,7 +21,7 @@ struct BindingOutcome {
 impl ModuleUseIndex {
     pub(super) fn resolve_test_path(
         &self,
-        current_mod: &[String],
+        current_mod: &[ModuleStep],
         segs: &[String],
     ) -> TestPathResolution {
         self.resolve_test(
@@ -34,15 +35,18 @@ impl ModuleUseIndex {
 
     pub(super) fn resolve_test(
         &self,
-        current_mod: &[String],
+        current_mod: &[ModuleStep],
         segs: &[String],
         require_exported: bool,
-        caller_mod: &[String],
+        caller_mod: &[ModuleStep],
         seen: &mut ResolveSeen,
     ) -> TestPathResolution {
         let Some((head, tail)) = segs.split_first() else {
             return TestPathResolution::NotTest;
         };
+        if let Some(reason) = self.missing_scope(head, current_mod) {
+            return TestPathResolution::Incomplete(reason.clone());
+        }
         if head == "self" {
             return self.resolve_test(current_mod, tail, require_exported, caller_mod, seen);
         }
@@ -68,15 +72,20 @@ impl ModuleUseIndex {
             return TestPathResolution::Test;
         }
         if !tail.is_empty() {
-            let mut child_mod = current_mod.to_vec();
-            child_mod.push(head.clone());
-            if self.modules.contains_key(&child_mod) {
-                return self.resolve_test(&child_mod, tail, true, caller_mod, seen);
-            }
-            if self.unresolved_modules.contains(&child_mod) {
-                return TestPathResolution::Incomplete(IncompleteResolution::UnresolvedModule(
-                    child_mod.join("::"),
-                ));
+            if let Some(children) = self.children(current_mod, head, caller_mod) {
+                let mut result = TestPathResolution::NotTest;
+                for child in children {
+                    let resolved = match child {
+                        Ok(path) => self.resolve_test(&path, tail, true, caller_mod, seen),
+                        Err(reason) => TestPathResolution::Incomplete(reason),
+                    };
+                    match resolved {
+                        TestPathResolution::Test => return resolved,
+                        TestPathResolution::Incomplete(_) => result = resolved,
+                        TestPathResolution::NotTest => {}
+                    }
+                }
+                return result;
             }
         }
         let mut incomplete = outcome.incomplete;
@@ -101,11 +110,11 @@ impl ModuleUseIndex {
 
     fn resolve_bindings(
         &self,
-        current_mod: &[String],
+        current_mod: &[ModuleStep],
         head: &String,
         tail: &[String],
         require_exported: bool,
-        caller_mod: &[String],
+        caller_mod: &[ModuleStep],
         seen: &mut ResolveSeen,
     ) -> BindingOutcome {
         let mut out = BindingOutcome {
@@ -121,8 +130,7 @@ impl ModuleUseIndex {
             return out;
         };
         for (index, (target, exported)) in alternatives.iter().enumerate() {
-            // A local identity import changes nothing. Across a module boundary,
-            // expanding a visible re-export turns the lookup into a local one.
+            // Only a re-export changes the scope of an identity import.
             if !require_exported && target.as_slice() == std::slice::from_ref(head) {
                 continue;
             }
@@ -152,10 +160,10 @@ impl ModuleUseIndex {
 
     fn resolve_globs(
         &self,
-        current_mod: &[String],
+        current_mod: &[ModuleStep],
         segs: &[String],
         require_exported: bool,
-        caller_mod: &[String],
+        caller_mod: &[ModuleStep],
         seen: &mut ResolveSeen,
     ) -> TestPathResolution {
         let Some(globs) = self.modules.get(current_mod).map(|scope| &scope.globs) else {

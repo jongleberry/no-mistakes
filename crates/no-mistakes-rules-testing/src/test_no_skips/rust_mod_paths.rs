@@ -100,3 +100,33 @@ fn push_trail(mut base: PathBuf, trail: &[String]) -> PathBuf {
     }
     base
 }
+
+// These are hints for choosing Cargo targets. Only the forward traversal
+// knows the actual directory mode and can establish a module location.
+impl super::RustFileFacts {
+    pub fn possible_mounts(&self, file: &Path) -> Vec<PathBuf> {
+        let mut paths = Vec::new();
+        collect_paths(&self.module, file, &mut Vec::new(), &mut paths);
+        paths
+    }
+}
+
+fn collect_paths(
+    facts: &super::rust_mod_files::RustModuleFacts,
+    file: &Path,
+    trail: &mut Vec<String>,
+    paths: &mut Vec<PathBuf>,
+) {
+    for module in &facts.external_mods {
+        if module.explicit_path.is_some() {
+            for (candidate, _) in candidate_paths(file, trail, module, true, false) {
+                paths.push(super::rust_mod_files::normalize_module_path(&candidate));
+            }
+        }
+    }
+    for (step, child) in &facts.inline_mods {
+        trail.push(step.ident.clone());
+        collect_paths(child, file, trail, paths);
+        trail.pop();
+    }
+}

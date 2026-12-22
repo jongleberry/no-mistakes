@@ -110,7 +110,7 @@ What are you trying to find?
 ├─ Tests covering a Terraform/OpenTofu file
 │   └─ no-mistakes infra test-for infra/envs/prod/main.tf --format paths
 │
-├─ SwiftPM test targets covering a Swift file
+├─ SwiftPM and Xcode test targets covering a Swift file
 │   └─ no-mistakes swift test-targets swift-clients/core/Sources/CoreAPI/Endpoint.swift --json
 │
 └─ Which local GitHub Actions jobs/steps, scripts, or artifacts reach a file

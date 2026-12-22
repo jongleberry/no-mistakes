@@ -82,5 +82,61 @@
     "file": "eslint-snippets/fixture/test-no-typed-enqueue-fake/extended-forms.test.ts",
     "line": 20,
     "message": "Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue."
+  },
+  {
+    "code": "no-mistakes(test-no-typed-enqueue-fake)",
+    "column": 1,
+    "file": "eslint-snippets/fixture/test-no-typed-enqueue-fake/extended-forms.test.ts",
+    "line": 25,
+    "message": "Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue."
+  },
+  {
+    "code": "no-mistakes(test-no-typed-enqueue-fake)",
+    "column": 1,
+    "file": "eslint-snippets/fixture/test-no-typed-enqueue-fake/extended-forms.test.ts",
+    "line": 26,
+    "message": "Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue."
+  },
+  {
+    "code": "no-mistakes(test-no-typed-enqueue-fake)",
+    "column": 1,
+    "file": "eslint-snippets/fixture/test-no-typed-enqueue-fake/extended-forms.test.ts",
+    "line": 27,
+    "message": "Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue."
+  },
+  {
+    "code": "no-mistakes(test-no-typed-enqueue-fake)",
+    "column": 1,
+    "file": "eslint-snippets/fixture/test-no-typed-enqueue-fake/extended-forms.test.ts",
+    "line": 28,
+    "message": "Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue."
+  },
+  {
+    "code": "no-mistakes(test-no-typed-enqueue-fake)",
+    "column": 1,
+    "file": "eslint-snippets/fixture/test-no-typed-enqueue-fake/extended-forms.test.ts",
+    "line": 29,
+    "message": "Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue."
+  },
+  {
+    "code": "no-mistakes(test-no-typed-enqueue-fake)",
+    "column": 1,
+    "file": "eslint-snippets/fixture/test-no-typed-enqueue-fake/extended-forms.test.ts",
+    "line": 30,
+    "message": "Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue."
+  },
+  {
+    "code": "no-mistakes(test-no-typed-enqueue-fake)",
+    "column": 1,
+    "file": "eslint-snippets/fixture/test-no-typed-enqueue-fake/extended-forms.test.ts",
+    "line": 32,
+    "message": "Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue."
+  },
+  {
+    "code": "no-mistakes(test-no-typed-enqueue-fake)",
+    "column": 1,
+    "file": "eslint-snippets/fixture/test-no-typed-enqueue-fake/extended-forms.test.ts",
+    "line": 33,
+    "message": "Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue."
   }
 ]

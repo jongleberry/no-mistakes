@@ -3,4 +3,4 @@ const jobName = "@example/jobs";
 const V = require(frameworkName);
 const { vi } = V;
 const jobs = require(jobName);
-vi.mocked(jobs.enqueue);
+vi.mocked(jobs.enqueue).mockResolvedValue(undefined);

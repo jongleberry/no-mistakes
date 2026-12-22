@@ -28,6 +28,14 @@ When enabled, `docker-build-secrets` scans:
    declare any variable listed in `options.secretNames`. `RUN
    --mount=type=secret,...` mounts are not reported.
 
+A workflow that sets `folder=kit` and then runs `cd "$folder" && sh pack.sh`
+can expose a secret in `kit/pack.sh`. The rule follows a single literal
+assignment in straight-line shell code. A directory supplied by the environment,
+a conditional assignment, or a runtime command remains unresolved.
+
+A quoted test such as `[ "$1" = apple ]` in a continued `RUN` is shell code.
+It leaves later `ARG` and `ENV` declarations visible to the rule.
+
 Secrets written to temporary files and copied via `COPY` are outside this
 check's scope.
 

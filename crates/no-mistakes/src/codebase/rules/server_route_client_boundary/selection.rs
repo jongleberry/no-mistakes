@@ -1,6 +1,6 @@
-use super::paths::{relative_path, route_globset_for_rule, ExcludeMatcher};
+use super::paths::RouteScope;
 use super::{
-    client_findings_for_file, relative_slash_path, FileFacts, NoMistakesConfig, Options, Path, Result, RULE_ID,
+    client_findings_for_file, relative_slash_path, FileFacts, NoMistakesConfig, Path, Result, RULE_ID,
 };
 use rayon::prelude::*;
 use std::{collections::HashSet, path::PathBuf};
@@ -47,31 +47,20 @@ where
     let mut inferred_roots = inferred_roots.cloned().unwrap_or_default();
     for rule in config.rule_applications(RULE_ID) {
         let mut findings = Vec::new();
-        let opts: Options = rule.try_rule_options()?;
-        let exclude_matcher = ExcludeMatcher::new(&opts.excludes);
-        let filter =
-            super::super::path_filter::RulePathFilter::new_with_inferred(root, config, rule, &mut inferred_roots);
-        let filter = filter?;
-        let Some(route_globset) = route_globset_for_rule(config, rule) else {
+        let Some(scope) = RouteScope::new(root, config, rule, &mut inferred_roots)? else {
             continue;
         };
         let mut dirs = RouteDirs::default();
         for item in items {
             let path = path_for(item);
-            if !route_globset.is_match(relative_path(root, path))
-                || exclude_matcher.is_match(root, path)
-                || !filter.is_match(path)
-            {
+            if !scope.is_route(path) {
                 continue;
             }
             dirs.record(path, facts_for(item).0, imports_mvc);
         }
         for item in items {
             let path = path_for(item);
-            if !exclude_matcher.is_match(root, path)
-                && filter.is_match(path)
-                && (route_globset.is_match(relative_path(root, path)) || dirs.known(path) || dirs.possible(path))
-            {
+            if scope.allows(path) && (scope.matches_glob(path) || dirs.known(path) || dirs.possible(path)) {
                 let (facts, error) = facts_for(item);
                 if let Some(session) = session {
                     session.register_check_demand(RULE_ID, [path.to_path_buf()]);
@@ -130,7 +119,7 @@ where
                 .par_iter()
                 .filter(|item| {
                     let path = path_for(item);
-                    !exclude_matcher.is_match(root, path) && filter.is_match(path) && dirs.known(path)
+                    scope.allows(path) && dirs.known(path)
                 })
                 .flat_map(|item| {
                     let path = path_for(item);

@@ -1,3 +1,5 @@
+use super::super::path_filter::RulePathFilter;
+use crate::codebase::config::InferredRoots;
 use crate::config::v2::schema::{NoMistakesConfig, ProjectType, RuleDef};
 use globset::{Glob, GlobBuilder, GlobSet, GlobSetBuilder};
 use std::collections::HashSet;
@@ -128,4 +130,60 @@ fn has_glob_meta(pattern: &str) -> bool {
     pattern
         .chars()
         .any(|char| matches!(char, '*' | '?' | '[' | '{'))
+}
+
+pub(super) struct RouteScope<'a> {
+    root: &'a Path,
+    routes: GlobSet,
+    filter: RulePathFilter,
+    excludes: ExcludeMatcher,
+}
+
+impl<'a> RouteScope<'a> {
+    pub(super) fn new(
+        root: &'a Path,
+        config: &NoMistakesConfig,
+        rule: &RuleDef,
+        inferred: &mut InferredRoots,
+    ) -> anyhow::Result<Option<Self>> {
+        let options: super::Options = rule.try_rule_options()?;
+        let filter = RulePathFilter::new_with_inferred(root, config, rule, inferred)?;
+        Ok(route_globset_for_rule(config, rule).map(|routes| Self {
+            root,
+            routes,
+            filter,
+            excludes: ExcludeMatcher::new(&options.excludes),
+        }))
+    }
+
+    pub(super) fn allows(&self, path: &Path) -> bool {
+        !self.excludes.is_match(self.root, path) && self.filter.is_match(path)
+    }
+
+    pub(super) fn is_route(&self, path: &Path) -> bool {
+        self.matches_glob(path) && self.allows(path)
+    }
+
+    pub(super) fn matches_glob(&self, path: &Path) -> bool {
+        self.routes.is_match(relative_path(self.root, path))
+    }
+}
+
+pub(crate) fn uses_csharp_projects(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+) -> bool {
+    let mut inferred = InferredRoots::default();
+    config
+        .rule_applications(super::RULE_ID)
+        .into_iter()
+        .any(|rule| {
+            let Ok(Some(scope)) = RouteScope::new(root, config, rule, &mut inferred) else {
+                return false;
+            };
+            files
+                .iter()
+                .any(|path| path.extension().is_some_and(|ext| ext == "cs") && scope.is_route(path))
+        })
 }

@@ -460,7 +460,7 @@ fn boundary_reuses_msbuild_between_scope_and_diagnostics() {
     crate::ast::with_request_parse_cache(|| {
         crate::check_runner::run_all_with_evidence(
             root.clone(),
-            Some(root.join("dotnet.yml")),
+            Some(root.join("shared-evaluation.yml")),
             None,
             false,
             false,
@@ -468,10 +468,39 @@ fn boundary_reuses_msbuild_between_scope_and_diagnostics() {
     })
     .unwrap();
 
-    // One configured project, requested by both phases in this check.
+    // One configured project, requested by discovery, native selection and diagnostics.
     let work = observer.snapshot().work;
+    assert_eq!(work.get("msbuild.launches"), Some(&1));
     assert_eq!(work.get("msbuild.evaluations"), Some(&1));
-    assert_eq!(work.get("msbuild.requests"), Some(&2));
+    assert_eq!(work.get("msbuild.requests"), Some(&3));
+}
+
+#[test]
+fn msbuild_failure_is_visible_with_static_results() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/server-route-client-boundary/native")
+        .canonicalize()
+        .unwrap();
+    for (config, consumer) in [
+        ("static-evaluation.yml", "dotnet"),
+        ("filter-evaluation.yml", "dotnet-test-filter"),
+    ] {
+        let report = crate::check_runner::run_all_with_evidence(
+            root.clone(),
+            Some(root.join(config)),
+            None,
+            false,
+            false,
+        )
+        .unwrap();
+        assert_eq!(report.incomplete.len(), 1);
+        let failure = &report.incomplete[0];
+        assert_eq!(failure.consumer, consumer);
+        assert!(failure.message.contains("Static.csproj"), "{failure:?}");
+        assert!(failure.message.contains("static project analysis"));
+        assert_eq!(report.has_blocking_incomplete(), consumer == "dotnet");
+        assert_eq!(report.rules.is_empty(), consumer == "dotnet-test-filter");
+    }
 }
 
 #[test]

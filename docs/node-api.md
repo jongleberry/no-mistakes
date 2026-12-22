@@ -84,7 +84,14 @@ and `EntrypointEffectBarrierAllowEntry` types describe its YAML options.
 The asynchronous `check()` API reads `valueFlowExclude` from the selected
 configuration. A skipped graph prerequisite appears in `CheckReport.incomplete`
 with its file, consumer and reason, alongside a warning. Import findings remain
-available. Treat an incomplete report with no findings as inconclusive.
+available. Treat a blocking incomplete report with no findings as inconclusive.
+
+When MSBuild evaluation fails, `check()` and batched `analyzeProject()` retain
+static findings. In `CheckReport.incomplete`, consumer `dotnet` means a check
+depends on the project and `writeCheckBaseline()` cannot write. Consumer
+`dotnet-test-filter` is a warning from test discovery only. It leaves baseline
+writes and stale and new site detection intact. Check the consumer before
+treating an incomplete entry as a failure.
 
 The asynchronous `queueCheck` API reports the same `single-flight-ordering`
 findings as `queues check`. Each `QueueCheckFinding` identifies one enqueue

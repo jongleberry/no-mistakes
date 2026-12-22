@@ -1,0 +1,17 @@
+projects:
+  api:
+    type: server
+    root: .
+    routes:
+      - dotnet-api/Routes/**
+      - unconfigured/routes/**
+tests:
+  dotnet:
+    projects:
+      api:
+        project: dotnet-api/Static.csproj
+rules:
+  - rule: require-storybook-stories
+    projects: [api]
+    options:
+      include: ["components/**/*.tsx"]

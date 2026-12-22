@@ -36,7 +36,11 @@ pub(super) fn runner_projects_from_visible_with_catalog(
     tsconfig_catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
 ) -> Result<Vec<ConfigProject>> {
     if runner == TestRunner::Dotnet {
-        return super::dotnet_projects::dotnet_projects_from_visible(root, config, visible_paths);
+        return Ok(super::dotnet_projects::dotnet_projects_from_visible(
+            root,
+            config,
+            visible_paths,
+        ));
     }
     if runner == TestRunner::Swift {
         return Ok(super::swift_projects::swift_projects_from_visible(

@@ -66,6 +66,7 @@ pub(super) fn parse_with_sources(
         widened_compile_files: metadata.widened,
         uncertain_removed_files: metadata.uncertain_removed,
         xml_error: metadata.error,
+        import_xml_errors: metadata.import_errors,
         unresolved_compile_includes: metadata.unresolved_includes,
         unresolved_package_references: metadata.unresolved_package_references,
         unresolved_project_references: metadata.unresolved_project_references,

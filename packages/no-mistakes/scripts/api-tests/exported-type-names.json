@@ -430,6 +430,7 @@
   "PostgresQueryPlanManifest",
   "PostgresQueryPlanScenario",
   "PostgresQueryPlanShape",
+  "PostgresRawSqlExemptCall",
   "PostgresRawSqlTag",
   "PostgresRelationalStorageColumnEntry",
   "PostgresRelationalStorageExceptionEntry",

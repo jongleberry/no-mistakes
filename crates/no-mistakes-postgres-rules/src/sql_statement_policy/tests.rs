@@ -115,3 +115,52 @@ fn transaction_control_group_expands_all_kinds_without_widening_ddl() {
     assert!(normalized.banned.contains("ROLLBACK TO SAVEPOINT"));
     assert!(normalized.banned.contains("RELEASE SAVEPOINT"));
 }
+
+#[test]
+fn raw_sql_literal_options_default_off_and_validate_exempt_calls() {
+    let default = compile_options(&Options::default()).unwrap();
+    assert!(!default.report_raw_sql_literals);
+    assert!(default.raw_sql_exempt_calls.is_empty());
+
+    let valid: Options = serde_yaml::from_str(
+        r#"
+reportRawSqlLiterals: true
+rawSqlExemptCalls:
+  - name: expect
+  - module: "@example/parser"
+    name: parseSql
+  - name: " expect "
+"#,
+    )
+    .unwrap();
+    let compiled = compile_options(&valid).unwrap();
+    assert!(compiled.report_raw_sql_literals);
+    assert_eq!(
+        compiled.raw_sql_exempt_calls,
+        vec![
+            RawSqlExemptCall {
+                module: None,
+                name: "expect".into(),
+            },
+            RawSqlExemptCall {
+                module: Some("@example/parser".into()),
+                name: "parseSql".into(),
+            },
+        ]
+    );
+
+    for bad in [
+        "rawSqlExemptCalls: [{ name: '' }]",
+        "rawSqlExemptCalls: [{ name: 'expect.' }]",
+        "rawSqlExemptCalls: [{ name: 'a..b' }]",
+        "rawSqlExemptCalls: [{ name: 'not valid' }]",
+        "rawSqlExemptCalls: [{ module: '  ', name: 'parseSql' }]",
+    ] {
+        let opts: Options = serde_yaml::from_str(bad).unwrap();
+        let err = compile_options(&opts).err().unwrap();
+        assert!(
+            err.to_string().contains("rawSqlExemptCalls"),
+            "{bad}: {err}"
+        );
+    }
+}

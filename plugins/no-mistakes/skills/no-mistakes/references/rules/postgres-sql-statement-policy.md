@@ -391,6 +391,112 @@ update on its own to avoid extra transaction commands when the wrapper has
 no separate purpose. Use the ordinary rule suppression directive on the
 opening statement for intentional exceptions.
 
+## Raw SQL literals in JS/TS files
+
+Set `reportRawSqlLiterals: true` to ban raw SQL literals in included
+JavaScript and TypeScript files even when the text never reaches a configured
+executor (for example, constants, object properties, return values, or
+arguments to local helpers). The option defaults to `false`.
+
+```yaml
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    include: ['**/*.test.ts']
+    options:
+      bannedStatements: []
+      reportRawSqlLiterals: true
+      rawSqlExemptCalls:
+        - name: expect
+        - module: '@example/sql-parser'
+          name: parseSql
+```
+
+When enabled, the rule inspects every runtime string literal (including quoted
+JSX attribute values such as `<Runner query="SELECT id FROM users" />`),
+template literal, tagged template, and `+` concatenation containing at least
+one string or template literal in included JS/TS/TSX files (excluding
+TypeScript type annotations, non-computed property keys, module specifiers, and
+JSX text children, which are treated as prose) using the project's PostgreSQL
+parser. Template interpolations (`${...}`) and non-literal `+` operands stand
+for one unknown value or identifier. Text that does not parse as one or more
+PostgreSQL statements stays quiet without an `unanalyzable` diagnostic (for a
+non-parsing `+` chain with dynamic operands, each operand is still checked so
+SQL literals inside calls such as `'x' + run('SELECT 1')` or standalone SQL
+operands are still reported).
+
+Only PostgreSQL statement variants are allowed. These stay quiet:
+
+- Non-PostgreSQL `sqlparser` variants (`USE`, `PRINT`, `RETURN`, `OPEN`,
+  `ASSERT`, `RAISE`, `PRAGMA`, MySQL `EXPLAIN table`, DuckDB `LOAD`, Snowflake
+  `SET (a, b) = (...)`, etc.), so labels such as `'Use template'` and `'Return
+  home'` stay quiet.
+- From-less `SELECT` projecting only bare identifiers or `*`, and
+  parentheseless `CALL`.
+- Single bare words without `;` or SQL comments (`'end'`, `'begin'`,
+  `'commit'`).
+- `SHOW` and `RESET` whose parameter is not a plausible PostgreSQL setting: a
+  name with `_` or `.`, `ALL`, a one-word setting (`autovacuum`, `bonjour`,
+  `datestyle`, `fsync`, `geqo`, `intervalstyle`, `jit`, `port`, `role`,
+  `seed`, `ssl`, `timezone`, `xmlbinary`, `xmloption`), `SHOW TIME ZONE`,
+  `SHOW TRANSACTION ISOLATION LEVEL`, or `RESET SESSION AUTHORIZATION`.
+
+### Words or SQL
+
+A statement made only of bare words and numbers is prose unless it shows a sign
+of SQL. Any one of these is a sign:
+
+- an all-uppercase keyword of two or more letters;
+- `;` or an SQL comment;
+- an operator, comma, parenthesis, `*`, or `$1`. A hyphen or slash inside a
+  word (`e-mail`, `date/time`) is not an operator;
+- a quoted value or identifier;
+- `.` or `_` in a name;
+- a command phrase written with a lowercase first word, such as `select ...
+  from`, `delete from`, `insert into`, `drop table`, `grant ... to`, `begin
+  transaction`, or `show all`.
+
+A template hole or dynamic operand counts as one unknown word, not as a sign.
+
+So `'Select all'`, `'Select 3 items'`, `'Show all'`, `'Set status to active'`,
+and `'Create database backup'` stay quiet, while `'select id from users'`,
+`'delete from users'`, `'SELECT ALL'`, and `'Select * from users'` are
+reported.
+
+Known limits, where one string can be either:
+
+- Real SQL made only of words with a capitalized first word stays quiet
+  (`'Select id from users'`, `'Delete from users'`). Write the keywords in one
+  case to have it reported.
+- A lowercase label that reads as a command is reported (`'delete from cart'`,
+  `'show all'`, `'grant access to admin'`, `'drop table users'`).
+- Lowercase SQL with no command phrase stays quiet (`'truncate users'`,
+  `'close cur'`, `'deallocate all'`, `'set mode to dark'`).
+
+Each matching literal is reported once at its outermost expression with target
+`raw-sql-literal`. When executor checks also run and already report a finding
+whose byte offset falls inside that literal's span, the literal is not reported
+a second time. Included JS/TS files that fail to read or parse are reported in
+`incomplete` rather than skipped silently.
+
+`rawSqlExemptCalls` lists imported or global calls whose direct arguments (and
+fluent matcher chains rooted at an exempt call, such as
+`expect(captured).toContain(...)` or `expect(captured).not.toContain(...)`) are
+exempt:
+
+- With `module` set: matches named, aliased, default (`name: default` or
+  `name: default.equal`), namespace (`import * as ns; ns.parseSql(...)`), and
+  top-level CommonJS `require` imports from `module` or its subpaths.
+- With `module` omitted: matches an unshadowed global call path (including
+  `globalThis.<name>`). Shadowed local bindings or imports do not match.
+- Non-exempt calls, `new` expressions, functions, and classes nested inside an
+  exempt call reset exemption, so `expect(await helper('SELECT 1')).toBe(1)`
+  still reports `'SELECT 1'`.
+
+Use the ordinary rule directives (`no-mistakes-disable-next-line`,
+`no-mistakes-disable-line`, `no-mistakes-disable-file`) for intentional
+exceptions.
+
 ## Why and when
 
 Statement kinds come from SQL statements, not comment banners or identifiers

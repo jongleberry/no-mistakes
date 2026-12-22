@@ -63,6 +63,7 @@ pub struct EmbeddedSqlRuleOptions {
     pub helper_roots: Vec<String>,
     pub checks: serde_json::Value,
     pub banned_shapes: Vec<String>,
+    pub report_raw_sql_literals: bool,
     pub exclude: Vec<String>,
 }
 

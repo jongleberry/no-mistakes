@@ -11,7 +11,7 @@ mod scope;
 mod traversal;
 use crate::codebase::dotnet::DirectoryBuildPath;
 use crate::codebase::ts_source::SourceStore;
-use roxmltree::{Document, Node};
+use roxmltree::Node;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -21,6 +21,7 @@ pub(super) struct Metadata {
     pub(super) widened: BTreeSet<PathBuf>,
     pub(super) uncertain_removed: BTreeSet<PathBuf>,
     pub(super) error: Option<String>,
+    pub(super) import_errors: BTreeMap<PathBuf, String>,
     pub(super) unresolved_includes: BTreeSet<String>,
     pub(super) skipped_imports: BTreeSet<String>,
     pub(super) package_references: BTreeSet<String>,
@@ -105,23 +106,17 @@ pub(super) fn apply<'a>(
         unresolved_package_references: BTreeSet::new(),
         unresolved_global_package_references: BTreeSet::new(),
     };
-    let recovered;
-    let project = match Document::parse(xml) {
-        Ok(project) => project,
-        Err(error) => {
-            items.metadata.error = Some(error.to_string());
-            items.fallback();
-            recovered = recovery::prefix(xml, error.pos());
-            let Ok(project) = Document::parse(&recovered) else {
-                return;
-            };
-            project
-        }
-    };
-    let incomplete = if items.metadata.error.is_some() {
+    let mut recovered = String::new();
+    let (project, error) = recovery::parse_project_xml(xml, &mut recovered);
+    let incomplete = if let Some(error) = error {
+        items.metadata.error = Some(error);
+        items.fallback();
         RECOVERED
     } else {
         0
+    };
+    let Some(project) = project else {
+        return;
     };
     let root = project.root_element();
     let implicit = attribute(root, "Sdk").is_some()

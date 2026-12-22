@@ -57,7 +57,8 @@ fn wait_for_group(command: &mut Command, label: &str) -> io::Result<ExitStatus> 
     }
 }
 
-#[cfg(all(test, unix, any(nm_shard_all, nm_shard_2)))]
+#[cfg(unix)]
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests {
     use super::{probe_output, Command};
     use crate::invocation::{deadline::DeadlineGuard, deadline_test_lock};

@@ -155,7 +155,7 @@ and `--skip group:<name>` selectors (see [`check`](../../plugins/no-mistakes/ski
 | [`pnpm-release-age-policy`](pnpm-release-age-policy.md)                       | Keep minimumReleaseAgeExclude aligned with registries and Dependabot cooldown. |
 | [`queue-dashboard-reachability`](queue-dashboard-reachability.md)             | Record dashboard queue jobs that have both an enqueue and a worker.             |
 | [`postgres-constraint-validate`](postgres-constraint-validate.md)                 | Pair named NOT VALID constraint adds with VALIDATE CONSTRAINT.              |
-| [`postgres-explain-write-rollback`](postgres-explain-write-rollback.md) | Flag executing PostgreSQL write plans that can persist in standalone scripts. |
+| [`postgres-explain-write-rollback`](postgres-explain-write-rollback.md) | Flag executing PostgreSQL write plans that can persist in standalone SQL scripts or configured JS/TS executors. |
 | [`postgres-explicit-columns`](postgres-explicit-columns.md)                       | Require explicit column lists instead of `SELECT *` on wide tables.         |
 | [`postgres-bounded-statements`](postgres-bounded-statements.md)                   | Require a LIMIT, a unique-key lookup or an aggregate on statements that can match many rows. |
 | [`postgres-generated-column-predicates`](postgres-generated-column-predicates.md) | Ban predicates and sorts on generated timestamp columns.                     |

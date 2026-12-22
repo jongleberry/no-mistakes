@@ -180,3 +180,123 @@ export async function unsafeReassignInLoop() {
     await client.query("ROLLBACK");
   }
 }
+
+export async function unsafeWriteBeforeCommitInForOf() {
+  const client = await getClient();
+  await client.query("BEGIN");
+  try {
+    await client.query("EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 60");
+    for (const _id of JOB_IDS) {
+      await client.query("COMMIT");
+    }
+  } finally {
+    await client.query("ROLLBACK");
+  }
+}
+
+export async function unsafeWriteBeforeCommitInFor() {
+  const client = await getClient();
+  await client.query("BEGIN");
+  try {
+    await client.query("EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 61");
+    for (let i = 0; i < JOB_IDS.length; i++) {
+      await client.query("COMMIT");
+    }
+  } finally {
+    await client.query("ROLLBACK");
+  }
+}
+
+export async function unsafeWriteBeforeCommitInForIn() {
+  const client = await getClient();
+  const obj: Record<string, number> = { a: 1 };
+  await client.query("BEGIN");
+  try {
+    await client.query("EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 62");
+    for (const _k in obj) {
+      await client.query("COMMIT");
+    }
+  } finally {
+    await client.query("ROLLBACK");
+  }
+}
+
+export async function unsafeWriteBeforeCommitInWhile(flag: boolean) {
+  const client = await getClient();
+  await client.query("BEGIN");
+  try {
+    await client.query("EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 63");
+    while (flag) {
+      await client.query("COMMIT");
+    }
+  } finally {
+    await client.query("ROLLBACK");
+  }
+}
+
+export async function unsafeWriteBeforeCommitInDoWhile() {
+  const client = await getClient();
+  await client.query("BEGIN");
+  try {
+    await client.query("EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 64");
+    do {
+      await client.query("COMMIT");
+    } while (false);
+  } finally {
+    await client.query("ROLLBACK");
+  }
+}
+
+export async function unsafeWriteBeforeCommitInSwitch(mode: string) {
+  const client = await getClient();
+  await client.query("BEGIN");
+  try {
+    await client.query("EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 65");
+    switch (mode) {
+      case "a":
+        await client.query("COMMIT");
+        break;
+      default:
+        break;
+    }
+  } finally {
+    await client.query("ROLLBACK");
+  }
+}
+
+export async function unsafeBreakSkipsRollback(flag: boolean) {
+  const client = await getClient();
+  for (const id of JOB_IDS) {
+    await client.query("BEGIN");
+    await client.query(`EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = ${id}`);
+    if (flag) {
+      break;
+    }
+    await client.query("ROLLBACK");
+  }
+}
+
+export async function unsafeContinueSkipsRollback(flag: boolean) {
+  const client = await getClient();
+  for (const id of JOB_IDS) {
+    await client.query("BEGIN");
+    await client.query(`EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = ${id}`);
+    if (flag) {
+      continue;
+    }
+    await client.query("ROLLBACK");
+  }
+}
+
+export async function unsafeCommitInLoopHeader() {
+  const client = await getClient();
+  await client.query("BEGIN");
+  try {
+    await client.query("EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 66");
+    for (let i = 0; i < 1; await client.query("COMMIT"), i++) {
+      void i;
+    }
+  } finally {
+    await client.query("ROLLBACK");
+  }
+}

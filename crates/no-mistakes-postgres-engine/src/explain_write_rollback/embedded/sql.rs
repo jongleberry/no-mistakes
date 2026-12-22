@@ -1,30 +1,29 @@
 //! SQL classification helpers for embedded EXPLAIN ANALYZE calls.
-use crate::explain_write_rollback::{self, WritePlan};
+use crate::explain_write_rollback::literals::direct_write_kind;
+use no_mistakes_postgres_sql::source::{self, PostgresSqlExecution};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BinaryOperator, CallExpression, Expression};
 use sqlparser::{
-    ast::Statement,
+    ast::{DescribeAlias, Statement},
     dialect::PostgreSqlDialect,
     keywords::Keyword,
     parser::Parser,
-    tokenizer::{Location, Token, Tokenizer},
+    tokenizer::{Token, Tokenizer},
 };
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SqlTxAction {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum SqlStep {
     Begin,
     Commit,
     Rollback,
-    None,
+    Write(&'static str),
+    Unanalyzable(&'static str),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EmbeddedSqlExplainOutcome {
     Safe,
-    Write {
-        kind: &'static str,
-        committed_in_sql: bool,
-    },
+    Write { kind: &'static str },
     Unanalyzable(&'static str),
 }
 
@@ -42,23 +41,79 @@ pub fn starts_with_explain(sql: &str) -> bool {
         .is_some_and(|token| matches!(token, Token::Word(word) if word.keyword == Keyword::EXPLAIN))
 }
 
-/// Classify the net transaction-boundary effect of a single SQL string.
-pub fn tx_action(sql: &str) -> SqlTxAction {
-    let Some((statements, _)) = parse_sql_statements(sql) else {
-        return SqlTxAction::None;
+/// Parse one SQL string into ordered transaction-boundary and EXPLAIN-write steps.
+pub(super) fn sql_steps(sql: &str) -> Vec<SqlStep> {
+    let dialect = PostgreSqlDialect {};
+    let parsed = Tokenizer::new(&dialect, sql)
+        .tokenize_with_location()
+        .ok()
+        .and_then(|tokens| {
+            Parser::new(&dialect)
+                .with_tokens_with_locations(tokens)
+                .parse_statements()
+                .ok()
+        });
+    let Some(statements) = parsed else {
+        if starts_with_explain(sql) || sql.to_ascii_uppercase().contains("EXPLAIN") {
+            return vec![SqlStep::Unanalyzable(
+                "SQL query could not be parsed completely",
+            )];
+        }
+        return Vec::new();
     };
-    let mut action = SqlTxAction::None;
+    let mut steps = Vec::new();
     for stmt in &statements {
         match stmt {
-            Statement::StartTransaction { .. } => action = SqlTxAction::Begin,
-            Statement::Commit { .. } => action = SqlTxAction::Commit,
+            Statement::StartTransaction { .. } => steps.push(SqlStep::Begin),
+            Statement::Commit { chain, .. } => {
+                steps.push(SqlStep::Commit);
+                if *chain {
+                    steps.push(SqlStep::Begin);
+                }
+            }
             Statement::Rollback {
-                savepoint: None, ..
-            } => action = SqlTxAction::Rollback,
+                savepoint: None,
+                chain,
+            } => {
+                steps.push(SqlStep::Rollback);
+                if *chain {
+                    steps.push(SqlStep::Begin);
+                }
+            }
+            Statement::Explain {
+                describe_alias: DescribeAlias::Explain,
+                analyze,
+                query_plan,
+                estimate,
+                format,
+                options,
+                statement,
+                ..
+            } => {
+                let Some(kind) = direct_write_kind(statement) else {
+                    continue;
+                };
+                match source::explain_execution(
+                    *analyze,
+                    *query_plan,
+                    *estimate,
+                    *format,
+                    options.as_deref(),
+                ) {
+                    PostgresSqlExecution::ExecutesForAnalysis => steps.push(SqlStep::Write(kind)),
+                    PostgresSqlExecution::Unknown => steps.push(SqlStep::Unanalyzable(
+                        "EXPLAIN options could not be statically evaluated",
+                    )),
+                    PostgresSqlExecution::NonExecuting => {}
+                }
+            }
+            Statement::ExplainTable { .. } => steps.push(SqlStep::Unanalyzable(
+                "EXPLAIN SQL text could not be statically resolved",
+            )),
             _ => {}
         }
     }
-    action
+    steps
 }
 
 /// Analyze one recovered SQL string for executing `EXPLAIN ANALYZE` writes.
@@ -66,59 +121,16 @@ pub fn analyze_sql(sql: &str) -> EmbeddedSqlExplainOutcome {
     if !starts_with_explain(sql) && !sql.to_ascii_uppercase().contains("EXPLAIN") {
         return EmbeddedSqlExplainOutcome::Safe;
     }
-    let Some((statements, locations)) = parse_sql_statements(sql) else {
-        return EmbeddedSqlExplainOutcome::Unanalyzable("SQL query could not be parsed completely");
-    };
-    let file = explain_write_rollback::collect(&statements, &locations);
-    if let Some(WritePlan {
-        kind, autocommit, ..
-    }) = file.writes.first()
-    {
-        return EmbeddedSqlExplainOutcome::Write {
-            kind,
-            committed_in_sql: !autocommit,
-        };
-    }
-    if let Some(item) = file.unanalyzable.first() {
-        return EmbeddedSqlExplainOutcome::Unanalyzable(item.reason);
-    }
-    if statements
-        .iter()
-        .any(|stmt| matches!(stmt, Statement::ExplainTable { .. }))
-    {
-        return EmbeddedSqlExplainOutcome::Unanalyzable(
-            "EXPLAIN SQL text could not be statically resolved",
-        );
-    }
-    EmbeddedSqlExplainOutcome::Safe
-}
-
-fn parse_sql_statements(sql: &str) -> Option<(Vec<Statement>, Vec<Location>)> {
-    let dialect = PostgreSqlDialect {};
-    let tokens = Tokenizer::new(&dialect, sql)
-        .tokenize_with_location()
-        .ok()?;
-    let locations: Vec<Location> = statement_locations(&tokens);
-    let mut parser = Parser::new(&dialect).with_tokens_with_locations(tokens);
-    let statements = parser.parse_statements().ok()?;
-    Some((statements, locations))
-}
-
-fn statement_locations(tokens: &[sqlparser::tokenizer::TokenWithSpan]) -> Vec<Location> {
-    let mut out = Vec::new();
-    let mut expect_start = true;
-    for tok in tokens {
-        match &tok.token {
-            Token::Whitespace(_) | Token::EOF => {}
-            Token::SemiColon => expect_start = true,
-            _ if expect_start => {
-                out.push(tok.span.start);
-                expect_start = false;
+    for step in sql_steps(sql) {
+        match step {
+            SqlStep::Write(kind) => return EmbeddedSqlExplainOutcome::Write { kind },
+            SqlStep::Unanalyzable(reason) => {
+                return EmbeddedSqlExplainOutcome::Unanalyzable(reason)
             }
-            _ => {}
+            SqlStep::Begin | SqlStep::Commit | SqlStep::Rollback => {}
         }
     }
-    out
+    EmbeddedSqlExplainOutcome::Safe
 }
 
 /// Extract a leading static string prefix for dynamic calls (e.g. `"EXPLAIN " + x`)

@@ -27,3 +27,21 @@ export async function cleanRelativeRollbackHelper() {
     await tx.query("EXPLAIN ANALYZE UPDATE sample_jobs SET status = 'ready' WHERE id = 13");
   });
 }
+
+export async function unsafeShadowedHelperParam(
+  withRolledBackTransaction: (fn: (tx: PoolClient) => Promise<void>) => Promise<void>,
+) {
+  await withRolledBackTransaction(async (tx: PoolClient) => {
+    await tx.query("EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 14");
+  });
+}
+
+export async function unsafeShadowedHelperLocal() {
+  const withRolledBackTransaction = async (fn: (tx: PoolClient) => Promise<void>) => {
+    const client = await getClient();
+    await fn(client);
+  };
+  await withRolledBackTransaction(async (tx: PoolClient) => {
+    await tx.query("EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 15");
+  });
+}

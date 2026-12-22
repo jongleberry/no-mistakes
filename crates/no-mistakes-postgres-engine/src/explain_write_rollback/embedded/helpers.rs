@@ -1,10 +1,12 @@
 //! Rollback helper callback and executor binding helpers.
+use super::expr::eval_expr;
 use super::flow::{ActiveHelper, Analyzer, ImportTarget};
+use super::state::FlowState;
 use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    ArrowFunctionBody, BindingPattern, CallExpression, Expression, FormalParameter,
-    ImportDeclarationSpecifier, ImportOrExportKind, Program, Statement,
+    ArrowFunctionBody, ArrowFunctionExpression, BindingPattern, CallExpression, Expression,
+    FormalParameter, Function, ImportDeclarationSpecifier, ImportOrExportKind, Program, Statement,
 };
 
 pub(super) fn eval_helper_callback<'a>(
@@ -14,27 +16,50 @@ pub(super) fn eval_helper_callback<'a>(
     export: &str,
     callback_argument: usize,
 ) -> bool {
-    let Expression::ArrowFunctionExpression(arrow) = unwrap_ts_wrappers(expr) else {
-        return false;
-    };
-    eval_arrow(
-        analyzer,
-        arrow,
-        Some((specifier, export, callback_argument)),
-    );
-    true
+    let meta = Some((specifier, export, callback_argument));
+    match unwrap_ts_wrappers(expr) {
+        Expression::ArrowFunctionExpression(arrow) => {
+            eval_arrow(analyzer, arrow, meta);
+            true
+        }
+        Expression::FunctionExpression(func) => {
+            eval_function(analyzer, func, meta);
+            true
+        }
+        _ => false,
+    }
 }
 
 pub(super) fn eval_arrow<'a>(
     analyzer: &mut Analyzer<'a>,
-    arrow: &oxc_ast::ast::ArrowFunctionExpression<'a>,
+    arrow: &ArrowFunctionExpression<'a>,
     helper_meta: Option<(&str, &str, usize)>,
 ) {
-    let ArrowFunctionBody::FunctionBody(block) = &arrow.body else {
+    eval_callback_body(
+        analyzer,
+        &arrow.params.items,
+        helper_meta,
+        |a, h| match &arrow.body {
+            ArrowFunctionBody::FunctionBody(block) => a.analyze_body(&block.statements, h),
+            other => {
+                if let Some(expr) = other.as_expression() {
+                    a.analyze_with_helper(h, |a| eval_expr(a, expr, FlowState::default()));
+                }
+            }
+        },
+    );
+}
+
+pub(super) fn eval_function<'a>(
+    analyzer: &mut Analyzer<'a>,
+    func: &Function<'a>,
+    helper_meta: Option<(&str, &str, usize)>,
+) {
+    let Some(body) = &func.body else {
         return;
     };
-    eval_callback_body(analyzer, &arrow.params.items, helper_meta, |a, h| {
-        a.analyze_body(&block.statements, h);
+    eval_callback_body(analyzer, &func.params.items, helper_meta, |a, h| {
+        a.analyze_body(&body.statements, h);
     });
 }
 
@@ -73,7 +98,8 @@ pub(super) fn resolve_imported_callee(
     let Expression::Identifier(id) = unwrap_ts_wrappers(callee) else {
         return None;
     };
-    let ImportTarget::Named { specifier, export } = analyzer.imports.get(id.name.as_str())?;
+    let binding = analyzer.lookup_binding(id.name.as_str())?;
+    let ImportTarget::Named { specifier, export } = analyzer.imports.get(&binding)?;
     Some((specifier.clone(), export.clone()))
 }
 
@@ -87,7 +113,7 @@ pub(super) fn call_executor_id(analyzer: &Analyzer<'_>, call: &CallExpression<'_
 
 pub(super) fn collect_imports(
     program: &Program<'_>,
-) -> (FxHashMap<String, ImportTarget>, FxHashMap<String, u32>, u32) {
+) -> (FxHashMap<u32, ImportTarget>, FxHashMap<String, u32>, u32) {
     let mut imports = FxHashMap::default();
     let mut top_scope = FxHashMap::default();
     let mut next_id = 0u32;
@@ -109,14 +135,14 @@ pub(super) fn collect_imports(
             let local = named.local.name.to_string();
             let export =
                 no_mistakes_ts_facts::ast::module_export_name(&named.imported).into_owned();
+            next_id += 1;
             imports.insert(
-                local.clone(),
+                next_id,
                 ImportTarget::Named {
                     specifier: specifier.clone(),
                     export,
                 },
             );
-            next_id += 1;
             top_scope.insert(local, next_id);
         }
     }

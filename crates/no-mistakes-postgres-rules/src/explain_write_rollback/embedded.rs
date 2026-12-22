@@ -22,25 +22,21 @@ impl EmitSink<'_> {
     fn emit(&mut self, outcome: EmbeddedSqlExplainOutcome) {
         match outcome {
             EmbeddedSqlExplainOutcome::Safe => {}
-            EmbeddedSqlExplainOutcome::Write {
-                kind,
-                committed_in_sql,
-            } => {
-                if !committed_in_sql && self.decision == RollbackDecision::RolledBack {
+            EmbeddedSqlExplainOutcome::Write { kind } => {
+                if self.decision == RollbackDecision::RolledBack {
                     return;
                 }
                 if self.reported_kinds.contains(&kind) {
                     return;
                 }
                 self.reported_kinds.push(kind);
-                let outcome_text =
-                    if committed_in_sql || self.decision == RollbackDecision::Committed {
-                        "inside a transaction that commits"
-                    } else if self.decision == RollbackDecision::UnrolledBackInTx {
-                        "without a guaranteed ROLLBACK on every path"
-                    } else {
-                        "with autocommit enabled"
-                    };
+                let outcome_text = if self.decision == RollbackDecision::Committed {
+                    "inside a transaction that commits"
+                } else if self.decision == RollbackDecision::UnrolledBackInTx {
+                    "without a guaranteed ROLLBACK on every path"
+                } else {
+                    "with autocommit enabled"
+                };
                 self.findings.push(RuleFinding {
                     rule: RULE_ID.to_owned(),
                     file: self.file.to_owned(),

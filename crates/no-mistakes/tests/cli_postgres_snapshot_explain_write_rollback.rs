@@ -124,7 +124,7 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     assert!(advisories
         .iter()
         .any(|item| item["file"] == "benchmarks/unparsed.sql"));
-    assert_eq!(findings.len(), 25);
+    assert_eq!(findings.len(), 27);
     let report_findings = reports["unanalyzable_report"]["report"]["rules"]
         .as_array()
         .unwrap();
@@ -188,7 +188,31 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
         .filter(|f| f["file"] == "src/loops.ts")
         .map(|f| f["line"].as_u64().unwrap())
         .collect();
-    assert_eq!(loop_lines, [117, 126, 138, 147, 160, 176]);
+    assert_eq!(
+        loop_lines,
+        [117, 126, 138, 147, 160, 176, 188, 201, 215, 228, 241, 254, 271, 283, 295]
+    );
+    let mut fn_lines: Vec<_> = embedded_rules
+        .iter()
+        .filter(|f| f["file"] == "src/functions.ts")
+        .map(|f| f["line"].as_u64().unwrap())
+        .collect();
+    fn_lines.sort_unstable();
+    assert_eq!(fn_lines, [16, 41, 51, 67, 84, 100, 123, 142]);
+    let mut multi_lines: Vec<_> = embedded_rules
+        .iter()
+        .filter(|f| f["file"] == "src/multi-stmt.ts")
+        .map(|f| f["line"].as_u64().unwrap())
+        .collect();
+    multi_lines.sort_unstable();
+    assert_eq!(multi_lines, [14, 33]);
+    let mut helper_lines: Vec<_> = embedded_rules
+        .iter()
+        .filter(|f| f["file"] == "src/helpers.ts")
+        .map(|f| f["line"].as_u64().unwrap())
+        .collect();
+    helper_lines.sort_unstable();
+    assert_eq!(helper_lines, [13, 21, 35, 45]);
     assert!(embedded_files.contains(&("src/variants.ts", "DELETE")));
     assert!(embedded_files.contains(&("src/nested/probe.ts", "DELETE")));
     assert!(embedded_files.contains(&("src/probe.js", "DELETE")));

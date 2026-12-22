@@ -1,8 +1,8 @@
 //! Call-expression evaluation for embedded EXPLAIN ANALYZE rollback tracking.
 use super::expr::{eval_after, eval_expr};
-use super::flow::{Analyzer, ExitStates, FlowState, RecordedCall};
+use super::flow::{Analyzer, ExitStates, FlowState};
 use super::helpers::{call_executor_id, eval_helper_callback, resolve_imported_callee};
-use super::sql::{dynamic_prefix, tx_action, SqlTxAction};
+use super::sql::{dynamic_prefix, sql_steps, SqlStep};
 use super::RollbackStatus;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
@@ -31,60 +31,94 @@ pub(super) fn eval_call<'a>(
     let span = (call.span.start, call.span.end);
     if let Some(fact) = analyzer.call_map.get(&span).copied() {
         let exec = call_executor_id(analyzer, call);
-        let action = fact
-            .sql_text
-            .as_deref()
-            .map(tx_action)
-            .unwrap_or(SqlTxAction::None);
-        let in_transaction = exec.is_some_and(|id| cur.in_tx.contains(&id));
         let prefix = fact
             .sql_text
             .is_none()
             .then(|| dynamic_prefix(call))
             .flatten();
-        analyzer.recorded_in_fn.push((
-            span,
-            RecordedCall {
-                in_transaction,
-                exec,
-                dynamic_prefix: prefix,
-                helper: analyzer.active_helper.clone(),
-            },
-        ));
-        match action {
-            SqlTxAction::Begin => {
-                if let Some(id) = exec {
-                    cur.in_tx.insert(id);
+        if !fact.variants.is_empty() {
+            let mut joined_normal: Option<FlowState> = None;
+            for variant in &fact.variants {
+                let mut branch = cur.clone();
+                apply_sql_steps(
+                    analyzer,
+                    span,
+                    exec,
+                    &prefix,
+                    &variant.sql_text,
+                    &mut branch,
+                );
+                if has_pending_write(&branch) {
+                    exits.throw_exit = FlowState::join(exits.throw_exit, Some(branch.clone()));
                 }
+                joined_normal = FlowState::join(joined_normal, Some(branch));
             }
-            SqlTxAction::Rollback => {
-                if let Some(id) = exec {
-                    cur.apply_tx_rollback(id);
-                }
-            }
-            SqlTxAction::Commit => {
-                if let Some(id) = exec {
-                    cur.apply_tx_commit(id);
-                }
-            }
-            SqlTxAction::None => {
-                cur.writes.insert(span, (exec, RollbackStatus::Pending));
-                exits.throw_exit = FlowState::join(exits.throw_exit, Some(cur.clone()));
-            }
+            exits.normal = joined_normal;
+            return exits;
+        }
+        if let Some(sql) = fact.sql_text.as_deref() {
+            apply_sql_steps(analyzer, span, exec, &prefix, sql, &mut cur);
+        } else {
+            let in_tx = exec.is_some_and(|id| cur.is_in_tx(id));
+            analyzer.record_call(span, in_tx, exec, prefix);
+            cur.writes.insert(span, (exec, RollbackStatus::Pending));
+        }
+        if has_pending_write(&cur) {
+            exits.throw_exit = FlowState::join(exits.throw_exit, Some(cur.clone()));
         }
         exits.normal = Some(cur);
         return exits;
     }
     apply_method_tx_boundary(analyzer, call, &mut cur);
-    if cur
-        .writes
-        .values()
-        .any(|(_, s)| *s == RollbackStatus::Pending)
-    {
+    if has_pending_write(&cur) {
         exits.throw_exit = FlowState::join(exits.throw_exit, Some(cur.clone()));
     }
     exits.normal = Some(cur);
     exits
+}
+
+fn apply_sql_steps(
+    analyzer: &mut Analyzer<'_>,
+    span: (u32, u32),
+    exec: Option<u32>,
+    prefix: &Option<String>,
+    sql: &str,
+    cur: &mut FlowState,
+) {
+    for step in sql_steps(sql) {
+        match step {
+            SqlStep::Begin => {
+                if let Some(id) = exec {
+                    cur.apply_tx_begin(id);
+                }
+            }
+            SqlStep::Rollback => {
+                if let Some(id) = exec {
+                    cur.apply_tx_rollback(id);
+                }
+            }
+            SqlStep::Commit => {
+                if let Some(id) = exec {
+                    cur.apply_tx_commit(id);
+                }
+            }
+            SqlStep::Write(_) => {
+                let in_tx = exec.is_some_and(|id| cur.is_in_tx(id));
+                analyzer.record_call(span, in_tx, exec, prefix.clone());
+                cur.writes.insert(span, (exec, RollbackStatus::Pending));
+            }
+            SqlStep::Unanalyzable(_) => {
+                analyzer.record_call(span, false, exec, prefix.clone());
+            }
+        }
+    }
+}
+
+fn has_pending_write(state: &FlowState) -> bool {
+    state
+        .writes
+        .values()
+        .any(|(_, s)| *s == RollbackStatus::Pending)
 }
 
 fn apply_method_tx_boundary(

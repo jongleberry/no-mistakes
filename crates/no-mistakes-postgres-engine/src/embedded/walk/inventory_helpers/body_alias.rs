@@ -1,7 +1,58 @@
 use super::body::{BodyWalker, TrackedBinding};
 use super::model::ExecutorOrigin;
+use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, Expression};
+
+pub(super) fn bind_parameter(
+    pattern: &BindingPattern<'_>,
+    index: usize,
+    tracked: &mut FxHashMap<String, TrackedBinding>,
+    shadowed: &mut FxHashSet<String>,
+) {
+    match pattern {
+        BindingPattern::BindingIdentifier(id) => {
+            tracked.insert(
+                id.name.to_string(),
+                TrackedBinding {
+                    origin: ExecutorOrigin::Param(index),
+                    callable_only: false,
+                },
+            );
+            shadowed.insert(id.name.to_string());
+        }
+        BindingPattern::ObjectPattern(obj) => {
+            for prop in &obj.properties {
+                let Some(key) = prop
+                    .key
+                    .static_name()
+                    .filter(|_| !prop.key.is_computed())
+                    .and_then(|name| name.as_str().map(str::to_owned))
+                else {
+                    continue;
+                };
+                if let BindingPattern::BindingIdentifier(id) = unwrap_pattern(&prop.value) {
+                    let name = id.name.to_string();
+                    tracked.insert(
+                        name.clone(),
+                        TrackedBinding {
+                            origin: ExecutorOrigin::ParamProp(index, key),
+                            callable_only: false,
+                        },
+                    );
+                    shadowed.insert(name);
+                }
+            }
+            if let Some(BindingPattern::BindingIdentifier(id)) =
+                obj.rest.as_ref().map(|rest| &rest.argument)
+            {
+                shadowed.insert(id.name.to_string());
+            }
+        }
+        BindingPattern::AssignmentPattern(a) => bind_parameter(&a.left, index, tracked, shadowed),
+        BindingPattern::ArrayPattern(_) => {}
+    }
+}
 
 pub(super) fn unwrap_pattern<'a>(pattern: &'a BindingPattern<'a>) -> &'a BindingPattern<'a> {
     match pattern {
@@ -56,7 +107,7 @@ impl<'a> BodyWalker<'a, '_> {
     pub(super) fn bind_local_alias(
         &mut self,
         pattern: &BindingPattern<'a>,
-        init: &'a Expression<'a>,
+        init: &Expression<'a>,
         is_const: bool,
     ) -> bool {
         if !is_const {

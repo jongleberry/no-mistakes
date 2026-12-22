@@ -151,7 +151,7 @@ fn record_default_export<'a>(
 
 pub(super) fn summarize_expr_helper<'a>(
     ctx: &ModuleContext<'a>,
-    init: &'a Expression<'a>,
+    init: &Expression<'a>,
     out: &mut InventoryHelpers,
 ) -> Option<InventoryHelper> {
     match unwrap_ts_wrappers(init) {

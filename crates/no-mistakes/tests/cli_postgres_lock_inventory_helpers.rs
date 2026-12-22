@@ -105,6 +105,31 @@ fn co_demand_with_lock_reason_and_written_rows_only_preserves_sibling_rule_findi
     assert_eq!(without, run("co-demand-all-lock-rules.yml"));
 }
 
+#[test]
+fn unmodeled_syntax_in_helpers_reports_unresolved() {
+    let root = rules_path(
+        "postgres-lock-inventory",
+        "fixture",
+        "executor-helper-unmodeled-syntax",
+    );
+    let report = run_inventory(&root);
+    assert!(report.sites.is_empty(), "{:?}", report.sites);
+    let lines: Vec<_> = report
+        .unanalyzed
+        .iter()
+        .map(|entry| (entry.file.as_str(), entry.line))
+        .collect();
+    assert_eq!(
+        lines,
+        [
+            ("src/app.ts", 41),
+            ("src/app.ts", 42),
+            ("src/app.ts", 43),
+            ("src/app.ts", 44),
+        ]
+    );
+}
+
 fn run_inventory(
     root: &std::path::Path,
 ) -> no_mistakes::postgres_lock_inventory::LockInventoryReport {

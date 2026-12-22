@@ -1,12 +1,12 @@
 use super::body::BodyWalker;
 use super::body_alias::resolve_tracked_expr;
-use super::body_expr::walk_expr;
 use super::model::{ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
 use super::sql_literal::resolve_sql_arg;
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectExpression, ObjectPropertyKind};
+use oxc_ast_visit::{walk, Visit};
 
-pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &'a CallExpression<'a>) {
+pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<'a>) {
     if let Some(origin) = direct_sql_origin(walker, &call.callee) {
         let fallback_sql = call
             .arguments
@@ -19,7 +19,7 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &'a CallExpre
             line: byte_offset_to_line(walker.ctx.source, call.span.start as usize),
             fallback_sql,
         });
-        walk_arg_list(walker, &call.arguments);
+        walk::walk_arguments(walker, &call.arguments);
         return;
     }
     if matches!(unwrap_ts_wrappers(&call.callee), Expression::Identifier(id) if id.name == "Boolean")
@@ -35,7 +35,7 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &'a CallExpre
     }
     if is_callback_transport(walker, call) {
         if let Some(cb) = call.arguments.get(1).and_then(|arg| arg.as_expression()) {
-            walk_expr(walker, cb);
+            walker.visit_expression(cb);
         }
         return;
     }
@@ -45,7 +45,7 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &'a CallExpre
         let Some(expr) = arg.as_expression() else {
             saw_spread = true;
             if let Argument::SpreadElement(spread) = arg {
-                walk_expr(walker, &spread.argument);
+                walker.visit_expression(&spread.argument);
             }
             continue;
         };
@@ -70,63 +70,48 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &'a CallExpre
             walk_options_object(walker, obj, index, saw_spread, call.optional, &callee);
             continue;
         }
-        walk_expr(walker, expr);
+        walker.visit_expression(expr);
     }
     if callee.is_none() {
-        walk_expr(walker, &call.callee);
+        walker.visit_expression(&call.callee);
     }
 }
 
 fn walk_options_object<'a>(
     walker: &mut BodyWalker<'a, '_>,
-    obj: &'a ObjectExpression<'a>,
+    obj: &ObjectExpression<'a>,
     arg_index: usize,
     saw_spread: bool,
     optional: bool,
     callee: &Option<HelperCallee>,
 ) {
     for prop in &obj.properties {
-        match prop {
-            ObjectPropertyKind::ObjectProperty(prop) => {
+        if let ObjectPropertyKind::ObjectProperty(prop) = prop {
+            if let Some(tracked) = resolve_tracked_expr(walker, &prop.value) {
                 let static_key = prop
                     .key
                     .static_name()
                     .filter(|_| !prop.key.is_computed())
                     .and_then(|name| name.as_str().map(str::to_owned));
-                if let Some(tracked) = resolve_tracked_expr(walker, &prop.value) {
-                    if !saw_spread && !optional {
-                        if let (Some(target_callee), Some(key)) = (callee.clone(), static_key) {
-                            walker.helper.effects.push(InventoryEffect::ForwardCall {
-                                origin: tracked.origin,
-                                callee: target_callee,
-                                target_slot: ExecutorSlot::OptionProperty(arg_index, key),
-                                passthrough_options: false,
-                            });
-                            continue;
-                        }
+                if !saw_spread && !optional {
+                    if let (Some(target_callee), Some(key)) = (callee.clone(), static_key) {
+                        walker.helper.effects.push(InventoryEffect::ForwardCall {
+                            origin: tracked.origin,
+                            callee: target_callee,
+                            target_slot: ExecutorSlot::OptionProperty(arg_index, key),
+                            passthrough_options: false,
+                        });
+                        continue;
                     }
-                    walker.mark_unresolved(tracked.origin);
-                } else {
-                    walk_expr(walker, &prop.value);
                 }
-            }
-            ObjectPropertyKind::SpreadProperty(spread) => walk_expr(walker, &spread.argument),
-            ObjectPropertyKind::MethodProperty(method) => {
-                if let Some(body) = &method.value.body {
-                    walker.walk_block_scoped(&body.statements);
+                if prop.key.is_computed() {
+                    walker.visit_property_key(&prop.key);
                 }
+                walker.mark_unresolved(tracked.origin);
+                continue;
             }
         }
-    }
-}
-
-pub(super) fn walk_arg_list<'a>(walker: &mut BodyWalker<'a, '_>, args: &'a [Argument<'a>]) {
-    for arg in args {
-        if let Some(expr) = arg.as_expression() {
-            walk_expr(walker, expr);
-        } else if let Argument::SpreadElement(spread) = arg {
-            walk_expr(walker, &spread.argument);
-        }
+        walk::walk_object_property_kind(walker, prop);
     }
 }
 

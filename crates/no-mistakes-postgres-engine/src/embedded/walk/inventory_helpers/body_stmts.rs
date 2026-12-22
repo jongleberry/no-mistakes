@@ -1,13 +1,14 @@
 use super::body::{summarize_function, BodySource, BodyWalker};
-use super::body_expr::{walk_expr, walk_test_expr};
 use super::collect::summarize_expr_helper;
 use super::sql_literal::{decl_start, static_sql_literal};
 use oxc_ast::ast::{
-    BindingPattern, ForStatementInit, Statement, VariableDeclaration, VariableDeclarationKind,
+    ArrowFunctionBody, ArrowFunctionExpression, BindingPattern, FormalParameters, Function,
+    Statement, VariableDeclaration, VariableDeclarationKind,
 };
+use oxc_ast_visit::Visit;
 
 impl<'a> BodyWalker<'a, '_> {
-    pub(super) fn walk_statements(&mut self, stmts: &'a [Statement<'a>]) {
+    pub(super) fn walk_statements(&mut self, stmts: &[Statement<'a>]) {
         for stmt in stmts {
             if let Statement::FunctionDeclaration(func) = stmt {
                 if !func.generator {
@@ -28,103 +29,53 @@ impl<'a> BodyWalker<'a, '_> {
             }
         }
         for stmt in stmts {
-            self.walk_statement(stmt);
+            self.visit_statement(stmt);
         }
     }
 
-    pub(super) fn walk_statement(&mut self, stmt: &'a Statement<'a>) {
-        match stmt {
-            Statement::BlockStatement(block) => self.walk_block_scoped(&block.body),
-            Statement::ExpressionStatement(expr) => walk_expr(self, &expr.expression),
-            Statement::ReturnStatement(ret) => {
-                if let Some(arg) = &ret.argument {
-                    walk_expr(self, arg);
-                }
-            }
-            Statement::ThrowStatement(throw) => walk_expr(self, &throw.argument),
-            Statement::VariableDeclaration(decl) => self.walk_var_decl(decl),
-            Statement::IfStatement(stmt) => {
-                walk_test_expr(self, &stmt.test);
-                self.walk_statement(&stmt.consequent);
-                if let Some(alt) = &stmt.alternate {
-                    self.walk_statement(alt);
-                }
-            }
-            Statement::TryStatement(stmt) => {
-                self.walk_block_scoped(&stmt.block.body);
-                if let Some(handler) = &stmt.handler {
-                    self.walk_block_scoped(&handler.body.body);
-                }
-                if let Some(finalizer) = &stmt.finalizer {
-                    self.walk_block_scoped(&finalizer.body);
-                }
-            }
-            Statement::ForStatement(stmt) => {
-                self.push_scope();
-                if let Some(init) = &stmt.init {
-                    match init {
-                        ForStatementInit::VariableDeclaration(decl) => self.walk_var_decl(decl),
-                        other => {
-                            if let Some(expr) = other.as_expression() {
-                                walk_expr(self, expr);
-                            }
-                        }
-                    }
-                }
-                if let Some(test) = &stmt.test {
-                    walk_test_expr(self, test);
-                }
-                if let Some(update) = &stmt.update {
-                    walk_expr(self, update);
-                }
-                self.walk_statement(&stmt.body);
-                self.pop_scope();
-            }
-            Statement::ForOfStatement(stmt) => {
-                self.push_scope();
-                walk_expr(self, &stmt.right);
-                self.walk_statement(&stmt.body);
-                self.pop_scope();
-            }
-            Statement::ForInStatement(stmt) => {
-                self.push_scope();
-                walk_expr(self, &stmt.right);
-                self.walk_statement(&stmt.body);
-                self.pop_scope();
-            }
-            Statement::WhileStatement(stmt) => {
-                walk_test_expr(self, &stmt.test);
-                self.walk_statement(&stmt.body);
-            }
-            Statement::DoWhileStatement(stmt) => {
-                self.walk_statement(&stmt.body);
-                walk_test_expr(self, &stmt.test);
-            }
-            Statement::SwitchStatement(stmt) => {
-                walk_expr(self, &stmt.discriminant);
-                for case in &stmt.cases {
-                    if let Some(test) = &case.test {
-                        walk_expr(self, test);
-                    }
-                    self.walk_statements(&case.consequent);
-                }
-            }
-            Statement::LabeledStatement(stmt) => self.walk_statement(&stmt.body),
-            _ => {}
-        }
-    }
-
-    pub(super) fn walk_block_scoped(&mut self, stmts: &'a [Statement<'a>]) {
+    pub(super) fn walk_block_scoped(&mut self, stmts: &[Statement<'a>]) {
         self.push_scope();
         self.walk_statements(stmts);
         self.pop_scope();
     }
 
-    fn walk_var_decl(&mut self, decl: &'a VariableDeclaration<'a>) {
+    pub(super) fn walk_function_scoped(&mut self, func: &Function<'a>) {
+        self.push_scope();
+        self.walk_params_and_shadow(&func.params);
+        if let Some(body) = &func.body {
+            self.walk_statements(&body.statements);
+        }
+        self.pop_scope();
+    }
+
+    pub(super) fn walk_arrow_scoped(&mut self, arrow: &ArrowFunctionExpression<'a>) {
+        self.push_scope();
+        self.walk_params_and_shadow(&arrow.params);
+        if let Some(expr) = arrow.body.as_expression() {
+            self.visit_expression(expr);
+        } else if let ArrowFunctionBody::FunctionBody(block) = &arrow.body {
+            self.walk_statements(&block.statements);
+        }
+        self.pop_scope();
+    }
+
+    fn walk_params_and_shadow(&mut self, params: &FormalParameters<'a>) {
+        for param in &params.items {
+            self.visit_formal_parameter(param);
+            self.record_shadowed_pattern(&param.pattern);
+        }
+        if let Some(rest) = &params.rest {
+            self.visit_formal_parameter_rest(rest);
+            self.record_shadowed_pattern(&rest.rest.argument);
+        }
+    }
+
+    pub(super) fn walk_var_decl(&mut self, decl: &VariableDeclaration<'a>) {
         let is_const = decl.kind == VariableDeclarationKind::Const;
         for declarator in &decl.declarations {
             if let Some(init) = &declarator.init {
                 if self.bind_local_alias(&declarator.id, init, is_const) {
+                    self.visit_binding_pattern(&declarator.id);
                     continue;
                 }
                 if is_const {
@@ -135,6 +86,7 @@ impl<'a> BodyWalker<'a, '_> {
                             if let Some(fns) = self.local_fns.last_mut() {
                                 fns.insert(id.name.to_string(), start);
                             }
+                            self.visit_expression(init);
                             continue;
                         }
                         if let Some(sql) =
@@ -146,8 +98,9 @@ impl<'a> BodyWalker<'a, '_> {
                         }
                     }
                 }
-                walk_expr(self, init);
+                self.visit_expression(init);
             }
+            self.visit_binding_pattern(&declarator.id);
             self.record_shadowed_pattern(&declarator.id);
         }
     }

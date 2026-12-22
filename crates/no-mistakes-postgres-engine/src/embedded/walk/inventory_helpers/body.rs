@@ -1,13 +1,13 @@
-use super::body_alias::unwrap_pattern;
-use super::body_expr::walk_expr;
+use super::body_alias::bind_parameter;
 use super::model::{ExecutorOrigin, InventoryEffect, InventoryHelper, InventoryHelpers};
 use crate::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::{BindingPattern, Expression, FormalParameters, Statement};
+use oxc_ast_visit::Visit;
 use std::collections::HashSet;
 
-pub(super) enum BodySource<'a> {
-    Block(&'a [Statement<'a>]),
-    Expression(&'a Expression<'a>),
+pub(super) enum BodySource<'b, 'a> {
+    Block(&'b [Statement<'a>]),
+    Expression(&'b Expression<'a>),
 }
 
 pub(super) struct ModuleContext<'a> {
@@ -38,8 +38,8 @@ pub(super) struct BodyWalker<'a, 'out> {
 
 pub(super) fn summarize_function<'a>(
     ctx: &ModuleContext<'a>,
-    params: &'a FormalParameters<'a>,
-    body: BodySource<'a>,
+    params: &FormalParameters<'a>,
+    body: BodySource<'_, 'a>,
     out: &mut InventoryHelpers,
 ) -> InventoryHelper {
     let mut initial = FxHashMap::default();
@@ -74,65 +74,16 @@ pub(super) fn summarize_function<'a>(
         rest_name,
     };
     for param in &params.items {
+        walker.visit_binding_pattern(&param.pattern);
         if let Some(init) = &param.initializer {
-            walk_expr(&mut walker, init);
+            walker.visit_expression(init);
         }
     }
     match body {
-        BodySource::Expression(expr) => walk_expr(&mut walker, expr),
+        BodySource::Expression(expr) => walker.visit_expression(expr),
         BodySource::Block(stmts) => walker.walk_statements(stmts),
     }
     walker.helper
-}
-
-fn bind_parameter(
-    pattern: &BindingPattern<'_>,
-    index: usize,
-    tracked: &mut FxHashMap<String, TrackedBinding>,
-    shadowed: &mut FxHashSet<String>,
-) {
-    match pattern {
-        BindingPattern::BindingIdentifier(id) => {
-            tracked.insert(
-                id.name.to_string(),
-                TrackedBinding {
-                    origin: ExecutorOrigin::Param(index),
-                    callable_only: false,
-                },
-            );
-            shadowed.insert(id.name.to_string());
-        }
-        BindingPattern::ObjectPattern(obj) => {
-            for prop in &obj.properties {
-                let Some(key) = prop
-                    .key
-                    .static_name()
-                    .filter(|_| !prop.key.is_computed())
-                    .and_then(|name| name.as_str().map(str::to_owned))
-                else {
-                    continue;
-                };
-                if let BindingPattern::BindingIdentifier(id) = unwrap_pattern(&prop.value) {
-                    let name = id.name.to_string();
-                    tracked.insert(
-                        name.clone(),
-                        TrackedBinding {
-                            origin: ExecutorOrigin::ParamProp(index, key),
-                            callable_only: false,
-                        },
-                    );
-                    shadowed.insert(name);
-                }
-            }
-            if let Some(BindingPattern::BindingIdentifier(id)) =
-                obj.rest.as_ref().map(|rest| &rest.argument)
-            {
-                shadowed.insert(id.name.to_string());
-            }
-        }
-        BindingPattern::AssignmentPattern(a) => bind_parameter(&a.left, index, tracked, shadowed),
-        BindingPattern::ArrayPattern(_) => {}
-    }
 }
 
 impl BodyWalker<'_, '_> {
@@ -151,7 +102,24 @@ impl BodyWalker<'_, '_> {
     }
 
     pub(super) fn lookup_tracked(&self, name: &str) -> Option<&TrackedBinding> {
-        self.tracked.iter().rev().find_map(|scope| scope.get(name))
+        for (tracked, shadowed) in self.tracked.iter().zip(&self.shadowed_non_fns).rev() {
+            if let Some(binding) = tracked.get(name) {
+                return Some(binding);
+            }
+            if shadowed.contains(name) {
+                return None;
+            }
+        }
+        None
+    }
+
+    pub(super) fn is_rest_name(&self, name: &str) -> bool {
+        self.rest_name.as_deref() == Some(name)
+            && !self
+                .shadowed_non_fns
+                .iter()
+                .skip(1)
+                .any(|scope| scope.contains(name))
     }
 
     pub(super) fn lookup_local_fn(&self, name: &str) -> Option<u32> {

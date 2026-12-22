@@ -2,9 +2,28 @@ use crate::embedded::tags;
 use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    BindingPattern, Expression, Function, VariableDeclaration, VariableDeclarationKind,
+    BindingPattern, Expression, Function, TaggedTemplateExpression, VariableDeclaration,
+    VariableDeclarationKind,
 };
 use oxc_span::GetSpan;
+
+pub(super) fn static_tagged_sql(
+    tagged: &TaggedTemplateExpression<'_>,
+    options: &crate::EmbeddedSqlOptions,
+) -> Option<String> {
+    if !tagged.quasi.expressions.is_empty() {
+        return None;
+    }
+    let raw = tags::is_string_raw_tag_spelling(&tagged.tag);
+    if !raw && options.trusted_sql_tags.is_empty() {
+        return None;
+    }
+    tagged
+        .quasi
+        .quasis
+        .first()
+        .map(|quasi| tags::quasi_text(quasi, raw).into_owned())
+}
 
 pub(super) fn static_sql_literal(
     expr: &Expression<'_>,

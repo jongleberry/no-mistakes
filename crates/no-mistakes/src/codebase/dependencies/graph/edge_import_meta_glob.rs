@@ -3,11 +3,13 @@ fn append_glob_edges(
     imports: &ParsedImports<'_>,
     pass: &mut ImportPass,
 ) {
-    let edges = imports
+    let per_file = imports
         .par_iter()
-        .flat_map_iter(|(path, facts, _)| {
+        .map(|(path, facts, _)| {
             let mut edges = Vec::new();
+            let mut unresolved = Vec::new();
             for glob in &facts.namespaces.import_meta_globs {
+                unresolved.extend(unresolved_alias_inputs(inputs, path, glob));
                 let Some(rules) = glob_rules(inputs, path, &glob.patterns, glob.base.as_deref())
                 else {
                     continue;
@@ -27,10 +29,20 @@ fn append_glob_edges(
                     }
                 }
             }
-            edges
+            unresolved.dedup();
+            (path.to_path_buf(), edges, unresolved)
         })
         .collect::<Vec<_>>();
-    pass.edges.extend(edges);
+    for (path, edges, unresolved) in per_file {
+        pass.edges.extend(edges);
+        if !unresolved.is_empty() {
+            pass.targets
+                .entry(path)
+                .or_default()
+                .unresolved_glob_aliases
+                .extend(unresolved);
+        }
+    }
 }
 
 /// One alternative of one pattern, rooted where Vite roots it.
@@ -70,10 +82,7 @@ fn glob_rules(
     patterns: &[String],
     base_option: Option<&str>,
 ) -> Option<Vec<GlobRule>> {
-    let tsconfig = inputs
-        .tsconfig_catalog
-        .map(|catalog| catalog.config_for(importer))
-        .unwrap_or(inputs.tsconfig);
+    let tsconfig = glob_tsconfig(inputs, importer);
     let directory = match base_option {
         Some(base) => resolve_glob_base(inputs, importer, tsconfig, base)?,
         None => importer.parent()?.to_owned(),

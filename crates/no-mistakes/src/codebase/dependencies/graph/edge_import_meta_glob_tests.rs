@@ -13,6 +13,7 @@ fn build_graph(root: &Path, tsconfig: &TsConfig) -> DepGraph {
 /// read. The analyzer keeps what it can prove; an unknown is recorded as a
 /// computed import (asserted by the extraction tests).
 const ANALYZER_FILES: &[(&str, &[&str])] = &[
+    ("app/argument-spread.ts", &[]),
     ("app/bare-base-positive.ts", &[]),
     ("app/bare-positive.ts", &[]),
     ("app/bare-positive-negative.ts", &["routes/public.ts"]),
@@ -28,18 +29,30 @@ const ANALYZER_FILES: &[(&str, &[&str])] = &[
     ),
     ("app/brace-leading.ts", &[]),
     ("app/brace-range.ts", &[]),
+    ("app/extglob-at.ts", &[]),
+    ("app/extglob-not.ts", &[]),
+    ("app/extglob-plus.ts", &[]),
+    ("app/extglob-question.ts", &[]),
+    ("app/extglob-star.ts", &[]),
+    ("app/option-case-insensitive.ts", &[]),
     ("app/option-computed-key.ts", &["routes/public.ts"]),
     ("app/option-getter.ts", &[]),
     ("app/option-identifier.ts", &[]),
+    ("app/option-import-identifier.ts", &[]),
     ("app/option-method-other.ts", &[]),
     ("app/option-object-identifier.ts", &[]),
+    ("app/option-query-identifier.ts", &[]),
+    ("app/option-query-object-identifier.ts", &[]),
+    ("app/option-unknown-identifier.ts", &[]),
+    ("app/option-unknown-literal.ts", &["routes/public.ts"]),
+    ("app/route-group.ts", &["(marketing)/page.ts"]),
     ("app/spread-call.ts", &[]),
     ("app/spread-identifier.ts", &[]),
     ("app/star-bare-positive.ts", &[]),
 ];
 
 /// A key that could be `base` keeps the files the patterns match from the
-/// importer's directory, as `main` did, and the call is also computed.
+/// importer's directory, and the call is also computed.
 const UNREADABLE_KEY: &str = "app/spread-computed-key.ts";
 
 fn glob_targets(graph: &DepGraph, root: &Path, importer: &str) -> BTreeSet<String> {

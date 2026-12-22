@@ -410,3 +410,28 @@ fn unanalyzable_policy_defaults_to_advise_for_cross_package_relative_imports() {
         Unanalyzable::Report
     );
 }
+
+#[test]
+fn import_meta_glob_aliases_are_unknown_only_when_no_tsconfig_path_names_them() {
+    let fixture = crate::test_support::materialize_saved_fixture(
+        &std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/import-meta-glob-alias-workspace"),
+    );
+    let root = crate::codebase::ts_resolver::normalize_path(fixture.path());
+    let findings = crate::codebase::rules::run_check(&root, None, None).unwrap();
+    let mut reported: Vec<_> = findings
+        .iter()
+        .map(|finding| (finding.file.as_str(), finding.line))
+        .collect();
+    reported.sort();
+    // Resolvable aliases, an alias exclusion and an alias base stay quiet; the
+    // ones no `paths` entry names are unknown, at the line of their call.
+    assert_eq!(
+        reported,
+        [
+            ("packages/app/src/unresolvable-base.ts", 1),
+            ("packages/app/src/unresolvable-exclusion.ts", 1),
+            ("packages/app/src/unresolvable.ts", 1),
+        ]
+    );
+}

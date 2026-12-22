@@ -1,4 +1,7 @@
-use super::super::{classify_prepared, classify_resolution_operations, ResolveCheckReport, Status};
+use super::super::{
+    classify_prepared, classify_resolution_operations, unresolved_glob_alias_rows,
+    ResolveCheckReport, Status,
+};
 use super::{batch_report, BatchResolveCheckReport};
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::ts_resolver::{ImportResolver, VisiblePathLookup};
@@ -91,6 +94,10 @@ pub fn batch_report_from_prepared_facts(
                     classify_prepared(operation, file, root, &resolver, workspace, visible)
                 }));
             }
+            rows.extend(unresolved_glob_alias_rows(
+                &file_facts.namespaces.import_meta_globs,
+                &resolver,
+            ));
             let imports = rows;
             let unresolved: Vec<String> = imports
                 .iter()

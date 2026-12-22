@@ -4,21 +4,29 @@ use std::path::Path;
 
 /// Importers of the saved Vite fixtures whose glob is an unknown import.
 const COMPUTED: &[&str] = &[
+    "argument-spread",
     "bare-base-positive",
     "bare-positive",
     "bare-positive-negative",
     "bare-positive-with-pattern",
-    "bare-unresolved-negative",
-    "bare-unresolved-negative-eager",
-    "bare-unresolved-positive",
     "brace-cap",
-    "brace-leading",
     "brace-range",
+    "extglob-at",
+    "extglob-not",
+    "extglob-plus",
+    "extglob-question",
+    "extglob-star",
+    "option-case-insensitive",
     "option-computed-key",
     "option-getter",
     "option-identifier",
+    "option-import-identifier",
     "option-method-other",
     "option-object-identifier",
+    "option-query-identifier",
+    "option-query-object-identifier",
+    "option-unknown-identifier",
+    "option-unknown-literal",
     "spread-call",
     "spread-computed-key",
     "spread-identifier",
@@ -81,6 +89,14 @@ fn options_apply_in_property_order_with_inline_spreads() {
         ("option-expression", None, true, false),
         ("option-not-one", None, false, false),
         ("option-computed-key", None, true, false),
+        ("option-import-literal", None, false, false),
+        ("option-query-string", None, false, false),
+        ("option-query-object", None, false, false),
+        ("option-as-literal", None, false, false),
+        ("option-unknown-literal", None, false, false),
+        ("option-case-insensitive", None, false, false),
+        ("route-group", None, false, false),
+        ("route-group-escaped", None, false, false),
     ];
     for (importer, base, eager, exhaustive) in cases {
         let facts = facts_of("import-meta-glob-vite", importer);
@@ -132,11 +148,49 @@ fn a_positive_double_star_is_computed_and_the_other_patterns_stay_in_the_fact() 
 }
 
 #[test]
-fn an_alias_pattern_is_recorded_so_an_unresolved_one_is_never_silent() {
+fn an_alias_pattern_is_a_separate_fact_and_never_a_computed_import() {
     let facts = facts_of("import-meta-glob-vite", "bare-unresolved-negative-eager");
-    assert!(facts
-        .imports
-        .iter()
-        .any(|import| import.computed && import.specifier == "!~missing/private.ts"));
-    assert!(facts.namespaces.import_meta_globs[0].eager);
+    assert!(facts.imports.iter().all(|import| !import.computed));
+    let glob = &facts.namespaces.import_meta_globs[0];
+    assert_eq!(glob.alias_inputs, ["!~missing/private.ts"]);
+    assert!(glob.eager);
+    let facts = facts_of("import-meta-glob-vite", "bare-negative");
+    assert!(facts.namespaces.import_meta_globs[0].alias_inputs.is_empty());
+}
+
+#[test]
+fn plain_parentheses_are_literal_and_extglob_groups_are_unknown() {
+    let group = facts_of("import-meta-glob-vite", "route-group");
+    assert!(group.imports.iter().all(|import| !import.computed));
+    assert_eq!(group.namespaces.import_meta_globs[0].patterns, ["../(marketing)/*.ts"]);
+    let escaped = facts_of("import-meta-glob-vite", "route-group-escaped");
+    assert!(escaped.imports.iter().all(|import| !import.computed));
+    let extglob = facts_of("import-meta-glob-vite", "extglob-at");
+    assert!(extglob.imports.iter().any(|import| import.computed));
+}
+
+/// Every other reader of `ExtractedImport.computed` (SQL load gaps, coverage,
+/// the Postgres engine, selector folding, the other rules) sees only these
+/// facts, so an alias glob must add no computed import for any of them.
+#[test]
+fn an_alias_glob_adds_no_computed_import_for_any_reader() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/import-meta-glob-alias-workspace/packages/app/src");
+    let mut checked = 0;
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|extension| extension != "ts") {
+            continue;
+        }
+        let source = std::fs::read_to_string(&path).unwrap();
+        let allocator = Allocator::default();
+        let parsed = Parser::new(&allocator, &source, SourceType::ts()).parse();
+        let facts = extract_import_facts_from_program_with_source(&parsed.program, &source);
+        assert!(facts.imports.iter().all(|import| !import.computed), "{path:?}");
+        let glob = &facts.namespaces.import_meta_globs[0];
+        let clean = path.file_name().is_some_and(|name| name == "clean.ts");
+        assert_eq!(glob.alias_inputs.is_empty(), clean, "{path:?}");
+        checked += 1;
+    }
+    assert_eq!(checked, 7);
 }

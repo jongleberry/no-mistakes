@@ -56,3 +56,13 @@ fn classes_and_escapes_inside_groups_hide_their_braces_and_commas() {
     assert_eq!(expand("{[a\\]b],c}"), ["[a\\]b]", "c"]);
     assert_eq!(expand("[x{a,b}"), ["[xa", "[xb"]);
 }
+
+#[test]
+fn extglob_groups_are_found_but_plain_parentheses_and_escapes_are_not() {
+    for pattern in ["a/@(b|c).ts", "?(a).ts", "*(a).ts", "+(a).ts", "!(a).ts", "!(a)/b.ts"] {
+        assert!(has_extglob(pattern), "{pattern}");
+    }
+    for pattern in ["(marketing)/*.ts", "a/\\(b\\).ts", "[@](a).ts", "a/b.ts", "a(b).ts"] {
+        assert!(!has_extglob(pattern), "{pattern}");
+    }
+}

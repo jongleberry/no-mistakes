@@ -1,6 +1,9 @@
 {
   "vite": "8.4.3",
   "cases": {
+    "app/argument-spread.ts": {
+      "error": "Invalid glob import syntax: Could only use literals"
+    },
     "app/bare-base-negative.ts": {
       "files": [
         "routes/public.ts"
@@ -131,6 +134,34 @@
       ],
       "eager": false
     },
+    "app/extglob-at.ts": {
+      "files": [],
+      "eager": false
+    },
+    "app/extglob-not.ts": {
+      "files": [
+        "routes/.hidden.ts",
+        "routes/.nested/page.ts",
+        "routes/nested/deep.ts",
+        "routes/nested/private.ts",
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/extglob-plus.ts": {
+      "files": [],
+      "eager": false
+    },
+    "app/extglob-question.ts": {
+      "files": [],
+      "eager": false
+    },
+    "app/extglob-star.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
     "app/negative-dot-bare.ts": {
       "files": [
         "routes/.hidden.ts"
@@ -140,6 +171,18 @@
     "app/negative-dot.ts": {
       "files": [
         "routes/.hidden.ts"
+      ],
+      "eager": false
+    },
+    "app/option-as-literal.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/option-case-insensitive.ts": {
+      "files": [
+        "routes/public.ts"
       ],
       "eager": false
     },
@@ -158,6 +201,15 @@
     "app/option-identifier.ts": {
       "error": "Vite is unable to parse the glob options as the value is not static"
     },
+    "app/option-import-identifier.ts": {
+      "error": "Vite is unable to parse the glob options as the value is not static"
+    },
+    "app/option-import-literal.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
     "app/option-method-other.ts": {
       "error": "Parse failed with 1 error:"
     },
@@ -169,6 +221,40 @@
     },
     "app/option-object-identifier.ts": {
       "error": "Invalid glob import syntax: Expected the second argument to be an object literal, but got \"Identifier\""
+    },
+    "app/option-query-identifier.ts": {
+      "error": "Vite is unable to parse the glob options as the value is not static"
+    },
+    "app/option-query-object-identifier.ts": {
+      "error": "Vite is unable to parse the glob options as the value is not static"
+    },
+    "app/option-query-object.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/option-query-string.ts": {
+      "files": [
+        "routes/public.ts"
+      ],
+      "eager": false
+    },
+    "app/option-unknown-identifier.ts": {
+      "error": "Vite is unable to parse the glob options as the value is not static"
+    },
+    "app/option-unknown-literal.ts": {
+      "error": "Unknown glob option \"unknown\""
+    },
+    "app/route-group-escaped.ts": {
+      "files": [
+        "(marketing)/page.ts"
+      ],
+      "eager": false
+    },
+    "app/route-group.ts": {
+      "files": [],
+      "eager": false
     },
     "app/spread-base-after.ts": {
       "files": [

@@ -90,6 +90,25 @@ fn first_group(pattern: &str) -> Result<Option<(usize, usize)>, BraceError> {
     }
 }
 
+/// Whether the pattern holds an extglob group (`?(`, `*(`, `+(`, `@(`, `!(`).
+/// picomatch expands these, `globset` does not, and Vite's own result differs
+/// by group, so the analyzer treats the pattern as unknown. A plain `(group)`
+/// is not one.
+pub fn has_extglob(pattern: &str) -> bool {
+    let bytes = pattern.as_bytes();
+    let mut index = 0;
+    while index < bytes.len() {
+        match bytes[index] {
+            b'\\' => index += 1,
+            b'[' => index = class_end(bytes, index),
+            b'?' | b'*' | b'+' | b'@' | b'!' if bytes.get(index + 1) == Some(&b'(') => return true,
+            _ => {}
+        }
+        index += 1;
+    }
+    false
+}
+
 /// Escapes each `}` outside a class: the glob matcher rejects a lone one.
 fn escape_stray_closers(text: &str) -> String {
     let bytes = text.as_bytes();

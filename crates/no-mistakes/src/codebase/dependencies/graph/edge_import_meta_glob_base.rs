@@ -1,5 +1,28 @@
 use no_mistakes_ts_facts::glob_braces::expand_braces;
 
+fn glob_tsconfig<'a>(inputs: &'a GraphEdgeBuildInputs<'_>, importer: &Path) -> &'a TsConfig {
+    inputs
+        .tsconfig_catalog
+        .map(|catalog| catalog.config_for(importer))
+        .unwrap_or(inputs.tsconfig)
+}
+
+/// Alias patterns or bases of a glob that no tsconfig `paths` entry names.
+/// Extraction keeps them as a fact apart from computed imports so a resolvable
+/// alias glob stays an ordinary import; only these are unknown.
+fn unresolved_alias_inputs(
+    inputs: &GraphEdgeBuildInputs<'_>,
+    importer: &Path,
+    glob: &no_mistakes_ts_facts::extract::ImportMetaGlob,
+) -> Vec<(String, u32)> {
+    let tsconfig = glob_tsconfig(inputs, importer);
+    glob.alias_inputs
+        .iter()
+        .filter(|input| expand_alias_glob(tsconfig, input.strip_prefix('!').unwrap_or(input)).is_none())
+        .map(|input| (input.clone(), glob.line))
+        .collect()
+}
+
 fn resolve_glob_base(
     inputs: &GraphEdgeBuildInputs<'_>,
     importer: &Path,

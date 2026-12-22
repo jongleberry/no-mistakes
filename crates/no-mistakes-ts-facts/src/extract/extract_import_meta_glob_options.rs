@@ -4,13 +4,16 @@ struct GlobOptions {
     eager: bool,
     exhaustive: bool,
     base: Option<String>,
-    /// A key that is not a plain name could be `base`, `eager` or `exhaustive`.
-    unreadable_key: bool,
+    /// An option the analyzer does not model: a key that is not a plain name,
+    /// an option Vite does not know, or `caseSensitive: false`. The call keeps
+    /// the files its patterns match and is also computed.
+    uncertain: bool,
 }
 
 /// Applies an options object the way JavaScript evaluates it: properties in
 /// source order, an inline object spread in place, a later value replacing an
-/// earlier one. `None` means a value or spread that cannot be read.
+/// earlier one. `None` means a value or spread that cannot be read; Vite
+/// accepts only literals here.
 fn apply_glob_options(object: &ObjectExpression<'_>, options: &mut GlobOptions) -> Option<()> {
     use oxc_ast::ast::ObjectPropertyKind;
     for property in &object.properties {
@@ -28,19 +31,34 @@ fn apply_glob_options(object: &ObjectExpression<'_>, options: &mut GlobOptions) 
             ObjectPropertyKind::MethodProperty(_) => return None,
             ObjectPropertyKind::ObjectProperty(prop) => {
                 let Some(key) = prop.key.static_name() else {
-                    options.unreadable_key = true;
+                    options.uncertain = true;
                     continue;
                 };
                 let value = prop.value.get_inner_expression();
                 match key.as_str() {
                     Some("eager") => options.eager = boolean_option(value)?,
                     Some("exhaustive") => options.exhaustive = boolean_option(value)?,
+                    Some("caseSensitive") => options.uncertain |= !boolean_option(value)?,
                     Some("base") => {
                         // Vite treats an empty base as no base.
                         options.base =
                             Some(static_import_specifier(value)?).filter(|base| !base.is_empty());
                     }
-                    _ => {}
+                    Some("as" | "import") => {
+                        static_import_specifier(value)?;
+                    }
+                    Some("query") => {
+                        if static_import_specifier(value).is_none() && !literal_query(value) {
+                            return None;
+                        }
+                    }
+                    // Vite rejects an unknown key, but a literal value changes nothing.
+                    _ => {
+                        if !is_literal(value) {
+                            return None;
+                        }
+                        options.uncertain = true;
+                    }
                 }
             }
         }
@@ -61,5 +79,44 @@ fn boolean_option(value: &Expression<'_>) -> Option<bool> {
             }
         }
         _ => None,
+    }
+}
+
+/// `query: { key: "text" | number | boolean }`, the object form Vite accepts.
+fn literal_query(value: &Expression<'_>) -> bool {
+    let Expression::ObjectExpression(object) = value else {
+        return false;
+    };
+    object.properties.iter().all(|property| match property {
+        oxc_ast::ast::ObjectPropertyKind::ObjectProperty(prop) => {
+            prop.key.static_name().is_some()
+                && matches!(
+                    prop.value.get_inner_expression(),
+                    Expression::StringLiteral(_)
+                        | Expression::NumericLiteral(_)
+                        | Expression::BooleanLiteral(_)
+                )
+        }
+        _ => false,
+    })
+}
+
+/// A value that needs no evaluation: a literal, or an array or object of them.
+fn is_literal(value: &Expression<'_>) -> bool {
+    match value.get_inner_expression() {
+        Expression::StringLiteral(_)
+        | Expression::NumericLiteral(_)
+        | Expression::BooleanLiteral(_)
+        | Expression::NullLiteral(_) => true,
+        Expression::TemplateLiteral(template) => template.expressions.is_empty(),
+        Expression::ArrayExpression(array) => array
+            .elements
+            .iter()
+            .all(|item| item.as_expression().is_some_and(is_literal)),
+        Expression::ObjectExpression(object) => object.properties.iter().all(|property| {
+            matches!(property, oxc_ast::ast::ObjectPropertyKind::ObjectProperty(prop)
+                if prop.key.static_name().is_some() && is_literal(&prop.value))
+        }),
+        _ => false,
     }
 }

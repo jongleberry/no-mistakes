@@ -9,7 +9,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/dynamic.rs",
           "line": 2,
-          "message": "src/dynamic.rs:2: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail",
+          "message": "src/dynamic.rs:2: postgres-lock-ordering application #0 has unresolved SQL for row-lock-order: opaque-sql-tail; known SQL prefix \"SELECT id FROM sql_placeholder_1 WHERE id = ANY($1) FOR UPDATE\"",
           "rule": "postgres-lock-ordering",
           "sourceLine": "::sqlx::query(&format!(\"SELECT id FROM {table} WHERE id = ANY($1) FOR UPDATE\"))",
           "target": "row-lock-order"

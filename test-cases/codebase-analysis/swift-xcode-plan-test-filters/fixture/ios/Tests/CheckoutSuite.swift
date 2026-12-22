@@ -6,7 +6,8 @@ import Testing
         #expect(CheckoutFlow.submit())
     }
 
-    @Test func cancel(reason: String) {
+    @Test(arguments: ["expired", "user"])
+    func cancel(reason: String) {
         #expect(!reason.isEmpty)
     }
 }

@@ -87,11 +87,25 @@ fn apply_inferred_groups(
     ctx: &mut PlanApplyCtx<'_>,
 ) {
     let inferred_count = groups.len();
+    if inferred_count == 0 {
+        return;
+    }
     for plan in ctx.configured_plans {
-        if explicitly_bound.contains(&plan.path)
-            || plan_has_container_ref(plan)
-            || plan_has_unresolved_container(plan)
-        {
+        if plan_has_container_ref(plan) || plan.has_incomplete_entry {
+            continue;
+        }
+        if explicitly_bound.contains(&plan.path) {
+            for group in groups.values() {
+                if plan_matches_absent(plan, group) {
+                    ctx.diagnostics.push(SwiftXcodeDiagnostic {
+                        path: group.container_path.clone(),
+                        message: format!(
+                            "Configured `.xctestplan` `{}` has no `containerPath` and is already bound by another container; set `testPlan` under `tests.swift.xcode`",
+                            plan.name
+                        ),
+                    });
+                }
+            }
             continue;
         }
         let has_absent = plan
@@ -157,19 +171,13 @@ fn plan_matches_absent(plan: &ParsedXcodeTestPlan, group: &InferredGroup) -> boo
     })
 }
 
-fn plan_has_unresolved_container(plan: &ParsedXcodeTestPlan) -> bool {
-    plan.targets
-        .iter()
-        .any(|t| matches!(t.container_path, TestPlanContainer::Unresolved))
-}
-
 fn plan_matches_group(
     plan: &ParsedXcodeTestPlan,
     group: &InferredGroup,
     inferred_count: usize,
     explicitly_bound: &BTreeSet<PathBuf>,
 ) -> bool {
-    if plan_has_unresolved_container(plan) {
+    if plan.has_incomplete_entry {
         return false;
     }
     if plan_has_container_ref(plan) {

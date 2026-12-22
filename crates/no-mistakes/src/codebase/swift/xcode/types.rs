@@ -83,6 +83,9 @@ pub(crate) struct ParsedXcodeTestPlan {
     pub path: PathBuf,
     pub name: String,
     pub targets: Vec<XcodeTestPlanTarget>,
+    /// True when any `testTargets` entry had a blank target name or an
+    /// unsupported `containerPath`; prevents excluding unlisted targets.
+    pub has_incomplete_entry: bool,
 }
 
 /// Resolution state of an `.xctestplan` target's `containerPath`.

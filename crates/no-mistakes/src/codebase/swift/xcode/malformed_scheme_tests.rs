@@ -55,4 +55,45 @@ fn malformed_and_unreadable_shared_schemes_report_swift_xcode_incomplete() {
         "expected unreadable scheme diagnostic: {:?}",
         unreadable.diagnostics
     );
+
+    // Malformed shared scheme is still reported even when a test plan is explicitly bound.
+    let with_plan = collect_xcode_packages(
+        &root,
+        &all_files,
+        &XcodeConfig {
+            projects: vec![XcodeContainerConfig {
+                path: "ios/App.xcodeproj".into(),
+                scheme: Some("App".into()),
+                test_plan: Some("ios/App.xctestplan".into()),
+            }],
+            workspaces: Vec::new(),
+            test_plans: vec!["ios/App.xctestplan".into()],
+        },
+        None,
+    );
+    assert!(
+        with_plan
+            .diagnostics
+            .iter()
+            .any(|d| d.message.contains("Malformed shared scheme `App`")),
+        "expected malformed scheme warning even with bound plan: {:?}",
+        with_plan.diagnostics
+    );
+
+    // Clean twin: valid shared scheme with a bound plan produces no warnings.
+    let clean = collect_xcode_packages(
+        &root,
+        &all_files,
+        &XcodeConfig {
+            projects: vec![XcodeContainerConfig {
+                path: "ios/Clean.xcodeproj".into(),
+                scheme: Some("Clean".into()),
+                test_plan: Some("ios/Clean.xctestplan".into()),
+            }],
+            workspaces: Vec::new(),
+            test_plans: vec!["ios/Clean.xctestplan".into()],
+        },
+        None,
+    );
+    assert!(clean.diagnostics.is_empty(), "{:?}", clean.diagnostics);
 }

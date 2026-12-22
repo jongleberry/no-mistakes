@@ -119,3 +119,62 @@ fn shared_target_name_in_workspace_resolves_binding_per_owning_project() {
         ]
     );
 }
+
+#[test]
+fn blank_target_entry_never_excludes_unlisted_targets_explicit_or_inferred() {
+    use crate::config::v2::schema::{XcodeConfig, XcodeContainerConfig};
+
+    let root = fixture_root("swift-xcode-plan-no-container");
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let visible = snapshot.paths_for(&root);
+    let all_files = discover_files_from_visible(&root, &[], &visible);
+
+    for explicit in [Some("ios/BlankEntry.xctestplan".into()), None] {
+        let res = collect_xcode_packages(
+            &root,
+            &all_files,
+            &XcodeConfig {
+                projects: vec![XcodeContainerConfig {
+                    path: "ios/App.xcodeproj".into(),
+                    scheme: Some("App".into()),
+                    test_plan: explicit,
+                }],
+                workspaces: Vec::new(),
+                test_plans: vec!["ios/BlankEntry.xctestplan".into()],
+            },
+            None,
+        );
+        assert!(
+            res.diagnostics
+                .iter()
+                .any(|d| d.message.contains("empty target name")),
+            "expected blank target diagnostic: {:?}",
+            res.diagnostics
+        );
+        let binding = &res.packages[0].xcode.as_ref().unwrap().bindings[0];
+        assert!(
+            !binding.is_test_target_disabled("SlowTests"),
+            "plan with blank entry must not exclude unlisted SlowTests"
+        );
+    }
+
+    // Clean twin: OnlyFast.xctestplan (no blank entry) cleanly excludes unlisted SlowTests.
+    let clean = collect_xcode_packages(
+        &root,
+        &all_files,
+        &XcodeConfig {
+            projects: vec![XcodeContainerConfig {
+                path: "ios/App.xcodeproj".into(),
+                scheme: Some("App".into()),
+                test_plan: Some("ios/OnlyFast.xctestplan".into()),
+            }],
+            workspaces: Vec::new(),
+            test_plans: vec!["ios/OnlyFast.xctestplan".into()],
+        },
+        None,
+    );
+    assert!(clean.diagnostics.is_empty(), "{:?}", clean.diagnostics);
+    assert!(
+        clean.packages[0].xcode.as_ref().unwrap().bindings[0].is_test_target_disabled("SlowTests")
+    );
+}

@@ -135,4 +135,63 @@ fn plan_without_container_path_infers_when_unambiguous_and_warns_otherwise() {
         "plan with unresolved entry must not be inferred through its absent entry"
     );
     assert!(!mixed_binding.is_test_target_disabled("SlowTests"));
+
+    // Item (2): container Y left without a plan because container X names an absent-container plan
+    // keeps its tests and warns to set testPlan.
+    let shared = collect_xcode_packages(
+        &root,
+        &all_files,
+        &XcodeConfig {
+            projects: vec![
+                XcodeContainerConfig {
+                    path: "ios/App.xcodeproj".into(),
+                    scheme: Some("App".into()),
+                    test_plan: Some("ios/SharedNoContainer.xctestplan".into()),
+                },
+                XcodeContainerConfig {
+                    path: "ios/Other.xcodeproj".into(),
+                    scheme: Some("Other".into()),
+                    test_plan: None,
+                },
+            ],
+            workspaces: Vec::new(),
+            test_plans: vec!["ios/SharedNoContainer.xctestplan".into()],
+        },
+        None,
+    );
+    assert!(
+        shared
+            .diagnostics
+            .iter()
+            .any(|d| d.path == root.join("ios/Other.xcodeproj")
+                && d.message.contains("already bound by another container")
+                && d.message.contains("set `testPlan`")),
+        "expected warning on unbound Other.xcodeproj: {:?}",
+        shared.diagnostics
+    );
+
+    // Item (3): when every container already sets testPlan, an extra absent-container plan
+    // does not emit a false "matches no configured Xcode test target" warning.
+    let all_explicit = collect_xcode_packages(
+        &root,
+        &all_files,
+        &XcodeConfig {
+            projects: vec![XcodeContainerConfig {
+                path: "ios/App.xcodeproj".into(),
+                scheme: Some("App".into()),
+                test_plan: Some("ios/OnlyFast.xctestplan".into()),
+            }],
+            workspaces: Vec::new(),
+            test_plans: vec![
+                "ios/OnlyFast.xctestplan".into(),
+                "ios/NoContainer.xctestplan".into(),
+            ],
+        },
+        None,
+    );
+    assert!(
+        all_explicit.diagnostics.is_empty(),
+        "extra plan must not warn when every container sets testPlan: {:?}",
+        all_explicit.diagnostics
+    );
 }

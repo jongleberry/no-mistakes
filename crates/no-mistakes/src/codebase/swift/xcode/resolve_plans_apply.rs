@@ -69,7 +69,9 @@ pub(super) fn apply_single_test_plan(
     manifest_paths: &mut Vec<PathBuf>,
     plan: &ParsedXcodeTestPlan,
 ) {
-    binding.has_test_plan = true;
+    if !plan.has_incomplete_entry {
+        binding.has_test_plan = true;
+    }
     manifest_paths.push(plan.path.clone());
     for target in &plan.targets {
         let applies = matches!(target.container_path, TestPlanContainer::Absent)

@@ -9,6 +9,9 @@ The same check can target a global with no local binding, a local parameter
 helper (`localNamePatterns`), or a terminal method whose receiver matches a
 configured static shape or `**` named suffix, such as `client.responses.create`
 or `getClient().responses.create`.
+An opt-in spelling selector (`identifierNamePatterns`) instead covers every
+direct call of a name, whatever it is bound to, for projects where the name
+itself is the contract.
 Spelling-based matchers miss renamed imports, namespace members, and CommonJS
 bindings, and they can flag a shadowed local with the same name.
 

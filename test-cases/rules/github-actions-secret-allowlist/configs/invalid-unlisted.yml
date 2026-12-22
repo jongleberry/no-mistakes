@@ -1,0 +1,6 @@
+version: 2
+rules:
+  - rule: github-actions-secret-allowlist
+    scope: repository
+    options:
+      unlistedWorkflows: other

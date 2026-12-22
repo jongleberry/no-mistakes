@@ -19,6 +19,8 @@ const targetSchema = {
     constructArgumentCount: { type: "integer", minimum: 0 },
     ...Object.fromEntries(patterns.map((key) => [key, { type: "string", minLength: 1 }])),
     message: { type: "string", minLength: 1 },
+    allImportDeclarations: { type: "boolean" },
+    includeSubpaths: { type: "boolean" },
   },
   anyOf: [
     { required: ["importedNamePattern"] },
@@ -27,6 +29,8 @@ const targetSchema = {
   ],
   dependencies: {
     source: ["importedNamePattern"],
+    allImportDeclarations: ["source"],
+    includeSubpaths: ["source"],
     constructArgumentCount: ["constructNamePattern"],
     discardedResultOnly: ["callNamePattern"],
   },

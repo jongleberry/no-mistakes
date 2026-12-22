@@ -1,0 +1,11 @@
+import { restricted } from "pkg/resource";
+import { restricted as deep } from "pkg/a/b";
+import * as sdk from "pkg/resource";
+export { restricted as again } from "pkg/resource";
+export * from "pkg/resource";
+sdk.restricted();
+const { restricted: taken } = require("pkg/resource");
+consume(sdk);
+import("pkg/resource");
+import { readFile } from "node:fs/promises";
+sdk[key];

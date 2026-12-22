@@ -59,6 +59,7 @@ fn collect_concat_inner<'a>(
         }
         Expression::TemplateLiteral(template) => {
             parts.has_string_like = true;
+            parts.has_dynamic |= !template.expressions.is_empty();
             append_template_text(template, false, &mut parts.text, hole_index);
             parts.operands.push(expr);
             parts.holes.extend(template.expressions.iter());

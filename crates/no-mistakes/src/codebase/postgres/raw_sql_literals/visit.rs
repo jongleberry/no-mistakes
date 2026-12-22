@@ -6,7 +6,8 @@ use no_mistakes_postgres_sql::text_parses_as_sql_statements;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use oxc_ast::ast::{
     ArrowFunctionExpression, BinaryOperator, CallExpression, Class, Expression, Function,
-    ImportExpression, NewExpression, ObjectProperty, Program, TSType, TaggedTemplateExpression,
+    ImportExpression, JSXAttributeValue, NewExpression, ObjectProperty, Program, TSType,
+    TaggedTemplateExpression,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::Scoping;
@@ -148,6 +149,17 @@ impl<'a> Visit<'a> for RawSqlVisitor<'_, '_> {
             self.visit_argument(arg);
         }
         self.in_exempt_args = prev;
+    }
+
+    fn visit_jsx_attribute_value(&mut self, value: &JSXAttributeValue<'a>) {
+        match value {
+            JSXAttributeValue::StringLiteral(lit) if !self.in_exempt_args => {
+                let text = no_mistakes_ts_facts::ast::js_literal(lit);
+                self.check_candidate(&text, lit.span);
+            }
+            JSXAttributeValue::StringLiteral(_) => {}
+            _ => walk::walk_jsx_attribute_value(self, value),
+        }
     }
 
     fn visit_expression(&mut self, expr: &Expression<'a>) {

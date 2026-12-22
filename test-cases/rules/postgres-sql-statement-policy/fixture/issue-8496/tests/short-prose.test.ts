@@ -4,7 +4,8 @@ declare const count: number;
 declare const captured: string;
 declare function expect(value: unknown): { toContain(expected: string): void };
 
-// Short prose that sqlparser parses but PostgreSQL rejects or that is a single bare word
+// Short prose that stays quiet: from-less SELECT, non-PostgreSQL variants,
+// non-setting SHOW/RESET, bare title-case 2-word PG commands, single bare words
 const fromlessSelect = [
   'Select a plan',
   'Select plan',
@@ -15,7 +16,35 @@ const fromlessSelect = [
   'Select one, two',
   'Select *',
 ];
-const nonPostgresForms = ['Explain plan', 'Call support', 'Load data', 'Show'];
+const nonPostgresForms = [
+  'Explain plan',
+  'Call support',
+  'Load data',
+  'Show',
+  'Use template',
+  'Use ' + name,
+  'Print receipt',
+  'Return home',
+  'Open menu',
+  'Assert equal',
+  'Raise error',
+  'Pragma table_info',
+];
+const quietShortCommands = [
+  'Reset password',
+  'Show details',
+  'Close dialog',
+  'Table view',
+  'Truncate users',
+  'Release notes',
+  'Lock account',
+  'Listen live',
+  'Notify admins',
+  'Execute plan',
+  'Discard all',
+  'Analyze report',
+  'Vacuum logs',
+];
 const singleBareWords = ['end', 'abort', 'begin', 'commit', 'rollback', 'analyze', 'vacuum'];
 const proseWithVars = ['Select ' + name, 'Update ' + count + ' items'];
 
@@ -25,16 +54,31 @@ const realTxSemi = 'BEGIN;';
 const realTxMulti = 'BEGIN TRANSACTION';
 const realTxComment = '-- start tx\nBEGIN';
 const realTruncate = 'TRUNCATE users';
+const realTruncateSemi = 'truncate users;';
+const realTruncateTable = 'truncate table users';
+const realClose = 'CLOSE cur';
+const realCloseSemi = 'close cur;';
+const realTable = 'TABLE users';
+const realTableSemi = 'table users;';
+const realShowSetting = 'SHOW search_path';
+const realShowDot = 'SHOW app.tenant';
+const realShowAll = 'SHOW ALL';
+const realShowOneWord = 'SHOW timezone';
+const realResetOneWord = 'RESET datestyle';
+const realResetRole = 'RESET role';
+const realShowPort = 'SHOW port';
+const realResetDot = 'RESET app.tenant';
+const realResetAll = 'RESET ALL';
 const realCall = 'CALL refresh_stats()';
 const realExplain = 'EXPLAIN SELECT 1';
 
-// Valid two-word PostgreSQL command: reported outside exempt calls, quiet inside exempt calls
-const resetCmd = 'Reset password';
-expect(captured).toContain('Reset password');
+// Exempt real SQL twin stays quiet inside exempt call
+expect(captured).toContain('SHOW search_path');
 
 export {
   fromlessSelect,
   nonPostgresForms,
+  quietShortCommands,
   singleBareWords,
   proseWithVars,
   realSelect,
@@ -42,7 +86,21 @@ export {
   realTxMulti,
   realTxComment,
   realTruncate,
+  realTruncateSemi,
+  realTruncateTable,
+  realClose,
+  realCloseSemi,
+  realTable,
+  realTableSemi,
+  realShowSetting,
+  realShowDot,
+  realShowAll,
+  realShowOneWord,
+  realResetOneWord,
+  realResetRole,
+  realShowPort,
+  realResetDot,
+  realResetAll,
   realCall,
   realExplain,
-  resetCmd,
 };

@@ -412,23 +412,48 @@ rules:
           name: parseSql
 ```
 
-When enabled, the rule inspects every runtime string literal, template literal,
-tagged template, and `+` concatenation containing at least one string or
-template literal in included JS/TS files (excluding TypeScript type annotations,
-non-computed property keys, and module specifiers) using the project's
-PostgreSQL parser. Template interpolations (`${...}`) and non-literal `+`
-operands stand for one unknown value or identifier. Text that does not parse as
-one or more PostgreSQL statements stays quiet without an `unanalyzable`
-diagnostic (for a non-parsing `+` chain with dynamic operands, each operand is
-still checked so SQL literals inside calls such as `'x' + run('SELECT 1')` or
-standalone SQL operands are still reported).
-Non-PostgreSQL dialect forms accepted by `sqlparser` (`SELECT` without `FROM`
-projecting only bare identifiers or `*` such as `'Select a plan'`, bare `SHOW`,
-MySQL `EXPLAIN table`, parentheseless `CALL`, DuckDB `LOAD`) and single bare
-words without `;` or SQL comments (`'end'`, `'abort'`, `'begin'`, `'commit'`,
-`'rollback'`) stay quiet. Two-word valid PostgreSQL commands such as
-`'Reset password'` or `'Close dialog'` still parse as SQL; exempt their call
-via `rawSqlExemptCalls` or suppress the specific line.
+When enabled, the rule inspects every runtime string literal (including quoted
+JSX attribute values such as `<Runner query="SELECT id FROM users" />`),
+template literal, tagged template, and `+` concatenation containing at least
+one string or template literal in included JS/TS/TSX files (excluding
+TypeScript type annotations, non-computed property keys, module specifiers, and
+JSX text children, which are treated as prose) using the project's PostgreSQL
+parser. Template interpolations (`${...}`) and non-literal `+` operands stand
+for one unknown value or identifier. Text that does not parse as one or more
+PostgreSQL statements stays quiet without an `unanalyzable` diagnostic (for a
+non-parsing `+` chain with dynamic operands, each operand is still checked so
+SQL literals inside calls such as `'x' + run('SELECT 1')` or standalone SQL
+operands are still reported).
+
+Only PostgreSQL statement variants are allowed; the following short or
+non-PostgreSQL forms stay quiet:
+
+- Non-PostgreSQL `sqlparser` variants (`USE`, `PRINT`, `RETURN`, `OPEN`,
+  `ASSERT`, `RAISE`, `PRAGMA`, MySQL `EXPLAIN table`, DuckDB `LOAD`, Snowflake
+  `SET (a, b) = (...)`, etc.), so labels such as `'Use template'`, `'Use ' +
+  name`, `'Print receipt'`, `'Return home'`, and `'Open menu'` stay quiet.
+- From-less `SELECT` projecting only bare identifiers or `*` (such as `'Select
+  a plan'`, `'Select *'`), and parentheseless `CALL` (`'Call support'`).
+- Single bare words without `;` or SQL comments (`'end'`, `'abort'`, `'begin'`,
+  `'commit'`, `'rollback'`, `'analyze'`, `'vacuum'`).
+- `SHOW` and `RESET` whose parameter is not a plausible PostgreSQL setting
+  (such as `'Show details'`, `'Reset password'`, or bare `'Show'`). `SHOW` and
+  `RESET` report when the target contains `_` or `.` (excluding synthetic
+  template/concat holes unless marked with SQL casing/punctuation), is `ALL`,
+  is one of PostgreSQL's one-word settings (`autovacuum`, `bonjour`,
+  `datestyle`, `fsync`, `geqo`, `intervalstyle`, `jit`, `port`, `role`, `ssl`,
+  `timezone`, `xmlbinary`, `xmloption`), or is `SHOW TIME ZONE`, `SHOW
+  TRANSACTION ISOLATION LEVEL`, or `RESET SESSION AUTHORIZATION`.
+- Bare two-word PostgreSQL commands (`TRUNCATE`, `CLOSE`, `TABLE`, `RELEASE`,
+  `LOCK`, `LISTEN`, `UNLISTEN`, `NOTIFY`, `EXECUTE`, `DISCARD`, `ANALYZE`,
+  `VACUUM`, `DEALLOCATE`, `SAVEPOINT`) without an explicit SQL signal, so plain
+  prose such as `'Close dialog'`, `'Table view'`, `'Truncate users'`, `'Release
+  notes'`, and `'Lock account'` stays quiet. The uppercase keyword form
+  (`'TRUNCATE users'`, `'CLOSE cur'`, `'TABLE users'`), `;`-terminated form
+  (`'truncate users;'`), commented form, multi-clause/qualified form
+  (`'truncate table users'`, `'table public.users'`), quoted identifier form,
+  and underscore identifier form (`'truncate user_sessions'`) all remain
+  reported.
 
 Each matching literal is reported once at its outermost expression with target
 `raw-sql-literal`. When executor checks also run and already report a finding

@@ -176,67 +176,203 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "raw-sql-literal"
         },
         {
+          "file": "tests/jsx-attributes.test.tsx",
+          "line": 16,
+          "message": "tests/jsx-attributes.test.tsx:16: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "expect(<Runner query={helper('SELECT 1')} />).toBeTruthy();",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/jsx-attributes.test.tsx",
+          "line": 6,
+          "message": "tests/jsx-attributes.test.tsx:6: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const quotedAttr = <Runner query=\"SELECT id FROM users\" />;",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/jsx-attributes.test.tsx",
+          "line": 7,
+          "message": "tests/jsx-attributes.test.tsx:7: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const exprAttr = <Runner query={'SELECT id FROM users'} />;",
+          "target": "raw-sql-literal"
+        },
+        {
           "file": "tests/short-prose.test.ts",
-          "line": 23,
-          "message": "tests/short-prose.test.ts:23: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "line": 52,
+          "message": "tests/short-prose.test.ts:52: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "const realSelect = 'SELECT 1';",
           "target": "raw-sql-literal"
         },
         {
           "file": "tests/short-prose.test.ts",
-          "line": 24,
-          "message": "tests/short-prose.test.ts:24: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "line": 53,
+          "message": "tests/short-prose.test.ts:53: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "const realTxSemi = 'BEGIN;';",
           "target": "raw-sql-literal"
         },
         {
           "file": "tests/short-prose.test.ts",
-          "line": 25,
-          "message": "tests/short-prose.test.ts:25: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "line": 54,
+          "message": "tests/short-prose.test.ts:54: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "const realTxMulti = 'BEGIN TRANSACTION';",
           "target": "raw-sql-literal"
         },
         {
           "file": "tests/short-prose.test.ts",
-          "line": 26,
-          "message": "tests/short-prose.test.ts:26: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "line": 55,
+          "message": "tests/short-prose.test.ts:55: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "const realTxComment = '-- start tx\\nBEGIN';",
           "target": "raw-sql-literal"
         },
         {
           "file": "tests/short-prose.test.ts",
-          "line": 27,
-          "message": "tests/short-prose.test.ts:27: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "line": 56,
+          "message": "tests/short-prose.test.ts:56: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "const realTruncate = 'TRUNCATE users';",
           "target": "raw-sql-literal"
         },
         {
           "file": "tests/short-prose.test.ts",
-          "line": 28,
-          "message": "tests/short-prose.test.ts:28: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "line": 57,
+          "message": "tests/short-prose.test.ts:57: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const realTruncateSemi = 'truncate users;';",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/short-prose.test.ts",
+          "line": 58,
+          "message": "tests/short-prose.test.ts:58: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const realTruncateTable = 'truncate table users';",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/short-prose.test.ts",
+          "line": 59,
+          "message": "tests/short-prose.test.ts:59: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const realClose = 'CLOSE cur';",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/short-prose.test.ts",
+          "line": 60,
+          "message": "tests/short-prose.test.ts:60: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const realCloseSemi = 'close cur;';",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/short-prose.test.ts",
+          "line": 61,
+          "message": "tests/short-prose.test.ts:61: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const realTable = 'TABLE users';",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/short-prose.test.ts",
+          "line": 62,
+          "message": "tests/short-prose.test.ts:62: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const realTableSemi = 'table users;';",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/short-prose.test.ts",
+          "line": 63,
+          "message": "tests/short-prose.test.ts:63: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const realShowSetting = 'SHOW search_path';",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/short-prose.test.ts",
+          "line": 64,
+          "message": "tests/short-prose.test.ts:64: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const realShowDot = 'SHOW app.tenant';",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/short-prose.test.ts",
+          "line": 65,
+          "message": "tests/short-prose.test.ts:65: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const realShowAll = 'SHOW ALL';",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/short-prose.test.ts",
+          "line": 66,
+          "message": "tests/short-prose.test.ts:66: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const realShowOneWord = 'SHOW timezone';",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/short-prose.test.ts",
+          "line": 67,
+          "message": "tests/short-prose.test.ts:67: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const realResetOneWord = 'RESET datestyle';",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/short-prose.test.ts",
+          "line": 68,
+          "message": "tests/short-prose.test.ts:68: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const realResetRole = 'RESET role';",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/short-prose.test.ts",
+          "line": 69,
+          "message": "tests/short-prose.test.ts:69: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const realShowPort = 'SHOW port';",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/short-prose.test.ts",
+          "line": 70,
+          "message": "tests/short-prose.test.ts:70: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const realResetDot = 'RESET app.tenant';",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/short-prose.test.ts",
+          "line": 71,
+          "message": "tests/short-prose.test.ts:71: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const realResetAll = 'RESET ALL';",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/short-prose.test.ts",
+          "line": 72,
+          "message": "tests/short-prose.test.ts:72: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "const realCall = 'CALL refresh_stats()';",
           "target": "raw-sql-literal"
         },
         {
           "file": "tests/short-prose.test.ts",
-          "line": 29,
-          "message": "tests/short-prose.test.ts:29: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "line": 73,
+          "message": "tests/short-prose.test.ts:73: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "const realExplain = 'EXPLAIN SELECT 1';",
-          "target": "raw-sql-literal"
-        },
-        {
-          "file": "tests/short-prose.test.ts",
-          "line": 32,
-          "message": "tests/short-prose.test.ts:32: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "const resetCmd = 'Reset password';",
           "target": "raw-sql-literal"
         },
         {

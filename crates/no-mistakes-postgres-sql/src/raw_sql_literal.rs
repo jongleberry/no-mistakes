@@ -1,11 +1,22 @@
 //! Decide whether a literal string or template text parses as PostgreSQL statements.
 use crate::parse::PreparedSql;
-use sqlparser::ast::{Expr, FunctionArguments, Query, Select, SelectItem, SetExpr, Statement};
 use sqlparser::tokenizer::{Token, TokenWithSpan, Whitespace};
 
+mod select;
+mod settings;
+mod statement;
+
+#[cfg(test)]
+mod tests;
+
+pub(super) struct StatementSlice<'a> {
+    pub(super) tokens: &'a [TokenWithSpan],
+    pub(super) terminated: bool,
+    pub(super) has_comment: bool,
+}
+
 /// Returns `true` when `text` parses strictly as one or more PostgreSQL statements,
-/// excluding non-PostgreSQL `sqlparser` dialect forms and single bare words without
-/// SQL punctuation or comments.
+/// excluding non-PostgreSQL `sqlparser` dialect forms and short prose forms.
 pub fn text_parses_as_sql_statements(text: &str) -> bool {
     let prepared = PreparedSql::new(text);
     let Ok(statements) = prepared.parse() else {
@@ -14,7 +25,97 @@ pub fn text_parses_as_sql_statements(text: &str) -> bool {
     if statements.is_empty() || is_single_bare_token(prepared.tokens()) {
         return false;
     }
-    statements.iter().any(is_valid_postgres_statement)
+    let slices = split_statement_slices(prepared.tokens());
+    let fallback = StatementSlice::from_tokens(prepared.tokens(), false);
+    statements.iter().enumerate().any(|(idx, stmt)| {
+        let slice = slices
+            .get(idx)
+            .filter(|_| slices.len() == statements.len())
+            .unwrap_or(&fallback);
+        statement::is_valid_postgres_statement(stmt, slice)
+    })
+}
+
+impl<'a> StatementSlice<'a> {
+    fn from_tokens(tokens: &'a [TokenWithSpan], terminated: bool) -> Self {
+        let has_comment = tokens.iter().any(|t| {
+            matches!(
+                t.token,
+                Token::Whitespace(
+                    Whitespace::SingleLineComment { .. } | Whitespace::MultiLineComment(_)
+                )
+            )
+        });
+        Self {
+            tokens,
+            terminated,
+            has_comment,
+        }
+    }
+
+    pub(super) fn code_tokens(&self) -> impl Iterator<Item = &Token> {
+        self.tokens
+            .iter()
+            .map(|t| &t.token)
+            .filter(|t| !matches!(t, Token::Whitespace(_) | Token::SemiColon | Token::EOF))
+    }
+
+    pub(super) fn starts_with_table_keyword(&self) -> bool {
+        matches!(
+            self.code_tokens().next(),
+            Some(Token::Word(w)) if w.quote_style.is_none() && w.value.eq_ignore_ascii_case("table")
+        )
+    }
+
+    /// Returns `true` when a two-word command (`<keyword> <word>`) carries an explicit
+    /// SQL signal rather than English prose: an all-uppercase keyword, a `;`, a SQL
+    /// comment, a quoted identifier, or an underscore identifier (excluding synthetic
+    /// template/concat holes).
+    pub(super) fn bare_two_word_has_sql_signal(&self) -> bool {
+        let mut iter = self.code_tokens();
+        let (Some(first), Some(second), None) = (iter.next(), iter.next(), iter.next()) else {
+            return true;
+        };
+        let (Token::Word(kw), Token::Word(arg)) = (first, second) else {
+            return true;
+        };
+        self.terminated
+            || self.has_comment
+            || is_uppercase_ascii(&kw.value)
+            || arg.quote_style.is_some()
+            || (arg.value.contains('_') && !arg.value.starts_with("__nm_hole_"))
+    }
+}
+
+pub(super) fn is_uppercase_ascii(word: &str) -> bool {
+    word.bytes().any(|b| b.is_ascii_alphabetic())
+        && word
+            .bytes()
+            .all(|b| !b.is_ascii_alphabetic() || b.is_ascii_uppercase())
+}
+
+fn split_statement_slices(tokens: &[TokenWithSpan]) -> Vec<StatementSlice<'_>> {
+    let mut slices = Vec::new();
+    let mut start = 0;
+    for (idx, token) in tokens.iter().enumerate() {
+        if matches!(token.token, Token::SemiColon) {
+            push_if_non_empty(&mut slices, &tokens[start..idx], true);
+            start = idx + 1;
+        }
+    }
+    push_if_non_empty(&mut slices, &tokens[start..], false);
+    slices
+}
+
+fn push_if_non_empty<'a>(
+    slices: &mut Vec<StatementSlice<'a>>,
+    tokens: &'a [TokenWithSpan],
+    terminated: bool,
+) {
+    let slice = StatementSlice::from_tokens(tokens, terminated);
+    if slice.code_tokens().next().is_some() {
+        slices.push(slice);
+    }
 }
 
 fn is_single_bare_token(tokens: &[TokenWithSpan]) -> bool {
@@ -25,7 +126,7 @@ fn is_single_bare_token(tokens: &[TokenWithSpan]) -> bool {
             Token::Whitespace(
                 Whitespace::SingleLineComment { .. } | Whitespace::MultiLineComment(_),
             ) => has_comment = true,
-            Token::Whitespace(_) => {}
+            Token::Whitespace(_) | Token::EOF => {}
             _ => {
                 code_tokens += 1;
                 if code_tokens > 1 {
@@ -36,56 +137,3 @@ fn is_single_bare_token(tokens: &[TokenWithSpan]) -> bool {
     }
     code_tokens <= 1 && !has_comment
 }
-
-fn is_valid_postgres_statement(statement: &Statement) -> bool {
-    match statement {
-        Statement::Query(query) => !is_fromless_identifier_select(query),
-        Statement::ShowVariable { variable } => !variable.is_empty(),
-        Statement::ExplainTable { .. } | Statement::Load { .. } => false,
-        Statement::Call(function) => !matches!(function.args, FunctionArguments::None),
-        _ => true,
-    }
-}
-
-fn is_fromless_identifier_select(query: &Query) -> bool {
-    if query.with.is_some()
-        || query.order_by.is_some()
-        || query.limit_clause.is_some()
-        || query.fetch.is_some()
-        || !query.locks.is_empty()
-    {
-        return false;
-    }
-    let SetExpr::Select(select) = query.body.as_ref() else {
-        return false;
-    };
-    is_fromless_identifier_select_body(select)
-}
-
-fn is_fromless_identifier_select_body(select: &Select) -> bool {
-    if !select.from.is_empty()
-        || select.selection.is_some()
-        || select.having.is_some()
-        || select.qualify.is_some()
-        || !select.lateral_views.is_empty()
-        || !select.cluster_by.is_empty()
-        || !select.distribute_by.is_empty()
-        || !select.sort_by.is_empty()
-        || !select.named_window.is_empty()
-        || select.into.is_some()
-    {
-        return false;
-    }
-    !select.projection.is_empty()
-        && select.projection.iter().all(|item| match item {
-            SelectItem::UnnamedExpr(expr)
-            | SelectItem::ExprWithAlias { expr, .. }
-            | SelectItem::ExprWithAliases { expr, .. } => {
-                matches!(expr, Expr::Identifier(_) | Expr::CompoundIdentifier(_))
-            }
-            SelectItem::Wildcard(_) | SelectItem::QualifiedWildcard(_, _) => true,
-        })
-}
-
-#[cfg(test)]
-mod tests;

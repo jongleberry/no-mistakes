@@ -20,6 +20,7 @@ const plainPing = 'Select a plan';
 
 // Issue #8496 prose & exempt assertion examples
 await page.getByText('Select a plan');
+await page.getByText('Return home');
 const label = 'Update your profile';
 expect(captured).toContain('SELECT id FROM users');
 

@@ -46,9 +46,11 @@ pub(super) fn mutated_names(program: &Program<'_>, scoping: &Scoping) -> Mutatio
 }
 
 fn scan(program: &Program<'_>, scoping: &Scoping, propagate: bool, for_manifest: bool) -> Mutations {
-    let safe_object_values = for_manifest
-        .then(|| super::object_values_spans::safe_object_values_spans(program, scoping))
-        .unwrap_or_default();
+    let safe_object_values = if for_manifest {
+        super::object_values_spans::safe_object_values_spans(program, scoping)
+    } else {
+        HashSet::new()
+    };
     let mut links = links::Links::default();
     links.object_patterns = for_manifest;
     let mut scan = Scan {

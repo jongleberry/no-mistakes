@@ -2,8 +2,8 @@
 
 use super::shell::{check_script, ScanEnv};
 use super::workflow_helpers::{
-    mapping_get, report_unparsed_shell, resolve_shell, run_defaults, scalar_name, EffectiveShell,
-    RunDefaults,
+    mapping_get, report_unparsed_shell, report_unrecognized_runner, resolve_shell, run_defaults,
+    scalar_name, EffectiveShell, RunDefaults,
 };
 use super::{find_gh_api_line, unanalyzable_finding, ShellMessageConfig};
 use crate::docker_build_secrets::action_step::composite_steps;
@@ -152,6 +152,9 @@ fn check_steps(
             }
             EffectiveShell::NonPosix(name) => report_unparsed_shell(scan, script, base_line, name),
             EffectiveShell::Unknown(name) => report_unparsed_shell(scan, script, base_line, &name),
+            EffectiveShell::UnrecognizedRunner => {
+                report_unrecognized_runner(scan, script, base_line);
+            }
         }
     }
 }

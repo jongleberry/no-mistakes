@@ -115,6 +115,26 @@ fn flags_unquoted_characters_and_missing_method_and_keeps_clean_twins_quiet() {
             "-X/--method",
         ),
         (
+            "gh api \"${OWNER}/issues\" -F page=2\n",
+            "missingMethod",
+            "-X/--method",
+        ),
+        (
+            "gh api repos/org/repo/issues --field=\"title=$TITLE\"\n",
+            "missingMethod",
+            "-X/--method",
+        ),
+        (
+            "gh api repos/org/repo/issues --raw-field=body=\"$B\"\n",
+            "missingMethod",
+            "-X/--method",
+        ),
+        (
+            "gh api repos/org/repo/issues -F\"n=$N\"\n",
+            "missingMethod",
+            "-X/--method",
+        ),
+        (
             "gh api \"g${PART}/issues\" -F page=2\n",
             "missingMethod",
             "-X/--method",
@@ -153,6 +173,18 @@ fn flags_unquoted_characters_and_missing_method_and_keeps_clean_twins_quiet() {
         "gh api repos/org/repo/issues\\[0\\]\n",
         "gh api repos/org/repo/issues\\&per_page=100\n",
         "gh api \"$ENDPOINT\"\n",
+        "gh api \"$ENDPOINT\" --jq .name\n",
+        "gh api \"$ENDPOINT\" --jq=\"$FILTER\"\n",
+        "gh api --paginate \"$ENDPOINT\"\n",
+        "gh api -X GET \"$ENDPOINT\" -F page=2\n",
+        "gh api repos/org/repo/issues --jq=\"$FILTER\"\n",
+        "gh api repos/org/repo/issues \"${#args[@]}\"\n",
+        "gh api repos/org/repo/issues \"${args[*]}\"\n",
+        "gh api -X GET repos/org/repo/issues \"$@\"\n",
+        "gh api -X GET repos/org/repo/issues \"${args[@]}\"\n",
+        "gh api -X GET repos/org/repo/issues -iF page=2\n",
+        "gh api -X GET repos/org/repo/issues -é\n",
+        "gh api -X GET repos/org/repo/issues -–paginate\n",
         "gh api \"repos/${OWNER}/issues\"\n",
         "gh api \"$(echo repos/org/repo/issues)\"\n",
         "gh api repos/org/repo/issues &\n",
@@ -193,8 +225,14 @@ fn reports_multiline_continuations_and_unquoted_unanalyzable_paths() {
         "gh api $FLAG repos/org/repo/issues\n",
         "gh api -F page=2\n",
         "gh api repos/org/repo/issues -F page=2 -X \"$METHOD\"\n",
+        "gh api repos/org/repo/issues -f a=1 --method=\"$METHOD\"\n",
+        "gh api repos/org/repo/issues -f a=1 -X\"$METHOD\"\n",
         "gh api \"$ENDPOINT\" -F page=2\n",
-        "gh api \"${OWNER}/issues\" -F page=2\n",
+        "gh api repos/org/repo/issues \"$@\"\n",
+        "gh api repos/org/repo/issues \"${args[@]}\"\n",
+        "gh api repos/org/repo/issues -iF page=2\n",
+        "gh api repos/org/repo/issues -é\n",
+        "gh api repos/org/repo/issues -–paginate\n",
         "gh api 'unterminated\n",
         "gh api repos/${{ github.repository\n",
         "#!/usr/bin/env pwsh\ngh api repos/org/repo/issues?page=2\n",
@@ -227,6 +265,11 @@ fn reports_multiline_continuations_and_unquoted_unanalyzable_paths() {
     assert_eq!(mixed.findings.len(), 2, "{:?}", mixed.findings);
     assert_eq!(mixed.findings[0].target.as_deref(), Some("unanalyzable"));
     assert_eq!(mixed.findings[1].target.as_deref(), Some("missingMethod"));
+
+    let pwsh = "#!/usr/bin/env pwsh\nWrite-Host hi\ngh api repos/o/r/issues?page=2\n";
+    let pwsh_diag = check_sh(pwsh);
+    assert_eq!(pwsh_diag.findings.len(), 1, "{:?}", pwsh_diag.findings);
+    assert_eq!(pwsh_diag.findings[0].line, 3);
 }
 
 #[test]
@@ -364,4 +407,20 @@ fn exercises_custom_messages_and_runner_defaults() {
         ShellMessageConfig::default(),
     );
     assert_eq!(diag.findings.len(), 8, "{:#?}", diag.findings);
+    let custom = "jobs:\n  arm:\n    runs-on: [self-hosted, arm64]\n    steps:\n      - run: gh api repos/a/b/issues?page=2\n";
+    let custom_diag = check_workflow_yaml(
+        ".github/workflows/arm.yml",
+        custom,
+        false,
+        Unanalyzable::Report,
+        ShellMessageConfig::default(),
+    );
+    assert_eq!(custom_diag.findings.len(), 1, "{:#?}", custom_diag.findings);
+    assert!(
+        custom_diag.findings[0]
+            .message
+            .contains("cannot tell the default shell from `runs-on`; set `shell:` on the step or in `defaults.run`"),
+        "{}",
+        custom_diag.findings[0].message
+    );
 }

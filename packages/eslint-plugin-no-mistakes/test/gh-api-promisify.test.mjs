@@ -25,6 +25,8 @@ describe("gh-api-argument-safety promisify, execa, and const arrays", () => {
         [16, "endpointQuery"],
         [17, "missingMethod"],
         [19, "endpointQuery"],
+        [23, "missingMethod"],
+        [24, "missingMethod"],
       ],
     );
   });
@@ -44,6 +46,6 @@ describe("gh-api-argument-safety promisify, execa, and const arrays", () => {
     );
     assert.equal(result.status, 1, result.stderr);
     const diagnostics = JSON.parse(result.stdout).diagnostics.filter((d) => d.code.includes(id));
-    assert.equal(diagnostics.length, 8);
+    assert.equal(diagnostics.length, 10);
   });
 });

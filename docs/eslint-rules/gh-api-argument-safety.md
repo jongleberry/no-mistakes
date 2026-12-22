@@ -1,3 +1,5 @@
+<!-- cspell:ignore execa -->
+
 # `no-mistakes/gh-api-argument-safety`
 
 ## Why
@@ -5,6 +7,12 @@
 An endpoint query string can mix interpolated data with query syntax. Field flags
 also make `gh api` default to POST unless a method is explicit. Use structured
 fields and an explicit HTTP method to keep the intended request visible.
+
+In addition to direct `execFile`/`execFileSync`/`spawn`/`spawnSync` calls and
+configured wrappers, this rule follows same-file `promisify(execFile)` and
+`promisify(spawn)` wrappers (including aliases), `execa`/`execaSync`, and
+single-file `const` argument arrays when every reference is a plain read as the
+launcher's argument.
 
 ## Disallowed
 
@@ -29,8 +37,8 @@ Another file's re-export is not visible here. `import { run } from "./barrel.mjs
 ## Related rules
 
 - [`gh-api-argument-safety`](../rules/gh-api-argument-safety.md) is the
-  cross-file `no-mistakes check` rule that also follows imported wrappers,
-  configured `{ module, export }` wrappers, and shell/workflow `gh api` quoting.
+  `no-mistakes check` rule for `gh api` quoting and explicit methods in shell
+  scripts and workflow `run:` blocks.
 - [`require-options-on-imported-call`](require-options-on-imported-call.md)
   checks configured calls for visible options properties.
 - [`async-call-disposition`](async-call-disposition.md) checks promise handling.

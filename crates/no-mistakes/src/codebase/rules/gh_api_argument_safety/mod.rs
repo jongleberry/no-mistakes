@@ -104,16 +104,11 @@ struct ScanCtx<'a> {
 
 fn scan_path(ctx: &ScanCtx<'_>, path: &Path) -> Option<AnalysisDiagnostics> {
     let rel = relative_slash_path(ctx.root, path);
-    if let Some(action) = gha_kind(&rel) {
+    if let Some(action) = gha_kind(&rel).or_else(|| is_custom_action_manifest(&rel).then_some(true))
+    {
         return Some(read_and_check(ctx, path, |source| {
             check_workflow_yaml(&rel, source, action, ctx.policy, ctx.messages)
         }));
-    }
-    if is_custom_action_manifest(&rel) {
-        let source = source_access::checked_source(ctx.sources, path, ctx.root, RULE_ID).ok()?;
-        return has_action_runs_using(&source).then(|| {
-            check_workflow_yaml(&rel, &source, true, ctx.policy, ctx.messages)
-        });
     }
     if is_shell_extension(path) {
         return Some(read_and_check(ctx, path, |source| {
@@ -154,20 +149,6 @@ fn is_custom_action_manifest(rel: &str) -> bool {
         || rel == "action.yaml"
         || rel.ends_with("/action.yml")
         || rel.ends_with("/action.yaml")
-}
-
-fn has_action_runs_using(source: &str) -> bool {
-    serde_yaml::from_str::<serde_yaml::Value>(source)
-        .ok()
-        .and_then(|v| {
-            v.as_mapping()?
-                .get("runs")?
-                .as_mapping()?
-                .get("using")?
-                .as_str()
-                .map(|_| true)
-        })
-        .is_some()
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

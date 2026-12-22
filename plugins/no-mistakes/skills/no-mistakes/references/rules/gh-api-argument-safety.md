@@ -27,9 +27,12 @@ rules:
 - `shellQuotingMessage` (string, optional): custom message for unquoted shell
   character findings.
 - `unanalyzable` (`report` | `advise` | `ignore`): controls reporting for
-  unquoted unreadable path parts, unknown flags before the endpoint, shell
-  syntax errors mentioning `gh api`, and `gh api` calls under non-POSIX shells
-  such as `pwsh`.
+  unquoted unreadable path parts, unknown or clustered flags (such as `-iF`),
+  expansions that can split into multiple arguments (such as `"$@"` or
+  `"${args[@]}"`) when no valid `-X` / `--method` is given, shell syntax errors
+  mentioning `gh api`, unreadable or unparsable action manifests, unrecognized
+  `runs-on` runner labels (set `shell:` on the step or in `defaults.run`), and
+  `gh api` calls under non-POSIX shells such as `pwsh`.
 
 ## Defaults
 

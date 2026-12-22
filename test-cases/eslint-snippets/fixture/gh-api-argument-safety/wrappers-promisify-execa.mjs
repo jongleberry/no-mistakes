@@ -19,6 +19,10 @@ execaSync("gh", ["api", "repos/a/b/issues", "--field", "page=2"]);
 const badArgs = ["api", "repos/a/b/issues?page=2"];
 execFileAsync("gh", badArgs);
 
+const multiUseBad = ["api", "repos/a/b/issues", "-F", "page=2"];
+execFileAsync("gh", multiUseBad);
+spawnAsync("gh", multiUseBad);
+
 const cleanArgs = ["api", "-X", "GET", "repos/a/b/issues", "-F", "page=2"];
 execFileAsync("gh", cleanArgs);
 execFileAsync("gh", ["api", "--input", "body.json", "-X", "POST", "repos/a/b/issues"]);
@@ -29,7 +33,25 @@ const mutatedArgs = ["api", "repos/a/b/issues?page=2"];
 mutatedArgs.push("-X", "GET");
 execFileAsync("gh", mutatedArgs);
 
+const aliasedArgs = ["api", "repos/a/b/issues", "-F", "page=2"];
+const aliasRef = aliasedArgs;
+aliasRef.push("-X", "GET");
+execFileAsync("gh", aliasedArgs);
+
+function addMethod(list) {
+  list.push("-X", "GET");
+}
+const helperArgs = ["api", "repos/a/b/issues", "-F", "page=2"];
+addMethod(helperArgs);
+execFileAsync("gh", helperArgs);
+
+export const exportedArgs = ["api", "repos/a/b/issues", "-F", "page=2"];
+execFileAsync("gh", exportedArgs);
+
+const namedExportArgs = ["api", "repos/a/b/issues", "-F", "page=2"];
+execFileAsync("gh", namedExportArgs);
+
 function shadowed(execFileAsync) {
   execFileAsync("gh", ["api", "repos/a/b/issues?page=2"]);
 }
-export { shadowed };
+export { namedExportArgs, shadowed };

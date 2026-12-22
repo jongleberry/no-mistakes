@@ -12,6 +12,7 @@ pub(super) enum EffectiveShell<'a> {
     Posix,
     NonPosix(&'a str),
     Unknown(String),
+    UnrecognizedRunner,
 }
 
 pub(super) fn resolve_shell<'a>(
@@ -32,14 +33,14 @@ pub(super) fn resolve_shell<'a>(
         return EffectiveShell::Posix;
     }
     let Some(runs_on) = mapping_get(job, "runs-on") else {
-        return EffectiveShell::Unknown("unspecified".to_owned());
+        return EffectiveShell::UnrecognizedRunner;
     };
     if is_windows_runner(runs_on) {
         EffectiveShell::NonPosix("pwsh")
     } else if is_posix_runner(runs_on) {
         EffectiveShell::Posix
     } else {
-        EffectiveShell::Unknown("dynamic runner".to_owned())
+        EffectiveShell::UnrecognizedRunner
     }
 }
 
@@ -104,6 +105,19 @@ pub(super) fn report_unparsed_shell(
         );
         scan.diagnostics
             .unanalyzable(scan.policy, unanalyzable_finding(scan.rel, line, &detail));
+    }
+}
+
+pub(super) fn report_unrecognized_runner(
+    scan: &mut WorkflowScan<'_>,
+    script: &str,
+    base_line: usize,
+) {
+    if let Some(rel_line) = find_gh_api_line(script) {
+        let line = base_line + rel_line.saturating_sub(1);
+        let detail = "cannot tell the default shell from `runs-on`; set `shell:` on the step or in `defaults.run`";
+        scan.diagnostics
+            .unanalyzable(scan.policy, unanalyzable_finding(scan.rel, line, detail));
     }
 }
 

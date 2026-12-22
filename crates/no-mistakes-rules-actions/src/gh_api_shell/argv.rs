@@ -1,12 +1,15 @@
 //! `gh api` shell argument inspection for unquoted path characters and missing `--method`.
 
 use super::argv_flags::{check_field_method, consume_flag, MethodState};
-use super::argv_risk::{node_risk, starts_with_static_non_flag, Risk};
+use super::argv_risk::{node_risk, Risk};
 use super::shell::ScanEnv;
-use super::words::decode_static;
+use super::words::{can_expand_to_multiple_args, decode_static, node_text, split_word_prefix};
 use super::{quoting_finding, unanalyzable_finding};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use tree_sitter::Node;
+
+const MULTI_ARG_DETAIL: &str =
+    "shell expansion in `gh api` arguments can expand into additional flags";
 
 pub(super) fn inspect_gh_command(
     env: &ScanEnv<'_>,
@@ -25,59 +28,60 @@ pub(super) fn inspect_gh_command(
     let mut endpoint: Option<Node<'_>> = None;
     let mut has_field = false;
     let mut method = MethodState::Missing;
-    while i < args.len() {
-        let node = args[i];
-        let Some(text) = decode_static(script, node) else {
-            if endpoint.is_none() {
-                let line = env.base_line + node.start_position().row;
-                let maybe_flag =
-                    !after_dash && i + 1 < args.len() && !starts_with_static_non_flag(script, node);
-                let reported_unanalyzable = report_endpoint_risk(
-                    env,
-                    script,
-                    command_node,
-                    node,
-                    line,
-                    maybe_flag,
-                    diagnostics,
-                );
-                if maybe_flag && reported_unanalyzable {
-                    return;
-                }
-                endpoint = Some(node);
-            }
-            i += 1;
-            continue;
-        };
-        if !after_dash && text == "--" {
+    let mut uncertain: Option<(usize, String)> = None;
+    while let Some(&node) = args.get(i) {
+        let line = env.base_line + node.start_position().row;
+        let parts = split_word_prefix(script, node);
+        let multi_arg = can_expand_to_multiple_args(script, node);
+        if !after_dash && !parts.is_dynamic && parts.prefix == "--" {
             after_dash = true;
             i += 1;
             continue;
         }
-        if !after_dash && text.starts_with('-') && text != "-" {
-            if let Some(step) = consume_flag(script, args, i, &text, &mut has_field, &mut method) {
+        if !after_dash && parts.prefix.starts_with('-') && (parts.is_dynamic || parts.prefix != "-")
+        {
+            if let Some((step, value_multi)) =
+                consume_flag(script, args, i, &parts, &mut has_field, &mut method)
+            {
+                if (multi_arg || value_multi) && uncertain.is_none() {
+                    uncertain = Some((line, MULTI_ARG_DETAIL.to_owned()));
+                }
                 i += step;
                 continue;
             }
-            if endpoint.is_none() {
-                let line = env.base_line + node.start_position().row;
-                let detail =
-                    format!("unknown `gh api` flag `{text}` leaves endpoint position uncertain");
-                diagnostics.unanalyzable(env.policy, unanalyzable_finding(env.rel, line, &detail));
-                return;
+            if uncertain.is_none() {
+                let label = if parts.is_dynamic {
+                    node_text(script, node)
+                } else {
+                    &parts.prefix
+                };
+                uncertain = Some((
+                    line,
+                    format!(
+                        "unknown or clustered `gh api` flag `{label}` cannot be checked statically"
+                    ),
+                ));
             }
             i += 1;
             continue;
         }
+        let mut reported_endpoint = false;
         if endpoint.is_none() {
-            let line = env.base_line + node.start_position().row;
-            report_endpoint_risk(env, script, command_node, node, line, false, diagnostics);
+            reported_endpoint =
+                report_endpoint_risk(env, script, command_node, node, line, diagnostics);
             endpoint = Some(node);
+        }
+        if multi_arg && !after_dash && !reported_endpoint && uncertain.is_none() {
+            uncertain = Some((line, MULTI_ARG_DETAIL.to_owned()));
         }
         i += 1;
     }
-    if has_field {
-        check_field_method(env, script, endpoint, method, cmd_line, diagnostics);
+    if method != MethodState::Valid {
+        if let Some((u_line, detail)) = uncertain {
+            diagnostics.unanalyzable(env.policy, unanalyzable_finding(env.rel, u_line, &detail));
+        } else if has_field {
+            check_field_method(env, script, endpoint, method, cmd_line, diagnostics);
+        }
     }
 }
 
@@ -87,7 +91,6 @@ fn report_endpoint_risk(
     command_node: Node<'_>,
     node: Node<'_>,
     line: usize,
-    maybe_flag: bool,
     diagnostics: &mut AnalysisDiagnostics,
 ) -> bool {
     match node_risk(script, node) {
@@ -95,28 +98,17 @@ fn report_endpoint_risk(
             diagnostics
                 .findings
                 .push(quoting_finding(env.rel, line, env.place, ch, env.messages));
-            false
+            true
         }
         Risk::Unanalyzable(reason) => {
             diagnostics.unanalyzable(env.policy, unanalyzable_finding(env.rel, line, reason));
-            true
-        }
-        Risk::Clean if maybe_flag => {
-            diagnostics.unanalyzable(
-                env.policy,
-                unanalyzable_finding(
-                    env.rel,
-                    line,
-                    "dynamic element before `gh api` endpoint leaves path position uncertain",
-                ),
-            );
             true
         }
         Risk::Clean if !is_quoted_node(node) && has_adjacent_ampersand(command_node, node) => {
             diagnostics
                 .findings
                 .push(quoting_finding(env.rel, line, env.place, '&', env.messages));
-            false
+            true
         }
         Risk::Clean => false,
     }

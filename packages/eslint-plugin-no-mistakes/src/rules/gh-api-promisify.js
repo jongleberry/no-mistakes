@@ -1,25 +1,24 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const {
-  isReassigned,
-  memberPropertyName,
-  resolveVariable,
-  stableConstInitializer,
-} = require("./async-target-bindings");
+const { isReassigned, resolveVariable, stableConstInitializer } = require("./async-target-bindings");
 const { logicalCall } = require("./module-mock-helpers");
 
-const MUTATING_METHODS = new Set([
-  "push",
-  "pop",
-  "shift",
-  "unshift",
-  "splice",
-  "reverse",
-  "sort",
-  "fill",
-  "copyWithin",
+const WRAPPER_TYPES = new Set([
+  "TSAsExpression",
+  "TSSatisfiesExpression",
+  "TSNonNullExpression",
+  "TSTypeAssertion",
+  "ParenthesizedExpression",
 ]);
+
+function unwrapToCallArg(node) {
+  let current = node;
+  while (current?.parent && WRAPPER_TYPES.has(current.parent.type)) {
+    current = current.parent;
+  }
+  return current;
+}
 
 function createPromisifyResolver(context, execMatcher, promisifyMatcher) {
   function isPromisifyCallee(expr, seen = new Set()) {
@@ -55,40 +54,27 @@ function createPromisifyResolver(context, execMatcher, promisifyMatcher) {
   };
 }
 
-function isArrayMutated(variable) {
+function hasOnlyLauncherReads(variable, isLauncherArg) {
   for (const ref of variable.references) {
     if (ref.init) continue;
-    if (ref.isWrite()) return true;
-    const parent = ref.identifier.parent;
-    if (!parent || parent.type !== "MemberExpression" || parent.object !== ref.identifier) continue;
-    const grand = parent.parent;
-    if (!grand) continue;
-    const name = memberPropertyName(parent);
-    if (
-      (grand.type === "AssignmentExpression" && grand.left === parent) ||
-      (grand.type === "UpdateExpression" && grand.argument === parent)
-    ) {
-      if (parent.computed || name === "length") return true;
-    }
-    if (grand.type === "CallExpression" && grand.callee === parent && MUTATING_METHODS.has(name)) {
-      return true;
-    }
+    if (ref.isWrite()) return false;
+    if (!isLauncherArg(ref.identifier)) return false;
   }
-  return false;
+  return true;
 }
 
-function resolveArrayArg(node, context, seen = new Set()) {
+function resolveArrayArg(node, context, isLauncherArg) {
   const expr = unwrapExpression(node);
   if (expr?.type === "ArrayExpression") return expr;
   if (expr?.type !== "Identifier") return null;
   const variable = resolveVariable(expr, context);
-  if (!variable || seen.has(variable) || variable.defs.length !== 1 || isReassigned(expr, context))
-    return null;
+  if (!variable || variable.defs.length !== 1 || isReassigned(expr, context)) return null;
   const def = variable.defs[0];
   if (def.type !== "Variable" || def.parent?.kind !== "const" || !def.node.init) return null;
-  if (isArrayMutated(variable)) return null;
-  seen.add(variable);
-  return resolveArrayArg(def.node.init, context, seen);
+  if (def.parent.parent?.type === "ExportNamedDeclaration") return null;
+  if (!hasOnlyLauncherReads(variable, isLauncherArg)) return null;
+  const init = unwrapExpression(def.node.init);
+  return init?.type === "ArrayExpression" ? init : null;
 }
 
-module.exports = { createPromisifyResolver, resolveArrayArg };
+module.exports = { createPromisifyResolver, resolveArrayArg, unwrapToCallArg };

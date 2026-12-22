@@ -17,6 +17,9 @@ test("CLI check and async N-API checkJson agree on gh-api-argument-safety fixtur
     ["fixture/shell-and-workflows", "configs/advise.yml", 1],
     ["fixture/shell-and-workflows", "configs/ignore.yml", 1],
     ["fixture/shell-and-workflows", "configs/include-bin.yml", 1],
+    ["fixture/flags-and-manifests", "configs/default.yml", 1],
+    ["fixture/flags-and-manifests", "configs/advise.yml", 1],
+    ["fixture/flags-and-manifests", "configs/ignore.yml", 1],
     ["fixture/clean", "configs/default.yml", 0],
   ]) {
     const root = join(fixtures, relativeRoot);

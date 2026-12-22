@@ -2,7 +2,7 @@
 
 use super::argv_risk::is_graphql_endpoint;
 use super::shell::ScanEnv;
-use super::words::decode_static;
+use super::words::{can_expand_to_multiple_args, decode_static, WordParts};
 use super::{method_finding, unanalyzable_finding};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use tree_sitter::Node;
@@ -37,6 +37,7 @@ const SWITCHES: &[&str] = &[
     "--exit-status",
 ];
 const FIELD_FLAGS: &[&str] = &["-f", "-F", "--field", "--raw-field"];
+const SHORT_VALUE_FLAGS: &[&str] = &["-X", "-f", "-F", "-q", "-t", "-H"];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum MethodState {
@@ -50,41 +51,61 @@ pub(super) fn consume_flag(
     script: &str,
     args: &[Node<'_>],
     i: usize,
-    text: &str,
+    parts: &WordParts,
     has_field: &mut bool,
     method: &mut MethodState,
-) -> Option<usize> {
-    if VALUE_FLAGS.contains(&text) {
-        if FIELD_FLAGS.contains(&text) {
+) -> Option<(usize, bool)> {
+    let prefix = parts.prefix.as_str();
+    if !parts.is_dynamic && VALUE_FLAGS.contains(&prefix) {
+        let next = args.get(i + 1).copied();
+        let value_multi = next.is_some_and(|n| can_expand_to_multiple_args(script, n));
+        if FIELD_FLAGS.contains(&prefix) {
             *has_field = true;
-        } else if matches!(text, "-X" | "--method") {
-            *method = match args.get(i + 1).and_then(|&n| decode_static(script, n)) {
-                Some(val) => classify_method(&val),
-                None => MethodState::Dynamic,
+        } else if matches!(prefix, "-X" | "--method") {
+            *method = match next {
+                Some(n) => match decode_static(script, n) {
+                    Some(val) => classify_method(&val),
+                    None => MethodState::Dynamic,
+                },
+                None => MethodState::Invalid,
             };
         }
-        return Some(2);
+        return Some((2, value_multi));
     }
-    if SWITCHES.contains(&text) {
-        return Some(1);
+    if !parts.is_dynamic && SWITCHES.contains(&prefix) {
+        return Some((1, false));
     }
-    if let Some((flag, val)) = text.split_once('=') {
+    if let Some((flag, val)) = prefix.split_once('=') {
         if VALUE_FLAGS.contains(&flag) {
             if FIELD_FLAGS.contains(&flag) {
                 *has_field = true;
             } else if flag == "--method" {
-                *method = classify_method(val);
+                *method = if parts.is_dynamic {
+                    MethodState::Dynamic
+                } else {
+                    classify_method(val)
+                };
             }
-            return Some(1);
+            return Some((1, false));
         }
     }
-    if text.len() > 2 && matches!(&text[..2], "-X" | "-f" | "-F" | "-q" | "-t" | "-H") {
-        match &text[..2] {
-            "-f" | "-F" => *has_field = true,
-            "-X" => *method = classify_method(&text[2..]),
-            _ => {}
+    for short in SHORT_VALUE_FLAGS {
+        if let Some(rest) = prefix.strip_prefix(short) {
+            if !rest.is_empty() || parts.is_dynamic {
+                match *short {
+                    "-f" | "-F" => *has_field = true,
+                    "-X" => {
+                        *method = if parts.is_dynamic {
+                            MethodState::Dynamic
+                        } else {
+                            classify_method(rest)
+                        };
+                    }
+                    _ => {}
+                }
+                return Some((1, false));
+            }
         }
-        return Some(1);
     }
     None
 }

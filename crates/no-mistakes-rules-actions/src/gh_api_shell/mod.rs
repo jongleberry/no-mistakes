@@ -153,12 +153,14 @@ fn non_posix_shebang(source: &str) -> Option<&str> {
 
 pub(super) fn find_gh_api_line(script: &str) -> Option<usize> {
     static GH_API: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(?m)(?:^|[;&|(\s])(?:[^\s;&|]*[/\\])?gh(?:\.exe)?\s+api(?:\s|$|[;&|)])")
+        Regex::new(r"(?m)(?:^|[;&|(\s])((?:[^\s;&|]*[/\\])?gh(?:\.exe)?)\s+api(?:\s|$|[;&|)])")
             .expect("valid gh api regex")
     });
-    let matched = GH_API.find(script)?;
+    let start = GH_API.captures(script)?.get(1)?.start();
     Some(
-        script[..matched.start()]
+        script
+            .get(..start)
+            .unwrap_or(script)
             .bytes()
             .filter(|&b| b == b'\n')
             .count()

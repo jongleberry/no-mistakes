@@ -23,16 +23,21 @@ blocks. For JavaScript/TypeScript `gh` calls and wrappers (including
   and `time`, command substitutions, and pipelines).
 - **Missing explicit method**: `-f`, `-F`, `--field`, or `--raw-field` without
   a valid alphabetic `-X` / `--method` (except the exact `graphql` endpoint).
-- **Unanalyzable boundaries**: unreadable unquoted path parts, unknown flags
-  before the endpoint, syntax errors in scripts mentioning `gh api`, and
-  `gh api` calls in non-POSIX workflow shells such as `pwsh` follow the shared
-  `unanalyzable` policy rather than skipping silently.
+- **Unanalyzable boundaries**: unreadable unquoted path parts, unknown or
+  clustered flags (such as `-iF`), expansions that can split into multiple
+  arguments (such as `"$@"` or `"${args[@]}"`) when no valid `-X` / `--method`
+  is given, syntax errors in scripts mentioning `gh api`, unreadable or
+  unparsable action manifests, unrecognized `runs-on` runner labels (set
+  `shell:` on the step or in `defaults.run`), and `gh api` calls in non-POSIX
+  workflow shells such as `pwsh` follow the shared `unanalyzable` policy rather
+  than skipping silently.
 
-Quoted paths (including quoted dynamic strings like `"$ENDPOINT"`),
-backslash-escaped characters, heredoc bodies that only mention `gh api`,
-space-separated background runs (`gh api path &`), `-X GET` with fields,
-`--input` with an explicit method, `gh api graphql -f ...`, non-`api` `gh`
-subcommands, and other programs stay quiet.
+Quoted paths (including quoted dynamic strings like `"$ENDPOINT"` alone or
+with recognized flags such as `--jq .name`), backslash-escaped characters,
+heredoc bodies that only mention `gh api`, space-separated background runs
+(`gh api path &`), `-X GET` with fields, `--input` with an explicit method,
+`gh api graphql -f ...`, non-`api` `gh` subcommands, and other programs stay
+quiet.
 
 ## Valid example
 

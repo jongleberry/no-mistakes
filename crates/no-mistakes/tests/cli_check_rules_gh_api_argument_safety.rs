@@ -10,6 +10,7 @@ fn rules_root() -> PathBuf {
 fn gh_api_argument_safety_json_matches_snapshot() {
     let base = rules_root();
     let shell = base.join("fixture/shell-and-workflows");
+    let flags = base.join("fixture/flags-and-manifests");
     let clean = base.join("fixture/clean");
     let default_cfg = base.join("configs/default.yml");
     let advise_cfg = base.join("configs/advise.yml");
@@ -17,9 +18,12 @@ fn gh_api_argument_safety_json_matches_snapshot() {
     let include_bin_cfg = base.join("configs/include-bin.yml");
     let cases = [
         ("shell-and-workflows", shell.clone(), default_cfg.clone()),
-        ("shell-advise", shell.clone(), advise_cfg),
-        ("shell-ignore", shell.clone(), ignore_cfg),
+        ("shell-advise", shell.clone(), advise_cfg.clone()),
+        ("shell-ignore", shell.clone(), ignore_cfg.clone()),
         ("include-bin", shell, include_bin_cfg),
+        ("flags-and-manifests", flags.clone(), default_cfg.clone()),
+        ("flags-advise", flags.clone(), advise_cfg),
+        ("flags-ignore", flags, ignore_cfg),
         ("clean", clean, default_cfg),
     ];
     assert_saved_fixture_report("gh_api_argument_safety", &cases, &[], &[]);

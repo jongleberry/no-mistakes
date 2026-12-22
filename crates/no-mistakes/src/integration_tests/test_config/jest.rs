@@ -12,6 +12,8 @@ pub(crate) mod mapper;
 mod matchers;
 mod materialize;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod matrix_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod precision_tests;
 mod projects;
 mod test_match;

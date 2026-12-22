@@ -37,7 +37,11 @@ before the delay prevents that proof.
 
 A caller can return the response after an error guard. When leftovers
 are nonempty, surface a failure (raise, panic or return an error), return
-the leftovers or retry them. A break, continue, bare return or return of
+the leftovers or retry them. When a bounded retry sits inside an outer
+chunking loop, reaching the next iteration or executing `continue` with
+leftovers still drops them; collect leftovers into a variable declared
+outside the outer loop, return them, fail, or `break` into a continuation
+that returns or fails. A break, continue, bare return or return of
 nil or None alone drops the work. When the pending set is empty, breaking
 or returning safely ends the retry loop. An unused result is a
 discard. Passing the result to an opaque helper leaves its handling unproven.

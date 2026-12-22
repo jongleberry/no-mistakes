@@ -64,6 +64,11 @@ or function end can lose items even after a valid wait.
 - If a handler in the same function catches the exception, return the
   leftovers or propagate the failure from the handler. Returning success
   there still loses the items.
+- When the retry loop sits inside an outer chunking loop, reaching the next
+  iteration (falling through or executing `continue`) with leftovers still
+  drops them. Collect the leftovers into a variable declared outside the
+  outer loop, return them, fail, or `break` to a continuation after the
+  outer loop that returns them or fails.
 
 ## Setup
 

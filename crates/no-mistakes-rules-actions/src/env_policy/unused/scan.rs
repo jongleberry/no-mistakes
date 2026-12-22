@@ -38,9 +38,7 @@ fn scan_runs(
     for (job, step) in steps_in(owner) {
         scan_step(step, job.or(fallback), root, host, scan, depth);
     }
-    for value in owner.values() {
-        scan_nested_uses(value, host, scan, depth);
-    }
+    scan_uses_in(owner, host, scan, depth);
 }
 
 fn steps_in(owner: &Mapping) -> Vec<(Option<&Mapping>, &Mapping)> {
@@ -143,16 +141,19 @@ fn scan_step(
     }
 }
 
+/// The mapping's own `uses:` and every nested one.
+fn scan_uses_in(mapping: &Mapping, host: &dyn TrackedFiles, scan: &mut ScopeScan, depth: usize) {
+    if let Some(uses) = mapping_key(mapping, "uses").and_then(Value::as_str) {
+        files::scan_uses(uses, host, scan, depth);
+    }
+    for child in mapping.values() {
+        scan_nested_uses(child, host, scan, depth);
+    }
+}
+
 fn scan_nested_uses(value: &Value, host: &dyn TrackedFiles, scan: &mut ScopeScan, depth: usize) {
     match value {
-        Value::Mapping(mapping) => {
-            if let Some(uses) = mapping_key(mapping, "uses").and_then(Value::as_str) {
-                files::scan_uses(uses, host, scan, depth);
-            }
-            for child in mapping.values() {
-                scan_nested_uses(child, host, scan, depth);
-            }
-        }
+        Value::Mapping(mapping) => scan_uses_in(mapping, host, scan, depth),
         Value::Sequence(items) => {
             for item in items {
                 scan_nested_uses(item, host, scan, depth);

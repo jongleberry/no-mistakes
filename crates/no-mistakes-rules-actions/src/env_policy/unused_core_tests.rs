@@ -116,8 +116,7 @@ fn unused_expression_brackets_quotes_boundaries_and_unknown_shapes() {
         assert_eq!((result.0, result.1), (0, 1), "{script}: {result:?}");
     }
     let boundary = "env:\n  UNUSED: value\njobs:\n  build:\n    steps:\n      - name: echo ${{ xenv.UNUSED }}-${{ envx.UNUSED }}\n        run: echo ok\n";
-    let result = unused_result(boundary, empty_files());
-    assert_eq!((result.0, result.1), (1, 0), "{result:?}");
+    assert_mentioned_only(&unused_result(boundary, empty_files()));
 }
 
 #[test]

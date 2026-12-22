@@ -3,10 +3,14 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 mod expressions;
+mod inherit;
+mod mention;
 mod python;
 mod scan;
 mod shell;
 
+pub(crate) use inherit::inheriting;
+pub(crate) use mention::mention;
 pub(crate) use scan::scan_scope;
 
 pub(crate) trait TrackedFiles {
@@ -17,6 +21,8 @@ pub(crate) trait TrackedFiles {
 pub(crate) struct ScopeScan {
     pub(crate) readers: BTreeSet<String>,
     pub(crate) opaque: Vec<String>,
+    /// Path and text of every tracked file the scan read.
+    pub(crate) files: Vec<(String, Arc<str>)>,
 }
 
 impl ScopeScan {

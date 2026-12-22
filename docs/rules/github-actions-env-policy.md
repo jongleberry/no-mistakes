@@ -35,6 +35,18 @@ the default is chosen from `runs-on` — bash on Linux and macOS, PowerShell on
 Windows — and an unknown runner falls back to whatever parses. A name is
 reported only when every command in scope is visible and none reads it.
 
+A name is called unused only when all three hold: no reader is found, nothing
+in scope is opaque, and the name appears nowhere else in the text of its scope.
+That text is every YAML key and value in scope except the `env` entry itself,
+every `run:` script, and every tracked file the check reads. A name matches as a
+whole word, ignoring case, where letters, digits, `_` and `-` are word
+characters. A name that appears without a recognized reader is unanalyzable,
+and the message names the place. The check does not try to recognize every way
+a shell or runtime can read a value.
+
+An inner `env` entry overrides an outer one (step, then job, then workflow), so
+an outer variable is judged only where it is still inherited.
+
 A command is visible when it is a shell builtin or keyword, a function defined
 in the script, a basic text or file tool that takes no settings from the
 environment (`echo`, `printf`, `cd`, `mkdir`, `cp`, `mv`, `rm`, `cat` and the
@@ -46,7 +58,11 @@ a remote action: the variable is not called unused, and the unanalyzable
 policy records why, naming the command. Remote actions, reusable workflows
 without analyzable tracked code, dynamic commands, unsupported languages,
 missing or untracked files, unparsable files, and dynamic whole-environment
-access are opaque the same way. So is a command that prints the whole
+access are opaque the same way. So is a PowerShell read of the whole
+environment or of a computed name (`Env:` alone or with a wildcard,
+`GetEnvironmentVariables()`, or `GetEnvironmentVariable` without a literal
+name), and a PowerShell command given as a path, which is an external program.
+So is a command that prints the whole
 environment — `env` with no program, `set` with no arguments, or `export`,
 `declare` or `typeset` with `-p` or no operands. Variables a shell reads
 itself (`BASH_ENV`, `ENV`, `PATH`, `IFS`, `HOME`, `PS4`, `SHELLOPTS` and the

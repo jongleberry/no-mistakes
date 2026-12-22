@@ -135,7 +135,7 @@ code 2.
 | `commands[].requireArgs` | `[]` | Arguments or adjacent token pairs that must all be present on every matching command. |
 | `commands[].requireAnyArgs` | `[]` | Alternative arguments or adjacent token pairs; at least one must be present. |
 | `commands[].forbidArgPatterns` | `[]` | Regex checks with `{ pattern, scope?, message? }`, where `scope` is `any` (default) or `positional`. |
-| `commands[].requireEnv` | `[]` | Environment variable names required on every matched invocation. A literal name in step, job, or workflow `env` satisfies it, as does a leading `NAME=value` assignment on the command. Malformed or dynamic env mappings produce an uncertainty diagnostic rather than proof of absence. |
+| `commands[].requireEnv` | `[]` | Environment variable names required on every matched invocation. A literal name in step, job, or workflow `env` satisfies it, as does a leading `NAME=value` assignment on the command. Malformed or dynamic env mappings produce an uncertainty diagnostic rather than proof of absence, as does an earlier step in the job that uses an action or writes to `$GITHUB_ENV`. |
 | `commands[].message` | Omitted | Optional policy explanation appended to findings from this entry. |
 | `include` | `[]` | Optional repo-relative globs narrowing the checked workflow and action files. |
 | `shellFiles` | `[]` | Optional repo-relative globs selecting standalone shell scripts to check with the same command policies. |

@@ -52,16 +52,15 @@ fn unused_write_only_and_shadowed_process_are_not_readers() {
     ] {
         let files = MemoryFiles([("scripts/write.js", source)].into());
         let result = unused_result(&workflow, files);
-        assert_eq!((result.0, result.1), (1, 0), "{source}: {result:?}");
+        assert_mentioned_only(&result);
     }
 }
 
 #[test]
-fn unused_shadowed_env_is_unknown_instead_of_clean_or_unused() {
+fn unused_overridden_env_is_judged_where_it_is_inherited() {
     let source = "env:\n  SHADOWED: outer\njobs:\n  build:\n    env:\n      SHADOWED: inner\n    steps:\n      - run: echo $SHADOWED\n";
     let result = unused_result(source, empty_files());
-    assert_eq!((result.0, result.1), (0, 1), "{result:?}");
-    assert!(result.2.iter().any(|message| message.contains("shadowed")));
+    assert_eq!((result.0, result.1), (1, 0), "{result:?}");
 }
 
 #[test]

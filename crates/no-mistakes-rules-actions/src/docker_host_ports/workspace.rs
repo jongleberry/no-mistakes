@@ -1,6 +1,6 @@
 use super::flags::basename;
 use super::publish::{lead, wrappers};
-use super::shell::{commands, Word};
+use super::shell::{commands_with_substitutions, Word};
 
 mod flags_scan;
 mod mounts;
@@ -42,7 +42,7 @@ pub(super) fn workspace_hits(script: &str, custom_working_dir: bool) -> Vec<Work
     let script = compact_github_expressions(script);
     let mut hits = Vec::new();
     let mut directory_changed = false;
-    for command in commands(&script) {
+    for command in commands_with_substitutions(&script) {
         for mut hit in command_hits(&command.words, custom_working_dir) {
             if directory_changed || custom_working_dir {
                 if let WorkspaceHitKind::MissingUser { source } = &hit.kind {

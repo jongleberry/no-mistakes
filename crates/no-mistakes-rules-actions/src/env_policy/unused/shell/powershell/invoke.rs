@@ -123,13 +123,7 @@ fn inspect_command(
         scan.hide("dot-sources PowerShell code, whose environment reads cannot be analyzed");
         return;
     }
-    let name = raw
-        .trim_matches(['\'', '"'])
-        .rsplit(['/', '\\'])
-        .next()
-        .unwrap_or(raw)
-        .trim_end_matches(".exe")
-        .to_ascii_lowercase();
+    let name = raw.trim_matches(['\'', '"']).to_ascii_lowercase();
     if name.ends_with(".ps1") || name.ends_with(".cmd") || name.ends_with(".bat") {
         scan.hide("invokes a PowerShell or batch script, which this check does not parse");
         return;
@@ -138,7 +132,9 @@ fn inspect_command(
         scan.hide("invokes nested PowerShell code, which this check does not analyze");
         return;
     }
-    if functions.contains(&name) || VISIBLE_CMDLETS.contains(&name.as_str()) {
+    // A path names a program, however much its file name looks like a cmdlet.
+    let by_name = !name.contains(['/', '\\']);
+    if by_name && (functions.contains(&name) || VISIBLE_CMDLETS.contains(&name.as_str())) {
         return;
     }
     scan.hide(format!(

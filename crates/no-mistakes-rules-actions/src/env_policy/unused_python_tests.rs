@@ -70,8 +70,7 @@ fn unused_python_dynamic_accesses_writes_and_method_edges() {
         assert_eq!((result.0, result.1), (0, 1), "{source}: {result:?}");
     }
     let files = MemoryFiles([("scripts/read.py", "import os\nos.environ['UNUSED'] = 'x'")].into());
-    let result = unused_result(&python, files);
-    assert_eq!((result.0, result.1), (1, 0), "{result:?}");
+    assert_mentioned_only(&unused_result(&python, files));
 }
 
 #[test]

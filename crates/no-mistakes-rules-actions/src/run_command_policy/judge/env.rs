@@ -110,7 +110,7 @@ pub(super) fn evaluate_env(
             line,
             policy,
             &missing,
-            "an unknown caller or inherited environment may supply them",
+            "an unknown caller, an earlier step, or the inherited environment may supply them",
         );
         return;
     }

@@ -89,3 +89,9 @@ pub(super) fn workflow(env: &str, script: &str) -> String {
 pub(super) fn empty_files() -> MemoryFiles {
     MemoryFiles(std::collections::BTreeMap::new())
 }
+
+/// The name is in the scope's text, but the scan found no reader for it.
+pub(super) fn assert_mentioned_only(result: &(usize, usize, Vec<String>)) {
+    assert_eq!((result.0, result.1), (0, 1), "{result:?}");
+    assert!(result.2[0].contains("no recognized reader"), "{result:?}");
+}

@@ -25,6 +25,45 @@ fn scan_powershell(script: &str, scan: &mut ScopeScan, strict: bool) {
         scan.hide("PowerShell syntax cannot be parsed completely, so environment readers cannot be proven absent");
     }
     walk_variables(root, source.as_bytes(), scan);
+    if reads_whole_environment(&source.to_ascii_lowercase()) {
+        scan.hide("reads the PowerShell environment as a whole or by a computed name, so environment readers cannot be proven absent");
+    }
+}
+
+/// `Env:` alone or with a wildcard, `GetEnvironmentVariables`, and
+/// `GetEnvironmentVariable` without a literal name. Literal names need no
+/// parsing: the mention check sees them.
+fn reads_whole_environment(script: &str) -> bool {
+    let drive = script.match_indices("env:").any(|(at, _)| {
+        let before = script[..at].chars().next_back();
+        if before.is_some_and(|ch| ch.is_alphanumeric() || matches!(ch, '$' | '{' | '_' | '-')) {
+            return false;
+        }
+        let rest = script[at + 4..].trim_start_matches(['\\', '/']);
+        let name = rest
+            .chars()
+            .take_while(|ch| ch.is_alphanumeric() || *ch == '_' || *ch == '-')
+            .count();
+        name == 0 || matches!(rest.chars().nth(name), Some('*' | '?' | '[' | '$'))
+    });
+    drive
+        || script
+            .match_indices("getenvironmentvariable")
+            .any(|(at, found)| !literal_argument(&script[at + found.len()..]))
+}
+
+fn literal_argument(call: &str) -> bool {
+    let Some(argument) = call.trim_start().strip_prefix('(') else {
+        return false;
+    };
+    let mut chars = argument.trim_start().chars();
+    let Some(quote @ ('"' | '\'')) = chars.next() else {
+        return false;
+    };
+    let Some((name, after)) = chars.as_str().split_once(quote) else {
+        return false;
+    };
+    (quote == '\'' || !name.contains('$')) && after.trim_start().starts_with([')', ','])
 }
 
 pub(super) fn parse(script: &str) -> Option<(tree_sitter::Tree, std::borrow::Cow<'_, str>)> {

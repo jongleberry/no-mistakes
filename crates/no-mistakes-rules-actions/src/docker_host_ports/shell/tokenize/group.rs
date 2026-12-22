@@ -23,9 +23,7 @@ impl Tok<'_> {
         }
         let body = self.slice(start, self.index);
         self.index += 1;
-        self.word.push('`');
-        self.word.push_str(&body);
-        self.word.push('`');
+        self.keep("`", &body, "`");
         self.absorb(&body, start_line);
         true
     }
@@ -75,9 +73,7 @@ impl Tok<'_> {
         let start_line = self.line;
         if self.skip_until_close() {
             let body = self.slice(start, self.index.saturating_sub(1));
-            self.word.push_str(prefix);
-            self.word.push_str(&body);
-            self.word.push(')');
+            self.keep(prefix, &body, ")");
             self.absorb(&body, start_line);
         }
         true
@@ -98,12 +94,18 @@ impl Tok<'_> {
         self.word_dynamic = true;
     }
 
+    fn keep(&mut self, open: &str, body: &str, close: &str) {
+        if self.keep_substitutions {
+            self.word.extend([open, body, close]);
+        }
+    }
+
     fn slice(&self, start: usize, end: usize) -> String {
         self.chars[start..end].iter().collect()
     }
 
     fn absorb(&mut self, body: &str, start_line: usize) {
-        for mut command in commands(body) {
+        for mut command in commands(body, self.keep_substitutions) {
             for word in &mut command.words {
                 word.line = word.line.saturating_add(start_line.saturating_sub(1));
             }

@@ -56,3 +56,13 @@ concurrency: cancel
         "{line}"
     );
 }
+
+#[test]
+fn a_leading_command_substitution_does_not_hide_docker() {
+    for script in [
+        "$(command -v sudo) docker run -p 5432:5432 postgres",
+        "`command -v sudo` docker run -p 5432:5432 postgres",
+    ] {
+        assert_eq!(publish_hits(script).len(), 1, "{script}");
+    }
+}

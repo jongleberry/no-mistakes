@@ -45,8 +45,10 @@ pub(super) fn workflow_steps(value: &Value, action: bool) -> BTreeMap<(String, u
             continue;
         };
         let job_name = scalar_name(id);
+        // An earlier step can export any name for the ones after it.
+        let mut exported = false;
         for (index, step) in steps.iter().enumerate() {
-            let env = step
+            let mut env = step
                 .as_mapping()
                 .map(|step| {
                     let (mapping, malformed) = env_mapping(step);
@@ -56,10 +58,20 @@ pub(super) fn workflow_steps(value: &Value, action: bool) -> BTreeMap<(String, u
                     names: job_env.names.clone(),
                     unknown: true,
                 });
+            env.unknown |= exported;
+            exported |= can_export(step);
             out.insert((job_name.clone(), index + 1), env);
         }
     }
     out
+}
+
+fn can_export(step: &Value) -> bool {
+    step.get("uses").is_some()
+        || step
+            .get("run")
+            .and_then(Value::as_str)
+            .is_some_and(|run| run.contains("GITHUB_ENV") || run.contains("github.env"))
 }
 
 fn composite_steps(value: &Value) -> BTreeMap<(String, usize), StepEnv> {

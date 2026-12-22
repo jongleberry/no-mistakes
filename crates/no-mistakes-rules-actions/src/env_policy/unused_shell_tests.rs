@@ -4,9 +4,9 @@ use tests::*;
 #[test]
 fn unused_respects_the_step_shell_language() {
     let bash = "env:\n  UNUSED: value\njobs:\n  build:\n    steps:\n      - run: echo \"$env:UNUSED\"\n        shell: bash\n";
-    assert_eq!(unused_result(bash, empty_files()).0, 1);
+    assert_mentioned_only(&unused_result(bash, empty_files()));
     let pwsh = "env:\n  UNUSED: value\njobs:\n  build:\n    steps:\n      - run: echo \"$UNUSED\"\n        shell: pwsh\n";
-    assert_eq!(unused_result(pwsh, empty_files()).0, 1);
+    assert_mentioned_only(&unused_result(pwsh, empty_files()));
     let pwsh_read = "env:\n  USED: value\njobs:\n  build:\n    steps:\n      - run: echo \"$env:USED\"\n        shell: pwsh\n";
     assert_eq!(unused_result(pwsh_read, empty_files()).0, 0);
     let custom = "env:\n  UNUSED: value\njobs:\n  build:\n    steps:\n      - run: echo %UNUSED%\n        shell: cmd\n";
@@ -62,7 +62,8 @@ fn arithmetic_and_bare_variable_shell_references_are_not_silent() {
     assert_eq!((result.0, result.1), (0, 1), "{result:?}");
     let exported =
         "jobs:\n  build:\n    env:\n      EXPORT_ONLY: x\n    steps:\n      - run: export EXPORT_ONLY\n";
-    assert_eq!(unused_result(exported, empty_files()).0, 1);
+    let result = unused_result(exported, empty_files());
+    assert_eq!((result.0, result.1), (0, 1), "{result:?}");
     let tested =
         "jobs:\n  build:\n    env:\n      USED: x\n    steps:\n      - run: test -v USED\n";
     assert_eq!(unused_result(tested, empty_files()).0, 0);
@@ -130,11 +131,9 @@ fn unquoted_heredoc_edge_expansions_are_classified() {
         assert_eq!((result.0, result.1), (0, 1), "{body}: {result:?}");
     }
     let quoted = "jobs:\n  build:\n    env:\n      UNUSED: x\n    steps:\n      - run: |\n          cat <<'EOF'\n          $UNUSED\n          EOF\n";
-    let result = unused_result(quoted, empty_files());
-    assert_eq!((result.0, result.1), (1, 0), "{result:?}");
+    assert_mentioned_only(&unused_result(quoted, empty_files()));
     let escaped = "jobs:\n  build:\n    env:\n      UNUSED: x\n    steps:\n      - run: |\n          cat <<EOF\n          \\$UNUSED\n          EOF\n";
-    let result = unused_result(escaped, empty_files());
-    assert_eq!((result.0, result.1), (1, 0), "{result:?}");
+    assert_mentioned_only(&unused_result(escaped, empty_files()));
 }
 
 #[test]

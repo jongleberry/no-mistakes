@@ -22,6 +22,7 @@ pub(super) fn scan_file(
         ));
         return;
     };
+    scan.files.push((path.to_string(), source.clone()));
     if is_shell(path) {
         shell::scan_posix_script(&source, scan);
         for hit in scan_run_all(&source, None, dir.clone()) {
@@ -83,6 +84,7 @@ fn scan_yaml_file(
         ));
         return;
     };
+    scan.files.push((path.to_string(), source.clone()));
     let Ok(value) = serde_yaml::from_str::<Value>(&source) else {
         scan.hide(format!("{kind} `{path}` cannot be parsed as YAML"));
         return;

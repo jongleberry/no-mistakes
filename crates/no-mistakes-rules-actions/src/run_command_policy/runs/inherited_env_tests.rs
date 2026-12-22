@@ -174,3 +174,33 @@ fn require_env_command_substitution_stays_definite_before_a_later_mutation() {
         .iter()
         .all(|finding| finding.target.as_deref() != Some("unanalyzable")));
 }
+
+#[test]
+fn require_env_is_unproven_after_a_step_that_can_export() {
+    for earlier in [
+        "run: echo \"API_TOKEN=x\" >> \"$GITHUB_ENV\"",
+        "uses: vendor/export-vars@v1",
+    ] {
+        let source = format!(
+            "on: push\njobs:\n  build:\n    steps:\n      - {earlier}\n      - run: tool run\n"
+        );
+        let value = serde_yaml::from_str(&source).unwrap();
+        let out = check_parsed(
+            ".github/workflows/w.yml",
+            &source,
+            false,
+            &value,
+            &env_policy(),
+            Unanalyzable::Report,
+            None,
+        );
+        assert!(
+            out.findings
+                .iter()
+                .all(|finding| finding.target.as_deref() == Some("unanalyzable")),
+            "{earlier}: {:?}",
+            out.findings
+        );
+        assert_eq!(out.findings.len(), 1, "{earlier}: {:?}", out.findings);
+    }
+}

@@ -13,7 +13,7 @@ fn unused_powershell_comments_literals_and_escapes_are_not_readers() {
             "env:\n  UNUSED: value\njobs:\n  build:\n    steps:\n      - run: |\n          {script}\n        shell: pwsh\n"
         );
         let result = unused_result(&source, empty_files());
-        assert_eq!(result.0, 1, "{script}: {result:?}");
+        assert_mentioned_only(&result);
     }
     let source = "env:\n  USED: value\njobs:\n  build:\n    steps:\n      - run: echo \"$env:USED\"\n        shell: pwsh\n";
     assert_eq!(unused_result(source, empty_files()).0, 0);
@@ -35,8 +35,7 @@ fn unused_powershell_whole_or_dynamic_environment_is_unknown() {
 #[test]
 fn unused_powershell_write_only_environment_is_not_a_reader() {
     let source = "env:\n  WRITE_ONLY: value\njobs:\n  build:\n    steps:\n      - run: |\n          $env:WRITE_ONLY = 'x'\n        shell: pwsh\n";
-    let result = unused_result(source, empty_files());
-    assert_eq!((result.0, result.1), (1, 0), "{result:?}");
+    assert_mentioned_only(&unused_result(source, empty_files()));
 }
 
 fn pwsh_result(script: &str) -> (usize, usize, Vec<String>) {

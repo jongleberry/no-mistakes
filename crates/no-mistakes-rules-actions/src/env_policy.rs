@@ -132,6 +132,8 @@ mod unused_core_tests;
 #[cfg(test)]
 mod unused_import_tests;
 #[cfg(test)]
+mod unused_mention_tests;
+#[cfg(test)]
 mod unused_opaque_tests;
 #[cfg(test)]
 mod unused_powershell_tests;

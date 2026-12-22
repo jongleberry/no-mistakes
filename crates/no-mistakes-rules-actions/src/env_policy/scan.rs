@@ -2,12 +2,11 @@ use super::lines::{locate, parse, Seg};
 use super::scopes::{
     enclosing_job, shape_detail, visit_action_scopes, visit_workflow_scopes, ScopeEvent,
 };
-use super::unused::{scan_scope, TrackedFiles};
+use super::unused::TrackedFiles;
 use super::{scalar_text, Policy, RULE_ID};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde_yaml::{Mapping, Value};
 
-mod shadowed;
 mod state;
 use state::{Ctx, Out};
 mod unused_entry;
@@ -107,13 +106,8 @@ fn judge(ctx: &Ctx<'_>, owner: &Mapping, path: &[Seg], scope: &str, out: &mut Ou
             target: Some("env".to_string()),
         });
     }
-    let unused_scan = ctx
-        .policy
-        .unused
-        .as_ref()
-        .and(ctx.tracked)
-        .map(|tracked| scan_scope(owner, ctx.root, tracked, enclosing_job(ctx.root, path)));
-    let shadowed = shadowed::nested_env_names(owner);
+    let job = enclosing_job(ctx.root, path);
+    let mut unused = unused_entry::Unused::new(ctx, owner, job, scope);
     for (key, value) in env {
         let Some(name) = key.as_str() else {
             continue;
@@ -121,14 +115,7 @@ fn judge(ctx: &Ctx<'_>, owner: &Mapping, path: &[Seg], scope: &str, out: &mut Ou
         if name == "<<" {
             continue;
         }
-        if let Some((message, is_undecidable)) = unused_entry::message(
-            rel,
-            scope,
-            name,
-            ctx.policy.unused.as_ref(),
-            unused_scan.as_ref(),
-            shadowed.contains(name),
-        ) {
+        if let Some((message, is_undecidable)) = unused.as_mut().and_then(|u| u.judge(name)) {
             let mut at = path.to_vec();
             at.push(Seg::Key("env".into()));
             at.push(Seg::Key(name.into()));

@@ -514,6 +514,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/ci.yml",
+          "line": 356,
+          "message": ".github/workflows/ci.yml:356: job `substitution-prefix` step 1 pins host port `5432` in `5432:5432`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: $(command -v sudo) docker run -p 5432:5432 postgres",
+          "target": "substitution-prefix"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 360,
+          "message": ".github/workflows/ci.yml:360: job `backtick-prefix` step 1 pins host port `5432` in `5432:5432`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: '`command -v sudo` docker run -p 5432:5432 postgres'",
+          "target": "backtick-prefix"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
           "line": 39,
           "message": ".github/workflows/ci.yml:39: job `udp` step 1 pins host port `5432` in `5432:5432/udp`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
           "rule": "github-actions-docker-host-ports",

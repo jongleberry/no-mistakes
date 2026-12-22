@@ -36,10 +36,7 @@ fn scan_expression(expression: &str, names: &mut Vec<String>, unknown: &mut bool
             Some('.') => {
                 index += 1;
                 let start = index;
-                while chars
-                    .get(index)
-                    .is_some_and(|ch| ch.is_alphanumeric() || *ch == '_')
-                {
+                while chars.get(index).is_some_and(|ch| name_char(*ch)) {
                     index += 1;
                 }
                 if start == index {
@@ -77,12 +74,15 @@ fn scan_expression(expression: &str, names: &mut Vec<String>, unknown: &mut bool
 
 fn is_env_token(chars: &[char], index: usize) -> bool {
     chars[index..].starts_with(&['e', 'n', 'v'])
-        && index.checked_sub(1).is_none_or(|before| {
-            !chars[before].is_alphanumeric() && chars[before] != '_' && chars[before] != '.'
-        })
-        && chars
-            .get(index + 3)
-            .is_none_or(|after| !after.is_alphanumeric() && *after != '_')
+        && index
+            .checked_sub(1)
+            .is_none_or(|before| !name_char(chars[before]) && chars[before] != '.')
+        && chars.get(index + 3).is_none_or(|after| !name_char(*after))
+}
+
+/// Expression property names may contain `-`, as in `env.cache-name`.
+fn name_char(ch: char) -> bool {
+    ch.is_alphanumeric() || ch == '_' || ch == '-'
 }
 
 fn skip_quote(chars: &[char], mut index: usize) -> usize {

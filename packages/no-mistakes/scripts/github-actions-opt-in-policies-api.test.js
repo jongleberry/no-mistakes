@@ -27,7 +27,7 @@ test(
         join(envBase, "configs/unused.yml"),
         "github-actions-env-policy",
         "no step, action input, or tracked script",
-        79,
+        106,
         ".github/workflows/readers.yml",
       );
 
@@ -37,7 +37,7 @@ test(
         join(commandBase, "configs/require-env.yml"),
         "github-actions-run-command-policy",
         "without required env",
-        15,
+        19,
         ".github/workflows/step-clean.yml",
       );
 

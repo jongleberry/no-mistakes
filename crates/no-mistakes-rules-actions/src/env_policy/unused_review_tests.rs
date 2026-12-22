@@ -47,8 +47,7 @@ fn default_shell_follows_runs_on_and_unknown_runner_tolerates_bash() {
     let result = unused_result(&windows_unused, empty_files());
     assert_eq!((result.0, result.1), (1, 0), "windows unused: {result:?}");
     let ubuntu_pwsh_text = workflow_with_runs_on("UNUSED", "ubuntu-latest", "echo $env:UNUSED");
-    let result = unused_result(&ubuntu_pwsh_text, empty_files());
-    assert_eq!((result.0, result.1), (1, 0), "ubuntu pwsh text: {result:?}");
+    assert_mentioned_only(&unused_result(&ubuntu_pwsh_text, empty_files()));
 }
 
 #[test]
@@ -56,8 +55,7 @@ fn shell_and_working_directory_resolve_step_job_workflow() {
     let job_default = "env:\n  USED: value\njobs:\n  build:\n    defaults:\n      run:\n        shell: pwsh\n    steps:\n      - run: echo \"$env:USED\"\n";
     assert_eq!(unused_result(job_default, empty_files()).0, 0);
     let step_overrides_job = "env:\n  UNUSED: value\njobs:\n  build:\n    defaults:\n      run:\n        shell: pwsh\n    steps:\n      - run: echo \"$env:UNUSED\"\n        shell: bash\n";
-    let result = unused_result(step_overrides_job, empty_files());
-    assert_eq!(result.0, 1, "{result:?}");
+    assert_mentioned_only(&unused_result(step_overrides_job, empty_files()));
     let workflow_default = "env:\n  USED: value\ndefaults:\n  run:\n    shell: pwsh\njobs:\n  build:\n    steps:\n      - run: echo \"$env:USED\"\n";
     assert_eq!(unused_result(workflow_default, empty_files()).0, 0);
     let job_overrides_workflow = "env:\n  USED: value\ndefaults:\n  run:\n    shell: bash\njobs:\n  build:\n    defaults:\n      run:\n        shell: pwsh\n    steps:\n      - run: echo \"$env:USED\"\n";

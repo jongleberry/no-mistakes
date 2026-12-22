@@ -11,6 +11,7 @@ impl<'a> Analyzer<'a> {
         body: &Statement<'a>,
         update: Option<&Expression<'a>>,
         is_do_while: bool,
+        label: Option<&str>,
         state: FlowState,
     ) -> ExitStates {
         let mut run_pass = |entry: FlowState| -> (ExitStates, Option<FlowState>) {
@@ -30,7 +31,10 @@ impl<'a> Analyzer<'a> {
                 return (out, None);
             };
             let mut b = self.eval_statement(body, be);
-            let cont = FlowState::join(b.normal.take(), b.continue_exit.take());
+            let mut cont = FlowState::join(b.normal.take(), b.take_continue(None));
+            if let Some(lbl) = label {
+                cont = FlowState::join(cont, b.take_continue(Some(lbl)));
+            }
             let mut back = match (cont, update) {
                 (Some(s), Some(u)) => {
                     let mut u_ex = eval_expr(self, u, s);
@@ -46,9 +50,12 @@ impl<'a> Analyzer<'a> {
                     back = t_ex.normal;
                 }
             }
-            out.normal = FlowState::join(out.normal, FlowState::join(back.clone(), b.break_exit));
-            out.return_exit = FlowState::join(out.return_exit, b.return_exit);
-            out.throw_exit = FlowState::join(out.throw_exit, b.throw_exit);
+            let mut broken = b.take_break(None);
+            if let Some(lbl) = label {
+                broken = FlowState::join(broken, b.take_break(Some(lbl)));
+            }
+            out.normal = FlowState::join(out.normal, FlowState::join(back.clone(), broken));
+            out = out.join(b);
             (out, back)
         };
         let (mut res, back) = run_pass(state.clone());
@@ -85,12 +92,10 @@ impl<'a> Analyzer<'a> {
             };
             let mut ce = self.eval_statements(&case.consequent, entry);
             fallthrough = ce.normal.take();
-            out.break_exit = FlowState::join(out.break_exit, ce.break_exit);
-            out.continue_exit = FlowState::join(out.continue_exit, ce.continue_exit);
-            out.return_exit = FlowState::join(out.return_exit, ce.return_exit);
-            out.throw_exit = FlowState::join(out.throw_exit, ce.throw_exit);
+            out = out.join(ce);
         }
-        out.normal = FlowState::join(fallthrough, out.break_exit.take());
+        let broken = out.take_break(None);
+        out.normal = FlowState::join(fallthrough, broken);
         if !has_default {
             out.normal = FlowState::join(out.normal, Some(after_disc));
         }
@@ -130,19 +135,30 @@ impl<'a> Analyzer<'a> {
             })
         };
         let mut out = run(combined.normal.take());
-        for (kind, incoming) in [
-            (0u8, combined.return_exit.take()),
-            (1u8, combined.throw_exit.take()),
-            (2u8, combined.break_exit.take()),
-            (3u8, combined.continue_exit.take()),
+        for (is_throw, incoming) in [
+            (false, combined.return_exit.take()),
+            (true, combined.throw_exit.take()),
         ] {
             let mut r = run(incoming);
             let resumed = r.normal.take();
-            match kind {
-                0 => out.return_exit = FlowState::join(out.return_exit, resumed),
-                1 => out.throw_exit = FlowState::join(out.throw_exit, resumed),
-                2 => out.break_exit = FlowState::join(out.break_exit, resumed),
-                _ => out.continue_exit = FlowState::join(out.continue_exit, resumed),
+            if is_throw {
+                out.throw_exit = FlowState::join(out.throw_exit, resumed);
+            } else {
+                out.return_exit = FlowState::join(out.return_exit, resumed);
+            }
+            out = out.join(r);
+        }
+        for (label, state) in std::mem::take(&mut combined.break_exits) {
+            let mut r = run(Some(state));
+            if let Some(resumed) = r.normal.take() {
+                ExitStates::add_labeled(&mut out.break_exits, label, resumed);
+            }
+            out = out.join(r);
+        }
+        for (label, state) in std::mem::take(&mut combined.continue_exits) {
+            let mut r = run(Some(state));
+            if let Some(resumed) = r.normal.take() {
+                ExitStates::add_labeled(&mut out.continue_exits, label, resumed);
             }
             out = out.join(r);
         }

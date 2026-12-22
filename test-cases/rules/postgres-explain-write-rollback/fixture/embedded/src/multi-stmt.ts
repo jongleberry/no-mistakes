@@ -36,3 +36,17 @@ export async function unsafeCommitBeginAfterWrite() {
     await client.query("ROLLBACK");
   }
 }
+
+export async function cleanTwoWritesBothRolledBack() {
+  const client = await getClient();
+  await client.query(
+    "BEGIN; EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 94; ROLLBACK; BEGIN; EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 95; ROLLBACK",
+  );
+}
+
+export async function unsafeTwoWritesFirstCommitted() {
+  const client = await getClient();
+  await client.query(
+    "BEGIN; EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 96; COMMIT; BEGIN; EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = 97; ROLLBACK",
+  );
+}

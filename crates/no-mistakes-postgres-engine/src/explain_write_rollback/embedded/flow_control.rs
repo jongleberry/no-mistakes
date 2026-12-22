@@ -1,12 +1,8 @@
 //! Control-flow statement dispatch (blocks, if, loops, switch, labels, declarations).
 use super::expr::{eval_after, eval_expr, eval_unknown_stmt};
 use super::flow::{Analyzer, ExitStates, FlowState};
-use super::helpers::eval_function;
 use crate::fx::FxHashMap;
-use oxc_ast::ast::{
-    Declaration, ExportDefaultDeclarationKind, Expression, ForStatement, ForStatementInit,
-    ForStatementLeft, Statement,
-};
+use oxc_ast::ast::{Expression, ForStatement, ForStatementInit, ForStatementLeft, Statement};
 
 impl<'a> Analyzer<'a> {
     pub(super) fn eval_statement(&mut self, stmt: &Statement<'a>, state: FlowState) -> ExitStates {
@@ -29,29 +25,41 @@ impl<'a> Analyzer<'a> {
                 exits.throw_exit = FlowState::join(exits.throw_exit, exits.normal.take());
                 exits
             }
-            Statement::BreakStatement(_) => ExitStates {
-                break_exit: Some(state),
-                ..ExitStates::default()
-            },
-            Statement::ContinueStatement(_) => ExitStates {
-                continue_exit: Some(state),
-                ..ExitStates::default()
-            },
+            Statement::BreakStatement(brk) => {
+                let mut out = ExitStates::default();
+                ExitStates::add_labeled(
+                    &mut out.break_exits,
+                    brk.label.as_ref().map(|l| l.name.to_string()),
+                    state,
+                );
+                out
+            }
+            Statement::ContinueStatement(cont) => {
+                let mut out = ExitStates::default();
+                ExitStates::add_labeled(
+                    &mut out.continue_exits,
+                    cont.label.as_ref().map(|l| l.name.to_string()),
+                    state,
+                );
+                out
+            }
             Statement::LabeledStatement(labeled) => {
-                let mut exits = self.eval_statement(&labeled.body, state);
-                exits.normal = FlowState::join(exits.normal, exits.break_exit.take());
-                exits
+                self.eval_labeled(labeled.label.name.as_str(), &labeled.body, state)
             }
             Statement::IfStatement(if_stmt) => self.eval_if(if_stmt, state),
             Statement::TryStatement(try_stmt) => self.eval_try(try_stmt, state),
-            Statement::ForOfStatement(f) => self.eval_for_each(&f.left, &f.right, &f.body, state),
-            Statement::ForInStatement(f) => self.eval_for_each(&f.left, &f.right, &f.body, state),
-            Statement::ForStatement(f) => self.eval_for_stmt(f, state),
+            Statement::ForOfStatement(f) => {
+                self.eval_for_each(&f.left, &f.right, &f.body, None, state)
+            }
+            Statement::ForInStatement(f) => {
+                self.eval_for_each(&f.left, &f.right, &f.body, None, state)
+            }
+            Statement::ForStatement(f) => self.eval_for_stmt(f, None, state),
             Statement::WhileStatement(w) => {
-                self.eval_loop(Some(&w.test), &w.body, None, false, state)
+                self.eval_loop(Some(&w.test), &w.body, None, false, None, state)
             }
             Statement::DoWhileStatement(dw) => {
-                self.eval_loop(Some(&dw.test), &dw.body, None, true, state)
+                self.eval_loop(Some(&dw.test), &dw.body, None, true, None, state)
             }
             Statement::SwitchStatement(sw) => self.eval_switch(sw, state),
             Statement::ExportDeclaration(_) | Statement::ExportDefaultDeclaration(_) => {
@@ -66,6 +74,30 @@ impl<'a> Analyzer<'a> {
             | Statement::TSInterfaceDeclaration(_)
             | Statement::TSEnumDeclaration(_) => ExitStates::normal_only(state),
             other => eval_unknown_stmt(self, other, state),
+        }
+    }
+
+    fn eval_labeled(&mut self, label: &str, body: &Statement<'a>, state: FlowState) -> ExitStates {
+        match body {
+            Statement::ForOfStatement(f) => {
+                self.eval_for_each(&f.left, &f.right, &f.body, Some(label), state)
+            }
+            Statement::ForInStatement(f) => {
+                self.eval_for_each(&f.left, &f.right, &f.body, Some(label), state)
+            }
+            Statement::ForStatement(f) => self.eval_for_stmt(f, Some(label), state),
+            Statement::WhileStatement(w) => {
+                self.eval_loop(Some(&w.test), &w.body, None, false, Some(label), state)
+            }
+            Statement::DoWhileStatement(dw) => {
+                self.eval_loop(Some(&dw.test), &dw.body, None, true, Some(label), state)
+            }
+            other => {
+                let mut exits = self.eval_statement(other, state);
+                let broken = exits.take_break(Some(label));
+                exits.normal = FlowState::join(exits.normal, broken);
+                exits
+            }
         }
     }
 
@@ -96,6 +128,7 @@ impl<'a> Analyzer<'a> {
         left: &ForStatementLeft<'a>,
         right: &Expression<'a>,
         body: &Statement<'a>,
+        label: Option<&str>,
         state: FlowState,
     ) -> ExitStates {
         self.scopes.push(FxHashMap::default());
@@ -105,12 +138,17 @@ impl<'a> Analyzer<'a> {
                 self.bind_pattern(&d.id);
             }
         }
-        let out = eval_after(exits, |s| self.eval_loop(None, body, None, false, s));
+        let out = eval_after(exits, |s| self.eval_loop(None, body, None, false, label, s));
         self.scopes.pop();
         out
     }
 
-    fn eval_for_stmt(&mut self, f: &ForStatement<'a>, state: FlowState) -> ExitStates {
+    fn eval_for_stmt(
+        &mut self,
+        f: &ForStatement<'a>,
+        label: Option<&str>,
+        state: FlowState,
+    ) -> ExitStates {
         self.scopes.push(FxHashMap::default());
         let init = match &f.init {
             Some(ForStatementInit::VariableDeclaration(d)) => self.eval_var_decl(d, state),
@@ -124,58 +162,9 @@ impl<'a> Analyzer<'a> {
             None => ExitStates::normal_only(state),
         };
         let out = eval_after(init, |s| {
-            self.eval_loop(f.test.as_ref(), &f.body, f.update.as_ref(), false, s)
+            self.eval_loop(f.test.as_ref(), &f.body, f.update.as_ref(), false, label, s)
         });
         self.scopes.pop();
         out
-    }
-
-    fn eval_export_stmt(&mut self, stmt: &Statement<'a>, state: FlowState) -> ExitStates {
-        match stmt {
-            Statement::ExportDeclaration(exp) => match &exp.declaration {
-                Declaration::FunctionDeclaration(func) => self.eval_fn_decl(func, state),
-                Declaration::VariableDeclaration(var_decl) => self.eval_var_decl(var_decl, state),
-                Declaration::ClassDeclaration(class) => {
-                    self.eval_class_stmt(class.id.as_ref(), stmt, state)
-                }
-                _ => ExitStates::normal_only(state),
-            },
-            Statement::ExportDefaultDeclaration(exp) => match &exp.declaration {
-                ExportDefaultDeclarationKind::FunctionDeclaration(func) => {
-                    self.eval_fn_decl(func, state)
-                }
-                ExportDefaultDeclarationKind::ClassDeclaration(_) => {
-                    eval_unknown_stmt(self, stmt, state)
-                }
-                other => {
-                    if let Some(e) = other.as_expression() {
-                        eval_expr(self, e, state)
-                    } else {
-                        eval_unknown_stmt(self, stmt, state)
-                    }
-                }
-            },
-            _ => ExitStates::normal_only(state),
-        }
-    }
-
-    fn eval_class_stmt(
-        &mut self,
-        id: Option<&oxc_ast::ast::BindingIdentifier<'a>>,
-        stmt: &Statement<'a>,
-        state: FlowState,
-    ) -> ExitStates {
-        if let Some(id) = id {
-            self.alloc_binding(id.name.as_str());
-        }
-        eval_unknown_stmt(self, stmt, state)
-    }
-
-    fn eval_fn_decl(&mut self, func: &oxc_ast::ast::Function<'a>, state: FlowState) -> ExitStates {
-        if let Some(id) = &func.id {
-            self.alloc_binding(id.name.as_str());
-        }
-        eval_function(self, func, None);
-        ExitStates::normal_only(state)
     }
 }

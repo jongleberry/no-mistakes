@@ -190,8 +190,15 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
         .collect();
     assert_eq!(
         loop_lines,
-        [117, 126, 138, 147, 160, 176, 188, 201, 215, 228, 241, 254, 271, 283, 295]
+        [117, 126, 138, 147, 160, 176, 188, 201, 215, 228, 241, 254, 271, 283, 295, 326, 357]
     );
+    let mut expr_lines: Vec<_> = embedded_rules
+        .iter()
+        .filter(|f| f["file"] == "src/expressions.ts")
+        .map(|f| f["line"].as_u64().unwrap())
+        .collect();
+    expr_lines.sort_unstable();
+    assert_eq!(expr_lines, [24, 45, 62, 79, 96, 111, 126, 141, 156]);
     let mut fn_lines: Vec<_> = embedded_rules
         .iter()
         .filter(|f| f["file"] == "src/functions.ts")
@@ -205,7 +212,7 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
         .map(|f| f["line"].as_u64().unwrap())
         .collect();
     multi_lines.sort_unstable();
-    assert_eq!(multi_lines, [14, 33]);
+    assert_eq!(multi_lines, [14, 33, 49]);
     let mut helper_lines: Vec<_> = embedded_rules
         .iter()
         .filter(|f| f["file"] == "src/helpers.ts")

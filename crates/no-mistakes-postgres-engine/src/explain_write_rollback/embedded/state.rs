@@ -56,6 +56,16 @@ impl FlowState {
         }
     }
 
+    pub(super) fn record_write(&mut self, span: (u32, u32), exec: Option<u32>) {
+        self.writes
+            .entry(span)
+            .and_modify(|(existing_exec, status)| {
+                *existing_exec = exec;
+                *status = status.join(RollbackStatus::Pending);
+            })
+            .or_insert((exec, RollbackStatus::Pending));
+    }
+
     pub(super) fn mark_unknown(&mut self) {
         for state in self.tx.values_mut() {
             *state = TxState::Unknown;
@@ -93,8 +103,8 @@ pub(super) struct ExitStates {
     pub(super) normal: Option<FlowState>,
     pub(super) return_exit: Option<FlowState>,
     pub(super) throw_exit: Option<FlowState>,
-    pub(super) break_exit: Option<FlowState>,
-    pub(super) continue_exit: Option<FlowState>,
+    pub(super) break_exits: FxHashMap<Option<String>, FlowState>,
+    pub(super) continue_exits: FxHashMap<Option<String>, FlowState>,
 }
 
 impl ExitStates {
@@ -105,25 +115,57 @@ impl ExitStates {
         }
     }
 
-    pub(super) fn join(self, other: Self) -> Self {
+    pub(super) fn add_labeled(
+        map: &mut FxHashMap<Option<String>, FlowState>,
+        label: Option<String>,
+        state: FlowState,
+    ) {
+        match map.remove(&label) {
+            Some(existing) => {
+                if let Some(joined) = FlowState::join(Some(existing), Some(state)) {
+                    map.insert(label, joined);
+                }
+            }
+            None => {
+                map.insert(label, state);
+            }
+        }
+    }
+
+    pub(super) fn take_break(&mut self, label: Option<&str>) -> Option<FlowState> {
+        self.break_exits.remove(&label.map(str::to_owned))
+    }
+
+    pub(super) fn take_continue(&mut self, label: Option<&str>) -> Option<FlowState> {
+        self.continue_exits.remove(&label.map(str::to_owned))
+    }
+
+    pub(super) fn join(mut self, other: Self) -> Self {
+        for (label, state) in other.break_exits {
+            Self::add_labeled(&mut self.break_exits, label, state);
+        }
+        for (label, state) in other.continue_exits {
+            Self::add_labeled(&mut self.continue_exits, label, state);
+        }
         Self {
             normal: FlowState::join(self.normal, other.normal),
             return_exit: FlowState::join(self.return_exit, other.return_exit),
             throw_exit: FlowState::join(self.throw_exit, other.throw_exit),
-            break_exit: FlowState::join(self.break_exit, other.break_exit),
-            continue_exit: FlowState::join(self.continue_exit, other.continue_exit),
+            break_exits: self.break_exits,
+            continue_exits: self.continue_exits,
         }
     }
 
     pub(super) fn merge_all_exits(self) -> Option<FlowState> {
-        [
-            self.normal,
-            self.return_exit,
-            self.throw_exit,
-            self.break_exit,
-            self.continue_exit,
-        ]
-        .into_iter()
-        .fold(None, FlowState::join)
+        let mut out = FlowState::join(self.normal, self.return_exit);
+        out = FlowState::join(out, self.throw_exit);
+        for state in self
+            .break_exits
+            .into_values()
+            .chain(self.continue_exits.into_values())
+        {
+            out = FlowState::join(out, Some(state));
+        }
+        out
     }
 }

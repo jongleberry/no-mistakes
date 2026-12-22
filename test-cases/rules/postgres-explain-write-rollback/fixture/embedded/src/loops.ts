@@ -300,3 +300,65 @@ export async function unsafeCommitInLoopHeader() {
     await client.query("ROLLBACK");
   }
 }
+
+export async function cleanBreakOuterWithFinally(flag: boolean) {
+  const client = await getClient();
+  outer: for (const id of JOB_IDS) {
+    await client.query("BEGIN");
+    try {
+      for (const _inner of JOB_IDS) {
+        await client.query(`EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = ${id}`);
+        if (flag) {
+          break outer;
+        }
+      }
+    } finally {
+      await client.query("ROLLBACK");
+    }
+  }
+}
+
+export async function unsafeBreakOuterSkipsRollback(flag: boolean) {
+  const client = await getClient();
+  outer: for (const id of JOB_IDS) {
+    await client.query("BEGIN");
+    for (const _inner of JOB_IDS) {
+      await client.query(`EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = ${id}`);
+      if (flag) {
+        break outer;
+      }
+    }
+    await client.query("ROLLBACK");
+  }
+}
+
+export async function cleanContinueOuterWithFinally(flag: boolean) {
+  const client = await getClient();
+  outer: for (const id of JOB_IDS) {
+    await client.query("BEGIN");
+    try {
+      for (const _inner of JOB_IDS) {
+        await client.query(`EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = ${id}`);
+        if (flag) {
+          continue outer;
+        }
+      }
+    } finally {
+      await client.query("ROLLBACK");
+    }
+  }
+}
+
+export async function unsafeContinueOuterSkipsRollback(flag: boolean) {
+  const client = await getClient();
+  outer: for (const id of JOB_IDS) {
+    await client.query("BEGIN");
+    for (const _inner of JOB_IDS) {
+      await client.query(`EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = ${id}`);
+      if (flag) {
+        continue outer;
+      }
+    }
+    await client.query("ROLLBACK");
+  }
+}

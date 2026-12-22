@@ -1,11 +1,12 @@
-//! Expression-level evaluation and unknown-node fallback for rollback tracking.
+//! Generic expression-level evaluation and unknown-statement fallback.
 use super::call::eval_call;
 use super::flow::{Analyzer, ExitStates, FlowState};
 use super::helpers::{eval_arrow, eval_function};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, CallExpression, Expression,
-    Function, ObjectPropertyKind, Statement,
+    ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, CallExpression,
+    ChainExpression, ConditionalExpression, Expression, Function, LogicalExpression, Statement,
+    StaticBlock,
 };
 use oxc_ast_visit::{walk, Visit};
 
@@ -14,73 +15,12 @@ pub(super) fn eval_expr<'a>(
     expr: &Expression<'a>,
     state: FlowState,
 ) -> ExitStates {
-    match unwrap_ts_wrappers(expr) {
-        Expression::CallExpression(call) => eval_call(analyzer, call, state),
-        Expression::AwaitExpression(awaited) => eval_expr(analyzer, &awaited.argument, state),
-        Expression::AssignmentExpression(assign) => {
-            let mut exits = eval_expr(analyzer, &assign.right, state);
-            if let Some(cur) = exits.normal.as_mut() {
-                if let AssignmentTarget::AssignmentTargetIdentifier(id) = &assign.left {
-                    analyzer.reassign_binding(id.name.as_str(), cur);
-                }
-            }
-            exits
-        }
-        Expression::ArrowFunctionExpression(arrow) => {
-            eval_arrow(analyzer, arrow, None);
-            ExitStates::normal_only(state)
-        }
-        Expression::FunctionExpression(func) => {
-            eval_function(analyzer, func, None);
-            ExitStates::normal_only(state)
-        }
-        Expression::ArrayExpression(arr) => {
-            let mut exits = ExitStates::normal_only(state);
-            for el in &arr.elements {
-                if let Some(e) = el.as_expression() {
-                    exits = eval_after(exits, |s| eval_expr(analyzer, e, s));
-                }
-            }
-            exits
-        }
-        Expression::ObjectExpression(obj) => {
-            let mut exits = ExitStates::normal_only(state);
-            for prop in &obj.properties {
-                match prop {
-                    ObjectPropertyKind::ObjectProperty(p) => {
-                        exits = eval_after(exits, |s| eval_expr(analyzer, &p.value, s));
-                    }
-                    ObjectPropertyKind::MethodProperty(m) => {
-                        eval_function(analyzer, &m.value, None);
-                    }
-                    ObjectPropertyKind::SpreadProperty(sp) => {
-                        exits = eval_after(exits, |s| eval_expr(analyzer, &sp.argument, s));
-                    }
-                }
-            }
-            exits
-        }
-        Expression::BinaryExpression(bin) => {
-            let exits = eval_expr(analyzer, &bin.left, state);
-            eval_after(exits, |s| eval_expr(analyzer, &bin.right, s))
-        }
-        Expression::TemplateLiteral(tpl) => {
-            let mut exits = ExitStates::normal_only(state);
-            for expr in &tpl.expressions {
-                exits = eval_after(exits, |s| eval_expr(analyzer, expr, s));
-            }
-            exits
-        }
-        Expression::SequenceExpression(seq) => {
-            let mut exits = ExitStates::normal_only(state);
-            for expr in &seq.expressions {
-                exits = eval_after(exits, |s| eval_expr(analyzer, expr, s));
-            }
-            exits
-        }
-        Expression::StaticMemberExpression(m) => eval_expr(analyzer, &m.object, state),
-        other => eval_unknown_expr(analyzer, other, state),
-    }
+    let mut visitor = ExprEvalVisitor {
+        analyzer,
+        exits: ExitStates::normal_only(state),
+    };
+    visitor.visit_expression(expr);
+    visitor.exits
 }
 
 pub(super) fn eval_after(
@@ -93,12 +33,81 @@ pub(super) fn eval_after(
     exits.join(next(cur))
 }
 
+struct ExprEvalVisitor<'a, 'b> {
+    analyzer: &'b mut Analyzer<'a>,
+    exits: ExitStates,
+}
+
+impl<'a> Visit<'a> for ExprEvalVisitor<'a, '_> {
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        let exits = std::mem::take(&mut self.exits);
+        self.exits = eval_after(exits, |s| eval_call(self.analyzer, call, s));
+    }
+
+    fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'a>) {
+        self.visit_expression(&assign.right);
+        if let Some(cur) = self.exits.normal.as_mut() {
+            if let AssignmentTarget::AssignmentTargetIdentifier(id) = &assign.left {
+                self.analyzer.reassign_binding(id.name.as_str(), cur);
+            }
+        }
+        walk::walk_assignment_target(self, &assign.left);
+    }
+
+    fn visit_conditional_expression(&mut self, cond: &ConditionalExpression<'a>) {
+        self.visit_expression(&cond.test);
+        let Some(after) = self.exits.normal.take() else {
+            return;
+        };
+        let cons = eval_expr(self.analyzer, &cond.consequent, after.clone());
+        let alt = eval_expr(self.analyzer, &cond.alternate, after);
+        self.exits = std::mem::take(&mut self.exits).join(cons).join(alt);
+    }
+
+    fn visit_logical_expression(&mut self, log: &LogicalExpression<'a>) {
+        self.visit_expression(&log.left);
+        let Some(after) = self.exits.normal.take() else {
+            return;
+        };
+        let right = eval_expr(self.analyzer, &log.right, after.clone());
+        self.exits = std::mem::take(&mut self.exits)
+            .join(ExitStates::normal_only(after))
+            .join(right);
+    }
+
+    fn visit_chain_expression(&mut self, chain: &ChainExpression<'a>) {
+        let Some(before) = self.exits.normal.take() else {
+            return;
+        };
+        let mut inner = ExprEvalVisitor {
+            analyzer: self.analyzer,
+            exits: ExitStates::normal_only(before.clone()),
+        };
+        walk::walk_chain_expression(&mut inner, chain);
+        self.exits = std::mem::take(&mut self.exits)
+            .join(ExitStates::normal_only(before))
+            .join(inner.exits);
+    }
+
+    fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
+        eval_arrow(self.analyzer, arrow, None);
+    }
+
+    fn visit_function(&mut self, func: &Function<'a>, _flags: oxc_syntax::scope::ScopeFlags) {
+        eval_function(self.analyzer, func, None);
+    }
+
+    fn visit_static_block(&mut self, block: &StaticBlock<'a>) {
+        self.analyzer.analyze_body(&block.body, None);
+    }
+}
+
 pub(super) fn eval_unknown_stmt<'a>(
     analyzer: &mut Analyzer<'a>,
     stmt: &Statement<'a>,
     mut state: FlowState,
 ) -> ExitStates {
-    let mut visitor = NestedVisitor {
+    let mut visitor = UnknownStmtVisitor {
         analyzer,
         state: &state,
         touched_tx: false,
@@ -110,36 +119,23 @@ pub(super) fn eval_unknown_stmt<'a>(
     ExitStates::normal_only(state)
 }
 
-fn eval_unknown_expr<'a>(
-    analyzer: &mut Analyzer<'a>,
-    expr: &Expression<'a>,
-    mut state: FlowState,
-) -> ExitStates {
-    let mut visitor = NestedVisitor {
-        analyzer,
-        state: &state,
-        touched_tx: false,
-    };
-    visitor.visit_expression(expr);
-    if visitor.touched_tx {
-        state.mark_unknown();
-    }
-    ExitStates::normal_only(state)
-}
-
-struct NestedVisitor<'a, 'b> {
+struct UnknownStmtVisitor<'a, 'b> {
     analyzer: &'b mut Analyzer<'a>,
     state: &'b FlowState,
     touched_tx: bool,
 }
 
-impl<'a> Visit<'a> for NestedVisitor<'a, '_> {
+impl<'a> Visit<'a> for UnknownStmtVisitor<'a, '_> {
     fn visit_function(&mut self, func: &Function<'a>, _flags: oxc_syntax::scope::ScopeFlags) {
         eval_function(self.analyzer, func, None);
     }
 
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
         eval_arrow(self.analyzer, arrow, None);
+    }
+
+    fn visit_static_block(&mut self, block: &StaticBlock<'a>) {
+        self.analyzer.analyze_body(&block.body, None);
     }
 
     fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'a>) {

@@ -10,6 +10,7 @@ mod expr;
 mod flow;
 mod flow_blocks;
 mod flow_control;
+mod flow_decls;
 mod helpers;
 pub mod sql;
 mod state;

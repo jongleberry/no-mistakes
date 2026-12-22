@@ -5,7 +5,7 @@ use super::helpers::{call_executor_id, eval_helper_callback, resolve_imported_ca
 use super::sql::{dynamic_prefix, sql_steps, SqlStep};
 use super::RollbackStatus;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Expression};
+use oxc_ast::ast::{Argument, CallExpression, Expression};
 
 pub(super) fn eval_call<'a>(
     analyzer: &mut Analyzer<'a>,
@@ -15,11 +15,17 @@ pub(super) fn eval_call<'a>(
     let helper_target = resolve_imported_callee(analyzer, &call.callee);
     let mut exits = eval_expr(analyzer, &call.callee, state);
     for (idx, arg) in call.arguments.iter().enumerate() {
-        let Some(expr) = arg.as_expression() else {
-            continue;
+        let expr = match arg {
+            Argument::SpreadElement(sp) => &sp.argument,
+            other => match other.as_expression() {
+                Some(e) => e,
+                None => continue,
+            },
         };
         if let Some((specifier, export)) = &helper_target {
-            if eval_helper_callback(analyzer, expr, specifier, export, idx) {
+            if !matches!(arg, Argument::SpreadElement(_))
+                && eval_helper_callback(analyzer, expr, specifier, export, idx)
+            {
                 continue;
             }
         }
@@ -61,7 +67,7 @@ pub(super) fn eval_call<'a>(
         } else {
             let in_tx = exec.is_some_and(|id| cur.is_in_tx(id));
             analyzer.record_call(span, in_tx, exec, prefix);
-            cur.writes.insert(span, (exec, RollbackStatus::Pending));
+            cur.record_write(span, exec);
         }
         if has_pending_write(&cur) {
             exits.throw_exit = FlowState::join(exits.throw_exit, Some(cur.clone()));
@@ -85,6 +91,7 @@ fn apply_sql_steps(
     sql: &str,
     cur: &mut FlowState,
 ) {
+    let mut recorded = false;
     for step in sql_steps(sql) {
         match step {
             SqlStep::Begin => {
@@ -105,12 +112,18 @@ fn apply_sql_steps(
             SqlStep::Write(_) => {
                 let in_tx = exec.is_some_and(|id| cur.is_in_tx(id));
                 analyzer.record_call(span, in_tx, exec, prefix.clone());
-                cur.writes.insert(span, (exec, RollbackStatus::Pending));
+                cur.record_write(span, exec);
+                recorded = true;
             }
             SqlStep::Unanalyzable(_) => {
                 analyzer.record_call(span, false, exec, prefix.clone());
+                recorded = true;
             }
         }
+    }
+    if !recorded {
+        let in_tx = exec.is_some_and(|id| cur.is_in_tx(id));
+        analyzer.record_call(span, in_tx, exec, prefix.clone());
     }
 }
 

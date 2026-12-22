@@ -135,6 +135,19 @@ impl Machine<'_> {
                 None => Ret::Sql(path.heap[*id].text.clone()),
             },
             Some(Val::Str(text)) => Ret::Str(text.value.clone(), text.prov.clone()),
+            Some(Val::Obj(obj)) if !obj.open => obj
+                .props
+                .iter()
+                .rev()
+                .find(|(key, _)| key == "text")
+                .and_then(|(_, value)| match value {
+                    Val::Str(text) => text.prov.clone(),
+                    Val::Sql(id) if path.heap[*id].param.is_none() => {
+                        Some(path.heap[*id].text.clone())
+                    }
+                    _ => None,
+                })
+                .map_or(Ret::Void, Ret::TextObj),
             _ => Ret::Void,
         };
         Some(Outcome { ret, suffixes })
@@ -153,6 +166,18 @@ impl Machine<'_> {
             Val::Str(mut text) if text.prov.is_none() => {
                 text.prov = self.plain_text(&text.value, mark);
                 Val::Str(text)
+            }
+            Val::Obj(mut obj) if !obj.open => {
+                for (key, prop) in &mut obj.props {
+                    if key == "text" {
+                        if let Val::Str(text) = prop {
+                            if text.prov.is_none() {
+                                text.prov = self.plain_text(&text.value, mark);
+                            }
+                        }
+                    }
+                }
+                Val::Obj(obj)
             }
             other => other,
         }

@@ -68,9 +68,9 @@ pub(super) fn recover(
             Some(
                 result
                     .into_iter()
-                    .map(|mut value| {
-                        value.enumerated = true;
-                        value
+                    .map(|mut v| {
+                        v.enumerated = true;
+                        v
                     })
                     .collect(),
             )
@@ -132,6 +132,12 @@ pub(super) fn recover(
                 })
             }
         }
+        Expression::StaticMemberExpression(member)
+            if !member.optional && member.property.name == "text" =>
+        {
+            super::super::frozen_alias::member_hole(visitor, member)
+                .or_else(|| literal(visitor, expr, line))
+        }
         _ => literal(visitor, expr, line),
     }
 }
@@ -173,26 +179,15 @@ fn literal(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>, line: u32) -> Opti
     if let Expression::CallExpression(call) = expr {
         invocations.record(sql.len(), call.span.start);
     }
-    Some(vec![Recovered {
-        value: ValueKind::Sql,
-        origins,
-        invocations,
-        sql,
-        line,
-        positions,
-        fragment: tags::fragments::is_sql_fragment(
-            expr,
-            &mut |name| compose::tag_shadowed(name, visitor),
-            visitor.functions.imported_sql_tags(),
-        ),
-        choices: Vec::new(),
-        append_sites: Vec::new(),
-        first_append_offset: None,
-        append_decisions: Vec::new(),
-        decision_offs: Vec::new(),
-        variants_truncated: false,
-        enumerated: false,
-        closed_domain: false,
-        type_annotation: false,
-    }])
+    let mut value = Recovered::empty(line);
+    value.origins = origins;
+    value.invocations = invocations;
+    value.sql = sql;
+    value.positions = positions;
+    value.fragment = tags::fragments::is_sql_fragment(
+        expr,
+        &mut |name| compose::tag_shadowed(name, visitor),
+        visitor.functions.imported_sql_tags(),
+    );
+    Some(vec![value])
 }

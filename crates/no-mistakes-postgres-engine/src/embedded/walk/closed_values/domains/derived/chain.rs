@@ -118,10 +118,7 @@ pub(in super::super) fn only_strings(all: &Vals, root: &str) -> bool {
         .is_some_and(|values| values.iter().all(|value| matches!(value, Val::Str(_))))
 }
 
-/// Roots a derived array shares objects with, one decision per spread. A
-/// spread that cannot be evaluated may have missed a returned element, so it
-/// counts as sharing its root. If it also has effects, it may write through its
-/// element, so it does not keep that root read-only.
+/// Roots a derived array shares objects with, one decision per spread.
 pub(in super::super) fn shared_roots(
     array: &ArrayExpression<'_>,
     name: &str,
@@ -133,7 +130,9 @@ pub(in super::super) fn shared_roots(
 ) -> Shared {
     let ctx = Ctx::new(all, source)
         .with_const_strings(consts.strings)
-        .with_import_names(consts.imports);
+        .with_const_objects(consts.objects)
+        .with_import_names(consts.imports)
+        .with_object_shadowed(consts.object_shadowed);
     let mut shares = Vec::new();
     let evaluated = array_values_by_element(array, &ctx, &mut shares);
     let had_opaque = ctx.had_opaque();
@@ -142,8 +141,6 @@ pub(in super::super) fn shared_roots(
     for chain in chains.0 {
         let revoke = (evaluated.is_err() || had_opaque) && chain.effects;
         if only_strings(all, &chain.root) {
-            // Strings hold nothing to write through, but a callback that is
-            // handed the array can still replace them.
             if revoke && chain.receiver {
                 safe.remove(&chain.span);
                 revoked = true;
@@ -154,9 +151,14 @@ pub(in super::super) fn shared_roots(
             safe.remove(&chain.span);
             revoked = true;
         }
-        // An element that was never reached may share too.
         if shares.get(chain.element).copied().unwrap_or(true) {
             pairs.push((name.to_string(), chain.root));
+        }
+    }
+    for (span, root) in ctx.receiver_reads() {
+        if consts.objects.contains_key(&root) {
+            safe.insert(span);
+            pairs.push((name.to_string(), root));
         }
     }
     let failure = match evaluated {

@@ -28,12 +28,10 @@ fn executor_helper_args_check_json_snapshot() {
         [
             ("src/app.ts", 28, "advisory-lock"),
             ("src/app.ts", 47, "for-update"),
-            ("src/app.ts", 48, "advisory-lock"),
             ("src/app.ts", 49, "for-share"),
             ("src/app.ts", 50, "for-update"),
             ("src/app.ts", 51, "for-update"),
             ("src/app.ts", 55, "for-no-key-update"),
-            ("src/app.ts", 60, "for-no-key-update"),
             ("src/app.ts", 71, "unanalyzable"),
             ("src/app.ts", 72, "unanalyzable"),
             ("src/app.ts", 73, "unanalyzable"),
@@ -165,6 +163,11 @@ fn executor_option_properties_helpers_preserve_call_site_locks() {
     );
     let report = run_inventory(&root);
     assert!(report.unanalyzed.is_empty(), "{:?}", report.unanalyzed);
+    // Main assigned #6 here before the excluded helper at line 32 was resolved.
+    assert_eq!(
+        report.sites.iter().find(|s| s.line == 34).unwrap().key,
+        "fb1151539f87668a2082b07174077e2e#6"
+    );
     let sites: Vec<_> = report
         .sites
         .iter()
@@ -205,7 +208,6 @@ fn destructured_and_unmodeled_parameter_patterns_never_drop_locks() {
             ("src/app.ts", 92, "for-update"),
             ("src/app.ts", 93, "for-update"),
             ("src/app.ts", 94, "for-update"),
-            ("src/app.ts", 95, "for-update"),
             ("src/app.ts", 96, "for-update"),
             ("src/app.ts", 97, "for-update"),
         ]
@@ -230,12 +232,85 @@ fn destructured_and_unmodeled_parameter_patterns_never_drop_locks() {
 fn run_inventory(
     root: &std::path::Path,
 ) -> no_mistakes::postgres_lock_inventory::LockInventoryReport {
+    run_config(root, ".no-mistakes.yml")
+}
+
+fn run_config(
+    root: &std::path::Path,
+    config: &str,
+) -> no_mistakes::postgres_lock_inventory::LockInventoryReport {
     no_mistakes::postgres_lock_inventory::run(
         &no_mistakes::postgres_lock_inventory::PostgresLockInventoryOptions {
             root: root.to_path_buf(),
-            config: Some(".no-mistakes.yml".into()),
+            config: Some(config.into()),
             write_baseline: false,
         },
     )
     .unwrap()
+}
+
+#[test]
+fn recognized_helper_queries_keep_their_main_baseline() {
+    let root = rules_path("postgres-lock-inventory", "fixture", "executor-helper-once");
+    let report = run_inventory(&root);
+    assert_eq!(
+        report.sites.iter().map(|s| s.line).collect::<Vec<_>>(),
+        [3, 6]
+    );
+    assert!(report.added.is_empty());
+    assert!(report.removed.is_empty());
+    assert!(report.unanalyzed.is_empty());
+}
+
+#[test]
+fn only_queries_missing_from_the_scan_are_reported_per_caller() {
+    let root = rules_path(
+        "postgres-lock-inventory",
+        "fixture",
+        "executor-helper-scope",
+    );
+    for config in [".no-mistakes.yml", "project.yml"] {
+        let report = run_config(&root, config);
+        assert_eq!(
+            report.sites.iter().map(|s| s.line).collect::<Vec<_>>(),
+            [7, 17, 18, 19, 20]
+        );
+        assert_eq!(
+            report.unanalyzed.iter().map(|s| s.line).collect::<Vec<_>>(),
+            [13]
+        );
+    }
+}
+
+#[test]
+fn opaque_members_and_options_report_only_transaction_arguments() {
+    let root = rules_path(
+        "postgres-lock-inventory",
+        "fixture",
+        "executor-helper-opaque",
+    );
+    let report = run_inventory(&root);
+    assert!(report.sites.is_empty());
+    assert_eq!(
+        report.unanalyzed.iter().map(|s| s.line).collect::<Vec<_>>(),
+        [9, 14, 19, 25, 48, 49, 50, 51, 58, 59]
+    );
+}
+
+#[test]
+fn namespace_and_options_read_twins_are_clean_and_rest_is_unknown() {
+    let root = rules_path(
+        "postgres-lock-inventory",
+        "fixture",
+        "executor-helper-aliases",
+    );
+    let report = run_inventory(&root);
+    assert_eq!(
+        report.sites.iter().map(|s| s.line).collect::<Vec<_>>(),
+        [19, 21]
+    );
+    assert_eq!(
+        report.unanalyzed.iter().map(|s| s.line).collect::<Vec<_>>(),
+        [22]
+    );
 }

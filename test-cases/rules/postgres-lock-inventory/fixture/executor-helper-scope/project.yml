@@ -1,0 +1,11 @@
+version: 2
+projects:
+  app:
+    root: src
+rules:
+  - rule: postgres-lock-inventory
+    projects: [app]
+    options:
+      importSpecifier: '@db'
+      executorFactoryNames: [beginTransaction]
+      executorTypeNames: [TransactionQuery]

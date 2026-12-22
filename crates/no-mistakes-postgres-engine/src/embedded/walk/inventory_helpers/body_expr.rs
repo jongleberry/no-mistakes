@@ -3,7 +3,7 @@ use super::body_alias::resolve_tracked_expr;
 use super::body_calls::walk_call;
 use super::model::InventoryEffect;
 use super::sql_literal::static_tagged_sql;
-use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     ArrowFunctionExpression, BinaryExpression, BinaryOperator, BlockStatement, CallExpression,
     CatchClause, ConditionalExpression, DoWhileStatement, Expression, ForInStatement,
@@ -69,7 +69,6 @@ impl<'a> Visit<'a> for BodyWalker<'a, '_> {
             self.helper.effects.push(InventoryEffect::DirectSql {
                 origin: tracked.origin,
                 call_span: (tagged.span.start, tagged.span.end),
-                line: byte_offset_to_line(self.ctx.source, tagged.span.start as usize),
                 fallback_sql,
             });
         } else {

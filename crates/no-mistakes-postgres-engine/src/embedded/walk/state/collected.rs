@@ -87,7 +87,6 @@ pub(super) fn collect_helpers<'a>(
 ) {
     let inventory = super::super::inventory_helpers::collect(
         program,
-        source,
         bindings,
         &scoped.factories,
         constant_namespaces,

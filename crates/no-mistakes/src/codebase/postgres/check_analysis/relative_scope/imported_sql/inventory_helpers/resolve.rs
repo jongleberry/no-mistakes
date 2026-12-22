@@ -1,6 +1,6 @@
 use super::super::program::Shared;
 use crate::codebase::postgres::embedded::walk::inventory_helpers::{
-    EffectResolution, ExecutorSlot, HelperCallee, InventoryHelper,
+    EffectResolution, ExecutorSlot, HelperCallee, InventoryHelper, InventoryHelperCall,
 };
 use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlOptions};
 use crate::fx::FxHashSet;
@@ -19,7 +19,7 @@ pub(super) struct ResolveCtx<'a> {
     pub template: &'a EmbeddedSqlCall,
     pub visited: &'a mut FxHashSet<(PathBuf, HelperKey, ExecutorSlot)>,
     pub seen_sql: &'a mut FxHashSet<(PathBuf, (u32, u32))>,
-    pub out: &'a mut Vec<EmbeddedSqlCall>,
+    pub out: &'a mut Vec<InventoryHelperCall>,
     pub unresolved: &'a mut bool,
 }
 
@@ -129,11 +129,10 @@ fn record_direct_sql(
         embedded.calls.get(index)
     });
     if let Some(call) = existing {
-        if call.is_unanalyzable() {
-            *ctx.unresolved = true;
-            return;
-        }
-        ctx.out.push(super::anchor_call(call, ctx.template));
+        ctx.out.push(InventoryHelperCall {
+            call: super::anchor_call(call, ctx.template),
+            origin_file: Some(target_path.to_path_buf()),
+        });
         return;
     }
     if let Some(sql) = fallback_sql {
@@ -144,7 +143,10 @@ fn record_direct_sql(
         call.declaration_line = None;
         call.sql_source_positions.clear();
         call.sql_source_offsets = Default::default();
-        ctx.out.push(call);
+        ctx.out.push(InventoryHelperCall {
+            call,
+            origin_file: None,
+        });
     } else {
         *ctx.unresolved = true;
     }

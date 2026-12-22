@@ -2,7 +2,7 @@ use super::body::BodyWalker;
 use super::body_alias::resolve_tracked_expr;
 use super::model::{ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
 use super::sql_literal::resolve_sql_arg;
-use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression, ObjectExpression, ObjectPropertyKind};
 use oxc_ast_visit::{walk, Visit};
 
@@ -22,7 +22,6 @@ pub(super) fn walk_configured_executor_options<'a>(
         return false;
     }
     let call_span = (call.span.start, call.span.end);
-    let line = byte_offset_to_line(walker.ctx.source, call.span.start as usize);
     let fallback_sql = call
         .arguments
         .first()
@@ -45,7 +44,6 @@ pub(super) fn walk_configured_executor_options<'a>(
                         walker.helper.effects.push(InventoryEffect::DirectSql {
                             origin: ExecutorOrigin::ParamProp(param_idx, prop),
                             call_span,
-                            line,
                             fallback_sql: fallback_sql.clone(),
                         });
                     }
@@ -54,7 +52,7 @@ pub(super) fn walk_configured_executor_options<'a>(
             }
         }
         if let Expression::ObjectExpression(obj) = unwrap_ts_wrappers(expr) {
-            walk_executor_option_literal(walker, obj, call_span, line, fallback_sql.as_deref());
+            walk_executor_option_literal(walker, obj, call_span, fallback_sql.as_deref());
             continue;
         }
         walker.visit_expression(expr);
@@ -66,7 +64,6 @@ fn walk_executor_option_literal<'a>(
     walker: &mut BodyWalker<'a, '_>,
     obj: &ObjectExpression<'a>,
     call_span: (u32, u32),
-    line: u32,
     fallback_sql: Option<&str>,
 ) {
     for prop in &obj.properties {
@@ -89,7 +86,6 @@ fn walk_executor_option_literal<'a>(
                     walker.helper.effects.push(InventoryEffect::DirectSql {
                         origin: tracked.origin,
                         call_span,
-                        line,
                         fallback_sql: fallback_sql.map(str::to_owned),
                     });
                     continue;

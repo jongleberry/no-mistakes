@@ -1,5 +1,6 @@
 use crate::embedded::EmbeddedSqlCall;
 use crate::fx::{FxHashMap, FxHashSet};
+use std::path::PathBuf;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ExecutorSlot {
@@ -57,7 +58,6 @@ pub enum InventoryEffect {
     DirectSql {
         origin: ExecutorOrigin,
         call_span: (u32, u32),
-        line: u32,
         fallback_sql: Option<String>,
     },
     ForwardCall {
@@ -179,4 +179,13 @@ pub struct InventoryHelperInvocation {
     pub relative_owners: Vec<u32>,
     pub call: EmbeddedSqlCall,
     pub span: (u32, u32),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InventoryHelperCall {
+    pub call: EmbeddedSqlCall,
+    /// Target file whose own `embedded.calls` already contains this SQL call.
+    /// When that file is scanned by `postgres-lock-inventory`, the helper call
+    /// site adds nothing so the lock or gap is listed only once.
+    pub origin_file: Option<PathBuf>,
 }

@@ -70,7 +70,7 @@ pub struct EmbeddedSqlFileFacts {
     pub inventory_helpers: super::walk::inventory_helpers::InventoryHelpers,
     pub inventory_helper_invocations:
         Vec<super::walk::inventory_helpers::InventoryHelperInvocation>,
-    pub inventory_helper_calls: Vec<EmbeddedSqlCall>,
+    pub inventory_helper_calls: Vec<super::walk::inventory_helpers::InventoryHelperCall>,
     #[doc(hidden)]
     pub transaction_callbacks: super::scoped_bindings::TransactionCallbacks,
     pub path: PathBuf,

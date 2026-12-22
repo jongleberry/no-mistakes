@@ -30,7 +30,8 @@ pub fn record_embedded_calls(
         let (versions, remaining) = statements.split_at(version_count);
         statements = remaining;
         if call.callback_transport
-            || (call.lock_helper_origin
+            // A forwarded dynamic query can also appear as a provisional executor call.
+            || ((call.lock_helper_origin || call.is_unanalyzable())
                 && covered_helper_spans.is_some_and(|spans| spans.contains(&call.execution_range)))
         {
             continue;

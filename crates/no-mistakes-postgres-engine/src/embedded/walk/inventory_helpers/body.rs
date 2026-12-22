@@ -11,7 +11,6 @@ pub(super) enum BodySource<'b, 'a> {
 }
 
 pub(super) struct ModuleContext<'a> {
-    pub source: &'a str,
     pub executor_bindings: &'a HashSet<String>,
     pub scoped_factories: &'a HashSet<String>,
     pub imported_namespaces: &'a crate::fx::FxHashSet<String>,

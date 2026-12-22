@@ -3,6 +3,7 @@ use super::{CompiledOptions, LockInventoryReport};
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::compile_sql_include;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use crate::fx::FxHashSet;
 use anyhow::Result;
 use no_mistakes_postgres_engine::lock_inventory::{
     build_report, reasons, record_embedded_calls, record_sql_statement, FileInventory, Occurrence,
@@ -18,12 +19,24 @@ pub(super) fn collect(
     facts: &dyn SqlFactContext,
 ) -> Result<LockInventoryReport> {
     let sql = compile_sql_include(&options.schema.sql_include)?;
+    let scanned_ts: FxHashSet<&Path> = files
+        .iter()
+        .filter(|path| {
+            matches!(
+                options.classify_file(root, path, &sql),
+                Some(LockScanTarget::TypeScript)
+            )
+        })
+        .map(PathBuf::as_path)
+        .collect();
     let rows = files
         .par_iter()
         .filter_map(|path| {
             let row = match options.classify_file(root, path, &sql)? {
                 LockScanTarget::Sql => native(options, path, sources, facts),
-                LockScanTarget::TypeScript => typescript(options, path, sources, facts),
+                LockScanTarget::TypeScript => {
+                    typescript(options, path, sources, facts, &scanned_ts)
+                }
                 LockScanTarget::Rust => super::rust::scan(options, path, sources, facts),
             };
             Some(row.map(|row| (relative_slash_path(root, path), row)))
@@ -76,6 +89,7 @@ fn typescript(
     path: &Path,
     sources: &SourceStore,
     facts: &dyn SqlFactContext,
+    scanned_ts: &FxHashSet<&Path>,
 ) -> Result<FileInventory> {
     let mut row = FileInventory::default();
     let Some(file) = facts
@@ -121,17 +135,33 @@ fn typescript(
             source.as_deref(),
             Some(&embedded.inventory_helpers.covered_spans),
         );
-        if !embedded.inventory_helper_calls.is_empty() {
-            let helper_statements = helper_call_statements(&embedded.inventory_helper_calls);
+        let helper_calls: Vec<_> = embedded
+            .inventory_helper_calls
+            .iter()
+            .filter(|entry| {
+                entry
+                    .origin_file
+                    .as_deref()
+                    .is_none_or(|origin| !scanned_ts.contains(origin))
+            })
+            .map(|entry| entry.call.clone())
+            .collect();
+        if !helper_calls.is_empty() {
+            let first_helper = row.sites.len();
+            let helper_statements = helper_call_statements(&helper_calls);
             record_embedded_calls(
                 &mut row,
-                &embedded.inventory_helper_calls,
+                &helper_calls,
                 &helper_statements,
                 &options.helpers,
                 reason_marker,
                 source.as_deref(),
                 None,
             );
+            // An earlier caller must not consume an existing SQL site's ordinal.
+            for site in &mut row.sites[first_helper..] {
+                site.fingerprint.insert_str(0, "executor-helper:");
+            }
         }
     }
     if let Some((marker, _)) = options.reason() {

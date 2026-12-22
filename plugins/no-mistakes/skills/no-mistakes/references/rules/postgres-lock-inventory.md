@@ -79,10 +79,12 @@ Use this rule to record the lock surface of selected code and review changes to
 that surface over time. The baseline makes new lock sites visible for review;
 it does not assert that an existing lock is safe or that a project has no locks.
 
-A supported executor helper can contribute a lock site for each statically
-resolved invocation. Two awaited calls to the same helper can add two keys to
-an existing baseline. Review each reported site and its lock purpose before
-accepting the updated baseline.
+When a TypeScript helper runs SQL through a recognized executor in scope,
+passing a transaction to it adds no duplicate lock or dynamic SQL gap.
+If the query has no direct inventory entry (for example, an untyped parameter
+or an excluded helper file), each resolved call can contribute a lock.
+A proven read adds nothing. Passing a transaction to an unknown helper,
+including through an options object, reports an unanalyzed call.
 
 ## What it catches
 

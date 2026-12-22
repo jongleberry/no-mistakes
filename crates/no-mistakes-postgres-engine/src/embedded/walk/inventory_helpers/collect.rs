@@ -11,7 +11,6 @@ use std::collections::HashSet;
 
 pub(in crate::embedded::walk) fn collect<'a>(
     program: &'a Program<'a>,
-    source: &'a str,
     executor_bindings: &'a HashSet<String>,
     scoped_factories: &'a HashSet<String>,
     imported_namespaces: &'a crate::fx::FxHashSet<String>,
@@ -39,7 +38,6 @@ pub(in crate::embedded::walk) fn collect<'a>(
         }
     }
     let ctx = ModuleContext {
-        source,
         executor_bindings,
         scoped_factories,
         imported_namespaces,

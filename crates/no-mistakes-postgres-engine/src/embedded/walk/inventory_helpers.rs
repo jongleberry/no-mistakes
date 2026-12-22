@@ -20,5 +20,5 @@ mod sql_literal;
 pub(in crate::embedded::walk) use collect::collect;
 pub use model::{
     EffectResolution, ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect, InventoryHelper,
-    InventoryHelperInvocation, InventoryHelpers,
+    InventoryHelperCall, InventoryHelperInvocation, InventoryHelpers,
 };

@@ -1,8 +1,10 @@
 use super::locate::Locator;
 use super::program::Shared;
 use crate::codebase::check_facts::CheckFileFacts;
-use crate::codebase::postgres::embedded::walk::inventory_helpers::InventoryHelperInvocation;
-use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlOptions};
+use crate::codebase::postgres::embedded::walk::inventory_helpers::{
+    InventoryHelperCall, InventoryHelperInvocation,
+};
+use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlOptions};
 use crate::codebase::ts_source::FileIdMap;
 use crate::fx::FxHashSet;
 use std::path::{Path, PathBuf};
@@ -13,7 +15,7 @@ struct Batch {
     path: PathBuf,
     profile: usize,
     span: (u32, u32),
-    calls: Vec<EmbeddedSqlCall>,
+    calls: Vec<InventoryHelperCall>,
     covered: bool,
 }
 
@@ -59,23 +61,16 @@ fn collect_batches(
                         && call.execution_range == span
                         && !call.is_unanalyzable()
                 });
-                if has_proven_lock_helper {
-                    batches.push(Batch {
-                        path: path.clone(),
-                        profile,
-                        span,
-                        calls: Vec::new(),
-                        covered: false,
-                    });
-                    continue;
-                }
-                let calls = resolve_chunk(shared, path, options, chunk);
                 batches.push(Batch {
                     path: path.clone(),
                     profile,
                     span,
-                    calls,
-                    covered: true,
+                    calls: if has_proven_lock_helper {
+                        Vec::new()
+                    } else {
+                        resolve_chunk(shared, path, options, chunk)
+                    },
+                    covered: !has_proven_lock_helper,
                 });
             }
         }
@@ -88,7 +83,7 @@ fn resolve_chunk(
     path: &Path,
     options: &EmbeddedSqlOptions,
     chunk: &[InventoryHelperInvocation],
-) -> Vec<EmbeddedSqlCall> {
+) -> Vec<InventoryHelperCall> {
     if chunk.iter().any(|item| item.call.callback_transport) {
         return Vec::new();
     }
@@ -113,7 +108,10 @@ fn resolve_chunk(
         resolve::walk_helper(shared, path, callee, slot, 0, &mut ctx);
     }
     if unresolved {
-        out.push(template.clone());
+        out.push(InventoryHelperCall {
+            call: template.clone(),
+            origin_file: None,
+        });
     }
     out
 }
@@ -121,8 +119,8 @@ fn resolve_chunk(
 pub(super) fn anchor_call(source: &EmbeddedSqlCall, template: &EmbeddedSqlCall) -> EmbeddedSqlCall {
     let mut call = template.clone();
     call.sql_text = source.sql_text.clone();
-    call.kind = if source.variants.is_empty() {
-        crate::codebase::postgres::EmbeddedSqlKind::Inline
+    call.kind = if source.variants.is_empty() && !source.is_unanalyzable() {
+        EmbeddedSqlKind::Inline
     } else {
         source.kind
     };

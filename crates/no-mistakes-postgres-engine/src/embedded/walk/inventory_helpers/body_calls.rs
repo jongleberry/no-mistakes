@@ -3,7 +3,7 @@ use super::body_alias::resolve_tracked_expr;
 use super::body_options::{walk_configured_executor_options, walk_options_object};
 use super::model::{ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
 use super::sql_literal::resolve_sql_arg;
-use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_ast_visit::{walk, Visit};
 
@@ -17,7 +17,6 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpressi
         walker.helper.effects.push(InventoryEffect::DirectSql {
             origin: tracked.origin,
             call_span: (call.span.start, call.span.end),
-            line: byte_offset_to_line(walker.ctx.source, call.span.start as usize),
             fallback_sql,
         });
         walk::walk_arguments(walker, &call.arguments);

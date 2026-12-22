@@ -2127,7 +2127,6 @@
     {"file":"packages/no-mistakes/scripts/foreign-receiver-declaration-order-api.test.js","check":"test-location","target":null},
     {"file":"packages/no-mistakes/scripts/forward-receiver-alias-api.test.js","check":"test-location","target":null},
     {"file":"packages/no-mistakes/scripts/github-actions-download-integrity-api.test.js","check":"test-location","target":null},
-    {"file":"packages/no-mistakes/scripts/github-actions-opt-in-policies-api.test.js","check":"test-location","target":null},
     {"file":"packages/no-mistakes/scripts/graph-report-api.test.js","check":"test-location","target":null},
     {"file":"packages/no-mistakes/scripts/graph-report-types.test.js","check":"test-location","target":null},
     {"file":"packages/no-mistakes/scripts/guarded-array-receiver-api.test.js","check":"test-location","target":null},

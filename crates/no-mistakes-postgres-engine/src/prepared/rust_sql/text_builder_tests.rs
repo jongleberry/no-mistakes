@@ -98,7 +98,21 @@ fn a_builder_changed_on_only_one_branch_is_not_proven() {
         }
         "#,
     );
-    assert!(found.is_empty(), "{found:#?}");
+    // Both builder states reach the execution as alternatives: neither is
+    // dropped, so a violation in either would be checked.
+    assert_eq!(found.len(), 2, "{found:#?}");
+    let mut sqls = found
+        .iter()
+        .map(|execution| execution.sql_text.clone())
+        .collect::<Vec<_>>();
+    sqls.sort();
+    assert_eq!(
+        sqls,
+        [
+            "SELECT * FROM fixture_table",
+            "SELECT * FROM fixture_table WHERE id = 1"
+        ]
+    );
 }
 
 #[test]

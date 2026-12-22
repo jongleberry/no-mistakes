@@ -77,7 +77,7 @@ fn returned_query(
         })
         .collect()];
     for statement in prefix {
-        super::helper_evaluate::evaluate(&mut scopes, statement);
+        super::helper_evaluate::evaluate(&mut scopes, statement, bindings, locals);
     }
     let (start, text, callee) = match &built.root {
         origin::Root::Sql {
@@ -87,7 +87,7 @@ fn returned_query(
         } if resolve(bindings, locals, path, true).is_some_and(|name| known_sql(&name)) => {
             let name = resolve(bindings, locals, path, true)?;
             let sql = macros::argument(&name, invocation).and_then(|sql| sql)?;
-            let text = super::text::expression(&scopes, &sql);
+            let text = super::text::expression(&scopes, &sql, bindings, locals);
             (*start, Some(text), Some(name))
         }
         origin::Root::Call { start, path, args }
@@ -96,7 +96,7 @@ fn returned_query(
             let name = resolve(bindings, locals, path, false)?;
             let text = args
                 .first()
-                .map(|expr| super::text::expression(&scopes, expr));
+                .map(|expr| super::text::expression(&scopes, expr, bindings, locals));
             (*start, text, Some(name))
         }
         _ => return None,

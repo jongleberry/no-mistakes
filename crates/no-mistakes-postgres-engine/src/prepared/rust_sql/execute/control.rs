@@ -131,6 +131,16 @@ pub(super) fn compound_assign(flow: &mut Flow, expr: &ExprBinary) {
     if let Some(handle) = scope::lookup(&flow.scopes, &name) {
         flow.calls.obscure(&scope::transaction_ids(&handle));
     }
+    // `+=` on a tracked text appends like `push_str`; every other compound
+    // operator makes the value opaque.
+    if matches!(expr.op, BinOp::AddAssign(_)) {
+        if let Some(Handle::Text { id, text }) = scope::lookup(&flow.scopes, &name) {
+            let mut text = text;
+            text.append(super::text::expression(&flow.scopes, &expr.right, &flow.bindings, &flow.locals));
+            scope::replace(&mut flow.scopes, &name, Handle::Text { id, text });
+            return;
+        }
+    }
     scope::replace(
         &mut flow.scopes,
         &name,

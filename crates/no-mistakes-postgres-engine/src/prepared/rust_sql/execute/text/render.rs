@@ -9,19 +9,23 @@ pub(crate) struct Rendered {
     pub(crate) dynamic: bool,
 }
 
-/// Render a composition only when at least one literal fragment supplies SQL context.
-pub(crate) fn render(text: &Text) -> Option<Rendered> {
-    if !text
-        .parts
+/// Render every alternative composition that has at least one literal
+/// fragment supplying SQL context; each is checked on its own.
+pub(crate) fn render(text: &Text) -> Vec<Rendered> {
+    text.alternatives()
         .iter()
-        .any(|part| matches!(part, Part::Literal(_)))
-    {
+        .filter_map(|parts| render_alternative(parts))
+        .collect()
+}
+
+fn render_alternative(parts: &[Part]) -> Option<Rendered> {
+    if !parts.iter().any(|part| matches!(part, Part::Literal(_))) {
         return None;
     }
     let mut sql = String::new();
     let mut origins = Vec::new();
     let (mut placeholder, mut bind, mut dynamic) = (0u32, 0u32, false);
-    for part in &text.parts {
+    for part in parts {
         match part {
             Part::Literal(literal) => sql.push_str(literal),
             Part::Hole(source) => {

@@ -89,9 +89,10 @@ pub(super) fn executor(scopes: &[BTreeMap<String, Handle>], expr: &Expr) -> Exec
 pub(super) fn identity(scopes: &[BTreeMap<String, Handle>], expr: &Expr) -> Option<String> {
     if let Some(handle) = scope::place_handle(scopes, expr) {
         return match handle {
-            Handle::Value { id } | Handle::Input { id, .. } | Handle::Transaction { id, .. } => {
-                Some(format!("binding:{id}"))
-            }
+            Handle::Value { id }
+            | Handle::Input { id, .. }
+            | Handle::Transaction { id, .. }
+            | Handle::Text { id, .. } => Some(format!("binding:{id}")),
             _ => None,
         };
     }

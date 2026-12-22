@@ -165,6 +165,11 @@ pub struct RustSqlExecution {
     /// SQL line and column of each generated interpolation marker, before any user-authored
     /// identifier with the same spelling can be confused for it.
     pub recovered_placeholder_positions: Vec<(u32, u32)>,
+    /// Why checking this execution is incomplete, when it is: the composition
+    /// overflowed the alternative limit, or the rendered text does not parse
+    /// although an unbounded identifier origin is present. A proven unbounded
+    /// origin ends as a finding or as this entry, never as silence.
+    pub incomplete: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

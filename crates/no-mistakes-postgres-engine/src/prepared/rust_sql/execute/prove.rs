@@ -60,7 +60,7 @@ pub(super) fn origins(
             let name = resolve(bindings, locals, path, true)?;
             let text = macros::argument(&name, invocation)
                 .and_then(|sql| sql)
-                .map(|expr| super::text::expression(scopes, &expr));
+                .map(|expr| super::text::expression(scopes, &expr, bindings, locals));
             Some(single(
                 *start,
                 idents(scopes, &chain.binds),
@@ -74,7 +74,7 @@ pub(super) fn origins(
                 let name = resolve(bindings, locals, path, false)?;
                 let text = args
                     .first()
-                    .map(|expr| super::text::expression(scopes, expr));
+                    .map(|expr| super::text::expression(scopes, expr, bindings, locals));
                 return Some(single(
                     *start,
                     idents(scopes, &chain.binds),
@@ -104,7 +104,7 @@ pub(super) fn origins(
             let text = returned
                 .text
                 .as_ref()
-                .map(|text| text.instantiate(scopes, args));
+                .map(|text| text.instantiate(scopes, args, bindings, locals));
             Some(single(returned.start, binds, text, returned.callee.clone()))
         }
         Root::Builder {

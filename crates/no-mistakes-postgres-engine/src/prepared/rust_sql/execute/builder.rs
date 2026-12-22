@@ -26,7 +26,7 @@ pub(super) fn new(
     let text = call
         .args
         .first()
-        .map(|arg| text::expression(scopes, arg))
+        .map(|arg| text::expression(scopes, arg, bindings, locals))
         .unwrap_or_default();
     Some(Builder { text })
 }
@@ -84,7 +84,12 @@ pub(super) fn push_chain<'a>(
     Some(PushChain { name, actions })
 }
 
-pub(super) fn apply_push_chain(scopes: &mut [BTreeMap<String, Handle>], chain: &PushChain<'_>) {
+pub(super) fn apply_push_chain(
+    scopes: &mut [BTreeMap<String, Handle>],
+    chain: &PushChain<'_>,
+    bindings: &Bindings,
+    locals: &[Bindings],
+) {
     let Some(Handle::Builder(builder)) = scope::lookup(scopes, &chain.name) else {
         return;
     };
@@ -92,7 +97,7 @@ pub(super) fn apply_push_chain(scopes: &mut [BTreeMap<String, Handle>], chain: &
     for call in &chain.actions {
         let argument = call.args.first().expect("push methods have one argument");
         if call.method == "push" {
-            builder.text.append(text::expression(scopes, argument));
+            builder.text.append(text::expression(scopes, argument, bindings, locals));
         } else {
             let identity = super::apply::identity(scopes, argument);
             builder.text.push_bind(identity);
@@ -113,7 +118,7 @@ pub(super) fn visit_method_call(flow: &mut super::Flow<'_>, call: &syn::ExprMeth
                     syn::visit::Visit::visit_expr(flow, argument);
                 }
             }
-            apply_push_chain(&mut flow.scopes, &chain);
+            apply_push_chain(&mut flow.scopes, &chain, &flow.bindings, &flow.locals);
             return;
         }
     }

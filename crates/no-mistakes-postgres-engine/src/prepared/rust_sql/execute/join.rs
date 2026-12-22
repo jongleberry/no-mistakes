@@ -73,8 +73,23 @@ fn disagree(left: &Handle, right: &Handle) -> Handle {
         }
         (Handle::Query(_), _) => return weaken(left),
         (_, Handle::Query(_)) => return weaken(right),
-        (Handle::Text(left), Handle::Text(right)) => {
-            return Handle::Text(super::text::merge(left, right));
+        (
+            Handle::Text { id, text: left },
+            Handle::Text {
+                text: right, ..
+            },
+        ) => {
+            // Both branches keep their own compositions as alternatives; a
+            // violation in any of them is checked. The binding identity is the
+            // same local either way, so the earlier id represents it.
+            let mut text = left.clone();
+            text.union(right);
+            return Handle::Text { id: *id, text };
+        }
+        (Handle::Builder(left), Handle::Builder(right)) => {
+            let mut builder = left.clone();
+            builder.text.union(&right.text);
+            return Handle::Builder(builder);
         }
         _ => {}
     }

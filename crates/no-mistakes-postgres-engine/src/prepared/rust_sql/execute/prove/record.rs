@@ -31,18 +31,34 @@ pub(crate) fn record(
         .map(|generated| generated.end)
         .unwrap_or(range.end as u32);
     for text in shape.text.unwrap_or(&[]) {
-        let Some(rendered) = super::super::text::render(text) else {
-            continue;
-        };
-        calls.executions.push(RustSqlExecution {
-            line: waited.span().start().line as u32,
-            execution_range: (range.start as u32, end),
-            callee: shape.callee.clone(),
-            sql_text: rendered.sql,
-            dynamic: rendered.dynamic,
-            identifier_origins: rendered.origins,
-            recovered_placeholder_positions: rendered.positions,
-        });
+        let renderings = super::super::text::render(text);
+        for rendered in renderings {
+            let incomplete = if text.overflowed() {
+                Some(format!(
+                    "could not fully analyze this Rust SQL composition: more than {} branch alternatives reach one local",
+                    super::super::text::ALTERNATIVE_LIMIT
+                ))
+            } else if !rendered.origins.is_empty()
+                && crate::parse_postgres_sql(&rendered.sql).is_err()
+            {
+                Some(
+                    "could not analyze the rendered Rust SQL text although an unbounded identifier origin is present: the composition does not parse"
+                        .to_string(),
+                )
+            } else {
+                None
+            };
+            calls.executions.push(RustSqlExecution {
+                line: waited.span().start().line as u32,
+                execution_range: (range.start as u32, end),
+                callee: shape.callee.clone(),
+                sql_text: rendered.sql,
+                dynamic: rendered.dynamic,
+                identifier_origins: rendered.origins,
+                recovered_placeholder_positions: rendered.positions,
+                incomplete,
+            });
+        }
     }
     let Some((index, call)) = calls.lookup(start) else {
         return;

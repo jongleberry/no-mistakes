@@ -10,9 +10,17 @@ mod render;
 pub(super) use analyze::{composition, expression};
 pub(super) use render::render;
 
-#[derive(Clone, PartialEq, Eq, Default)]
+/// At most this many alternative compositions are kept per local. Further
+/// disagreement marks the text overflowed, and an execution of it is recorded
+/// as incomplete rather than checked partially in silence.
+pub(super) const ALTERNATIVE_LIMIT: usize = 8;
+
+#[derive(Clone, PartialEq, Eq)]
 pub(super) struct Text {
-    parts: Vec<Part>,
+    /// Branch alternatives, each one a full composition. Almost always one.
+    alternatives: Vec<Vec<Part>>,
+    /// More alternatives existed than the limit; checking this text is incomplete.
+    overflowed: bool,
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -35,107 +43,156 @@ enum Source {
     },
 }
 
+impl Default for Text {
+    fn default() -> Self {
+        Self {
+            alternatives: vec![Vec::new()],
+            overflowed: false,
+        }
+    }
+}
+
 impl Text {
     pub(super) fn literal(value: &str) -> Self {
-        Self {
-            parts: vec![Part::Literal(value.to_string())],
-        }
+        Self::from_parts(vec![Part::Literal(value.to_string())])
     }
 
     pub(super) fn unknown() -> Self {
+        Self::from_parts(vec![Part::Hole(Source::Unknown)])
+    }
+
+    pub(super) fn from_parts(parts: Vec<Part>) -> Self {
         Self {
-            parts: vec![Part::Hole(Source::Unknown)],
+            alternatives: vec![parts],
+            overflowed: false,
         }
     }
 
+    pub(super) fn alternatives(&self) -> &[Vec<Part>] {
+        &self.alternatives
+    }
+
+    pub(super) fn overflowed(&self) -> bool {
+        self.overflowed
+    }
+
+    /// Cartesian append: each of this text's alternatives gains each of the
+    /// other's, capped at the alternative limit.
     pub(super) fn append(&mut self, other: Self) {
-        self.parts.extend(other.parts);
+        let mut out = Vec::new();
+        let mut overflowed = self.overflowed || other.overflowed;
+        'outer: for before in &self.alternatives {
+            for after in &other.alternatives {
+                if out.len() >= ALTERNATIVE_LIMIT {
+                    overflowed = true;
+                    break 'outer;
+                }
+                let mut parts = before.clone();
+                parts.extend(after.iter().cloned());
+                out.push(parts);
+            }
+        }
+        self.alternatives = out;
+        self.overflowed = overflowed;
+    }
+
+    /// Branch union: alternatives from both sides, deduplicated, capped.
+    pub(super) fn union(&mut self, other: &Self) {
+        let mut overflowed = self.overflowed || other.overflowed;
+        for alternative in &other.alternatives {
+            if self.alternatives.contains(alternative) {
+                continue;
+            }
+            if self.alternatives.len() >= ALTERNATIVE_LIMIT {
+                overflowed = true;
+                break;
+            }
+            self.alternatives.push(alternative.clone());
+        }
+        self.overflowed = overflowed;
     }
 
     pub(super) fn push_bind(&mut self, identity: Option<String>) {
-        self.parts.push(Part::Bind(identity));
+        for alternative in &mut self.alternatives {
+            alternative.push(Part::Bind(identity.clone()));
+        }
     }
 
+    /// Bind identities in order. A position keeps its identity only when
+    /// every alternative agrees on it; disagreement or a missing position
+    /// conservatively reads as unknown rather than inventing a match.
     pub(super) fn bind_identities(&self) -> Vec<Option<String>> {
-        self.parts
-            .iter()
-            .filter_map(|part| match part {
-                Part::Bind(identity) => Some(identity.clone()),
-                _ => None,
-            })
-            .collect()
+        let collect = |parts: &[Part]| {
+            parts
+                .iter()
+                .filter_map(|part| match part {
+                    Part::Bind(identity) => Some(identity.clone()),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        let mut out = collect(&self.alternatives[0]);
+        for alternative in &self.alternatives[1..] {
+            let other = collect(alternative);
+            let len = out.len().max(other.len());
+            out.resize(len, None);
+            for index in 0..len {
+                if other.get(index) != out.get(index) {
+                    out[index] = None;
+                }
+            }
+        }
+        out
     }
 
+    /// Substitute the caller's arguments for unbounded parameter holes, per
+    /// alternative. Multi-alternative arguments multiply the result the same
+    /// way `append` does, capped at the alternative limit.
     pub(super) fn instantiate(
         &self,
         scopes: &[BTreeMap<String, Handle>],
         args: &syn::punctuated::Punctuated<Expr, syn::Token![,]>,
+        bindings: &crate::prepared::rust_sql::bindings::Bindings,
+        locals: &[crate::prepared::rust_sql::bindings::Bindings],
     ) -> Self {
-        let mut out = Self::default();
-        for part in &self.parts {
-            match part {
-                Part::Literal(literal) => out.parts.push(Part::Literal(literal.clone())),
-                Part::Bind(identity) => out.parts.push(Part::Bind(identity.clone())),
-                Part::Hole(Source::Parameter {
-                    index,
-                    bounded: false,
-                    ..
-                }) => {
-                    let replacement = args
-                        .iter()
-                        .nth(*index)
-                        .map(|arg| expression(scopes, arg))
-                        .unwrap_or_else(Self::unknown);
-                    out.append(replacement);
+        let mut out = Self {
+            alternatives: Vec::new(),
+            overflowed: self.overflowed,
+        };
+        for alternative in &self.alternatives {
+            let mut built = Self::default();
+            for part in alternative {
+                match part {
+                    Part::Literal(literal) => built.append(Self::literal(literal)),
+                    Part::Bind(identity) => {
+                        let mut binds = Self::default();
+                        binds.push_bind(identity.clone());
+                        built.append(binds);
+                    }
+                    Part::Hole(Source::Parameter {
+                        index,
+                        bounded: false,
+                        ..
+                    }) => {
+                        let replacement = args
+                            .iter()
+                            .nth(*index)
+                            .map(|arg| expression(scopes, arg, bindings, locals))
+                            .unwrap_or_else(Self::unknown);
+                        built.append(replacement);
+                    }
+                    Part::Hole(source) => {
+                        built.append(Self::from_parts(vec![Part::Hole(source.clone())]));
+                    }
                 }
-                Part::Hole(source) => out.parts.push(Part::Hole(source.clone())),
+            }
+            built.overflowed = built.overflowed || self.overflowed;
+            out.union(&built);
+            if out.alternatives.len() >= ALTERNATIVE_LIMIT && out.overflowed {
+                break;
             }
         }
         out
     }
 }
 
-/// Merge two branch compositions. Only the same literal shape keeps fragment
-/// provenance; otherwise the joined value is opaque rather than inventing SQL.
-pub(super) fn merge(left: &Text, right: &Text) -> Text {
-    if left == right {
-        return left.clone();
-    }
-    if left.parts.len() != right.parts.len() {
-        return Text::unknown();
-    }
-    let mut out = Text::default();
-    for (before, after) in left.parts.iter().zip(&right.parts) {
-        match (before, after) {
-            (Part::Literal(left), Part::Literal(right)) if left == right => {
-                out.parts.push(Part::Literal(left.clone()));
-            }
-            (Part::Bind(left), Part::Bind(right)) if left == right => {
-                out.parts.push(Part::Bind(left.clone()));
-            }
-            (Part::Hole(left), Part::Hole(right)) => {
-                out.parts.push(Part::Hole(merge_source(left, right)));
-            }
-            _ => return Text::unknown(),
-        }
-    }
-    out
-}
-
-fn merge_source(left: &Source, right: &Source) -> Source {
-    if left == right {
-        return left.clone();
-    }
-    // A definitely unbounded branch stays visible even when the other branch is
-    // opaque. Two different unbounded producers need only one named target for
-    // the finding; the opaque/unknown cases never manufacture provenance.
-    for source in [left, right] {
-        if matches!(
-            source,
-            Source::Parameter { .. } | Source::Environment { .. }
-        ) {
-            return source.clone();
-        }
-    }
-    Source::Unknown
-}

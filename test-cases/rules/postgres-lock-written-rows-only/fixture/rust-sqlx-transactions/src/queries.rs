@@ -146,3 +146,33 @@ async fn dropped(pool: sqlx::PgPool, id: i64) -> Result<(), sqlx::Error> {
         .await?;
     Ok(())
 }
+
+async fn format_local_lock_then_write(pool: sqlx::PgPool, id: i64) -> Result<(), sqlx::Error> {
+    let tx = pool.begin().await?;
+    // A format!-composed local keeps its binding identity: the write binds the
+    // same locked key inside the same transaction, so nothing is reported.
+    let key = format!("{id}");
+    sqlx::query("/* format_lock */ SELECT id FROM format_items WHERE key = $1 FOR UPDATE")
+        .bind(&key)
+        .fetch_one(&mut *tx)
+        .await?;
+    sqlx::query("UPDATE format_items SET value = 1 WHERE key = $1")
+        .bind(&key)
+        .execute(&mut *tx)
+        .await?;
+    Ok(())
+}
+
+async fn vec_local_lock_then_write(pool: sqlx::PgPool, id: i64) -> Result<(), sqlx::Error> {
+    let tx = pool.begin().await?;
+    let keys = vec![id];
+    sqlx::query("/* vec_lock */ SELECT id FROM vec_items WHERE id = ANY($1) FOR UPDATE")
+        .bind(&keys)
+        .fetch_one(&mut *tx)
+        .await?;
+    sqlx::query("UPDATE vec_items SET value = 1 WHERE id = ANY($1)")
+        .bind(&keys)
+        .execute(&mut *tx)
+        .await?;
+    Ok(())
+}

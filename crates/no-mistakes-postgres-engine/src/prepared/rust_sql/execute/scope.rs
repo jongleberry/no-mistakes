@@ -22,7 +22,10 @@ pub(super) enum Handle {
     Closed,
     Query(super::prove::Query),
     Builder(super::builder::Builder),
-    Text(super::text::Text),
+    Text {
+        id: u32,
+        text: super::text::Text,
+    },
     Input {
         id: u32,
         index: usize,
@@ -154,8 +157,11 @@ pub(super) fn classify(
                     return Handle::Query(handle);
                 }
             }
-            if let Some(text) = super::text::composition(scopes, peeled) {
-                return Handle::Text(text);
+            if let Some(text) = super::text::composition(scopes, peeled, bindings, locals) {
+                return Handle::Text {
+                    id: origin::byte_start(peeled),
+                    text,
+                };
             }
             Handle::Value {
                 id: origin::byte_start(peeled),

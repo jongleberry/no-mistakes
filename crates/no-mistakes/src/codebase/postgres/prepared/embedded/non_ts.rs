@@ -89,6 +89,23 @@ pub(super) fn prepare_file(
             .collect(),
         _ => Vec::new(),
     };
+    // A proven unbounded origin never ends as silence: when the composition
+    // overflowed or the rendered text does not parse, the execution carries an
+    // incomplete reason, recorded here as a could-not-analyze entry with the
+    // file and line. Executor filtering above already applied.
+    let mut incomplete_seen = std::collections::BTreeSet::new();
+    for execution in &executions {
+        let Some(reason) = &execution.incomplete else { continue };
+        if incomplete_seen.insert((execution.line, reason.clone())) {
+            record_parse_failure(
+                out,
+                input.path,
+                input.rel,
+                scans,
+                format!("line {}: {reason}", execution.line),
+            );
+        }
+    }
     let (calls, parsed_ok, syntax_names) = match calls.as_ref() {
         Ok(Ok(calls)) => (calls.select(profile), true, calls.syntax_names()),
         Ok(Err(error)) => {

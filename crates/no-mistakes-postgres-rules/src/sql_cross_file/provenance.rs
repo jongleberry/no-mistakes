@@ -35,11 +35,6 @@ pub use identifier_positions::{
     identifier_status, scans_identifier,
 };
 
-pub fn identifier_position_indexes(
-    call: &no_mistakes_postgres_engine::EmbeddedSqlCall,
-) -> Option<BTreeSet<u32>> {
-    identifier_positions::aligned(call).map(|(indexes, _)| indexes)
-}
 pub use interpolations::interpolations;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]

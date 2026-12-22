@@ -60,13 +60,23 @@ fn branch_text_merge_preserves_an_unbounded_hole() {
         }
         "#,
     );
-    assert_eq!(found.len(), 1, "{found:#?}");
-    assert_eq!(found[0].sql_text, "SELECT * FROM sql_placeholder_1");
-    assert_eq!(found[0].identifier_origins[0].target, "table");
+    // Each branch keeps its own alternative and both are checked.
+    assert_eq!(found.len(), 2, "{found:#?}");
+    let mut targets = found
+        .iter()
+        .map(|execution| execution.identifier_origins[0].target.clone())
+        .collect::<Vec<_>>();
+    targets.sort();
+    assert_eq!(targets, ["other", "table"]);
+    assert!(
+        found.iter()
+            .all(|execution| execution.sql_text == "SELECT * FROM sql_placeholder_1"),
+        "{found:#?}"
+    );
 }
 
 #[test]
-fn branch_text_merge_makes_mismatched_shapes_opaque() {
+fn branch_text_merge_keeps_each_mismatched_shape_as_its_own_alternative() {
     let found = executions(
         r#"
         async fn run(db: &sqlx::PgPool, table: &str, choose: bool) -> Result<(), sqlx::Error> {
@@ -81,7 +91,19 @@ fn branch_text_merge_makes_mismatched_shapes_opaque() {
         }
         "#,
     );
-    assert!(found.is_empty(), "{found:#?}");
+    // The unbounded branch is still checked; the literal branch is clean.
+    assert_eq!(found.len(), 2, "{found:#?}");
+    let unbounded = found
+        .iter()
+        .find(|execution| !execution.identifier_origins.is_empty())
+        .expect("the format! branch keeps its origin");
+    assert_eq!(unbounded.identifier_origins[0].target, "table");
+    assert!(
+        found.iter().any(|execution| execution.sql_text
+            == "SELECT * FROM fixture_table"
+            && execution.identifier_origins.is_empty()),
+        "{found:#?}"
+    );
 }
 
 #[test]

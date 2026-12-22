@@ -10,7 +10,12 @@ pub(super) fn is_format(invocation: &Macro) -> bool {
     })
 }
 
-pub(super) fn compose(scopes: &[BTreeMap<String, Handle>], invocation: &syn::ExprMacro) -> Text {
+pub(super) fn compose(
+    scopes: &[BTreeMap<String, Handle>],
+    invocation: &syn::ExprMacro,
+    bindings: &crate::prepared::rust_sql::bindings::Bindings,
+    locals: &[crate::prepared::rust_sql::bindings::Bindings],
+) -> Text {
     let Ok(args) = invocation
         .mac
         .parse_body_with(syn::punctuated::Punctuated::<Expr, syn::Token![,]>::parse_terminated)
@@ -39,7 +44,7 @@ pub(super) fn compose(scopes: &[BTreeMap<String, Handle>], invocation: &syn::Exp
                     out.append(Text::unknown());
                     return out;
                 };
-                out.append(argument(scopes, &arguments, &rest[..end], &mut positional));
+                out.append(argument(scopes, &arguments, &rest[..end], &mut positional, bindings, locals));
                 rest = &rest[end + 1..];
             }
             (_, Some(0)) => {
@@ -97,10 +102,16 @@ impl<'a> Arguments<'a> {
         Self { positional, named }
     }
 
-    fn positional(&self, scopes: &[BTreeMap<String, Handle>], index: usize) -> Text {
+    fn positional(
+        &self,
+        scopes: &[BTreeMap<String, Handle>],
+        index: usize,
+        bindings: &crate::prepared::rust_sql::bindings::Bindings,
+        locals: &[crate::prepared::rust_sql::bindings::Bindings],
+    ) -> Text {
         self.positional
             .get(index)
-            .map(|expr| expression(scopes, expr))
+            .map(|expr| expression(scopes, expr, bindings, locals))
             .unwrap_or_else(Text::unknown)
     }
 }
@@ -121,19 +132,21 @@ fn argument(
     arguments: &Arguments<'_>,
     spec: &str,
     positional: &mut usize,
+    bindings: &crate::prepared::rust_sql::bindings::Bindings,
+    locals: &[crate::prepared::rust_sql::bindings::Bindings],
 ) -> Text {
     let name = spec.split(':').next().unwrap_or_default().trim();
     if name.is_empty() {
         let index = *positional;
         *positional += 1;
-        return arguments.positional(scopes, index);
+        return arguments.positional(scopes, index, bindings, locals);
     }
     if let Ok(index) = name.parse::<usize>() {
-        return arguments.positional(scopes, index);
+        return arguments.positional(scopes, index, bindings, locals);
     }
     if name.chars().all(|c| c == '_' || c.is_ascii_alphanumeric()) {
         if let Some(expr) = arguments.named.get(name) {
-            return expression(scopes, expr);
+            return expression(scopes, expr, bindings, locals);
         }
         return named(scopes, name);
     }

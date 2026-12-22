@@ -46,7 +46,7 @@ fn push_str_appends_a_parameter_with_its_origin() {
 }
 
 #[test]
-fn push_str_inside_one_branch_keeps_no_static_prefix() {
+fn push_str_inside_one_branch_keeps_both_outcomes() {
     let found = executions(
         r#"
         async fn run(db: &sqlx::PgPool, choose: bool) -> Result<(), sqlx::Error> {
@@ -59,10 +59,17 @@ fn push_str_inside_one_branch_keeps_no_static_prefix() {
         }
         "#,
     );
-    assert!(
-        found
-            .iter()
-            .all(|execution| execution.sql_text != "SELECT id FROM accounts"),
+    let mut sqls = found
+        .iter()
+        .map(|execution| execution.sql_text.clone())
+        .collect::<Vec<_>>();
+    sqls.sort();
+    assert_eq!(
+        sqls,
+        [
+            "SELECT id FROM accounts",
+            "SELECT id FROM accounts OFFSET 100"
+        ],
         "{found:#?}"
     );
 }

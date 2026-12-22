@@ -18,7 +18,7 @@ pub use graph::{
 };
 pub use options::{compile, CompiledOptions, Options};
 pub use provenance::{
-    delimit_identifier_markers, execution_identifier_positions, identifier_position_indexes,
+    delimit_identifier_markers, execution_identifier_positions,
     identifier_sources, identifier_status, interpolations, is_process_env, is_process_specifier,
     is_text_tag, literal_array, scans_identifier, Bindings, DetachedTemplateBinds,
     IdentifierReturns, Provenance,

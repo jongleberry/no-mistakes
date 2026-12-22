@@ -14,6 +14,8 @@ mod macros;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod text_alternative_tests;
+#[cfg(test)]
 mod text_builder_tests;
 #[cfg(test)]
 mod text_composition_tests;

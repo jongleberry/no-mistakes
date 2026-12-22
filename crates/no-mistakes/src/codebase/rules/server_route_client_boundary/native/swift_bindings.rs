@@ -1,5 +1,5 @@
 use super::super::Declarations;
-use super::{helpers::*, values::resolve, Node};
+use super::{helpers::{prop_name, property_type_and_init, text, unwrap_type_name}, values::resolve, Node};
 use std::{collections::HashMap, sync::Arc};
 
 #[derive(Default, Clone)]
@@ -77,7 +77,7 @@ pub(super) fn collect_scope_bindings(node: Node<'_>, source: &str, env: &mut Bin
                 }
             }
             "lambda_function_type" | "lambda_function_type_parameters" => {
-                collect_scope_bindings(child, source, env)
+                collect_scope_bindings(child, source, env);
             }
             "class_body" => {
                 let mut cc = child.walk();

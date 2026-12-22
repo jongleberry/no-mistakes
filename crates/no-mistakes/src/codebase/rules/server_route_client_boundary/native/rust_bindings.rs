@@ -1,4 +1,4 @@
-use super::*;
+use super::{is_client_expr, is_client_type, is_router_expr, is_router_type, Expr, Names, Pat, RustBoundaryVisitor};
 impl RustBoundaryVisitor {
     pub(super) fn bind(&mut self, pat: &Pat, ty: Option<&syn::Type>, init: Option<&Expr>) {
         let (pat, ty) = match pat {

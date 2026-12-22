@@ -19,6 +19,6 @@ mod sql_literal;
 
 pub(in crate::embedded::walk) use collect::collect;
 pub use model::{
-    ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect, InventoryHelper,
+    EffectResolution, ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect, InventoryHelper,
     InventoryHelperInvocation, InventoryHelpers,
 };

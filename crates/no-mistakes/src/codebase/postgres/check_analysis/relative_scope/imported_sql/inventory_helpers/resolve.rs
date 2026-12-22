@@ -1,6 +1,6 @@
 use super::super::program::Shared;
 use crate::codebase::postgres::embedded::walk::inventory_helpers::{
-    ExecutorSlot, HelperCallee, InventoryEffect, InventoryHelper,
+    EffectResolution, ExecutorSlot, HelperCallee, InventoryHelper,
 };
 use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlOptions};
 use crate::fx::FxHashSet;
@@ -46,62 +46,32 @@ pub(super) fn walk_helper(
         walk_helper(shared, &target_path, alias, slot, depth + 1, ctx);
         return;
     }
-    if helper.rest_used {
-        let arg_index = match slot {
-            ExecutorSlot::Positional(idx) | ExecutorSlot::OptionProperty(idx, _) => *idx,
-        };
-        if helper.rest_param.is_some_and(|rest| arg_index >= rest) {
-            *ctx.unresolved = true;
-        }
+    if helper.rest_used
+        && helper
+            .rest_param
+            .is_some_and(|rest| slot.arg_index() >= rest)
+    {
+        *ctx.unresolved = true;
     }
     for effect in &helper.effects {
-        match effect {
-            InventoryEffect::DirectSql {
-                origin,
+        match effect.resolve_for_slot(slot) {
+            EffectResolution::Unrelated => {}
+            EffectResolution::DirectSql {
                 call_span,
                 fallback_sql,
-                ..
-            } if origin.matches_direct(slot) => {
-                record_direct_sql(
-                    shared,
-                    &target_path,
-                    *call_span,
-                    fallback_sql.as_deref(),
-                    ctx,
-                );
-            }
-            InventoryEffect::ForwardCall {
-                origin,
+            } => record_direct_sql(shared, &target_path, call_span, fallback_sql, ctx),
+            EffectResolution::ForwardCall {
                 callee: next_callee,
                 target_slot,
-                passthrough_options,
-            } if if *passthrough_options {
-                origin.matches_escape(slot)
-            } else {
-                origin.matches_direct(slot)
-            } =>
-            {
-                let effective_slot = match (passthrough_options, slot, target_slot) {
-                    (
-                        true,
-                        ExecutorSlot::OptionProperty(_, prop),
-                        ExecutorSlot::Positional(target_idx),
-                    ) => ExecutorSlot::OptionProperty(*target_idx, prop.clone()),
-                    _ => target_slot.clone(),
-                };
-                walk_helper(
-                    shared,
-                    &target_path,
-                    next_callee,
-                    &effective_slot,
-                    depth + 1,
-                    ctx,
-                );
-            }
-            InventoryEffect::Unresolved { origin } if origin.matches_escape(slot) => {
-                *ctx.unresolved = true;
-            }
-            _ => {}
+            } => walk_helper(
+                shared,
+                &target_path,
+                next_callee,
+                &target_slot,
+                depth + 1,
+                ctx,
+            ),
+            EffectResolution::Unresolved => *ctx.unresolved = true,
         }
     }
 }

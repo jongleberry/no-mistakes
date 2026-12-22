@@ -185,6 +185,45 @@ fn executor_option_properties_helpers_preserve_call_site_locks() {
     );
 }
 
+#[test]
+fn destructured_and_unmodeled_parameter_patterns_never_drop_locks() {
+    let root = rules_path(
+        "postgres-lock-inventory",
+        "fixture",
+        "executor-helper-destructured",
+    );
+    let report = run_inventory(&root);
+    let sites: Vec<_> = report
+        .sites
+        .iter()
+        .map(|site| (site.file.as_str(), site.line, site.category.as_str()))
+        .collect();
+    assert_eq!(
+        sites,
+        [
+            ("src/app.ts", 6, "for-update"),
+            ("src/app.ts", 77, "for-update"),
+            ("src/app.ts", 78, "for-update"),
+            ("src/app.ts", 79, "for-update"),
+            ("src/app.ts", 80, "for-update"),
+        ]
+    );
+    let unanalyzed: Vec<_> = report
+        .unanalyzed
+        .iter()
+        .map(|entry| (entry.file.as_str(), entry.line))
+        .collect();
+    assert_eq!(
+        unanalyzed,
+        [
+            ("src/app.ts", 81),
+            ("src/app.ts", 82),
+            ("src/app.ts", 83),
+            ("src/app.ts", 84),
+        ]
+    );
+}
+
 fn run_inventory(
     root: &std::path::Path,
 ) -> no_mistakes::postgres_lock_inventory::LockInventoryReport {

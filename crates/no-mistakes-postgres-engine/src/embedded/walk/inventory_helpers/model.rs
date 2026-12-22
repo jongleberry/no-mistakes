@@ -7,43 +7,32 @@ pub enum ExecutorSlot {
     OptionProperty(usize, String),
 }
 
+impl ExecutorSlot {
+    pub fn arg_index(&self) -> usize {
+        match self {
+            Self::Positional(arg) | Self::OptionProperty(arg, _) => *arg,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ExecutorOrigin {
     Param(usize),
-    /// `.query` member of parameter `usize`: matches either a positional
-    /// transaction object (`tx.query(...)`) or an options object's `query`
-    /// property (`opts.query(...)`).
-    ParamQueryMember(usize),
     ParamProp(usize, String),
+    /// Name bound from parameter `usize` through an unmodeled pattern (nested
+    /// destructuring, array pattern, rest, computed key, or default).
+    ParamUnmodeled(usize),
 }
 
 impl ExecutorOrigin {
-    pub fn matches_direct(&self, slot: &ExecutorSlot) -> bool {
-        match (self, slot) {
-            (Self::Param(param), ExecutorSlot::Positional(arg)) => param == arg,
-            (Self::ParamQueryMember(param), ExecutorSlot::Positional(arg)) => param == arg,
-            (Self::ParamQueryMember(param), ExecutorSlot::OptionProperty(arg, prop)) => {
-                param == arg && prop == "query"
-            }
-            (Self::ParamProp(param, prop), ExecutorSlot::OptionProperty(arg, name)) => {
-                param == arg && prop == name
-            }
-            _ => false,
-        }
-    }
-
-    pub fn matches_escape(&self, slot: &ExecutorSlot) -> bool {
-        match (self, slot) {
-            (
-                Self::Param(param),
-                ExecutorSlot::Positional(arg) | ExecutorSlot::OptionProperty(arg, _),
-            ) => param == arg,
-            _ => self.matches_direct(slot),
+    pub fn param_index(&self) -> usize {
+        match self {
+            Self::Param(p) | Self::ParamProp(p, _) | Self::ParamUnmodeled(p) => *p,
         }
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HelperCallee {
     LocalFn(u32),
     Name(String),
@@ -69,6 +58,90 @@ pub enum InventoryEffect {
     Unresolved {
         origin: ExecutorOrigin,
     },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EffectResolution<'a> {
+    Unrelated,
+    DirectSql {
+        call_span: (u32, u32),
+        fallback_sql: Option<&'a str>,
+    },
+    ForwardCall {
+        callee: &'a HelperCallee,
+        target_slot: ExecutorSlot,
+    },
+    Unresolved,
+}
+
+impl InventoryEffect {
+    /// Single decision for how an effect interacts with a caller's executor
+    /// slot. Any effect on the passed argument that is not proven matched to
+    /// the slot resolves to `Unresolved` and is never silently dropped.
+    pub fn resolve_for_slot(&self, slot: &ExecutorSlot) -> EffectResolution<'_> {
+        let origin = match self {
+            Self::DirectSql { origin, .. }
+            | Self::ForwardCall { origin, .. }
+            | Self::Unresolved { origin } => origin,
+        };
+        if origin.param_index() != slot.arg_index() {
+            return EffectResolution::Unrelated;
+        }
+        if let (ExecutorOrigin::ParamProp(_, prop), ExecutorSlot::OptionProperty(_, slot_prop)) =
+            (origin, slot)
+        {
+            if prop != slot_prop {
+                return EffectResolution::Unrelated;
+            }
+        }
+        match self {
+            Self::DirectSql {
+                call_span,
+                fallback_sql,
+                ..
+            } if origin_matches_slot(origin, slot) => EffectResolution::DirectSql {
+                call_span: *call_span,
+                fallback_sql: fallback_sql.as_deref(),
+            },
+            Self::ForwardCall {
+                callee,
+                target_slot: ExecutorSlot::Positional(target_idx),
+                passthrough_options: true,
+                ..
+            } if matches!(origin, ExecutorOrigin::Param(_)) => {
+                let next_slot = match slot {
+                    ExecutorSlot::Positional(_) => ExecutorSlot::Positional(*target_idx),
+                    ExecutorSlot::OptionProperty(_, slot_prop) => {
+                        ExecutorSlot::OptionProperty(*target_idx, slot_prop.clone())
+                    }
+                };
+                EffectResolution::ForwardCall {
+                    callee,
+                    target_slot: next_slot,
+                }
+            }
+            Self::ForwardCall {
+                callee,
+                target_slot,
+                ..
+            } if origin_matches_slot(origin, slot) => EffectResolution::ForwardCall {
+                callee,
+                target_slot: target_slot.clone(),
+            },
+            _ => EffectResolution::Unresolved,
+        }
+    }
+}
+
+fn origin_matches_slot(origin: &ExecutorOrigin, slot: &ExecutorSlot) -> bool {
+    match (origin, slot) {
+        (ExecutorOrigin::Param(_), ExecutorSlot::Positional(_)) => true,
+        (ExecutorOrigin::ParamProp(_, prop), ExecutorSlot::Positional(_)) => prop == "query",
+        (ExecutorOrigin::ParamProp(_, prop), ExecutorSlot::OptionProperty(_, slot_prop)) => {
+            prop == slot_prop
+        }
+        _ => false,
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

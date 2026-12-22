@@ -8,14 +8,14 @@ use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_ast_visit::{walk, Visit};
 
 pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<'a>) {
-    if let Some(origin) = direct_sql_origin(walker, &call.callee) {
+    if let Some(tracked) = resolve_tracked_expr(walker, &call.callee) {
         let fallback_sql = call
             .arguments
             .first()
             .and_then(|arg| arg.as_expression())
             .and_then(|arg| resolve_sql_arg(walker, arg));
         walker.helper.effects.push(InventoryEffect::DirectSql {
-            origin,
+            origin: tracked.origin,
             call_span: (call.span.start, call.span.end),
             line: byte_offset_to_line(walker.ctx.source, call.span.start as usize),
             fallback_sql,
@@ -71,25 +71,6 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpressi
     if callee.is_none() {
         walker.visit_expression(&call.callee);
     }
-}
-
-fn direct_sql_origin(
-    walker: &BodyWalker<'_, '_>,
-    callee: &Expression<'_>,
-) -> Option<ExecutorOrigin> {
-    let callee = unwrap_ts_wrappers(callee);
-    if let Some(tracked) = resolve_tracked_expr(walker, callee) {
-        return Some(tracked.origin);
-    }
-    if let Expression::StaticMemberExpression(member) = callee {
-        if !member.optional && member.property.name == "query" {
-            return resolve_tracked_expr(walker, &member.object).map(|t| match t.origin {
-                ExecutorOrigin::Param(idx) => ExecutorOrigin::ParamQueryMember(idx),
-                other => other,
-            });
-        }
-    }
-    None
 }
 
 fn is_builtin_boolean_test(walker: &BodyWalker<'_, '_>, call: &CallExpression<'_>) -> bool {

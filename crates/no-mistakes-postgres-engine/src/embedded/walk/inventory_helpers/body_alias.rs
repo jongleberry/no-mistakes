@@ -29,7 +29,7 @@ pub(super) fn bind_parameter(
                 else {
                     continue;
                 };
-                if let BindingPattern::BindingIdentifier(id) = unwrap_pattern(&prop.value) {
+                if let BindingPattern::BindingIdentifier(id) = &prop.value {
                     scope.insert(
                         id.name.to_string(),
                         ScopeBinding::Tracked(TrackedBinding {
@@ -40,24 +40,25 @@ pub(super) fn bind_parameter(
                 }
             }
             super::super::resolve::for_each_bound_name(pattern, &mut |name| {
-                scope
-                    .entry(name.to_owned())
-                    .or_insert(ScopeBinding::Unknown);
+                scope.entry(name.to_owned()).or_insert_with(|| {
+                    ScopeBinding::Tracked(TrackedBinding {
+                        origin: ExecutorOrigin::ParamUnmodeled(index),
+                        callable_only: false,
+                    })
+                });
             });
         }
-        BindingPattern::AssignmentPattern(a) => bind_parameter(&a.left, index, scope),
-        BindingPattern::ArrayPattern(_) => {
+        BindingPattern::AssignmentPattern(_) | BindingPattern::ArrayPattern(_) => {
             super::super::resolve::for_each_bound_name(pattern, &mut |name| {
-                scope.insert(name.to_owned(), ScopeBinding::Unknown);
+                scope.insert(
+                    name.to_owned(),
+                    ScopeBinding::Tracked(TrackedBinding {
+                        origin: ExecutorOrigin::ParamUnmodeled(index),
+                        callable_only: false,
+                    }),
+                );
             });
         }
-    }
-}
-
-pub(super) fn unwrap_pattern<'a>(pattern: &'a BindingPattern<'a>) -> &'a BindingPattern<'a> {
-    match pattern {
-        BindingPattern::AssignmentPattern(assign) => unwrap_pattern(&assign.left),
-        other => other,
     }
 }
 
@@ -70,23 +71,25 @@ pub(super) fn resolve_tracked_expr(
         Expression::Identifier(id) => walker.lookup_tracked(id.name.as_str()).cloned(),
         Expression::StaticMemberExpression(member) if !member.optional => {
             let base = resolve_tracked_expr(walker, &member.object)?;
-            if member.property.name == "query" && !base.callable_only {
-                let origin = match base.origin {
-                    ExecutorOrigin::Param(idx) => ExecutorOrigin::ParamQueryMember(idx),
-                    other => other,
-                };
-                return Some(TrackedBinding {
-                    origin,
-                    callable_only: true,
-                });
-            }
-            if let ExecutorOrigin::Param(param_idx) = base.origin {
-                return Some(TrackedBinding {
-                    origin: ExecutorOrigin::ParamProp(param_idx, member.property.name.to_string()),
+            match base.origin {
+                ExecutorOrigin::Param(idx) if !base.callable_only => Some(TrackedBinding {
+                    origin: ExecutorOrigin::ParamProp(idx, member.property.name.to_string()),
+                    callable_only: member.property.name == "query",
+                }),
+                ExecutorOrigin::ParamProp(_, _)
+                    if member.property.name == "query" && !base.callable_only =>
+                {
+                    Some(TrackedBinding {
+                        origin: base.origin,
+                        callable_only: true,
+                    })
+                }
+                ExecutorOrigin::ParamUnmodeled(idx) => Some(TrackedBinding {
+                    origin: ExecutorOrigin::ParamUnmodeled(idx),
                     callable_only: false,
-                });
+                }),
+                _ => None,
             }
-            None
         }
         Expression::CallExpression(call) if !call.optional => {
             let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee)
@@ -122,7 +125,7 @@ impl<'a> BodyWalker<'a, '_> {
                 self.bind_in_scope(id.name.to_string(), ScopeBinding::Tracked(tracked));
                 true
             }
-            BindingPattern::ObjectPattern(obj) => {
+            BindingPattern::ObjectPattern(_) | BindingPattern::ArrayPattern(_) => {
                 let Expression::Identifier(src) = init else {
                     return false;
                 };
@@ -132,32 +135,9 @@ impl<'a> BodyWalker<'a, '_> {
                 else {
                     return false;
                 };
-                for prop in &obj.properties {
-                    let Some(key) = prop
-                        .key
-                        .static_name()
-                        .filter(|_| !prop.key.is_computed())
-                        .and_then(|name| name.as_str().map(str::to_owned))
-                    else {
-                        continue;
-                    };
-                    if let BindingPattern::BindingIdentifier(id) = unwrap_pattern(&prop.value) {
-                        self.bind_in_scope(
-                            id.name.to_string(),
-                            ScopeBinding::Tracked(TrackedBinding {
-                                origin: ExecutorOrigin::ParamProp(param_idx, key),
-                                callable_only: false,
-                            }),
-                        );
-                    }
+                if let Some(scope) = self.scopes.last_mut() {
+                    bind_parameter(pattern, param_idx, scope);
                 }
-                super::super::resolve::for_each_bound_name(pattern, &mut |name| {
-                    if let Some(scope) = self.scopes.last_mut() {
-                        scope
-                            .entry(name.to_owned())
-                            .or_insert(ScopeBinding::Unknown);
-                    }
-                });
                 true
             }
             _ => false,

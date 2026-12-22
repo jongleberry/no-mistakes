@@ -1,0 +1,145 @@
+on: push
+jobs:
+  bare-if-clean:
+    env:
+      IF_STEP_USED: value
+      IF_JOB_USED: value
+    if: env.IF_JOB_USED == 'value'
+    steps:
+      - if: env.IF_STEP_USED == 'value'
+        run: echo ok
+  bare-if-finding:
+    env:
+      IF_UNREAD: value
+    steps:
+      - if: env.IF_STEP_USED == 'value'
+        run: echo ok
+  composite-if:
+    env:
+      IF_COMPOSITE_USED: value
+      IF_COMPOSITE_UNREAD: value
+    steps:
+      - uses: ./.github/actions/if-composite
+  unknown-runner-bash:
+    runs-on: self-hosted
+    env:
+      BASH_IF_UNREAD: value
+    steps:
+      - run: |
+          if [ -f output ]; then
+            echo present
+          fi
+  windows-default-clean:
+    runs-on: windows-latest
+    env:
+      WIN_POWER_USED: value
+    steps:
+      - run: echo "$env:WIN_POWER_USED"
+  windows-default-finding:
+    runs-on: windows-latest
+    env:
+      WIN_UNREAD: value
+    steps:
+      - run: echo "$env:WIN_POWER_USED"
+  ubuntu-default-finding:
+    runs-on: ubuntu-latest
+    env:
+      UBUNTU_UNREAD: value
+    steps:
+      - run: echo "$env:WIN_POWER_USED"
+  job-default-shell-clean:
+    env:
+      JOB_SHELL_USED: value
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - run: echo "$env:JOB_SHELL_USED"
+  job-default-shell-finding:
+    env:
+      JOB_SHELL_UNREAD: value
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - run: echo "$env:JOB_SHELL_USED"
+  job-default-dir-clean:
+    env:
+      JOB_DIR_USED: value
+    defaults:
+      run:
+        working-directory: scripts
+    steps:
+      - run: ./read-job-dir.sh
+  js-action-entries:
+    env:
+      JS_PRE_USED: value
+      JS_MAIN_USED: value
+      JS_POST_USED: value
+      JS_ENTRIES_UNREAD: value
+    steps:
+      - uses: ./.github/actions/entries-js
+  whole-env-opaque:
+    env:
+      ENV_DUMPED: value
+      SET_DUMPED: value
+      EXPORT_DUMPED: value
+    steps:
+      - run: env > .env
+      - run: set
+      - run: export -p
+  whole-env-visible:
+    env:
+      EXPORT_VISIBLE_UNREAD: value
+    steps:
+      - run: export EXPORT_VISIBLE_UNREAD
+  python-key-clean:
+    env:
+      PY_WRITE_KEY_USED: value
+    steps:
+      - run: python scripts/write_environ_key.py
+  python-key-finding:
+    env:
+      PY_WRITE_KEY_UNREAD: value
+    steps:
+      - run: python scripts/write_environ_key_static.py
+  global-process-clean:
+    env:
+      JS_GLOBAL_USED: value
+    steps:
+      - run: node scripts/read-global-process.mjs
+  global-process-finding:
+    env:
+      JS_GLOBAL_UNREAD: value
+    steps:
+      - run: node scripts/read-global-process.mjs
+  matrix-and-outputs:
+    env:
+      MATRIX_USED: value
+      OUTPUT_USED: value
+      CONTAINER_ENV_UNREAD: value
+    outputs:
+      result: ${{ env.OUTPUT_USED }}
+    strategy:
+      matrix:
+        flavor: ${{ fromJSON(env.MATRIX_USED) }}
+    container:
+      image: node:20
+      env:
+        PASSED: ${{ env.MATRIX_USED }}
+    services:
+      cache:
+        image: redis
+        env:
+          SERVICE_PASSED: ${{ env.MATRIX_USED }}
+    steps:
+      - run: echo ok
+  inline-python:
+    env:
+      INLINE_PY_USED: value
+      INLINE_PY_UNREAD: value
+    steps:
+      - shell: python
+        run: |
+          import os
+          print(os.environ["INLINE_PY_USED"])

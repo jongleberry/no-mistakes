@@ -152,10 +152,30 @@ fn is_process_env(semantic: &Semantic<'_>, expression: &Expression<'_>) -> bool 
 }
 
 fn unshadowed_process(semantic: &Semantic<'_>, expression: &Expression<'_>) -> bool {
+    match expression.get_inner_expression() {
+        Expression::Identifier(ident) => {
+            process_binding(semantic, ident) == Some(ProcessBinding::Process)
+        }
+        Expression::StaticMemberExpression(member) => {
+            member.property.name == "process" && unshadowed_global_object(semantic, &member.object)
+        }
+        Expression::CallExpression(_) => bindings::requires_process(expression),
+        _ => false,
+    }
+}
+
+fn unshadowed_global_object(semantic: &Semantic<'_>, expression: &Expression<'_>) -> bool {
     let Expression::Identifier(ident) = expression.get_inner_expression() else {
         return false;
     };
-    process_binding(semantic, ident) == Some(ProcessBinding::Process)
+    if ident.name != "globalThis" && ident.name != "global" {
+        return false;
+    }
+    ident
+        .reference_id
+        .get()
+        .and_then(|reference| semantic.scoping().get_reference(reference).symbol_id())
+        .is_none()
 }
 
 #[cfg(test)]

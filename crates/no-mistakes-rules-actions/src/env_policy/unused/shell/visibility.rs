@@ -1,85 +1,7 @@
+use super::tables::{BASIC_TOOLS, BUILTINS, INTERPRETERS, KEYWORDS, SCRIPT_EXTENSIONS, SHELLS};
 use super::ScopeScan;
 use crate::download_integrity::words::{self, Word};
 use std::collections::BTreeSet;
-
-const BUILTINS: &[&str] = &[
-    ".",
-    ":",
-    "[",
-    "[[",
-    "alias",
-    "bg",
-    "break",
-    "builtin",
-    "cd",
-    "continue",
-    "declare",
-    "dirs",
-    "disown",
-    "echo",
-    "enable",
-    "eval",
-    "exit",
-    "export",
-    "fc",
-    "fg",
-    "getopts",
-    "hash",
-    "help",
-    "jobs",
-    "kill",
-    "let",
-    "local",
-    "logout",
-    "mapfile",
-    "popd",
-    "printf",
-    "pushd",
-    "pwd",
-    "read",
-    "readarray",
-    "readonly",
-    "return",
-    "set",
-    "shift",
-    "shopt",
-    "source",
-    "test",
-    "times",
-    "trap",
-    "type",
-    "typeset",
-    "ulimit",
-    "umask",
-    "unalias",
-    "unset",
-    "wait",
-    "true",
-    "false",
-    "select",
-    "coproc",
-];
-
-const KEYWORDS: &[&str] = &[
-    "if", "then", "else", "elif", "fi", "case", "esac", "for", "while", "until", "do", "done",
-    "in", "function", "{", "}", "!", "time",
-];
-
-const BASIC_TOOLS: &[&str] = &[
-    "basename", "cat", "chmod", "chown", "cp", "cut", "date", "dirname", "echo", "grep", "head",
-    "id", "ln", "ls", "mkdir", "mv", "printf", "pwd", "rm", "rmdir", "sleep", "sort", "tail",
-    "touch", "tr", "uname", "uniq", "wc", "whoami",
-];
-
-const SHELLS: &[&str] = &["bash", "sh", "zsh", "dash", "ash", "ksh", "mksh"];
-
-const INTERPRETERS: &[&str] = &[
-    "node", "ts-node", "tsx", "python", "python3", "ruby", "perl", "deno", "bun",
-];
-
-const SCRIPT_EXTENSIONS: &[&str] = &[
-    ".sh", ".bash", ".zsh", ".js", ".mjs", ".cjs", ".ts", ".mts", ".cts", ".py", ".rb", ".pl",
-];
 
 pub(super) fn collect_functions(script: &str) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
@@ -123,6 +45,11 @@ pub(super) fn scan_visibility(
     functions: &BTreeSet<String>,
 ) {
     let Some((name, at)) = words::command_at(&command.words) else {
+        if bare_env(&command.words) {
+            scan.hide(
+                "runs `env` without a program, which reads the entire environment, so environment readers cannot be proven absent",
+            );
+        }
         return;
     };
     if !literal(&name) {
@@ -152,7 +79,43 @@ pub(super) fn scan_visibility(
     unseen(&name, scan);
 }
 
+fn bare_env(words: &[Word]) -> bool {
+    const LEADING: &[&str] = &["!", "time", "command", "exec", "nohup"];
+    let mut index = 0;
+    while index < words.len() {
+        let text = words[index]
+            .text
+            .trim_start_matches(['(', '{'])
+            .trim_end_matches([')', '}']);
+        if text.is_empty() || words::is_assignment(&words[index].text) || LEADING.contains(&text) {
+            index += 1;
+            continue;
+        }
+        if text == "env" || text.ends_with("/env") {
+            return words[index + 1..]
+                .iter()
+                .all(|word| word.text.starts_with('-') || words::is_assignment(&word.text));
+        }
+        return false;
+    }
+    false
+}
+
 fn scan_shell_builtin(name: &str, command: &words::Command, at: usize, scan: &mut ScopeScan) {
+    if matches!(name, "set") && command.words.len() == at + 1 {
+        scan.hide(
+            "runs `set` without arguments, which reads the entire environment, so environment readers cannot be proven absent",
+        );
+        return;
+    }
+    if matches!(name, "export" | "declare" | "typeset")
+        && prints_environment(&command.words[at + 1..])
+    {
+        scan.hide(format!(
+            "runs `{name}` in a form that prints the entire environment, so environment readers cannot be proven absent"
+        ));
+        return;
+    }
     if !matches!(name, "." | "source") {
         return;
     }
@@ -163,6 +126,22 @@ fn scan_shell_builtin(name: &str, command: &words::Command, at: usize, scan: &mu
     if !literal(&operand.text) {
         scan.hide("sources a dynamic script, so environment readers cannot be proven absent");
     }
+}
+
+fn prints_environment(args: &[Word]) -> bool {
+    let operands = args
+        .iter()
+        .filter(|word| !word.text.starts_with('-'))
+        .count();
+    operands == 0
+        || args.iter().any(|word| {
+            word.text == "-p"
+                || word
+                    .text
+                    .strip_prefix('-')
+                    .filter(|body| !body.starts_with('-'))
+                    .is_some_and(|body| body.contains('p'))
+        })
 }
 
 fn first_operand(args: &[Word]) -> Option<&Word> {

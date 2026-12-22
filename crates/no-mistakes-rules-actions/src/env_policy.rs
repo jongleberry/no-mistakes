@@ -138,4 +138,6 @@ mod unused_powershell_tests;
 #[cfg(test)]
 mod unused_python_tests;
 #[cfg(test)]
+mod unused_review_tests;
+#[cfg(test)]
 mod unused_shell_tests;

@@ -4,12 +4,24 @@ mod invoke;
 pub(crate) use invoke::scan_invocations;
 
 pub(crate) fn scan_powershell_script(script: &str, scan: &mut ScopeScan) {
+    scan_powershell(script, scan, true);
+}
+
+/// Scans PowerShell environment reads without treating parse errors as opaque.
+/// Used when the runner operating system is unknown and the script may be bash.
+pub(crate) fn scan_powershell_script_lenient(script: &str, scan: &mut ScopeScan) {
+    scan_powershell(script, scan, false);
+}
+
+fn scan_powershell(script: &str, scan: &mut ScopeScan, strict: bool) {
     let Some((tree, source)) = parse(script) else {
-        scan.hide("PowerShell syntax cannot be parsed completely, so environment readers cannot be proven absent");
+        if strict {
+            scan.hide("PowerShell syntax cannot be parsed completely, so environment readers cannot be proven absent");
+        }
         return;
     };
     let root = tree.root_node();
-    if root.has_error() && has_non_comment_child(root) {
+    if strict && root.has_error() && has_non_comment_child(root) {
         scan.hide("PowerShell syntax cannot be parsed completely, so environment readers cannot be proven absent");
     }
     walk_variables(root, source.as_bytes(), scan);

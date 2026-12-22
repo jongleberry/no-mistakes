@@ -1,44 +1,20 @@
 use super::{expressions, mapping_key, python, shell, ScopeScan, TrackedFiles};
+use crate::run_scripts::run_default;
 use crate::workflow_script_paths::scripts::{scan_run_all, ScriptHitKind, WorkingDir};
 use serde_yaml::{Mapping, Value};
 
 mod files;
 mod js;
+mod runner;
 mod runtime;
+use runner::scan_default_shell;
 use runtime::{run_shell, working_dir, RunShell};
 
 pub(crate) fn scan_scope(owner: &Mapping, root: &Value, host: &dyn TrackedFiles) -> ScopeScan {
     let mut scan = ScopeScan::default();
-    for (_, value) in owner {
-        scan_expressions(value, &mut scan);
-    }
+    expressions::scan_mapping(owner, &mut scan);
     scan_runs(owner, root, host, &mut scan, 0);
     scan
-}
-
-pub(super) fn scan_expressions(value: &Value, scan: &mut ScopeScan) {
-    match value {
-        Value::String(text) => {
-            let (names, unknown) = expressions::env_reads(text);
-            for name in names {
-                scan.reader(name);
-            }
-            if unknown {
-                scan.hide("uses a dynamic or whole `env` expression, so environment readers cannot be proven absent");
-            }
-        }
-        Value::Sequence(items) => {
-            for item in items {
-                scan_expressions(item, scan);
-            }
-        }
-        Value::Mapping(mapping) => {
-            for (_, value) in mapping {
-                scan_expressions(value, scan);
-            }
-        }
-        _ => {}
-    }
 }
 
 fn scan_runs(
@@ -52,45 +28,62 @@ fn scan_runs(
         scan.hide("nested actions or reusable workflows exceed the analysis depth limit");
         return;
     }
-    let workflow_defaults = root
-        .as_mapping()
-        .and_then(|map| mapping_key(map, "defaults"));
-    for step in steps_in(owner) {
-        scan_step(step, workflow_defaults, host, scan, depth);
+    for (job, step) in steps_in(owner) {
+        scan_step(step, job, root, host, scan, depth);
     }
     for value in owner.values() {
         scan_nested_uses(value, host, scan, depth);
     }
 }
 
-fn steps_in(owner: &Mapping) -> Vec<&Mapping> {
+fn steps_in(owner: &Mapping) -> Vec<(Option<&Mapping>, &Mapping)> {
     let mut out = Vec::new();
     if owner.contains_key("run") {
-        out.push(owner);
+        out.push((None, owner));
     }
     if let Some(jobs) = mapping_key(owner, "jobs").and_then(Value::as_mapping) {
         for job in jobs.values().filter_map(Value::as_mapping) {
             if let Some(steps) = mapping_key(job, "steps").and_then(Value::as_sequence) {
-                out.extend(steps.iter().filter_map(Value::as_mapping));
+                out.extend(
+                    steps
+                        .iter()
+                        .filter_map(Value::as_mapping)
+                        .map(|step| (Some(job), step)),
+                );
             }
         }
     }
     if let Some(steps) = mapping_key(owner, "steps").and_then(Value::as_sequence) {
-        out.extend(steps.iter().filter_map(Value::as_mapping));
+        out.extend(
+            steps
+                .iter()
+                .filter_map(Value::as_mapping)
+                .map(|step| (Some(owner), step)),
+        );
     }
     if let Some(steps) = mapping_key(owner, "runs")
         .and_then(Value::as_mapping)
         .and_then(|runs| mapping_key(runs, "steps"))
         .and_then(Value::as_sequence)
     {
-        out.extend(steps.iter().filter_map(Value::as_mapping));
+        out.extend(
+            steps
+                .iter()
+                .filter_map(Value::as_mapping)
+                .map(|step| (None, step)),
+        );
     }
     out
 }
 
+fn default_str<'a>(owner: Option<&'a Mapping>, key: &str) -> Option<&'a str> {
+    run_default(owner?, key).and_then(Value::as_str)
+}
+
 fn scan_step(
     step: &Mapping,
-    workflow_defaults: Option<&Value>,
+    job: Option<&Mapping>,
+    root: &Value,
     host: &dyn TrackedFiles,
     scan: &mut ScopeScan,
     depth: usize,
@@ -98,29 +91,39 @@ fn scan_step(
     let Some(script) = mapping_key(step, "run").and_then(Value::as_str) else {
         return;
     };
+    let root_mapping = root.as_mapping();
     let shell = scalar(step, "shell")
-        .or_else(|| default_value(workflow_defaults, "shell"))
+        .or_else(|| default_str(job, "shell"))
+        .or_else(|| default_str(root_mapping, "shell"))
         .map(str::to_string);
-    match run_shell(shell.as_deref()) {
-        RunShell::Posix => shell::scan_posix_script(script, scan),
+    let powershell = match run_shell(shell.as_deref()) {
+        RunShell::Posix => {
+            shell::scan_posix_script(script, scan);
+            false
+        }
         RunShell::PowerShell => {
             shell::scan_powershell_script(script, scan);
             shell::scan_invocations(script, scan);
+            true
         }
-        RunShell::Default => {
-            shell::scan_posix_script(script, scan);
-            shell::scan_powershell_script(script, scan);
+        RunShell::Default => scan_default_shell(script, job, scan),
+        RunShell::Python => {
+            python::scan_source(script, scan);
+            false
         }
-        RunShell::Python => python::scan_source(script, scan),
-        RunShell::Opaque(name) => scan.hide(format!(
-            "uses shell `{name}`, whose environment-read syntax this check does not parse"
-        )),
-    }
+        RunShell::Opaque(name) => {
+            scan.hide(format!(
+                "uses shell `{name}`, whose environment-read syntax this check does not parse"
+            ));
+            false
+        }
+    };
     let dir = scalar(step, "working-directory")
-        .or_else(|| default_value(workflow_defaults, "working-directory"))
+        .or_else(|| default_str(job, "working-directory"))
+        .or_else(|| default_str(root_mapping, "working-directory"))
         .map(working_dir)
         .unwrap_or(WorkingDir::Known(String::new()));
-    if matches!(run_shell(shell.as_deref()), RunShell::PowerShell) {
+    if powershell {
         return;
     }
     for hit in scan_run_all(script, shell.as_deref(), dir) {
@@ -156,13 +159,7 @@ fn scalar<'a>(mapping: &'a Mapping, key: &str) -> Option<&'a str> {
     mapping_key(mapping, key).and_then(Value::as_str)
 }
 
-fn default_value<'a>(defaults: Option<&'a Value>, key: &str) -> Option<&'a str> {
-    defaults?
-        .as_mapping()
-        .and_then(|map| mapping_key(map, "run"))
-        .and_then(Value::as_mapping)
-        .and_then(|run| scalar(run, key))
-}
+pub(super) use super::expressions::scan_expressions;
 
 pub(crate) use js::scan_js;
 

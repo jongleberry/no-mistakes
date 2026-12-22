@@ -25,9 +25,14 @@ or list value is a mismatch. Names that appear only inside a `run:` string, and
 names that are not configured, are never reported.
 
 Set `unused` to opt in to unused-env analysis. The check reads `${{ env.NAME }}`
-expressions, shell and PowerShell variables in `run:` blocks, `with:` input
-values, and tracked scripts and local actions invoked in the variable's scope.
-JavaScript, Python, and shell files are parsed for environment reads. A name is
+expressions, `if:` conditions with or without `${{ }}`, shell and PowerShell
+variables in `run:` blocks, `with:` input values, and tracked scripts and
+local actions invoked in the variable's scope, including the `runs.pre` and
+`runs.post` entry points of local JavaScript actions. JavaScript, Python, and
+shell files are parsed for environment reads. `shell` and `working-directory`
+resolve from step to job to workflow defaults; when no shell is configured,
+the default is chosen from `runs-on` — bash on Linux and macOS, PowerShell on
+Windows — and an unknown runner falls back to whatever parses. A name is
 reported only when every command in scope is visible and none reads it.
 
 A command is visible when it is a shell builtin or keyword, a function defined
@@ -41,9 +46,11 @@ a remote action: the variable is not called unused, and the unanalyzable
 policy records why, naming the command. Remote actions, reusable workflows
 without analyzable tracked code, dynamic commands, unsupported languages,
 missing or untracked files, unparsable files, and dynamic whole-environment
-access are opaque the same way. Variables a shell reads itself (`BASH_ENV`,
-`ENV`, `PATH`, `IFS`, `HOME`, `PS4`, `SHELLOPTS` and the like) are never
-called unused. `unused.allow` names tools known to read a variable outside
+access are opaque the same way. So is a command that prints the whole
+environment — `env` with no program, `set` with no arguments, or `export`,
+`declare` or `typeset` with `-p` or no operands. Variables a shell reads
+itself (`BASH_ENV`, `ENV`, `PATH`, `IFS`, `HOME`, `PS4`, `SHELLOPTS` and the
+like) are never called unused. `unused.allow` names tools known to read a variable outside
 visible code; a variable that any step reads is already counted, so it never
 needs an `unused.allow` entry.
 

@@ -4,6 +4,7 @@ use crate::download_integrity::words::{self, Word};
 mod builtins;
 mod heredoc;
 mod nested;
+mod tables;
 mod visibility;
 use builtins::scan_variable_builtins;
 use heredoc::scan_heredoc_bodies;
@@ -148,4 +149,6 @@ pub(super) fn classify_braced(body: &str, scan: &mut ScopeScan) {
 }
 
 mod powershell;
-pub(crate) use powershell::{scan_invocations, scan_powershell_script};
+pub(crate) use powershell::{
+    scan_invocations, scan_powershell_script, scan_powershell_script_lenient,
+};

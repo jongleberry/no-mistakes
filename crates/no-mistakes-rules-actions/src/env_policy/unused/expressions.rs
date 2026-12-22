@@ -9,6 +9,13 @@ pub(crate) fn env_reads(text: &str) -> (Vec<String>, bool) {
     (names, unknown)
 }
 
+pub(crate) fn env_reads_bare_expression(text: &str) -> (Vec<String>, bool) {
+    let mut names = Vec::new();
+    let mut unknown = false;
+    scan_expression(text, &mut names, &mut unknown);
+    (names, unknown)
+}
+
 fn scan_expression(expression: &str, names: &mut Vec<String>, unknown: &mut bool) {
     let chars: Vec<char> = expression.chars().collect();
     let mut index = 0;
@@ -91,4 +98,54 @@ fn skip_quote(chars: &[char], mut index: usize) -> usize {
         }
     }
     index
+}
+
+use serde_yaml::{Mapping, Value};
+
+use super::ScopeScan;
+
+pub(super) fn scan_expressions(value: &Value, scan: &mut ScopeScan) {
+    match value {
+        Value::String(text) => {
+            let (names, unknown) = env_reads(text);
+            for name in names {
+                scan.reader(name);
+            }
+            if unknown {
+                scan.hide("uses a dynamic or whole `env` expression, so environment readers cannot be proven absent");
+            }
+        }
+        Value::Sequence(items) => {
+            for item in items {
+                scan_expressions(item, scan);
+            }
+        }
+        Value::Mapping(mapping) => scan_mapping(mapping, scan),
+        _ => {}
+    }
+}
+
+pub(super) fn scan_mapping(mapping: &Mapping, scan: &mut ScopeScan) {
+    for (key, value) in mapping {
+        if key.as_str() == Some("if") {
+            scan_if_value(value, scan);
+        }
+        scan_expressions(value, scan);
+    }
+}
+
+fn scan_if_value(value: &Value, scan: &mut ScopeScan) {
+    let Value::String(text) = value else {
+        return;
+    };
+    if text.contains("${{") {
+        return;
+    }
+    let (names, unknown) = env_reads_bare_expression(text);
+    for name in names {
+        scan.reader(name);
+    }
+    if unknown {
+        scan.hide("uses a dynamic or whole `env` expression, so environment readers cannot be proven absent");
+    }
 }

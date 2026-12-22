@@ -33,6 +33,8 @@ impl<'a> Visitor<'a> for PyScan<'_> {
                             "uses dynamic `os.environ` subscript access, so environment readers cannot be proven absent",
                         ),
                     }
+                } else {
+                    self.visit_expr(&subscript.slice);
                 }
                 return;
             }

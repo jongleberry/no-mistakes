@@ -81,7 +81,7 @@ fn import_is_process(semantic: &Semantic<'_>, declaration: oxc_semantic::NodeId)
             .is_some_and(|source| matches!(source, "process" | "node:process"))
 }
 
-fn requires_process(expression: &Expression<'_>) -> bool {
+pub(super) fn requires_process(expression: &Expression<'_>) -> bool {
     let Expression::CallExpression(call) = expression.get_inner_expression() else {
         return false;
     };

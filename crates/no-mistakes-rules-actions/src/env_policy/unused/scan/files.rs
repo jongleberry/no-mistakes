@@ -108,36 +108,13 @@ fn scan_yaml_value(
         match runs.get("using").and_then(Value::as_str) {
             Some("composite") => scan_runs(mapping, value, host, scan, depth + 1),
             Some(using) if using.starts_with("node") => {
-                let Some(main) = runs.get("main").and_then(Value::as_str) else {
-                    scan.hide(format!(
-                        "JavaScript action `{path}` does not declare a literal runs.main"
-                    ));
-                    return;
-                };
                 let base = path
                     .rsplit_once('/')
                     .map(|(base, _)| base)
                     .unwrap_or_default();
-                let raw = if base.is_empty() {
-                    main.to_string()
-                } else {
-                    format!("{base}/{main}")
-                };
-                let Some(script) =
-                    crate::workflow_script_paths::scripts::resolve_rel_path("", &raw)
-                else {
-                    scan.hide(format!(
-                        "JavaScript action `{path}` declares runs.main outside the repository"
-                    ));
-                    return;
-                };
-                scan_file(
-                    &script,
-                    host,
-                    scan,
-                    depth + 1,
-                    &WorkingDir::Known(String::new()),
-                );
+                for entry in ["pre", "main", "post"] {
+                    scan_js_entry(runs, entry, base, path, host, scan, depth);
+                }
             }
             Some(using) => scan.hide(format!(
                 "action `{path}` uses unsupported runtime `{using}`"
@@ -147,6 +124,49 @@ fn scan_yaml_value(
         return;
     }
     scan_runs(mapping, value, host, scan, depth + 1);
+}
+
+fn scan_js_entry(
+    runs: &serde_yaml::Mapping,
+    entry: &str,
+    base: &str,
+    path: &str,
+    host: &dyn TrackedFiles,
+    scan: &mut ScopeScan,
+    depth: usize,
+) {
+    let Some(value) = runs.get(entry) else {
+        if entry == "main" {
+            scan.hide(format!(
+                "JavaScript action `{path}` does not declare a literal runs.main"
+            ));
+        }
+        return;
+    };
+    let Some(main) = value.as_str() else {
+        scan.hide(format!(
+            "JavaScript action `{path}` does not declare a literal runs.{entry}"
+        ));
+        return;
+    };
+    let raw = if base.is_empty() {
+        main.to_string()
+    } else {
+        format!("{base}/{main}")
+    };
+    let Some(script) = crate::workflow_script_paths::scripts::resolve_rel_path("", &raw) else {
+        scan.hide(format!(
+            "JavaScript action `{path}` declares runs.{entry} outside the repository"
+        ));
+        return;
+    };
+    scan_file(
+        &script,
+        host,
+        scan,
+        depth + 1,
+        &WorkingDir::Known(String::new()),
+    );
 }
 
 fn is_shell(path: &str) -> bool {

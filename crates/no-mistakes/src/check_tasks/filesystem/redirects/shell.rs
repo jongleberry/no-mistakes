@@ -43,5 +43,20 @@ pub(super) fn run<'a>(
             id == rules::BASH_EMPTY_ARRAY_NOUNSET
         });
     }
+    if remaining.rule_configured(rules::GH_API_ARGUMENT_SAFETY) {
+        diagnostics.append(no_mistakes::perf_trace::rule(
+            "analysis.filesystem_rules.gh-api-argument-safety",
+            || {
+                rules::gh_api_argument_safety::diagnostics_with_files_and_sources(
+                    root,
+                    &remaining,
+                    files,
+                    &prepared.sources,
+                    defer_suppression,
+                )
+            },
+        )?);
+        super::super::handled::mark(remaining.to_mut(), |id| id == rules::GH_API_ARGUMENT_SAFETY);
+    }
     Ok((remaining, diagnostics))
 }

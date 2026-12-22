@@ -1,0 +1,9 @@
+name: GhApiComposite
+description: Composite fixture for gh-api-argument-safety
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: gh api repos/a/b/issues?page=2
+    - shell: bash
+      run: gh api "repos/a/b/issues?page=2"

@@ -1,0 +1,6 @@
+version: 2
+rules:
+  - rule: gh-api-argument-safety
+    scope: repository
+    options:
+      unanalyzable: report

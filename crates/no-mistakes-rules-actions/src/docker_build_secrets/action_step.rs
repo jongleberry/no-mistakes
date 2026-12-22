@@ -83,27 +83,34 @@ pub fn check_workflow_yaml(
     state.diagnostics
 }
 
+pub(crate) fn composite_steps<'a>(
+    root: &'a serde_yaml::Mapping,
+    document: &'a Document,
+    root_id: Option<usize>,
+) -> Option<(&'a [Value], Option<&'a [usize]>)> {
+    let runs = mapping_get(root, "runs").and_then(Value::as_mapping)?;
+    if !mapping_get(runs, "using")
+        .and_then(Value::as_str)
+        .is_some_and(|u| u.eq_ignore_ascii_case("composite"))
+    {
+        return None;
+    }
+    let steps = mapping_get(runs, "steps").and_then(Value::as_sequence)?;
+    let steps_seq = root_id
+        .and_then(|id| document.field(id, "runs"))
+        .and_then(|id| document.field(id, "steps"))
+        .and_then(|id| document.sequence(id));
+    Some((steps, steps_seq))
+}
+
 fn check_composite_steps(
     state: &mut YamlScan<'_>,
     root: &serde_yaml::Mapping,
     root_id: Option<usize>,
 ) {
-    let Some(runs) = mapping_get(root, "runs").and_then(Value::as_mapping) else {
+    let Some((steps, steps_seq)) = composite_steps(root, state.document, root_id) else {
         return;
     };
-    if !mapping_get(runs, "using")
-        .and_then(Value::as_str)
-        .is_some_and(|u| u.eq_ignore_ascii_case("composite"))
-    {
-        return;
-    }
-    let Some(steps) = mapping_get(runs, "steps").and_then(Value::as_sequence) else {
-        return;
-    };
-    let steps_seq = root_id
-        .and_then(|id| state.document.field(id, "runs"))
-        .and_then(|id| state.document.field(id, "steps"))
-        .and_then(|id| state.document.sequence(id));
     let defaults = RunDefaults {
         shell: None,
         workdir: None,

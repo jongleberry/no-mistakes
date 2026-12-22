@@ -252,16 +252,14 @@ fn lang_route_domain_helpers_cover_glob_aliases_and_handler_shapes() {
         &other,
         "App::UsersController"
     ));
-    assert!(import_reaches_module(
-        "controllers.views",
-        "controllers.views",
-        "UserView"
-    ));
-    assert!(import_reaches_module(
-        "pkg/views",
-        "other/views",
-        "UserView"
-    ));
+    assert_eq!(
+        import_reaches_module("controllers.views", "controllers.views", "UserView"),
+        (true, true)
+    );
+    assert_eq!(
+        import_reaches_module("pkg/views", "other/views", "UserView"),
+        (true, true)
+    );
 
     let skipped = LangFileFacts {
         path: PathBuf::from("/repo/models/users.py"),
@@ -298,7 +296,7 @@ fn lang_route_domain_helpers_cover_glob_aliases_and_handler_shapes() {
     );
 }
 
-fn import_reaches_module(import: &str, module: &str, reference: &str) -> bool {
+fn import_reaches_module(import: &str, module: &str, reference: &str) -> (bool, bool) {
     let file = LangFileFacts {
         imports: vec![import.into()],
         ..Default::default()
@@ -318,25 +316,28 @@ fn import_reaches_module(import: &str, module: &str, reference: &str) -> bool {
         &PathInterner::new(),
         None,
     );
-    assert_eq!(
-        edges.iter().any(|(from, to, kind)| {
-            *kind == EdgeKind::RustUse
-                && from.as_file() == Some(Path::new("source.rs"))
-                && to.as_file() == Some(Path::new("target.rs"))
-        }),
-        reaches
-    );
-    reaches
+    let emitted = edges.iter().any(|(from, to, kind)| {
+        *kind == EdgeKind::RustUse
+            && from.as_file() == Some(Path::new("source.rs"))
+            && to.as_file() == Some(Path::new("target.rs"))
+    });
+    (reaches, emitted)
 }
 
 #[test]
 fn reference_imports_preserve_qualification_boundaries() {
-    assert!(import_reaches_module("a.b.c.d", "a.b", "other"));
-    assert!(!import_reaches_module("a.bc.d", "a.b", "other"));
-    assert!(import_reaches_module("a/b/c", "a", "b/c"));
-    assert!(!import_reaches_module("a/b/c", "a", "c"));
-    assert!(import_reaches_module("leaf", "other", "leaf"));
-    assert!(import_reaches_module(".", "..", "leaf"));
+    assert_eq!(
+        import_reaches_module("a.b.c.d", "a.b", "other"),
+        (true, true)
+    );
+    assert_eq!(
+        import_reaches_module("a.bc.d", "a.b", "other"),
+        (false, false)
+    );
+    assert_eq!(import_reaches_module("a/b/c", "a", "b/c"), (true, true));
+    assert_eq!(import_reaches_module("a/b/c", "a", "c"), (false, false));
+    assert_eq!(import_reaches_module("leaf", "other", "leaf"), (true, true));
+    assert_eq!(import_reaches_module(".", "..", "leaf"), (true, true));
 }
 
 #[test]

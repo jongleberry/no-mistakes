@@ -9,6 +9,9 @@ pub(crate) struct Shape<'a> {
     pub(crate) binds: Vec<Option<String>>,
     pub(crate) text: Option<&'a [super::super::text::Text]>,
     pub(crate) generated: Option<Generated>,
+    /// The resolved SQLx function behind this query origin. `None` is a
+    /// QueryBuilder execution, which has no SQLx function name.
+    pub(crate) callee: Option<String>,
 }
 
 pub(crate) fn record(
@@ -34,7 +37,7 @@ pub(crate) fn record(
         calls.executions.push(RustSqlExecution {
             line: waited.span().start().line as u32,
             execution_range: (range.start as u32, end),
-            callee: "query".to_string(),
+            callee: shape.callee.clone(),
             sql_text: rendered.sql,
             dynamic: rendered.dynamic,
             identifier_origins: rendered.origins,

@@ -8,7 +8,10 @@ use syn::{
 mod bindings;
 pub mod call_sites;
 mod callee;
+mod collector;
 mod execute;
+#[cfg(test)]
+mod execution_callee_tests;
 mod literals;
 mod macros;
 #[cfg(test)]
@@ -21,6 +24,8 @@ mod text_composition_tests;
 mod text_format_opaque_tests;
 #[cfg(test)]
 mod text_format_tests;
+#[cfg(test)]
+mod text_input_type_tests;
 #[cfg(test)]
 mod text_mutation_tests;
 
@@ -41,7 +46,7 @@ pub fn parsed_calls(file: &syn::File) -> syn::Result<Vec<EmbeddedSqlCall>> {
 /// Calls exactly as collected on every execution path, plus the per-execution
 /// rendered text and identifier origins read only by the unbounded-identifier rule.
 pub fn parsed_file(file: &syn::File) -> syn::Result<RustSqlFile> {
-    let mut collector = Collector {
+    let mut collector = collector::Collector {
         bindings: bindings::Bindings::collect(&file.items),
         locals: Vec::new(),
         calls: Vec::new(),
@@ -60,138 +65,6 @@ pub fn parsed_file(file: &syn::File) -> syn::Result<RustSqlFile> {
 pub struct RustSqlFile {
     pub calls: Vec<EmbeddedSqlCall>,
     pub executions: Vec<crate::RustSqlExecution>,
-}
-
-struct Collector {
-    bindings: bindings::Bindings,
-    locals: Vec<bindings::Bindings>,
-    calls: Vec<EmbeddedSqlCall>,
-}
-
-impl Collector {
-    fn resolve(&self, path: &RustPath, is_macro: bool) -> Option<String> {
-        resolve(&self.bindings, &self.locals, path, is_macro)
-    }
-
-    fn in_scope(&mut self, bindings: bindings::Bindings, visit: impl FnOnce(&mut Self)) {
-        self.locals.push(bindings);
-        visit(self);
-        self.locals.pop();
-    }
-
-    fn record(
-        &mut self,
-        callee: String,
-        site: &impl Spanned,
-        literal: Option<super::literal_sql::LiteralSql>,
-    ) {
-        let span = site.span();
-        let range = span.byte_range();
-        let (sql_text, sql_source_positions) = literal
-            .map(|literal| (Some(literal.text), literal.positions))
-            .unwrap_or_default();
-        self.calls.push(EmbeddedSqlCall {
-            execution_range: (range.start as u32, range.end as u32),
-            line: span.start().line as u32,
-            callee,
-            kind: if sql_text.is_some() {
-                EmbeddedSqlKind::Inline
-            } else {
-                EmbeddedSqlKind::Dynamic
-            },
-            sql_text,
-            sql_source_positions,
-            ..Default::default()
-        });
-    }
-}
-
-impl<'ast> Visit<'ast> for Collector {
-    fn visit_item_mod(&mut self, module: &'ast ItemMod) {
-        let Some((_, items)) = &module.content else {
-            return;
-        };
-        let nested = self.bindings.nested(items, &self.locals);
-        let outer = std::mem::replace(&mut self.bindings, nested);
-        let locals = std::mem::take(&mut self.locals);
-        syn::visit::visit_item_mod(self, module);
-        self.locals = locals;
-        self.bindings = outer;
-    }
-
-    fn visit_item_fn(&mut self, item: &'ast ItemFn) {
-        self.in_scope(
-            bindings::Bindings::function(&item.sig, &item.block),
-            |visitor| {
-                syn::visit::visit_item_fn(visitor, item);
-            },
-        );
-    }
-
-    fn visit_item_impl(&mut self, item: &'ast ItemImpl) {
-        self.in_scope(bindings::Bindings::generics(&item.generics), |visitor| {
-            syn::visit::visit_item_impl(visitor, item);
-        });
-    }
-
-    fn visit_item_trait(&mut self, item: &'ast ItemTrait) {
-        self.in_scope(bindings::Bindings::generics(&item.generics), |visitor| {
-            syn::visit::visit_item_trait(visitor, item);
-        });
-    }
-
-    fn visit_impl_item_fn(&mut self, item: &'ast ImplItemFn) {
-        self.in_scope(
-            bindings::Bindings::function(&item.sig, &item.block),
-            |visitor| {
-                syn::visit::visit_impl_item_fn(visitor, item);
-            },
-        );
-    }
-
-    fn visit_trait_item_fn(&mut self, item: &'ast TraitItemFn) {
-        if let Some(body) = &item.default {
-            self.in_scope(bindings::Bindings::function(&item.sig, body), |visitor| {
-                syn::visit::visit_trait_item_fn(visitor, item);
-            });
-        }
-    }
-
-    fn visit_expr_closure(&mut self, closure: &'ast ExprClosure) {
-        self.in_scope(bindings::Bindings::closure(closure), |visitor| {
-            syn::visit::visit_expr_closure(visitor, closure);
-        });
-    }
-
-    fn visit_expr_call(&mut self, call: &'ast ExprCall) {
-        if let Some(path) = callee::path(&call.func) {
-            if let Some(executor) = self.resolve(path, false).filter(|name| function_name(name)) {
-                self.record(
-                    executor,
-                    call,
-                    call.args
-                        .first()
-                        .and_then(|expr| literals::parse(expr, false)),
-                );
-            }
-        }
-        syn::visit::visit_expr_call(self, call);
-    }
-
-    fn visit_macro(&mut self, invocation: &'ast Macro) {
-        if let Some((executor, sql)) = self
-            .resolve(&invocation.path, true)
-            .and_then(|name| macros::argument(&name, invocation).map(|sql| (name, sql)))
-        {
-            self.record(
-                executor,
-                invocation,
-                sql.as_ref().and_then(|expr| literals::parse(expr, true)),
-            );
-        } else {
-            macros::visit_inputs(self, invocation);
-        }
-    }
 }
 
 fn resolve(

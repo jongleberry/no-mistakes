@@ -2,8 +2,10 @@ mod apply;
 mod builder;
 mod control;
 mod deferred;
+mod helper_evaluate;
 mod helpers;
 mod index;
+mod input_type;
 mod join;
 mod loops;
 mod mutations;
@@ -143,6 +145,7 @@ impl Flow<'_> {
                     id,
                     index: parameter,
                     name: name.to_string(),
+                    ty: input_type::input_type(&pat.ty),
                 },
                 other => other,
             };

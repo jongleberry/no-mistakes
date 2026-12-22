@@ -346,7 +346,7 @@ fn edges_keep_a_proof_only_for_a_resolved_awaited_executor() {
 
 #[test]
 fn uncertain_control_flow_does_not_clear_a_lock_or_hide_an_execution() {
-    use super::super::{bindings::Bindings, Collector};
+    use super::super::{bindings::Bindings, collector::Collector};
     use syn::visit::Visit;
     let source = include_str!("../../../../../../fixtures/postgres/sqlx-execution/control.rs");
     let file = syn::parse_file(source).unwrap();
@@ -427,7 +427,7 @@ fn uncertain_control_flow_does_not_clear_a_lock_or_hide_an_execution() {
 
 #[test]
 fn origin_and_candidate_work_scales_with_executions() {
-    use super::super::{bindings::Bindings, Collector};
+    use super::super::{bindings::Bindings, collector::Collector};
     use syn::visit::Visit;
     fn measure(source: &str, count: usize) -> usize {
         let file = syn::parse_file(source).unwrap();

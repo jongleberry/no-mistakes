@@ -67,6 +67,7 @@ fn disagree(left: &Handle, right: &Handle) -> Handle {
             query.starts.dedup();
             query.binds = merge_binds(&a.binds, &b.binds);
             query.texts = merge_texts(&a.texts, &b.texts);
+            query.callees.extend(b.callees.clone());
             query.generated.extend(b.generated.clone());
             return Handle::Query(query);
         }

@@ -1,4 +1,5 @@
 use super::helpers;
+use super::input_type::InputType;
 use super::origin::{self, built};
 use crate::prepared::rust_sql::resolve;
 use std::collections::BTreeMap;
@@ -26,6 +27,7 @@ pub(super) enum Handle {
         id: u32,
         index: usize,
         name: String,
+        ty: InputType,
     },
     Value {
         id: u32,

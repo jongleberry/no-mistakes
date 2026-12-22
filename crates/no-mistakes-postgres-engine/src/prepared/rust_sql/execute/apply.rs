@@ -61,6 +61,7 @@ pub(super) fn note_await(
                 binds: found.binds.clone(),
                 text: found.texts.get(start).map(Vec::as_slice),
                 generated: found.generated.get(start).copied(),
+                callee: found.callees.get(start).cloned().flatten(),
             },
             waited,
             function,

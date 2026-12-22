@@ -53,11 +53,16 @@ pub(crate) fn render(text: &Text) -> Option<Rendered> {
 fn origin(placeholder: u32, source: &Source) -> Option<EmbeddedSqlIdentifierOrigin> {
     match source {
         Source::Unknown => None,
-        Source::Parameter { name, .. } => Some(EmbeddedSqlIdentifierOrigin {
+        Source::Parameter {
+            name,
+            bounded: false,
+            ..
+        } => Some(EmbeddedSqlIdentifierOrigin {
             placeholder,
             target: name.clone(),
             kind: EmbeddedSqlIdentifierOriginKind::Parameter,
         }),
+        Source::Parameter { bounded: true, .. } => None,
         Source::Environment { key } => Some(EmbeddedSqlIdentifierOrigin {
             placeholder,
             target: key.as_ref().map_or_else(

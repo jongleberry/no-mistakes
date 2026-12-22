@@ -25,8 +25,14 @@ enum Part {
 #[derive(Clone, PartialEq, Eq)]
 enum Source {
     Unknown,
-    Parameter { index: usize, name: String },
-    Environment { key: Option<String> },
+    Parameter {
+        index: usize,
+        name: String,
+        bounded: bool,
+    },
+    Environment {
+        key: Option<String>,
+    },
 }
 
 impl Text {
@@ -70,7 +76,11 @@ impl Text {
             match part {
                 Part::Literal(literal) => out.parts.push(Part::Literal(literal.clone())),
                 Part::Bind(identity) => out.parts.push(Part::Bind(identity.clone())),
-                Part::Hole(Source::Parameter { index, .. }) => {
+                Part::Hole(Source::Parameter {
+                    index,
+                    bounded: false,
+                    ..
+                }) => {
                     let replacement = args
                         .iter()
                         .nth(*index)

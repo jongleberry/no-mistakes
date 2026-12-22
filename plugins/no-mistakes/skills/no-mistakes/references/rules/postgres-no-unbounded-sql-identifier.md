@@ -736,6 +736,14 @@ silent. Use a validator that returns the bounded value before composing SQL;
 the TypeScript validator and closed-registry proofs do not inspect Rust helper
 bodies. Unparseable Rust files appear in `incomplete`.
 
+A parameter typed as a Rust integer or `bool` is bounded, as the TypeScript
+side treats `number`: the rendered value is digits or `true`/`false` only.
+Plain references and `Option` layers around those types keep the same bound;
+`String`, `&str`, and unreadable types stay reported. `executorNames` filters
+the SQLx function behind each execution across direct calls, inline macros,
+and same-file helpers. A `QueryBuilder` execution has no SQLx function name,
+so `executorNames` cannot select or exclude it: it is always analyzed.
+
 ## Options and defaults
 
 The loader rejects unknown keys in `identifierValidators` and

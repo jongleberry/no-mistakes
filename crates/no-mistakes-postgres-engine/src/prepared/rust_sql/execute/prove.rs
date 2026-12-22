@@ -14,6 +14,9 @@ pub(super) struct Query {
     pub starts: Vec<u32>,
     pub binds: Vec<Option<String>>,
     pub texts: BTreeMap<u32, Vec<super::text::Text>>,
+    /// The resolved SQLx function behind each query origin. `None` is a
+    /// QueryBuilder execution, which has no SQLx function name.
+    pub callees: BTreeMap<u32, Option<String>>,
     pub generated: BTreeMap<u32, Generated>,
     // A single known start can still compete with an unrecognized builder.
     pub unknown_alternative: bool,
@@ -25,11 +28,17 @@ pub(super) struct Generated {
     pub line: u32,
 }
 
-fn single(start: u32, binds: Vec<Option<String>>, text: Option<super::text::Text>) -> Query {
+fn single(
+    start: u32,
+    binds: Vec<Option<String>>,
+    text: Option<super::text::Text>,
+    callee: Option<String>,
+) -> Query {
     Query {
         starts: vec![start],
         binds,
         texts: text.into_iter().map(|text| (start, vec![text])).collect(),
+        callees: [(start, callee)].into_iter().collect(),
         generated: BTreeMap::new(),
         unknown_alternative: false,
     }
@@ -52,15 +61,26 @@ pub(super) fn origins(
             let text = macros::argument(&name, invocation)
                 .and_then(|sql| sql)
                 .map(|expr| super::text::expression(scopes, &expr));
-            Some(single(*start, idents(scopes, &chain.binds), text))
+            Some(single(
+                *start,
+                idents(scopes, &chain.binds),
+                text,
+                Some(name),
+            ))
         }
         Root::Sql { .. } => None,
         Root::Call { start, path, args } => {
             if resolved(bindings, locals, path, false) {
+                let name = resolve(bindings, locals, path, false)?;
                 let text = args
                     .first()
                     .map(|expr| super::text::expression(scopes, expr));
-                return Some(single(*start, idents(scopes, &chain.binds), text));
+                return Some(single(
+                    *start,
+                    idents(scopes, &chain.binds),
+                    text,
+                    Some(name),
+                ));
             }
             let name = path.get_ident()?;
             if locals.iter().any(|scope| scope.shadows(&name.to_string()))
@@ -85,7 +105,7 @@ pub(super) fn origins(
                 .text
                 .as_ref()
                 .map(|text| text.instantiate(scopes, args));
-            Some(single(returned.start, binds, text))
+            Some(single(returned.start, binds, text, returned.callee.clone()))
         }
         Root::Builder {
             start,
@@ -98,7 +118,7 @@ pub(super) fn origins(
             };
             let mut binds = builder.text.bind_identities();
             binds.extend(idents(scopes, &chain.binds));
-            let mut query = single(*start, binds, Some(builder.text.clone()));
+            let mut query = single(*start, binds, Some(builder.text.clone()), None);
             query.generated.insert(
                 *start,
                 Generated {

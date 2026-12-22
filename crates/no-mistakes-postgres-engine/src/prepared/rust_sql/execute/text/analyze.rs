@@ -103,8 +103,14 @@ pub(crate) fn composition(scopes: &[BTreeMap<String, Handle>], expr: &Expr) -> O
 pub(crate) fn named(scopes: &[BTreeMap<String, Handle>], name: &str) -> Text {
     match scope::lookup(scopes, name) {
         Some(Handle::Text(text)) => text,
-        Some(Handle::Input { index, name, .. }) => Text {
-            parts: vec![Part::Hole(Source::Parameter { index, name })],
+        Some(Handle::Input {
+            index, name, ty, ..
+        }) => Text {
+            parts: vec![Part::Hole(Source::Parameter {
+                index,
+                name,
+                bounded: ty.bounded(),
+            })],
         },
         _ => Text::unknown(),
     }

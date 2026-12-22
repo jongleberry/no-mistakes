@@ -154,7 +154,10 @@ pub struct RustSqlExecution {
     pub line: u32,
     #[doc(hidden)]
     pub execution_range: (u32, u32),
-    pub callee: String,
+    /// The resolved SQLx function behind this execution. `None` is a QueryBuilder
+    /// execution: it has no SQLx function name, so `executorNames` cannot select
+    /// or exclude it and it stays selected for every profile.
+    pub callee: Option<String>,
     pub sql_text: String,
     #[doc(hidden)]
     pub dynamic: bool,

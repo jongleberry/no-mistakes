@@ -8,6 +8,8 @@ pub(super) struct Returned {
     pub start: u32,
     pub binds: Vec<Bind>,
     pub text: Option<super::text::Text>,
+    /// The SQLx function the helper's own query root calls.
+    pub callee: Option<String>,
 }
 
 #[derive(Clone)]
@@ -62,21 +64,22 @@ fn returned_query(
     let params = parameters(signature);
     let mut scopes = vec![params
         .iter()
-        .map(|(index, name)| {
+        .map(|(index, name, ty)| {
             (
                 name.clone(),
                 super::scope::Handle::Input {
                     id: *index as u32,
                     index: *index,
                     name: name.clone(),
+                    ty: *ty,
                 },
             )
         })
         .collect()];
     for statement in prefix {
-        evaluate(&mut scopes, statement);
+        super::helper_evaluate::evaluate(&mut scopes, statement);
     }
-    let (start, text) = match &built.root {
+    let (start, text, callee) = match &built.root {
         origin::Root::Sql {
             start,
             path,
@@ -85,15 +88,16 @@ fn returned_query(
             let name = resolve(bindings, locals, path, true)?;
             let sql = macros::argument(&name, invocation).and_then(|sql| sql)?;
             let text = super::text::expression(&scopes, &sql);
-            (*start, Some(text))
+            (*start, Some(text), Some(name))
         }
         origin::Root::Call { start, path, args }
             if resolve(bindings, locals, path, false).is_some_and(|name| known_sql(&name)) =>
         {
+            let name = resolve(bindings, locals, path, false)?;
             let text = args
                 .first()
                 .map(|expr| super::text::expression(&scopes, expr));
-            (*start, text)
+            (*start, text, Some(name))
         }
         _ => return None,
     };
@@ -112,12 +116,19 @@ fn returned_query(
         .map(|bind| match bind.and_then(path_ident) {
             Some(name) if !invalidated.contains(&name) => params
                 .iter()
-                .find_map(|(index, parameter)| (parameter == &name).then_some(Bind::Param(*index)))
+                .find_map(|(index, parameter, _)| {
+                    (parameter == &name).then_some(Bind::Param(*index))
+                })
                 .unwrap_or(Bind::Fixed(None)),
             _ => Bind::Fixed(None),
         })
         .collect();
-    Some(Returned { start, binds, text })
+    Some(Returned {
+        start,
+        binds,
+        text,
+        callee,
+    })
 }
 
 pub(super) fn known_sql(name: &str) -> bool {
@@ -128,7 +139,7 @@ pub(super) fn known_sql(name: &str) -> bool {
         )
 }
 
-fn parameters(signature: &Signature) -> Vec<(usize, String)> {
+fn parameters(signature: &Signature) -> Vec<(usize, String, super::input_type::InputType)> {
     let mut position = 0usize;
     signature
         .inputs
@@ -137,7 +148,7 @@ fn parameters(signature: &Signature) -> Vec<(usize, String)> {
             FnArg::Typed(pat) => {
                 let index = position;
                 position += 1;
-                pat_name(&pat.pat).map(|name| (index, name))
+                pat_name(&pat.pat).map(|name| (index, name, super::input_type::input_type(&pat.ty)))
             }
             FnArg::Receiver(_) => None,
         })
@@ -152,60 +163,10 @@ fn pat_name(pattern: &Pat) -> Option<String> {
     }
 }
 
-fn path_ident(expr: &Expr) -> Option<String> {
+pub(super) fn path_ident(expr: &Expr) -> Option<String> {
     match expr {
         Expr::Path(path) => path.path.get_ident().map(|ident| ident.to_string()),
         Expr::Paren(inner) => path_ident(&inner.expr),
         _ => None,
-    }
-}
-
-/// Statements before the returned query count for its SQL text exactly as they
-/// already do for its binds. A plain reassignment takes its new value, a
-/// rebinding through a match over literals takes those values, and anything
-/// else that writes a name makes that name opaque.
-fn evaluate(scopes: &mut [BTreeMap<String, super::scope::Handle>], statement: &Stmt) {
-    match statement {
-        Stmt::Local(local) => {
-            let Some(name) = super::scope::pat_ident(&local.pat) else {
-                return invalidate(scopes, statement);
-            };
-            let Some(init) = &local.init else {
-                return invalidate(scopes, statement);
-            };
-            let name = name.to_string();
-            super::scope::insert(scopes, &name, text_handle(scopes, &init.expr));
-        }
-        Stmt::Expr(Expr::Assign(assign), _) => {
-            let Some(name) = path_ident(&assign.left) else {
-                return invalidate(scopes, statement);
-            };
-            let handle = text_handle(scopes, &assign.right);
-            super::scope::replace(scopes, &name, handle);
-        }
-        _ => invalidate(scopes, statement),
-    }
-}
-
-fn text_handle(
-    scopes: &[BTreeMap<String, super::scope::Handle>],
-    expr: &Expr,
-) -> super::scope::Handle {
-    if let Some(name) = path_ident(expr) {
-        if let Some(handle) = super::scope::lookup(scopes, &name) {
-            return handle;
-        }
-    }
-    if let Some(text) = super::text::composition(scopes, expr) {
-        return super::scope::Handle::Text(text);
-    }
-    super::scope::Handle::Unknown
-}
-
-fn invalidate(scopes: &mut [BTreeMap<String, super::scope::Handle>], statement: &Stmt) {
-    let mut names = super::mutations::Names::default();
-    names.preceding(statement);
-    for name in names.iter() {
-        super::scope::insert(scopes, &name.to_string(), super::scope::Handle::Unknown);
     }
 }

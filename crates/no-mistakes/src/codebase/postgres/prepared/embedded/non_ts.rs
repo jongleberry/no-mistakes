@@ -72,8 +72,21 @@ pub(super) fn prepare_file(
     out: &mut PreparedPostgresFacts,
 ) -> anyhow::Result<Arc<EmbeddedSqlFileFacts>> {
     let calls = input.cache.get_or_init(|| extract(input, out));
+    // Executor selection applies to executions exactly as it does to the
+    // ordinary calls in `select`. A QueryBuilder execution has no SQLx function
+    // name (`callee` is `None`): nothing in `executorNames` could ever name it,
+    // so it stays selected for every profile rather than vanishing silently.
     let executions = match calls.as_ref() {
-        Ok(Ok(NonTsCalls::Embedded(_, _, executions))) => executions.clone(),
+        Ok(Ok(NonTsCalls::Embedded(_, _, executions))) => executions
+            .iter()
+            .filter(|execution| {
+                execution
+                    .callee
+                    .as_ref()
+                    .is_none_or(|callee| profile.executor_names.contains(callee))
+            })
+            .cloned()
+            .collect(),
         _ => Vec::new(),
     };
     let (calls, parsed_ok, syntax_names) = match calls.as_ref() {

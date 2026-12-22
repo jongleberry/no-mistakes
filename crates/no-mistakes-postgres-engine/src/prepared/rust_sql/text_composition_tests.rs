@@ -10,11 +10,13 @@ fn executions(source: &str) -> Vec<crate::RustSqlExecution> {
 fn helper_composition_keeps_every_callers_own_origins() {
     let found = executions(
         r#"
-        fn load(table: &str) -> impl Sized {
-            sqlx::query(format!("SELECT * FROM {}", table))
+        fn load<'q>(sql: &'q str) -> sqlx::query::Query<'q, sqlx::Postgres, sqlx::postgres::PgArguments> {
+            sqlx::query(sql)
         }
         async fn run(db: &sqlx::PgPool, outer: &str) -> Result<(), sqlx::Error> {
-            load(outer).execute(db).await?; load("fixture_table").execute(db).await?;
+            let outer_sql = format!("SELECT * FROM {}", outer);
+            load(outer_sql.as_str()).execute(db).await?;
+            load("SELECT * FROM fixture_table").execute(db).await?;
             Ok(())
         }
         "#,
@@ -28,11 +30,12 @@ fn helper_composition_keeps_every_callers_own_origins() {
 fn helper_parameter_positions_include_non_ident_patterns() {
     let found = executions(
         r#"
-        fn load((_first,): (&str,), table: &str) -> impl Sized {
-            sqlx::query(format!("SELECT * FROM {}", table))
+        fn load<'q>((_first,): (&str,), sql: &'q str) -> sqlx::query::Query<'q, sqlx::Postgres, sqlx::postgres::PgArguments> {
+            sqlx::query(sql)
         }
         async fn run(db: &sqlx::PgPool, outer: &str, first: &str) -> Result<(), sqlx::Error> {
-            load((first,), outer).execute(db).await?;
+            let outer_sql = format!("SELECT * FROM {}", outer);
+            load((first,), outer_sql.as_str()).execute(db).await?;
             Ok(())
         }
         "#,
@@ -85,15 +88,16 @@ fn branch_text_merge_makes_mismatched_shapes_opaque() {
 fn branch_helper_queries_keep_each_branchs_own_text() {
     let found = executions(
         r#"
-        fn load(table: &str) -> impl Sized {
-            sqlx::query(format!("SELECT * FROM {}", table))
+        fn load<'q>(sql: &'q str) -> sqlx::query::Query<'q, sqlx::Postgres, sqlx::postgres::PgArguments> {
+            sqlx::query(sql)
         }
         async fn run(db: &sqlx::PgPool, outer: &str, other: &str, choose: bool) -> Result<(), sqlx::Error> {
+            let outer_sql = format!("SELECT * FROM {}", outer);
             let query;
             if choose {
-                query = load(outer);
+                query = load(outer_sql.as_str());
             } else {
-                query = load("fixture_table");
+                query = load("SELECT * FROM fixture_table");
             }
             query.execute(db).await?;
             Ok(())
@@ -135,11 +139,12 @@ fn copied_text_and_peeled_expressions_keep_their_provenance() {
 fn environment_origins_include_static_and_dynamic_keys() {
     let helper = executions(
         r#"
-        fn load() -> impl Sized {
-            sqlx::query(format!("SELECT * FROM {}", std::env::var("FIXTURE_SCHEMA").unwrap()))
+        fn load<'q>(sql: &'q str) -> sqlx::query::Query<'q, sqlx::Postgres, sqlx::postgres::PgArguments> {
+            sqlx::query(sql)
         }
         async fn run(db: &sqlx::PgPool) -> Result<(), sqlx::Error> {
-            load().execute(db).await?;
+            let schema_sql = format!("SELECT * FROM {}", std::env::var("FIXTURE_SCHEMA").unwrap());
+            load(schema_sql.as_str()).execute(db).await?;
             Ok(())
         }
         "#,

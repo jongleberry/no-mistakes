@@ -225,15 +225,10 @@ fn review_binding_chains_annotations_and_reassignment() {
     assert_eq!(calls[2].unproven_receiver_evidence, None);
     assert_eq!(calls[3].kind, EmbeddedSqlKind::Inline);
     assert_eq!(calls[3].sql_text.as_deref(), Some("SELECT 4 OFFSET 4"));
-    assert_eq!(calls[4].kind, EmbeddedSqlKind::Inline);
-    assert_eq!(calls[4].sql_text.as_deref(), Some("SELECT 5 OFFSET 5"));
-    let evidence = calls[5]
-        .unproven_receiver_evidence
-        .as_ref()
-        .expect("unresolvable reassignment keeps only the static type");
-    assert_eq!(evidence.type_names.len(), 1);
-    assert!(evidence.type_names.contains("DatabaseClient"));
-    assert!(evidence.factory_names.is_empty());
+    assert_eq!(calls[4].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[4].unproven_receiver_evidence, None);
+    assert_eq!(calls[5].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[5].unproven_receiver_evidence, None);
     assert_eq!(calls[6].kind, EmbeddedSqlKind::Dynamic);
     assert_eq!(calls[6].unproven_receiver_evidence, None);
     let rooted = calls[7]
@@ -251,7 +246,10 @@ fn review_binding_chains_annotations_and_reassignment() {
     assert_eq!(calls[9].kind, EmbeddedSqlKind::Dynamic);
     assert_eq!(calls[9].unproven_receiver_evidence, None);
     assert_eq!(calls[10].kind, EmbeddedSqlKind::Dynamic);
-    assert_eq!(calls[10].unproven_receiver_evidence, None);
+    assert!(calls[10]
+        .unproven_receiver_evidence
+        .as_ref()
+        .is_some_and(|evidence| evidence.factory_names.contains("reconnect")));
     let typed = calls[11]
         .unproven_receiver_evidence
         .as_ref()

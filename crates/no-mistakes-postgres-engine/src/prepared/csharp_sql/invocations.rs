@@ -1,8 +1,7 @@
+use super::super::assignment_type::merge_annotation;
 use super::exprs::resolve_binding;
 use super::literals::extract_literal;
-use super::types::{
-    clean_ident, merge_annotation, type_tail, Binding, CommandState, NpgsqlType, Scope, UsingScope,
-};
+use super::types::{clean_ident, type_tail, Binding, CommandState, NpgsqlType, Scope, UsingScope};
 use crate::EmbeddedSqlReceiverEvidence;
 use tree_sitter::Node;
 
@@ -50,12 +49,11 @@ pub(super) fn resolve_invocation_binding(
     {
         return merge_annotation(Some(Binding::UnknownPostgres), declared_type, usings);
     }
-    if receiver.is_some() && is_npgsql_factory_method(method) && recv_binding.is_none() {
-        return merge_annotation(None, declared_type, usings);
-    }
     let mut evidence = EmbeddedSqlReceiverEvidence::default();
-    if let Some(Binding::Unproven(inner)) = recv_binding {
-        evidence.merge(inner);
+    match recv_binding {
+        Some(Binding::Unproven(inner)) => evidence.merge(inner),
+        None if receiver.is_some() => evidence.mark_opaque(),
+        _ => {}
     }
     if let Some(name_node) = name_node {
         insert_generic_type_evidence(name_node, source, &mut evidence);
@@ -97,17 +95,6 @@ fn insert_generic_type_evidence(
             evidence.insert_type(&type_tail(raw));
         }
     }
-}
-
-fn is_npgsql_factory_method(method: &str) -> bool {
-    matches!(
-        method,
-        "OpenConnection"
-            | "OpenConnectionAsync"
-            | "CreateCommand"
-            | "BeginTransaction"
-            | "BeginTransactionAsync"
-    )
 }
 
 fn known_method_binding(

@@ -23,6 +23,9 @@ func driverConstruction(
     )
     _ = try await direct.query("SELECT id FROM accounts OFFSET 40", logger: logger)
 
+    let annotated: PostgresConnection = try await openUnknownConnection()
+    _ = try await annotated.query("SELECT id FROM accounts OFFSET 50", logger: logger)
+
     try await Cache().query("SELECT cache")
     try await makeSearchIndex().query("SELECT search")
     let cache = Cache()

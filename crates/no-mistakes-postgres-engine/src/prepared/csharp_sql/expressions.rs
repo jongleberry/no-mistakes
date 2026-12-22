@@ -1,10 +1,7 @@
 use super::exprs::{executed_call, resolve_binding, unwrap_expr};
 use super::scope::remove_lambda_params;
-use super::types::{
-    annotation_binding, clean_ident, type_tail, Binding, Scope, ScopeEntry, UsingScope,
-};
+use super::types::{clean_ident, type_tail, Binding, Scope, ScopeEntry, UsingScope};
 use super::walk::Collector;
-use crate::EmbeddedSqlReceiverEvidence;
 use tree_sitter::Node;
 
 impl Collector<'_> {
@@ -12,6 +9,7 @@ impl Collector<'_> {
         let declared_type = node
             .child_by_field_name("type")
             .and_then(|ty| self.state.source.get(ty.byte_range()));
+        let annotation_type = declared_type.filter(|raw| type_tail(raw) != "var");
         let mut cursor = node.walk();
         for declarator in node
             .named_children(&mut cursor)
@@ -32,16 +30,11 @@ impl Collector<'_> {
             let init = declarator_initializer(declarator, name_node);
             let binding = init.and_then(|expr| {
                 self.walk_expr(expr, usings, scope);
-                resolve_binding(expr, declared_type, self.state.source, usings, scope)
+                resolve_binding(expr, annotation_type, self.state.source, usings, scope)
             });
             let static_type =
                 declaration_static_type(declared_type, init, self.state.source, scope);
-            let binding = binding.or_else(|| {
-                let raw = static_type.as_deref()?;
-                Some(annotation_binding(raw, usings).unwrap_or_else(|| {
-                    Binding::Unproven(EmbeddedSqlReceiverEvidence::annotated_type(&type_tail(raw)))
-                }))
-            });
+            let binding = binding.or_else(|| static_type.as_ref().map(|_| Binding::Declared));
             scope.remove(name);
             if let Some(binding) = binding {
                 let stamp = self.next_stamp();
@@ -128,7 +121,7 @@ fn declaration_static_type(
     if declared_tail.is_some_and(|tail| tail != "var") {
         return declared_type.map(|raw| raw.trim().to_owned());
     }
-    let init = unwrap_expr(init?);
+    let init = unwrap_expr(init?, source);
     match init.kind() {
         "object_creation_expression" => init
             .child_by_field_name("type")

@@ -102,24 +102,6 @@ pub(super) fn annotation_binding(raw: &str, imports: &ImportScope) -> Option<Bin
     }
 }
 
-pub(super) fn merge_annotation(
-    binding: Option<Binding>,
-    raw: &str,
-    imports: &ImportScope,
-) -> Option<Binding> {
-    match binding {
-        Some(Binding::Unproven(mut evidence)) => {
-            if let Some(annotated) = annotation_binding(raw, imports) {
-                return Some(annotated);
-            }
-            evidence.insert_type(&type_tail(raw));
-            Some(Binding::Unproven(evidence))
-        }
-        Some(binding) => Some(binding),
-        None => annotation_binding(raw, imports),
-    }
-}
-
 impl AssignmentBinding<ImportScope> for Binding {
     fn annotation(raw: &str, imports: &ImportScope) -> Option<Self> {
         annotation_binding(raw, imports)

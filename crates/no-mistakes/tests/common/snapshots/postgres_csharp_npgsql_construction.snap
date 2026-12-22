@@ -50,6 +50,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "injectedCommand.ExecuteReader();",
           "target": "unanalyzable"
+        },
+        {
+          "file": "src/DriverConstruction.cs",
+          "line": 39,
+          "message": "src/DriverConstruction.cs:39: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "annotatedCommand.CommandText = \"SELECT id FROM accounts OFFSET 60\";",
+          "target": "offset#3"
         }
       ],
       "skills": [

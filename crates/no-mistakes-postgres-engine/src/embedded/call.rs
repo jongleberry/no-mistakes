@@ -9,12 +9,22 @@ pub use variants::{EmbeddedSqlVariant, MAX_EMBEDDED_SQL_VARIANTS};
 pub struct EmbeddedSqlReceiverEvidence {
     pub factory_names: BTreeSet<String>,
     pub type_names: BTreeSet<String>,
+    #[doc(hidden)]
+    pub has_opaque_provenance: bool,
+    #[doc(hidden)]
+    pub has_factory_or_constructor_provenance: bool,
 }
 
 impl EmbeddedSqlReceiverEvidence {
     pub fn factory(name: &str) -> Self {
         let mut evidence = Self::default();
         evidence.insert_factory(name);
+        evidence
+    }
+
+    pub fn constructor_type(name: &str) -> Self {
+        let mut evidence = Self::annotated_type(name);
+        evidence.has_factory_or_constructor_provenance = true;
         evidence
     }
 
@@ -25,6 +35,7 @@ impl EmbeddedSqlReceiverEvidence {
     }
 
     pub fn insert_factory(&mut self, name: &str) {
+        self.has_factory_or_constructor_provenance = true;
         if !name.is_empty() {
             self.factory_names.insert(name.to_owned());
         }
@@ -36,9 +47,15 @@ impl EmbeddedSqlReceiverEvidence {
         }
     }
 
+    pub fn mark_opaque(&mut self) {
+        self.has_opaque_provenance = true;
+    }
+
     pub fn merge(&mut self, other: Self) {
         self.factory_names.extend(other.factory_names);
         self.type_names.extend(other.type_names);
+        self.has_opaque_provenance |= other.has_opaque_provenance;
+        self.has_factory_or_constructor_provenance |= other.has_factory_or_constructor_provenance;
     }
 
     pub fn matches(&self, factory_names: &[String], type_names: &[String]) -> bool {
@@ -49,6 +66,12 @@ impl EmbeddedSqlReceiverEvidence {
                 .type_names
                 .iter()
                 .any(|name| type_names.iter().any(|ty| ty == name))
+    }
+
+    pub fn retains_candidate(&self, factory_names: &[String], type_names: &[String]) -> bool {
+        self.has_opaque_provenance
+            || !self.has_factory_or_constructor_provenance
+            || self.matches(factory_names, type_names)
     }
 }
 

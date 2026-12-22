@@ -1,14 +1,13 @@
+use super::super::assignment_type::merge_annotation;
 use super::commands::{apply_command_args, apply_command_initializer};
 use super::invocations::resolve_invocation_binding;
 use super::literals::unwrap_parens;
-use super::types::{
-    clean_ident, merge_annotation, type_tail, Binding, CommandState, NpgsqlType, Scope, UsingScope,
-};
+use super::types::{clean_ident, type_tail, Binding, CommandState, NpgsqlType, Scope, UsingScope};
 use crate::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlReceiverEvidence};
 use no_mistakes_ts_analysis::text::line_number;
 use tree_sitter::Node;
 
-pub(super) fn unwrap_expr(mut node: Node<'_>) -> Node<'_> {
+pub(super) fn unwrap_expr<'a>(mut node: Node<'a>, source: &str) -> Node<'a> {
     loop {
         node = unwrap_parens(node);
         if node.kind() == "await_expression" {
@@ -17,8 +16,26 @@ pub(super) fn unwrap_expr(mut node: Node<'_>) -> Node<'_> {
                 continue;
             }
         }
+        if node.kind() == "invocation_expression" {
+            if let Some(receiver) = configure_await_receiver(node, source) {
+                node = receiver;
+                continue;
+            }
+        }
         return node;
     }
+}
+
+fn configure_await_receiver<'a>(node: Node<'a>, source: &str) -> Option<Node<'a>> {
+    let function = node.child_by_field_name("function")?;
+    if function.kind() != "member_access_expression" {
+        return None;
+    }
+    let name = function.child_by_field_name("name")?;
+    if source.get(name.byte_range()).map(clean_ident) != Some("ConfigureAwait") {
+        return None;
+    }
+    function.child_by_field_name("expression")
 }
 
 pub(super) fn resolve_binding(
@@ -28,7 +45,7 @@ pub(super) fn resolve_binding(
     usings: &UsingScope,
     scope: &Scope,
 ) -> Option<Binding> {
-    let node = unwrap_expr(node);
+    let node = unwrap_expr(node, source);
     match node.kind() {
         "identifier" => {
             let name = clean_ident(source.get(node.byte_range())?);
@@ -42,7 +59,7 @@ pub(super) fn resolve_binding(
                 Some(kind) => resolve_object_creation(node, kind, source, usings, scope),
                 None => merge_annotation(
                     Some(Binding::Unproven(
-                        EmbeddedSqlReceiverEvidence::annotated_type(&type_tail(raw)),
+                        EmbeddedSqlReceiverEvidence::constructor_type(&type_tail(raw)),
                     )),
                     declared_type,
                     usings,
@@ -53,12 +70,22 @@ pub(super) fn resolve_binding(
             match declared_type.and_then(|raw| usings.resolve_type(raw)) {
                 Some(kind) => resolve_object_creation(node, kind, source, usings, scope),
                 None => declared_type.map(|raw| {
-                    Binding::Unproven(EmbeddedSqlReceiverEvidence::annotated_type(&type_tail(raw)))
+                    Binding::Unproven(EmbeddedSqlReceiverEvidence::constructor_type(&type_tail(
+                        raw,
+                    )))
                 }),
             }
         }
         "invocation_expression" => {
             resolve_invocation_binding(node, declared_type, source, usings, scope)
+        }
+        "cast_expression" => {
+            let type_node = node.child_by_field_name("type")?;
+            let raw = source.get(type_node.byte_range())?;
+            match usings.resolve_type(raw) {
+                Some(kind) => resolve_object_creation(node, kind, source, usings, scope),
+                None => merge_annotation(None, declared_type, usings),
+            }
         }
         _ => None,
     }

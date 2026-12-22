@@ -132,11 +132,51 @@ fn postgres_csharp_npgsql_construction_check_json_snapshot() {
         .map(|finding| finding["line"].as_u64().unwrap())
         .collect::<Vec<_>>();
     lines.sort_unstable();
-    assert_eq!(lines, [11, 17, 22, 28, 35]);
+    assert_eq!(lines, [11, 17, 22, 28, 35, 39]);
     assert!(findings
         .iter()
         .all(|finding| finding["rule"] == "postgres-no-offset"
             && finding["file"] == "src/DriverConstruction.cs"));
+    assert!(report["advisories"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn postgres_csharp_npgsql_receiver_matrix_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-no-offset",
+        "fixture",
+        "csharp-npgsql-receiver-matrix",
+    );
+    let report = assert_saved_fixture_report(
+        "postgres_csharp_npgsql_receiver_matrix",
+        &[("npgsql", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &report["npgsql"]["report"];
+    let findings = report["rules"].as_array().unwrap();
+    let mut locations = findings
+        .iter()
+        .map(|finding| {
+            (
+                finding["file"].as_str().unwrap(),
+                finding["line"].as_u64().unwrap(),
+            )
+        })
+        .collect::<Vec<_>>();
+    locations.sort_unstable();
+    let matrix_lines = [14, 19, 24, 29, 34, 39, 44, 49, 55, 60, 65, 70]
+        .into_iter()
+        .map(|line| ("src/ReceiverMatrix.cs", line));
+    let batch_lines = [11, 14]
+        .into_iter()
+        .map(|line| ("src/BatchReceivers.cs", line));
+    let mut expected = matrix_lines.chain(batch_lines).collect::<Vec<_>>();
+    expected.sort_unstable();
+    assert_eq!(locations, expected);
+    assert!(findings
+        .iter()
+        .all(|finding| finding["rule"] == "postgres-no-offset"));
     assert!(report["advisories"].as_array().unwrap().is_empty());
 }
 
@@ -160,7 +200,7 @@ fn postgres_swift_postgresnio_construction_check_json_snapshot() {
         .map(|finding| finding["line"].as_u64().unwrap())
         .collect::<Vec<_>>();
     lines.sort_unstable();
-    assert_eq!(lines, [9, 12, 16, 24]);
+    assert_eq!(lines, [9, 12, 16, 24, 27]);
     assert!(findings
         .iter()
         .all(|finding| finding["rule"] == "postgres-no-offset"

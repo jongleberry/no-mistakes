@@ -34,6 +34,11 @@ class DriverConstruction
         injectedCommand.CommandText = "SELECT id FROM accounts OFFSET 50";
         injectedCommand.ExecuteReader();
 
+        NpgsqlConnection annotated = OpenUnknownConnection();
+        var annotatedCommand = annotated.CreateCommand();
+        annotatedCommand.CommandText = "SELECT id FROM accounts OFFSET 60";
+        annotatedCommand.ExecuteReader();
+
         new Cache().ExecuteReader();
         MakeSearchIndex().ExecuteReader();
         var cache = new Cache();

@@ -150,27 +150,6 @@ pub(super) fn annotation_binding(raw: &str, usings: &UsingScope) -> Option<Bindi
     }
 }
 
-pub(super) fn merge_annotation(
-    binding: Option<Binding>,
-    raw: Option<&str>,
-    usings: &UsingScope,
-) -> Option<Binding> {
-    let Some(raw) = raw else {
-        return binding;
-    };
-    match binding {
-        Some(Binding::Unproven(mut evidence)) => {
-            if let Some(annotated) = annotation_binding(raw, usings) {
-                return Some(annotated);
-            }
-            evidence.insert_type(&type_tail(raw));
-            Some(Binding::Unproven(evidence))
-        }
-        Some(binding) => Some(binding),
-        None => annotation_binding(raw, usings),
-    }
-}
-
 pub(super) fn type_tail(raw: &str) -> String {
     let normalized = normalize_type(raw);
     let base = normalized.split('<').next().unwrap_or_default();
@@ -192,7 +171,9 @@ fn npgsql_type_by_name(name: &str) -> Option<NpgsqlType> {
     match name {
         "NpgsqlConnection" => Some(NpgsqlType::Connection),
         "NpgsqlDataSource" => Some(NpgsqlType::DataSource),
-        "NpgsqlDataSourceBuilder" | "NpgsqlSlimDataSourceBuilder" => Some(NpgsqlType::Builder),
+        "NpgsqlDataSourceBuilder" | "NpgsqlSlimDataSourceBuilder" | "NpgsqlBatch" => {
+            Some(NpgsqlType::Builder)
+        }
         "NpgsqlCommand" => Some(NpgsqlType::Command),
         "NpgsqlTransaction" => Some(NpgsqlType::Transaction),
         _ => None,

@@ -354,13 +354,8 @@ fn review_type_evidence_chains_and_reassignment() {
         .expect("dynamic reassignment keeps only value evidence");
     assert!(!dynamic.type_names.contains("ConcreteDatabaseCommand"));
     assert!(!dynamic.type_names.contains("DatabaseCommand"));
-    let nulled = calls[8]
-        .unproven_receiver_evidence
-        .as_ref()
-        .expect("unresolvable reassignment keeps only the static type");
-    assert_eq!(nulled.type_names.len(), 1);
-    assert!(nulled.type_names.contains("DatabaseCommand"));
-    assert!(nulled.factory_names.is_empty());
+    assert_eq!(calls[8].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[8].unproven_receiver_evidence, None);
     assert_eq!(calls[9].unproven_receiver_evidence, None);
     let rooted = calls[10]
         .unproven_receiver_evidence

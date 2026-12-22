@@ -44,8 +44,8 @@ pub struct EmbeddedSqlOptions {
     /// Named imports whose call result bound to a local is an executor. Non-TS
     /// factories with these names retain otherwise unresolved receivers.
     pub executor_factory_names: Vec<String>,
-    /// Imported type names whose annotated parameters are executors. Non-TS
-    /// constructor and annotation types with these names retain otherwise unresolved receivers.
+    /// Imported type names whose annotated parameters are executors. Non-TS annotation types and C#
+    /// constructor types with these names retain receivers; Swift constructors match factory names.
     pub executor_type_names: Vec<String>,
     #[doc(hidden)]
     #[serde(skip)]

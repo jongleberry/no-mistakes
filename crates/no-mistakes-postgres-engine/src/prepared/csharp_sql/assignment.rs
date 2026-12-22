@@ -82,6 +82,7 @@ impl Collector<'_> {
             usings,
         );
         let static_type = prior.and_then(|entry| entry.static_type);
+        let binding = binding.or_else(|| static_type.as_ref().map(|_| Binding::Declared));
         scope.remove(name);
         if let Some(binding) = binding {
             let stamp = self.next_stamp();

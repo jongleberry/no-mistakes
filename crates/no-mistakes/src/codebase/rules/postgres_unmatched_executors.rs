@@ -88,7 +88,8 @@ pub(crate) fn check(
         let mut matched = ExecutorMatches::default();
         for path in files.iter().filter(|path| {
             let rel = relative_slash_path(root, path);
-            crate::codebase::dependencies::extract::is_indexable(path)
+            (crate::codebase::dependencies::extract::is_indexable(path)
+                || matches!(path.extension().and_then(|ext| ext.to_str()), Some("cs" | "swift")))
                 && (include.is_empty() || include.is_match(&rel))
                 && (exclude.is_empty() || !exclude.is_match(&rel))
         }) {

@@ -84,7 +84,7 @@ pub(super) fn resolve_binding(
                 match resolve_binding(target, source, imports, scope) {
                     Some(Binding::Unproven(inner)) => evidence.merge(inner),
                     Some(_) => return Some(Binding::UnknownPostgres),
-                    None => {}
+                    None => evidence.mark_opaque(),
                 }
             }
             Some(Binding::Unproven(evidence))

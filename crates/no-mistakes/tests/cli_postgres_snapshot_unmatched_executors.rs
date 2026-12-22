@@ -52,6 +52,11 @@ fn postgres_unmatched_executors_check_json_snapshot() {
                 test_state_fixture(),
                 rules_path(tests, "configs", "unmatched-production.yml"),
             ),
+            (
+                "unmatched_non_ts_factory",
+                rules_path("postgres-no-offset", "fixture", "non-ts-unmatched"),
+                rules_path("postgres-no-offset", "configs", "unmatched-non-ts.yml"),
+            ),
         ],
     );
 }

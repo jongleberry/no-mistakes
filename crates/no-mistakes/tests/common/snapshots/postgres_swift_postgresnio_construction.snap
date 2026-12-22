@@ -37,6 +37,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "Sources/DriverConstruction.swift",
+          "line": 27,
+          "message": "Sources/DriverConstruction.swift:27: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "_ = try await annotated.query(\"SELECT id FROM accounts OFFSET 50\", logger: logger)",
+          "target": "offset#5"
+        },
+        {
+          "file": "Sources/DriverConstruction.swift",
           "line": 9,
           "message": "Sources/DriverConstruction.swift:9: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",

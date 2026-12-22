@@ -9,6 +9,30 @@ pub(crate) trait AssignmentBinding<S>: Sized {
     fn type_tail(raw: &str) -> String;
 }
 
+pub(crate) fn merge_annotation<B, S>(binding: Option<B>, raw: Option<&str>, scope: &S) -> Option<B>
+where
+    B: AssignmentBinding<S>,
+{
+    let Some(raw) = raw else {
+        return binding;
+    };
+    match binding {
+        Some(binding) => match binding.into_unproven() {
+            Ok(mut evidence) => {
+                if evidence.has_factory_or_constructor_provenance {
+                    if let Some(annotated) = B::annotation(raw, scope) {
+                        return Some(annotated);
+                    }
+                }
+                evidence.insert_type(&B::type_tail(raw));
+                Some(B::from_unproven(evidence))
+            }
+            Err(binding) => Some(binding),
+        },
+        None => None,
+    }
+}
+
 pub(crate) fn preserve_assignment_type<B, S>(
     prior_binding: Option<&B>,
     static_type: Option<&str>,
@@ -24,8 +48,10 @@ where
     match binding {
         Some(binding) => match binding.into_unproven() {
             Ok(mut evidence) => {
-                if let Some(annotated) = annotated {
-                    return Some(annotated);
+                if evidence.has_factory_or_constructor_provenance {
+                    if let Some(annotated) = annotated {
+                        return Some(annotated);
+                    }
                 }
                 if inferred_unknown {
                     return Some(B::unknown_postgres());
@@ -38,16 +64,10 @@ where
             Err(binding) => Some(binding),
         },
         None => {
-            if let Some(annotated) = annotated {
-                return Some(annotated);
-            }
             if inferred_unknown {
                 return Some(B::unknown_postgres());
             }
-            let raw = static_type?;
-            let mut retained = EmbeddedSqlReceiverEvidence::default();
-            retained.insert_type(&B::type_tail(raw));
-            Some(B::from_unproven(retained))
+            None
         }
     }
 }

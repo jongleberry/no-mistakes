@@ -4,6 +4,7 @@ use super::PreparedPostgresFacts;
 use crate::codebase::postgres_analysis::scans::EmbeddedSqlRuleScan;
 use no_mistakes_postgres_engine::{EmbeddedSqlCall, EmbeddedSqlFileFacts};
 use std::cell::OnceCell;
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -32,7 +33,7 @@ impl NonTsCalls {
                             .unproven_receiver_evidence
                             .as_ref()
                             .is_none_or(|evidence| {
-                                evidence.matches(
+                                evidence.retains_candidate(
                                     &profile.executor_factory_names,
                                     &profile.executor_type_names,
                                 )
@@ -72,10 +73,13 @@ pub(super) fn prepare_file(
     let rust = (parsed_ok && input.extension == Some("rs"))
         .then(|| rust_source(input))
         .flatten();
+    let (matched_factory_names, matched_type_names) = matched_receiver_names(&calls, profile);
     let file = EmbeddedSqlFileFacts {
         path: input.path.to_path_buf(),
         call_spans: calls.iter().map(|call| call.execution_range).collect(),
         calls,
+        matched_factory_names,
+        matched_type_names,
         source_comment_spans: rust
             .as_ref()
             .map(|(spans, _)| spans.clone())
@@ -96,6 +100,34 @@ pub(super) fn prepare_file(
         .entry((input.path.to_path_buf(), profile.clone()))
         .or_insert_with(|| Arc::new(file));
     Ok(Arc::clone(stored))
+}
+
+fn matched_receiver_names(
+    calls: &[EmbeddedSqlCall],
+    profile: &EmbeddedSqlOptions,
+) -> (Vec<String>, Vec<String>) {
+    let mut factories = BTreeSet::new();
+    let mut types = BTreeSet::new();
+    for evidence in calls
+        .iter()
+        .filter_map(|call| call.unproven_receiver_evidence.as_ref())
+    {
+        factories.extend(
+            profile
+                .executor_factory_names
+                .iter()
+                .filter(|name| evidence.factory_names.contains(*name))
+                .cloned(),
+        );
+        types.extend(
+            profile
+                .executor_type_names
+                .iter()
+                .filter(|name| evidence.type_names.contains(*name))
+                .cloned(),
+        );
+    }
+    (factories.into_iter().collect(), types.into_iter().collect())
 }
 
 /// Comment spans and helper call sites from the parse and lex already done for Rust SQL.

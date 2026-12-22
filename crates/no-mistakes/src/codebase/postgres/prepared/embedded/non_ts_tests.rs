@@ -12,8 +12,14 @@ fn call(line: u32, evidence: Option<EmbeddedSqlReceiverEvidence>) -> EmbeddedSql
     }
 }
 
+fn opaque_factory(name: &str) -> EmbeddedSqlReceiverEvidence {
+    let mut evidence = EmbeddedSqlReceiverEvidence::factory(name);
+    evidence.mark_opaque();
+    evidence
+}
+
 #[test]
-fn unproven_non_ts_receivers_require_configured_evidence() {
+fn only_positively_unrelated_non_ts_receivers_are_dropped() {
     let calls = NonTsCalls::Embedded(vec![
         call(1, Some(EmbeddedSqlReceiverEvidence::factory("Cache"))),
         call(
@@ -24,11 +30,18 @@ fn unproven_non_ts_receivers_require_configured_evidence() {
         ),
         call(
             3,
-            Some(EmbeddedSqlReceiverEvidence::annotated_type(
+            Some(EmbeddedSqlReceiverEvidence::constructor_type(
                 "DatabaseClient",
             )),
         ),
         call(4, None),
+        call(
+            5,
+            Some(EmbeddedSqlReceiverEvidence::annotated_type(
+                "UnconfiguredClient",
+            )),
+        ),
+        call(6, Some(opaque_factory("Cache"))),
     ]);
     let profile = EmbeddedSqlOptions {
         executor_names: vec!["query".to_owned()],
@@ -43,17 +56,7 @@ fn unproven_non_ts_receivers_require_configured_evidence() {
         .map(|call| call.line)
         .collect::<Vec<_>>();
 
-    assert_eq!(lines, vec![2, 3, 4]);
-}
-
-#[test]
-fn empty_receiver_evidence_names_are_dropped() {
-    let mut evidence = EmbeddedSqlReceiverEvidence::default();
-    evidence.insert_factory("");
-    evidence.insert_type("");
-
-    assert!(evidence.factory_names.is_empty());
-    assert!(evidence.type_names.is_empty());
+    assert_eq!(lines, vec![2, 3, 4, 5, 6]);
 }
 
 #[test]
@@ -65,7 +68,7 @@ fn receiver_evidence_uses_the_matching_option_kind() {
         ),
         call(
             2,
-            Some(EmbeddedSqlReceiverEvidence::annotated_type(
+            Some(EmbeddedSqlReceiverEvidence::constructor_type(
                 "DatabaseClient",
             )),
         ),

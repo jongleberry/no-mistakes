@@ -127,4 +127,6 @@ See [options and examples](../../docs/eslint-rules/test-no-nullish-tolerant-asse
 
 [`restricted-factory-usage`](../../docs/eslint-rules/restricted-factory-usage.md) is opt-in. Ownership concentrates resource creation in one module.
 
+[`restricted-jsx`](../../docs/eslint-rules/restricted-jsx.md) is opt-in. Forbid configured JSX elements or literal attribute values and require props on imported components.
+
 [`no-eager-promise-fanout`](../../docs/eslint-rules/no-eager-promise-fanout.md) is opt-in. An eager iterator starts work before the aggregate waits.

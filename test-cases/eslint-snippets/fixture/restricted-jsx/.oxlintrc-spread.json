@@ -1,0 +1,27 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": {
+    "correctness": "off"
+  },
+  "rules": {
+    "no-mistakes/restricted-jsx": [
+      "error",
+      {
+        "targets": [
+          {
+            "source": "@acme/ui",
+            "imported": "Markdown",
+            "requiredProp": "lang",
+            "reportSpread": true,
+            "message": "Pass lang on <Markdown> from @acme/ui."
+          }
+        ]
+      }
+    ]
+  }
+}

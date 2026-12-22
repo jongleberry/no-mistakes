@@ -858,6 +858,25 @@ Oxlint 18:4 no-mistakes(restricted-api-usage) Use the static helper.
 Oxlint 19:4 no-mistakes(restricted-api-usage) Use the static helper.
 Oxlint 20:9 no-mistakes(restricted-api-usage) Use the static helper.
 
+## restricted-jsx
+eslint-snippets/fixture/restricted-jsx/issue-examples.tsx
+ESLint 7:7 no-mistakes/restricted-jsx (restricted) The layout already owns <main>.
+ESLint 8:7 no-mistakes/restricted-jsx (restricted) The layout already owns <main>.
+ESLint 9:7 no-mistakes/restricted-jsx (restricted) Use Field from @acme/ui instead of raw <input>.
+ESLint 10:7 no-mistakes/restricted-jsx (restricted) Use Field from @acme/ui instead of raw <input>.
+ESLint 11:7 no-mistakes/restricted-jsx (restricted) Use JsonLd from @acme/seo instead of a raw JSON-LD <script>.
+ESLint 12:7 no-mistakes/restricted-jsx (restricted) Use JsonLd from @acme/seo instead of a raw JSON-LD <script>.
+ESLint 13:7 no-mistakes/restricted-jsx (restricted) Pass lang on <Markdown> from @acme/ui.
+ESLint 14:7 no-mistakes/restricted-jsx (restricted) Pass lang on <Markdown> from @acme/ui.
+Oxlint 7:7 no-mistakes(restricted-jsx) The layout already owns <main>.
+Oxlint 8:7 no-mistakes(restricted-jsx) The layout already owns <main>.
+Oxlint 9:7 no-mistakes(restricted-jsx) Use Field from @acme/ui instead of raw <input>.
+Oxlint 10:7 no-mistakes(restricted-jsx) Use Field from @acme/ui instead of raw <input>.
+Oxlint 11:7 no-mistakes(restricted-jsx) Use JsonLd from @acme/seo instead of a raw JSON-LD <script>.
+Oxlint 12:7 no-mistakes(restricted-jsx) Use JsonLd from @acme/seo instead of a raw JSON-LD <script>.
+Oxlint 13:7 no-mistakes(restricted-jsx) Pass lang on <Markdown> from @acme/ui.
+Oxlint 14:7 no-mistakes(restricted-jsx) Pass lang on <Markdown> from @acme/ui.
+
 ## server-require-nullable-fetch-wrapper
 eslint-plugin/server-require-nullable-fetch-wrapper/fixture/invalid.ts
 ESLint 11:10 no-mistakes/server-require-nullable-fetch-wrapper (wrapper) Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.

@@ -434,19 +434,21 @@ describe("lint edges that hit remaining guards", () => {
       declaration: null,
       source: { value: "vitest" },
     };
-    for (const rule of Object.values(require("../src").rules)) {
-      const visitors = rule.create(
-        context({
-          filename: "e2e/a.spec.ts",
-          options: [
-            {
+    for (const [name, rule] of Object.entries(require("../src").rules)) {
+      const ruleOptions =
+        name === "restricted-jsx"
+          ? { targets: [{ element: "main", message: "No." }] }
+          : {
               executorNames: [],
               includePathPatterns: ["**"],
               checkedPathPatterns: ["**"],
               targets: [{ sourceSpecifierPatterns: ["mod"], calleeNamePatterns: ["run"] }],
               handlers: [{ sourceSpecifierPatterns: ["mod"], calleeNamePatterns: ["run"] }],
-            },
-          ],
+            };
+      const visitors = rule.create(
+        context({
+          filename: "e2e/a.spec.ts",
+          options: [ruleOptions],
         }),
       );
       for (const handler of Object.values(visitors)) {

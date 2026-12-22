@@ -153,13 +153,12 @@ fn swift_test_targets_reports_covering_target() {
     }
     let output = run_in(&root, &["swift", "test-targets", file, "--json"]);
     let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    let targets: Vec<&str> = json["testTargets"]
+    assert!(json["testTargets"]
         .as_array()
         .unwrap()
         .iter()
         .map(|row| row["target"].as_str().unwrap())
-        .collect();
-    assert!(targets.contains(&"ExampleCoreTests"));
+        .any(|target| target == "ExampleCoreTests"));
     assert_eq!(json["warnings"].as_array().unwrap().len(), 0);
 }
 

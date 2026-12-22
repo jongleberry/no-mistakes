@@ -112,32 +112,27 @@ fn referenced_deps(
             collect_expr_names(expr, imports, &mut names);
         }
     }
-    let mut specifiers: Vec<&str> = names
+    let bindings = file.module.ts.imported_bindings();
+    let imported = names
         .into_iter()
-        .map(|name| {
-            file.module.ts.imported_bindings()[imports[name]]
-                .specifier
-                .as_str()
-        })
-        .collect();
-    for binding in file.module.ts.exported_bindings() {
-        if let Some(specifier) = binding.specifier.as_deref() {
-            specifiers.push(specifier);
-        } else if !file.facts.globals.contains_key(&binding.local) {
-            if let Some(index) = imports.get(binding.local.as_str()) {
-                specifiers.push(
-                    file.module.ts.imported_bindings()[*index]
-                        .specifier
-                        .as_str(),
-                );
+        .map(|name| bindings[imports[name]].specifier.as_str());
+    let exported = file.module.ts.exported_bindings().iter().filter_map(|b| {
+        b.specifier.as_deref().or_else(|| {
+            if file.facts.globals.contains_key(&b.local) {
+                return None;
             }
-        }
-    }
-    for specifier in file.module.ts.star_reexport_specifiers() {
-        specifiers.push(specifier.as_str());
-    }
-    specifiers
-        .into_iter()
+            Some(bindings[*imports.get(b.local.as_str())?].specifier.as_str())
+        })
+    });
+    let star = file
+        .module
+        .ts
+        .star_reexport_specifiers()
+        .iter()
+        .map(String::as_str);
+    imported
+        .chain(exported)
+        .chain(star)
         .filter_map(|specifier| file.module.target(specifier, path, resolve))
         .filter(|target| files.contains_key(*target))
         .map(|target| ids.id(target))

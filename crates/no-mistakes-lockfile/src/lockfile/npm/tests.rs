@@ -30,8 +30,7 @@ fn parse_v2_scoped() {
 fn parse_v2_nested_node_modules() {
     let lock = fixture("v2.json");
     let pkgs = parse(&lock);
-    let matches: Vec<_> = pkgs.iter().filter(|p| p.name == "lodash").collect();
-    assert_eq!(matches.len(), 2);
+    assert_eq!(pkgs.iter().filter(|p| p.name == "lodash").count(), 2);
 }
 
 #[test]
@@ -62,9 +61,8 @@ fn parse_v2_workspace_path_uses_name_field() {
     // packages/workspace-pkg has a "name" field → should use that, not the path key
     let lock = fixture("v2.json");
     let pkgs = parse(&lock);
-    let ws_entries: Vec<_> = pkgs.iter().filter(|p| p.name == "workspace-pkg").collect();
     assert!(
-        !ws_entries.is_empty(),
+        pkgs.iter().any(|p| p.name == "workspace-pkg"),
         "workspace-pkg should appear via name field"
     );
 }

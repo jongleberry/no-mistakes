@@ -126,7 +126,7 @@ impl EnvWrites {
 pub(in super::super) use lifecycle::{cleanup_read, dominated};
 
 pub(in super::super) fn json_configs_poison(root: &Path, config: &NoMistakesConfig) -> bool {
-    let mut paths = config
+    let configured = config
         .tests
         .vitest
         .configs
@@ -134,17 +134,18 @@ pub(in super::super) fn json_configs_poison(root: &Path, config: &NoMistakesConf
         .map(StringOrList::values)
         .unwrap_or_default()
         .into_iter()
-        .map(|value| crate::config::resolve(root, Path::new(&value)))
-        .collect::<Vec<_>>();
-    for name in [
+        .map(|value| crate::config::resolve(root, Path::new(&value)));
+    let defaults = [
         "vitest.workspace.json",
         "vitest.workspace.jsonc",
         "vitest.projects.json",
         "vitest.projects.jsonc",
-    ] {
-        paths.push(crate::config::resolve(root, Path::new(name)));
-    }
-    paths.into_iter().any(|path| json_file_poisons(&path))
+    ]
+    .into_iter()
+    .map(|name| crate::config::resolve(root, Path::new(name)));
+    configured
+        .chain(defaults)
+        .any(|path| json_file_poisons(&path))
 }
 
 pub(in super::super) fn json_file_poisons(path: &Path) -> bool {

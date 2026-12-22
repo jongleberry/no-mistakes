@@ -39,3 +39,26 @@ class Flow {
         cmd.ExecuteReader();
     }
 }
+
+class Exits {
+    void Run(NpgsqlConnection conn, bool flag, int mode) {
+        var cmd = new NpgsqlCommand("SELECT 1 OFFSET 1", conn);
+        try {
+            if (flag) throw new System.Exception();
+            cmd.CommandText = "SELECT 2";
+        } finally {
+            cmd.ExecuteReader();
+        }
+        switch (mode) {
+            case 1:
+                cmd.CommandText = "SELECT 3 OFFSET 3";
+                if (flag) break;
+                cmd.CommandText = "SELECT 4";
+                break;
+            default:
+                cmd.CommandText = "SELECT 5";
+                break;
+        }
+        cmd.ExecuteReader();
+    }
+}

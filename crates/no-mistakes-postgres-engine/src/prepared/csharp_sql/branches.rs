@@ -99,8 +99,27 @@ impl Collector<'_> {
                 invalidate_mutations(node, self.state.source, &mut branch);
             }
             if matches!(arm.kind(), "switch_section" | "catch_clause") {
+                let mut exits = Vec::new();
                 for child in arm.named_children(&mut arm.walk()) {
                     self.walk_stmt(child, usings, &mut branch);
+                    if child.kind() == "break_statement" {
+                        break;
+                    }
+                    if child.kind() == "if_statement"
+                        && child
+                            .child_by_field_name("consequence")
+                            .is_some_and(|n| n.kind() == "break_statement")
+                    {
+                        exits.push(branch.clone());
+                    } else if contains_break(child) {
+                        let mut unknown = branch.clone();
+                        invalidate_mutations(arm, self.state.source, &mut unknown);
+                        exits.push(unknown);
+                    }
+                }
+                for mut exit in exits.into_iter().rev() {
+                    join(&mut exit, &branch);
+                    branch = exit;
                 }
             } else {
                 self.walk_stmt(arm, usings, &mut branch);
@@ -119,7 +138,14 @@ impl Collector<'_> {
             }
         }
         if let Some(block) = finally {
+            // An exception can enter finally before the last assignment.
+            invalidate_mutations(node, self.state.source, scope);
             self.walk_stmt(block, usings, scope);
         }
     }
+}
+
+fn contains_break(node: Node<'_>) -> bool {
+    let mut cursor = node.walk();
+    node.kind() == "break_statement" || node.named_children(&mut cursor).any(contains_break)
 }

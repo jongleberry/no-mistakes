@@ -12,6 +12,19 @@ impl Collector<'_> {
         let closure_binding = closure_binding_for_call(node, self.state.source, imports, scope);
         if let Some(callee) = call_callee(node) {
             self.walk_node(callee, imports, scope);
+            // Without a resolved method signature a string receiver may mutate.
+            if let Some((receiver, _)) = super::exprs::split_navigation(callee, self.state.source) {
+                if let Some(name) =
+                    super::scope::extract_assignable_ident(receiver, self.state.source)
+                {
+                    if scope
+                        .get(name)
+                        .is_some_and(|e| matches!(e.binding, Binding::Sql(_)))
+                    {
+                        scope.remove(name);
+                    }
+                }
+            }
         }
         let Some(suffix) = call_suffix(node) else {
             return;

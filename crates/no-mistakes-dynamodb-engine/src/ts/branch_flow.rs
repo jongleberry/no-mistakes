@@ -73,14 +73,21 @@ impl<'a> TsCollector<'a> {
     }
 
     pub(super) fn walk_if_branches(&mut self, stmt: &IfStatement<'a>) {
+        let guard = super::local_clients::extract_client_guard(
+            &stmt.test,
+            &self.imports,
+            &self.local_clients.bindings,
+        );
         self.visit_expression(&stmt.test);
         let before_reachable = self.reachable;
         let before = self.snapshot_scopes();
+        self.narrow_client_vars(&guard.defined_when_true);
         self.visit_statement(&stmt.consequent);
         let then_reachable = self.reachable;
         if let Some(alt) = &stmt.alternate {
             let after_then = self.swap_snapshot(before);
             self.reachable = before_reachable;
+            self.narrow_client_vars(&guard.defined_when_false);
             self.visit_statement(alt);
             let else_reachable = self.reachable;
             match (then_reachable, else_reachable) {
@@ -92,10 +99,13 @@ impl<'a> TsCollector<'a> {
             }
             self.reachable = then_reachable || else_reachable;
         } else {
+            let saved = self.swap_snapshot(before);
+            self.narrow_client_vars(&guard.defined_when_false);
+            let else_snap = self.swap_snapshot(saved);
             if then_reachable {
-                self.join_snapshot(before);
+                self.join_snapshot(else_snap);
             } else {
-                self.swap_snapshot(before);
+                self.swap_snapshot(else_snap);
             }
             self.reachable = before_reachable;
         }

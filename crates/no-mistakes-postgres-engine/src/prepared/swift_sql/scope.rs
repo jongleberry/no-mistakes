@@ -130,7 +130,7 @@ pub(super) fn loop_names(node: Node<'_>, source: &str) -> BTreeSet<String> {
         for child in pattern.named_children(&mut pattern.walk()) {
             match child.kind() {
                 "pattern" => pending.push(child),
-                "simple_identifier" => {
+                "simple_identifier" if child.prev_sibling().is_none_or(|n| n.kind() != ".") => {
                     names.insert(clean_ident(&source[child.byte_range()]).to_owned());
                 }
                 _ => {}
@@ -138,4 +138,16 @@ pub(super) fn loop_names(node: Node<'_>, source: &str) -> BTreeSet<String> {
         }
     }
     names
+}
+
+pub(super) fn assigned_value(
+    node: Node<'_>,
+    value: Option<super::types::Binding>,
+) -> Option<super::types::Binding> {
+    let mut cursor = node.walk();
+    if node.children(&mut cursor).any(|child| child.kind() == "=") {
+        value
+    } else {
+        None
+    }
 }

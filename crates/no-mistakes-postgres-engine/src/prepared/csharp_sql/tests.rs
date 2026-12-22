@@ -278,6 +278,10 @@ fn command_alternatives_and_loop_aliases() {
             None,
             None,
             None,
+            None,
+            Some("SELECT 3 OFFSET 3"),
+            Some("SELECT 4"),
+            Some("SELECT 5"),
         ]
     );
 }

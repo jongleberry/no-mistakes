@@ -20,3 +20,19 @@ func run(conn: PostgresConnection, flag: Bool, clients: [MetricsClient]) {
     }
     conn.query("SELECT 12 OFFSET 1")
 }
+
+enum Part { case sql(String) }
+func mutations(conn: PostgresConnection, parts: [Part]) {
+    var sql = "SELECT 1"
+    sql.append(" OFFSET 1")
+    conn.query(sql)
+    sql = "SELECT 2 OFFSET 2"
+    sql += " LIMIT 2"
+    conn.query(sql)
+    sql = "SELECT 3 OFFSET 3"
+    conn.query(sql)
+    for case .sql(let text) in parts {
+        sql = text
+    }
+    conn.query(sql)
+}

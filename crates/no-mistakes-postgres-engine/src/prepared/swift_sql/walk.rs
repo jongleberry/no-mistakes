@@ -160,6 +160,7 @@ impl<'a> Collector<'a> {
             self.walk_node(expr, imports, scope);
             resolve_binding(expr, self.state.source, imports, scope)
         });
+        let binding = super::scope::assigned_value(node, binding);
         let binding = preserve_assignment_type(
             prior.as_ref().map(|entry| &entry.binding),
             prior

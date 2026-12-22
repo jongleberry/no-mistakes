@@ -191,6 +191,10 @@ fn nested_loop_patterns_preserve_outer_receivers() {
             Some("SELECT 10"),
             None,
             Some("SELECT 12 OFFSET 1"),
+            None,
+            None,
+            Some("SELECT 3 OFFSET 3"),
+            None,
         ]
     );
 }

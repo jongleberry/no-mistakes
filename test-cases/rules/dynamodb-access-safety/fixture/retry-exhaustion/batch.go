@@ -120,3 +120,18 @@ func dropAtEnd(ctx context.Context, cfg aws.Config, pending map[string][]types.W
     }
 
 }
+
+func forward(ctx context.Context, cfg aws.Config, pending map[string][]types.WriteRequest) (*db.BatchWriteItemOutput, error) {
+    client := db.NewFromConfig(cfg)
+    var out *db.BatchWriteItemOutput
+    var err error
+    for attempt := 0; attempt < 4; attempt++ {
+        out, err = client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})
+        if err != nil { return nil, err }
+        pending = out.UnprocessedItems
+        if len(pending) == 0 { break }
+        time.Sleep(time.Millisecond << attempt)
+    }
+    _ = ctx
+    return out, nil
+}

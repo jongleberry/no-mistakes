@@ -1,5 +1,6 @@
 mod batch;
 mod bounds;
+mod exhaustion;
 mod literal;
 mod paginator;
 mod response;

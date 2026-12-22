@@ -23,7 +23,7 @@ pub(super) fn guard(stmt: Node<'_>, s: &str, condition: &str) -> bool {
 
 // Empty pending items can end a retry loop. Nonempty leftovers instead
 // require evidence that the caller sees the failure or gets the entries.
-fn leftovers(stmt: Node<'_>, s: &str, out: &str, field: &str) -> Option<Path> {
+pub(super) fn leftovers(stmt: Node<'_>, s: &str, out: &str, field: &str) -> Option<Path> {
     if stmt.kind() != "if_statement" || stmt.child_by_field_name("initializer").is_some() {
         return None;
     }
@@ -71,7 +71,7 @@ fn leftovers(stmt: Node<'_>, s: &str, out: &str, field: &str) -> Option<Path> {
     }
 }
 
-fn mentions(node: Node<'_>, s: &str, id: &str) -> bool {
+pub(super) fn mentions(node: Node<'_>, s: &str, id: &str) -> bool {
     (node.kind() == "identifier" && text(node, s) == id)
         || children(node).any(|child| mentions(child, s, id))
 }
@@ -131,62 +131,4 @@ pub(super) fn classify(c: Node<'_>, s: &str, key: &str) -> Path {
         return Path::Discard;
     }
     assigned(c, s, key).unwrap_or(Path::Uncertain)
-}
-
-pub(super) fn exhaustion(mut node: Node<'_>, s: &str, pending: &str) -> Path {
-    let root = node
-        .parent()
-        .and_then(|p| p.parent())
-        .and_then(|p| p.parent())
-        .is_some_and(|p| {
-            matches!(
-                p.kind(),
-                "function_declaration" | "method_declaration" | "func_literal"
-            )
-        });
-    while let Some(next) = node.next_named_sibling() {
-        node = next;
-        if let Some(path) = leftovers(next, s, pending, pending) {
-            return path;
-        }
-        if next.kind() == "return_statement" {
-            if children(next).flat_map(children).any(|v| {
-                v.kind() == "call_expression"
-                    && matches!(
-                        super::selector(v, s),
-                        Some(("fmt", "Errorf") | ("errors", "New"))
-                    )
-            }) {
-                return Path::Checked;
-            }
-            if children(next)
-                .flat_map(children)
-                .any(|v| text(v, s) == pending)
-            {
-                return Path::Return;
-            }
-            if matches!(
-                compact(next, s).as_str(),
-                "returnnil" | "returnnil,nil" | "return"
-            ) {
-                return Path::Discard;
-            }
-        }
-        if mentions(next, s, pending)
-            || !matches!(
-                next.kind(),
-                "comment"
-                    | "expression_statement"
-                    | "short_var_declaration"
-                    | "assignment_statement"
-            )
-        {
-            return Path::Uncertain;
-        }
-    }
-    if root {
-        Path::Discard
-    } else {
-        Path::Uncertain
-    }
 }

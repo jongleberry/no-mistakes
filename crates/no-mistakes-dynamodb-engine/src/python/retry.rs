@@ -116,8 +116,12 @@ pub(super) fn inside(
     let key = key(call)?;
     if counter.is_some_and(|c| name(c).is_none_or(|id| id == pending || id == response))
         || pending == response
-        || matches!(scope.get(response), Some(Binding::TimeModule))
-        || matches!(scope.get(pending), Some(Binding::TimeModule))
+        || [response, pending].iter().any(|id| {
+            matches!(
+                scope.get(*id),
+                Some(Binding::TimeModule | Binding::RandomModule)
+            )
+        })
     {
         return None;
     }

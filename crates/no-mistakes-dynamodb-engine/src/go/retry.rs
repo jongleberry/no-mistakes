@@ -55,16 +55,23 @@ fn sleep(stmt: Node<'_>, s: &str, time: Option<(&str, Option<&str>)>, n: Node<'_
     };
     let Some(delay) = arg(c, 0) else { return false };
     let duration = compact(delay, s);
+    let counter = super::bounds::counter(n, s);
+
     ["Second", "Millisecond", "Microsecond", "Nanosecond"]
         .iter()
         .any(|unit| {
             let suffix = format!("{pkg}.{unit}");
-            super::bounds::counter(n, s).is_some_and(|(id, max)| {
+            counter.is_some_and(|(id, max)| {
+                // Even the largest shift plus jitter must fit signed nanoseconds.
                 max <= 34
                     && (duration == format!("{pkg}.Duration(1<<{id})*{suffix}")
                         || duration == format!("{suffix}<<{id}")
                         || rand.is_some_and(|r| {
-                            duration == format!("{pkg}.Duration(1<<{id}+{r}.Intn(10))*{suffix}")
+                            duration
+                                .strip_prefix(&format!("{pkg}.Duration(1<<{id}+{r}.Intn("))
+                                .and_then(|s| s.strip_suffix(&format!("))*{suffix}")))
+                                .and_then(|v| v.parse::<u16>().ok())
+                                .is_some_and(|v| v > 0)
                         }))
             }) || duration == suffix
                 || duration
@@ -142,6 +149,13 @@ fn prove(
     Some(crate::native_retry::subset(
         super::bounds::bounded(n, s),
         delay,
-        || super::response::exhaustion(n, s, pending),
+        || {
+            super::exhaustion::exhaustion(
+                n,
+                s,
+                pending,
+                (first.kind() == "assignment_statement").then_some((response, key)),
+            )
+        },
     ))
 }

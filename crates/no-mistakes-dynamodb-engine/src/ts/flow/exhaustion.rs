@@ -22,11 +22,11 @@ impl FlowIndex {
         if candidates.next().is_some() {
             return;
         }
-        let response =
+        let mut responses =
             scope
                 .copies
                 .iter()
-                .find_map(|(r, v)| match (v, scope.copies.get(&request)) {
+                .filter_map(|(r, v)| match (v, scope.copies.get(&request)) {
                     (Binding::Call(a), Some(Binding::Subset(b, _)))
                         if a == b && self.request(&r.0) == *r =>
                     {
@@ -34,7 +34,9 @@ impl FlowIndex {
                     }
                     _ => None,
                 });
-        let path = if self.unknown_delay(f) {
+        let response = responses.next();
+        let ambiguous = responses.next().is_some();
+        let path = if ambiguous || self.unknown_delay(f) {
             Path::Uncertain
         } else {
             exhaustion(self, tail, &request.0, response)
@@ -59,6 +61,7 @@ fn exhaustion(flow: &FlowIndex, tail: &[Statement<'_>], id: &str, response: Opti
                     _ => Path::Uncertain,
                 }
             }
+            Statement::ThrowStatement(_) => return Path::Checked,
             Statement::IfStatement(i) if nonempty(flow, &i.test, id) => {
                 let body = match &i.consequent {
                     Statement::BlockStatement(b) => b.body.as_slice(),
@@ -117,37 +120,39 @@ impl FlowIndex {
         })
     }
 
-    fn positive(&self, e: &Expression<'_>, f: &ForStatement<'_>) -> bool {
+    fn positive(&self, expr: &Expression<'_>, loop_stmt: &ForStatement<'_>) -> bool {
         use oxc_ast::ast::ForStatementInit;
         use oxc_syntax::operator::BinaryOperator;
-        match unwrap_ast(e) {
-            Expression::NumericLiteral(n) => n.value > 0. && n.value.is_finite(),
-            Expression::BinaryExpression(b) if b.operator == BinaryOperator::Exponential => {
-                let Some(ForStatementInit::VariableDeclaration(d)) = &f.init else {
+        match unwrap_ast(expr) {
+            Expression::NumericLiteral(number) => number.value > 0. && number.value.is_finite(),
+            Expression::BinaryExpression(binary)
+                if binary.operator == BinaryOperator::Exponential =>
+            {
+                let Some(ForStatementInit::VariableDeclaration(decl)) = &loop_stmt.init else {
                     return false;
                 };
-                let [v] = d.declarations.as_slice() else {
+                let [init] = decl.declarations.as_slice() else {
                     return false;
                 };
-                let Some(id) = v.id.get_binding_identifier() else {
+                let Some(id) = init.id.get_binding_identifier() else {
                     return false;
                 };
-                matches!(&b.left,Expression::NumericLiteral(n) if n.value==2.)
-                    && matches!(&b.right,Expression::Identifier(i) if self.timers.declaration(i)==Some(id.span.start))
-                    && matches!(&v.init,Some(Expression::NumericLiteral(n)) if n.value==0.)
-                    && matches!(&f.update,Some(Expression::UpdateExpression(u)) if u.argument.get_identifier_name()==Some(id.name.as_str()) && u.operator==oxc_syntax::operator::UpdateOperator::Increment)
+                matches!(&binary.left,Expression::NumericLiteral(number) if number.value==2.)
+                    && matches!(&binary.right,Expression::Identifier(i) if self.timers.declaration(i)==Some(id.span.start))
+                    && matches!(&init.init,Some(Expression::NumericLiteral(number)) if number.value==0.)
+                    && matches!(&loop_stmt.update,Some(Expression::UpdateExpression(u)) if u.argument.get_identifier_name()==Some(id.name.as_str()) && u.operator==oxc_syntax::operator::UpdateOperator::Increment)
             }
-            Expression::BinaryExpression(b) if b.operator == BinaryOperator::Addition => {
-                let Expression::CallExpression(c) = unwrap_ast(&b.right) else {
+            Expression::BinaryExpression(binary) if binary.operator == BinaryOperator::Addition => {
+                let Expression::CallExpression(call) = unwrap_ast(&binary.right) else {
                     return false;
                 };
-                let Expression::StaticMemberExpression(m) = unwrap_ast(&c.callee) else {
+                let Expression::StaticMemberExpression(member) = unwrap_ast(&call.callee) else {
                     return false;
                 };
-                c.arguments.is_empty()
-                    && m.property.name == "random"
-                    && matches!(&m.object,Expression::Identifier(i) if i.name=="Math" && self.timers.declaration(i).is_none())
-                    && self.positive(&b.left, f)
+                call.arguments.is_empty()
+                    && member.property.name == "random"
+                    && matches!(&member.object,Expression::Identifier(i) if i.name=="Math" && self.timers.declaration(i).is_none())
+                    && self.positive(&binary.left, loop_stmt)
             }
             _ => false,
         }
@@ -165,7 +170,8 @@ fn nonempty(flow: &FlowIndex, test: &Expression<'_>, id: &str) -> bool {
             if e.operator == BinaryOperator::GreaterThan
                 && matches!(&e.right,Expression::NumericLiteral(n) if n.value==0.) =>
         {
-            nonempty(flow, &e.left, id)
+            matches!(unwrap_ast(&e.left), Expression::StaticMemberExpression(_))
+                && nonempty(flow, &e.left, id)
         }
         Expression::StaticMemberExpression(m) if m.property.name == "length" => {
             let Expression::CallExpression(c) = unwrap_ast(&m.object) else {

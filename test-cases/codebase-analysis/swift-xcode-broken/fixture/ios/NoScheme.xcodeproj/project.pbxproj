@@ -1,0 +1,16 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	objectVersion = 56;
+	objects = {
+		R1 = { isa = PBXProject; mainGroup = G1; targets = (T1); };
+		G1 = { isa = PBXGroup; children = (F1, G2, S2); sourceTree = "<group>"; };
+		G2 = { isa = PBXGroup; name = ExternalGroup; children = (); sourceTree = "CUSTOM_GROUP_ROOT"; };
+		S2 = { isa = PBXFileSystemSynchronizedRootGroup; path = SyncExternal; sourceTree = "CUSTOM_SYNC_ROOT"; };
+		F1 = { isa = PBXFileReference; path = SampleTests.swift; sourceTree = "<group>"; };
+		B1 = { isa = PBXBuildFile; fileRef = F1; };
+		P1 = { isa = PBXSourcesBuildPhase; files = (B1); };
+		T1 = { isa = PBXNativeTarget; name = SampleTests; buildPhases = (P1); productType = "com.apple.product-type.bundle.unit-test"; };
+	};
+	rootObject = R1;
+}

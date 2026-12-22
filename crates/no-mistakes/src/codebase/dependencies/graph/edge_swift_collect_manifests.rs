@@ -12,12 +12,24 @@ fn collect_swift_manifest_edges(
         if manifests.is_empty() {
             continue;
         }
-        let pkg_files: Vec<&PathBuf> = facts
-            .files
-            .values()
-            .filter(|f| swift_owning_package(facts, &f.path).is_some_and(|o| o.package_root == package.package_root))
-            .map(|f| &f.path)
-            .collect();
+        let pkg_files: Vec<&PathBuf> = if package.xcode.is_some() {
+            package
+                .targets
+                .values()
+                .flat_map(|target| target.members.iter())
+                .filter(|path| facts.files.contains_key(*path))
+                .collect()
+        } else {
+            facts
+                .files
+                .values()
+                .filter(|f| {
+                    swiftpm_owning_package(facts, &f.path)
+                        .is_some_and(|o| o.package_root == package.package_root)
+                })
+                .map(|f| &f.path)
+                .collect()
+        };
         let resolved = package.package_root.join("Package.resolved");
         let has_resolved = all_files.contains(&resolved);
         for manifest in &manifests {
@@ -177,13 +189,7 @@ fn push_swift_file_edges(
     kind: EdgeKind,
     interner: &PathInterner,
 ) {
-    for target in target_files {
-        if target != source {
-            edges.push((
-                NodeId::file_in(interner, source),
-                NodeId::file_in(interner, target),
-                kind,
-            ));
-        }
+    for target in target_files.iter().filter(|target| target.as_path() != source) {
+        edges.push((NodeId::file_in(interner, source), NodeId::file_in(interner, target), kind));
     }
 }

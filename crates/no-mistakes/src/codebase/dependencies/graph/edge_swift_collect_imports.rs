@@ -73,7 +73,7 @@ fn swift_target_visible(
     // External products may use a different name from their target. Keep
     // package-root filtering for those and for unsupported source layouts.
     if source_target.is_none()
-        || source_pkg.is_some_and(|pkg| pkg.package_root != target_pkg.package_root)
+        || source_pkg.is_some_and(|pkg| pkg.identity_path() != target_pkg.identity_path())
     {
         return !target_pkg
             .targets
@@ -88,16 +88,31 @@ fn swift_allowed_roots(
     facts: &crate::codebase::swift::SwiftFactMap,
     file: &crate::codebase::swift::SwiftFileFacts,
 ) -> Vec<PathBuf> {
-    let Some(package) = swift_owning_package(facts, &file.path) else {
+    let owners = swift_owning_packages(facts, &file.path);
+    if owners.is_empty() {
         return Vec::new();
-    };
-    file.target
-        .as_ref()
-        .and_then(|target| package.targets.get(target))
-        .map(|target| swift_dependency_roots(facts, package, target))
-        // A Swift file can be in a custom or unsupported target layout. Keep
-        // imports within its package causal instead of dropping every edge.
-        .unwrap_or_else(|| vec![package.package_root.clone()])
+    }
+    let mut roots = Vec::new();
+    for package in owners {
+        let mut matched_target = false;
+        for target in package.targets.values() {
+            if target.members.iter().any(|member| member == &file.path)
+                || (target.members.is_empty() && file.target.as_deref() == Some(&target.name))
+            {
+                matched_target = true;
+                roots.extend(swift_dependency_roots(facts, package, target));
+            }
+        }
+        if !matched_target {
+            // A Swift file can be in a custom or unsupported target layout. Keep
+            // imports within its package causal instead of dropping every edge.
+            roots.push(package.package_root.clone());
+            roots.extend(package.targets.values().flat_map(|t| t.roots.iter().cloned()));
+        }
+    }
+    roots.sort();
+    roots.dedup();
+    roots
 }
 
 fn collect_swift_helper_edges(

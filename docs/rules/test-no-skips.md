@@ -15,7 +15,14 @@ For JavaScript and TypeScript (Vitest and Playwright), use the file-local
 ESLint/Oxlint plugin rule
 [`no-mistakes/test-no-skips`](../eslint-rules/test-no-skips.md). This Rust
 `check` rule covers Rust, C#, Swift, and Go using each language's real parser
-and only scans files matched by the rule's required `include` globs.
+and only reports skips in files matched by the rule's required `include` globs.
+
+For Rust, the declaring module determines where a selected file finds test
+attributes. With `mod cases;`, a child of `cases.rs` such as `mod marker;`
+lives under `cases/`. With `#[path = "cases.rs"] mod suite;`, Rust looks for
+`marker.rs` or `marker/mod.rs` beside `cases.rs`. The rule follows that
+declaration from the Cargo target so `self` and `super` keep their logical
+meaning even when the filename differs from the module name.
 
 ## What it catches
 

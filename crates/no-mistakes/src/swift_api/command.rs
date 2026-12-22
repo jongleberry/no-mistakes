@@ -1,4 +1,4 @@
-//! Shell command for one SwiftPM test target.
+//! Shell commands for SwiftPM and Xcode test targets.
 
 use crate::impacted_checks::shell_quote;
 
@@ -25,6 +25,36 @@ pub(super) fn test_command(package: &str, target: &str, base: Option<&[String]>)
             shell_single_quote(package)
         )
     }
+}
+
+pub(super) fn xcodebuild_test_command(
+    container: &str,
+    workspace: bool,
+    scheme: Option<&str>,
+    test_plan: Option<&str>,
+    target: &str,
+    base: Option<&[String]>,
+) -> String {
+    let prefix = match base {
+        None => "xcodebuild test".to_string(),
+        Some(argv) => argv
+            .iter()
+            .map(|arg| shell_quote(arg))
+            .collect::<Vec<_>>()
+            .join(" "),
+    };
+    let flag = if workspace { "-workspace" } else { "-project" };
+    let mut parts = vec![prefix, flag.to_string(), shell_single_quote(container)];
+    if let Some(scheme) = scheme {
+        parts.push("-scheme".to_string());
+        parts.push(shell_single_quote(scheme));
+    }
+    if let Some(plan) = test_plan {
+        parts.push("-testPlan".to_string());
+        parts.push(shell_single_quote(plan));
+    }
+    parts.push(shell_single_quote(&format!("-only-testing:{target}")));
+    parts.join(" ")
 }
 
 fn regex_escape(value: &str) -> String {

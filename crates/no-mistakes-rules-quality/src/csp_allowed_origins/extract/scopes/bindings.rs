@@ -1,34 +1,11 @@
 use oxc_ast::ast::{
-    ArrowFunctionExpression, BindingPattern, Declaration, FormalParameters, Function, Statement,
-    StaticBlock, VariableDeclaration, VariableDeclarationKind,
+    ArrowFunctionExpression, Declaration, FormalParameters, Function, Statement, StaticBlock,
+    VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 
-pub(super) fn for_each_binding_name(pattern: &BindingPattern<'_>, f: &mut impl FnMut(&str)) {
-    match pattern {
-        BindingPattern::BindingIdentifier(id) => f(id.name.as_str()),
-        BindingPattern::ObjectPattern(obj) => {
-            for prop in &obj.properties {
-                for_each_binding_name(&prop.value, f);
-            }
-            if let Some(rest) = &obj.rest {
-                for_each_binding_name(&rest.argument, f);
-            }
-        }
-        BindingPattern::ArrayPattern(arr) => {
-            for elem in arr.elements.iter().filter_map(|e| e.as_binding_pattern()) {
-                for_each_binding_name(elem, f);
-            }
-            if let Some(rest) = &arr.rest {
-                for_each_binding_name(&rest.argument, f);
-            }
-        }
-        BindingPattern::AssignmentPattern(assign) => {
-            for_each_binding_name(&assign.left, f);
-        }
-    }
-}
+pub(super) use no_mistakes_ts_facts::ast::for_each_binding_name;
 
 pub(super) fn for_each_param_name(params: &FormalParameters<'_>, f: &mut impl FnMut(&str)) {
     for param in &params.items {

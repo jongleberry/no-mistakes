@@ -456,6 +456,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "finite-conditionals-deferred-url-edges": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/deferred-url-edges.ts",
+          "line": 10,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(MISSING);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/deferred-url-edges.ts",
+          "line": 7,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(`${GOOD}${tail}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/deferred-url-edges.ts",
+          "line": 8,
+          "message": "Malformed network URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a valid origin URL (for example 'https://example.com/path') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(`${BAD_URL}/${id}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/deferred-url-edges.ts",
+          "line": 9,
+          "message": "Malformed network URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a valid origin URL (for example 'https://example.com/path') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(BAD_URL);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "finite-conditionals-imported-clean": {
     "exitCode": 0,
     "report": {
@@ -590,6 +643,47 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "finite-conditionals-policy-forms-clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-policy-partial-invalid": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/policy-partial-invalid.ts",
+          "line": 1,
+          "message": "Dynamic CSP policy expression in src/policy-partial-invalid.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const partialPolicy = location.hash ? \"connect-src https://a.example\" : \"\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "finite-conditionals-shadowing": {
     "exitCode": 1,
     "report": {
@@ -625,6 +719,115 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/shadowing.ts",
           "line": 8,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(endpoint);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-shadowing-scopes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/shadowing-scopes.ts",
+          "line": 29,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(String(endpoint));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowing-scopes.ts",
+          "line": 32,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(endpoint);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowing-scopes.ts",
+          "line": 35,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(endpoint);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowing-scopes.ts",
+          "line": 40,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(endpoint);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowing-scopes.ts",
+          "line": 45,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(String(endpoint));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowing-scopes.ts",
+          "line": 51,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(reassigned);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowing-scopes.ts",
+          "line": 52,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(bumped);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowing-scopes.ts",
+          "line": 59,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(endpoint as unknown as string);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowing-scopes.ts",
+          "line": 64,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(endpoint as unknown as string);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowing-scopes.ts",
+          "line": 70,
+          "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "void fetch(endpoint);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowing-scopes.ts",
+          "line": 76,
           "message": "Dynamic URL used for connect-src cannot be statically verified against CSP in src/headers.ts. Use a static origin literal (or a static origin prefix such as 'https://host/...') or set options.unanalyzable to 'advise' or 'ignore'.",
           "rule": "csp-allowed-origins",
           "sourceLine": "void fetch(endpoint);",

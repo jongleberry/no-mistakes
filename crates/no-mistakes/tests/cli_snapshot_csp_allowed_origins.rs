@@ -202,6 +202,26 @@ fn csp_allowed_origins_json_matches_snapshot() {
                 finite_conditionals.clone(),
                 finite_conditionals.join("too-many-policy.yml"),
             ),
+            (
+                "finite-conditionals-deferred-url-edges",
+                finite_conditionals.clone(),
+                finite_conditionals.join("deferred-url-edges.yml"),
+            ),
+            (
+                "finite-conditionals-policy-forms-clean",
+                finite_conditionals.clone(),
+                finite_conditionals.join("policy-forms-clean.yml"),
+            ),
+            (
+                "finite-conditionals-policy-partial-invalid",
+                finite_conditionals.clone(),
+                finite_conditionals.join("policy-partial-invalid.yml"),
+            ),
+            (
+                "finite-conditionals-shadowing-scopes",
+                finite_conditionals.clone(),
+                finite_conditionals.join("shadowing-scopes.yml"),
+            ),
         ],
     );
 }

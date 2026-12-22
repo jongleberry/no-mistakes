@@ -2,28 +2,9 @@ use oxc_ast::ast::{BindingPattern, Declaration, Statement, VariableDeclarationKi
 use std::collections::HashSet;
 
 pub(super) fn bound(pattern: &BindingPattern<'_>, names: &mut HashSet<String>) {
-    match pattern {
-        BindingPattern::BindingIdentifier(id) => {
-            names.insert(id.name.to_string());
-        }
-        BindingPattern::ObjectPattern(object) => {
-            for property in &object.properties {
-                bound(&property.value, names);
-            }
-            if let Some(rest) = &object.rest {
-                bound(&rest.argument, names);
-            }
-        }
-        BindingPattern::ArrayPattern(array) => {
-            for element in array.elements.iter().filter_map(|e| e.as_binding_pattern()) {
-                bound(element, names);
-            }
-            if let Some(rest) = &array.rest {
-                bound(&rest.argument, names);
-            }
-        }
-        BindingPattern::AssignmentPattern(assignment) => bound(&assignment.left, names),
-    }
+    no_mistakes_ts_facts::ast::for_each_binding_name(pattern, &mut |name| {
+        names.insert(name.to_owned());
+    });
 }
 
 pub(super) fn declaration(value: &Declaration<'_>, names: &mut HashSet<String>) {

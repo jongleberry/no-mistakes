@@ -62,11 +62,14 @@ test(
           9,
           'std::env::var("FIXTURE_SCHEMA")',
         ],
-        ["postgres-no-unbounded-sql-identifier", "src/queries.rs", 14, "caller_table"],
+        ["postgres-no-unbounded-sql-identifier", "src/queries.rs", 18, "caller_table"],
+        ["postgres-no-unbounded-sql-identifier", "src/queries.rs", 44, "caller_table"],
+        ["postgres-no-unbounded-sql-identifier", "src/queries.rs", 49, "caller_table"],
+        ["postgres-no-unbounded-sql-identifier", "src/queries.rs", 57, "fixture_table"],
       ],
     );
     assert.equal(
-      report.rules.some(({ line }) => line === 15 || line === 27 || line === 28),
+      report.rules.some(({ line }) => line === 27 || line === 28 || line === 43 || line === 50),
       false,
     );
     assert.ok(

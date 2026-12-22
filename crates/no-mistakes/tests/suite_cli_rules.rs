@@ -342,6 +342,8 @@ mod cli_snapshot_coverage_patch_native;
 mod cli_snapshot_coverage_patch_range_and_eol;
 #[path = "cli_snapshot_coverage_patch_strip_prefixes.rs"]
 mod cli_snapshot_coverage_patch_strip_prefixes;
+#[path = "cli_snapshot_coverage_patch_swift_initializers.rs"]
+mod cli_snapshot_coverage_patch_swift_initializers;
 #[path = "cli_snapshot_coverage_patch_v8_reconcile.rs"]
 mod cli_snapshot_coverage_patch_v8_reconcile;
 #[path = "cli_snapshot_crap.rs"]

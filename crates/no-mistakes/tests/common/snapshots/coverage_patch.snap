@@ -414,7 +414,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   },
   "unknown-option": {
     "exitCode": 2,
-    "stderr": "error: unknown-option.yml:9: invalid options for rule `coverage-patch` at options.bogusOption: unknown field `bogusOption`, expected one of `base`, `head`, `ignoreWhitespaceEol`, `lcovFiles`, `min`, `aggregate`, `baselineFile`, `exceptions`, `stripPrefixes`\n"
+    "stderr": "error: unknown-option.yml:9: invalid options for rule `coverage-patch` at options.bogusOption: unknown field `bogusOption`, expected one of `base`, `head`, `ignoreWhitespaceEol`, `lcovFiles`, `requireRecords`, `min`, `aggregate`, `baselineFile`, `exceptions`, `stripPrefixes`\n"
   },
   "unproven-diff": {
     "exitCode": 1,

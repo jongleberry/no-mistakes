@@ -11,7 +11,9 @@ mod paginator;
 mod response;
 mod retry;
 pub mod scope_flow;
+mod sign;
 pub mod syntax;
+mod tails;
 mod uncertain;
 
 use crate::facts::{DynamoFileFacts, DynamoLanguage, DynamoPaginationState};
@@ -48,6 +50,7 @@ pub fn extract(file: &str, source: &str, module: Option<&ModModule>) -> DynamoFi
         loop_exits: None,
         try_states: Default::default(),
         retry: None,
+        tails: Default::default(),
     };
     walker.collect_module_scope(&module.body);
     walker.collect_only = false;
@@ -70,6 +73,7 @@ pub(super) struct Walker<'a> {
     pub(super) loop_exits: Option<scope_flow::LoopExits<bindings::Binding>>,
     pub(super) try_states: scope_flow::Exceptions<bindings::Binding>,
     retry: Option<retry::Proof>,
+    tails: std::collections::HashMap<u32, crate::native_retry::Path>,
 }
 
 impl Walker<'_> {

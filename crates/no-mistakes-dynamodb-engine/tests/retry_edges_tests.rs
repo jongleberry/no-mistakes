@@ -95,3 +95,23 @@ fn timer_backoff_uses_the_binding_visible_at_each_call() {
         ]
     );
 }
+
+#[test]
+fn python_retry_exhaustion_uses_the_continuation_after_try() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/retry-exits/writes.py");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_file_facts(&path, "writes.py", &source, &[]).unwrap();
+    assert!(facts.parse_error.is_none() && facts.unresolved_send_lines.is_empty());
+    // Neither scan after return is reachable.
+    assert_eq!(facts.operations.len(), 2);
+    for op in &facts.operations {
+        assert_eq!(
+            op.operation,
+            no_mistakes_dynamodb_engine::facts::DynamoOpKind::BatchWriteItem
+        );
+        assert_eq!(op.retry, Retry::BoundedWithBackoff);
+    }
+    assert_eq!(facts.operations[0].retry_exhaustion, Some(Batch::Discarded));
+    assert_eq!(facts.operations[1].retry_exhaustion, None);
+}

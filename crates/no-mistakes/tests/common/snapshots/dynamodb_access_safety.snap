@@ -337,6 +337,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "retry.ts",
           "line": 18,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "retry.ts",
+          "line": 18,
           "message": "Bounded DynamoDB retry loop has no backoff/jitter delay; add exponential backoff between retries.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
@@ -345,10 +353,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "retry.ts",
           "line": 31,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "retry.ts",
+          "line": 31,
           "message": "Bounded DynamoDB retry loop has no backoff/jitter delay; add exponential backoff between retries.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
           "target": "immediate-retry"
+        },
+        {
+          "file": "retry.ts",
+          "line": 41,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "discarded-unprocessed-items"
         },
         {
           "file": "retry.ts",
@@ -373,6 +397,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
           "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "retry.ts",
+          "line": 9,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const result = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "discarded-unprocessed-items"
         },
         {
           "file": "retry.ts",
@@ -691,6 +723,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
           "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/loops.ts",
+          "line": 29,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "discarded-unprocessed-items"
         },
         {
           "file": "src/loops.ts",
@@ -1150,6 +1190,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/retry-edges.ts",
+          "line": 91,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "src/retry-edges.ts",
           "line": 99,
           "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
           "rule": "dynamodb-access-safety",
@@ -1239,6 +1287,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/timer-scope.ts",
           "line": 29,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "src/timer-scope.ts",
+          "line": 29,
           "message": "Bounded DynamoDB retry loop has no backoff/jitter delay; add exponential backoff between retries.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
@@ -1251,6 +1307,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
           "target": "immediate-retry"
+        },
+        {
+          "file": "src/timer-scope.ts",
+          "line": 42,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "discarded-unprocessed-items"
         },
         {
           "file": "src/timer-scope.ts",
@@ -1757,6 +1821,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "retry.ts",
           "line": 19,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "retry.ts",
+          "line": 19,
           "message": "Bounded DynamoDB retry loop has no backoff/jitter delay; add exponential backoff between retries.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
@@ -1780,11 +1852,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "retry.ts",
+          "line": 54,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "retry.ts",
           "line": 66,
           "message": "Cannot prove this DynamoDB batch loop retries only UnprocessedKeys/UnprocessedItems on every continuing path.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
           "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "retry.ts",
+          "line": 7,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "retry.ts",
+          "line": 77,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "discarded-unprocessed-items"
         },
         {
           "file": "retry.ts",
@@ -1945,6 +2041,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/dest.ts",
+          "line": 16,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "src/dest.ts",
           "line": 26,
           "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
           "rule": "dynamodb-access-safety",
@@ -2054,6 +2158,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "let reply = client.batch_write_item().set_request_items(queue.clone()).send().await.unwrap();",
           "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/exit-paths.ts",
+          "line": 26,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "discarded-unprocessed-items"
         },
         {
           "file": "src/exit-paths.ts",
@@ -2193,6 +2305,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/optional.ts",
+          "line": 17,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "src/optional.ts",
           "line": 7,
           "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
           "rule": "dynamodb-access-safety",
@@ -2222,6 +2342,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "let reply = client.batch_write_item().set_request_items(queue).send().await.unwrap();",
           "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/paths.ts",
+          "line": 15,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const reply = await client.send(new BatchWriteItemCommand({ RequestItems: queue }));",
+          "target": "discarded-unprocessed-items"
         },
         {
           "file": "src/paths.ts",
@@ -2658,6 +2786,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/bad-writes.ts",
+          "line": 111,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "src/bad-writes.ts",
           "line": 12,
           "message": "BatchWriteItem request contains 26 items, exceeding the DynamoDB limit of 25.",
           "rule": "dynamodb-access-safety",
@@ -2709,7 +2845,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "ts-pass": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -2725,7 +2861,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "src/good.ts",
+          "line": 68,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "discarded-unprocessed-items"
+        }
+      ],
       "warnings": []
     }
   },
@@ -3116,6 +3261,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "invalid-index"
         },
         {
+          "file": "src/good.ts",
+          "line": 68,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "discarded-unprocessed-items"
+        },
+        {
           "file": "src/unknowns.ts",
           "line": 10,
           "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
@@ -3207,6 +3360,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "const res = await client.send(",
           "target": "dropped-continuation-token"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 111,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "discarded-unprocessed-items"
         },
         {
           "file": "src/bad-writes.ts",
@@ -3340,6 +3501,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "return client.send(",
           "target": "post-read-filtering"
+        },
+        {
+          "file": "src/bad-writes.ts",
+          "line": 111,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const res = await client.send(",
+          "target": "discarded-unprocessed-items"
         },
         {
           "file": "src/bad-writes.ts",

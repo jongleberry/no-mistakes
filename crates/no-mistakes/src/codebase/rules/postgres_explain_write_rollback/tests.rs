@@ -117,3 +117,54 @@ fn explain_write_rule_keeps_source_read_errors_in_scope() {
     let error = check_with_files(&root, &config, &[inside]).unwrap_err();
     assert!(error.to_string().contains("failed to collect PostgreSQL facts"), "{error}");
 }
+
+#[test]
+fn explain_write_rule_validates_rollback_helper_options() {
+    let empty_module = Options {
+        import_specifier: "@acme/db".into(),
+        rollback_helpers: vec![no_mistakes_postgres_rules::explain_write_rollback::RollbackHelperOption {
+            module: " ".into(),
+            export: "withTx".into(),
+            callback_argument: 0,
+        }],
+        ..Default::default()
+    };
+    assert!(validate_options(&empty_module).err().unwrap().to_string().contains("non-empty"));
+
+    let dup = Options {
+        import_specifier: "@acme/db".into(),
+        rollback_helpers: vec![
+            no_mistakes_postgres_rules::explain_write_rollback::RollbackHelperOption {
+                module: "./src/tx.ts".into(),
+                export: "withTx".into(),
+                callback_argument: 0,
+            },
+            no_mistakes_postgres_rules::explain_write_rollback::RollbackHelperOption {
+                module: "src/tx.ts".into(),
+                export: "withTx".into(),
+                callback_argument: 0,
+            },
+        ],
+        ..Default::default()
+    };
+    assert!(validate_options(&dup).err().unwrap().to_string().contains("more than once"));
+}
+
+#[test]
+fn explain_write_rule_direct_entrypoint_checks_embedded_ts_fixture() {
+    let root = fixture().join("fixture/embedded");
+    let config = crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml")))
+        .unwrap();
+    let files = vec![
+        root.join("src/literals.ts"),
+        root.join("src/object-arg.ts"),
+        root.join("src/quiet.ts"),
+        root.join("src/control-flow.ts"),
+        root.join("src/helpers.ts"),
+        root.join("src/tx-helper.ts"),
+    ];
+    let findings = check_with_files(&root, &config, &files).unwrap();
+    assert!(findings.iter().any(|f| f.file == "src/literals.ts" && f.target.as_deref() == Some("DELETE")));
+    assert!(findings.iter().any(|f| f.file == "src/object-arg.ts" && f.target.as_deref() == Some("MERGE")));
+    assert!(!findings.iter().any(|f| f.file == "src/quiet.ts"));
+}

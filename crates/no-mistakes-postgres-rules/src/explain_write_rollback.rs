@@ -3,7 +3,10 @@ use no_mistakes_postgres_engine::explain_write_rollback::ExplainWriteRollbackFil
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 mod compile;
-pub use compile::{validate_options, Options};
+mod embedded;
+mod embedded_helpers;
+pub use compile::{validate_options, CompiledOptions, Options, RollbackHelperOption};
+pub use embedded::evaluate_embedded;
 
 pub const RULE_ID: &str = "postgres-explain-write-rollback";
 

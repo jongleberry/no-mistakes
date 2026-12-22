@@ -15,6 +15,32 @@ counts as a registrar even through that wrapper. Its named `expect` export
 also counts as a Playwright assertion factory. Other imports still need
 the usual proof. An unresolved wrapper there leaves the flow incomplete.
 
+Two opt-in options tighten programmatic navigation discipline per test:
+
+- `maxNavigationsPerTest` caps how many programmatic navigations a single path
+  through a test may perform. It counts `page.goto()` and `page.reload()` (the
+  navigation calls the rule already tracks), including calls on popups,
+  `context.newPage()`, and followed page-object methods. Two `if`/`else`
+  branches or non-falling-through `switch` cases that each navigate once count
+  as one, fallthrough cases add their navigations, `try`/`catch`/`finally`
+  count the maximum navigation path across normal, caught, and finalized
+  execution, and a loop whose continuing path navigates counts as more than one
+  (a loop path that navigates and exits with `return` or `throw` runs once and
+  is not repeated). Link
+  clicks are user actions and do not
+  count. `beforeEach` hooks are not analyzed by this rule today and do not
+  count.
+- `disallowedNavigationTargetPatterns` rejects `page.goto()` targets matching
+  any configured regular expression. Patterns match against string literals,
+  same-file `const`-bound static strings (including top-level `const` bindings),
+  and template literal text (with known `const` substitutions resolved). A `let`
+  binding, a non-static `const`, an imported constant, or any other unreadable
+  target reports `incomplete` through the rule's existing incomplete policy
+  when this option is set. `page.reload()` has no target URL and is not checked
+  against target patterns.
+
+When neither option is configured, the rule keeps its default behavior.
+
 ## What it requires
 
 The check follows named imports and re-exports of a shared registrar derived

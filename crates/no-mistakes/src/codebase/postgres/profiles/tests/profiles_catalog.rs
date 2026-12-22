@@ -50,6 +50,7 @@ fn schema_catalog_paths_follow_the_supplied_rule_id() {
             "postgres-no-unbounded-sql-identifier",
             "postgres-sql-shape-policy",
             "postgres-sql-statement-policy",
+            "postgres-explain-write-rollback",
             "postgres-no-generated-column-writes",
             "postgres-require-query-annotation",
             "postgres-json-relation-ids",

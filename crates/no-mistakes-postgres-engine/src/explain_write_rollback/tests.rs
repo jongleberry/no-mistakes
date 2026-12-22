@@ -60,3 +60,83 @@ fn quoted_savepoints_local_set_and_filtered_queries_keep_write_tracking_sound() 
     assert!(file.unanalyzable.is_empty());
     assert!(format!("{file:?}").contains("WritePlan"));
 }
+
+#[test]
+fn every_embedded_fixture_executor_call_has_one_recorded_rollback_status() {
+    use oxc_ast_visit::{walk, Visit};
+    use std::path::{Path, PathBuf};
+
+    fn collect_source_files(dir: &Path, out: &mut Vec<PathBuf>) {
+        let mut entries: Vec<_> = std::fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .collect();
+        entries.sort();
+        for path in entries {
+            if path.is_dir() {
+                collect_source_files(&path, out);
+            } else if matches!(
+                path.extension().and_then(|e| e.to_str()),
+                Some("ts" | "tsx" | "js" | "jsx")
+            ) {
+                out.push(path);
+            }
+        }
+    }
+
+    struct CallSpanCollector(Vec<(u32, u32)>);
+    impl<'a> Visit<'a> for CallSpanCollector {
+        fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
+            self.0.push((call.span.start, call.span.end));
+            walk::walk_call_expression(self, call);
+        }
+    }
+
+    let root = crate::test_support::rule_fixture_root("postgres-explain-write-rollback")
+        .join("embedded")
+        .join("src");
+    let mut files = Vec::new();
+    collect_source_files(&root, &mut files);
+    assert!(!files.is_empty());
+
+    let options = crate::EmbeddedSqlOptions {
+        import_specifier: "@acme/db".to_owned(),
+        executor_names: vec!["write".to_owned(), "getClient".to_owned()],
+        track_explain_write_rollback: true,
+        ..crate::EmbeddedSqlOptions::default()
+    };
+
+    let mut total_calls = 0usize;
+    for path in files {
+        let source = std::fs::read_to_string(&path).unwrap();
+        let allocator = oxc_allocator::Allocator::default();
+        let source_type = oxc_span::SourceType::from_path(&path).unwrap();
+        let parsed = no_mistakes_ts_facts::ast::parse(&path, &allocator, &source, source_type);
+        let facts =
+            crate::extract_embedded_sql_from_program(&path, &parsed.program, &source, &options);
+
+        let mut visitor = CallSpanCollector(Vec::new());
+        visitor.visit_program(&parsed.program);
+        let mut expected: Vec<_> = visitor
+            .0
+            .into_iter()
+            .filter(|span| facts.call_spans.contains(span))
+            .collect();
+        expected.sort_unstable();
+        expected.dedup();
+
+        let recorded: Vec<_> = facts
+            .explain_write_rollback
+            .iter()
+            .map(|r| r.call_span)
+            .collect();
+        assert_eq!(
+            recorded,
+            expected,
+            "every executor call in {} must have exactly one recorded rollback status",
+            path.display()
+        );
+        total_calls += recorded.len();
+    }
+    assert!(total_calls > 50);
+}

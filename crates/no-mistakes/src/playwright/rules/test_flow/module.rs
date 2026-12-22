@@ -13,7 +13,7 @@ pub(super) struct Modules<'a> {
     pub facts: &'a CheckFactMap,
     graph: &'a DepGraph,
     session: &'a AnalysisSession,
-    plan: &'a PlaywrightFactPlan,
+    pub plan: &'a PlaywrightFactPlan,
     registrars: registrar::RegistrarProofs<'a>,
 }
 

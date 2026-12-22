@@ -11,8 +11,10 @@ to own assertion waits separately.
 The rule checks admitted `test.setTimeout`, actual test/hook callback TestInfo
 setters, `test.info()` setters, `describe.configure` timeout fields, recognized
 configuration/project timeout fields and fixture tuple timeout options. It follows
-immutable aliases, renamed destructuring, namespace imports, bound setters with
-matching receivers and statically known computed names. Repeated
+immutable `const` aliases, renamed and nested destructuring (including statically
+known computed `const` property keys), namespace imports, extended `test`
+bindings, `registrationPackages` imports, bound setters with matching receivers,
+and statically known computed names. Repeated
 `require("@playwright/test")` loads of the same export are the same receiver. Partially applied setters
 or slow methods and dynamic members on a proven framework API report as
 unresolved under `unknownValues: "finding"`. Later call arguments do not

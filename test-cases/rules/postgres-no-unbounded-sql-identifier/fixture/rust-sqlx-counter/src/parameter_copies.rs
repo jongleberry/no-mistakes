@@ -503,3 +503,28 @@ async fn pcopy_int_string_default_plus_assign(db: &::sqlx::PgPool, p: u32) -> Re
     ::sqlx::query(&sql).execute(db).await?;
     Ok(())
 }
+
+// Four independent filters give more combinations than are kept; all are literal.
+pub async fn optional_filters(
+    db: &sqlx::PgPool,
+    fixture_a: Option<i64>,
+    fixture_b: Option<&str>,
+    fixture_c: Option<&str>,
+    fixture_d: Option<i64>,
+) -> Result<(), sqlx::Error> {
+    let mut builder = sqlx::QueryBuilder::new("SELECT id FROM fixture_items WHERE true");
+    if let Some(fixture_a) = fixture_a {
+        builder.push(" AND fixture_a = ").push_bind(fixture_a);
+    }
+    if let Some(fixture_b) = fixture_b {
+        builder.push(" AND fixture_b = ").push_bind(fixture_b);
+    }
+    if let Some(fixture_c) = fixture_c {
+        builder.push(" AND fixture_c = ").push_bind(fixture_c);
+    }
+    if let Some(fixture_d) = fixture_d {
+        builder.push(" AND fixture_d = ").push_bind(fixture_d);
+    }
+    builder.build().fetch_all(db).await?;
+    Ok(())
+}

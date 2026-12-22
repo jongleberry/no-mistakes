@@ -37,7 +37,7 @@ pub(crate) fn record(
     } {
         let renderings = super::super::text::render(text);
         for rendered in renderings {
-            let incomplete = if text.overflowed() {
+            let incomplete = if text.may_hide_origin() {
                 Some(format!(
                     "could not fully analyze this Rust SQL composition: more than {} branch alternatives reach one local",
                     super::super::text::ALTERNATIVE_LIMIT

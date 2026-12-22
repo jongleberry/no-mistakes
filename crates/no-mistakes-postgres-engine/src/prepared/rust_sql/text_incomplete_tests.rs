@@ -82,3 +82,75 @@ fn more_than_eight_alternatives_record_an_incomplete_entry() {
         "the kept alternatives are still checked: {found:#?}"
     );
 }
+
+#[test]
+fn many_optional_filters_without_an_unbounded_origin_stay_complete() {
+    let found = executions(
+        r#"
+        async fn built(db: &sqlx::PgPool, a: Option<i64>, b: Option<&str>, c: Option<&str>, d: Option<i64>) -> Result<(), sqlx::Error> {
+            let mut query = sqlx::QueryBuilder::new("SELECT id FROM items WHERE true");
+            if let Some(a) = a { query.push(" AND a = ").push_bind(a); }
+            if let Some(b) = b { query.push(" AND b = ").push_bind(b); }
+            if let Some(c) = c { query.push(" AND c = ").push_bind(c); }
+            if let Some(d) = d { query.push(" AND d = ").push_bind(d); }
+            query.build().fetch_all(db).await?;
+            Ok(())
+        }
+        async fn pushed(db: &sqlx::PgPool, a: bool, b: bool, c: bool, d: bool, limit: i64) -> Result<(), sqlx::Error> {
+            let mut sql = String::from("SELECT id FROM items WHERE true");
+            if a { sql.push_str(" AND a = 1"); }
+            if b { sql.push_str(" AND b = 2"); }
+            if c { sql.push_str(" AND c = 3"); }
+            if d { sql.push_str(" AND d = 4"); }
+            sql.push_str(&format!(" LIMIT {limit}"));
+            sqlx::query(&sql).fetch_all(db).await?;
+            Ok(())
+        }
+        "#,
+    );
+    let lines: std::collections::BTreeSet<_> = found.iter().map(|e| e.line).collect();
+    assert_eq!(lines.len(), 2, "both executions are recorded: {found:#?}");
+    assert!(
+        found.iter().all(|execution| execution.incomplete.is_none()),
+        "nothing unbounded was dropped: {found:#?}"
+    );
+}
+
+#[test]
+fn an_unbounded_origin_in_a_dropped_alternative_is_incomplete() {
+    let found = executions(
+        r#"
+        async fn run(db: &sqlx::PgPool, column: &str, a: bool, b: bool, c: bool, d: bool) -> Result<(), sqlx::Error> {
+            let mut query = sqlx::QueryBuilder::new("SELECT id FROM items WHERE true");
+            if a { query.push(" AND a = 1"); }
+            if b { query.push(" AND b = 2"); }
+            if c { query.push(" AND c = 3"); }
+            if d { query.push(" AND d = 4"); } else { query.push(" ORDER BY ").push(column); }
+            query.build().fetch_all(db).await?;
+            Ok(())
+        }
+        "#,
+    );
+    assert!(
+        targets(&found).is_empty(),
+        "only dropped text has it: {found:#?}"
+    );
+    assert!(
+        found.iter().any(|execution| execution.incomplete.is_some()),
+        "a dropped unbounded origin is never silent: {found:#?}"
+    );
+}
+
+#[test]
+fn a_precision_argument_is_not_read_as_the_formatted_value() {
+    let found = executions(
+        r#"
+        async fn run(db: &sqlx::PgPool, width: usize, table: &str, column: &str) -> Result<(), sqlx::Error> {
+            let sql = format!("SELECT {2} FROM {:.*}", width, table, column);
+            sqlx::query(&sql).fetch_all(db).await?;
+            Ok(())
+        }
+        "#,
+    );
+    assert_eq!(targets(&found), ["column", "table"], "{found:#?}");
+}

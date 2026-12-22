@@ -75,9 +75,6 @@ pub(super) fn replace(scopes: &mut [BTreeMap<String, Handle>], name: &str, handl
     insert(scopes, name, handle);
 }
 
-/// Every name a pattern binds becomes an opaque value in the scope where it
-/// is visible: the pattern creates a new binding, so a use inside never
-/// resolves to an outer same-named parameter.
 pub(super) fn close_name(scopes: &mut [BTreeMap<String, Handle>], name: &str) {
     for scope in scopes.iter_mut().rev() {
         if let Some(slot) = scope.get_mut(name) {

@@ -11,8 +11,8 @@ pub(super) use analyze::{composition, expression};
 pub(super) use render::render;
 
 /// At most this many alternative compositions are kept per local. Further
-/// disagreement marks the text overflowed, and an execution of it is recorded
-/// as incomplete rather than checked partially in silence.
+/// disagreement marks the text overflowed. An execution of it is recorded as
+/// incomplete when any composition, kept or dropped, holds an unbounded origin.
 pub(super) const ALTERNATIVE_LIMIT: usize = 8;
 
 #[derive(Clone, PartialEq, Eq)]
@@ -21,6 +21,8 @@ pub(super) struct Text {
     alternatives: Vec<Vec<Part>>,
     /// More alternatives existed than the limit; checking this text is incomplete.
     overflowed: bool,
+    /// Some composition, kept or dropped, holds an unbounded origin.
+    unbounded: bool,
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -41,6 +43,15 @@ pub(super) enum Source {
     Environment {
         key: Option<String>,
     },
+}
+
+impl Source {
+    fn unbounded(&self) -> bool {
+        matches!(
+            self,
+            Self::Parameter { bounded: false, .. } | Self::Environment { .. }
+        )
+    }
 }
 
 /// The one place a handle is read as text. Tracked text keeps its composition
@@ -72,6 +83,7 @@ impl Default for Text {
         Self {
             alternatives: vec![Vec::new()],
             overflowed: false,
+            unbounded: false,
         }
     }
 }
@@ -87,6 +99,9 @@ impl Text {
 
     pub(super) fn from_parts(parts: Vec<Part>) -> Self {
         Self {
+            unbounded: parts
+                .iter()
+                .any(|part| matches!(part, Part::Hole(source) if source.unbounded())),
             alternatives: vec![parts],
             overflowed: false,
         }
@@ -96,8 +111,9 @@ impl Text {
         &self.alternatives
     }
 
-    pub(super) fn overflowed(&self) -> bool {
-        self.overflowed
+    /// Compositions were dropped and an unbounded origin may be among them.
+    pub(super) fn may_hide_origin(&self) -> bool {
+        self.overflowed && self.unbounded
     }
 
     /// Cartesian append: each of this text's alternatives gains each of the
@@ -118,6 +134,7 @@ impl Text {
         }
         self.alternatives = out;
         self.overflowed = overflowed;
+        self.unbounded |= other.unbounded;
     }
 
     /// Branch union: alternatives from both sides, deduplicated, capped.
@@ -134,6 +151,7 @@ impl Text {
             self.alternatives.push(alternative.clone());
         }
         self.overflowed = overflowed;
+        self.unbounded |= other.unbounded;
     }
 
     pub(super) fn push_bind(&mut self, identity: Option<String>) {

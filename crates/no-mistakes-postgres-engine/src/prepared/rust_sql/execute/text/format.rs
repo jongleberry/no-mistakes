@@ -142,7 +142,12 @@ fn argument(
     bindings: &crate::prepared::rust_sql::bindings::Bindings,
     locals: &[crate::prepared::rust_sql::bindings::Bindings],
 ) -> Text {
-    let name = spec.split(':').next().unwrap_or_default().trim();
+    let (name, format) = spec.split_once(':').unwrap_or((spec, ""));
+    let name = name.trim();
+    // `.*` takes its precision from the next positional argument, before the value.
+    if format.contains(".*") {
+        *positional += 1;
+    }
     if name.is_empty() {
         let index = *positional;
         *positional += 1;

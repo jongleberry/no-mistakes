@@ -17,6 +17,8 @@ impl Text {
         let mut out = Self {
             alternatives: Vec::new(),
             overflowed: self.overflowed,
+            // A dropped composition keeps its parameters unsubstituted.
+            unbounded: self.may_hide_origin(),
         };
         for alternative in &self.alternatives {
             let mut built = Self::default();

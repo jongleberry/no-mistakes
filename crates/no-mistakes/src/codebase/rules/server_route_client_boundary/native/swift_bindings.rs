@@ -18,6 +18,7 @@ pub(super) fn index(node: Node<'_>, source: &str, table: &mut Declarations) {
         let Some(owner) = text(child.child_by_field_name("name"), source) else {
             continue;
         };
+        table.declare(owner);
         let mut c = child.walk();
         for part in child.named_children(&mut c) {
             if part.kind() == "inheritance_specifier" {

@@ -37,6 +37,10 @@ impl Declarations {
             .or_insert_with(|| Some(ty.to_owned()));
     }
 
+    pub(super) fn declare(&mut self, name: &str) {
+        self.members.entry(name.to_owned()).or_default();
+    }
+
     pub(super) fn has_type(&self, name: &str) -> bool {
         self.members.contains_key(name)
     }

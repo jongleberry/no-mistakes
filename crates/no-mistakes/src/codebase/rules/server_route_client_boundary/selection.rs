@@ -38,8 +38,11 @@ where
         inferred_roots,
         defer_suppression,
     } = context;
-    let imports_mvc = |path: &Path| owners.get(path)
-        .is_some_and(|owner| owner.imports_mvc || mvc_projects.contains(&owner.path));
+    let imports_mvc = |path: &Path| {
+        owners
+            .get(path)
+            .is_some_and(|owner| owner.imports_mvc || mvc_projects.contains(&owner.path))
+    };
     let mut diagnostics = no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics::default();
     let mut inferred_roots = inferred_roots.cloned().unwrap_or_default();
     for rule in config.rule_applications(RULE_ID) {
@@ -52,28 +55,22 @@ where
         let Some(route_globset) = route_globset_for_rule(config, rule) else {
             continue;
         };
-        let mut route_dirs = HashSet::new();
-        let mut uncertain_dirs = HashSet::new();
+        let mut dirs = RouteDirs::default();
         for item in items {
             let path = path_for(item);
             if !route_globset.is_match(relative_path(root, path))
-                || exclude_matcher.is_match(root, path) || !filter.is_match(path) {
+                || exclude_matcher.is_match(root, path)
+                || !filter.is_match(path)
+            {
                 continue;
             }
-            let Some(dir) = path.parent() else { continue };
-            let facts = facts_for(item).0;
-            if facts.has_server_route_shape || (!facts.mvc_attribute_lines.is_empty() && imports_mvc(path)) {
-                route_dirs.insert(dir.to_path_buf());
-            } else if facts.unresolved_route || !facts.mvc_attribute_lines.is_empty() {
-                uncertain_dirs.insert(dir.to_path_buf());
-            }
+            dirs.record(path, facts_for(item).0, imports_mvc);
         }
         for item in items {
             let path = path_for(item);
             if !exclude_matcher.is_match(root, path)
                 && filter.is_match(path)
-                && (route_globset.is_match(relative_path(root, path))
-                    || path.ancestors().any(|dir| route_dirs.contains(dir) || uncertain_dirs.contains(dir)))
+                && (route_globset.is_match(relative_path(root, path)) || dirs.known(path) || dirs.possible(path))
             {
                 let (facts, error) = facts_for(item);
                 if let Some(session) = session {
@@ -94,18 +91,22 @@ where
                         uncovered_lines: Vec::new(),
                     });
                 };
-                if path.ancestors().any(|dir| uncertain_dirs.contains(dir))
-                    && !path.ancestors().any(|dir| route_dirs.contains(dir))
-                {
+                if dirs.only_possible(path) {
                     for &line in &facts.client_call_lines {
-                        unresolved(line, &format!("HTTP client at line {line} in a possible route folder"),
-                            "Resolve the route declaration in this folder.");
+                        unresolved(
+                            line,
+                            &format!("HTTP client at line {line} in a possible route folder"),
+                            "Resolve the route declaration in this folder.",
+                        );
                     }
                 }
                 if !facts.mvc_attribute_lines.is_empty() && !imports_mvc(path) {
                     for &line in &facts.mvc_attribute_lines {
-                        unresolved(line, &format!("unresolved C# route attribute at line {line}"),
-                            "Qualify the attribute or import its MVC namespace.");
+                        unresolved(
+                            line,
+                            &format!("unresolved C# route attribute at line {line}"),
+                            "Qualify the attribute or import its MVC namespace.",
+                        );
                     }
                 }
                 for (line, reason) in &facts.unresolved_receivers {
@@ -132,9 +133,7 @@ where
                 .par_iter()
                 .filter(|item| {
                     let path = path_for(item);
-                    !exclude_matcher.is_match(root, path)
-                        && filter.is_match(path)
-                        && path.ancestors().any(|dir| route_dirs.contains(dir))
+                    !exclude_matcher.is_match(root, path) && filter.is_match(path) && dirs.known(path)
                 })
                 .flat_map(|item| {
                     let path = path_for(item);
@@ -156,4 +155,33 @@ where
         )?);
     }
     Ok(super::super::file_diagnostics::sorted(diagnostics))
+}
+
+#[derive(Default)]
+struct RouteDirs {
+    confirmed: HashSet<PathBuf>,
+    possible: HashSet<PathBuf>,
+}
+
+impl RouteDirs {
+    fn record(&mut self, path: &Path, facts: &FileFacts, imports_mvc: impl Fn(&Path) -> bool) {
+        let Some(dir) = path.parent() else { return };
+        if facts.has_server_route_shape || (!facts.mvc_attribute_lines.is_empty() && imports_mvc(path)) {
+            self.confirmed.insert(dir.to_path_buf());
+        } else if facts.unresolved_route || !facts.mvc_attribute_lines.is_empty() {
+            self.possible.insert(dir.to_path_buf());
+        }
+    }
+
+    fn known(&self, path: &Path) -> bool {
+        path.ancestors().any(|dir| self.confirmed.contains(dir))
+    }
+
+    fn possible(&self, path: &Path) -> bool {
+        !self.possible.is_empty() && path.ancestors().any(|dir| self.possible.contains(dir))
+    }
+
+    fn only_possible(&self, path: &Path) -> bool {
+        self.possible(path) && !self.known(path)
+    }
 }

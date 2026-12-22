@@ -86,13 +86,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
-      "incomplete": [
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "swift-api/Sources/Api/Routes/ShadowingCounter.swift",
-          "message": "unresolved Swift HTTP client at line 23"
-        }
-      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -173,14 +166,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
           "rule": "server-route-client-boundary",
           "sourceLine": "_ = AF.request(endpoint)"
-        },
-        {
-          "file": "swift-api/Sources/Api/Routes/ShadowingCounter.swift",
-          "line": 23,
-          "message": "cannot verify server-route-client-boundary: unresolved Swift HTTP client at line 23. Declare the receiver's type in this file.",
-          "rule": "server-route-client-boundary",
-          "sourceLine": "_ = session.data(from: url)",
-          "target": "unanalyzable"
         },
         {
           "file": "swift-api/Sources/Api/Routes/ShadowingCounter.swift",

@@ -26,12 +26,7 @@ impl OriginVisitor<'_> {
         init: &Expression<'_>,
         is_csp_binding: bool,
     ) -> bool {
-        if self.csp_depth != 0
-            || !matches!(
-                no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(init),
-                Expression::ConditionalExpression(_)
-            )
-        {
+        if self.csp_depth != 0 {
             return false;
         }
         let Some(finite) = self.scopes.eval_finite(init) else {

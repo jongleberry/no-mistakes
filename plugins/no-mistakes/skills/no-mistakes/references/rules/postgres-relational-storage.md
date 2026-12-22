@@ -1,24 +1,28 @@
 # `postgres-relational-storage`
 
-<!-- cspell:ignore citext -->
+<!-- cspell:ignore citext bpchar uuidv nonnulls -->
 
 ## Setup
 
 Use `postgres-relational-storage` with live evidence or a catalog path to flag
 unknown column types, `uuid[]` columns, UUID or encoded-id columns without a
-foreign key, and `json` / `jsonb` columns that have not been reviewed.
-Exceptions need an exact `column:<table>.<column>` object and a reason.
+foreign key, optional unbacked sole UUID primary keys, and `json` / `jsonb`
+columns that have not been reviewed. Exceptions accept an exact
+`column:<table>.<column>` object or a `pattern` regex matched against
+`<table>.<column>`, with a reason.
 
 ## Why and when
 
 Flag columns that store relationships outside a foreign key. A complete schema
 catalog reports an unknown column type, a `uuid[]` column, a UUID or encoded-id
-column with no foreign key, a `json` or `jsonb` column that has not been
-reviewed, and an exception that no longer names a column the rule would report.
+column with no foreign key, an optional unbacked sole UUID primary key, a
+`json` or `jsonb` column that has not been reviewed, and an exception or name
+pattern that no longer matches a column the rule covers.
 
 This rule reads schema facts prepared from configured migration SQL and an
-optional saved catalog or live database supplement. Product-specific types and
-reviewed exceptions are parameters. The rule is off until configured. See the
+optional saved catalog or live database supplement. Product-specific types,
+name patterns, and reviewed exceptions are parameters. The rule is off until
+configured. See the
 [schema supplement guide](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
 for input selection and skip behavior.
 
@@ -37,9 +41,10 @@ migration scope, omit the example's `schemaCatalogPath` unless you need to
 supplement unknown facts. If the rule warns about an unresolved migration
 column type, include its declaration in `postgresCatalog.sqlInclude` or supply a
 compatible catalog. Type-dependent policy and alias checks wait for that
-evidence. A proven primary key
-cannot use an `aliases` or `opaqueIds` exception, so those entries can still be
-stale. An `opaqueJson` exception waits for the column type.
+evidence. A proven primary key cannot use an `aliases` or `opaqueIds`
+exception, so those entries can still be stale. An `opaqueJson` exception waits
+for the column type, and a `sharedPrimaryKeys` exception waits for unresolved
+sole primary keys.
 
 ```yaml
 rules:
@@ -53,15 +58,25 @@ rules:
       encodedIdTypes:
         - type: user_id
           reason: prefixed user identifiers stored as text
+      encodedIdNamePatterns:
+        - pattern: _key$
+          reason: text columns ending in _key store encoded entity ids
       aliases:
         - object: column:orders.parent_id
           reason: check keeps the column equal to the primary key
+        - pattern: ^audit_.*\.target_id$
+          reason: generated COALESCE target across audit tables
       opaqueIds:
         - object: column:orders.token
           reason: opaque session token, not a row reference
+        - pattern: \.lease_token$
+          reason: opaque lease tokens across tables
       opaqueJson:
         - object: column:orders.note
           reason: reviewed provider payload
+      checkJson: true
+      checkSharedPrimaryKeys: false
+      sharedPrimaryKeys: []
 ```
 
 - `schemaCatalogPath` optionally supplies unknown facts from a complete catalog.
@@ -76,10 +91,25 @@ rules:
   key, the same way `uuid` does. The same type may appear in both lists;
   encoded-id semantics win, so listing `jsonb` here makes it an identifier
   instead of a JSON review. These entries are not stale-checked.
-- `aliases`, `opaqueIds`, and `opaqueJson` (optional, default `[]`):
-  `{ object, reason }` entries. `object` is `column:<table>.<column>` using the
-  catalog's exact table and column spelling. `reason` is nonempty. Duplicate
-  objects are configuration errors.
+- `encodedIdNamePatterns` (optional, default `[]`): `{ pattern, reason }`
+  entries. `pattern` is a nonempty regular expression matched against the
+  column name for scalar PostgreSQL text types (`text`, `varchar`,
+  `character varying`, `char`, `character`, `bpchar`). Non-text columns and
+  text arrays are ignored. A pattern that matches no scalar text column in any
+  logical table is reported as stale.
+- `aliases`, `opaqueIds`, `opaqueJson`, and `sharedPrimaryKeys` (optional,
+  default `[]`): each entry sets exactly one of `object`
+  (`column:<table>.<column>`) or `pattern` (a regular expression matched against
+  `<table>.<column>`), plus a nonempty `reason`. Setting both `object` and
+  `pattern`, setting neither, duplicate objects or patterns, or invalid regexes
+  fail at startup.
+- `checkJson` (optional, default `true`): set to `false` to turn off the JSON
+  review alone while keeping all other checks active. Setting `checkJson: false`
+  with a nonempty `opaqueJson` list fails at startup.
+- `checkSharedPrimaryKeys` (optional, default `false`): set to `true` to report
+  sole scalar `uuid` primary keys that have no foreign key and no generator
+  (`identity`, `uuidv7()`, `gen_random_uuid()`). Setting `sharedPrimaryKeys`
+  while `checkSharedPrimaryKeys` is `false` fails at startup.
 - Application-level `message` replaces the policy text only. Stale and
   mismatched-alias text stay fixed. The default severity is `error`. Set
   `severity: advisory` to adopt without failing `check`.
@@ -91,21 +121,24 @@ collapse to one space. Text inside double quotes keeps its case, spaces, and
 parentheses, so `"char"` does not collapse into `char` or `character`, and a
 quoted mixed-case name stays distinct from its lowercase form.
 A name that starts with `interval` and then ends or continues
-with a space is built in; `intervals` is not. Object references are
-case-sensitive against catalog names. An unquoted identifier in an alias
-expression folds to lowercase before that comparison. A quoted identifier
+with a space is built in; `intervals` is not. Object references and regex
+patterns are case-sensitive against catalog names. An unquoted identifier in an
+alias expression folds to lowercase before that comparison. A quoted identifier
 matches the catalog name exactly.
 
 ## Valid example
 
-A primary key, a foreign key (including one that is not validated, or a
-composite key), and an identity column (`a`, `d`, `always`, or `by default`)
-are exempt from identifier findings and need no exception. A `uuid[]` column
-that is a primary key still reports the array finding. A generated or default
-copy of a primary or foreign key, and a `CHECK` with a direct `=` to the
-primary key, are quiet only when an `aliases` entry names that column.
-Reviewed tokens and JSON columns are quiet when `opaqueIds` or `opaqueJson`
-names them.
+A primary key (unless `checkSharedPrimaryKeys` is enabled), a foreign key
+(including one that is not validated, or a composite key), and an identity
+column (`a`, `d`, `always`, or `by default`) are exempt from identifier
+findings and need no exception. A `uuid[]` column that is a primary key still
+reports the array finding. A generated or default copy of a primary or foreign
+key, a generated `COALESCE(...)` alias backed by foreign keys and a validated
+exactly-one `CHECK`, a generated `CASE` self-root alias backed by a validated
+self-reference foreign key and sole primary key, and a `CHECK` with a direct
+`=` to the primary key are quiet only when an `aliases` entry names or matches
+that column. Reviewed tokens and JSON columns are quiet when `opaqueIds` or
+`opaqueJson` names or matches them.
 
 ```yaml
 # .no-mistakes.yml
@@ -169,42 +202,55 @@ policy finding, in this order:
    The unqualified name matches only when the enum is in the catalog schema.
    A dot inside double quotes stays in that name.
    An unqualified name does not match an enum from another schema.
-3. The column is scalar `uuid` or a scalar encoded-id type, and it is not the
-   table's primary key, not part of any foreign key, and not an identity column:
-   `column is a <type> identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason`.
-4. The column is scalar `json` or `jsonb`:
+3. The column is scalar `uuid`, a scalar `encodedIdTypes` type, or a scalar
+   text column matching `encodedIdNamePatterns`:
+   - When `checkSharedPrimaryKeys` is `true` and the column is a sole scalar
+     `uuid` primary key with no foreign key and no generator (`identity`,
+     `uuidv7()`, `gen_random_uuid()`):
+     `column is a sole uuid primary key with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator, or list it under sharedPrimaryKeys with a reason`.
+   - Otherwise, when it is not the table's primary key, not part of any foreign
+     key, and not an identity column:
+     `column is a <type> identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason`.
+4. When `checkJson` is `true`, the column is scalar `json` or `jsonb`:
    `column is <json|jsonb> and is not listed in opaqueJson with a reason`.
 
 `json[]`, `jsonb[]`, and encoded-id arrays such as `user_id[]` are known arrays.
 They are not the JSON review and not identifier findings.
 [`postgres-array-columns`](postgres-array-columns.md) covers other arrays.
 
-An `aliases` entry suppresses an identifier finding only when the column is a
-generated foreign-key alias or a self-root alias. A generated foreign-key alias
-has a `generatedExpression` or `defaultExpression` that parses to one column,
-and that column participates in a foreign key on the same table. A self-root
-alias is the same kind of expression pointing at a primary-key column, or a
-`CHECK` constraint (validated or not) with a direct `=` between this column and
-a primary-key column, including inside `AND`. An `OR`, a cast, a function call,
-or a `NOT` around the comparison does not count. An unparsed check does not
-count. If the entry names an identifier the rule would still report and the
-shape does not match, the rule reports the identifier and
+An `aliases` entry suppresses an identifier finding only when the column
+matches one of these proven shapes:
+
+- A `generatedExpression` or `defaultExpression` that parses to one column
+  participating in a primary or foreign key on the same table.
+- A `CHECK` constraint (validated or not) with a direct `=` between this column
+  and a primary-key column, including inside `AND`. An `OR`, a cast, a function
+  call, or a `NOT` around the comparison does not count.
+- A `generatedExpression` that parses to `COALESCE(c1, c2, ...)` over two or
+  more distinct table columns where every source column has a foreign key and a
+  validated `CHECK` proves exactly one source is non-null (`num_nonnulls(...) = 1`,
+  `num_nulls(...) = N - 1`, two-column `IS NOT NULL`/`IS NULL` `<>`, or
+  disjoint `OR` branches of exact-one `AND` checks). When either proof is
+  missing, the mismatch names which part is missing.
+- A `generatedExpression` that parses to
+  `CASE WHEN <parent> IS NULL THEN <pk> [ELSE NULL] END` (or the equivalent
+  `IS NOT NULL` form) where `<parent>` has a validated self-reference foreign
+  key to this column and `<pk>` is the table's sole primary key. When either
+  proof is missing, the mismatch names which part is missing.
+
+An unrecognized expression falls back to
 `alias entry <object> is not a generated foreign-key or self-root alias`.
 
-`opaqueIds` suppresses only an identifier finding. `opaqueJson` suppresses only
-a JSON finding. A column that is exempt because it is a primary key, foreign
-key, or identity column is not an identifier finding, so an exception on it is
-stale. An exception that names a missing column, or a column that would not be
-reported, is stale:
+`opaqueIds` suppresses only an identifier finding, `opaqueJson` suppresses only
+a JSON finding, and `sharedPrimaryKeys` suppresses only a shared primary-key
+finding. A column that is exempt is not reported, so an exception on it is
+stale. An exception or `encodedIdNamePatterns` entry that matches nothing is
+stale:
 
-`{catalog}: stale postgres-relational-storage <opaqueIds|opaqueJson|aliases> entry: <object>`
+`{catalog}: stale postgres-relational-storage <opaqueIds|opaqueJson|aliases|sharedPrimaryKeys|encodedIdNamePatterns> entry: <object-or-pattern>`
 
-The stale finding is on line 1 and its `target` is the object. A custom
-`message` does not replace it. When both `opaqueIds` and a valid alias name the
-same identifier, both are used and the finding is suppressed once. When
-`opaqueIds` covers the column and the alias shape does not match, the
-identifier stays suppressed, the mismatch is not reported, and the alias entry
-is stale.
+The stale finding is on line 1 and its `target` is the object or pattern. A
+custom `message` does not replace it.
 
 ## Counterexample
 
@@ -251,18 +297,21 @@ Findings name `column:<table>.<column>` on the column's defining migration line.
 
 Give each row reference a foreign key, or replace a `uuid[]` column with a
 child table that has a foreign key to the parent and a foreign key to the
-referenced row. Replace an unknown type
-with a built-in type, an enum declared in the catalog, or an `allowedTypes`
-entry that explains the extension or domain. For a token, cursor, protocol id,
-or audit snapshot that is not a row reference, add an `opaqueIds` entry with a
+referenced row. Replace an unknown type with a built-in type, an enum declared
+in the catalog, or an `allowedTypes` entry that explains the extension or
+domain. For a token, cursor, protocol id, or audit snapshot that is not a row
+reference, add an `opaqueIds` entry (exact `object` or `pattern`) with a
 reason. For a JSON document that should stay JSON, add an `opaqueJson` entry
-with a reason. For a generated copy of a key, or a `CHECK` whose shape is a
-direct `=` between the column and the primary key, add an `aliases` entry
-with a reason. That shape does not prove the column equals the primary key
-on every row: a `NOT VALID` check skips existing rows, and a null result
-still passes. Remove exceptions that no longer match a reported column. There
-is no automatic fix because choosing the target table and the exception reason
-is a schema decision.
+with a reason, or set `checkJson: false` if your policy allows JSON documents
+without per-column review. For a sole UUID primary key flagged by
+`checkSharedPrimaryKeys`, add a foreign key, add a generator (`uuidv7()` or
+`gen_random_uuid()`), or list it in `sharedPrimaryKeys` with a reason. For a
+generated copy of a key, a `COALESCE` alias with foreign keys and a validated
+exactly-one `CHECK`, a `CASE` self-root alias with a validated self-reference
+foreign key and sole primary key, or a `CHECK` with a direct `=` to the primary
+key, add an `aliases` entry with a reason. Remove exceptions and name patterns
+that no longer match any covered column. There is no automatic fix because
+choosing the target table and the exception reason is a schema decision.
 
 ## Analysis
 
@@ -279,11 +328,14 @@ line or immediately before it. Use `-- no-mistakes-disable-line postgres-relatio
 `-- no-mistakes-disable-next-line postgres-relational-storage`. A file-level directive
 suppresses findings anchored to that migration.
 
-`opaqueIds`, `opaqueJson`, and `aliases` default to empty lists. Each entry
-needs an exact `column:<table>.<column>` object and a nonempty `reason`.
-Duplicate entries, objects that are not `column:<table>.<column>`, empty
-reasons, and non-scalar type names are configuration errors. Unused entries are
-reported as stale so exceptions stay current.
+`opaqueIds`, `opaqueJson`, `aliases`, and `sharedPrimaryKeys` default to empty
+lists. Each entry sets either an exact `column:<table>.<column>` `object` or a
+`pattern` regex matched against `<table>.<column>`, plus a nonempty `reason`.
+Conflicting options (`checkJson: false` with `opaqueJson`, `sharedPrimaryKeys`
+without `checkSharedPrimaryKeys: true`, or an entry with both `object` and
+`pattern`), duplicate entries, invalid regexes, empty reasons, and non-scalar
+type names are configuration errors. Unused entries are reported as stale so
+exceptions stay current.
 
 Catalog JSONC also supports `no-mistakes-disable-file`,
 `no-mistakes-disable-line`, and `no-mistakes-disable-next-line` for this rule.

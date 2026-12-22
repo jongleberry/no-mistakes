@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: csp-allowed-origins
+    scope: repository
+    include:
+      - src/browser.ts
+      - src/imported-policies.ts
+      - src/shared-hosts.ts
+    options:
+      cspFiles:
+        - src/policy-array-unknown.ts

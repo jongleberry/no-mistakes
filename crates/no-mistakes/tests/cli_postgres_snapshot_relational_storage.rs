@@ -29,6 +29,45 @@ fn postgres_relational_storage_check_json_snapshot() {
         ("unknown_option", "fail", "unknown-option.yml"),
         ("empty_type", "fail", "empty-type.yml"),
         ("ordering", "ordering", "catalog.yml"),
+        (
+            "coalesce_aliases",
+            "coalesce-aliases",
+            "coalesce-aliases.yml",
+        ),
+        ("case_aliases", "case-aliases", "case-aliases.yml"),
+        (
+            "shared_primary_keys",
+            "shared-primary-keys",
+            "shared-primary-keys.yml",
+        ),
+        (
+            "shared_primary_keys_default_off",
+            "shared-primary-keys",
+            "catalog-migrations.yml",
+        ),
+        (
+            "encoded_name_patterns",
+            "encoded-name-patterns",
+            "encoded-name-patterns.yml",
+        ),
+        (
+            "pattern_exceptions",
+            "pattern-exceptions",
+            "pattern-exceptions.yml",
+        ),
+        ("check_json_off", "fail", "check-json-off.yml"),
+        ("conflict_json_off", "fail", "conflict-json-off.yml"),
+        (
+            "conflict_shared_pk",
+            "shared-primary-keys",
+            "conflict-shared-pk.yml",
+        ),
+        (
+            "conflict_both_object_pattern",
+            "fail",
+            "conflict-both-object-pattern.yml",
+        ),
+        ("invalid_pattern_regex", "fail", "invalid-pattern-regex.yml"),
     ]
     .map(|(label, fixture, config)| {
         (

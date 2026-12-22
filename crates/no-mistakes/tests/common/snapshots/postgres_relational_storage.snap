@@ -6,6 +6,313 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "exitCode": 2,
     "stderr": "error: ../../configs/bad-reason.yml:6: postgres-relational-storage option opaqueIds: entry column:orders.owner_id needs a reason\n"
   },
+  "case_aliases": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 31,
+          "message": "schema.sql: column:miss_no_fk.parent_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "parent_id uuid,",
+          "target": "column:miss_no_fk.parent_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 32,
+          "message": "schema.sql: column:miss_no_fk.root_id: alias entry column:miss_no_fk.root_id: CASE self-root alias is missing required proofs: parent_id has no validated self-reference foreign key to root_id",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "root_id uuid GENERATED ALWAYS AS (CASE WHEN parent_id IS NULL THEN id ELSE NULL END) STORED",
+          "target": "column:miss_no_fk.root_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 32,
+          "message": "schema.sql: column:miss_no_fk.root_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "root_id uuid GENERATED ALWAYS AS (CASE WHEN parent_id IS NULL THEN id ELSE NULL END) STORED",
+          "target": "column:miss_no_fk.root_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 38,
+          "message": "schema.sql: column:miss_unvalidated_fk.root_id: alias entry column:miss_unvalidated_fk.root_id: CASE self-root alias is missing required proofs: self-reference foreign key from parent_id to root_id is not validated",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "root_id uuid UNIQUE GENERATED ALWAYS AS (CASE WHEN parent_id IS NULL THEN id ELSE NULL END) STORED",
+          "target": "column:miss_unvalidated_fk.root_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 38,
+          "message": "schema.sql: column:miss_unvalidated_fk.root_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "root_id uuid UNIQUE GENERATED ALWAYS AS (CASE WHEN parent_id IS NULL THEN id ELSE NULL END) STORED",
+          "target": "column:miss_unvalidated_fk.root_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 48,
+          "message": "schema.sql: column:miss_composite_pk.root_id: alias entry column:miss_composite_pk.root_id: CASE self-root alias is missing required proofs: id is not the sole primary key",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "root_id uuid UNIQUE GENERATED ALWAYS AS (CASE WHEN parent_id IS NULL THEN id ELSE NULL END) STORED,",
+          "target": "column:miss_composite_pk.root_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 48,
+          "message": "schema.sql: column:miss_composite_pk.root_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "root_id uuid UNIQUE GENERATED ALWAYS AS (CASE WHEN parent_id IS NULL THEN id ELSE NULL END) STORED,",
+          "target": "column:miss_composite_pk.root_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 5,
+          "message": "schema.sql: column:valid_threads.unlisted_root_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "unlisted_root_id uuid GENERATED ALWAYS AS (CASE WHEN parent_id IS NULL THEN id ELSE NULL END) STORED",
+          "target": "column:valid_threads.unlisted_root_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 58,
+          "message": "schema.sql: column:miss_unrecognized_else.root_id: alias entry column:miss_unrecognized_else.root_id is not a generated foreign-key or self-root alias",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "root_id uuid UNIQUE GENERATED ALWAYS AS (CASE WHEN parent_id IS NULL THEN id ELSE parent_id END) STORED",
+          "target": "column:miss_unrecognized_else.root_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 58,
+          "message": "schema.sql: column:miss_unrecognized_else.root_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "root_id uuid UNIQUE GENERATED ALWAYS AS (CASE WHEN parent_id IS NULL THEN id ELSE parent_id END) STORED",
+          "target": "column:miss_unrecognized_else.root_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "check_json_off": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 11,
+          "message": "schema.sql: column:orders.owner_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "owner_id uuid,",
+          "target": "column:orders.owner_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 12,
+          "message": "schema.sql: column:orders.coupon_ids: column is a uuid[] array; model each reference as a child row with a foreign key",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "coupon_ids uuid[],",
+          "target": "column:orders.coupon_ids"
+        },
+        {
+          "file": "schema.sql",
+          "line": 13,
+          "message": "schema.sql: column:orders.matrix_ids: column is a uuid[] array; model each reference as a child row with a foreign key",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "matrix_ids uuid[][],",
+          "target": "column:orders.matrix_ids"
+        },
+        {
+          "file": "schema.sql",
+          "line": 16,
+          "message": "schema.sql: column:orders.kind: column type widget_kind is not a built-in PostgreSQL type, a catalog enum, or an allowedTypes entry",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "kind widget_kind,",
+          "target": "column:orders.kind"
+        },
+        {
+          "file": "schema.sql",
+          "line": 17,
+          "message": "schema.sql: column:orders.login: column type user_id is not a built-in PostgreSQL type, a catalog enum, or an allowedTypes entry",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "login user_id,",
+          "target": "column:orders.login"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "coalesce_aliases": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 18,
+          "message": "schema.sql: column:valid_num_nonnulls.unlisted_target_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "unlisted_target_id uuid GENERATED ALWAYS AS (COALESCE(topic_id, feed_id)) STORED,",
+          "target": "column:valid_num_nonnulls.unlisted_target_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 51,
+          "message": "schema.sql: column:miss_no_check.target_id: alias entry column:miss_no_check.target_id: COALESCE alias is missing required proofs: no validated CHECK proves exactly one of (topic_id, feed_id) is non-null",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "target_id uuid GENERATED ALWAYS AS (COALESCE(topic_id, feed_id)) STORED",
+          "target": "column:miss_no_check.target_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 51,
+          "message": "schema.sql: column:miss_no_check.target_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "target_id uuid GENERATED ALWAYS AS (COALESCE(topic_id, feed_id)) STORED",
+          "target": "column:miss_no_check.target_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 58,
+          "message": "schema.sql: column:miss_unvalidated_check.target_id: alias entry column:miss_unvalidated_check.target_id: COALESCE alias is missing required proofs: the CHECK proving exactly one of (topic_id, feed_id) is non-null is not validated",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "target_id uuid GENERATED ALWAYS AS (COALESCE(topic_id, feed_id)) STORED",
+          "target": "column:miss_unvalidated_check.target_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 58,
+          "message": "schema.sql: column:miss_unvalidated_check.target_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "target_id uuid GENERATED ALWAYS AS (COALESCE(topic_id, feed_id)) STORED",
+          "target": "column:miss_unvalidated_check.target_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 67,
+          "message": "schema.sql: column:miss_no_fk.orphan_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "orphan_id uuid,",
+          "target": "column:miss_no_fk.orphan_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 68,
+          "message": "schema.sql: column:miss_no_fk.target_id: alias entry column:miss_no_fk.target_id: COALESCE alias is missing required proofs: source column(s) orphan_id have no foreign key",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "target_id uuid GENERATED ALWAYS AS (COALESCE(topic_id, orphan_id)) STORED,",
+          "target": "column:miss_no_fk.target_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 68,
+          "message": "schema.sql: column:miss_no_fk.target_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "target_id uuid GENERATED ALWAYS AS (COALESCE(topic_id, orphan_id)) STORED,",
+          "target": "column:miss_no_fk.target_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 74,
+          "message": "schema.sql: column:miss_both.orphan_a: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "orphan_a uuid,",
+          "target": "column:miss_both.orphan_a"
+        },
+        {
+          "file": "schema.sql",
+          "line": 75,
+          "message": "schema.sql: column:miss_both.orphan_b: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "orphan_b uuid,",
+          "target": "column:miss_both.orphan_b"
+        },
+        {
+          "file": "schema.sql",
+          "line": 76,
+          "message": "schema.sql: column:miss_both.target_id: alias entry column:miss_both.target_id: COALESCE alias is missing required proofs: source column(s) orphan_a, orphan_b have no foreign key and no validated CHECK proves exactly one of (orphan_a, orphan_b) is non-null",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "target_id uuid GENERATED ALWAYS AS (COALESCE(orphan_a, orphan_b)) STORED",
+          "target": "column:miss_both.target_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 76,
+          "message": "schema.sql: column:miss_both.target_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "target_id uuid GENERATED ALWAYS AS (COALESCE(orphan_a, orphan_b)) STORED",
+          "target": "column:miss_both.target_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 83,
+          "message": "schema.sql: column:miss_unrecognized.target_id: alias entry column:miss_unrecognized.target_id is not a generated foreign-key or self-root alias",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "target_id uuid GENERATED ALWAYS AS (COALESCE(topic_id, feed_id, '00000000-0000-0000-0000-000000000000'::uuid)) STORED,",
+          "target": "column:miss_unrecognized.target_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 83,
+          "message": "schema.sql: column:miss_unrecognized.target_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "target_id uuid GENERATED ALWAYS AS (COALESCE(topic_id, feed_id, '00000000-0000-0000-0000-000000000000'::uuid)) STORED,",
+          "target": "column:miss_unrecognized.target_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "conflict_both_object_pattern": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/conflict-both-object-pattern.yml:8: postgres-relational-storage option opaqueIds: entry cannot set both object and pattern\n"
+  },
+  "conflict_json_off": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/conflict-json-off.yml:9: postgres-relational-storage option opaqueJson: cannot be set when checkJson is false\n"
+  },
+  "conflict_shared_pk": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/conflict-shared-pk.yml:8: postgres-relational-storage option sharedPrimaryKeys: requires checkSharedPrimaryKeys: true\n"
+  },
   "custom_message": {
     "exitCode": 1,
     "report": {
@@ -168,6 +475,50 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "encoded_name_patterns": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-relational-storage encodedIdNamePatterns entry: ^unused_id$",
+          "rule": "postgres-relational-storage",
+          "target": "^unused_id$"
+        },
+        {
+          "file": "schema.sql",
+          "line": 7,
+          "message": "schema.sql: column:records.account_key: column is a text identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "account_key text,",
+          "target": "column:records.account_key"
+        },
+        {
+          "file": "schema.sql",
+          "line": 8,
+          "message": "schema.sql: column:records.external_key: column is a character varying identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "external_key varchar(64),",
+          "target": "column:records.external_key"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "enums": {
     "exitCode": 1,
     "report": {
@@ -309,6 +660,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "invalid_object": {
     "exitCode": 2,
     "stderr": "error: ../../configs/invalid-object.yml:6: postgres-relational-storage option aliases: expected column:<table>.<column>, got orders.owner_id\n"
+  },
+  "invalid_pattern_regex": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/invalid-pattern-regex.yml:8: postgres-relational-storage option encodedIdNamePatterns: invalid regex [unterminated: regex parse error:\n    [unterminated\n    ^\nerror: unclosed character class\n"
   },
   "line_disable": {
     "exitCode": 1,
@@ -498,6 +853,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "pattern_exceptions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-relational-storage aliases entry: ^missing_audit_.*/.target_id$",
+          "rule": "postgres-relational-storage",
+          "target": "^missing_audit_.*/.target_id$"
+        },
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-relational-storage opaqueIds entry: /.unused_token$",
+          "rule": "postgres-relational-storage",
+          "target": "/.unused_token$"
+        },
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-relational-storage opaqueJson entry: ^missing_.*/.payload$",
+          "rule": "postgres-relational-storage",
+          "target": "^missing_.*/.payload$"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "project": {
     "exitCode": 1,
     "report": {
@@ -652,6 +1049,70 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "shared_primary_keys": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-relational-storage sharedPrimaryKeys entry: ^does_not_exist_.*/.id$",
+          "rule": "postgres-relational-storage",
+          "target": "^does_not_exist_.*/.id$"
+        },
+        {
+          "file": "schema.sql",
+          "line": 10,
+          "message": "schema.sql: column:unrecognized_defaults.id: column is a sole uuid primary key with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator, or list it under sharedPrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "id uuid PRIMARY KEY DEFAULT custom_uuid()",
+          "target": "column:unrecognized_defaults.id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 18,
+          "message": "schema.sql: stale postgres-relational-storage sharedPrimaryKeys entry: column:ordered_items.id",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "id uuid PRIMARY KEY DEFAULT uuidv7()",
+          "target": "column:ordered_items.id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:profiles.id: column is a sole uuid primary key with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator, or list it under sharedPrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "id uuid PRIMARY KEY",
+          "target": "column:profiles.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shared_primary_keys_default_off": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "stale": {
     "exitCode": 1,
     "report": {
@@ -738,6 +1199,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   },
   "unknown_option": {
     "exitCode": 2,
-    "stderr": "error: ../../configs/unknown-option.yml:6: invalid options for rule `postgres-relational-storage` at options.bogusOption: unknown field `bogusOption`, expected one of `schemaCatalogPath`, `allowedTypes`, `encodedIdTypes`, `aliases`, `opaqueIds`, `opaqueJson`\n"
+    "stderr": "error: ../../configs/unknown-option.yml:6: invalid options for rule `postgres-relational-storage` at options.bogusOption: unknown field `bogusOption`, expected one of `schemaCatalogPath`, `allowedTypes`, `encodedIdTypes`, `encodedIdNamePatterns`, `aliases`, `opaqueIds`, `opaqueJson`, `checkJson`, `checkSharedPrimaryKeys`, `sharedPrimaryKeys`\n"
   }
 }

@@ -1,9 +1,9 @@
 use super::{expressions, mapping_key, python, shell, ScopeScan, TrackedFiles};
 use crate::workflow_script_paths::scripts::{scan_run_all, ScriptHitKind, WorkingDir};
 use serde_yaml::{Mapping, Value};
-use std::path::Path;
 
 mod files;
+mod js;
 mod runtime;
 use runtime::{run_shell, working_dir, RunShell};
 
@@ -164,20 +164,7 @@ fn default_value<'a>(defaults: Option<&'a Value>, key: &str) -> Option<&'a str> 
         .and_then(|run| scalar(run, key))
 }
 
-pub(crate) fn scan_js(path: &str, source: &str, scan: &mut ScopeScan) {
-    let reads = no_mistakes_ts_facts::env_reads::collect(Path::new(path), source);
-    if reads.unparseable {
-        scan.hide(format!("tracked file `{path}` cannot be parsed, so environment readers cannot be proven absent"));
-    }
-    for name in reads.names {
-        scan.reader(name);
-    }
-    if reads.unknown {
-        scan.hide(format!(
-            "tracked file `{path}` uses dynamic or whole-process environment access"
-        ));
-    }
-}
+pub(crate) use js::scan_js;
 
 pub(crate) fn scan_python(source: &str, scan: &mut ScopeScan) {
     python::scan_source(source, scan);

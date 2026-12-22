@@ -141,7 +141,7 @@ fn unquoted_heredoc_edge_expansions_are_classified() {
 fn external_programs_are_unseen_readers_in_bash_steps() {
     for (var, script) in [
         ("GH_TOKEN", "gh pr list"),
-        ("NODE_AUTH_TOKEN", "npm publish"),
+        ("NPM_TOKEN", "npm publish"),
         ("CARGO_TERM_COLOR", "cargo build"),
         ("AWS_REGION", "aws s3 ls"),
     ] {

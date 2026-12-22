@@ -135,3 +135,4 @@ fn unused_option_compile_forms_and_allow_validation() {
     let opts: Options = serde_yaml::from_str("unused:\n  allow: ['']\n").unwrap();
     assert!(compile(&opts).is_err());
 }
+

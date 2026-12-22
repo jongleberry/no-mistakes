@@ -56,6 +56,15 @@ words:
   - asynq
   - boto
   - kwargs
+  - getenv
+  - asname
+  - execv
+  - spawnlp
+  - popen
+  - runpy
+  - ctypes
+  - CDLL
+  - pathlib
   - paginators
   - Basenames
   - baselined

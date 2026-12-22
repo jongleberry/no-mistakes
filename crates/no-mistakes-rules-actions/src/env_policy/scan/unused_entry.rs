@@ -1,7 +1,7 @@
 use crate::env_policy::unused::ScopeScan;
 use crate::env_policy::UnusedPolicy;
 
-const SHELL_READ: &[&str] = &[
+const RUNTIME_READ: &[&str] = &[
     "BASH_ENV",
     "BASHOPTS",
     "CDPATH",
@@ -34,7 +34,14 @@ const SHELL_READ: &[&str] = &[
     "SHELL",
     "SHELLOPTS",
     "TMOUT",
+    "TZ",
+    "TMPDIR",
+    "LANGUAGE",
 ];
+
+fn runtime_read(name: &str) -> bool {
+    RUNTIME_READ.contains(&name) || name.starts_with("NODE_") || name.starts_with("PYTHON")
+}
 
 pub(super) fn message(
     rel: &str,
@@ -45,7 +52,7 @@ pub(super) fn message(
     shadowed: bool,
 ) -> Option<(String, bool)> {
     let (unused, scan) = unused.zip(scan)?;
-    if SHELL_READ.contains(&name) {
+    if runtime_read(name) {
         return None;
     }
     if shadowed {

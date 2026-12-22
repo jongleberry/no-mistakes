@@ -9,12 +9,15 @@ use std::collections::BTreeSet;
 use std::path::Path;
 mod bindings;
 use bindings::{process_binding, ProcessBinding};
+mod specifiers;
 
 #[derive(Debug, Default)]
 pub struct EnvReads {
     pub names: BTreeSet<String>,
     pub unknown: bool,
     pub unparseable: bool,
+    pub specifiers: BTreeSet<String>,
+    pub unbounded_import: bool,
 }
 
 pub fn collect(path: &Path, source: &str) -> EnvReads {
@@ -40,6 +43,7 @@ fn from_program(program: &oxc_ast::ast::Program<'_>) -> EnvReads {
     let semantic = &built.semantic;
     let mut out = EnvReads::default();
     for node in semantic.nodes().iter() {
+        specifiers::scan_kind(&node.kind(), &mut out);
         match node.kind() {
             AstKind::StaticMemberExpression(member) => {
                 scan_static(semantic, node.id(), member, &mut out);

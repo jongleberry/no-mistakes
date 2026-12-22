@@ -47,6 +47,20 @@ called unused. `unused.allow` names tools known to read a variable outside
 visible code; a variable that any step reads is already counted, so it never
 needs an `unused.allow` entry.
 
+A JavaScript or TypeScript file is visible only when every module it imports
+(`import`, `export ... from`, `require`, dynamic `import()`) is a Node.js
+built-in. Any other import — a package, or a local file, which this check does
+not follow — is an unseen reader named by the module. Type-only imports are
+erased at runtime and stay visible. A Python file follows the same rule
+against the standard library: `import boto3` or a relative import of a local
+module is an unseen reader named by the module. A script that starts or loads
+code — `child_process`, `worker_threads` or `cluster` in JavaScript,
+`subprocess`, `multiprocessing`, `os.system`, `os.exec*`, `os.spawn*`,
+`os.popen`, `runpy`, `importlib` or `ctypes` in Python — passes its
+environment on and is an unseen reader. Variables the runtime or basic tools
+read themselves are never called unused either: names starting with `NODE_`
+or `PYTHON`, plus `TZ` (which `date` and `ls` read), `TMPDIR` and `LANGUAGE`.
+
 ## Valid example
 
 ```yaml

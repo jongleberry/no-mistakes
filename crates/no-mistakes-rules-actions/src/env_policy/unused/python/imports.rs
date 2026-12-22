@@ -1,3 +1,4 @@
+use super::spawn;
 use ruff_python_ast::visitor::{walk_stmt, Visitor};
 use ruff_python_ast::{Expr, Stmt};
 use std::collections::BTreeSet;
@@ -7,6 +8,9 @@ pub(super) struct ImportScan {
     pub(super) os_names: BTreeSet<String>,
     pub(super) environ_names: BTreeSet<String>,
     pub(super) getenv_names: BTreeSet<String>,
+    pub(super) spawn_names: BTreeSet<String>,
+    pub(super) module_roots: BTreeSet<String>,
+    pub(super) relative_roots: BTreeSet<String>,
     shadowed: bool,
 }
 
@@ -46,6 +50,14 @@ impl<'a> Visitor<'a> for ImportScan {
         match stmt {
             Stmt::Import(import) => {
                 for alias in &import.names {
+                    let root = alias
+                        .name
+                        .id
+                        .split('.')
+                        .next()
+                        .unwrap_or(alias.name.id.as_str())
+                        .to_string();
+                    self.module_roots.insert(root);
                     let local = alias.asname.as_ref().unwrap_or(&alias.name).id.to_string();
                     if alias.name.id.as_str() == "os" {
                         self.os_names.insert(local);
@@ -59,6 +71,22 @@ impl<'a> Visitor<'a> for ImportScan {
                     .module
                     .as_ref()
                     .is_some_and(|module| module.id.as_str() == "os");
+                if import.level > 0 {
+                    let root = import
+                        .module
+                        .as_ref()
+                        .map(|module| module.id.to_string())
+                        .unwrap_or_default();
+                    self.relative_roots.insert(root);
+                } else if let Some(module) = &import.module {
+                    let root = module
+                        .id
+                        .split('.')
+                        .next()
+                        .unwrap_or(module.id.as_str())
+                        .to_string();
+                    self.module_roots.insert(root);
+                }
                 for alias in &import.names {
                     let local = alias.asname.as_ref().unwrap_or(&alias.name).id.to_string();
                     if from_os {
@@ -68,6 +96,9 @@ impl<'a> Visitor<'a> for ImportScan {
                             }
                             "getenv" => {
                                 self.getenv_names.insert(local);
+                            }
+                            attr if spawn::is_os_spawn_attr(attr) => {
+                                self.spawn_names.insert(local);
                             }
                             _ => {}
                         }

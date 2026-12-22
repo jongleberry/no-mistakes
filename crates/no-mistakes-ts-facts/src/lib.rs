@@ -11,6 +11,7 @@ pub mod glob_braces;
 pub mod hooks;
 pub mod jsx;
 pub mod module_facts;
+pub mod node_builtins;
 pub mod path_norm;
 pub mod syntax_helpers;
 #[cfg(test)]

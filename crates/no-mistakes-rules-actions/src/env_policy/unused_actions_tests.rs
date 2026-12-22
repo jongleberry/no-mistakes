@@ -179,7 +179,7 @@ fn deeply_nested_local_actions_hit_the_analysis_depth_limit() {
 fn external_programs_are_unseen_readers_in_composite_actions() {
     for (var, script) in [
         ("GH_TOKEN", "gh pr list"),
-        ("NODE_AUTH_TOKEN", "npm publish"),
+        ("NPM_TOKEN", "npm publish"),
         ("CARGO_TERM_COLOR", "cargo build"),
         ("AWS_REGION", "aws s3 ls"),
     ] {

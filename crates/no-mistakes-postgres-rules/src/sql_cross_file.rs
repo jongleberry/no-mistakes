@@ -19,9 +19,9 @@ pub use graph::{
 pub use options::{compile, CompiledOptions, Options};
 pub use provenance::{
     delimit_identifier_markers, execution_identifier_positions, identifier_position_indexes,
-    identifier_sources, identifier_status,
-    interpolations, is_process_env, is_process_specifier, is_text_tag, literal_array,
-    scans_identifier, Bindings, DetachedTemplateBinds, IdentifierReturns, Provenance,
+    identifier_sources, identifier_status, interpolations, is_process_env, is_process_specifier,
+    is_text_tag, literal_array, scans_identifier, Bindings, DetachedTemplateBinds,
+    IdentifierReturns, Provenance,
 };
 pub use sql::{identifier_placeholder, sql_calls, SqlCall};
 pub use validators::{metadata_helper_call, metadata_row_projection};

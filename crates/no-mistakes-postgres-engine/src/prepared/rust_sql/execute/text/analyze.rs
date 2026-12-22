@@ -63,17 +63,12 @@ fn match_literals(matched: &syn::ExprMatch) -> Text {
 
 fn diverges(expr: &Expr) -> bool {
     match peel(expr) {
-        Expr::Macro(invocation) => invocation
-            .mac
-            .path
-            .segments
-            .last()
-            .is_some_and(|segment| {
-                matches!(
-                    segment.ident.to_string().as_str(),
-                    "panic" | "unreachable" | "todo" | "unimplemented"
-                )
-            }),
+        Expr::Macro(invocation) => invocation.mac.path.segments.last().is_some_and(|segment| {
+            matches!(
+                segment.ident.to_string().as_str(),
+                "panic" | "unreachable" | "todo" | "unimplemented"
+            )
+        }),
         Expr::Return(_) | Expr::Break(_) | Expr::Continue(_) => true,
         _ => false,
     }

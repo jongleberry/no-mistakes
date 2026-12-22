@@ -6,7 +6,9 @@ pub(crate) struct Seen {
 }
 
 pub(crate) fn executions(source: &str) -> Vec<crate::RustSqlExecution> {
-    parsed_file(&syn::parse_file(source).unwrap()).unwrap().executions
+    parsed_file(&syn::parse_file(source).unwrap())
+        .unwrap()
+        .executions
 }
 
 fn only(source: &str) -> Seen {

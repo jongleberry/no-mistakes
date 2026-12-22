@@ -37,7 +37,6 @@ impl<'a> Executions<'a> {
         Some((index, &mut self.calls[index]))
     }
 
-
     pub(super) fn track(&mut self, id: u32, index: usize) {
         self.transactions.entry(id).or_default().push(index);
     }

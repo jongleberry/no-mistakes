@@ -1,7 +1,9 @@
 use super::parsed_file;
 
 fn executions(source: &str) -> Vec<crate::RustSqlExecution> {
-    parsed_file(&syn::parse_file(source).unwrap()).unwrap().executions
+    parsed_file(&syn::parse_file(source).unwrap())
+        .unwrap()
+        .executions
 }
 
 fn only(source: &str) -> crate::RustSqlExecution {
@@ -44,10 +46,7 @@ fn query_builder_push_bind_of_a_name_is_not_an_identifier_origin() {
         }
         "#,
     );
-    assert_eq!(
-        execution.sql_text,
-        "SELECT * FROM users WHERE id = $1"
-    );
+    assert_eq!(execution.sql_text, "SELECT * FROM users WHERE id = $1");
     assert!(execution.identifier_origins.is_empty());
 }
 

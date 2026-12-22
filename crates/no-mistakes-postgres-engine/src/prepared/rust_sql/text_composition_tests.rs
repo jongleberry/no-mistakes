@@ -1,7 +1,9 @@
 use super::parsed_file;
 
 fn executions(source: &str) -> Vec<crate::RustSqlExecution> {
-    parsed_file(&syn::parse_file(source).unwrap()).unwrap().executions
+    parsed_file(&syn::parse_file(source).unwrap())
+        .unwrap()
+        .executions
 }
 
 #[test]
@@ -101,7 +103,9 @@ fn branch_helper_queries_keep_each_branchs_own_text() {
     assert_eq!(found.len(), 2, "{found:#?}");
     assert_eq!(found[0].identifier_origins[0].target, "outer");
     assert!(
-        found.iter().any(|execution| execution.identifier_origins.is_empty()),
+        found
+            .iter()
+            .any(|execution| execution.identifier_origins.is_empty()),
         "{found:#?}"
     );
 }

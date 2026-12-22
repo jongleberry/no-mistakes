@@ -18,7 +18,7 @@ pub(super) fn run<'a>(
     let mut output = AnalysisDiagnostics::default();
     let mut remaining = topology::run(root, config, prepared, defer_suppression, &mut output)?;
     for &(id, check) in CHECKS {
-        if config.rule_configured(id) {
+        if rules::rule_enabled(config, id) {
             // Consume findings and advisories together, without a second file scan.
             let result = no_mistakes::perf_trace::filesystem_rule(id, || {
                 if id == rules::github_actions_runner_policy::RULE_ID {

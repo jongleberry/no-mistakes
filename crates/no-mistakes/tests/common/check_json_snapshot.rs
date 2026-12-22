@@ -72,7 +72,7 @@ pub fn assert_saved_fixture_with_env_and_args(
     assert_saved_fixture_report(name, cases, envs, args);
 }
 
-pub(super) fn assert_saved_fixture_checked(
+pub fn assert_saved_fixture_checked(
     name: &str,
     cases: &[(&str, PathBuf, PathBuf)],
     envs: &[(&str, &str)],

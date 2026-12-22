@@ -8,9 +8,7 @@ pub(crate) fn indexed_rule_applications<'a>(
     config: &'a NoMistakesConfig,
     rule_id: &'a str,
 ) -> impl Iterator<Item = (usize, &'a RuleDef)> {
-    config.rules.iter().enumerate().filter(move |(_, rule)| {
-        rule.enabled && rule.rule == rule_id && config.rule_has_effective_target(rule)
-    })
+    config.rule_application_entries(rule_id).into_iter()
 }
 
 pub(crate) fn push_application_errors(

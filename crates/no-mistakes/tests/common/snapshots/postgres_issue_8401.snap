@@ -192,66 +192,50 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 101,
-          "message": "src/queries/escapes-abstain.mts:101: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 103,
+          "message": "src/queries/escapes-abstain.mts:103: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 102,
-          "message": "src/queries/escapes-abstain.mts:102: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 104,
+          "message": "src/queries/escapes-abstain.mts:104: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${spreadRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 111,
-          "message": "src/queries/escapes-abstain.mts:111: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 113,
+          "message": "src/queries/escapes-abstain.mts:113: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 112,
-          "message": "src/queries/escapes-abstain.mts:112: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 114,
+          "message": "src/queries/escapes-abstain.mts:114: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${closureRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 118,
-          "message": "src/queries/escapes-abstain.mts:118: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 120,
+          "message": "src/queries/escapes-abstain.mts:120: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${escNs.nsWholeRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 119,
-          "message": "src/queries/escapes-abstain.mts:119: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 121,
+          "message": "src/queries/escapes-abstain.mts:121: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${escNs.nsMemberRec[provider].table} WHERE user_id = $1`, ['id']);",
-          "target": "statement:TRUNCATE"
-        },
-        {
-          "file": "src/queries/escapes-abstain.mts",
-          "line": 125,
-          "message": "src/queries/escapes-abstain.mts:125: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "query(`SELECT 1 FROM ${aliasReader[provider].table} WHERE user_id = $1`, ['id']);",
-          "target": "statement:TRUNCATE"
-        },
-        {
-          "file": "src/queries/escapes-abstain.mts",
-          "line": 126,
-          "message": "src/queries/escapes-abstain.mts:126: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "query(`SELECT 1 FROM ${escNs.crossAliasRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
@@ -259,7 +243,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 127,
           "message": "src/queries/escapes-abstain.mts:127: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
-          "sourceLine": "query(`SELECT 1 FROM ${reexportedCrossAlias[provider].table} WHERE user_id = $1`, ['id']);",
+          "sourceLine": "query(`SELECT 1 FROM ${aliasReader[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
@@ -267,141 +251,165 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 128,
           "message": "src/queries/escapes-abstain.mts:128: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${escNs.crossAliasRec[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 129,
+          "message": "src/queries/escapes-abstain.mts:129: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${reexportedCrossAlias[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 130,
+          "message": "src/queries/escapes-abstain.mts:130: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${nsWrittenRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 29,
-          "message": "src/queries/escapes-abstain.mts:29: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 135,
+          "message": "src/queries/escapes-abstain.mts:135: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${wholeNsRec[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 31,
+          "message": "src/queries/escapes-abstain.mts:31: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 30,
-          "message": "src/queries/escapes-abstain.mts:30: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 32,
+          "message": "src/queries/escapes-abstain.mts:32: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${callArgRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 31,
-          "message": "src/queries/escapes-abstain.mts:31: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 33,
+          "message": "src/queries/escapes-abstain.mts:33: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${callStaticRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 38,
-          "message": "src/queries/escapes-abstain.mts:38: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 40,
+          "message": "src/queries/escapes-abstain.mts:40: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 39,
-          "message": "src/queries/escapes-abstain.mts:39: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 41,
+          "message": "src/queries/escapes-abstain.mts:41: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${ctorArgRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 44,
-          "message": "src/queries/escapes-abstain.mts:44: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 46,
+          "message": "src/queries/escapes-abstain.mts:46: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 45,
-          "message": "src/queries/escapes-abstain.mts:45: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 47,
+          "message": "src/queries/escapes-abstain.mts:47: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${returnRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 53,
-          "message": "src/queries/escapes-abstain.mts:53: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 55,
+          "message": "src/queries/escapes-abstain.mts:55: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 54,
-          "message": "src/queries/escapes-abstain.mts:54: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 56,
+          "message": "src/queries/escapes-abstain.mts:56: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${throwRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 61,
-          "message": "src/queries/escapes-abstain.mts:61: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 63,
+          "message": "src/queries/escapes-abstain.mts:63: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 62,
-          "message": "src/queries/escapes-abstain.mts:62: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 64,
+          "message": "src/queries/escapes-abstain.mts:64: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${yieldRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 71,
-          "message": "src/queries/escapes-abstain.mts:71: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 73,
+          "message": "src/queries/escapes-abstain.mts:73: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 72,
-          "message": "src/queries/escapes-abstain.mts:72: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 74,
+          "message": "src/queries/escapes-abstain.mts:74: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${assignRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 81,
-          "message": "src/queries/escapes-abstain.mts:81: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 83,
+          "message": "src/queries/escapes-abstain.mts:83: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 82,
-          "message": "src/queries/escapes-abstain.mts:82: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 84,
+          "message": "src/queries/escapes-abstain.mts:84: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${propRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 91,
-          "message": "src/queries/escapes-abstain.mts:91: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 93,
+          "message": "src/queries/escapes-abstain.mts:93: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
         },
         {
           "file": "src/queries/escapes-abstain.mts",
-          "line": 92,
-          "message": "src/queries/escapes-abstain.mts:92: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "line": 94,
+          "message": "src/queries/escapes-abstain.mts:94: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return query(`SELECT 1 FROM ${arrayRec[provider].table} WHERE user_id = $1`, ['id']);",
           "target": "statement:TRUNCATE"
@@ -2065,8 +2073,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            1003,
-            1085
+            1037,
+            1116
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2096,8 +2104,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            1432,
-            1511
+            1127,
+            1209
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2127,8 +2135,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            1789,
-            1867
+            1556,
+            1635
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2158,8 +2166,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            2339,
-            2416
+            1913,
+            1991
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2189,8 +2197,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            2754,
-            2831
+            2463,
+            2540
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2220,8 +2228,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            3209,
-            3287
+            2878,
+            2955
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2251,8 +2259,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            3684,
-            3760
+            3333,
+            3411
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2282,8 +2290,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            4139,
-            4216
+            3808,
+            3884
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2313,8 +2321,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            4607,
-            4685
+            4263,
+            4340
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2344,8 +2352,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            5076,
-            5155
+            4731,
+            4809
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2375,8 +2383,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            5317,
-            5402
+            5200,
+            5279
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2406,8 +2414,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            5413,
-            5499
+            5441,
+            5526
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2437,8 +2445,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            5738,
-            5818
+            5537,
+            5623
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2468,8 +2476,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            5822,
-            5910
+            5862,
+            5942
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2499,8 +2507,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            5914,
-            6003
+            5946,
+            6034
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2530,8 +2538,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            6014,
-            6095
+            6038,
+            6127
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2561,8 +2569,39 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            913,
-            992
+            6138,
+            6219
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            6344,
+            6423
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2592,8 +2631,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            1347,
-            1421
+            1033,
+            959
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2623,8 +2662,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            1711,
-            1785
+            1471,
+            1545
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2654,8 +2693,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            2254,
-            2328
+            1835,
+            1909
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2685,8 +2724,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            2669,
-            2743
+            2378,
+            2452
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2716,8 +2755,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            3124,
-            3198
+            2793,
+            2867
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2747,8 +2786,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            3599,
-            3673
+            3248,
+            3322
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2778,8 +2817,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            4054,
-            4128
+            3723,
+            3797
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2809,8 +2848,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            4522,
-            4596
+            4178,
+            4252
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2840,8 +2879,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            4991,
-            5065
+            4646,
+            4720
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"
@@ -2871,8 +2910,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-sql-statement-policy",
           "span": [
-            835,
-            909
+            5115,
+            5189
           ],
           "status": "abstain",
           "subcheck": "statement:TRUNCATE"

@@ -192,7 +192,7 @@ fn string_field_escapes_stay_expandable_while_object_escapes_and_cross_alias_wri
         .expect("escapes-abstain.mts")
         .1;
     let abstain_calls = &abstain.postgres().embedded_sql[0].1.calls;
-    assert_eq!(abstain_calls.len(), 27, "{abstain_calls:#?}");
+    assert_eq!(abstain_calls.len(), 28, "{abstain_calls:#?}");
     for (index, call) in abstain_calls.iter().enumerate() {
         assert!(
             call.is_unanalyzable(),

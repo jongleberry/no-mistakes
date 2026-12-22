@@ -17,6 +17,8 @@ import {
 } from '../records/escape_targets.mts';
 import * as escNs from '../records/escape_targets.mts';
 import { reexportedCrossAlias } from '../records/escape_barrel.mts';
+import * as wholeNs from '../records/ns_barrel_reexport.mts';
+import { wholeNsRec } from '../records/ns_barrel_escape.mts';
 
 declare function mutate(value: unknown): void;
 declare class Box { constructor(value: unknown); }
@@ -126,4 +128,9 @@ export function crossAliasWrites(query: TransactionQuery, provider: 'alpha' | 'b
   query(`SELECT 1 FROM ${escNs.crossAliasRec[provider].table} WHERE user_id = $1`, ['id']);
   query(`SELECT 1 FROM ${reexportedCrossAlias[provider].table} WHERE user_id = $1`, ['id']);
   return query(`SELECT 1 FROM ${nsWrittenRec[provider].table} WHERE user_id = $1`, ['id']);
+}
+
+export function wholeNamespaceEscape(query: TransactionQuery, provider: 'alpha' | 'beta') {
+  mutate(wholeNs);
+  return query(`SELECT 1 FROM ${wholeNsRec[provider].table} WHERE user_id = $1`, ['id']);
 }

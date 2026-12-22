@@ -39,11 +39,13 @@ pub(in crate::embedded::walk::closed_values) fn record_escapes(
 ) {
     for arm in arms {
         if let Node::ImportedRecord(record) = &arm.node {
-            visitor.imported_record_escapes.insert(ImportedRecordEscape {
-                local: record.local.clone(),
-                member: record.namespace_member.clone(),
-                path: conditional.then(|| record.path.clone()),
-            });
+            visitor
+                .imported_record_escapes
+                .insert(ImportedRecordEscape {
+                    local: record.local.clone(),
+                    member: record.namespace_member.clone(),
+                    path: conditional.then(|| record.path.clone()),
+                });
         }
     }
 }
@@ -61,11 +63,13 @@ pub(in crate::embedded::walk) fn poison_member_write(
             .contains(root_name)
             .then_some(first_member)
             .flatten();
-        visitor.imported_record_escapes.insert(ImportedRecordEscape {
-            local: root_name.to_owned(),
-            member,
-            path: None,
-        });
+        visitor
+            .imported_record_escapes
+            .insert(ImportedRecordEscape {
+                local: root_name.to_owned(),
+                member,
+                path: None,
+            });
         return;
     }
     if let Some(arms) = super::super::lookup(visitor, root_name) {
@@ -82,11 +86,13 @@ pub(in crate::embedded::walk) fn poison_member_write(
 
 pub(in crate::embedded::walk) fn poison_reference(visitor: &mut ScopeVisitor<'_>, name: &str) {
     if is_import_binding(visitor, name) {
-        visitor.imported_record_escapes.insert(ImportedRecordEscape {
-            local: name.to_owned(),
-            member: None,
-            path: None,
-        });
+        visitor
+            .imported_record_escapes
+            .insert(ImportedRecordEscape {
+                local: name.to_owned(),
+                member: None,
+                path: None,
+            });
     } else if let Some(arms) = super::super::lookup(visitor, name) {
         record_escapes(visitor, &arms, true);
     }

@@ -56,7 +56,9 @@ await waitForNextPage;
 
 With `sentinelLocatorNames: ["sentinel"]` and `sentinelTestIds: ["load-more", "/marker/"]`,
 all of these calls are reported. Plain strings in `sentinelTestIds` match
-exactly; `/pattern/flags` strings match as regular expressions.
+exactly; entries starting with `/` and containing a second `/` are parsed as
+`/pattern/flags` regular expressions (previously treated as exact IDs; invalid
+regular expressions throw a configuration error).
 
 ```ts
 // e2e/feed.spec.ts
@@ -143,10 +145,11 @@ await page.getByTestId("heading").scrollIntoViewIfNeeded();
 - `sentinelTestIds` lists exact IDs or `/pattern/flags` regular expression
   patterns matched against `getByTestId(...)` or a single
   `[data-testid="..."]` selector passed to `locator(...)`. Plain strings match
-  exactly; `/pattern/flags` entries match with `RegExp.test()`. An invalid
-  `/pattern/flags` entry throws a configuration error. Use a string
-  literal or a template literal without substitutions. Both sentinel lists
-  default to empty.
+  exactly; entries starting with `/` and containing a second `/` (previously
+  exact IDs) are parsed as `/pattern/flags` regular expressions and matched
+  with `RegExp.test()`. An invalid `/pattern/flags` entry throws a
+  configuration error. Use a string literal or a template literal without
+  substitutions. Both sentinel lists default to empty.
 
 ## Fix
 

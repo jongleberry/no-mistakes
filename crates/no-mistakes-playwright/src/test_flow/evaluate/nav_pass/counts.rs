@@ -22,13 +22,6 @@ impl NavCount {
         }
     }
 
-    pub(super) fn repeat_loop(self) -> Self {
-        match self {
-            Self::Exact(0) => Self::Exact(0),
-            _ => Self::Unbounded,
-        }
-    }
-
     pub(super) fn exceeds(self, limit: usize) -> bool {
         match self {
             Self::Exact(count) => count > limit,
@@ -44,13 +37,6 @@ pub(super) struct PathCounts {
 }
 
 impl PathCounts {
-    pub(super) fn empty() -> Self {
-        Self {
-            continuing: Some(NavCount::Exact(0)),
-            returned: None,
-        }
-    }
-
     pub(super) fn one(count: NavCount) -> Self {
         Self {
             continuing: Some(count),
@@ -83,6 +69,20 @@ impl PathCounts {
         Self {
             continuing: opt_max(self.continuing, other.continuing),
             returned: opt_max(self.returned, other.returned),
+        }
+    }
+
+    pub(super) fn loop_counts(self) -> Self {
+        if self.continuing.is_some_and(|c| c != NavCount::Exact(0)) {
+            Self {
+                continuing: Some(NavCount::Unbounded),
+                returned: self.returned.map(|_| NavCount::Unbounded),
+            }
+        } else {
+            Self {
+                continuing: Some(NavCount::Exact(0)),
+                returned: self.returned,
+            }
         }
     }
 }
@@ -143,10 +143,7 @@ pub(super) struct BlockOutcome<'a> {
 
 impl<'a> BlockOutcome<'a> {
     pub(super) fn empty() -> Self {
-        Self {
-            counts: PathCounts::empty(),
-            returned_value: ReturnValue::None,
-        }
+        Self::one(NavCount::Exact(0))
     }
 
     pub(super) fn one(count: NavCount) -> Self {

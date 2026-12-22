@@ -107,12 +107,8 @@ impl<'a> NavPass<'a, '_, '_> {
             ));
         }
         let body_o = self.run_block(&mut frame.clone(), body)?;
-        let repeated = body_o.counts.max_any().repeat_loop();
         Ok(BlockOutcome {
-            counts: PathCounts {
-                continuing: Some(repeated),
-                returned: body_o.counts.returned.map(NavCount::repeat_loop),
-            },
+            counts: body_o.counts.loop_counts(),
             returned_value: body_o.returned_value,
         })
     }

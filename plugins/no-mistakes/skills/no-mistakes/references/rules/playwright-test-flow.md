@@ -40,8 +40,9 @@ page-object methods and popups) on every path through a test: two `if`/`else`
 branches or non-falling-through `switch` cases that each navigate once count as
 one, fallthrough cases add their navigations, `try`/`catch`/`finally` count the
 maximum navigation path across normal, caught, and finalized execution, early
-`return` paths do not add later navigations, and a loop whose body navigates
-counts as more than one.
+`return` paths do not add later navigations, and a loop whose continuing path
+navigates counts as more than one (a loop path that navigates and exits with
+`return` or `throw` runs once and is not repeated).
 Link clicks count as user actions, not programmatic navigations, and
 `beforeEach` hooks are not analyzed today and do not count.
 

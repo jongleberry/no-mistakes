@@ -30,13 +30,14 @@ impl DisallowedTargetPattern {
                         && looks
                             .iter()
                             .all(|l| matches!(l, Look::End | Look::EndLF | Look::EndCRLF));
-                    let pl = props.look_set_prefix();
-                    let sl = props.look_set_suffix();
-                    let required_prefixes = (pl.contains(Look::Start)
-                        || pl.contains(Look::StartLF))
-                    .then(|| extract_literals(&hir, literal::ExtractKind::Prefix))
-                    .flatten();
-                    let required_suffixes = (sl.contains(Look::End) || sl.contains(Look::EndLF))
+                    let required_prefixes = props
+                        .look_set_prefix()
+                        .contains(Look::Start)
+                        .then(|| extract_literals(&hir, literal::ExtractKind::Prefix))
+                        .flatten();
+                    let required_suffixes = props
+                        .look_set_suffix()
+                        .contains(Look::End)
                         .then(|| extract_literals(&hir, literal::ExtractKind::Suffix))
                         .flatten();
                     (
@@ -172,14 +173,12 @@ pub(super) enum TemplateSegment {
     Known(Arc<str>),
     Unknown,
 }
-
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum TargetVerdict {
     ProvenMatch,
     ProvenClean,
     Incomplete,
 }
-
 pub(super) enum TemplateMatch<'a> {
     Disallowed(&'a str),
     Clean,

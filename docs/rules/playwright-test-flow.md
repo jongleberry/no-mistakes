@@ -24,7 +24,9 @@ Two opt-in options tighten programmatic navigation discipline per test:
   branches or non-falling-through `switch` cases that each navigate once count
   as one, fallthrough cases add their navigations, `try`/`catch`/`finally`
   count the maximum navigation path across normal, caught, and finalized
-  execution, and a loop whose body navigates counts as more than one. Link
+  execution, and a loop whose continuing path navigates counts as more than one
+  (a loop path that navigates and exits with `return` or `throw` runs once and
+  is not repeated). Link
   clicks are user actions and do not
   count. `beforeEach` hooks are not analyzed by this rule today and do not
   count.

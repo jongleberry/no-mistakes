@@ -44,7 +44,7 @@ impl SourceStore {
         };
         let mut failures = Vec::new();
         let mut missing = Vec::new();
-        for slot in slots.iter() {
+        for slot in slots {
             let Some(Err(reason)) = slot.value().get() else {
                 continue;
             };

@@ -1,5 +1,5 @@
 use super::exempt::{is_unshadowed_string_raw, ExemptMatcher};
-use super::render::{append_template_text, collect_static_concat};
+use super::render::{append_template_text, collect_concat};
 use super::RawSqlLiteralSite;
 use no_mistakes_postgres_rules::sql_statement_policy::RawSqlExemptCall;
 use no_mistakes_postgres_sql::text_parses_as_sql_statements;
@@ -74,6 +74,34 @@ impl RawSqlVisitor<'_, '_> {
             self.visit_expression(inner);
         }
     }
+
+    fn visit_addition(&mut self, expr: &Expression<'_>, span: Span) {
+        let parts = collect_concat(expr);
+        if !parts.has_string_like {
+            for operand in parts.operands {
+                self.visit_expression(operand);
+            }
+            return;
+        }
+        if self.in_exempt_args {
+            for hole in parts.holes {
+                self.visit_expression(hole);
+            }
+            return;
+        }
+        if self.check_candidate(&parts.text, span) {
+            return;
+        }
+        if parts.has_dynamic {
+            for operand in parts.operands {
+                self.visit_expression(operand);
+            }
+        } else {
+            for hole in parts.holes {
+                self.visit_expression(hole);
+            }
+        }
+    }
 }
 
 impl<'a> Visit<'a> for RawSqlVisitor<'_, '_> {
@@ -141,18 +169,7 @@ impl<'a> Visit<'a> for RawSqlVisitor<'_, '_> {
             }
             Expression::TaggedTemplateExpression(tagged) => self.visit_tagged(tagged),
             Expression::BinaryExpression(binary) if binary.operator == BinaryOperator::Addition => {
-                let mut text = String::new();
-                let mut holes = Vec::new();
-                if collect_static_concat(expr, &mut text, &mut 0, &mut holes) {
-                    if !self.in_exempt_args && self.check_candidate(&text, binary.span()) {
-                        return;
-                    }
-                    for inner in holes {
-                        self.visit_expression(inner);
-                    }
-                    return;
-                }
-                walk::walk_expression(self, expr);
+                self.visit_addition(expr, binary.span());
             }
             _ => walk::walk_expression(self, expr),
         }

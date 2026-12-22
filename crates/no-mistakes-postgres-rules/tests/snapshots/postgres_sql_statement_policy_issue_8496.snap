@@ -81,26 +81,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "tests/exempt-calls.test.ts",
-          "line": 41,
-          "message": "tests/exempt-calls.test.ts:41: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "expect(captured).toContain('SELECT id FROM users');",
-          "target": "raw-sql-literal"
-        },
-        {
-          "file": "tests/exempt-calls.test.ts",
           "line": 43,
           "message": "tests/exempt-calls.test.ts:43: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
-          "sourceLine": "wrongParse('SELECT id FROM users');",
-          "target": "raw-sql-literal"
-        },
-        {
-          "file": "tests/exempt-calls.test.ts",
-          "line": 44,
-          "message": "tests/exempt-calls.test.ts:44: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "expect(helper('DELETE FROM users WHERE id = 1')).toBe('ok');",
+          "sourceLine": "expect(captured).toContain('SELECT id FROM users');",
           "target": "raw-sql-literal"
         },
         {
@@ -108,7 +92,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 45,
           "message": "tests/exempt-calls.test.ts:45: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
-          "sourceLine": "expect(() => helper('UPDATE users SET name = 1')).toBe('ok');",
+          "sourceLine": "wrongParse('SELECT id FROM users');",
           "target": "raw-sql-literal"
         },
         {
@@ -116,13 +100,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 46,
           "message": "tests/exempt-calls.test.ts:46: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
-          "sourceLine": "expect(new QueryBox('SELECT id FROM users')).toBe('ok');",
+          "sourceLine": "expect(helper('DELETE FROM users WHERE id = 1')).toBe('ok');",
           "target": "raw-sql-literal"
         },
         {
           "file": "tests/exempt-calls.test.ts",
           "line": 47,
           "message": "tests/exempt-calls.test.ts:47: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "expect(() => helper('UPDATE users SET name = 1')).toBe('ok');",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/exempt-calls.test.ts",
+          "line": 48,
+          "message": "tests/exempt-calls.test.ts:48: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "expect(new QueryBox('SELECT id FROM users')).toBe('ok');",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/exempt-calls.test.ts",
+          "line": 49,
+          "message": "tests/exempt-calls.test.ts:49: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "expect(captured).toContain('x' + helper('SELECT 1'));",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/exempt-calls.test.ts",
+          "line": 50,
+          "message": "tests/exempt-calls.test.ts:50: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "expect(captured)[dynamicKey]('SELECT id FROM users');",
           "target": "raw-sql-literal"
@@ -169,34 +177,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "tests/short-prose.test.ts",
-          "line": 20,
-          "message": "tests/short-prose.test.ts:20: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "const realSelect = 'SELECT 1';",
-          "target": "raw-sql-literal"
-        },
-        {
-          "file": "tests/short-prose.test.ts",
-          "line": 21,
-          "message": "tests/short-prose.test.ts:21: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "const realTxSemi = 'BEGIN;';",
-          "target": "raw-sql-literal"
-        },
-        {
-          "file": "tests/short-prose.test.ts",
-          "line": 22,
-          "message": "tests/short-prose.test.ts:22: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "const realTxMulti = 'BEGIN TRANSACTION';",
-          "target": "raw-sql-literal"
-        },
-        {
-          "file": "tests/short-prose.test.ts",
           "line": 23,
           "message": "tests/short-prose.test.ts:23: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
-          "sourceLine": "const realTxComment = '-- start tx\\nBEGIN';",
+          "sourceLine": "const realSelect = 'SELECT 1';",
           "target": "raw-sql-literal"
         },
         {
@@ -204,7 +188,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 24,
           "message": "tests/short-prose.test.ts:24: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
-          "sourceLine": "const realTruncate = 'TRUNCATE users';",
+          "sourceLine": "const realTxSemi = 'BEGIN;';",
           "target": "raw-sql-literal"
         },
         {
@@ -212,7 +196,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 25,
           "message": "tests/short-prose.test.ts:25: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
-          "sourceLine": "const realCall = 'CALL refresh_stats()';",
+          "sourceLine": "const realTxMulti = 'BEGIN TRANSACTION';",
           "target": "raw-sql-literal"
         },
         {
@@ -220,7 +204,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 26,
           "message": "tests/short-prose.test.ts:26: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
-          "sourceLine": "const realExplain = 'EXPLAIN SELECT 1';",
+          "sourceLine": "const realTxComment = '-- start tx\\nBEGIN';",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/short-prose.test.ts",
+          "line": 27,
+          "message": "tests/short-prose.test.ts:27: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const realTruncate = 'TRUNCATE users';",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/short-prose.test.ts",
+          "line": 28,
+          "message": "tests/short-prose.test.ts:28: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const realCall = 'CALL refresh_stats()';",
           "target": "raw-sql-literal"
         },
         {
@@ -228,23 +228,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 29,
           "message": "tests/short-prose.test.ts:29: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const realExplain = 'EXPLAIN SELECT 1';",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/short-prose.test.ts",
+          "line": 32,
+          "message": "tests/short-prose.test.ts:32: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
           "sourceLine": "const resetCmd = 'Reset password';",
           "target": "raw-sql-literal"
         },
         {
           "file": "tests/syntax-forms.test.ts",
-          "line": 10,
-          "message": "tests/syntax-forms.test.ts:10: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "line": 13,
+          "message": "tests/syntax-forms.test.ts:13: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "const tagged = sql`SELECT id FROM users WHERE id = ${id}`;",
-          "target": "raw-sql-literal"
-        },
-        {
-          "file": "tests/syntax-forms.test.ts",
-          "line": 12,
-          "message": "tests/syntax-forms.test.ts:12: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "const rawTag = String.raw`SELECT id FROM users`;",
           "target": "raw-sql-literal"
         },
         {
@@ -252,15 +252,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 15,
           "message": "tests/syntax-forms.test.ts:15: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
-          "sourceLine": "const split = 'SELECT id ' + 'FROM users';",
-          "target": "raw-sql-literal"
-        },
-        {
-          "file": "tests/syntax-forms.test.ts",
-          "line": 16,
-          "message": "tests/syntax-forms.test.ts:16: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "const splitTemplate = 'SELECT id ' + `FROM users WHERE id = ${id}`;",
+          "sourceLine": "const rawTag = String.raw`SELECT id FROM users`;",
           "target": "raw-sql-literal"
         },
         {
@@ -268,7 +260,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 18,
           "message": "tests/syntax-forms.test.ts:18: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
-          "sourceLine": "const multi = 'SELECT 1' + '; ' + 'SELECT 2';",
+          "sourceLine": "const split = 'SELECT id ' + 'FROM users';",
           "target": "raw-sql-literal"
         },
         {
@@ -276,7 +268,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 19,
           "message": "tests/syntax-forms.test.ts:19: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
-          "sourceLine": "const partial = 'SELECT id FROM users' + suffix;",
+          "sourceLine": "const splitTemplate = 'SELECT id ' + `FROM users WHERE id = ${id}`;",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/syntax-forms.test.ts",
+          "line": 21,
+          "message": "tests/syntax-forms.test.ts:21: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const multi = 'SELECT 1' + '; ' + 'SELECT 2';",
           "target": "raw-sql-literal"
         },
         {
@@ -284,7 +284,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 22,
           "message": "tests/syntax-forms.test.ts:22: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
-          "sourceLine": "const lineComment = '-- fetch active users\\nSELECT id FROM users';",
+          "sourceLine": "const partial = 'SELECT id FROM users' + suffix;",
           "target": "raw-sql-literal"
         },
         {
@@ -292,7 +292,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 23,
           "message": "tests/syntax-forms.test.ts:23: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
-          "sourceLine": "const blockComment = `/* fetch user */\\nSELECT id FROM ${table} WHERE id = ${id}`;",
+          "sourceLine": "const partialSemi = 'SELECT id FROM users; ' + suffix;",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/syntax-forms.test.ts",
+          "line": 24,
+          "message": "tests/syntax-forms.test.ts:24: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const trailingVar = 'DELETE FROM users WHERE id = ' + id;",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/syntax-forms.test.ts",
+          "line": 25,
+          "message": "tests/syntax-forms.test.ts:25: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const middleVar = 'DELETE FROM users WHERE id = ' + id + ' AND x = 1';",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/syntax-forms.test.ts",
+          "line": 26,
+          "message": "tests/syntax-forms.test.ts:26: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const callOperand = 'DELETE FROM users WHERE id = ' + getId();",
           "target": "raw-sql-literal"
         },
         {
@@ -300,7 +324,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 27,
           "message": "tests/syntax-forms.test.ts:27: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
-          "sourceLine": "const wrapped = `failed: ${'SELECT 1'}`;",
+          "sourceLine": "const callInnerSql = 'x' + run('SELECT 1');",
           "target": "raw-sql-literal"
         },
         {
@@ -308,29 +332,53 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 31,
           "message": "tests/syntax-forms.test.ts:31: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const lineComment = '-- fetch active users\\nSELECT id FROM users';",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/syntax-forms.test.ts",
+          "line": 32,
+          "message": "tests/syntax-forms.test.ts:32: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const blockComment = `/* fetch user */\\nSELECT id FROM ${table} WHERE id = ${id}`;",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/syntax-forms.test.ts",
+          "line": 36,
+          "message": "tests/syntax-forms.test.ts:36: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "const wrapped = `failed: ${'SELECT 1'}`;",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/syntax-forms.test.ts",
+          "line": 40,
+          "message": "tests/syntax-forms.test.ts:40: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
           "sourceLine": "const typed = ('SELECT 1') as const;",
           "target": "raw-sql-literal"
         },
         {
           "file": "tests/syntax-forms.test.ts",
-          "line": 35,
-          "message": "tests/syntax-forms.test.ts:35: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "line": 44,
+          "message": "tests/syntax-forms.test.ts:44: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "static query = 'SELECT 1';",
           "target": "raw-sql-literal"
         },
         {
           "file": "tests/syntax-forms.test.ts",
-          "line": 46,
-          "message": "tests/syntax-forms.test.ts:46: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "line": 55,
+          "message": "tests/syntax-forms.test.ts:55: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "helper('SELECT 1');",
           "target": "raw-sql-literal"
         },
         {
           "file": "tests/syntax-forms.test.ts",
-          "line": 49,
-          "message": "tests/syntax-forms.test.ts:49: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "line": 58,
+          "message": "tests/syntax-forms.test.ts:58: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return 'DELETE FROM items WHERE id = 1';",
           "target": "raw-sql-literal"

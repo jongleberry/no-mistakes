@@ -1,4 +1,6 @@
 declare const plan: string;
+declare const name: string;
+declare const count: number;
 declare const captured: string;
 declare function expect(value: unknown): { toContain(expected: string): void };
 
@@ -15,6 +17,7 @@ const fromlessSelect = [
 ];
 const nonPostgresForms = ['Explain plan', 'Call support', 'Load data', 'Show'];
 const singleBareWords = ['end', 'abort', 'begin', 'commit', 'rollback', 'analyze', 'vacuum'];
+const proseWithVars = ['Select ' + name, 'Update ' + count + ' items'];
 
 // Real SQL twins that MUST still be reported
 const realSelect = 'SELECT 1';
@@ -33,6 +36,7 @@ export {
   fromlessSelect,
   nonPostgresForms,
   singleBareWords,
+  proseWithVars,
   realSelect,
   realTxSemi,
   realTxMulti,

@@ -14,7 +14,7 @@ export interface PostgresSqlStatementPolicyOptions {
   planEvidence?: PostgresQueryPlanEvidence;
   bannedClauses?: PostgresSqlStatementPolicyClause[];
   singleStatementTransactions?: boolean;
-  /** Report JS/TS string literals, template literals, tagged templates, and static concatenations whose text parses as SQL statements. Defaults to false. */
+  /** Report JS/TS string literals, template literals, tagged templates, and `+` concatenations whose text parses as SQL statements. Defaults to false. */
   reportRawSqlLiterals?: boolean;
   /** Imported or global calls whose direct arguments are exempt from `reportRawSqlLiterals`. */
   rawSqlExemptCalls?: PostgresRawSqlExemptCall[];

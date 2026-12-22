@@ -3,6 +3,9 @@ import { sql } from '@example/db';
 declare const id: string;
 declare const table: string;
 declare const suffix: string;
+declare const count: number;
+declare function getId(): string;
+declare function run(input: string): string;
 declare function html(strings: TemplateStringsArray, ...values: unknown[]): string;
 declare function helper(input: string): string;
 
@@ -11,12 +14,18 @@ const tagged = sql`SELECT id FROM users WHERE id = ${id}`;
 const markup = html`<section>Select a plan</section>`;
 const rawTag = String.raw`SELECT id FROM users`;
 
-// Static concatenation + clean twin + outermost dedup
+// Static and dynamic `+` concatenation + clean twin + outermost dedup
 const split = 'SELECT id ' + 'FROM users';
 const splitTemplate = 'SELECT id ' + `FROM users WHERE id = ${id}`;
 const prefixed = 'note: ' + 'SELECT 1';
 const multi = 'SELECT 1' + '; ' + 'SELECT 2';
 const partial = 'SELECT id FROM users' + suffix;
+const partialSemi = 'SELECT id FROM users; ' + suffix;
+const trailingVar = 'DELETE FROM users WHERE id = ' + id;
+const middleVar = 'DELETE FROM users WHERE id = ' + id + ' AND x = 1';
+const callOperand = 'DELETE FROM users WHERE id = ' + getId();
+const callInnerSql = 'x' + run('SELECT 1');
+const nonStringSum = count + 1;
 
 // Leading SQL comments + comment-only clean twin
 const lineComment = '-- fetch active users\nSELECT id FROM users';
@@ -60,6 +69,12 @@ export {
   prefixed,
   multi,
   partial,
+  partialSemi,
+  trailingVar,
+  middleVar,
+  callOperand,
+  callInnerSql,
+  nonStringSum,
   lineComment,
   blockComment,
   onlyComment,

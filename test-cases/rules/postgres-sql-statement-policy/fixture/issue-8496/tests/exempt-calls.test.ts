@@ -4,6 +4,7 @@ import * as parserNs from '@example/parser/v2';
 import { parseSql as wrongParse } from '@other/parser';
 import { expect as importedExpect } from 'vitest';
 
+declare const id: string;
 declare const captured: string;
 declare const promise: Promise<string>;
 declare const dynamicKey: 'toContain';
@@ -27,6 +28,7 @@ globalThis.expect(captured).toContain('SELECT 1');
 expect(captured)['toContain']('SELECT id FROM users');
 expect(captured)?.toContain('SELECT id FROM users');
 expect(captured)?.[`toContain`]('SELECT id FROM users');
+expect(captured).toContain('DELETE FROM users WHERE id = ' + id);
 
 // Exempt: imported calls (named, aliased, namespace subpath, default member, tagged)
 importedExpect(captured).toContain('SELECT id FROM users');
@@ -44,6 +46,7 @@ wrongParse('SELECT id FROM users');
 expect(helper('DELETE FROM users WHERE id = 1')).toBe('ok');
 expect(() => helper('UPDATE users SET name = 1')).toBe('ok');
 expect(new QueryBox('SELECT id FROM users')).toBe('ok');
+expect(captured).toContain('x' + helper('SELECT 1'));
 expect(captured)[dynamicKey]('SELECT id FROM users');
 
 export { shadowed };

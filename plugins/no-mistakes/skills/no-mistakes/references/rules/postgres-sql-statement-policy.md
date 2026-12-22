@@ -413,11 +413,15 @@ rules:
 ```
 
 When enabled, the rule inspects every runtime string literal, template literal,
-tagged template, and static `+` concatenation in included JS/TS files (excluding
-TypeScript type annotations, non-computed property keys, and module specifiers)
-using the project's PostgreSQL parser. Template interpolations (`${...}`) stand
-for one unknown value or identifier. Text that does not parse as one or more
-PostgreSQL statements stays quiet without an `unanalyzable` diagnostic.
+tagged template, and `+` concatenation containing at least one string or
+template literal in included JS/TS files (excluding TypeScript type annotations,
+non-computed property keys, and module specifiers) using the project's
+PostgreSQL parser. Template interpolations (`${...}`) and non-literal `+`
+operands stand for one unknown value or identifier. Text that does not parse as
+one or more PostgreSQL statements stays quiet without an `unanalyzable`
+diagnostic (for a non-parsing `+` chain with dynamic operands, each operand is
+still checked so SQL literals inside calls such as `'x' + run('SELECT 1')` or
+standalone SQL operands are still reported).
 Non-PostgreSQL dialect forms accepted by `sqlparser` (`SELECT` without `FROM`
 projecting only bare identifiers or `*` such as `'Select a plan'`, bare `SHOW`,
 MySQL `EXPLAIN table`, parentheseless `CALL`, DuckDB `LOAD`) and single bare

@@ -18,12 +18,13 @@ included SQL and configured executor calls. This includes statically recoverable
 statements inside supported PL/pgSQL bodies and static `EXECUTE` strings.
 
 With `reportRawSqlLiterals: true`, the rule also reports any JavaScript or
-TypeScript string literal, template literal, tagged template, or static
-concatenation in included files whose text parses as one or more PostgreSQL
-statements, even when it never reaches a configured executor. Tests then keep
-SQL inside dedicated helpers so schema changes update one place. Calls listed in
-`rawSqlExemptCalls` (such as test assertions or SQL parsers) remain exempt, and
-literals already reported by executor checks are not reported a second time.
+TypeScript string literal, template literal, tagged template, or `+`
+concatenation containing a string or template literal in included files whose
+text parses as one or more PostgreSQL statements, even when it never reaches a
+configured executor. Tests then keep SQL inside dedicated helpers so schema
+changes update one place. Calls listed in `rawSqlExemptCalls` (such as test
+assertions or SQL parsers) remain exempt, and literals already reported by
+executor checks are not reported a second time.
 
 The rule checks the first statement after a labeled PL/pgSQL block opener
 such as `<<setup>> BEGIN` against both policies. With

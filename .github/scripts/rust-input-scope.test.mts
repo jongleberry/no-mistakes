@@ -9,6 +9,7 @@ import { parse } from "yaml";
 import { linuxFiles, platformFiles } from "./native-api-files.mts";
 import { cliFixture } from "./smoke-tests.mts";
 import { isNativeInput, isRustInput, isRustSourceInput } from "./rust-input-scope.mts";
+import { scopeOutput } from "./rust-pr-scope.mts";
 
 const repoRoot = path.resolve(import.meta.dirname, "../..");
 const rule = parse(
@@ -427,24 +428,15 @@ test("rust-pr-scope skips Rust and every crate job for JS dependency and Vitest 
     "native=false",
     "",
   ].join("\n");
-  for (const input of [
-    "M\0pnpm-lock.yaml\0",
-    "M\0package.json\0M\0pnpm-workspace.yaml\0M\0vitest.config.js\0",
-  ]) {
-    const result = spawnSync(
-      process.execPath,
-      [path.join(import.meta.dirname, "rust-pr-scope.mts")],
-      {
-        input,
-        encoding: "utf8",
-      },
-    );
-    assert.equal(result.status, 0, result.stderr);
-    assert.equal(
-      result.stdout,
-      input.includes("vitest.config.js") ? expected : "shadow=false\n" + expected,
-    );
-  }
+  const cli = spawnSync(process.execPath, [path.join(import.meta.dirname, "rust-pr-scope.mts")], {
+    input: "M\0pnpm-lock.yaml\0",
+    encoding: "utf8",
+  });
+  assert.equal(cli.status, 0, cli.stderr);
+  assert.equal(cli.stdout, "shadow=false\n" + expected);
+  // Several paths need the whole workspace scan, which this process already holds.
+  const configs = ["package.json", "pnpm-workspace.yaml", "vitest.config.js"];
+  assert.equal(scopeOutput(configs.map((file) => ({ status: "M", path: file }))), expected);
 });
 
 test("no-platform-cfg-outside-platform-crate keeps src/tests production files in scope", () => {

@@ -15,7 +15,7 @@ import {
   selectRustCrates,
   snapshotOwnersForPath,
 } from "./rust-crate-scope.mts";
-import { triggersRust } from "./rust-pr-scope.mts";
+import { scopeOutput, triggersRust } from "./rust-pr-scope.mts";
 import { clippyArgs } from "./rust-clippy-scope.mts";
 import artifactFixture from "../../test-cases/build-artifact-source/scenarios.json" with { type: "json" };
 
@@ -795,7 +795,7 @@ test("main and measurement pushes select all Rust jobs", (t) => {
   t.after(() => rmSync(runnerTemp, { recursive: true, force: true }));
   const { run } = workflow.jobs.changes.steps.find(({ id }) => id === "rust-paths");
   const sqlFixture = "fixtures/postgres/erased-visit/walk.sql";
-  const scoped = runScopeCli([], `M\0${sqlFixture}\0`).stdout;
+  const scoped = scopeOutput([{ status: "M", path: sqlFixture }]);
   const full = runScopeCli(["--all"]).stdout;
   assert.notEqual(scoped, full);
   const stub =
@@ -1315,6 +1315,36 @@ test("workspace member globs fail open even when triggersRust inspects derived o
   assert.match(result.stderr, /glob member unsupported: crates\/\*/);
 });
 
+const siblingCoreFixture = "test-cases/rules/queue-rate-limit-error-delay/absent-edge-cases.ts";
+const nestedCoverageFixture =
+  "test-cases/rules/queue-rate-limit-error-delay/coverage/fixture/coverage.mjs";
+const entryPath =
+  "test-cases/codebase-analysis/value-flow-replacement-scale-16/fixture/src/entry.mts";
+const docsFixturePath = "test-cases/docs/identifier-inventory/fixture/ignored.md";
+// What the CLI prints for each path, from one targeted scan of the real tree for all of them.
+let targetedOutputs;
+const targetedOutput = (filePath) => {
+  if (!targetedOutputs) {
+    const paths = [siblingCoreFixture, nestedCoverageFixture, entryPath, docsFixturePath];
+    const result = spawnSync(
+      process.execPath,
+      [
+        "-e",
+        `const { formatScopeOutputs, getGraphForPaths, selectRustCrates } = require("./rust-crate-scope.mts");
+         const { triggersRust } = require("./rust-pr-scope.mts");
+         const paths = ${JSON.stringify(paths)};
+         const graph = getGraphForPaths(${JSON.stringify(REPO_ROOT)}, paths);
+         const scope = (path) => formatScopeOutputs(selectRustCrates([{ path }], { triggersRust, graph }));
+         process.stdout.write(JSON.stringify(Object.fromEntries(paths.map((path) => [path, scope(path)]))));`,
+      ],
+      { cwd: import.meta.dirname, encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    targetedOutputs = JSON.parse(result.stdout);
+  }
+  return targetedOutputs[filePath];
+};
+
 test("pruned shared containers still attribute child fixtures loaded via container-rooted helpers", () => {
   const workspaceResolve =
     "test-cases/codebase-analysis/workspace-resolve-check/fixture/packages/app/alias.mts";
@@ -1328,9 +1358,6 @@ test("pruned shared containers still attribute child fixtures loaded via contain
   );
 
   // Nested helper arguments stay scoped to the subdirectory instead of leaking to sibling fixtures.
-  const siblingCoreFixture = "test-cases/rules/queue-rate-limit-error-delay/absent-edge-cases.ts";
-  const nestedCoverageFixture =
-    "test-cases/rules/queue-rate-limit-error-delay/coverage/fixture/coverage.mjs";
   // The queues crate owns the rule ID, while the CLI still runs its snapshots.
   assert.deepEqual(ownersForPath(siblingCoreFixture, graph), [
     "no-mistakes",
@@ -1348,14 +1375,10 @@ test("pruned shared containers still attribute child fixtures loaded via contain
   ]);
   assert.ok(select([nestedCoverageFixture]).selectedCrates.has("no-mistakes-ts-facts"));
 
-  // CLI scope matches the full-workspace graph for dynamic container fixtures.
-  const cliSibling = runScopeCli([], `M\0${siblingCoreFixture}\0`);
-  assert.equal(cliSibling.status, 0, cliSibling.stderr);
-  assert.match(cliSibling.stdout, /^rust-ts-facts=false$/m);
-  assert.match(cliSibling.stdout, /^rust-queues-rules=true$/m);
-  const cliCoverage = runScopeCli([], `M\0${nestedCoverageFixture}\0`);
-  assert.equal(cliCoverage.status, 0, cliCoverage.stderr);
-  assert.match(cliCoverage.stdout, /^rust-ts-facts=true$/m);
+  // Targeted CLI scope matches the full-workspace graph for dynamic container fixtures.
+  assert.match(targetedOutput(siblingCoreFixture), /^rust-ts-facts=false$/m);
+  assert.match(targetedOutput(siblingCoreFixture), /^rust-queues-rules=true$/m);
+  assert.match(targetedOutput(nestedCoverageFixture), /^rust-ts-facts=true$/m);
 });
 
 test("deleting the sole fixture under a dynamic helper directory still selects its owning crate", () => {
@@ -1535,13 +1558,9 @@ exec ast-grep "$@"
 });
 
 test("bare fixtures/test-cases root joins with relative literals still select their reader crate", () => {
-  const entryPath =
-    "test-cases/codebase-analysis/value-flow-replacement-scale-16/fixture/src/entry.mts";
   assert.deepEqual(ownersForPath(entryPath, graph), ["no-mistakes", "no-mistakes-ts-facts"]);
   assert.ok(select([entryPath]).selectedCrates.has("no-mistakes-ts-facts"));
-  const cliEntry = runScopeCli([], `M\0${entryPath}\0`);
-  assert.equal(cliEntry.status, 0, cliEntry.stderr);
-  assert.match(cliEntry.stdout, /^rust-ts-facts=true$/m);
+  assert.match(targetedOutput(entryPath), /^rust-ts-facts=true$/m);
 
   const foreignEntryPath =
     "test-cases/codebase-analysis/value-flow-foreign-parameter-timing/fixture/src/entry.mts";
@@ -1555,11 +1574,8 @@ test("bare fixtures/test-cases root joins with relative literals still select th
   ]);
   assert.equal(select([sqlLocationPath]).jobs["rust-postgres"], true);
 
-  const docsFixturePath = "test-cases/docs/identifier-inventory/fixture/ignored.md";
-  const cliDocsFixture = runScopeCli([], `M\0${docsFixturePath}\0`);
-  assert.equal(cliDocsFixture.status, 0, cliDocsFixture.stderr);
-  assert.match(cliDocsFixture.stdout, /^rust-napi=true$/m);
-  assert.match(cliDocsFixture.stdout, /^rust-postgres=false$/m);
+  assert.match(targetedOutput(docsFixturePath), /^rust-napi=true$/m);
+  assert.match(targetedOutput(docsFixturePath), /^rust-postgres=false$/m);
 
   const bareRoot = path.join(import.meta.dirname, "fixtures/bare-root-fixture");
   const bareGraph = loadWorkspaceGraph(bareRoot);

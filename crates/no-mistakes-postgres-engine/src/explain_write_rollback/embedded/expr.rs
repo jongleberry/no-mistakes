@@ -59,9 +59,11 @@ impl<'a> Visit<'a> for ExprEvalVisitor<'a, '_> {
         let Some(after) = self.exits.normal.take() else {
             return;
         };
-        let cons = eval_expr(self.analyzer, &cond.consequent, after.clone());
-        let alt = eval_expr(self.analyzer, &cond.alternate, after);
-        self.exits = std::mem::take(&mut self.exits).join(cons).join(alt);
+        let then_branch = eval_expr(self.analyzer, &cond.consequent, after.clone());
+        let else_branch = eval_expr(self.analyzer, &cond.alternate, after);
+        self.exits = std::mem::take(&mut self.exits)
+            .join(then_branch)
+            .join(else_branch);
     }
 
     fn visit_logical_expression(&mut self, log: &LogicalExpression<'a>) {

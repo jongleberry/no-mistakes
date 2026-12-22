@@ -4,11 +4,9 @@ use crate::test_flow::{ContainerFacts, ContainerReferences, Statement, Value};
 use no_mistakes_ts_facts::fx::FxHashMap;
 use std::rc::Rc;
 
-mod branch_exec;
-mod control_flow;
 mod member;
 
-impl Effects<'_> {
+impl Effects {
     pub(super) fn new_page<'a>(&mut self) -> Runtime<'a> {
         let id = self.next_page;
         self.next_page += 1;
@@ -21,10 +19,33 @@ impl<'a> Frame<'a> {
         &mut self,
         statements: &[Statement],
         modules: &dyn Modules<'a>,
-        effects: &mut Effects<'_>,
+        effects: &mut Effects,
     ) -> Result<Runtime<'a>, (u32, &'static str)> {
-        self.run_inner(statements, modules, effects)
-            .map(|(value, _)| value)
+        for statement in statements {
+            let (line, value) = match statement {
+                Statement::Bind(_, line, value)
+                | Statement::Call(line, value)
+                | Statement::Return(line, value) => (self.call_line.unwrap_or(*line), value),
+                Statement::ReturnVoid => return Ok(Runtime::Other),
+                _ => {
+                    return Err((
+                        self.call_line.unwrap_or(0),
+                        "could not lower the test callback to supported statements",
+                    ))
+                }
+            };
+            let result = self
+                .value(value, Some(line), modules, effects)
+                .map_err(|reason| (line, reason))?;
+            match statement {
+                Statement::Bind(id, _, _) => {
+                    self.bindings.insert(*id, result);
+                }
+                Statement::Return(..) => return Ok(result),
+                _ => {}
+            }
+        }
+        Ok(Runtime::Other)
     }
 
     pub(super) fn value(
@@ -32,7 +53,7 @@ impl<'a> Frame<'a> {
         value: &Value,
         line: Option<u32>,
         modules: &dyn Modules<'a>,
-        effects: &mut Effects<'_>,
+        effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
         Ok(match value {
             Value::Binding(id) => self.bindings.get(id).cloned().unwrap_or(Runtime::Other),
@@ -60,13 +81,13 @@ impl<'a> Frame<'a> {
             Value::New(import, args) => {
                 self.construct(import.as_ref(), args, line, modules, effects)?
             }
-            Value::Template(operations, parts) => {
+            Value::Template(operations, _) => {
                 if self.references_fixture(operations) {
                     return Err(
                         "could not analyze Playwright operations inside a template substitution",
                     );
                 }
-                self.eval_template(parts)
+                Runtime::Other
             }
             _ => Runtime::Other,
         })
@@ -101,7 +122,7 @@ impl<'a> Frame<'a> {
         args: &[Value],
         line: Option<u32>,
         modules: &dyn Modules<'a>,
-        effects: &mut Effects<'_>,
+        effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
         let args = self.arguments(args, line, modules, effects)?;
         if args.iter().any(|arg| matches!(arg, Runtime::UnknownEvent)) {
@@ -148,7 +169,7 @@ impl<'a> Frame<'a> {
         args: &[Value],
         line: Option<u32>,
         modules: &dyn Modules<'a>,
-        effects: &mut Effects<'_>,
+        effects: &mut Effects,
     ) -> Result<Vec<Runtime<'a>>, &'static str> {
         args.iter()
             .map(|arg| self.value(arg, line, modules, effects))
@@ -159,7 +180,7 @@ impl<'a> Frame<'a> {
         &self,
         object: Rc<Object<'a>>,
         line: Option<u32>,
-        effects: &mut Effects<'_>,
+        effects: &mut Effects,
     ) -> Result<Self, &'static str> {
         if self.depth >= 16 {
             return Err("exceeded the page-object nesting limit");

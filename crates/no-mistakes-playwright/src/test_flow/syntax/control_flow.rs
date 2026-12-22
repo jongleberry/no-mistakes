@@ -3,7 +3,6 @@ use crate::test_flow::{
     containers, ContainerReferences, Statement as Event, SwitchCase, TemplatePart, Trial,
 };
 use oxc_ast::ast::{ForStatementInit, Statement, SwitchStatement, TemplateLiteral, TryStatement};
-use oxc_span::GetSpan;
 
 impl Syntax<'_, '_> {
     pub(super) fn control_flow_statement(&self, statement: &Statement<'_>) -> Option<Event> {
@@ -16,6 +15,11 @@ impl Syntax<'_, '_> {
             | Statement::DoWhileStatement(_) => self.loop_statement(statement),
             Statement::SwitchStatement(stmt) => self.switch_statement(stmt),
             Statement::TryStatement(stmt) => self.try_statement(stmt),
+            Statement::ThrowStatement(stmt) => Some(Event::Throw(
+                self.line(stmt.span.start),
+                self.value(&stmt.argument)
+                    .unwrap_or(crate::test_flow::Value::Other),
+            )),
             _ => None,
         }
     }
@@ -87,8 +91,10 @@ impl Syntax<'_, '_> {
                 &case.consequent[..]
             };
             let body = self.statements(slice)?;
-            let ends_with_return =
-                matches!(body.last(), Some(Event::Return(..) | Event::ReturnVoid));
+            let ends_with_return = matches!(
+                body.last(),
+                Some(Event::Return(..) | Event::ReturnVoid | Event::Throw(..))
+            );
             cases.push(SwitchCase {
                 test,
                 body,
@@ -160,16 +166,11 @@ impl Syntax<'_, '_> {
                 parts.push(TemplatePart::Text(text.into()));
             }
             if let Some(expr) = template.expressions.get(index) {
-                let span = expr.span();
-                let raw = format!(
-                    "${{{}}}",
-                    &self.source[span.start as usize..span.end as usize]
-                );
                 let binding = match expr.get_inner_expression() {
                     oxc_ast::ast::Expression::Identifier(id) => self.symbol(id),
                     _ => None,
                 };
-                parts.push(TemplatePart::Substitution { binding, raw });
+                parts.push(TemplatePart::Substitution(binding));
             }
         }
         parts

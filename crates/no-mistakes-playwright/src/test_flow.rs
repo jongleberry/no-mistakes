@@ -47,6 +47,7 @@ pub enum Statement {
     Call(u32, Value),
     Return(u32, Value),
     ReturnVoid,
+    Throw(u32, Value),
     If {
         line: u32,
         condition: ContainerReferences,
@@ -79,10 +80,7 @@ pub struct SwitchCase {
 
 pub enum TemplatePart {
     Text(std::sync::Arc<str>),
-    Substitution {
-        binding: Option<SymbolId>,
-        raw: String,
-    },
+    Substitution(Option<SymbolId>),
 }
 
 pub enum Value {

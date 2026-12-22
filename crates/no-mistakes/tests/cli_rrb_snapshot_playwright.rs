@@ -138,6 +138,11 @@ fn playwright_test_flow_json_matches_snapshot() {
                 "playwright-test-flow/navigation-options",
                 ".no-mistakes-merged.yml",
             ),
+            c(
+                "navigation_options_anchored",
+                "playwright-test-flow/navigation-options",
+                ".no-mistakes-anchored.yml",
+            ),
             c("guards", "playwright-test-flow/guards", ".no-mistakes.yml"),
             c(
                 "partial_flow_with_coverage",

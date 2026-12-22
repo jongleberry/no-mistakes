@@ -44,10 +44,8 @@ impl Options {
                     "{RULE_ID} options.disallowedNavigationTargetPatterns regex `{pattern}`: {error}"
                 )
             })?;
-            disallowed_navigation_targets.push(DisallowedTargetPattern {
-                source: pattern.clone(),
-                regex,
-            });
+            disallowed_navigation_targets
+                .push(DisallowedTargetPattern::compile(pattern.clone(), regex));
         }
         Ok(FlowPolicy {
             max_navigations_per_test: self.max_navigations_per_test,

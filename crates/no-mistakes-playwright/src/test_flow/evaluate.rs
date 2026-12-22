@@ -6,17 +6,14 @@ use oxc_semantic::SymbolId;
 use std::{path::Path, rc::Rc};
 
 mod calls;
-mod effects;
 mod failures;
 pub use failures::finding;
 mod frame;
 mod locator;
+mod nav_pass;
 mod policy;
 pub use policy::{DisallowedTargetPattern, FlowPolicy};
 mod trial;
-
-use effects::Effects;
-use policy::{contains_control_flow, NavCount};
 
 pub const RULE_ID: &str = "playwright-test-flow";
 
@@ -42,7 +39,6 @@ enum Runtime<'a> {
     Assertion(Option<(u32, bool)>),
     Boolean(bool),
     Text(std::sync::Arc<str>),
-    TemplateText(std::sync::Arc<str>),
     Number(f64),
     UnknownEvent,
     Options(Option<bool>),
@@ -54,6 +50,18 @@ struct Object<'a> {
     class: &'a Class,
     properties: std::cell::RefCell<FxHashMap<&'a str, Runtime<'a>>>,
     params: FxHashMap<SymbolId, Runtime<'a>>,
+}
+
+#[derive(Default)]
+struct Effects {
+    cross_file: bool,
+    navigates: bool,
+    acts: bool,
+    uncertain_action: Option<u32>,
+    next_page: u32,
+    object_expansions: usize,
+    pending: FxHashMap<u32, u32>,
+    unchecked: Vec<u32>,
 }
 
 struct Frame<'a> {
@@ -105,79 +113,71 @@ pub fn check_tests<'a>(
             }
             continue;
         };
-        if policy.is_default() && contains_control_flow(body) {
-            report_failure(
-                test.line,
-                "could not lower the test callback to supported statements",
-                &mut findings,
-            );
-            continue;
-        }
-        let mut effects = Effects::new(policy, !test.registrar.is_playwright_test());
-        let mut frame = Frame {
-            file,
-            bindings: test
-                .page
-                .into_iter()
-                .map(|page| (page, Runtime::Page(0)))
-                .collect(),
-            object: None,
-            call_line: None,
-            depth: 0,
-        };
-        if let Some(context) = test.context {
-            frame.bindings.insert(context, Runtime::Context);
-        }
-        let result = frame.run(body, modules, &mut effects);
-        findings.extend(effects.disallowed_targets.iter().map(|entry| {
-            failures::disallowed_navigation_target(
-                root,
+        let mut reported_failure = None;
+        if policy::contains_control_flow(body) {
+            let reason = "could not lower the test callback to supported statements";
+            report_failure(test.line, reason, &mut findings);
+            reported_failure = Some(reason.to_string());
+        } else {
+            let mut effects = Effects {
+                cross_file: !test.registrar.is_playwright_test(),
+                next_page: 1,
+                ..Effects::default()
+            };
+            let mut frame = Frame {
                 file,
-                entry.line,
-                &entry.target,
-                &entry.pattern,
-            )
-        }));
-        if let Some(limit) = policy.max_navigations_per_test {
-            let count = effects.total_nav_count();
-            if count.exceeds(limit) {
-                findings.push(failures::too_many_navigations(
-                    root, file, test.line, count, limit,
-                ));
+                bindings: test
+                    .page
+                    .into_iter()
+                    .map(|page| (page, Runtime::Page(0)))
+                    .collect(),
+                object: None,
+                call_line: None,
+                depth: 0,
+            };
+            if let Some(context) = test.context {
+                frame.bindings.insert(context, Runtime::Context);
+            }
+            let result = frame.run(body, modules, &mut effects);
+            if effects.cross_file {
+                let settled = effects
+                    .unchecked
+                    .iter()
+                    .chain(effects.pending.values().filter(|_| result.is_ok()));
+                findings
+                    .extend(settled.map(|&line| failures::unchecked_navigation(root, file, line)));
+            }
+            if let Err((statement, reason)) = result {
+                let full = effects.failure_reason(statement, reason);
+                report_failure(test.line, &full, &mut findings);
+                reported_failure = Some(full);
+            } else if effects.cross_file
+                && effects.navigates
+                && !effects.acts
+                && !test.smoke
+                && !test
+                    .smoke_suites
+                    .iter()
+                    .any(|suite| modules.registrar(file, suite) == Ok(true))
+            {
+                if let Some(line) = effects.uncertain_action {
+                    let full = effects
+                        .failure_reason(line, "could not resolve the Playwright trial option");
+                    report_failure(test.line, &full, &mut findings);
+                    reported_failure = Some(full);
+                } else {
+                    findings.push(finding(root, file, test.line, "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke."));
+                }
             }
         }
-        if effects.cross_file {
-            let settled = effects
-                .unchecked
-                .iter()
-                .chain(effects.pending.values().filter(|_| result.is_ok()));
-            findings.extend(settled.map(|&line| failures::unchecked_navigation(root, file, line)));
-        }
-        if let Err((statement, reason)) = result {
-            report_failure(
-                test.line,
-                &effects.failure_reason(statement, reason),
-                &mut findings,
-            );
-            continue;
-        }
-        if effects.cross_file
-            && effects.navigates
-            && (!effects.acts || effects.returned_nav_without_action)
-            && !test.smoke
-            && !test
-                .smoke_suites
-                .iter()
-                .any(|suite| modules.registrar(file, suite) == Ok(true))
-        {
-            if let Some(line) = effects.uncertain_action {
-                report_failure(
-                    test.line,
-                    &effects.failure_reason(line, "could not resolve the Playwright trial option"),
-                    &mut findings,
-                );
-            } else {
-                findings.push(finding(root, file, test.line, "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke."));
+        if !policy.is_default() {
+            if let Err((statement, reason)) =
+                nav_pass::run_nav_pass(root, file, test, body, modules, policy, &mut findings)
+            {
+                let full = format!("{reason} at the statement on line {statement}");
+                if reported_failure.as_deref() != Some(full.as_str()) {
+                    report_failure(test.line, &full, &mut findings);
+                }
             }
         }
     }

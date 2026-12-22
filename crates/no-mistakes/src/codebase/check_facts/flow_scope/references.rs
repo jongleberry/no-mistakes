@@ -102,7 +102,7 @@ fn statements(body: &[Statement], emit: &mut Emit<'_>) {
     for statement in body {
         match statement {
             Statement::Bind(_, _, v) | Statement::Call(_, v) => value(v, emit),
-            Statement::Return(_, v) => {
+            Statement::Return(_, v) | Statement::Throw(_, v) => {
                 value(v, emit);
                 break;
             }

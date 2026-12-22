@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
 
+declare const flag: boolean;
+
 export class OrdersPage {
   readonly page: Page;
 
@@ -13,5 +15,12 @@ export class OrdersPage {
 
   async openJson() {
     await this.page.goto("/orders.json");
+  }
+
+  async openConditional() {
+    if (flag) {
+      await this.page.goto("/orders");
+      return;
+    }
   }
 }

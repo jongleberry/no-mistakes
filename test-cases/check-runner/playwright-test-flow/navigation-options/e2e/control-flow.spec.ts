@@ -1,4 +1,5 @@
 import { expect, test } from "./fixture";
+import { OrdersPage } from "./orders-page";
 
 declare const flag: boolean;
 declare const hasMore: boolean;
@@ -295,5 +296,54 @@ test("else branch unchecked navigation merges pending state", async ({ page }) =
   } else {
     await page.goto("/b");
     await page.getByRole("button").click();
+  }
+});
+
+test("try conditional return plus finally navigation exceeds limit", async ({ page }) => {
+  try {
+    if (flag) {
+      await page.goto("/a");
+      return;
+    }
+  } finally {
+    await page.goto("/done");
+  }
+});
+
+test("try conditional return without nav plus finally nav stays within limit", async ({ page }) => {
+  try {
+    if (flag) {
+      return;
+    }
+  } finally {
+    await page.goto("/done");
+  }
+});
+
+test("page object conditional return plus caller goto exceeds limit", async ({ page }) => {
+  const orders = new OrdersPage(page);
+  await orders.openConditional();
+  await page.goto("/b");
+});
+
+test("page object conditional return alone stays within limit", async ({ page }) => {
+  const orders = new OrdersPage(page);
+  await orders.openConditional();
+});
+
+test("throw ends branch path like return and stays within limit", async ({ page }) => {
+  if (flag) {
+    await page.goto("/a");
+    throw new Error("stop");
+  }
+  await page.goto("/b");
+});
+
+test("throw inside try caught by navigating catch exceeds limit", async ({ page }) => {
+  try {
+    await page.goto("/a");
+    throw new Error("stop");
+  } catch {
+    await page.goto("/b");
   }
 });

@@ -20,7 +20,6 @@ pub fn collect<'ast>(
 ) -> FileFacts {
     let scope = semantic.scoping();
     let syntax = Syntax {
-        source,
         semantic,
         packages,
         imports: imports

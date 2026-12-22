@@ -3,6 +3,7 @@ import { OrdersPage } from "./orders-page";
 
 declare const itemId: string;
 declare const dynamicUrl: string;
+declare const user: { id: string } | undefined;
 declare function buildUrl(): string;
 
 test("disallowed literal json target", async ({ page }) => {
@@ -83,6 +84,43 @@ test("unreadable variable target is incomplete when patterns set", async ({ page
 
 test("unreadable call target is incomplete when patterns set", async ({ page }) => {
   await page.goto(buildUrl());
+  await expect(page.locator("h1")).toBeVisible();
+  await page.getByRole("button").click();
+});
+
+test("template wrapping unknown target is incomplete", async ({ page }) => {
+  await page.goto(`${dynamicUrl}`);
+  await expect(page.locator("h1")).toBeVisible();
+  await page.getByRole("button").click();
+});
+
+test("const bound template with unknown part is incomplete", async ({ page }) => {
+  const wrapped = `/items/${itemId}`;
+  await page.goto(wrapped);
+  await expect(page.locator("h1")).toBeVisible();
+  await page.getByRole("button").click();
+});
+
+test("optional chaining in template does not false-positive as question mark", async ({ page }) => {
+  await page.goto(`/users/${user?.id}`);
+  await expect(page.locator("h1")).toBeVisible();
+  await page.getByRole("button").click();
+});
+
+test("template ending in known json suffix is proven match", async ({ page }) => {
+  await page.goto(`/api/${itemId}.json`);
+  await expect(page.locator("h1")).toBeVisible();
+  await page.getByRole("button").click();
+});
+
+test("template with known non-matching prefix and suffix is proven clean", async ({ page }) => {
+  await page.goto(`/items/${itemId}/view`);
+  await expect(page.locator("h1")).toBeVisible();
+  await page.getByRole("button").click();
+});
+
+test("template starting with disallowed prefix is proven match", async ({ page }) => {
+  await page.goto(`/admin/${itemId}`);
   await expect(page.locator("h1")).toBeVisible();
   await page.getByRole("button").click();
 });

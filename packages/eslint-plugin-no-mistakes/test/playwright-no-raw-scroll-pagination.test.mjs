@@ -209,12 +209,7 @@ const suite = {
       filename: "e2e/sentinel-patterns.spec.js",
       options: [
         {
-          sentinelTestIds: [
-            "exact-sentinel",
-            "/marker/",
-            "/^feed-.*-end$/i",
-            "/repeat/g",
-          ],
+          sentinelTestIds: ["exact-sentinel", "/marker/", "/^feed-.*-end$/i", "/repeat/g"],
         },
       ],
     },

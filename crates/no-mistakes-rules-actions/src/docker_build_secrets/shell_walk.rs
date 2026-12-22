@@ -3,8 +3,9 @@ use super::shell_build::ShellScanCtx;
 use super::shell_docker::scan_docker_build_args;
 use super::shell_invoke::{handle_shell_invocation, parse_cd_target, DirState, InvokedScript};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use std::collections::BTreeSet;
 use tree_sitter::Node;
+pub(super) mod constants;
+mod lists;
 
 pub(super) struct ShellWalker<'a, 'b> {
     pub(super) ctx: &'a ShellScanCtx<'a>,
@@ -12,7 +13,8 @@ pub(super) struct ShellWalker<'a, 'b> {
     pub(super) depth: usize,
     pub(super) diagnostics: &'b mut AnalysisDiagnostics,
     pub(super) invoked: &'b mut Vec<InvokedScript>,
-    pub(super) cd_functions: BTreeSet<String>,
+    pub(super) directory: Option<(usize, String)>,
+    pub(super) cd_functions: std::collections::BTreeSet<String>,
 }
 
 impl ShellWalker<'_, '_> {
@@ -84,10 +86,9 @@ impl ShellWalker<'_, '_> {
         let before = dir.clone();
         match op {
             Some("&&") => {
-                let mut right_dir = before.clone();
-                self.walk(left, &mut right_dir);
-                self.walk(right, &mut right_dir);
-                *dir = before.join(right_dir);
+                self.walk_success(left, dir);
+                self.walk(right, dir);
+                *dir = before.join(dir.clone());
             }
             Some("||") => {
                 let mut left_dir = before.clone();
@@ -102,7 +103,6 @@ impl ShellWalker<'_, '_> {
             }
         }
     }
-
     fn walk_if(&mut self, node: Node<'_>, dir: &mut DirState) {
         let before = dir.clone();
         let mut then_dir = before.clone();
@@ -162,6 +162,7 @@ impl ShellWalker<'_, '_> {
             }
         }
         if let Some(target) = parse_cd_target(&words) {
+            let target = constants::target(&self.directory, node, target);
             *dir = dir.clone().step(target);
             return;
         }

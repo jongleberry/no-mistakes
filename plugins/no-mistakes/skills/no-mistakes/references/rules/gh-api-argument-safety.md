@@ -3,7 +3,7 @@
 # `gh-api-argument-safety`
 
 Checks `gh api` argument arrays across JS/TS exec wrappers and unquoted shell
-metacharacters (`?`, `*`, `[`, `&`) in shell scripts and GitHub Actions
+characters (`?`, `*`, `[`, `&`) in shell scripts and GitHub Actions
 workflow/composite-action `run:` blocks.
 
 ## Configuration
@@ -48,7 +48,7 @@ shell scripts in scope with no extra option. Narrow scope with `include`,
 - `methodMessage` (string, optional): custom message for missing-method
   findings.
 - `shellQuotingMessage` (string, optional): custom message for unquoted shell
-  metacharacter findings.
+  character findings.
 - `unanalyzable` (`report` | `advise` | `ignore`): controls reporting for
   unreadable/mutated arrays, dynamic endpoints, unknown flags, shell syntax
   errors, and `gh api` calls under non-POSIX shells such as `pwsh`.
@@ -67,12 +67,46 @@ shell scripts in scope with no extra option. Narrow scope with `include`,
 
 This rule runs at every effort level.
 
+## Valid example
+
+```ts
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
+await execFileAsync("gh", ["api", "-X", "GET", "repos/owner/repo/issues", "-F", "page=2"]);
+await execFileAsync("gh", ["api", "--input", "payload.json", "-X", "POST", "repos/owner/repo/issues"]);
+await execFileAsync("gh", ["api", "graphql", "-f", "query=query { viewer { login } }"]);
+```
+
+```sh
+gh api "repos/owner/repo/issues?page=2"
+gh api repos/owner/repo/issues\?page=2
+gh api -X GET repos/owner/repo/issues -F page=2
+```
+
+## Counterexample
+
+```ts
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
+await execFileAsync("gh", ["api", "repos/owner/repo/issues?page=2"]);
+await execFileAsync("gh", ["api", "repos/owner/repo/issues", "-F", "page=2"]);
+```
+
+```sh
+gh api repos/owner/repo/issues?page=2
+gh api repos/owner/repo/issues[0]
+```
+
 ## Fix
 
 - Move query parameters out of the endpoint path into `-f key=value` or
   `-F key=value` fields and add an explicit `-X GET` (or intended method).
 - In shell scripts and workflow `run:` blocks, quote the endpoint path (e.g.
-  `"repos/owner/repo/issues?page=2"`) or escape metacharacters (`\?`, `\*`,
+  `"repos/owner/repo/issues?page=2"`) or escape special characters (`\?`, `\*`,
   `\[`, `\&`).
 
 ## Suppression

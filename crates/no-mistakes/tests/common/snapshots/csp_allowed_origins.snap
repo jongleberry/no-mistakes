@@ -521,6 +521,315 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "finite-conditionals-imported-sink-bare-array": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/sink-page.tsx",
+          "line": 3,
+          "message": "Origin 'https://img.example' used for img-src is not allowed by CSP in src/imported-sink-bare-array.ts. Add 'https://img.example' to img-src in src/imported-sink-bare-array.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "return <img src=\"https://img.example/logo.png\" />;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-imported-sink-header-array": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/sink-page.tsx",
+          "line": 3,
+          "message": "Origin 'https://img.example' used for img-src is not allowed by CSP in src/imported-sink-header-array.ts. Add 'https://img.example' to img-src in src/imported-sink-header-array.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "return <img src=\"https://img.example/logo.png\" />;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-imported-sink-header-object": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/sink-page.tsx",
+          "line": 3,
+          "message": "Origin 'https://img.example' used for img-src is not allowed by CSP in src/imported-sink-header-object.ts. Add 'https://img.example' to img-src in src/imported-sink-header-object.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "return <img src=\"https://img.example/logo.png\" />;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-imported-sink-set-header": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/sink-page.tsx",
+          "line": 3,
+          "message": "Origin 'https://img.example' used for img-src is not allowed by CSP in src/imported-sink-set-header.ts. Add 'https://img.example' to img-src in src/imported-sink-set-header.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "return <img src=\"https://img.example/logo.png\" />;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-imported-sink-template-add-join": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/sink-page.tsx",
+          "line": 3,
+          "message": "Origin 'https://img.example' used for img-src is not allowed by CSP in src/imported-sink-template-add-join.ts. Add 'https://img.example' to img-src in src/imported-sink-template-add-join.ts or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "return <img src=\"https://img.example/logo.png\" />;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-imported-sinks-clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "finite-conditionals-imported-sinks-unanalyzable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 13,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", RUNTIME_POLICY);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 14,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "headers.set(\"Content-Security-Policy\", MISSING_POLICY);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 15,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", MUTABLE_POLICY);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 16,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", NOT_A_POLICY);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 19,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const objRuntime = { \"Content-Security-Policy\": RUNTIME_POLICY };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 20,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const objMissing = { key: \"Content-Security-Policy\", value: MISSING_POLICY };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 21,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const objMutable = { name: \"Content-Security-Policy\", value: MUTABLE_POLICY };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 24,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", [\"default-src 'self'\", RUNTIME_POLICY]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 27,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "value: [\"default-src 'self'\", MISSING_POLICY],",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 31,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const bareRuntime = [\"connect-src https://allowed.example\", RUNTIME_POLICY];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 32,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const bareTemplate = [\"connect-src https://allowed.example\", `${MISSING_POLICY}`];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 33,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const bareAdd = [\"connect-src https://allowed.example\", \"\" + MUTABLE_POLICY];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 36,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", `${RUNTIME_POLICY}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 37,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", \"\" + MISSING_POLICY);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 38,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", [RUNTIME_POLICY, MUTABLE_POLICY].join(\"; \"));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 41,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const cspCondRuntime = isProd ? \"default-src 'self'\" : RUNTIME_POLICY;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported-sinks-unanalyzable.ts",
+          "line": 42,
+          "message": "Dynamic CSP policy expression in src/imported-sinks-unanalyzable.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const cspCondMissing = isProd ? MISSING_POLICY : MUTABLE_POLICY;",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "finite-conditionals-imported-violation": {
     "exitCode": 1,
     "report": {

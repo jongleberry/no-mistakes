@@ -95,10 +95,11 @@ fn expand_deferred(policy: &DeferredPolicy, facts: &impl CspFacts) -> Option<Vec
     let any_policy = acc
         .iter()
         .any(|text| !CspPolicy::parse_list(text).is_empty());
-    if any_policy
-        && acc
-            .iter()
-            .any(|text| CspPolicy::parse_list(text).is_empty())
+    let any_non_policy = acc
+        .iter()
+        .any(|text| CspPolicy::parse_list(text).is_empty());
+    if (policy.require_policy && (acc.is_empty() || any_non_policy))
+        || (any_policy && any_non_policy)
     {
         return None;
     }

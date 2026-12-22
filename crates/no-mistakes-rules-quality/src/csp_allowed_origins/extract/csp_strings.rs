@@ -14,6 +14,7 @@ mod builders;
 mod detect;
 mod eval;
 mod join;
+mod policy_value;
 
 use binary::eval_csp_binary;
 pub(super) use builders::{is_dynamic_policy_candidate, try_collect_call, try_collect_object};
@@ -150,6 +151,7 @@ fn record_csp_eval(
                 out.deferred_policies.push(DeferredPolicy {
                     line: line_number(source, span_start),
                     parts,
+                    require_policy: true,
                 });
                 CspExprResult::Resolved
             } else {
@@ -159,7 +161,7 @@ fn record_csp_eval(
     }
 }
 
-fn has_overlapping_directives(items: &[String]) -> bool {
+pub(super) fn has_overlapping_directives(items: &[String]) -> bool {
     let mut seen = BTreeSet::new();
     for item in items {
         let mut item_dirs = BTreeSet::new();

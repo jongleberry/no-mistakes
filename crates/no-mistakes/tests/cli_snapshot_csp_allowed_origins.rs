@@ -232,6 +232,41 @@ fn csp_allowed_origins_json_matches_snapshot() {
                 finite_conditionals.clone(),
                 finite_conditionals.join("parity-edges.yml"),
             ),
+            (
+                "finite-conditionals-imported-sinks-clean",
+                finite_conditionals.clone(),
+                finite_conditionals.join("imported-sinks-clean.yml"),
+            ),
+            (
+                "finite-conditionals-imported-sink-set-header",
+                finite_conditionals.clone(),
+                finite_conditionals.join("imported-sink-set-header.yml"),
+            ),
+            (
+                "finite-conditionals-imported-sink-header-object",
+                finite_conditionals.clone(),
+                finite_conditionals.join("imported-sink-header-object.yml"),
+            ),
+            (
+                "finite-conditionals-imported-sink-header-array",
+                finite_conditionals.clone(),
+                finite_conditionals.join("imported-sink-header-array.yml"),
+            ),
+            (
+                "finite-conditionals-imported-sink-bare-array",
+                finite_conditionals.clone(),
+                finite_conditionals.join("imported-sink-bare-array.yml"),
+            ),
+            (
+                "finite-conditionals-imported-sink-template-add-join",
+                finite_conditionals.clone(),
+                finite_conditionals.join("imported-sink-template-add-join.yml"),
+            ),
+            (
+                "finite-conditionals-imported-sinks-unanalyzable",
+                finite_conditionals.clone(),
+                finite_conditionals.join("imported-sinks-unanalyzable.yml"),
+            ),
         ],
     );
 }

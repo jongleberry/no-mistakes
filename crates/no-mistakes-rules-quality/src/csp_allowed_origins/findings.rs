@@ -47,6 +47,7 @@ pub struct CollectedOrigins {
 pub(crate) struct DeferredPolicy {
     pub(crate) line: usize,
     pub(crate) parts: Vec<DeferredPart>,
+    pub(crate) require_policy: bool,
 }
 
 #[derive(Clone)]

@@ -78,13 +78,14 @@ impl OriginVisitor<'_> {
         if is_const && !self.scopes.is_module_scope() {
             self.scopes.define_const(name, init);
         }
-        if is_const && self.try_collect_const_conditional(decl, init) {
-            if self.csp_depth == 0 && is_csp_identifier(name) {
+        let is_csp_name = is_csp_identifier(name);
+        if is_const && self.try_collect_const_conditional(decl, init, is_csp_name) {
+            if self.csp_depth == 0 && is_csp_name {
                 self.resolved_bindings.insert(name.to_owned());
             }
             return;
         }
-        if self.csp_depth != 0 || !is_csp_identifier(name) {
+        if self.csp_depth != 0 || !is_csp_name {
             walk::walk_variable_declarator(self, decl);
             return;
         }

@@ -55,7 +55,7 @@ impl<'a> Visit<'a> for OriginVisitor<'_> {
     fn visit_object_expression(&mut self, obj: &ObjectExpression<'a>) {
         let arrays = Arc::clone(&self.arrays);
         let result = if self.csp_depth == 0 {
-            try_collect_object(obj, &arrays, &self.scopes)
+            try_collect_object(obj, self.source, &mut self.collected, &arrays, &self.scopes)
         } else {
             CspExprResult::Ignored
         };

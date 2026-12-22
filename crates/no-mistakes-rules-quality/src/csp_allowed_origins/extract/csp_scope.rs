@@ -24,6 +24,7 @@ impl OriginVisitor<'_> {
         &mut self,
         decl: &VariableDeclarator<'_>,
         init: &Expression<'_>,
+        is_csp_binding: bool,
     ) -> bool {
         if self.csp_depth != 0
             || !matches!(
@@ -57,7 +58,7 @@ impl OriginVisitor<'_> {
                 false
             }
             deferred => {
-                if super::csp_strings::expr_contains_csp_fragment(init) {
+                if is_csp_binding || super::csp_strings::expr_contains_csp_fragment(init) {
                     self.collected.deferred_policies.push(
                         crate::csp_allowed_origins::findings::DeferredPolicy {
                             line: line_number(self.source, decl.span.start),
@@ -67,6 +68,7 @@ impl OriginVisitor<'_> {
                                     nonce_slot: false,
                                 },
                             ],
+                            require_policy: true,
                         },
                     );
                     return true;

@@ -81,6 +81,17 @@ fn inventory(swift: bool) {
         let (calls, tree, _) = match result {
             Ok(parsed) => parsed,
             Err(message) => {
+                // Only a grammar failure can excuse a missing inventory.
+                let (language, label) = if swift {
+                    (tree_sitter_swift::LANGUAGE, "Swift")
+                } else {
+                    (tree_sitter_c_sharp::LANGUAGE, "C#")
+                };
+                let error = super::parse_embedded(&source, &language.into(), label, |_, _| {
+                    panic!("walker rejected a valid file {path:?}")
+                })
+                .unwrap_err();
+                assert_eq!(error, message);
                 assert!(
                     message.contains("incomplete or invalid"),
                     "{path:?}: {message}"

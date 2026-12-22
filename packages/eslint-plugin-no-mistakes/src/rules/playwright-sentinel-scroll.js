@@ -6,6 +6,37 @@ const { resolveAlias, variableFor } = require("./playwright-static-call-alias");
 
 const LOCATOR_REFINEMENTS = new Set(["first", "last", "nth", "filter"]);
 
+function parseSentinelRegex(value) {
+  if (!value.startsWith("/") || value.lastIndexOf("/") === 0) return null;
+  const lastSlash = value.lastIndexOf("/");
+  try {
+    return new RegExp(value.slice(1, lastSlash), value.slice(lastSlash + 1));
+  } catch (error) {
+    throw new Error(
+      `playwright-no-raw-scroll-pagination: invalid sentinelTestIds regex "${value}": ${error.message}`,
+    );
+  }
+}
+
+function compileSentinelTestIds(values) {
+  if (!Array.isArray(values)) return [];
+  return values
+    .filter((value) => typeof value === "string" && value.length > 0)
+    .map((value) => {
+      const regex = parseSentinelRegex(value);
+      return regex ? { regex } : { exact: value };
+    });
+}
+
+function matchesSentinelTestId(matchers, value) {
+  if (typeof value !== "string") return false;
+  return matchers.some((matcher) => {
+    if (!matcher.regex) return matcher.exact === value;
+    matcher.regex.lastIndex = 0;
+    return matcher.regex.test(value);
+  });
+}
+
 function sentinelSelector(argument) {
   const target = unwrapExpression(argument);
   if (target?.type === "Literal" && typeof target.value === "string") return target.value;
@@ -50,13 +81,15 @@ function isSentinelScrollCall(node, context, locatorNames, testIds) {
       continue;
     }
     const selector = sentinelSelector(receiver.arguments[0]);
-    if (method === "getByTestId") return testIds.has(selector);
+    if (method === "getByTestId") return matchesSentinelTestId(testIds, selector);
     if (method === "locator" && typeof selector === "string") {
       const attribute = /^\[data-testid=(?:"([^"]+)"|'([^']+)'|([\w-]+))\]$/.exec(selector);
-      return !!attribute && testIds.has(attribute[1] ?? attribute[2] ?? attribute[3]);
+      return (
+        !!attribute && matchesSentinelTestId(testIds, attribute[1] ?? attribute[2] ?? attribute[3])
+      );
     }
     return false;
   }
 }
 
-module.exports = { isSentinelScrollCall };
+module.exports = { compileSentinelTestIds, isSentinelScrollCall };

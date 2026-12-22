@@ -1,6 +1,39 @@
-use super::{Effects, Path, RuleFinding, MAX_OBJECT_EXPANSIONS, RULE_ID};
+use super::{nav_pass::NavCount, Effects, Path, RuleFinding, MAX_OBJECT_EXPANSIONS, RULE_ID};
 pub(super) fn unchecked_navigation(root: &Path, file: &Path, line: u32) -> RuleFinding {
     finding(root, file, line, "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.")
+}
+
+pub(super) fn disallowed_navigation_target(
+    root: &Path,
+    file: &Path,
+    line: u32,
+    target: &str,
+    pattern: &str,
+) -> RuleFinding {
+    finding(
+        root,
+        file,
+        line,
+        &format!("Navigation target `{target}` matches disallowed pattern `{pattern}`."),
+    )
+}
+
+pub(super) fn too_many_navigations(
+    root: &Path,
+    file: &Path,
+    line: u32,
+    count: NavCount,
+    limit: usize,
+) -> RuleFinding {
+    let message = match count {
+        NavCount::Exact(count) => format!(
+            "This test performs {count} programmatic navigations on a path, exceeding maxNavigationsPerTest ({limit})."
+        ),
+        NavCount::Unbounded => format!(
+            "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest ({limit})."
+        ),
+    };
+    finding(root, file, line, &message)
 }
 
 impl Effects {

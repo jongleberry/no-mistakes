@@ -31,11 +31,18 @@ pub(super) fn check_file<'a>(
         }
         return Vec::new();
     };
+    let default_policy = no_mistakes_playwright::test_flow::evaluate::FlowPolicy::default();
+    let policy = modules
+        .plan
+        .flow_policies
+        .get(file)
+        .unwrap_or(&default_policy);
     no_mistakes_playwright::test_flow::evaluate::check_tests(
         root,
         file,
         modules,
         module,
+        policy,
         |line, reason, findings| {
             report_failure(root, session, sources, file, line, reason, findings);
         },
@@ -51,5 +58,19 @@ impl<'a> no_mistakes_playwright::test_flow::evaluate::Modules<'a> for Modules<'a
     }
     fn registrar(&self, importer: &Path, import: &'a ImportRef) -> Result<bool, &'static str> {
         self.registrar(importer, import)
+    }
+    fn const_strings(
+        &self,
+        file: &'a Path,
+    ) -> Option<&'a crate::fx::FxHashMap<oxc_semantic::SymbolId, std::sync::Arc<str>>> {
+        Some(
+            &self
+                .facts
+                .ts
+                .get(file)?
+                .playwright_test_flow
+                .as_ref()?
+                .const_strings,
+        )
     }
 }

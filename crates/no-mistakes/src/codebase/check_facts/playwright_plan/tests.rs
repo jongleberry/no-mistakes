@@ -453,11 +453,26 @@ fn fact_plan_merges_test_files_per_project_and_ignores_unknown_html_id_settings(
     other
         .flow_packages
         .insert(spec.clone(), BTreeSet::from(["@suite/fixture".into()]));
+    plan.flow_policies.insert(
+        spec.clone(),
+        no_mistakes_playwright::test_flow::evaluate::FlowPolicy {
+            max_navigations_per_test: Some(2),
+            disallowed_navigation_targets: Vec::new(),
+        },
+    );
+    other.flow_policies.insert(
+        spec.clone(),
+        no_mistakes_playwright::test_flow::evaluate::FlowPolicy {
+            max_navigations_per_test: Some(1),
+            disallowed_navigation_targets: Vec::new(),
+        },
+    );
     plan.include(other);
     assert_eq!(
         plan.flow_packages[&spec],
         BTreeSet::from(["./fixture".into(), "@suite/fixture".into()])
     );
+    assert_eq!(plan.flow_policies[&spec].max_navigations_per_test, Some(1));
 
     let projects = plan
         .test_files_by_project()

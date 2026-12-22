@@ -10,6 +10,9 @@ mod failures;
 pub use failures::finding;
 mod frame;
 mod locator;
+mod nav_pass;
+mod policy;
+pub use policy::{DisallowedTargetPattern, FlowPolicy};
 mod trial;
 
 pub const RULE_ID: &str = "playwright-test-flow";
@@ -18,6 +21,12 @@ pub trait Modules<'a> {
     fn expect(&self, importer: &'a Path, import: &ImportRef) -> bool;
     fn class(&self, importer: &'a Path, import: &ImportRef) -> Option<(&'a Path, &'a Class)>;
     fn registrar(&self, importer: &Path, import: &'a ImportRef) -> Result<bool, &'static str>;
+    fn const_strings(
+        &self,
+        _file: &'a Path,
+    ) -> Option<&'a FxHashMap<SymbolId, std::sync::Arc<str>>> {
+        None
+    }
 }
 
 const MAX_OBJECT_EXPANSIONS: usize = 256;
@@ -74,6 +83,7 @@ pub fn check_tests<'a>(
     file: &'a Path,
     modules: &dyn Modules<'a>,
     module: &'a FileFacts,
+    policy: &FlowPolicy,
     report_failure: impl Fn(u32, &str, &mut Vec<RuleFinding>),
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
@@ -109,58 +119,78 @@ pub fn check_tests<'a>(
             }
             continue;
         };
-        let mut effects = Effects {
-            cross_file: !test.registrar.is_playwright_test(),
-            next_page: 1,
-            ..Effects::default()
-        };
-        let mut frame = Frame {
-            file,
-            bindings: test
-                .page
-                .into_iter()
-                .map(|page| (page, Runtime::Page(0)))
-                .collect(),
-            object: None,
-            call_line: None,
-            depth: 0,
-        };
-        if let Some(context) = test.context {
-            frame.bindings.insert(context, Runtime::Context);
+        let mut reported_failure = None;
+        if policy::contains_control_flow(body) {
+            let reason = "could not lower the test callback to supported statements";
+            report_failure(test.line, reason, &mut findings);
+            reported_failure = Some(reason.to_string());
+        } else {
+            let mut effects = Effects {
+                cross_file: !test.registrar.is_playwright_test(),
+                next_page: 1,
+                ..Effects::default()
+            };
+            let mut frame = Frame {
+                file,
+                bindings: test
+                    .page
+                    .into_iter()
+                    .map(|page| (page, Runtime::Page(0)))
+                    .collect(),
+                object: None,
+                call_line: None,
+                depth: 0,
+            };
+            if let Some(context) = test.context {
+                frame.bindings.insert(context, Runtime::Context);
+            }
+            let result = frame.run(body, modules, &mut effects);
+            if effects.cross_file {
+                let settled = effects
+                    .unchecked
+                    .iter()
+                    .chain(effects.pending.values().filter(|_| result.is_ok()));
+                findings
+                    .extend(settled.map(|&line| failures::unchecked_navigation(root, file, line)));
+            }
+            if let Err((statement, reason)) = result {
+                let full = effects.failure_reason(statement, reason);
+                report_failure(test.line, &full, &mut findings);
+                reported_failure = Some(full);
+            } else if effects.cross_file
+                && effects.navigates
+                && !effects.acts
+                && !test.smoke
+                && !test
+                    .smoke_suites
+                    .iter()
+                    .any(|suite| modules.registrar(file, suite) == Ok(true))
+            {
+                if let Some(line) = effects.uncertain_action {
+                    let full = effects
+                        .failure_reason(line, "could not resolve the Playwright trial option");
+                    report_failure(test.line, &full, &mut findings);
+                    reported_failure = Some(full);
+                } else {
+                    findings.push(finding(root, file, test.line, "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke."));
+                }
+            }
         }
-        let result = frame.run(body, modules, &mut effects);
-        if effects.cross_file {
-            let settled = effects
-                .unchecked
-                .iter()
-                .chain(effects.pending.values().filter(|_| result.is_ok()));
-            findings.extend(settled.map(|&line| failures::unchecked_navigation(root, file, line)));
-        }
-        if let Err((statement, reason)) = result {
-            report_failure(
-                test.line,
-                &effects.failure_reason(statement, reason),
-                &mut findings,
-            );
-            continue;
-        }
-        if effects.cross_file
-            && effects.navigates
-            && !effects.acts
-            && !test.smoke
-            && !test
-                .smoke_suites
-                .iter()
-                .any(|suite| modules.registrar(file, suite) == Ok(true))
-        {
-            if let Some(line) = effects.uncertain_action {
-                report_failure(
-                    test.line,
-                    &effects.failure_reason(line, "could not resolve the Playwright trial option"),
-                    &mut findings,
-                );
-            } else {
-                findings.push(finding(root, file, test.line, "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke."));
+        if !policy.is_default() {
+            let target = nav_pass::NavTarget {
+                root,
+                file,
+                module,
+                test,
+                body,
+            };
+            if let Err((statement, reason)) =
+                nav_pass::run_nav_pass(target, modules, policy, &mut findings)
+            {
+                let full = format!("{reason} at the statement on line {statement}");
+                if reported_failure.as_deref() != Some(full.as_str()) {
+                    report_failure(test.line, &full, &mut findings);
+                }
             }
         }
     }

@@ -45,10 +45,10 @@ text and schema-authoring facts. Pass an array for a source batch. It needs no
 root, database, catalog, invocation lock, or raw AST traversal.
 
 Inspect `diagnostics` and each view's `dependenciesComplete` before treating
-the facts as a complete dependency inventory. Dollar-quoted and standard single-quoted DO blocks
+the facts as a complete dependency inventory. Dollar-quoted, standard single-quoted, and `E` escape-string DO blocks
 expose nested source occurrences and original body spans; inspect each block's
 `complete`, `bodyEncoding`, `occurrences`, and `diagnostics`, and never treat its statements as guaranteed
-execution. `occurrences` distinguish `utility` (`CREATE TYPE`), `controlFlow`
+execution. Each statement parsed from a `doBlock` body (including inside `conditional` branches and nested wrappers) exposes `decodedBody` (`{ span, sql }`) with its text and span in the decoded enclosing PL/pgSQL body; `decodedBody` is absent on top-level statements and on `literalExecute.statements` (which already use `execute.decodedSql` coordinates). `occurrences` distinguish `utility` (`CREATE TYPE`), `controlFlow`
 (`IF`/`RAISE` with no DML), nested `dml` (`INSERT`/`UPDATE`/`DELETE`/`MERGE`
 inside `IF` or `LOOP`), `dynamicExecute`, and `unknown`. A `dml` entry is
 visible source text, not an executed statement. `dynamicExecute` is `EXECUTE`

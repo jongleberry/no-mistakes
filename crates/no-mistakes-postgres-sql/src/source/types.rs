@@ -109,10 +109,13 @@ pub struct PostgresSqlFunctionReference {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PostgresSqlStatement {
     pub ordinal: usize,
     pub span: PostgresSqlSpan,
     pub sql: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub decoded_body: Option<PostgresSqlDecodedBodySlice>,
     #[serde(flatten)]
     pub facts: PostgresSqlStatementKind,
 }

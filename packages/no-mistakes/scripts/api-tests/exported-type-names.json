@@ -445,6 +445,7 @@
   "PostgresSqlCteInsertSource",
   "PostgresSqlCteMerge",
   "PostgresSqlCteUpdate",
+  "PostgresSqlDecodedBodySlice",
   "PostgresSqlDiagnostic",
   "PostgresSqlDmlAssignment",
   "PostgresSqlDrop",

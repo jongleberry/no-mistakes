@@ -6,7 +6,7 @@ A `catch` block that reports only a fixed string like `toast.error("Failed")`
 and never uses the caught error hides the failure cause from logs, error
 tracking, and callers. This opt-in rule flags configured reporter calls inside
 a `catch` clause when every argument is a fixed string and the caught error
-binding is never referenced in the catch body.
+binding is never read in the catch body.
 
 ## Disallowed
 
@@ -94,9 +94,11 @@ The rule is opt-in and has no built-in reporters. An omitted or empty
 - `checkedPathPatterns`: limits checking to matching repo-relative paths.
 - `allowedPathPatterns`: skips matching repo-relative paths.
 
-A caught error counts as used when any value reference to a binding declared by
+A caught error counts as used when any read of a binding declared by
 the `catch` parameter appears inside the catch body, including inside a nested
 function, arrow function, hoisted function, `finally` block, or `throw`.
+Overwriting the binding (such as `e = null`) does not count as using the caught
+error.
 Optional `catch {}` and empty destructured `catch ({})` have no binding and are
 not used. Type-only references such as `type Caught = typeof e` and shadowed
 inner parameters `(e) => e.message` do not count as using the caught error.

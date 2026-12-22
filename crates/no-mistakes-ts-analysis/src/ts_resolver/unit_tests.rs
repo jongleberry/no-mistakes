@@ -168,3 +168,33 @@ fn exact_scope_cache_binds_to_the_first_catalog_and_refuses_another() {
     assert!(attached(&first, &ordinary));
     assert!(attached(&second, &ordinary));
 }
+
+#[test]
+fn node_builtins_cover_supported_stream_internals_and_exact_subpaths() {
+    for legacy_stream in [
+        "_stream_duplex",
+        "_stream_passthrough",
+        "_stream_readable",
+        "_stream_transform",
+        "_stream_wrap",
+        "_stream_writable",
+    ] {
+        assert!(is_bare_node_builtin(legacy_stream));
+        assert_eq!(
+            alternate_node_builtin_specifier(legacy_stream).as_deref(),
+            Some(format!("node:{legacy_stream}")).as_deref()
+        );
+    }
+    assert_eq!(
+        alternate_node_builtin_specifier("node:fs/promises").as_deref(),
+        Some("fs/promises")
+    );
+    assert!(is_bare_node_builtin("process/browser"));
+    assert_eq!(alternate_node_builtin_specifier("process/browser"), None);
+    assert!(!is_bare_node_builtin("punycode/"));
+    assert_eq!(alternate_node_builtin_specifier("punycode/"), None);
+    assert_eq!(
+        alternate_node_builtin_specifier("node:test/reporters"),
+        None
+    );
+}

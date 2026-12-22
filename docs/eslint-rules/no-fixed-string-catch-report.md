@@ -6,7 +6,7 @@ A `catch` block that reports only a fixed string like `toast.error("Failed")`
 and never uses the caught error hides the failure cause from logs, error
 tracking, and callers. This opt-in rule flags configured reporter calls inside
 a `catch` clause when every argument is a fixed string and the caught error
-binding is never referenced in the catch body.
+binding is never read in the catch body.
 
 ## Disallowed
 

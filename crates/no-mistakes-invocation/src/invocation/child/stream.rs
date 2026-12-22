@@ -138,28 +138,8 @@ fn wait_for_exit(
     child: &mut std::process::Child,
     process_tree: &ProcessTree,
 ) -> std::io::Result<ExitStatus> {
-    let remaining = match remaining_timeout() {
-        Ok(remaining) => remaining,
-        Err(error) => return Err(terminate_and_reap(process_tree, child, error)),
-    };
-    match remaining {
-        Some(remaining) => match child.wait_timeout(remaining) {
-            Ok(Some(status)) => Ok(status),
-            Ok(None) => Err(terminate_and_reap(
-                process_tree,
-                child,
-                std::io::Error::new(
-                    std::io::ErrorKind::TimedOut,
-                    "no-mistakes command deadline elapsed while waiting for a child process",
-                ),
-            )),
-            Err(error) => Err(terminate_and_reap(process_tree, child, error)),
-        },
-        None => match child.wait() {
-            Ok(status) => Ok(status),
-            Err(error) => Err(terminate_and_reap(process_tree, child, error)),
-        },
-    }
+    super::wait::wait_until_deadline(child)
+        .map_err(|error| terminate_and_reap(process_tree, child, error))
 }
 
 fn terminate_and_reap(

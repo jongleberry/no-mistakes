@@ -20,6 +20,7 @@ pub(in crate::codebase::rules) struct CompiledOptions {
     schema: PostgresSchemaOptions,
     schema_catalog_path: String,
     embedded: EmbeddedSqlOptions,
+    allow_rust: bool,
     policy: Policy,
     fail_unanalyzable: bool,
     advise_unanalyzable: bool,
@@ -31,6 +32,11 @@ impl CompiledOptions {
         let rel = relative_slash_path(root, path);
         if self.include.is_empty() {
             is_default_dml_path(path)
+                || (self.allow_rust
+                    && crate::codebase::postgres::prepared::rust_sql::supports(
+                        path,
+                        &self.embedded,
+                    ))
         } else {
             self.include.is_match(&rel)
         }
@@ -57,6 +63,8 @@ pub(crate) fn check_with_files_sources_and_facts(
         .enumerate()
         .map(|(index, rule)| -> Result<super::PostgresFindings> {
             let mut compiled = compile_options(&rule.try_rule_options()?)?;
+            compiled.allow_rust =
+                config.requested_rule_analysis(rule)?.effort != crate::config::v2::Effort::Low;
             compiled.delegate_sql_gaps = rule.delegate_sql_gaps;
             let view = facts.for_sql_application(index, rule.name.as_deref());
             let anchor =
@@ -84,6 +92,7 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
         schema_catalog_path: policy.schema_catalog_path,
         schema: policy.schema,
         embedded: policy.embedded,
+        allow_rust: false,
         policy: policy.policy,
         fail_unanalyzable: policy.fail_unanalyzable,
         advise_unanalyzable: policy.advise_unanalyzable,

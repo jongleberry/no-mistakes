@@ -157,14 +157,9 @@ mod tests;
 
 fn empty_catalog_for_tables(tables: &LiveTables<'_>) -> GeneratedTableColumns {
     let mut catalog = GeneratedTableColumns::default();
-    for (key, table) in tables.iter() {
+    for key in tables.keys() {
         let base = no_mistakes_postgres_sql::idents::relation_suffix_name(key);
         catalog.register_relation(key, &base);
-        if !table.identity.ambient()
-            && no_mistakes_postgres_sql::idents::relation_suffix_key(key) == key
-        {
-            catalog.restrict_to_bare_name(key);
-        }
         if tables.preferred_by_bare(key) {
             catalog.prefer_relation(key, &base);
         }

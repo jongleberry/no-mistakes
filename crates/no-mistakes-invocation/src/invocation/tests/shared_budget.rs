@@ -137,6 +137,10 @@ fn registered_child_budget_subprocess_helper() {
     if let Err(error) = &result {
         if error.kind() == std::io::ErrorKind::TimedOut {
             eprintln!("native owned child deadline elapsed: {error}");
+            #[expect(
+                clippy::exit,
+                reason = "The parent checks the timeout status of this isolated helper"
+            )]
             std::process::exit(124);
         }
     }

@@ -117,3 +117,12 @@ Dollar signs inside unquoted identifiers do not start quoted SQL strings or
 absorb subsequent statements.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-generated-column-writes.md).
+
+Schema-qualified writes target only a matching schema-qualified table
+definition and never fall back to a bare JSON-catalog table with the same name.
+When a non-temporary schema-qualified write misses exact lookup and its only
+candidate is an unqualified DDL table (with no catalog schema), a write that
+could assign a tracked generated or trigger-maintained column is reported
+through `unanalyzableSql` rather than silently passed.
+For configured max-effort Rust SQLx calls, the rule shares the prepared
+statement facts and reports unparseable selected Rust files as incomplete.

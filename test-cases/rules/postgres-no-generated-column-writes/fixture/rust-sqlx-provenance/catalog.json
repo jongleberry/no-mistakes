@@ -1,0 +1,42 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "columns": {
+        "id": {
+          "dataType": "uuid",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "orders": {
+      "columns": {
+        "id": {
+          "dataType": "uuid",
+          "ordinalPosition": 1
+        },
+        "account_id": {
+          "dataType": "uuid",
+          "ordinalPosition": 2
+        },
+        "details": {
+          "dataType": "jsonb",
+          "ordinalPosition": 3
+        },
+        "extra": {
+          "dataType": "jsonb",
+          "ordinalPosition": 4
+        }
+      },
+      "foreignKeys": {
+        "orders_account_fkey": {
+          "columns": ["account_id"],
+          "referencedTable": "accounts",
+          "referencedColumns": ["id"]
+        }
+      }
+    }
+  }
+}

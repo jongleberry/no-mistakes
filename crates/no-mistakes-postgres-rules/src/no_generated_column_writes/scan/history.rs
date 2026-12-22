@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 mod candidate;
+pub(super) use candidate::column_in_set;
 pub(super) mod catalogs;
 mod targets;
 mod unresolved;

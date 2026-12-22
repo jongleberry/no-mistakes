@@ -9,7 +9,7 @@ use oxc_ast::ast::TemplateLiteral;
 mod branch;
 mod choice;
 mod holes;
-mod join;
+pub(in crate::embedded::walk) mod join;
 mod render;
 mod resolve;
 use branch::{parse_branch, Branch};
@@ -84,7 +84,12 @@ impl DomainColumn {
 
     fn collect_requests(&self, uses: &mut Vec<(String, ImportKind)>) {
         if let Some(list) = &self.list {
-            uses.push((list.name.clone(), list.kind));
+            for name in list.records.iter().flat_map(|record| record.imports()) {
+                uses.push((name.to_owned(), list.kind));
+            }
+            if list.records.is_empty() {
+                uses.push((list.name.clone(), list.kind));
+            }
         }
         if let Some(deferred) = &self.deferred_values {
             for part in deferred.iter().flatten() {

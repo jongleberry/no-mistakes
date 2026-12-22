@@ -9,6 +9,8 @@ use oxc_span::GetSpan;
 
 #[path = "find_read.rs"]
 mod find_read;
+#[path = "records.rs"]
+mod records;
 
 /// Methods whose result holds only what the callback returns, or nothing.
 const METHODS: [&str; 5] = ["every", "findIndex", "forEach", "map", "some"];
@@ -40,11 +42,14 @@ pub(super) fn only_reads_symbol(semantic: &Semantic<'_>, symbol: SymbolId, strin
                     || (method == "find"
                         && field_callback(semantic, id, strings)
                         && (strings || find_read::safe_found_row_binding(semantic, id)))
+                    || (!strings && records::copies_field(semantic, id))
             }
+            AstKind::ArrayExpression(_) => !strings && records::listed(semantic, id),
             AstKind::ComputedMemberExpression(member) => {
                 member.object.span() == semantic.nodes().kind(node).span()
                     && (reads_field(semantic, id)
                         || (!strings && find_read::safe_row_binding(semantic, id))
+                        || (strings && find_read::safe_string_binding(semantic, id))
                         || (strings
                             && numeric_index(&member.expression)
                             && only_evaluated(semantic, id)))

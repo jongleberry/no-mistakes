@@ -7,13 +7,22 @@ impl ScopeVisitor<'_> {
         let BindingPattern::BindingIdentifier(id) = &p.pattern else {
             return;
         };
-        if p.optional || p.initializer.is_some() || !self.stable_primitives.contains(&id.span.start)
-        {
+        if p.initializer.is_some() || !self.stable_primitives.contains(&id.span.start) {
             return;
         }
-        if let Some(ty) = &p.type_annotation {
-            self.bind_typed(id, &ty.type_annotation);
+        let Some(ty) = &p.type_annotation else {
+            return;
+        };
+        if matches!(ty.type_annotation, TSType::TSNumberKeyword(_)) && !p.optional {
+            self.note_local_value(id, super::subsets::Local::Number);
         }
+        if p.optional {
+            if let Some(values) = self.optional_strings(&ty.type_annotation) {
+                self.note_local_value(id, super::subsets::Local::Optional(values));
+            }
+            return;
+        }
+        self.bind_typed(id, &ty.type_annotation);
     }
     fn identifier_strings(&self, ty: &TSType<'_>) -> Option<Vec<String>> {
         if let TSType::TSUnionType(union) = ty {
@@ -32,6 +41,13 @@ impl ScopeVisitor<'_> {
             return super::super::types::limited_strings(self, ty, 8, true, 64);
         }
         None
+    }
+    /// The strings an optional parameter's type names, `undefined` aside.
+    fn optional_strings(&self, ty: &TSType<'_>) -> Option<Vec<String>> {
+        if let Some((rows, None)) = self.indexed_domain(ty) {
+            return rows.items.iter().map(|row| row.get("").cloned()).collect();
+        }
+        self.identifier_strings(ty)
     }
     pub(super) fn bind_typed(&mut self, id: &BindingIdentifier<'_>, ty: &TSType<'_>) {
         let (rows, field) = if let Some(projection) = self.indexed_domain(ty) {
@@ -62,6 +78,7 @@ impl ScopeVisitor<'_> {
                 field,
                 typed: true,
                 after: 0,
+                until: u32::MAX,
             },
         );
     }

@@ -110,7 +110,7 @@ impl Module<'_, '_> {
 }
 
 /// The string fields of one object literal whose other fields are primitives.
-fn row(value: &Expression<'_>) -> Option<BTreeMap<String, String>> {
+pub(super) fn row(value: &Expression<'_>) -> Option<BTreeMap<String, String>> {
     let Expression::ObjectExpression(object) = unwrap_ts_wrappers(value) else {
         return None;
     };

@@ -151,7 +151,10 @@ impl ScopeVisitor<'_> {
         // Key narrowing and find-key aliasing need every write even when no
         // array closes: collect before the empty-candidates early return.
         domains.reassigned = super::assigned::Assigned::collect(program);
-        if candidates.is_empty() && filtered::roots(program).next().is_none() {
+        if candidates.is_empty()
+            && filtered::roots(program).next().is_none()
+            && import_names.is_empty()
+        {
             return;
         }
         uses.strings = strings;
@@ -167,6 +170,7 @@ impl ScopeVisitor<'_> {
             .collect();
         let unsafe_names = uses.finish(domains, spreads, &speculative, &mut exports);
         domains.deferred.filtered = super::filters::collect(program, &unsafe_names);
+        domains.record_lists = super::records::collect(program, &import_names, &unsafe_names);
         let safe_objects: FxHashMap<_, _> = speculative_objects
             .into_iter()
             .filter(|(k, _)| !unsafe_names.contains(k))

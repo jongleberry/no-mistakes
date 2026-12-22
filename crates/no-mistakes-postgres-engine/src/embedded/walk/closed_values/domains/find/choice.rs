@@ -94,6 +94,7 @@ impl ScopeVisitor<'_> {
                 field: None,
                 typed: false,
                 after: 0,
+                until: u32::MAX,
             },
         );
         Some(())

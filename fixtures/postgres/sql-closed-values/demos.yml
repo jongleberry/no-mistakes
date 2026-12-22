@@ -1,0 +1,40 @@
+rules:
+  - name: paired-predicates
+    rule: postgres-required-predicates
+    scope: repository
+    include: ['issue-8565/records.mts', 'issue-8565/names.mts', 'issue-8565/imported-names.mts', 'issue-8568/lookup.mts', 'issue-8568/fields.mts']
+    options:
+      importSpecifier: '@data-stores/psql'
+      executorTypeNames: [TransactionQuery]
+      relations:
+        - table: cats
+          require: [probe IS NULL]
+        - table: dogs
+          require: [probe IS NULL]
+  - name: batch-predicates
+    rule: postgres-required-predicates
+    scope: repository
+    include: ['issue-8571/demo.mts']
+    options:
+      importSpecifier: '@data-stores/psql'
+      executorFactoryNames: [beginTransaction]
+      relations:
+        - table: cats_batches
+          require: [probe IS NULL]
+        - table: dogs_batches
+          require: [probe IS NULL]
+  - name: batch-locks
+    rule: postgres-lock-inventory
+    scope: repository
+    include: ['issue-8571/demo.mts']
+    options:
+      importSpecifier: '@data-stores/psql'
+      executorFactoryNames: [beginTransaction]
+  - name: statements
+    rule: postgres-sql-statement-policy
+    scope: repository
+    include: ['issue-8585/demo.mts', 'issue-8594/demo.mts']
+    options:
+      importSpecifier: 'db'
+      executorTypeNames: [QueryExecutor]
+      bannedStatements: [ALTER SYSTEM]

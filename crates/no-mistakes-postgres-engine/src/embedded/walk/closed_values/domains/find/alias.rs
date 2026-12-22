@@ -36,7 +36,7 @@ impl ScopeVisitor<'_> {
         id: &BindingIdentifier<'_>,
         rows: &Arc<Rows>,
         field: &str,
-        after: u32,
+        range: std::ops::Range<u32>,
     ) -> Option<Arc<Rows>> {
         let key = key_name(call)?;
         let scope = self.domain_scope(key)?;
@@ -56,7 +56,8 @@ impl ScopeVisitor<'_> {
                 rows: rows.clone(),
                 field: Some(field.to_owned()),
                 typed: false,
-                after,
+                after: range.start,
+                until: range.end,
             },
         );
         Some(rows)

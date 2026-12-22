@@ -22,15 +22,18 @@ pub(super) mod export_trust;
 mod filtered;
 mod filters;
 mod find;
+mod indexed;
 pub mod imported;
 mod key_guards;
 mod keyed;
 mod loop_join;
 mod missing;
 mod pending_find;
+pub(in crate::embedded::walk) mod records;
 mod refine;
 mod row;
 mod rows;
+pub(in crate::embedded::walk) mod subsets;
 mod taint;
 mod types;
 mod uses;
@@ -43,6 +46,8 @@ struct Domain {
     field: Option<String>,
     typed: bool,
     after: u32,
+    /// Where the guard that proves the value stops.
+    until: u32,
 }
 #[derive(Clone)]
 struct RefinedDomain {
@@ -61,12 +66,14 @@ pub(in crate::embedded::walk) struct Domains {
     filtered: FxHashMap<String, Vec<String>>,
     deferred: deferred::Deferred,
     import_names: FxHashSet<String>,
+    record_lists: FxHashMap<String, Vec<records::Record>>,
     arrays: FxHashMap<String, Arc<Rows>>,
     frames: Vec<FxHashMap<String, Domain>>,
+    locals: Vec<FxHashMap<String, subsets::Local>>,
     // Narrowed key domains apply only after the guard that proves them.
     refinements: FxHashMap<usize, FxHashMap<String, RefinedDomain>>,
     refinement_conflicts: FxHashMap<usize, FxHashSet<String>>,
-    guards: FxHashMap<u32, u32>,
+    guards: FxHashMap<u32, std::ops::Range<u32>>,
     reasons: FxHashMap<String, String>,
     pub(in crate::embedded::walk) domain_guards: Vec<DomainGuard>,
     values: Vals,
@@ -82,6 +89,7 @@ impl Domains {
         self.deferred.aliases.push(Default::default());
         self.deferred.bindings.push(Default::default());
         self.frames.push(Default::default());
+        self.locals.push(Default::default());
         self.missing.push(Default::default());
         self.taint.push();
     }
@@ -89,6 +97,7 @@ impl Domains {
         self.deferred.aliases.pop();
         self.deferred.bindings.pop();
         self.frames.pop();
+        self.locals.pop();
         self.missing.pop();
         self.taint.pop();
         let popped = self.frames.len();
@@ -190,6 +199,7 @@ impl ScopeVisitor<'_> {
             field: None,
             typed: false,
             after: 0,
+            until: u32::MAX,
         };
         match &item.id {
             BindingPattern::BindingIdentifier(b) => self.domain_bind(b.name.as_str(), domain),

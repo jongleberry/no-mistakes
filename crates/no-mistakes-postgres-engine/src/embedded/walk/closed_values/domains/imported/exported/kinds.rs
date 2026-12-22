@@ -57,3 +57,18 @@ pub(super) fn catalog(
     }
     module.catalog_rows(local).map(ExportedLiterals::Rows)
 }
+
+/// One exported object literal. It need not be `as const`: every module that
+/// could write it is checked.
+pub(super) fn record(
+    module: &Module<'_, '_>,
+    name: &str,
+    local: &str,
+) -> Option<ExportedLiterals> {
+    let item = module.consts.get(local)?;
+    if local != name || item.type_annotation.is_some() {
+        return None;
+    }
+    let row = super::declared::row(item.init.as_ref()?)?;
+    Some(ExportedLiterals::Rows(vec![row]))
+}

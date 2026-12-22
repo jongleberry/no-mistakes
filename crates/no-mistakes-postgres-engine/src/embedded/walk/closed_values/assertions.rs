@@ -82,7 +82,7 @@ fn helper_values(
     }];
     for (index, argument) in call.arguments.iter().enumerate() {
         let argument = argument.as_expression()?;
-        let Some(values) = expression(visitor, argument, depth - 1) else {
+        let Some(values) = super::argument_values::of(visitor, argument, depth - 1) else {
             continue;
         };
         alternatives = expand_argument(visitor, argument, index, alternatives, &values)?;

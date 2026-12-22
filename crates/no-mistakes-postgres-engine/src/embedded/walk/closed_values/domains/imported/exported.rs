@@ -164,6 +164,7 @@ fn literals(
         }
         ImportKind::Find => return kinds::find(module, source, name, local),
         ImportKind::Catalog => return kinds::catalog(module, name, local),
+        ImportKind::Record => return kinds::record(module, name, local),
         ImportKind::Key => return None,
     };
     (!values.is_empty()).then_some(ExportedLiterals::Values(values))

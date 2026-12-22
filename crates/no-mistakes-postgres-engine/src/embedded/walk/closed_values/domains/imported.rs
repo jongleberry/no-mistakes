@@ -27,6 +27,8 @@ pub enum ImportKind {
     Catalog,
     /// Such a key. It is never requested: the catalog it names is.
     Key,
+    /// One exported object, a row of a local list.
+    Record,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -62,7 +64,7 @@ impl ImportedLiterals {
             ImportKind::Const => {
                 self.consts.insert(request.local.clone(), values);
             }
-            ImportKind::Catalog | ImportKind::Key => {}
+            ImportKind::Catalog | ImportKind::Key | ImportKind::Record => {}
             ImportKind::Find => {
                 let rows = values
                     .into_iter()
@@ -95,7 +97,9 @@ impl ImportedLiterals {
             ImportKind::Query => &self.queries,
             ImportKind::Filter => &self.lists,
             ImportKind::Const => &self.consts,
-            ImportKind::Find | ImportKind::Catalog | ImportKind::Key => return None,
+            ImportKind::Find | ImportKind::Catalog | ImportKind::Key | ImportKind::Record => {
+                return None
+            }
         }
         .get(name)
     }
@@ -106,13 +110,7 @@ impl ScopeVisitor<'_> {
         domains.import_names.insert(name.to_owned());
         domains.note_alias(
             name,
-            Some(super::deferred::List {
-                name: name.to_owned(),
-                kind: ImportKind::Type,
-                find: None,
-                guards: Vec::new(),
-                predicates: vec![],
-            }),
+            Some(super::deferred::List::of(name, ImportKind::Type)),
         );
     }
 }

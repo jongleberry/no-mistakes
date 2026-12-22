@@ -11,7 +11,7 @@ pub(in crate::embedded::walk) struct Find {
     predicates: Vec<super::filters::Predicate>,
     field: String,
     keys: Option<Vec<String>>,
-    after: u32,
+    within: std::ops::Range<u32>,
     projection: String,
     /// `catalog[key]`: every row answers, whatever its fields hold.
     keyed: bool,
@@ -19,12 +19,12 @@ pub(in crate::embedded::walk) struct Find {
 
 impl Find {
     /// Every row of a catalog read by one of its own keys.
-    pub(super) fn keyed() -> Self {
+    pub(super) fn keyed(within: std::ops::Range<u32>) -> Self {
         Self {
             predicates: vec![],
             field: String::new(),
             keys: None,
-            after: 0,
+            within,
             projection: String::new(),
             keyed: true,
         }
@@ -42,11 +42,8 @@ impl Find {
         let mut matches = Vec::new();
         for row in rows {
             let value = row.get(&self.field)?;
-            if !self
-                .predicates
-                .iter()
-                .all(|predicate| predicate.matches(value))
-            {
+            let item = |field: &str| field.is_empty().then_some(value.as_str());
+            if !self.predicates.iter().all(|predicate| predicate.keeps(&item)) {
                 continue;
             }
             if self.keys.as_ref().is_none_or(|keys| keys.contains(value)) && seen.insert(value) {
@@ -79,8 +76,8 @@ impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn record_find_guards(&mut self, statements: &[Statement<'_>]) {
         let domains = &mut self.literal_objects.closed.domains;
         for pair in statements.windows(2) {
-            if let Some((id, _, after)) = super::find::guard(&pair[0], &pair[1]) {
-                domains.guards.insert(id, after);
+            if let Some((id, _, range)) = super::find::guard(&pair[0], &pair[1]) {
+                domains.guards.insert(id, range);
             }
         }
     }
@@ -89,16 +86,7 @@ impl ScopeVisitor<'_> {
         let Some(list) = self.imported_list(name) else {
             return;
         };
-        if let Some(frame) = self
-            .literal_objects
-            .closed
-            .domains
-            .deferred
-            .bindings
-            .last_mut()
-        {
-            frame.insert(id.name.to_string(), (id.span.start, list));
-        }
+        self.defer_row(id, list);
     }
 
     pub(super) fn defer_find(
@@ -107,10 +95,28 @@ impl ScopeVisitor<'_> {
         name: &str,
         field: &str,
         keys: Option<Vec<String>>,
-        after: u32,
+        within: std::ops::Range<u32>,
     ) {
         if self.domain_scope(name).is_some_and(|scope| scope != 0) {
             return;
+        }
+        let find = |predicates| {
+            Some(Find {
+                predicates,
+                field: field.to_owned(),
+                keys: keys.clone(),
+                within: within.clone(),
+                projection: String::new(),
+                keyed: false,
+            })
+        };
+        if let Some(records) = self.domains().record_lists.get(name) {
+            let list = List {
+                find: find(Vec::new()),
+                records: records.clone(),
+                ..List::of(name, ImportKind::Record)
+            };
+            return self.defer_row(id, list);
         }
         // Only scalar finds can consume a filtered string list. Resolve the
         // original import so the project-wide mutation checks still apply.
@@ -122,29 +128,10 @@ impl ScopeVisitor<'_> {
             return;
         }
         let list = List {
-            name: source.to_owned(),
-            kind: ImportKind::Find,
-            guards: vec![],
-            predicates: vec![],
-            find: Some(Find {
-                predicates: filtered.map_or_else(Vec::new, |list| list.predicates.clone()),
-                field: field.to_owned(),
-                keys,
-                after,
-                projection: String::new(),
-                keyed: false,
-            }),
+            find: find(filtered.map_or_else(Vec::new, |list| list.predicates.clone())),
+            ..List::of(source, ImportKind::Find)
         };
-        if let Some(frame) = self
-            .literal_objects
-            .closed
-            .domains
-            .deferred
-            .bindings
-            .last_mut()
-        {
-            frame.insert(id.name.to_string(), (id.span.start, list));
-        }
+        self.defer_row(id, list);
     }
 
     fn pending_projection<'a>(&self, expr: &'a Expression<'_>) -> Option<(u32, &List, &'a str)> {
@@ -159,7 +146,7 @@ impl ScopeVisitor<'_> {
             return None;
         }
         match &list.find {
-            Some(find) if id.span.start < find.after => return None,
+            Some(find) if !find.within.contains(&id.span.start) => return None,
             None if field.is_some() => return None,
             _ => {}
         }

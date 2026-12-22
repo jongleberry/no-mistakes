@@ -2,7 +2,9 @@
 use super::body::Body;
 use super::locations::Locations;
 use super::procedural_prepare::{prepare_block, PreparedBlock};
-use super::types::{PostgresSqlProceduralBlock, PostgresSqlSource, PostgresSqlStatementKind};
+use super::types::{
+    PostgresSqlProceduralBlock, PostgresSqlSource, PostgresSqlStatement, PostgresSqlStatementKind,
+};
 use crate::parse::PreparedPostgresTokens;
 use sqlparser::{
     keywords::Keyword,
@@ -63,10 +65,36 @@ fn parse_nested(
     let nested = super::parsing::collect_program(source, prepared, locations, depth + 1, true);
     let header_diagnostics = std::mem::take(&mut block.diagnostics);
     block.statements = nested.statements;
+    attach_decoded_body(&mut block.statements, body, &local);
     block.diagnostics = nested.diagnostics;
     block.diagnostics.extend(header_diagnostics);
     super::procedural_walk::finish_parsed(&mut block, retain_walker);
     Ok(PostgresSqlStatementKind::DoBlock { block })
+}
+
+fn attach_decoded_body(
+    statements: &mut [PostgresSqlStatement],
+    body: &Body<'_>,
+    local: &Locations<'_>,
+) {
+    for statement in statements {
+        statement.decoded_body = body.decoded_slice(&statement.span, local);
+        match &mut statement.facts {
+            PostgresSqlStatementKind::Conditional { branches } => {
+                for branch in branches {
+                    attach_decoded_body(&mut branch.statements, body, local);
+                }
+            }
+            PostgresSqlStatementKind::Wrapper { wrapper } => {
+                attach_decoded_body(&mut wrapper.statements, body, local);
+            }
+            // Nested DO blocks own their own decoded body; literal EXECUTE
+            // children already live in `execute.decoded_sql` coordinates.
+            PostgresSqlStatementKind::DoBlock { .. }
+            | PostgresSqlStatementKind::LiteralExecute { .. } => {}
+            _ => {}
+        }
+    }
 }
 
 pub(super) fn relocate(

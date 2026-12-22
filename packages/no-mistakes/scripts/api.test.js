@@ -1448,3 +1448,15 @@ test("setup edge details preserve Jest declaration names", () => {
     ),
   );
 });
+
+test("parsePostgresSql exports PostgresSqlDecodedBodySlice on PostgresSqlStatement", () => {
+  const procedural = readFileSync(join(packageRoot, "postgres-procedural-types.d.ts"), "utf8");
+  const source = readFileSync(join(packageRoot, "postgres-source-types.d.ts"), "utf8");
+  assert.match(
+    procedural,
+    /export interface PostgresSqlDecodedBodySlice \{[^}]*span: PostgresSqlSpan;[^}]*sql: string;/s,
+  );
+  assert.match(procedural, /Absent on top-level statements/);
+  assert.match(source, /decodedBody\?: PostgresSqlDecodedBodySlice;/);
+  assert.match(source, /export type \* from "\.\/postgres-procedural-types";/);
+});

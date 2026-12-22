@@ -221,3 +221,45 @@ fn precomputed_edge_order_matches_formatted_node_order() {
     });
     assert_eq!(precomputed, oracle);
 }
+
+#[test]
+#[cfg(feature = "test-instrumentation")]
+fn adjacency_display_keys_are_only_built_for_nonportable_or_mixed_lists() {
+    use no_mistakes_invocation::platform::path::path_from_os_bytes_strict;
+
+    // Keep the thread-local count on the worker that normalizes the list.
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(1)
+        .build()
+        .unwrap();
+    let mut cases = vec![
+        (NodeId::file("a/b"), 0),
+        (NodeId::File(FileNode::new(Arc::from(Path::new(r"a\b")))), 6),
+        (NodeId::Module("b".into()), 6),
+    ];
+    if let Some(path) = path_from_os_bytes_strict(b"a\x80") {
+        cases.push((NodeId::file(path), 6));
+    }
+    for (node, expected_keys) in cases {
+        let mut expected = vec![
+            (node.clone(), EdgeKind::Import),
+            (NodeId::file("a.b"), EdgeKind::Import),
+            (NodeId::file("a-b"), EdgeKind::Import),
+            (NodeId::file("a0"), EdgeKind::Import),
+            (NodeId::file("a\u{0080}"), EdgeKind::Import),
+            (NodeId::file("z"), EdgeKind::Import),
+        ];
+        let source = NodeId::file("source");
+        let mut forward = EdgeMap::default();
+        forward.insert(source.clone(), expected.clone());
+        expected.sort_by_cached_key(|(node, kind)| adjacency_sort_key(node, *kind));
+
+        let built = pool.install(|| {
+            DISPLAY_KEYS_BUILT.set(0);
+            sort_adjacency_lists(&mut forward, &mut EdgeMap::default());
+            DISPLAY_KEYS_BUILT.get()
+        });
+        assert_eq!(forward[&source], expected, "{node:?}");
+        assert_eq!(built, expected_keys, "{node:?}");
+    }
+}

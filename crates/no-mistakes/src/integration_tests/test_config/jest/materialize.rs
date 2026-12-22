@@ -1,5 +1,5 @@
 use super::mapper::{expand_root_dir_in_value, ModuleNameMapperResolver};
-use super::matchers::{build_exclude_globs, build_include_globs};
+use super::matchers::build_match_globs;
 use super::JestRawOptions;
 use crate::codebase::ts_resolver::{normalize_path, ImportResolution};
 use crate::codebase::ts_source::relative_slash_path;
@@ -9,8 +9,6 @@ use crate::integration_tests::types::{
 };
 use anyhow::Result;
 use std::path::{Path, PathBuf};
-
-const DEFAULT_IGNORE_PATTERNS: &[&str] = &["/node_modules/"];
 
 pub(super) struct MaterializeContext<'a> {
     pub(super) root: &'a Path,
@@ -75,27 +73,11 @@ pub(super) fn materialize_project(
         path: ctx.root.join(ctx.raw_config),
         warnings: Vec::new(),
     };
-    let include = build_include_globs(
+    let (include, exclude) = build_match_globs(
         ctx.root,
         &effective_root_dir,
         &effective_roots,
-        options.test_match.as_deref(),
-        options.test_regex.as_deref(),
-        ctx.visible_files,
-        &mut compiler,
-    )?;
-    let ignore_patterns = options.test_path_ignore_patterns.unwrap_or_else(|| {
-        DEFAULT_IGNORE_PATTERNS
-            .iter()
-            .map(|s| (*s).to_string())
-            .collect()
-    });
-    let exclude = build_exclude_globs(
-        ctx.root,
-        &effective_root_dir,
-        &effective_roots,
-        &include,
-        &ignore_patterns,
+        &options,
         ctx.visible_files,
         &mut compiler,
     )?;

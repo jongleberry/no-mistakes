@@ -46,3 +46,28 @@ fn unresolved_command_text() {
         ]
     );
 }
+
+#[test]
+fn only_reachable_text_reaches_the_reader() {
+    let calls = extract(include_str!(
+        "../../../../../test-cases/rules/postgres-no-offset/fixture/native-branches/src/Exits.cs"
+    ))
+    .unwrap();
+    let mut sites = std::collections::BTreeMap::new();
+    for call in &calls {
+        sites
+            .entry(call.line)
+            .or_insert_with(Vec::new)
+            .push(call.sql_text.as_deref());
+    }
+    assert_eq!(sites.len(), 26);
+    for (index, (line, texts)) in sites.iter().enumerate() {
+        assert_eq!(texts.contains(&None), index == 24, "line {line}: {texts:?}");
+        assert!(!texts.contains(&Some("SELECT 3 OFFSET 2")), "line {line}");
+        assert_eq!(
+            texts.iter().flatten().any(|sql| sql.contains("OFFSET")),
+            index < 24 && index % 2 == 0,
+            "line {line}: {texts:?}"
+        );
+    }
+}

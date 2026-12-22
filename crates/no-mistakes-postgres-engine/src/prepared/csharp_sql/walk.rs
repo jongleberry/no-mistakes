@@ -1,5 +1,6 @@
 use super::super::literal_sql::CallCollector;
 use super::scope::{collect_file_shadows, invalidate_mutations, retain_unchanged};
+use super::sections::Flow;
 use super::types::{annotation_binding, clean_ident, Binding, Scope, ScopeEntry, UsingScope};
 use crate::EmbeddedSqlCall;
 use tree_sitter::Node;
@@ -114,52 +115,61 @@ impl<'a> Collector<'a> {
     }
 
     pub(super) fn walk_stmt(&mut self, node: Node<'_>, usings: &mut UsingScope, scope: &mut Scope) {
+        if let Some(next) = self.statement(node, usings, scope.clone()).next {
+            *scope = next;
+        }
+    }
+
+    pub(super) fn statement(
+        &mut self,
+        node: Node<'_>,
+        usings: &mut UsingScope,
+        mut state: Scope,
+    ) -> Flow {
         match node.kind() {
-            "block" => {
-                let mut inner = scope.clone();
-                let mut cursor = node.walk();
-                for child in node.named_children(&mut cursor) {
-                    self.walk_stmt(child, usings, &mut inner);
-                }
-                super::branches::project(scope, &inner);
-            }
-            "local_declaration_statement" => {
-                let mut cursor = node.walk();
-                for child in node.named_children(&mut cursor) {
-                    if child.kind() == "variable_declaration" {
-                        self.walk_var_decl(child, usings, scope);
-                    }
+            "break_statement" => {
+                return Flow {
+                    next: None,
+                    breaks: Some(state),
                 }
             }
-            "using_statement" => self.walk_using_stmt(node, usings, scope),
-            "if_statement" => self.walk_choice(node, usings, scope),
+            "return_statement" | "throw_statement" => {
+                self.walk_expr(node, usings, &mut state);
+                return Flow::default();
+            }
+            "block"
+            | "switch_section"
+            | "catch_clause"
+            | "using_statement"
+            | "lock_statement"
+            | "checked_statement"
+            | "global_statement"
+            | "local_declaration_statement" => {
+                return self.sequence(node, usings, state);
+            }
+            "if_statement" | "try_statement" | "switch_statement" => {
+                return self.choice(node, usings, state);
+            }
+            "variable_declaration" => self.walk_var_decl(node, usings, &mut state),
             "for_statement" | "foreach_statement" | "while_statement" | "do_statement" => {
-                self.walk_loop(node, usings, scope);
+                self.walk_loop(node, usings, &mut state);
             }
-            "try_statement" | "switch_statement" => self.walk_choice(node, usings, scope),
             "local_function_statement" => {
-                invalidate_mutations(node, self.state.source, scope);
+                invalidate_mutations(node, self.state.source, &mut state);
                 let mut fn_scope = Scope::new();
                 self.bind_parameters(node, usings, &mut fn_scope);
                 self.walk_function_body(node, usings, &mut fn_scope);
             }
-            _ => self.walk_expr(node, usings, scope),
-        }
-    }
-
-    fn walk_using_stmt(&mut self, node: Node<'_>, usings: &mut UsingScope, scope: &mut Scope) {
-        let mut inner = scope.clone();
-        let mut cursor = node.walk();
-        for child in node.named_children(&mut cursor) {
-            if child.kind() == "variable_declaration" {
-                self.walk_var_decl(child, usings, &mut inner);
-            } else if child.kind() == "block" || Some(child) == node.child_by_field_name("body") {
-                self.walk_stmt(child, usings, &mut inner);
-            } else {
-                self.walk_expr(child, usings, &mut inner);
+            "expression_statement" => self.walk_expr(node, usings, &mut state),
+            kind if kind.ends_with("_statement") => {
+                invalidate_mutations(node, self.state.source, &mut state);
+                let mut inner = state.clone();
+                self.walk_expr(node, usings, &mut inner);
+                retain_unchanged(&mut state, &inner);
             }
+            _ => self.walk_expr(node, usings, &mut state),
         }
-        super::branches::project(scope, &inner);
+        Flow::through(state)
     }
 
     fn walk_loop(&mut self, node: Node<'_>, usings: &mut UsingScope, scope: &mut Scope) {
@@ -167,7 +177,12 @@ impl<'a> Collector<'a> {
         let mut inner = scope.clone();
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {
-            self.walk_stmt(child, usings, &mut inner);
+            let exit = self.statement(child, usings, inner);
+            if let Some(stop) = exit.breaks {
+                retain_unchanged(scope, &stop);
+            }
+            let Some(next) = exit.next else { return };
+            inner = next;
         }
         retain_unchanged(scope, &inner);
     }

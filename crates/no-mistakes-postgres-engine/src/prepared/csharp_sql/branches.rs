@@ -1,4 +1,5 @@
 use super::scope::invalidate_mutations;
+use super::sections::{merge, Flow};
 use super::types::{Binding, Scope, UsingScope};
 use super::walk::Collector;
 use tree_sitter::Node;
@@ -50,6 +51,18 @@ impl Collector<'_> {
         usings: &mut UsingScope,
         scope: &mut Scope,
     ) {
+        if let Some(next) = self.choice(node, usings, scope.clone()).next {
+            *scope = next;
+        }
+    }
+
+    pub(super) fn choice(
+        &mut self,
+        node: Node<'_>,
+        usings: &mut UsingScope,
+        mut entry: Scope,
+    ) -> Flow {
+        let scope = &mut entry;
         let mut arms = Vec::new();
         let mut exhaustive = false;
         let mut finally = None;
@@ -89,45 +102,37 @@ impl Collector<'_> {
                 }
             }
         }
-        let mut merged: Option<Scope> = None;
+        let mut result = Flow::default();
+        if !exhaustive {
+            result.next = Some(scope.clone());
+        }
         for arm in arms {
             let mut branch = scope.clone();
             if arm.kind() == "catch_clause" {
-                invalidate_mutations(node, self.state.source, &mut branch);
-            }
-            if matches!(arm.kind(), "switch_section" | "catch_clause") {
-                let mut exits = Vec::new();
-                let falls_through = self.section(arm, usings, &mut branch, &mut exits);
-                if falls_through {
-                    exits.push(branch.clone());
+                if let Some(body) = node.child_by_field_name("body") {
+                    invalidate_mutations(body, self.state.source, &mut branch);
                 }
-                let mut exits = exits.into_iter();
-                if let Some(first) = exits.next() {
-                    branch = first;
-                }
-                for exit in exits {
-                    join(&mut branch, &exit);
-                }
-            } else {
-                self.walk_stmt(arm, usings, &mut branch);
             }
-            if let Some(previous) = &mut merged {
-                join(previous, &branch);
-            } else {
-                merged = Some(branch);
-            }
+            let exit = self.statement(arm, usings, branch);
+            merge(&mut result.next, exit.next);
+            merge(&mut result.breaks, exit.breaks);
         }
-        if let Some(result) = merged {
-            if exhaustive {
-                project(scope, &result);
-            } else {
-                join(scope, &result);
-            }
+        if node.kind() == "switch_statement" {
+            merge(&mut result.next, result.breaks.take());
         }
         if let Some(block) = finally {
-            // An exception can enter finally before the last assignment.
+            // Calls in finally can also run after a partial write or a return.
             invalidate_mutations(node, self.state.source, scope);
-            self.walk_stmt(block, usings, scope);
+            let cleanup = self.statement(block, usings, scope.clone());
+            if cleanup.next.is_none() {
+                return Flow::default();
+            }
+            // Apply cleanup writes to each continuation separately. The calls
+            // have already been collected once with the exceptional entry.
+            for state in result.next.iter_mut().chain(&mut result.breaks) {
+                Collector::new(self.state.source).walk_stmt(block, usings, state);
+            }
         }
+        result.scoped(scope)
     }
 }

@@ -1,0 +1,10 @@
+effort: max
+version: 2
+rules:
+  - rule: postgres-conflict-ordering
+    scope: repository
+    include: ["src/**/*.rs"]
+    options:
+      importSpecifier: sqlx
+      executorNames: [query, query_with]
+      schemaCatalogPath: schema.json

@@ -49,6 +49,7 @@ impl<'a> ScopeVisitor<'a> {
         ) {
             self.visit_expression(&assign.right);
             assignments::visit_target(self, &assign.left);
+            self.note_assignment_domain_taint(assign);
             return;
         }
         let exemptions = self.builder_reference_exemptions.len();
@@ -72,6 +73,7 @@ impl<'a> ScopeVisitor<'a> {
         }
         self.builder_reference_exemptions.truncate(exemptions);
         self.note_assignment_fragment(assign);
+        self.note_assignment_domain_taint(assign);
         if let AssignmentTarget::AssignmentTargetIdentifier(ident) = &assign.left {
             self.mark_dynamic(ident.name.as_str());
             self.set_variants(ident.name.as_str(), variants);

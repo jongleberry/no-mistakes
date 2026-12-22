@@ -1,11 +1,9 @@
 use super::derive_call::derived_call;
+use super::ops::{comparison, logical, unary};
 use super::template::{eval_template, StrPart};
 use super::{Ctx, Val};
 use crate::syntax_helpers::{cooked_property_key_name, unwrap_ts_wrappers};
-use oxc_ast::ast::{
-    BinaryExpression, BinaryOperator, Expression, LogicalExpression, LogicalOperator,
-    ObjectExpression, ObjectPropertyKind, StaticMemberExpression, UnaryOperator,
-};
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, StaticMemberExpression};
 use std::rc::Rc;
 
 /// The elements a nested callback closes over, innermost last.
@@ -34,7 +32,7 @@ pub(super) fn child_env<'ctx, 'vals>(
     }
 }
 
-type Eval = Result<Val, String>;
+pub(super) type Eval = Result<Val, String>;
 
 pub(super) fn eval(expr: &Expression<'_>, env: &Env<'_, '_>) -> Eval {
     match unwrap_ts_wrappers(expr) {
@@ -46,6 +44,7 @@ pub(super) fn eval(expr: &Expression<'_>, env: &Env<'_, '_>) -> Eval {
         )),
         Expression::BooleanLiteral(b) => Ok(Val::Bool(b.value)),
         Expression::NumericLiteral(n) => Ok(Val::Num(n.value)),
+        Expression::NullLiteral(_) => Ok(Val::Null),
         Expression::TemplateLiteral(t) => eval_template(t, env),
         Expression::Identifier(_) | Expression::StaticMemberExpression(_) => {
             let value = place(expr, env)?;
@@ -69,9 +68,7 @@ pub(super) fn eval(expr: &Expression<'_>, env: &Env<'_, '_>) -> Eval {
             };
             eval(branch, env)
         }
-        Expression::UnaryExpression(u) if u.operator == UnaryOperator::LogicalNot => {
-            Ok(Val::Bool(!boolean(&u.argument, env)?))
-        }
+        Expression::UnaryExpression(u) => unary(u, env),
         Expression::LogicalExpression(l) => logical(l, env),
         Expression::BinaryExpression(b) => comparison(b, env),
         Expression::CallExpression(call) if derived_call(call) => {
@@ -84,7 +81,7 @@ pub(super) fn eval(expr: &Expression<'_>, env: &Env<'_, '_>) -> Eval {
     }
 }
 
-fn boolean(expr: &Expression<'_>, env: &Env<'_, '_>) -> Result<bool, String> {
+pub(super) fn boolean(expr: &Expression<'_>, env: &Env<'_, '_>) -> Result<bool, String> {
     match eval(expr, env)? {
         Val::Bool(b) => Ok(b),
         _ => Err("a condition or operand is not a closed boolean".into()),
@@ -160,37 +157,4 @@ fn object_value(object: &ObjectExpression<'_>, env: &Env<'_, '_>) -> Eval {
         fields.push((key.to_string(), value));
     }
     Ok(Val::Obj(fields))
-}
-
-fn logical(l: &LogicalExpression<'_>, env: &Env<'_, '_>) -> Eval {
-    // JavaScript reads the right side only when the left does not decide the
-    // result, so a guard such as `c.kind === 'x' && c.live` never reads `live`
-    // for a row of another kind.
-    let decides = match l.operator {
-        LogicalOperator::And => false,
-        LogicalOperator::Or => true,
-        _ => return Err("it uses `??`".into()),
-    };
-    if boolean(&l.left, env)? == decides {
-        return Ok(Val::Bool(decides));
-    }
-    Ok(Val::Bool(boolean(&l.right, env)?))
-}
-
-fn comparison(b: &BinaryExpression<'_>, env: &Env<'_, '_>) -> Eval {
-    if !matches!(
-        b.operator,
-        BinaryOperator::StrictEquality | BinaryOperator::StrictInequality
-    ) {
-        return Err("it uses an operator other than === or !==".into());
-    }
-    let same = match (eval(&b.left, env)?, eval(&b.right, env)?) {
-        (Val::Str(x), Val::Str(y)) => x == y,
-        (Val::Bool(x), Val::Bool(y)) => x == y,
-        (Val::Num(x), Val::Num(y)) => x == y,
-        _ => return Err("a comparison is not between closed values".into()),
-    };
-    Ok(Val::Bool(
-        same == (b.operator == BinaryOperator::StrictEquality),
-    ))
 }

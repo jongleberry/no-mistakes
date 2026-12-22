@@ -18,6 +18,7 @@ mod ctx;
 mod derive_call;
 mod eval;
 mod limit;
+mod ops;
 mod template;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -26,6 +27,7 @@ pub enum Val {
     DeferredStr(Vec<StrPart>),
     Bool(bool),
     Num(f64),
+    Null,
     Obj(Vec<(String, Val)>),
     Arr(Vec<Val>),
     Opaque(String),
@@ -141,19 +143,19 @@ fn run(
     closed_output(eval(body, &child_env(parent, bindings, ctx))?)
 }
 
-/// Numbers may decide a comparison inside a callback, but a number is not a
-/// string identifier or object row, so one cannot be a projected member.
+/// Numbers and null may sit on object rows or decide comparisons, but are not
+/// string identifiers or object rows themselves, so cannot be projected directly.
 fn closed_output(value: Val) -> Result<Val, String> {
-    if numeric_output(&value) {
+    if non_identifier_output(&value) {
         return Err("it uses syntax that is not a closed value".into());
     }
     Ok(value)
 }
 
-fn numeric_output(value: &Val) -> bool {
+fn non_identifier_output(value: &Val) -> bool {
     match value {
-        Val::Num(_) => true,
-        Val::Arr(values) => values.iter().any(numeric_output),
+        Val::Num(_) | Val::Null => true,
+        Val::Arr(values) => values.iter().any(non_identifier_output),
         _ => false,
     }
 }

@@ -435,3 +435,26 @@ fn postgres_rust_sqlx_provenance_check_json_snapshot() {
     );
     assert_eq!(max["incomplete"].as_array().unwrap().len(), 2);
 }
+
+#[test]
+fn postgres_rust_sqlx_annotation_execution_parity_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-require-query-annotation",
+        "fixture",
+        "rust-sqlx-execution-parity",
+    );
+    let report = assert_saved_fixture_report(
+        "postgres_rust_sqlx_annotation_execution_parity",
+        &[("annotation", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let mut lines: Vec<_> = report["annotation"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, [9, 29, 39]);
+}

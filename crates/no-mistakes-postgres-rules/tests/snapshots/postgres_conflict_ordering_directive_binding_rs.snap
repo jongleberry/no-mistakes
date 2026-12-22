@@ -1,0 +1,502 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "ordering": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/batches.rs",
+          "line": 10,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "let pair = [::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\"), ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\")];",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/batches.rs",
+          "line": 20,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\");",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/batches.rs",
+          "line": 25,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\");",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/batches.rs",
+          "line": 29,
+          "message": "keep executor SQL statically recoverable so canonical ON CONFLICT ordering can be checked",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "::sqlx::query(runtimeSql);",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/batches.rs",
+          "line": 32,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "let nested = || ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\");",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/batches.rs",
+          "line": 38,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "let others = [::sqlx::query(/* deadlock-safe: caller sorts keys */ \"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\"), ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\")];",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/batches.rs",
+          "line": 4,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\");",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/batches.rs",
+          "line": 7,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter i.id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\"); ::sqlx::query(\"INSERT INTO items (id) SELECT i.id FROM unnest($1::uuid[]) AS i(id) ON CONFLICT (id) DO NOTHING\");",
+          "target": "missing-canonical-order"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-conflict-ordering"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/batches.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1460,
+            1572
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/batches.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1638,
+            1750
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/batches.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            188,
+            300
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/batches.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1938,
+            2050
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/batches.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            2399,
+            2511
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/batches.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            472,
+            584
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "src/batches.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            768,
+            880
+          ],
+          "status": "violation",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/batches.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1000,
+            888
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/batches.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1054,
+            1213
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/batches.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1220,
+            1379
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/batches.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1808,
+            1833
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/batches.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            182,
+            70
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/batches.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            2057,
+            2225
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/batches.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            2246,
+            2397
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/batches.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            358,
+            470
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "policy-exemption",
+          "file": "src/batches.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            654,
+            766
+          ],
+          "status": "proven-clear",
+          "subcheck": "canonical-conflict-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "src/batches.rs",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "sqlx",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-conflict-ordering",
+          "span": [
+            1839,
+            1864
+          ],
+          "status": "abstain",
+          "subcheck": "canonical-conflict-order"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

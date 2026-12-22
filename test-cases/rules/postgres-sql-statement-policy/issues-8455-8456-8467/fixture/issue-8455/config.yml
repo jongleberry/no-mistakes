@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    include: ["src/**/*.mts"]
+    options:
+      effort: max
+      importSpecifier: "../types.mts"
+      unanalyzableSql: advise

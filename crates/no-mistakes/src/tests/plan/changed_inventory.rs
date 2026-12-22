@@ -19,6 +19,19 @@ pub(crate) fn generate_plan_with_prepared(
     let mut plan =
         generate_plan_with_prepared_inner(args, prepared, &matcher, &mut cargo_view, timing)?;
     crate::perf_trace::trace("tests_plan.assemble", || {
+        // Union and direct-owner plans bypass grouped framework warnings.
+        if args.framework.is_none()
+            || (args.direct_test_owner
+                && args.framework == Some(crate::tests::TestFramework::Dotnet))
+        {
+            if let Some(facts) = prepared.dotnet_facts() {
+                plan.warnings.extend(super::dotnet_warnings::evaluation(
+                    &prepared.root,
+                    prepared.source_store(),
+                    facts,
+                ));
+            }
+        }
         plan.changed_files = prepared.changed_file_inventory();
         plan.inventory = Some(prepared.plan_inventory());
         append_unique_warnings(&mut plan.warnings, prepared.inventory_warnings());

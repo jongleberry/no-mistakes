@@ -1,0 +1,8 @@
+tests:
+  dotnet:
+    projects:
+      invoice:
+        project: Invoice/Invoice.csproj
+        test: true
+      receipt:
+        project: Receipt/Receipt.csproj

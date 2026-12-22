@@ -73,29 +73,26 @@ pub(super) fn extract_navigation(
     }
 }
 
-pub(super) fn swift_node_scope(node: Node<'_>, source: &str) -> (Option<String>, bool) {
-    let (mut parts, mut inside_body, mut current) = (Vec::new(), false, node.parent());
+pub(super) fn swift_node_scope(
+    node: Node<'_>,
+    decl_scopes: &crate::fx::FxHashMap<usize, String>,
+) -> (Option<String>, bool) {
+    let (mut inside_body, mut current) = (false, node.parent());
     while let Some(parent) = current {
         match parent.kind() {
             "function_body" | "class_body" | "enum_class_body" | "protocol_body" => {
                 inside_body = true;
             }
-            "function_declaration" | "class_declaration" | "protocol_declaration" => {
-                if let Some(n) = parent.child_by_field_name("name") {
-                    parts.push(clean_ident(&source[n.byte_range()]));
+            "import_declaration" | "typealias_declaration" => return (None, true),
+            _ => {
+                if let Some(scope) = decl_scopes.get(&parent.id()) {
+                    return (Some(scope.clone()), !inside_body);
                 }
             }
-            "init_declaration" => parts.push("init".to_string()),
-            "import_declaration" | "typealias_declaration" => return (None, true),
-            _ => {}
         }
         current = parent.parent();
     }
-    if parts.is_empty() {
-        return (None, true);
-    }
-    parts.reverse();
-    (Some(parts.join(".")), !inside_body)
+    (None, true)
 }
 
 pub(super) fn record_property(

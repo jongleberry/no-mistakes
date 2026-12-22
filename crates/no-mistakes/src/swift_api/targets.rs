@@ -1,3 +1,4 @@
+use crate::codebase::swift::xcode::{evaluate_file_against_binding, XcodeFileTestPlanMatch};
 use crate::codebase::swift::SwiftFactMap;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -34,6 +35,12 @@ pub(super) fn build_target_index(
                         continue;
                     }
                     for file in &target.members {
+                        if target.is_test
+                            && evaluate_file_against_binding(binding, name, facts.files.get(file))
+                                == XcodeFileTestPlanMatch::AllExcluded
+                        {
+                            continue;
+                        }
                         targets.entry(file.clone()).or_default().push(TargetInfo {
                             target: name.clone(),
                             is_test: target.is_test,

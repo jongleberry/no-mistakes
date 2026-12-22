@@ -1,0 +1,24 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      languages: [python]
+      warnings: report
+      unanalyzable: report
+      schema:
+        tables:
+          orders:
+            partitionKey: pk
+            sortKey: sk
+          tenant-orders:
+            partitionKey: tenant-id
+            sortKey: order-ts
+  - rule: queue-no-enqueue-in-transaction
+    scope: repository
+    options:
+      beginTransactions:
+        - module: django.db.transaction
+          export: atomic
+      publishers:
+        - module: celery
+          export: delay

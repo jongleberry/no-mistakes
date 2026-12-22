@@ -41,6 +41,7 @@ pub(in crate::embedded::walk) fn snapshot_exports(
     visitor: &mut ScopeVisitor<'_>,
     program: &Program<'_>,
 ) {
+    super::records::snapshot_records(visitor, program);
     let exact_origins = visitor.exact_sql_origins;
     let initializers = OnceCell::new();
     let initializers = || {

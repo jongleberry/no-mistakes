@@ -26,6 +26,11 @@ shell scripts. Findings identify calls that lack a required argument or put
 a forbidden value in a positional argument. Commands outside the repository's
 policy pass without a finding.
 
+Bash comparisons such as `[[ "$code" == 204 || "$code" == 404 ]]` and arithmetic
+such as `(( $count > 0 ))` use values as operands. A command substitution still
+runs a command, so `(( $(git push) > 0 ))` checks `git push` against the configured
+policy. The same distinction applies to arithmetic loop headers.
+
 ## Valid example
 
 Under a policy requiring explicit HTTP methods and disabled commit hooks, explicit `--method GET` / `-X GET`, `?` inside a flag

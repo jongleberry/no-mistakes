@@ -31,7 +31,9 @@ rules:
 | `allow` | `[]` | Permitted skip kinds: `ignore`, `skip`, `conditional`, `disabled`. |
 
 `include` is required. Unparseable native files produce a structured
-`incomplete` entry.
+`incomplete` entry. An unreadable or unparseable Rust child module also makes
+its parent incomplete, while skips proven from the parent's own attributes are
+still reported; aliases depending on that child stay unresolved.
 
 `allow: [conditional]` permits NUnit `Assume.That` and skips guarded by
 `if` or `switch` in C#, Swift, and Go. Direct Go benchmark and fuzz skips

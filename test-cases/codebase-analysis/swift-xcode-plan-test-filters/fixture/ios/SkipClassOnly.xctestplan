@@ -1,0 +1,15 @@
+{
+  "testTargets": [
+    {
+      "enabled": true,
+      "skippedTests": [
+        "ProfileTests"
+      ],
+      "target": {
+        "containerPath": "container:App.xcodeproj",
+        "name": "AppTests"
+      }
+    }
+  ],
+  "version": 1
+}

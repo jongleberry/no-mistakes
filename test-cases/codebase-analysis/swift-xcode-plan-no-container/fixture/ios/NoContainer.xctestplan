@@ -1,0 +1,17 @@
+{
+  "testTargets": [
+    {
+      "enabled": true,
+      "target": {
+        "name": "FastTests"
+      }
+    },
+    {
+      "enabled": false,
+      "target": {
+        "name": "SlowTests"
+      }
+    }
+  ],
+  "version": 1
+}

@@ -50,9 +50,10 @@ pub use catalog::{
     parse_postgres_expression, require_catalog_path, AllowEntry, AllowList, CanonicalIndex,
     CanonicalOrderKey, CatalogCheck, CatalogColumn, CatalogCoverage, CatalogEnum,
     CatalogForeignKey, CatalogFunction, CatalogIndexInfo, CatalogIndexKey, CatalogObjectRef,
-    CatalogTable, CatalogTrigger, CatalogUnique, CatalogView, GeneratedKind, PartitionKey,
-    PartitionKeyElement, PartitionStrategy, RelationKind, ResolvedArbiter, SchemaCatalog,
-    TriggerColumnWrite, TriggerEvent, TriggerTiming,
+    CatalogPolicyDetails, CatalogRowSecurity, CatalogTable, CatalogTrigger, CatalogUnique,
+    CatalogView, GeneratedKind, PartitionKey, PartitionKeyElement, PartitionStrategy,
+    PolicyCommand, RelationKind, ResolvedArbiter, SchemaCatalog, TriggerColumnWrite, TriggerEvent,
+    TriggerTiming,
 };
 pub use collect::{
     collect_postgres_facts, collect_schema_facts, extract_embedded_sql_facts, extract_schema_facts,

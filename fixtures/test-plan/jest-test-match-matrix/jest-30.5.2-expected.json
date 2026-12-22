@@ -701,6 +701,289 @@
       "jest_selected": [
         "e2e/nested/deep.test.js"
       ]
+    },
+    {
+      "name": "extglob_default_pattern_alone",
+      "testMatch": [
+        "**/?(*.)+(spec|test).[jt]s?(x)"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js",
+        "test-fixtures/spec.spec.js"
+      ]
+    },
+    {
+      "name": "extglob_default_pattern_alone_with_roots",
+      "roots": [
+        "<rootDir>/test-fixtures"
+      ],
+      "testMatch": [
+        "**/?(*.)+(spec|test).[jt]s?(x)"
+      ],
+      "jest_selected": [
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js",
+        "test-fixtures/spec.spec.js"
+      ]
+    },
+    {
+      "name": "extglob_default_pattern_with_negation",
+      "testMatch": [
+        "**/?(*.)+(spec|test).[jt]s?(x)",
+        "!**/test-fixtures/**"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "extglob_default_pattern_with_negation_and_roots",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "**/?(*.)+(spec|test).[jt]s?(x)",
+        "!**/sub/**"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "extglob_default_reinclude_uncovered_file",
+      "testMatch": [
+        "**/*.test.js",
+        "!**/test-fixtures/**",
+        "**/test-fixtures/?(*.)+(spec|test).[jt]s?(x)"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js",
+        "test-fixtures/spec.spec.js"
+      ]
+    },
+    {
+      "name": "extglob_default_reinclude_uncovered_file_with_roots",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/test-fixtures"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/test-fixtures/**",
+        "**/test-fixtures/?(*.)+(spec|test).[jt]s?(x)"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js",
+        "test-fixtures/spec.spec.js"
+      ]
+    },
+    {
+      "name": "extglob_star_alone",
+      "testMatch": [
+        "**/src/*(t1|t2).test.js"
+      ],
+      "jest_selected": [
+        "src/t1.test.js",
+        "src/t2.test.js"
+      ]
+    },
+    {
+      "name": "extglob_star_with_negation",
+      "testMatch": [
+        "**/src/*(t1|t2|t3).test.js",
+        "!**/src/t3.test.js"
+      ],
+      "jest_selected": [
+        "src/t1.test.js",
+        "src/t2.test.js"
+      ]
+    },
+    {
+      "name": "extglob_at_alone",
+      "testMatch": [
+        "**/*.@(spec|test).js"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js",
+        "test-fixtures/spec.spec.js"
+      ]
+    },
+    {
+      "name": "extglob_at_with_roots",
+      "roots": [
+        "<rootDir>/test-fixtures"
+      ],
+      "testMatch": [
+        "**/*.@(spec|test).js"
+      ],
+      "jest_selected": [
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js",
+        "test-fixtures/spec.spec.js"
+      ]
+    },
+    {
+      "name": "bare_group_alone",
+      "testMatch": [
+        "**/*.(spec|test).js"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js",
+        "test-fixtures/spec.spec.js"
+      ]
+    },
+    {
+      "name": "bare_group_with_negation_and_roots",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/test-fixtures"
+      ],
+      "testMatch": [
+        "**/*.(spec|test).js",
+        "!**/src/sub/**"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js",
+        "test-fixtures/spec.spec.js"
+      ]
+    },
+    {
+      "name": "extglob_root_dir_anchored",
+      "testMatch": [
+        "<rootDir>/src/?(*.)+(spec|test).[jt]s?(x)"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "extglob_negated_bang_alone",
+      "testMatch": [
+        "**/src/!(t3).test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js"
+      ]
+    },
+    {
+      "name": "extglob_negated_bang_with_roots",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "**/src/!(t3).test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js"
+      ]
+    },
+    {
+      "name": "extglob_nested_positive",
+      "testMatch": [
+        "**/?(*+(spec|test)).js"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js",
+        "test-fixtures/spec.spec.js"
+      ]
     }
   ]
 }

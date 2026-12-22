@@ -1,4 +1,5 @@
 use super::{check_prepared, scan_source, Options};
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_source::{FileInventory, SourceStore};
 use crate::config::v2::load_v2_config;
 use crate::diagnostics::InvocationObserver;
@@ -252,4 +253,76 @@ fn unavailable_inventory_target_keeps_read_failure() {
         err.to_string().contains("failed to read Rust target"),
         "{err}"
     );
+}
+
+fn child_failure_files(root: &Path) -> Vec<PathBuf> {
+    load_fixture_files(
+        root,
+        &[
+            "unreadable.rs",
+            "syntax.rs",
+            "clean_unreadable.rs",
+            "clean_syntax.rs",
+            "unreadable/harness.rs",
+            "syntax/harness.rs",
+            "clean_unreadable/harness.rs",
+            "clean_syntax/harness.rs",
+        ],
+    )
+}
+
+#[test]
+fn broken_child_keeps_proven_skip_in_partial_check() {
+    let root = fixture_root("child-failures");
+    let config = load_v2_config(&root, None).expect("fixture config");
+    let files = child_failure_files(&root);
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    let session = AnalysisSession::disabled();
+    session.enable_partial_checks();
+
+    let findings = check_prepared(
+        &root,
+        &config,
+        &files,
+        &sources,
+        Some(session.as_ref()),
+        false,
+    )
+    .expect("partial check keeps independent findings");
+    assert_eq!(findings.len(), 2, "{findings:#?}");
+    for file in ["unreadable.rs", "syntax.rs"] {
+        assert!(findings.iter().any(|finding| {
+            finding.file == file && finding.line == 5 && finding.message.contains("proven_skip")
+        }));
+    }
+    assert!(findings.iter().all(|finding| {
+        !finding.message.contains("aliased_skip") && !finding.message.contains("non_test_helper")
+    }));
+
+    let failures = session.check_failures();
+    assert_eq!(failures.len(), 2, "{failures:#?}");
+    assert!(failures.iter().any(|failure| {
+        failure.file.as_deref() == Some(Path::new("unreadable.rs"))
+            && failure.message.contains("failed to read Rust module `harness`")
+    }));
+    assert!(failures.iter().any(|failure| {
+        failure.file.as_deref() == Some(Path::new("syntax.rs"))
+            && failure.message.contains("failed to parse Rust module `harness`")
+    }));
+}
+
+#[test]
+fn broken_child_keeps_strict_errors() {
+    for (selected, expected) in [
+        ("unreadable.rs", "failed to read Rust module `harness`"),
+        ("syntax.rs", "failed to parse Rust module `harness`"),
+    ] {
+        let root = fixture_root("child-failures");
+        let config = load_v2_config(&root, None).expect("fixture config");
+        let files = load_fixture_files(&root, &[selected]);
+        let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+        let err = check_prepared(&root, &config, &files, &sources, None, false)
+            .expect_err("strict check reports the broken child");
+        assert!(err.to_string().contains(expected), "{err}");
+    }
 }

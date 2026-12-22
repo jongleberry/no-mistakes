@@ -1,0 +1,68 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 },
+        "email": { "dataType": "text", "nullable": false, "ordinalPosition": 2 },
+        "code": { "dataType": "text", "nullable": false, "ordinalPosition": 3 }
+      },
+      "primaryKey": { "columns": ["id"], "definition": "PRIMARY KEY (id)" },
+      "uniqueConstraints": {
+        "accounts_email_key": {
+          "columns": ["email"],
+          "definition": "UNIQUE (email)"
+        },
+        "accounts_code_key": {
+          "columns": ["code"],
+          "definition": "UNIQUE (code) DEFERRABLE INITIALLY DEFERRED"
+        }
+      },
+      "rowSecurity": {
+        "enabled": true,
+        "forced": true,
+        "policies": {
+          "\"Mixed.Policy\"": "update",
+          "omitted_predicates": "all",
+          "public_select": "select"
+        },
+        "policyDetails": {
+          "\"Mixed.Policy\"": {
+            "roles": ["AppWriter", "app_reader"],
+            "using": "(id > 0)",
+            "withCheck": "(id > 10)"
+          },
+          "omitted_predicates": {
+            "roles": ["app_reader"],
+            "using": null,
+            "withCheck": null
+          },
+          "public_select": {
+            "roles": ["public"],
+            "using": "(id > 0)",
+            "withCheck": null
+          }
+        }
+      },
+      "indexes": {}
+    },
+    "plain_items": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 }
+      },
+      "primaryKey": { "columns": ["id"], "definition": "PRIMARY KEY (id)" },
+      "uniqueConstraints": {},
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {},
+        "policyDetails": {}
+      },
+      "indexes": {}
+    }
+  }
+}

@@ -1,0 +1,10 @@
+var app = WebApplication.Create();
+app.MapGet("/", handler);
+var repo = services.GetRequiredService<IOrderRepository>();
+await repo.DeleteAsync(id);
+var store = services.GetService<CustomStore>();
+await store.GetAsync(id);
+var blob = container.GetBlobClient(name);
+await blob.DeleteAsync();
+var queue = MakeQueue();
+queue.Send(message);

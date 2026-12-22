@@ -51,4 +51,15 @@ impl<'a, T> ScopedBindingIndex<'a, T> {
         }
         None
     }
+
+    pub(crate) fn count_in_block(
+        &self,
+        block_id: usize,
+        name: &str,
+        predicate: impl Fn(&T) -> bool,
+    ) -> usize {
+        self.by_block_name
+            .get(&(block_id, name))
+            .map_or(0, |b| b.iter().filter(|item| predicate(item)).count())
+    }
 }

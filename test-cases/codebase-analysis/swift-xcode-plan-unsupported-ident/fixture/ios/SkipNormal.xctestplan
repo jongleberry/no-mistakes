@@ -1,0 +1,16 @@
+{
+  "testTargets": [
+    {
+      "enabled": true,
+      "skippedTests": [
+        "EmojiSuite/normal()",
+        "EmojiXCTests/testNormal()"
+      ],
+      "target": {
+        "containerPath": "container:App.xcodeproj",
+        "name": "AppTests"
+      }
+    }
+  ],
+  "version": 1
+}

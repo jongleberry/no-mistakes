@@ -66,19 +66,24 @@ fn collect_ts_to_native_http_edges(
     native_files: &[HttpClientFile<'_>],
     options: &GraphConfigOptions,
 ) -> Vec<Edge> {
-    use crate::codebase::lang_frontends::normalize_route_pattern;
+    use crate::codebase::lang_frontends::{methods_compatible, normalize_route_pattern};
     use crate::codebase::ts_routes::matcher;
 
     if resolved_backend_prefixes(options).is_empty() {
         return Vec::new();
     }
-    let native_routes: Vec<(&Path, String)> = native_files
+    let native_routes: Vec<(&Path, &str, String, bool)> = native_files
         .iter()
         .filter(|file| route_file_allowed(inputs.root, file.path, options))
         .flat_map(|file| {
-            file.route_facts
-                .iter()
-                .map(move |r| (file.path, normalize_route_pattern(&r.path)))
+            file.route_facts.iter().map(move |r| {
+                (
+                    file.path,
+                    r.method.as_str(),
+                    normalize_route_pattern(&r.path),
+                    r.implicit_head,
+                )
+            })
         })
         .collect();
     if native_routes.is_empty() {
@@ -90,8 +95,12 @@ fn collect_ts_to_native_http_edges(
             continue;
         };
         for call in &file_facts.http_calls {
-            for (route_file, pattern) in &native_routes {
-                if *route_file != caller.as_path() && matcher::matches(&call.path, pattern) {
+            let call_method = call.method.as_deref().unwrap_or("*");
+            for (route_file, route_method, pattern, implicit_head) in &native_routes {
+                if *route_file != caller.as_path()
+                    && methods_compatible(call_method, route_method, *implicit_head)
+                    && matcher::matches(&call.path, pattern)
+                {
                     edges.push((
                         NodeId::file_in(&inputs.interner, caller),
                         NodeId::file_in(&inputs.interner, route_file),

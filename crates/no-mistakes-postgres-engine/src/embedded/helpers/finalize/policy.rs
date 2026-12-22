@@ -41,7 +41,10 @@ fn fragment_gap(text: &str, range: &Range<usize>, site: Option<&ImportedSite>) -
     let Some(site) = site else {
         return false;
     };
-    if sentinel::in_identifier_slot(text, range.start) || value_operand(text, range.start) {
+    if site.kind == super::super::summary::SiteKind::ConstRecord
+        || sentinel::in_identifier_slot(text, range.start)
+        || value_operand(text, range.start)
+    {
         return false;
     }
     match site.constant {

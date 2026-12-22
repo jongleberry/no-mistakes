@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 
 mod ast;
 mod ast_extract;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod extglob_tests;
 mod json;
 pub(crate) mod mapper;
 mod matchers;
@@ -16,7 +18,11 @@ mod matrix_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod precision_tests;
 mod projects;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod spelling_tests;
 mod test_match;
+mod test_match_ordered;
+
 mod test_match_syntax;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
@@ -28,6 +34,7 @@ pub(super) struct JestRawOptions {
     pub(super) roots: Option<Vec<String>>,
     pub(super) test_match: Option<Vec<String>>,
     pub(super) test_match_has_dynamic: bool,
+    pub(super) test_regex_has_dynamic: bool,
     pub(super) test_regex: Option<Vec<String>>,
     pub(super) test_path_ignore_patterns: Option<Vec<String>>,
     pub(super) setup_files: Vec<VitestSetupDependency>,
@@ -116,4 +123,50 @@ fn parse_config_body(
         },
         options,
     )?])
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+fn parse_one(raw: &str, source: &str, visible: &[&str]) -> ConfigProject {
+    parse_with_visible(raw, source, Some(visible))
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+fn parse_with_visible(raw: &str, source: &str, visible: Option<&[&str]>) -> ConfigProject {
+    use crate::codebase::ts_resolver::{ScopedImportResolver, TsConfig, TsConfigCatalog};
+    use crate::integration_tests::types::Framework;
+    let root = Path::new("/repo");
+    let fixture_path = |rel: &str| {
+        no_mistakes_invocation::RepoPath::parse(rel)
+            .unwrap()
+            .to_os_path(root)
+    };
+    let files = visible.map(|items| {
+        items
+            .iter()
+            .copied()
+            .map(fixture_path)
+            .collect::<crate::fx::PathSet>()
+    });
+    let empty = crate::fx::PathSet::default();
+    let path = fixture_path(raw);
+    let tsconfig = TsConfig {
+        dir: root.to_path_buf(),
+        paths: Vec::new(),
+        paths_dir: root.to_path_buf(),
+        base_url: None,
+    };
+    let catalog = TsConfigCatalog::forced(root, tsconfig, None);
+    let resolver = ScopedImportResolver::from_visible(&catalog, files.as_ref().unwrap_or(&empty));
+    let input = ConfigProjectInput {
+        root,
+        framework: Framework::Jest,
+        raw,
+        path: &path,
+        source,
+        config_dir: root,
+        resolver: &resolver,
+    };
+    parse_config_input(&input, files.as_ref())
+        .unwrap()
+        .remove(0)
 }

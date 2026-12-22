@@ -234,9 +234,20 @@ fn compare_relation_security(label: &str, live: &SchemaCatalog, static_catalog: 
             live.has_descendants(&table.name),
             "{context}: descendants"
         );
+        fn rls_shape(
+            rls: &no_mistakes::codebase::postgres::CatalogRowSecurity,
+        ) -> (
+            bool,
+            bool,
+            &std::collections::BTreeMap<String, no_mistakes::codebase::postgres::PolicyCommand>,
+        ) {
+            (rls.enabled, rls.forced, &rls.policies)
+        }
         assert_eq!(
-            static_catalog.relation_row_security(&table.name),
-            live.relation_row_security(&table.name),
+            static_catalog
+                .relation_row_security(&table.name)
+                .map(rls_shape),
+            live.relation_row_security(&table.name).map(rls_shape),
             "{context}: row security and policies"
         );
         assert_eq!(

@@ -62,20 +62,23 @@ pub(super) fn expression(
         }]);
     }
     match expr {
-        Expression::Identifier(id) => lookup(visitor, id.name.as_str()),
+        Expression::Identifier(id) => lookup(visitor, id.name.as_str())
+            .or_else(|| super::imported_record::lookup_import(visitor, id.name.as_str())),
         Expression::StaticMemberExpression(member) if !member.optional => {
-            super::parameter_members::recover_member(visitor, member).or_else(|| {
-                select(
-                    expression(visitor, &member.object, depth - 1)?,
-                    vec![Arm {
-                        node: Node::Text(member.property.name.to_string()),
-                        choices: vec![],
-                        root: None,
-                        provenance: None,
-                        type_annotation: false,
-                    }],
-                )
-            })
+            super::parameter_members::recover_member(visitor, member)
+                .or_else(|| super::imported_record::lookup_namespace_member(visitor, member))
+                .or_else(|| {
+                    select(
+                        expression(visitor, &member.object, depth - 1)?,
+                        vec![Arm {
+                            node: Node::Text(member.property.name.to_string()),
+                            choices: vec![],
+                            root: None,
+                            provenance: None,
+                            type_annotation: false,
+                        }],
+                    )
+                })
         }
         Expression::ComputedMemberExpression(member) if !member.optional => select(
             expression(visitor, &member.object, depth - 1)?,
@@ -154,15 +157,19 @@ pub(super) fn select(objects: Vec<Arm>, keys: Vec<Arm>) -> Option<Vec<Arm>> {
                 continue;
             }
             let selected = match (&object.node, &key.node) {
-                (Node::Object(fields), Node::Text(name)) => fields.get(name),
-                (Node::Object(fields), Node::Index(index)) => fields.get(&index.to_string()),
-                (Node::Array(items), Node::Index(index)) => items.get(*index),
+                (Node::Object(fields), Node::Text(name)) => fields.get(name).cloned(),
+                (Node::Object(fields), Node::Index(index)) => {
+                    fields.get(&index.to_string()).cloned()
+                }
+                (Node::Array(items), Node::Index(index)) => items.get(*index).cloned(),
                 (Node::Array(items), Node::Text(name)) => {
                     let index = name.parse::<usize>().ok()?;
-                    if name != &index.to_string() {
-                        return None;
-                    }
-                    items.get(index)
+                    (name == &index.to_string())
+                        .then(|| items.get(index).cloned())
+                        .flatten()
+                }
+                (Node::ImportedRecord(record), key_node) => {
+                    super::imported_record::select_step(record, key_node)
                 }
                 _ => None,
             }?;
@@ -170,7 +177,7 @@ pub(super) fn select(objects: Vec<Arm>, keys: Vec<Arm>) -> Option<Vec<Arm>> {
                 return None;
             }
             let mut arm = object.clone();
-            arm.node = selected.clone();
+            arm.node = selected;
             // A record field is a runtime value. The key's type is not.
             arm.type_annotation = false;
             arm.choices.extend(&key.choices);

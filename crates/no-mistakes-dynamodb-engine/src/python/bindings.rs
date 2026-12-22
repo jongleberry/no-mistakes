@@ -1,9 +1,13 @@
 use super::syntax::{pos_or_kwarg, str_literal};
-use crate::facts::{DynamoOpKind, StaticValue};
-use ruff_python_ast::{
-    Expr, ExprCall, Number, Operator, Parameters, StmtImport, StmtImportFrom, UnaryOp,
+use super::uncertain::{
+    resolve_uncertain_attr, resolve_uncertain_callee_call, resolve_uncertain_method_call,
+    DynamoUncertain,
 };
+use crate::facts::{DynamoOpKind, StaticValue};
+use ruff_python_ast::{Expr, ExprCall, Number, Operator, StmtImport, StmtImportFrom, UnaryOp};
 use std::collections::BTreeMap;
+
+pub use super::scope_flow::{hide_params, hide_target};
 
 pub(crate) type Scope = BTreeMap<String, Binding>;
 
@@ -28,6 +32,7 @@ pub(crate) enum Binding {
     IntVar(Option<u64>),
     TimeModule,
     BuiltinRange,
+    Uncertain(DynamoUncertain),
 }
 
 pub(crate) fn apply_import(import: &StmtImport, scope: &mut Scope) {
@@ -90,25 +95,35 @@ pub(crate) fn resolve_expr(expr: &Expr, scope: &Scope) -> Option<Binding> {
         Expr::NumberLiteral(num) if matches!(num.value, Number::Int(_)) => {
             Some(Binding::IntVar(super::syntax::int_literal(expr)))
         }
-        Expr::UnaryOp(un)
-            if un.op == UnaryOp::Invert
-                && resolve_expr(&un.operand, scope) == Some(Binding::Condition) =>
-        {
-            Some(Binding::Condition)
+        Expr::UnaryOp(un) if un.op == UnaryOp::Invert => {
+            combine_condition(resolve_expr(&un.operand, scope), None)
         }
-        Expr::BinOp(bin)
-            if matches!(bin.op, Operator::BitAnd | Operator::BitOr)
-                && (resolve_expr(&bin.left, scope) == Some(Binding::Condition)
-                    || resolve_expr(&bin.right, scope) == Some(Binding::Condition)) =>
-        {
-            Some(Binding::Condition)
+        Expr::BinOp(bin) if matches!(bin.op, Operator::BitAnd | Operator::BitOr) => {
+            combine_condition(
+                resolve_expr(&bin.left, scope),
+                resolve_expr(&bin.right, scope),
+            )
         }
         _ => None,
     }
 }
 
+fn combine_condition(lhs: Option<Binding>, rhs: Option<Binding>) -> Option<Binding> {
+    if matches!(lhs, Some(Binding::Condition)) || matches!(rhs, Some(Binding::Condition)) {
+        return Some(Binding::Condition);
+    }
+    let is_unc = |b: &Option<Binding>| matches!(b, Some(Binding::Uncertain(u)) if u.condition);
+    (is_unc(&lhs) || is_unc(&rhs)).then(|| {
+        Binding::Uncertain(DynamoUncertain {
+            condition: true,
+            ..Default::default()
+        })
+    })
+}
+
 fn resolve_attribute(value: &Expr, attr: &str, scope: &Scope) -> Option<Binding> {
     match (resolve_expr(value, scope)?, attr) {
+        (Binding::Uncertain(u), attr) => resolve_uncertain_attr(&u, attr),
         (Binding::Boto3Module, "session") => Some(Binding::Boto3SessionModule),
         (Binding::Boto3Module, "dynamodb") => Some(Binding::Boto3DynamoDbModule),
         (Binding::Boto3DynamoDbModule, "conditions") => Some(Binding::ConditionsModule),
@@ -135,6 +150,7 @@ fn resolve_call(call: &ExprCall, scope: &Scope) -> Option<Binding> {
             }
             Binding::Boto3SessionCls => Some(Binding::Session),
             Binding::AttrCls | Binding::KeyCls => Some(Binding::Condition),
+            Binding::Uncertain(u) => resolve_uncertain_callee_call(&u, service().as_deref()),
             _ => None,
         };
     }
@@ -148,6 +164,9 @@ fn resolve_call(call: &ExprCall, scope: &Scope) -> Option<Binding> {
         }
         (Binding::Session, "resource") if service().as_deref() == Some("dynamodb") => {
             Some(Binding::Resource)
+        }
+        (Binding::Uncertain(u), method) => {
+            resolve_uncertain_method_call(&u, method, call, service().as_deref())
         }
         (Binding::Resource, "Table") => {
             let table = pos_or_kwarg(call, 0, "name")
@@ -165,32 +184,6 @@ fn resolve_call(call: &ExprCall, scope: &Scope) -> Option<Binding> {
         }
         (Binding::Condition, _) => Some(Binding::Condition),
         _ => None,
-    }
-}
-
-pub fn hide_params<T>(params: &Parameters, scope: &mut BTreeMap<String, T>) {
-    for param in params
-        .posonlyargs
-        .iter()
-        .chain(&params.args)
-        .chain(&params.kwonlyargs)
-    {
-        scope.remove(param.parameter.name.as_str());
-    }
-    for param in params.vararg.iter().chain(&params.kwarg) {
-        scope.remove(param.name.as_str());
-    }
-}
-
-pub fn hide_target<T>(target: &Expr, scope: &mut BTreeMap<String, T>) {
-    match target {
-        Expr::Name(name) => {
-            scope.remove(name.id.as_str());
-        }
-        Expr::Tuple(tuple) => tuple.elts.iter().for_each(|e| hide_target(e, scope)),
-        Expr::List(list) => list.elts.iter().for_each(|e| hide_target(e, scope)),
-        Expr::Starred(starred) => hide_target(&starred.value, scope),
-        _ => {}
     }
 }
 

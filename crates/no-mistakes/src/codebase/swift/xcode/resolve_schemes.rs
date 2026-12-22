@@ -87,16 +87,17 @@ pub(super) fn warn_unconfigured_scheme_test_plans(
     sources: Option<&SourceStore>,
     diagnostics: &mut Vec<SwiftXcodeDiagnostic>,
 ) {
-    let mut checked = BTreeSet::new();
+    let mut parsed_checked = BTreeSet::new();
+    let mut unconfigured_checked = BTreeSet::new();
     for pkg in packages {
         let Some(origin) = &pkg.xcode else { continue };
         for binding in &origin.bindings {
-            if binding.raw_test_plan.is_some() || binding.has_test_plan {
-                continue;
-            }
             let Some(scheme) = binding.scheme.as_deref() else {
                 continue;
             };
+            let needs_plan_warning = binding.raw_test_plan.is_none()
+                && binding.test_plan.is_none()
+                && !binding.excludes_unlisted_targets;
             let candidates = [
                 binding
                     .container_path
@@ -110,15 +111,39 @@ pub(super) fn warn_unconfigured_scheme_test_plans(
                     .join(format!("{scheme}.xcscheme")),
             ];
             for scheme_path in candidates {
-                if !all_files.contains(&scheme_path) || !checked.insert(scheme_path.clone()) {
+                if !all_files.contains(&scheme_path) {
+                    continue;
+                }
+                let first_parse = parsed_checked.insert(scheme_path.clone());
+                let check_unconfigured =
+                    needs_plan_warning && unconfigured_checked.insert(scheme_path.clone());
+                if !first_parse && !check_unconfigured {
                     continue;
                 }
                 let Some(src) = SourceStore::read_optional(sources, &scheme_path) else {
+                    if first_parse {
+                        diagnostics.push(SwiftXcodeDiagnostic {
+                            path: scheme_path,
+                            message: format!("Cannot read shared scheme `{scheme}`"),
+                        });
+                    }
                     continue;
                 };
-                let Ok(doc) = roxmltree::Document::parse(&src) else {
-                    continue;
+                let doc = match roxmltree::Document::parse(&src) {
+                    Ok(doc) => doc,
+                    Err(error) => {
+                        if first_parse {
+                            diagnostics.push(SwiftXcodeDiagnostic {
+                                path: scheme_path,
+                                message: format!("Malformed shared scheme `{scheme}` XML: {error}"),
+                            });
+                        }
+                        continue;
+                    }
                 };
+                if !check_unconfigured {
+                    continue;
+                }
                 let refs: Vec<&str> = doc
                     .descendants()
                     .filter(|n| n.has_tag_name("TestPlanReference"))

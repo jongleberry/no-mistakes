@@ -1,0 +1,15 @@
+projects:
+  api:
+    type: server
+    root: .
+    routes: [Api/External.cs]
+tests:
+  dotnet:
+    projects:
+      api:
+        project: Api/Api.csproj
+rules:
+  - rule: server-route-client-boundary
+    projects: [api]
+    options:
+      excludes: [Api/Factories.cs, Api/Owners.cs, Api/Quiet.cs]

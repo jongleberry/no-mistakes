@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: github-actions-run-command-policy
+    scope: repository
+    options:
+      commands:
+        - command: [git, push]
+          valueFlags: [-c, -C, --git-dir, --work-tree]
+          requireArgs: [[-c, core.hooksPath=/dev/null]]

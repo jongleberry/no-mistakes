@@ -1,0 +1,3 @@
+tests:
+  rust:
+    packages: [core, read_source_app, other]

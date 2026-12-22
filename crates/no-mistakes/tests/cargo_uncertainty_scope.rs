@@ -58,6 +58,94 @@ fn upstream_uncertainty_widens_only_configured_dependents() {
 }
 
 #[test]
+fn dependent_uncertainty_widens_when_a_dependency_changes() {
+    let root = cargo_workspace_fixture().with_file_name("uncertainty-dependent");
+    let cases: [(&str, &str, &str, &[&str]); 6] = [
+        (
+            "macro-hides-call",
+            "macro_app/tests/m.rs",
+            "macro-hides-call.yml",
+            &[
+                "core/tests/price.rs",
+                "macro_app/tests/m.rs",
+                "macro_app/tests/plain.rs",
+                "nested_macro/tests/n.rs",
+            ],
+        ),
+        (
+            "lib-macro-hides-call",
+            "lib_macro_app/src/lib.rs",
+            "lib-macro-hides-call.yml",
+            &["core/tests/price.rs", "lib_macro_app/tests/plain.rs"],
+        ),
+        (
+            "external-macro",
+            "external_macro_app/tests/m.rs",
+            "external-macro.yml",
+            &[
+                "core/tests/price.rs",
+                "external_macro_app/tests/m.rs",
+                "external_macro_app/tests/plain.rs",
+            ],
+        ),
+        (
+            "include-computed",
+            "include_app/tests/m.rs",
+            "include-computed.yml",
+            &[
+                "core/tests/price.rs",
+                "include_app/tests/m.rs",
+                "include_app/tests/plain.rs",
+            ],
+        ),
+        (
+            "reads-core-source",
+            "read_source_app/tests/m.rs",
+            "reads-core-source.yml",
+            &[
+                "core/tests/price.rs",
+                "read_source_app/tests/m.rs",
+                "read_source_app/tests/plain.rs",
+            ],
+        ),
+        (
+            "reads-core-literal",
+            "read_literal_app/tests/m.rs",
+            "reads-core-literal.yml",
+            &[
+                "core/tests/price.rs",
+                "read_literal_app/tests/m.rs",
+                "read_literal_app/tests/plain.rs",
+            ],
+        ),
+    ];
+    for (name, uncertain, config, expected) in cases {
+        let plan = plan_cargo_in(
+            &root,
+            &[
+                "--changed-file",
+                "core/src/price.rs",
+                "--config",
+                config,
+            ],
+        );
+        assert_eq!(plan["fallback_triggered"], true, "{name}: {plan:#}");
+        let reason = plan["fallback_reason"].as_str().unwrap();
+        assert!(
+            reason.contains(&format!("`{uncertain}`")),
+            "{name}: {reason}"
+        );
+        let mut files = selected_files(&plan);
+        files.sort_unstable();
+        assert_eq!(files, expected, "{name}: {plan:#}");
+        assert!(
+            !files.iter().any(|file| file.starts_with("other/")),
+            "{name}: unrelated crate selected in {files:?}"
+        );
+    }
+}
+
+#[test]
 fn unchanged_unowned_uncertainty_does_not_widen_another_change() {
     let root = cargo_workspace_fixture().with_file_name("uncertainty-unowned");
     let plan = plan_cargo_in(&root, &["--changed-file", "app/tests/a.rs"]);

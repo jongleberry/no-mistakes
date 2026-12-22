@@ -1,6 +1,6 @@
 use super::{CargoPlanView, CargoTriggerContext};
 use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
-use no_mistakes::fx::FxHashMap;
+use no_mistakes::fx::{FxHashMap, PathSet};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -65,6 +65,7 @@ pub(in super::super) fn crate_owner(
 pub(in super::super) struct ChangedCargoScope {
     open: bool,
     owners: Vec<PathBuf>,
+    dependent_on_changed: Option<PathSet>,
     covers_cache: FxHashMap<PathBuf, bool>,
     widened_reasons: BTreeSet<&'static str>,
 }
@@ -79,6 +80,7 @@ impl ChangedCargoScope {
         let mut scope = Self {
             open: false,
             owners: Vec::new(),
+            dependent_on_changed: None,
             covers_cache: FxHashMap::default(),
             widened_reasons: BTreeSet::new(),
         };
@@ -120,11 +122,24 @@ impl ChangedCargoScope {
         if let Some(covers) = self.covers_cache.get(&owner) {
             return *covers;
         }
+        if self.dependent_on_changed.is_none() {
+            let dependent_on_changed = self
+                .owners
+                .iter()
+                .flat_map(|changed| facts.workspace_deps.transitive_dependents(changed))
+                .collect();
+            self.dependent_on_changed = Some(dependent_on_changed);
+        }
+        let uncertain_depends_on_changed = self
+            .dependent_on_changed
+            .as_ref()
+            .is_some_and(|dependents| dependents.contains(&owner));
         let dependents = facts.workspace_deps.transitive_dependents(&owner);
-        let reachable = self
+        let changed_depends_on_uncertain = self
             .owners
             .iter()
             .any(|changed| dependents.iter().any(|dep| dep == changed));
+        let reachable = uncertain_depends_on_changed || changed_depends_on_uncertain;
         let covers = if reachable {
             true
         } else if self.open {

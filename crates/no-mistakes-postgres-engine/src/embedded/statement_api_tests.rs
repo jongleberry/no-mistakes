@@ -40,6 +40,7 @@ fn public_call_versions_are_readable_and_legacy_construction_is_explicit() {
         identifier_members: Vec::new(),
         deferred_template: None,
         identifier_failure: None,
+        unproven_receiver_evidence: None,
         lock_scope_analysis: false,
         track_share_lock_writes: false,
         track_redundant_prelocks: false,
@@ -128,4 +129,27 @@ fn public_embedded_call_composition_preserves_placeholder_provenance() {
     assert_eq!(cursor.cursor_bound, Some(SqlCursorBound::Lower));
 
     assert!(extract_sql_statement_facts_for_embedded_call(&embedded.calls[1]).is_none());
+}
+
+#[test]
+fn receiver_evidence_merge_and_match_semantics() {
+    use crate::EmbeddedSqlReceiverEvidence;
+
+    let mut evidence = EmbeddedSqlReceiverEvidence::factory("makeConnection");
+    evidence.insert_factory("");
+    evidence.insert_type("");
+    evidence.insert_type("MysteryConnection");
+    assert_eq!(evidence.factory_names.len(), 1);
+    assert_eq!(evidence.type_names.len(), 1);
+
+    let mut other = EmbeddedSqlReceiverEvidence::annotated_type("Other");
+    other.merge(evidence);
+    assert!(other.factory_names.contains("makeConnection"));
+    assert!(other.type_names.contains("MysteryConnection"));
+    assert!(other.type_names.contains("Other"));
+
+    assert!(other.matches(&["makeConnection".to_owned()], &[]));
+    assert!(other.matches(&[], &["Other".to_owned()]));
+    assert!(!other.matches(&["unrelated".to_owned()], &["unrelated".to_owned()]));
+    assert!(!other.matches(&[], &[]));
 }

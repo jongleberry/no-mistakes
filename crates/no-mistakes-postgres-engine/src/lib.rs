@@ -59,10 +59,10 @@ pub use embedded::{
     extract_embedded_sql_from_source, is_database_call, sql_text,
     summarize_undeclared_executor_types, EmbeddedSqlCall, EmbeddedSqlFileFacts,
     EmbeddedSqlFragment, EmbeddedSqlIdentifierOrigin, EmbeddedSqlIdentifierOriginKind,
-    RustSqlExecution,
-    EmbeddedSqlKind, EmbeddedSqlOptions, EmbeddedSqlSourcePosition, EmbeddedSqlVariant,
-    SqlByteOrigins, SqlIdentifierAssertion, TrustedSqlTag, UndeclaredExecutorType,
-    UndeclaredExecutorTypeSummary, MAX_EMBEDDED_SQL_VARIANTS, MAX_FROZEN_OBJECT_SQL_VARIANTS,
+    EmbeddedSqlKind, EmbeddedSqlOptions, EmbeddedSqlReceiverEvidence, EmbeddedSqlSourcePosition,
+    EmbeddedSqlSyntaxNames, EmbeddedSqlVariant, RustSqlExecution, SqlByteOrigins,
+    SqlIdentifierAssertion, TrustedSqlTag, UndeclaredExecutorType, UndeclaredExecutorTypeSummary,
+    MAX_EMBEDDED_SQL_VARIANTS, MAX_FROZEN_OBJECT_SQL_VARIANTS,
 };
 pub use no_mistakes_postgres_sql::{
     parse_postgres_sql, CategoryCoverage, OpaqueSchemaStatement, PostgresParseError,

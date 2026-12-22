@@ -1,7 +1,7 @@
 use super::args::first_sql_argument;
 use super::literals::unwrap_parens;
 use super::types::{clean_ident, Binding, ImportScope, Scope, SwiftPgType};
-use crate::{EmbeddedSqlCall, EmbeddedSqlKind};
+use crate::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlReceiverEvidence};
 use no_mistakes_ts_analysis::text::line_number;
 use tree_sitter::Node;
 
@@ -56,7 +56,7 @@ pub(super) fn resolve_binding(
     match node.kind() {
         "simple_identifier" | "identifier" => {
             let name = clean_ident(source.get(node.byte_range())?);
-            scope.get(name).map(|(binding, _)| *binding)
+            scope.get(name).and_then(|entry| entry.binding.resolved())
         }
         "call_expression" => {
             let callee = call_callee(node)?;
@@ -78,10 +78,29 @@ pub(super) fn resolve_binding(
             {
                 return Some(Binding::Client);
             }
-            None
+            let factory = callee_factory_name(callee, source)?;
+            let mut evidence = EmbeddedSqlReceiverEvidence::factory(factory);
+            if let Some((target, _)) = split_navigation(callee, source) {
+                match resolve_binding(target, source, imports, scope) {
+                    Some(Binding::Unproven(inner)) => evidence.merge(inner),
+                    Some(_) => return Some(Binding::UnknownPostgres),
+                    None => evidence.mark_opaque(),
+                }
+            }
+            Some(Binding::Unproven(evidence))
         }
         _ => None,
     }
+}
+
+fn callee_factory_name<'a>(callee: Node<'a>, source: &'a str) -> Option<&'a str> {
+    if let Some((_, member)) = split_navigation(callee, source) {
+        return Some(member);
+    }
+    if matches!(callee.kind(), "simple_identifier" | "identifier") {
+        return Some(clean_ident(source.get(callee.byte_range())?));
+    }
+    None
 }
 
 pub(super) fn closure_binding_for_call(
@@ -97,6 +116,12 @@ pub(super) fn closure_binding_for_call(
         (Binding::Client, "withConnection") => Some(Binding::Connection),
         (Binding::Client | Binding::Connection | Binding::Transaction, "withTransaction") => {
             Some(Binding::Transaction)
+        }
+        (Binding::Unproven(evidence), "withConnection" | "withTransaction") => {
+            Some(Binding::Unproven(evidence))
+        }
+        (Binding::UnknownPostgres, "withConnection" | "withTransaction") => {
+            Some(Binding::UnknownPostgres)
         }
         _ => None,
     }
@@ -119,11 +144,13 @@ pub(super) fn executed_call(
     if !super::is_executor(method) {
         return None;
     }
-    let literal = match target.and_then(|recv| resolve_binding(recv, source, imports, scope)) {
-        Some(Binding::Connection | Binding::Transaction) => {
-            first_sql_argument(call, source, imports, scope)
+    let binding = target.and_then(|recv| resolve_binding(recv, source, imports, scope));
+    let (literal, unproven_receiver_evidence) = match binding {
+        Some(Binding::Client | Binding::Connection | Binding::Transaction) => {
+            (first_sql_argument(call, source, imports, scope), None)
         }
-        _ => None,
+        Some(Binding::Unproven(evidence)) => (None, Some(evidence)),
+        _ => (None, None),
     };
     let (sql_text, sql_source_positions, kind) = match literal {
         Some(sql) => (Some(sql.text), sql.positions, EmbeddedSqlKind::Inline),
@@ -136,6 +163,7 @@ pub(super) fn executed_call(
         kind,
         sql_text,
         sql_source_positions,
+        unproven_receiver_evidence,
         ..Default::default()
     })
 }

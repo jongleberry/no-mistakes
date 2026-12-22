@@ -1517,10 +1517,10 @@ the host, so retained wall timings remain diagnostic evidence rather than a
 CPU-work measurement.
 
 On Linux and macOS, an isolated native call that uses 5,000 ms or more of
-process CPU time fails this check. Wall time is informational. Windows runs
-the helper with `--report-only`, so a threshold breach emits a
-workflow warning and remains visible in the summary and artifacts, without
-failing an otherwise passing test run. Missing or malformed reports still fail
+process CPU time fails this check. Wall time is informational. On Windows,
+the helper runs with `--report-only` and warns when a passing test takes
+5,000 ms or more of wall time, keeping the timings in the summary and
+artifacts without failing the run. Missing or malformed reports still fail
 on every platform. The existing Vitest timeouts and test-failure gates remain
 unchanged; no test retries are configured. The
 [timing integration test](../../.github/scripts/native-api-timing.integration.test.mts)

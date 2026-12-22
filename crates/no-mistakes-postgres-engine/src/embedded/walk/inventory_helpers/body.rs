@@ -28,7 +28,7 @@ pub(super) enum ScopeBinding {
     Tracked(TrackedBinding),
     LocalFn(u32),
     Imported(super::HelperCallee),
-    Options(String, TrackedBinding),
+    Options(Vec<(String, TrackedBinding)>),
     Statement(Option<(ExecutorOrigin, (u32, u32))>),
     Unknown,
 }
@@ -87,7 +87,7 @@ pub(super) fn summarize_function<'a>(
         }
     }
     match body {
-        BodySource::Expression(expr) => walker.visit_expression(expr),
+        BodySource::Expression(expr) => walker.visit_quiet(expr),
         BodySource::Block(stmts) => walker.walk_statements(stmts),
     }
     walker.helper

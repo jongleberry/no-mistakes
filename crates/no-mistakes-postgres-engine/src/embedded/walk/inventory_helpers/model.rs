@@ -90,12 +90,7 @@ pub enum EffectResolution<'a> {
 }
 
 impl InventoryEffect {
-    pub fn resolve_for_slot(
-        &self,
-        slot: &ExecutorSlot,
-        recorded: bool,
-        queries: &super::InventoryHelpers,
-    ) -> EffectResolution<'_> {
+    pub fn resolve_for_slot(&self, slot: &ExecutorSlot, recorded: bool) -> EffectResolution<'_> {
         let origin = match self {
             Self::DirectSql { origin, .. }
             | Self::ForwardCall { origin, .. }
@@ -121,21 +116,6 @@ impl InventoryEffect {
             }
         }
         match self {
-            Self::DirectSql {
-                origin: ExecutorOrigin::ParamProp(_, name),
-                call_span,
-            } if matches!(slot, ExecutorSlot::Positional(_)) && name != "query" => {
-                // An opaque method receiving SQL is still an unknown sink.
-                if queries
-                    .queries
-                    .get(call_span)
-                    .and_then(|q| q.sql_text.as_deref())
-                    .is_some_and(crate::embedded::has_diagnostic_leading_statement)
-                {
-                    return EffectResolution::Unresolved;
-                }
-                EffectResolution::Unrelated
-            }
             Self::ForwardCall { call_span, .. } if recorded => EffectResolution::DirectSql {
                 call_span: *call_span,
             },

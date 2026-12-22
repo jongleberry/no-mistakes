@@ -103,7 +103,7 @@ fn co_demand_with_lock_reason_and_written_rows_only_preserves_sibling_rule_findi
 }
 
 #[test]
-fn references_that_do_not_execute_or_pass_a_handle_are_quiet() {
+fn unknown_stores_and_yields_are_gaps_but_returning_a_handle_is_quiet() {
     let root = rules_path(
         "postgres-lock-inventory",
         "fixture",
@@ -111,7 +111,10 @@ fn references_that_do_not_execute_or_pass_a_handle_are_quiet() {
     );
     let report = run_inventory(&root);
     assert!(report.sites.is_empty());
-    assert!(report.unanalyzed.is_empty());
+    assert_eq!(
+        report.unanalyzed.iter().map(|g| g.line).collect::<Vec<_>>(),
+        [9, 25, 34]
+    );
 }
 
 #[test]
@@ -227,6 +230,8 @@ fn destructured_and_unmodeled_parameter_patterns_never_drop_locks() {
             ("src/app.ts", 94, "for-update"),
             ("src/app.ts", 96, "for-update"),
             ("src/app.ts", 97, "for-update"),
+            ("src/uses.ts", 64, "for-update"),
+            ("src/uses.ts", 65, "for-update"),
         ]
     );
     let unanalyzed: Vec<_> = report
@@ -242,6 +247,12 @@ fn destructured_and_unmodeled_parameter_patterns_never_drop_locks() {
             ("src/app.ts", 56),
             ("src/app.ts", 60),
             ("src/app.ts", 83),
+            ("src/uses.ts", 5),
+            ("src/uses.ts", 7),
+            ("src/uses.ts", 8),
+            ("src/uses.ts", 9),
+            ("src/uses.ts", 11),
+            ("src/uses.ts", 13),
         ]
     );
 }
@@ -384,7 +395,11 @@ fn options_keep_the_executor_through_forwarding_fallbacks_and_captures() {
             .collect();
         assert_eq!(
             gaps,
-            [("src/app.ts", 12), ("src/helpers.ts", 31),],
+            [
+                ("src/app.ts", 12),
+                ("src/helpers.ts", 31),
+                ("src/helpers.ts", 40)
+            ],
             "{config}"
         );
     }

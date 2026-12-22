@@ -2,7 +2,9 @@ use super::body::BodyWalker;
 use super::body_alias::resolve_tracked_expr;
 use super::model::{ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Expression, ObjectExpression, ObjectPropertyKind};
+use oxc_ast::ast::{
+    CallExpression, Expression, MemberExpression, ObjectExpression, ObjectPropertyKind,
+};
 use oxc_ast_visit::{walk, Visit};
 
 pub(super) fn walk_options_object<'a>(
@@ -56,18 +58,29 @@ pub(super) fn walk_options_object<'a>(
     }
 }
 
-pub(super) fn property(
+pub(super) fn properties(
     walker: &BodyWalker<'_, '_>,
     object: &ObjectExpression<'_>,
-) -> Option<(String, super::body::TrackedBinding)> {
-    let [ObjectPropertyKind::ObjectProperty(prop)] = object.properties.as_slice() else {
-        return None;
-    };
-    let key = prop.key.static_name().filter(|_| !prop.key.is_computed())?;
-    Some((
-        key.as_str()?.to_owned(),
-        resolve_tracked_expr(walker, &prop.value)?,
-    ))
+) -> Option<Vec<(String, super::body::TrackedBinding)>> {
+    let mut fields = Vec::new();
+    for prop in &object.properties {
+        let ObjectPropertyKind::ObjectProperty(prop) = prop else {
+            return None;
+        };
+        let key = prop.key.static_name().filter(|_| !prop.key.is_computed())?;
+        if let Some(binding) = resolve_tracked_expr(walker, &prop.value) {
+            fields.push((key.as_str()?.to_owned(), binding));
+        } else if !matches!(
+            unwrap_ts_wrappers(&prop.value),
+            Expression::Identifier(_)
+                | Expression::StringLiteral(_)
+                | Expression::NumericLiteral(_)
+                | Expression::BooleanLiteral(_)
+        ) {
+            return None;
+        }
+    }
+    (!fields.is_empty()).then_some(fields)
 }
 
 pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<'a>) {
@@ -78,7 +91,12 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
             (first.as_expression(), second.as_expression())
         {
             let binding = match unwrap_ts_wrappers(arg) {
-                Expression::ObjectExpression(obj) => property(walker, obj).map(|(_, b)| b),
+                Expression::ObjectExpression(obj) => properties(walker, obj).and_then(|fields| {
+                    fields
+                        .into_iter()
+                        .find(|(k, _)| k == "query")
+                        .map(|(_, b)| b)
+                }),
                 _ => resolve_tracked_expr(walker, arg).map(|mut b| {
                     if let ExecutorOrigin::Param(i) | ExecutorOrigin::Rest(i, _) = b.origin {
                         b.origin = ExecutorOrigin::ParamProp(i, "query".into());
@@ -91,7 +109,7 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
                     walker.push_scope();
                     walker.bind_in_scope(id.name.to_string(), ScopeBinding::Tracked(binding));
                     if let Some(expr) = callback.body.as_expression() {
-                        walker.visit_expression(expr);
+                        walker.visit_quiet(expr);
                     } else if let ArrowFunctionBody::FunctionBody(block) = &callback.body {
                         walker.walk_statements(&block.statements);
                     }
@@ -101,7 +119,13 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
             }
         }
     }
-    walk::walk_arguments(walker, &call.arguments);
+    for arg in &call.arguments {
+        if let Some(expr) = arg.as_expression() {
+            walker.visit_quiet(expr);
+        } else {
+            walker.visit_argument(arg);
+        }
+    }
 }
 
 pub(super) fn bind_import(
@@ -140,4 +164,37 @@ pub(super) fn bind_import(
         }
     }
     true
+}
+
+impl<'a> BodyWalker<'a, '_> {
+    pub(super) fn visit_quiet(&mut self, expr: &Expression<'a>) {
+        if let Some(MemberExpression::StaticMemberExpression(member)) = expr.get_member_expr() {
+            self.visit_quiet(&member.object);
+            return;
+        }
+        match unwrap_ts_wrappers(expr) {
+            Expression::Identifier(_) => {}
+            Expression::LogicalExpression(l) => {
+                self.visit_quiet(&l.left);
+                self.visit_quiet(&l.right);
+            }
+            Expression::ObjectExpression(obj) => {
+                for prop in &obj.properties {
+                    match prop {
+                        ObjectPropertyKind::ObjectProperty(p) if !p.key.is_computed() => {
+                            self.visit_quiet(&p.value);
+                        }
+                        ObjectPropertyKind::SpreadProperty(p) => self.visit_quiet(&p.argument),
+                        _ => self.visit_object_property_kind(prop),
+                    }
+                }
+            }
+            Expression::ConditionalExpression(c) => {
+                self.visit_quiet(&c.test);
+                self.visit_quiet(&c.consequent);
+                self.visit_quiet(&c.alternate);
+            }
+            _ => self.visit_expression(expr),
+        }
+    }
 }

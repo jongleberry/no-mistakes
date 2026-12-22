@@ -2,7 +2,7 @@ use super::body::{BodyWalker, ScopeBinding, TrackedBinding};
 use super::model::ExecutorOrigin;
 use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{BindingPattern, ChainElement, Expression, LogicalOperator};
+use oxc_ast::ast::{BindingPattern, Expression, LogicalOperator, MemberExpression};
 
 fn tracked(origin: ExecutorOrigin) -> ScopeBinding {
     ScopeBinding::Tracked(TrackedBinding {
@@ -79,19 +79,24 @@ pub(super) fn resolve_tracked_expr(
     walker: &BodyWalker<'_, '_>,
     expr: &Expression<'_>,
 ) -> Option<TrackedBinding> {
+    if let Some(MemberExpression::StaticMemberExpression(member)) = expr.get_member_expr() {
+        let base = resolve_tracked_expr(walker, &member.object)?;
+        let (origin, callable_only) = base
+            .origin
+            .member(member.property.name.as_str(), base.callable_only)?;
+        return Some(TrackedBinding {
+            origin,
+            callable_only,
+        });
+    }
     match unwrap_ts_wrappers(expr) {
         Expression::Identifier(id) => walker.lookup_tracked(id.name.as_str()).cloned(),
-        Expression::StaticMemberExpression(member) if !member.optional => {
-            let base = resolve_tracked_expr(walker, &member.object)?;
-            let (origin, callable_only) = base
-                .origin
-                .member(member.property.name.as_str(), base.callable_only)?;
-            Some(TrackedBinding {
-                origin,
-                callable_only,
-            })
-        }
-        Expression::LogicalExpression(choice) if choice.operator == LogicalOperator::Coalesce => {
+        Expression::LogicalExpression(choice)
+            if matches!(
+                choice.operator,
+                LogicalOperator::Coalesce | LogicalOperator::Or
+            ) =>
+        {
             let Expression::Identifier(fallback) = unwrap_ts_wrappers(&choice.right) else {
                 return None;
             };
@@ -103,24 +108,7 @@ pub(super) fn resolve_tracked_expr(
             {
                 return None;
             }
-            if let Some(binding) = resolve_tracked_expr(walker, &choice.left) {
-                return Some(binding);
-            }
-            let Expression::ChainExpression(chain) = unwrap_ts_wrappers(&choice.left) else {
-                return None;
-            };
-            let ChainElement::StaticMemberExpression(member) = &chain.expression else {
-                return None;
-            };
-            let base = resolve_tracked_expr(walker, &member.object)?;
-            let (ExecutorOrigin::Param(index) | ExecutorOrigin::Rest(index, _)) = base.origin
-            else {
-                return None;
-            };
-            Some(TrackedBinding {
-                origin: ExecutorOrigin::ParamProp(index, member.property.name.to_string()),
-                callable_only: true,
-            })
+            resolve_tracked_expr(walker, &choice.left)
         }
         Expression::CallExpression(call) if !call.optional => resolve_tracked_bind(walker, call),
         _ => None,
@@ -155,14 +143,10 @@ impl<'a> BodyWalker<'a, '_> {
         match pattern {
             BindingPattern::BindingIdentifier(id) => {
                 if let Expression::ObjectExpression(obj) = init {
-                    if let Some((key, binding)) = super::body_options::property(self, obj) {
-                        self.bind_in_scope(
-                            id.name.to_string(),
-                            ScopeBinding::Options(key, binding),
-                        );
-                    } else {
+                    let Some(fields) = super::body_options::properties(self, obj) else {
                         return false;
-                    }
+                    };
+                    self.bind_in_scope(id.name.to_string(), ScopeBinding::Options(fields));
                     return true;
                 }
                 let Some(tracked) = resolve_tracked_expr(self, init) else {

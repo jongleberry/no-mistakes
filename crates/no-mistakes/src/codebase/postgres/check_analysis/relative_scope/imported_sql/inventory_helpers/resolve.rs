@@ -66,7 +66,7 @@ pub(super) fn walk_helper(
         let recorded = matches!(effect, InventoryEffect::ForwardCall { call_span, .. }
             if super::recorded_call(embedded,*call_span)
                 .is_some_and(|call| !call.lock_helper_origin));
-        let resolution = effect.resolve_for_slot(slot, recorded, &embedded.inventory_helpers);
+        let resolution = effect.resolve_for_slot(slot, recorded);
         let span = match effect {
             InventoryEffect::ForwardCall { call_span, .. }
             | InventoryEffect::DirectSql { call_span, .. }

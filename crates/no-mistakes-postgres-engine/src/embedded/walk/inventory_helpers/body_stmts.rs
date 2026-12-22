@@ -112,7 +112,7 @@ impl<'a> BodyWalker<'a, '_> {
         self.push_scope();
         self.walk_params_and_shadow(&arrow.params);
         if let Some(expr) = arrow.body.as_expression() {
-            self.visit_expression(expr);
+            self.visit_quiet(expr);
         } else if let ArrowFunctionBody::FunctionBody(block) = &arrow.body {
             self.walk_statements(&block.statements);
         }

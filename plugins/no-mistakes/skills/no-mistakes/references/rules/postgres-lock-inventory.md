@@ -89,10 +89,12 @@ be resolved. Passing it to an opaque method such as `adapter.lock(query)`
 also produces one gap. Missing or excluded helpers with unknown effects
 report at the nearest in-scope call.
 
-Testing an option, reading a sibling field, returning a handle or calling
-transaction controls such as `commit()` does not execute SQL. The inventory
+An unrecognized use of a tracked transaction produces a gap at that use.
+Examples include `let run = tx.query`, `new Repo(tx)` and `tx.execute(sql)`.
+Truth, null, `typeof` and `in` tests, sibling option fields, returning the
+handle or options, and no-argument controls such as `commit()` are quiet. The inventory
 follows a transaction through options objects, object spreads and a fallback
-such as `options.query ?? write`. Passing it to a function imported from
+such as `options.query ?? write` or `tx.query || write`. Passing it to a function imported from
 `importSpecifier` does not by itself add a gap. The rule trusts that library
 boundary and does not inspect the library's implementation. Queries in a
 visible transaction callback still count.

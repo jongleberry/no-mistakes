@@ -10,10 +10,86 @@ use oxc_ast::ast::{
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 
+use oxc_ast::ast::{BinaryOperator, Expression, UnaryOperator};
+use oxc_span::GetSpan;
+
 impl<'a> Visit<'a> for BodyWalker<'a, '_> {
     fn visit_ts_type(&mut self, _: &TSType<'a>) {}
 
+    fn visit_expression(&mut self, expr: &Expression<'a>) {
+        match expr {
+            Expression::UnaryExpression(u)
+                if matches!(
+                    u.operator,
+                    UnaryOperator::LogicalNot | UnaryOperator::Typeof
+                ) =>
+            {
+                self.visit_quiet(&u.argument);
+            }
+            Expression::BinaryExpression(b)
+                if b.operator == BinaryOperator::In
+                    || (b.operator.is_equality()
+                        && (b.left.is_null_or_undefined() || b.right.is_null_or_undefined())) =>
+            {
+                self.visit_quiet(&b.left);
+                self.visit_quiet(&b.right);
+            }
+            Expression::ConditionalExpression(c) => {
+                self.visit_quiet(&c.test);
+                self.visit_expression(&c.consequent);
+                self.visit_expression(&c.alternate);
+            }
+            Expression::LogicalExpression(l)
+                if l.operator == oxc_ast::ast::LogicalOperator::And =>
+            {
+                self.visit_quiet(&l.left);
+                self.visit_expression(&l.right);
+            }
+            Expression::Identifier(_)
+            | Expression::StaticMemberExpression(_)
+            | Expression::ChainExpression(_) => {
+                if let Some(binding) = resolve_tracked_expr(self, expr) {
+                    self.mark_unresolved(binding.origin, expr.span());
+                } else {
+                    walk::walk_expression(self, expr);
+                }
+            }
+            _ => walk::walk_expression(self, expr),
+        }
+    }
+
+    fn visit_return_statement(&mut self, stmt: &oxc_ast::ast::ReturnStatement<'a>) {
+        if let Some(expr) = &stmt.argument {
+            self.visit_quiet(expr);
+        }
+    }
+
+    fn visit_while_statement(&mut self, stmt: &oxc_ast::ast::WhileStatement<'a>) {
+        self.visit_quiet(&stmt.test);
+        self.visit_statement(&stmt.body);
+    }
+
+    fn visit_do_while_statement(&mut self, stmt: &oxc_ast::ast::DoWhileStatement<'a>) {
+        self.visit_statement(&stmt.body);
+        self.visit_quiet(&stmt.test);
+    }
+
+    fn visit_if_statement(&mut self, stmt: &oxc_ast::ast::IfStatement<'a>) {
+        self.visit_quiet(&stmt.test);
+        self.visit_statement(&stmt.consequent);
+        if let Some(alt) = &stmt.alternate {
+            self.visit_statement(alt);
+        }
+    }
+
     fn visit_identifier_reference(&mut self, id: &oxc_ast::ast::IdentifierReference<'a>) {
+        if let Some(super::body::ScopeBinding::Options(fields)) =
+            self.lookup_binding(id.name.as_str()).cloned()
+        {
+            for (_, binding) in fields {
+                self.mark_unresolved(binding.origin, id.span);
+            }
+        }
         if let Some(binding @ super::body::ScopeBinding::Statement(_)) = self
             .scopes
             .iter_mut()
@@ -66,7 +142,7 @@ impl<'a> Visit<'a> for BodyWalker<'a, '_> {
             self.visit_for_statement_init(init);
         }
         if let Some(test) = &stmt.test {
-            self.visit_expression(test);
+            self.visit_quiet(test);
         }
         if let Some(update) = &stmt.update {
             self.visit_expression(update);

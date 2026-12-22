@@ -8,27 +8,48 @@ use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_ast_visit::Visit;
 
 pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<'a>) {
-    if let Some(tracked) = resolve_tracked_expr(walker, &call.callee) {
+    if call.arguments.is_empty() {
+        if let Some(oxc_ast::ast::MemberExpression::StaticMemberExpression(m)) =
+            call.callee.get_member_expr()
+        {
+            if m.property.name != "query" {
+                walker.visit_quiet(&m.object);
+                return;
+            }
+        }
+    }
+    let receiver = resolve_tracked_expr(walker, &call.callee);
+    if let Some(tracked) = &receiver {
+        if call.arguments.is_empty()
+            && matches!(&tracked.origin, ExecutorOrigin::ParamProp(_, key) if key != "query")
+        {
+            return;
+        }
         let span = (call.span.start, call.span.end);
         if let Some(first) = repeated_statement(walker, call, &tracked.origin) {
             walker.out.repeated.insert(span, first);
         }
         walker.helper.effects.push(InventoryEffect::DirectSql {
-            origin: tracked.origin,
+            origin: tracked.origin.clone(),
             call_span: span,
         });
     }
     if is_builtin_boolean_test(walker, call) {
+        if let Some(expr) = call.arguments[0].as_expression() {
+            walker.visit_quiet(expr);
+        }
         return;
     }
     let callee = resolve_helper_callee(walker, &call.callee);
     if let Some(import @ HelperCallee::Imported(..)) = &callee {
         walker.out.imports.insert(call.span.start, import.clone());
     }
-    if callee.as_ref().is_some_and(|c| {
-        c.library(walker.ctx.library)
-            && !matches!(c, HelperCallee::Name(name) if walker.ctx.executor_bindings.contains(name))
-    }) {
+    let library = callee
+        .as_ref()
+        .is_some_and(|c| c.library(walker.ctx.library));
+    if library
+        && !matches!(&callee, Some(HelperCallee::Name(name)) if walker.ctx.executor_bindings.contains(name))
+    {
         super::body_options::library_call(walker, call);
         return;
     }
@@ -57,16 +78,18 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpressi
             ) {
                 continue;
             }
-            if let Some(super::body::ScopeBinding::Options(key, binding)) =
+            if let Some(super::body::ScopeBinding::Options(fields)) =
                 walker.lookup_binding(id.name.as_str()).cloned()
             {
-                walker.helper.effects.push(InventoryEffect::ForwardCall {
-                    origin: binding.origin,
-                    call_span: (call.span.start, call.span.end),
-                    callee: callee.clone(),
-                    target_slot: ExecutorSlot::OptionProperty(index, key),
-                    passthrough_options: false,
-                });
+                for (key, binding) in fields {
+                    walker.helper.effects.push(InventoryEffect::ForwardCall {
+                        origin: binding.origin,
+                        call_span: (call.span.start, call.span.end),
+                        callee: callee.clone(),
+                        target_slot: ExecutorSlot::OptionProperty(index, key),
+                        passthrough_options: false,
+                    });
+                }
                 continue;
             }
         }
@@ -92,9 +115,13 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpressi
             walk_options_object(walker, obj, index, saw_spread, call, &callee);
             continue;
         }
-        walker.visit_expression(expr);
+        if library {
+            walker.visit_quiet(expr);
+        } else {
+            walker.visit_expression(expr);
+        }
     }
-    if callee.is_none() {
+    if receiver.is_none() && callee.is_none() {
         walker.visit_expression(&call.callee);
     }
 }
@@ -103,12 +130,6 @@ fn is_builtin_boolean_test(walker: &BodyWalker<'_, '_>, call: &CallExpression<'_
     matches!(unwrap_ts_wrappers(&call.callee), Expression::Identifier(id) if id.name == "Boolean")
         && walker.lookup_binding("Boolean").is_none()
         && call.arguments.len() == 1
-        && call
-            .arguments
-            .first()
-            .and_then(|arg| arg.as_expression())
-            .and_then(|expr| resolve_tracked_expr(walker, expr))
-            .is_some()
 }
 
 fn resolve_helper_callee(

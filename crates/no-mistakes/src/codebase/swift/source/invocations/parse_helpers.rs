@@ -160,3 +160,23 @@ pub(super) fn record_parameters(
         }
     }
 }
+
+pub(super) fn unique_local_scope(
+    base: String,
+    decls: &[super::types::SwiftCallableDecl],
+) -> String {
+    let existing = decls
+        .iter()
+        .filter(|d| {
+            d.canonical_scope == base
+                || d.canonical_scope
+                    .strip_prefix(&base)
+                    .is_some_and(|rest| rest.starts_with('#'))
+        })
+        .count();
+    if existing == 0 {
+        base
+    } else {
+        format!("{base}#{}", existing + 1)
+    }
+}

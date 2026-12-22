@@ -30,6 +30,7 @@ pub(crate) enum RustTypeRef {
     CallReturn {
         segments: Vec<String>,
         absolute: bool,
+        call_offset: usize,
     },
 }
 

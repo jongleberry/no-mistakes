@@ -82,3 +82,30 @@ pub(super) fn whole_value_pattern_ident(mut node: Node<'_>, source: &str) -> Opt
         }
     }
 }
+
+pub(super) fn is_std_expr_macro(name: &str) -> bool {
+    matches!(
+        name,
+        "assert"
+            | "assert_eq"
+            | "assert_ne"
+            | "debug_assert"
+            | "debug_assert_eq"
+            | "debug_assert_ne"
+            | "println"
+            | "eprintln"
+            | "print"
+            | "eprint"
+            | "format"
+            | "format_args"
+            | "write"
+            | "writeln"
+            | "panic"
+            | "todo"
+            | "unimplemented"
+            | "unreachable"
+            | "dbg"
+            | "vec"
+            | "matches"
+    )
+}

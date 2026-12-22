@@ -118,7 +118,11 @@ pub(super) fn infer_expr_type_ref(node: Node<'_>, source: &str) -> Option<RustTy
                 return None;
             }
             let (segments, absolute) = extract_path_segments(func, source);
-            (!segments.is_empty()).then_some(RustTypeRef::CallReturn { segments, absolute })
+            (!segments.is_empty()).then_some(RustTypeRef::CallReturn {
+                segments,
+                absolute,
+                call_offset: node.start_byte(),
+            })
         }
         "parenthesized_expression" => infer_expr_type_ref(node.named_child(0)?, source),
         _ => None,

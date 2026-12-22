@@ -39,7 +39,10 @@ fn scope_contains(ancestor: &str, scope: &str) -> bool {
     let Some(rest) = scope.strip_prefix(ancestor) else {
         return false;
     };
-    rest.starts_with("::") || rest.starts_with('.') || rest.starts_with('/')
+    rest.starts_with("::")
+        || rest.starts_with('.')
+        || rest.starts_with('/')
+        || rest.starts_with('#')
 }
 
 /// Collect top-most `ERROR` and `MISSING` recovery ranges from a tree-sitter tree.

@@ -5,6 +5,19 @@ use super::types::{SwiftLocalBinding, SwiftLocalKind};
 use tree_sitter::Node;
 
 impl WalkCtx<'_> {
+    pub(super) fn walk_expr_stmt(&mut self, node: Node<'_>) {
+        let prev_in = std::mem::replace(&mut self.in_expr_block, true);
+        match node.kind() {
+            "if_statement" => self.walk_if_statement(node),
+            "guard_statement" => self.walk_guard_statement(node),
+            "while_statement" => self.walk_while_statement(node),
+            "for_statement" => self.walk_for_statement(node),
+            "switch_entry" => self.walk_switch_entry(node),
+            _ => self.walk_catch_block(node),
+        }
+        self.in_expr_block = prev_in;
+    }
+
     pub(super) fn walk_while_statement(&mut self, node: Node<'_>) {
         self.walk_condition_stmt(node, false);
     }

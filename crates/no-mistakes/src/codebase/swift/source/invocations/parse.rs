@@ -1,5 +1,6 @@
 use super::parse_helpers::{
     clean_ident, extract_type_name, record_import, record_parameters, record_typealias,
+    unique_local_scope,
 };
 use super::parse_nav::{extract_call_kind, record_property, swift_node_scope};
 use super::types::{
@@ -20,6 +21,7 @@ pub(crate) fn extract_swift_invocations(tree: &Tree, source: &str) -> SwiftFileI
         types: Vec::new(),
         caller_scope: None,
         block_id: 0,
+        in_expr_block: false,
         out: &mut out,
     };
     ctx.walk(tree.root_node());
@@ -31,6 +33,7 @@ pub(super) struct WalkCtx<'a> {
     types: Vec<String>,
     caller_scope: Option<String>,
     pub(super) block_id: usize,
+    pub(super) in_expr_block: bool,
     pub(super) out: &'a mut SwiftFileInvocations,
 }
 
@@ -47,13 +50,24 @@ impl WalkCtx<'_> {
         (!self.types.is_empty()).then(|| self.types.join("."))
     }
 
-    fn canonical_scope(&self, name: &str) -> String {
-        if let Some(caller) = &self.caller_scope {
-            return format!("{caller}.{name}");
-        }
-        match self.current_type() {
-            Some(ty) => format!("{ty}.{name}"),
-            None => name.to_string(),
+    fn canonical_scope(&self, name: &str, is_local_fn: bool) -> String {
+        let leaf = if is_local_fn {
+            format!("{name}#b{}", self.block_id)
+        } else {
+            name.to_string()
+        };
+        let base = if let Some(caller) = &self.caller_scope {
+            format!("{caller}.{leaf}")
+        } else {
+            match self.current_type() {
+                Some(ty) => format!("{ty}.{leaf}"),
+                None => leaf,
+            }
+        };
+        if is_local_fn {
+            unique_local_scope(base, &self.out.decls)
+        } else {
+            base
         }
     }
 
@@ -76,22 +90,24 @@ impl WalkCtx<'_> {
                     &mut self.out.locals,
                 );
             }
-            "if_statement" => self.walk_if_statement(node),
-            "guard_statement" => self.walk_guard_statement(node),
-            "while_statement" => self.walk_while_statement(node),
-            "for_statement" => self.walk_for_statement(node),
-            "switch_entry" => self.walk_switch_entry(node),
-            "catch_block" => self.walk_catch_block(node),
+            "if_statement" | "guard_statement" | "while_statement" | "for_statement"
+            | "switch_entry" | "catch_block" => self.walk_expr_stmt(node),
             "function_body" | "statements" | "do_statement" => {
-                let prev = self.push_block();
+                let (prev, prev_in) = (
+                    self.push_block(),
+                    std::mem::replace(&mut self.in_expr_block, true),
+                );
                 self.walk_children(node);
-                self.block_id = prev;
+                (self.block_id, self.in_expr_block) = (prev, prev_in);
             }
             "lambda_literal" => {
-                let prev = self.push_block();
+                let (prev, prev_in) = (
+                    self.push_block(),
+                    std::mem::replace(&mut self.in_expr_block, true),
+                );
                 record_parameters(node, self.source, self.block_id, &mut self.out.locals);
                 self.walk_children(node);
-                self.block_id = prev;
+                (self.block_id, self.in_expr_block) = (prev, prev_in);
             }
             "call_expression" => {
                 self.record_call(node);
@@ -138,8 +154,9 @@ impl WalkCtx<'_> {
         if name.is_empty() {
             return;
         }
-        let scope = self.canonical_scope(&name);
-        if self.caller_scope.is_some() && !is_init {
+        let is_local_fn = (self.caller_scope.is_some() || self.in_expr_block) && !is_init;
+        let scope = self.canonical_scope(&name, is_local_fn);
+        if is_local_fn {
             self.out.locals.push(SwiftLocalBinding {
                 block_id: self.block_id,
                 name: name.clone(),
@@ -151,11 +168,7 @@ impl WalkCtx<'_> {
             });
         }
         self.out.decls.push(SwiftCallableDecl {
-            owner_type: self
-                .caller_scope
-                .is_none()
-                .then(|| self.current_type())
-                .flatten(),
+            owner_type: (!is_local_fn).then(|| self.current_type()).flatten(),
             name,
             canonical_scope: scope.clone(),
             is_init,

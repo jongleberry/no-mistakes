@@ -64,16 +64,16 @@ impl RawSqlVisitor<'_, '_> {
             self.in_exempt_args = prev;
             return;
         }
-        self.in_exempt_args = prev;
         let use_raw = is_unshadowed_string_raw(&tagged.tag, self.scoping);
         let mut text = String::new();
         append_template_text(&tagged.quasi, use_raw, &mut text, &mut 0);
-        if !self.in_exempt_args && self.check_candidate(&text, tagged.span) {
-            return;
+        self.in_exempt_args = prev && use_raw;
+        if self.in_exempt_args || !self.check_candidate(&text, tagged.span) {
+            for inner in &tagged.quasi.expressions {
+                self.visit_expression(inner);
+            }
         }
-        for inner in &tagged.quasi.expressions {
-            self.visit_expression(inner);
-        }
+        self.in_exempt_args = prev;
     }
 
     fn visit_addition(&mut self, expr: &Expression<'_>, span: Span) {

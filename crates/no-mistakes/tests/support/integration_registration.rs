@@ -73,3 +73,60 @@ impl Walker {
         Ok(())
     }
 }
+
+pub(super) fn undeclared_suite_files(
+    root: &Path,
+    declared_targets: &[PathBuf],
+) -> Result<Vec<String>, String> {
+    let root = root.canonicalize().map_err(|error| error.to_string())?;
+    let declared: BTreeSet<PathBuf> = declared_targets
+        .iter()
+        .map(|path| {
+            path.canonicalize()
+                .map_err(|error| format!("{}: {error}", path.display()))
+        })
+        .collect::<Result<_, _>>()?;
+    let mut undeclared = Vec::new();
+    collect_undeclared_suite_files(&root, &root, &declared, &mut undeclared)?;
+    undeclared.sort();
+    Ok(undeclared)
+}
+
+fn collect_undeclared_suite_files(
+    root: &Path,
+    dir: &Path,
+    declared: &BTreeSet<PathBuf>,
+    undeclared: &mut Vec<String>,
+) -> Result<(), String> {
+    for entry in std::fs::read_dir(dir).map_err(|error| format!("{}: {error}", dir.display()))? {
+        let path = entry.map_err(|error| error.to_string())?.path();
+        if path.is_dir() {
+            collect_undeclared_suite_files(root, &path, declared, undeclared)?;
+            continue;
+        }
+        if path
+            .extension()
+            .is_some_and(|extension| extension == "snap")
+        {
+            continue;
+        }
+        let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+            continue;
+        };
+        if !name.starts_with("suite_") {
+            continue;
+        }
+        let canonical = path
+            .canonicalize()
+            .map_err(|error| format!("{}: {error}", path.display()))?;
+        if !declared.contains(&canonical) {
+            let relative = canonical
+                .strip_prefix(root)
+                .map_err(|error| error.to_string())?
+                .to_string_lossy()
+                .replace('\\', "/");
+            undeclared.push(relative);
+        }
+    }
+    Ok(())
+}

@@ -132,3 +132,10 @@ fn jest_extglob_reinclude_after_negation_keeps_tests_jest_runs() {
         vec!["src/shared.js", "test-fixtures/keep.test.js"]
     );
 }
+
+#[test]
+fn jest_narrowed_roots_reinclude_naming_root_directory_keeps_test() {
+    let plan = run_plan("jest-test-match-roots-reinclude", "src/shared.js");
+    assert_eq!(selected(&plan), vec!["src/sub/keep.test.js"]);
+    assert_eq!(plan["fallback_triggered"], false);
+}

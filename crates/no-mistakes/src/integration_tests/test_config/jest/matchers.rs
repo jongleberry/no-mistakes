@@ -152,9 +152,7 @@ fn build_exclude_globs(
         })
         .collect::<Vec<_>>();
     let ordered_test_match = compile_ordered_test_match(
-        scope.root,
         scope.effective_root_dir,
-        scope.effective_roots,
         options.test_match.as_deref(),
         options.test_match_has_dynamic,
         &mut compiler.warnings,
@@ -180,12 +178,12 @@ fn build_exclude_globs(
             {
                 return Some(literal_path_glob(&rel));
             }
+            let full = slash_path(path);
             if let Some(ordered) = ordered_test_match.as_ref() {
-                if !regex_matched_rels.contains(&rel) && !ordered.is_match(&rel) {
+                if !regex_matched_rels.contains(&rel) && !ordered.is_match(&full) {
                     return Some(literal_path_glob(&rel));
                 }
             }
-            let full = slash_path(path);
             regexes
                 .iter()
                 .any(|regex| regex.find(&full).is_some())

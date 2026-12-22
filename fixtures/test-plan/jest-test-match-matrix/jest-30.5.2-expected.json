@@ -13,9 +13,30 @@
         "root.test.js",
         "src/.dot.test.js",
         "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "src/t1.test.js",
         "src/t2.test.js",
         "src/t3.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js"
+      ]
+    },
+    {
+      "name": "question_mark_wildcard_negation",
+      "testMatch": [
+        "**/*.test.js",
+        "!**/src/t?.test.js"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "test-fixtures/drop.test.js",
         "test-fixtures/keep.test.js"
       ]
@@ -33,6 +54,8 @@
         "root.test.js",
         "src/.dot.test.js",
         "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "src/t1.test.js",
         "src/t2.test.js",
         "src/t3.test.js",
@@ -54,6 +77,8 @@
         "root.test.js",
         "src/.dot.test.js",
         "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "src/t1.test.js",
         "src/t2.test.js",
         "src/t3.test.js",
@@ -73,6 +98,8 @@
         "root.test.js",
         "src/.dot.test.js",
         "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "src/t1.test.js",
         "src/t2.test.js",
         "src/t3.test.js",
@@ -93,11 +120,39 @@
         "root.test.js",
         "src/.dot.test.js",
         "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "src/t1.test.js",
         "src/t2.test.js",
         "src/t3.test.js",
         "test-fixtures/drop.test.js",
         "test-fixtures/keep.test.js"
+      ]
+    },
+    {
+      "name": "bare_group_alternation_reinclude",
+      "testMatch": [
+        "**/*.js",
+        "!**/test-fixtures/**",
+        "**/test-fixtures/*.(test|spec).js"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/Case.Test.js",
+        "src/app.test.js",
+        "src/shared.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js",
+        "test-fixtures/spec.spec.js"
       ]
     },
     {
@@ -116,6 +171,8 @@
         "src/Case.Test.js",
         "src/app.test.js",
         "src/shared.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "src/t1.test.js",
         "src/t2.test.js",
         "src/t3.test.js",
@@ -139,6 +196,114 @@
         "src/Case.Test.js",
         "src/app.test.js",
         "src/shared.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "extglob_plus_reinclude",
+      "testMatch": [
+        "**/*.test.js",
+        "!**/src/t*.test.js",
+        "**/src/t+([12]).test.js"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "test-fixtures/drop.test.js",
+        "test-fixtures/keep.test.js"
+      ]
+    },
+    {
+      "name": "dollar_char_in_pattern",
+      "testMatch": [
+        "**/*.test.js",
+        "!**/test-fixtures/**",
+        "**/test-fixtures/keep$?.test.js"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "caret_char_in_pattern",
+      "testMatch": [
+        "**/*.test.js",
+        "!**/test-fixtures/**",
+        "^**/test-fixtures/keep.test.js"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "quote_char_in_pattern",
+      "testMatch": [
+        "**/*.test.js",
+        "!**/test-fixtures/**",
+        "**/test-fixtures/'keep'.test.js"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "hash_comment_leading_pattern",
+      "testMatch": [
+        "**/*.test.js",
+        "!**/test-fixtures/**",
+        "#**/test-fixtures/keep.test.js"
+      ],
+      "jest_selected": [
+        ".hidden/secret.test.js",
+        "e2e/nested/deep.test.js",
+        "e2e/top.test.js",
+        "root.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "src/t1.test.js",
         "src/t2.test.js",
         "src/t3.test.js"
@@ -157,6 +322,8 @@
         "root.test.js",
         "src/.dot.test.js",
         "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "src/t3.test.js",
         "test-fixtures/drop.test.js",
         "test-fixtures/keep.test.js"
@@ -176,6 +343,8 @@
         "root.test.js",
         "src/.dot.test.js",
         "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "src/t1.test.js",
         "src/t2.test.js",
         "test-fixtures/drop.test.js",
@@ -196,6 +365,8 @@
         "root.test.js",
         "src/.dot.test.js",
         "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "src/t1.test.js",
         "src/t2.test.js",
         "src/t3.test.js",
@@ -216,6 +387,8 @@
         "root.test.js",
         "src/.dot.test.js",
         "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "src/t3.test.js",
         "test-fixtures/drop.test.js",
         "test-fixtures/keep.test.js"
@@ -234,6 +407,8 @@
         "root.test.js",
         "src/.dot.test.js",
         "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "src/t1.test.js",
         "src/t2.test.js",
         "test-fixtures/drop.test.js",
@@ -254,6 +429,8 @@
         "root.test.js",
         "src/.dot.test.js",
         "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "src/t1.test.js",
         "src/t2.test.js",
         "src/t3.test.js",
@@ -275,6 +452,8 @@
         "root.test.js",
         "src/.dot.test.js",
         "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "src/t1.test.js",
         "src/t2.test.js",
         "src/t3.test.js",
@@ -293,6 +472,8 @@
         "root.test.js",
         "src/.dot.test.js",
         "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "src/t1.test.js",
         "src/t2.test.js",
         "src/t3.test.js",
@@ -312,6 +493,8 @@
         "root.test.js",
         "src/.dot.test.js",
         "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "src/t1.test.js",
         "src/t2.test.js",
         "src/t3.test.js",
@@ -331,6 +514,8 @@
         "e2e/top.test.js",
         "root.test.js",
         "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "src/t1.test.js",
         "src/t2.test.js",
         "src/t3.test.js",
@@ -352,6 +537,8 @@
         "root.test.js",
         "src/.dot.test.js",
         "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "src/t1.test.js",
         "src/t2.test.js",
         "src/t3.test.js",
@@ -372,6 +559,8 @@
         "src/Case.Test.js",
         "src/app.test.js",
         "src/shared.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "src/t1.test.js",
         "src/t2.test.js",
         "src/t3.test.js"
@@ -391,6 +580,8 @@
         "src/.dot.test.js",
         "src/Case.Test.js",
         "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "src/t1.test.js",
         "src/t2.test.js",
         "src/t3.test.js",
@@ -411,6 +602,8 @@
         "root.test.js",
         "src/.dot.test.js",
         "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "src/t1.test.js",
         "src/t2.test.js",
         "src/t3.test.js",
@@ -431,11 +624,82 @@
         "root.test.js",
         "src/.dot.test.js",
         "src/app.test.js",
+        "src/sub/drop.test.js",
+        "src/sub/keep.test.js",
         "src/t1.test.js",
         "src/t2.test.js",
         "src/t3.test.js",
         "test-fixtures/drop.test.js",
         "test-fixtures/keep.test.js"
+      ]
+    },
+    {
+      "name": "narrowed_roots_reinclude_naming_root_dir",
+      "roots": [
+        "<rootDir>/src"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/sub/**",
+        "**/src/sub/keep.test.js"
+      ],
+      "jest_selected": [
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "narrowed_roots_reinclude_naming_parent_of_root",
+      "roots": [
+        "<rootDir>/src/sub"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/sub/**",
+        "**/src/sub/keep.test.js"
+      ],
+      "jest_selected": [
+        "src/sub/keep.test.js"
+      ]
+    },
+    {
+      "name": "two_roots_with_negation_and_reinclude",
+      "roots": [
+        "<rootDir>/src",
+        "<rootDir>/e2e"
+      ],
+      "testMatch": [
+        "**/*.test.js",
+        "!**/e2e/*.test.js",
+        "!**/sub/**",
+        "**/src/sub/keep.test.js"
+      ],
+      "jest_selected": [
+        "e2e/nested/deep.test.js",
+        "src/.dot.test.js",
+        "src/app.test.js",
+        "src/sub/keep.test.js",
+        "src/t1.test.js",
+        "src/t2.test.js",
+        "src/t3.test.js"
+      ]
+    },
+    {
+      "name": "root_outside_root_dir_with_negation",
+      "rootDir": "src",
+      "roots": [
+        "<rootDir>/../e2e"
+      ],
+      "testMatch": [
+        "<rootDir>/../e2e/**/*.test.js",
+        "!**/e2e/*.test.js"
+      ],
+      "jest_selected": [
+        "e2e/nested/deep.test.js"
       ]
     }
   ]

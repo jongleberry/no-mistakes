@@ -1,7 +1,10 @@
+use super::mapper::slash_path;
 use super::test_match_syntax::{
-    build_literal_separator_globset, has_unsupported_glob_syntax, is_applicable_jest_negation,
+    build_literal_separator_globset, glob_escape_literal, is_applicable_jest_negation,
+    is_supported_ordered_glob,
 };
 use crate::codebase::playwright_facts::test_patterns::PatternWarning;
+use crate::codebase::ts_resolver::normalize_path;
 use crate::integration_tests::project_config::{build_globset, prefix_globs};
 use globset::GlobSet;
 use std::path::{Path, PathBuf};
@@ -12,10 +15,12 @@ pub(super) struct OrderedTestMatch {
 }
 
 impl OrderedTestMatch {
-    pub(super) fn is_match(&self, rel: &str) -> bool {
+    /// Matches against the normalized full slash path (as Jest's micromatch does).
+    pub(super) fn is_match(&self, full_slash_path: &str) -> bool {
+        let target = full_slash_path.trim_start_matches('/');
         let mut matched = !self.has_positive;
         for (is_negated, set) in &self.rules {
-            if set.is_match(rel) {
+            if set.is_match(target) {
                 matched = !*is_negated;
             }
         }
@@ -36,19 +41,28 @@ pub(super) fn expand_test_match_pattern(
             .collect();
     }
     if let Some(rest) = raw.strip_prefix("<rootDir>/") {
-        if rest.starts_with("**/") {
-            return effective_roots
+        let (base, tail) = resolve_root_dir_relative(effective_root_dir, rest);
+        if tail.starts_with("**/") {
+            let mut out: Vec<String> = effective_roots
                 .iter()
-                .flat_map(|dir| prefix_globs(root, dir, &[rest.to_string()]))
+                .flat_map(|dir| prefix_globs(root, dir, &[tail.to_string()]))
                 .collect();
+            if tail[3..].contains('/') {
+                out.push(tail.to_string());
+            }
+            return out;
         }
-        return prefix_globs(root, effective_root_dir, &[rest.to_string()]);
+        return prefix_globs(root, &base, &[tail.to_string()]);
     }
     let normalized = raw.strip_prefix("./").unwrap_or(raw).to_string();
-    effective_roots
+    let mut out: Vec<String> = effective_roots
         .iter()
         .flat_map(|dir| prefix_globs(root, dir, std::slice::from_ref(&normalized)))
-        .collect()
+        .collect();
+    if normalized.starts_with("**/") && normalized[3..].contains('/') {
+        out.push(normalized);
+    }
+    out
 }
 
 pub(super) fn build_test_match_include_globs(
@@ -84,9 +98,7 @@ pub(super) fn build_test_match_include_globs(
 }
 
 pub(super) fn compile_ordered_test_match(
-    root: &Path,
     effective_root_dir: &Path,
-    effective_roots: &[PathBuf],
     patterns: Option<&[String]>,
     has_dynamic: bool,
     warnings: &mut Vec<PatternWarning>,
@@ -117,15 +129,23 @@ pub(super) fn compile_ordered_test_match(
             push_warning(warnings, config_path, raw);
             continue;
         }
-        if has_unsupported_glob_syntax(inner) {
+        let syntax_target = if !is_negated {
+            inner
+                .strip_prefix("<rootDir>/")
+                .or_else(|| (inner == "<rootDir>").then_some(""))
+                .unwrap_or(inner)
+        } else {
+            inner
+        };
+        if !syntax_target.is_empty() && !is_supported_ordered_glob(syntax_target) {
             push_warning(warnings, config_path, raw);
             if !is_negated {
                 return None;
             }
             continue;
         }
-        let expanded = expand_test_match_pattern(root, effective_root_dir, effective_roots, inner);
-        match build_literal_separator_globset(&expanded) {
+        let full_pattern = expand_full_path_pattern(effective_root_dir, is_negated, inner);
+        match build_literal_separator_globset(&[full_pattern]) {
             Ok(set) => rules.push((is_negated, set)),
             Err(_) => {
                 if !is_negated {
@@ -139,6 +159,30 @@ pub(super) fn compile_ordered_test_match(
         has_positive,
         rules,
     })
+}
+
+fn expand_full_path_pattern(effective_root_dir: &Path, is_negated: bool, inner: &str) -> String {
+    if !is_negated {
+        if inner == "<rootDir>" {
+            return glob_escape_literal(&slash_path(effective_root_dir));
+        }
+        if let Some(rest) = inner.strip_prefix("<rootDir>/") {
+            let (base, tail) = resolve_root_dir_relative(effective_root_dir, rest);
+            let escaped_base = glob_escape_literal(&slash_path(&base));
+            return format!("{escaped_base}/{tail}");
+        }
+    }
+    inner.to_string()
+}
+
+fn resolve_root_dir_relative<'a>(effective_root_dir: &Path, rest: &'a str) -> (PathBuf, &'a str) {
+    let mut base = effective_root_dir.to_path_buf();
+    let mut tail = rest;
+    while let Some(after) = tail.strip_prefix("../") {
+        base = normalize_path(&base.join(".."));
+        tail = after;
+    }
+    (base, tail)
 }
 
 fn push_warning(warnings: &mut Vec<PatternWarning>, path: &Path, raw: &str) {

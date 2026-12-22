@@ -1,7 +1,11 @@
 "use strict";
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
-const { isReassigned, resolveVariable, stableConstInitializer } = require("./async-target-bindings");
+const {
+  isReassigned,
+  resolveVariable,
+  stableConstInitializer,
+} = require("./async-target-bindings");
 const { logicalCall } = require("./module-mock-helpers");
 
 const WRAPPER_TYPES = new Set([

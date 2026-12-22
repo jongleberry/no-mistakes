@@ -95,7 +95,9 @@ module.exports = {
     }
     function isLauncherArg(id) {
       const slot = unwrapToCallArg(id);
-      return slot.parent?.type === "CallExpression" && resolveLauncherCall(slot.parent)?.argNode === slot;
+      return (
+        slot.parent?.type === "CallExpression" && resolveLauncherCall(slot.parent)?.argNode === slot
+      );
     }
     return {
       ...matcher.visitors,

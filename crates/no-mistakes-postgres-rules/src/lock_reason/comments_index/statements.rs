@@ -21,25 +21,30 @@ impl CommentIndex {
     }
 
     /// The last position a comment may start at for the lock at `offset` to
-    /// count it: the end of the innermost non-last sibling (match arm, branch,
-    /// argument, element) holding the lock, or of its line when the next
-    /// sibling starts on a later line. A reason that follows on the same line
-    /// belongs to the next sibling.
+    /// count it, from the non-last siblings (match arm, branch, argument,
+    /// element, field) that hold the lock and have a lock in a later sibling
+    /// of their group. A sibling with no lock after it takes a reason trailing
+    /// the statement. Otherwise the window ends at the sibling's separator when
+    /// the next sibling is on the same line (a reason after it belongs to
+    /// that sibling), or at the end of its line.
     pub(super) fn sibling_limit(&self, offset: u32) -> Option<(usize, usize)> {
-        let upto = self
-            .siblings
-            .partition_point(|&(start, ..)| start <= offset);
+        let upto = self.siblings.partition_point(|s| s.start <= offset);
         self.siblings[..upto]
             .iter()
-            .filter(|&&(_, end, _)| offset < end)
-            .map(|&(_, end, tight)| {
-                let end = self.position(end as usize);
-                if tight {
+            .filter(|s| offset < s.end && self.lock_between(s.end, s.reach))
+            .map(|s| {
+                let end = self.position(s.end as usize);
+                if s.tight {
                     end
                 } else {
                     (end.0, usize::MAX)
                 }
             })
             .min()
+    }
+
+    fn lock_between(&self, start: u32, end: u32) -> bool {
+        let first = self.lock_offsets.partition_point(|&lock| lock < start);
+        self.lock_offsets.get(first).is_some_and(|&lock| lock < end)
     }
 }

@@ -312,11 +312,14 @@ after the call: the body of a `match`, `if`, `for`, `while`, `loop` or
 plain block. A reason written inside the body never covers the header lock.
 The window also ends at the lock's own sibling when the statement holds several
 expressions: a `match` arm, an `if` or `else` branch, a tuple or array element,
-a call or method-call argument (a closure included) and a struct field. A
-reason on a later sibling never covers an earlier sibling's lock, and a reason
-on the same line after the comma belongs to the next sibling. A reason above the
-whole statement still covers every sibling, and the last sibling also takes a
-reason trailing the statement. Macro arguments are not parsed, so a call inside
+a call or method-call argument (a closure included) and a struct field. When a
+later sibling holds a lock, a reason on that later sibling never covers the
+earlier sibling's lock: a reason before the separating comma (or before `else`)
+belongs to the sibling it follows, and a reason on the same line after the comma
+belongs to the next sibling. A reason above the whole statement still covers
+every sibling. A reason trailing the statement covers the last sibling that
+holds a lock, so `with_timeout(lock_row(db), LIMIT); // lock-reason: ...` is
+accepted, but with two locks it covers only the later one. Macro arguments are not parsed, so a call inside
 a macro is not a lock site. `helpers` match direct and method calls by terminal
 name; a raw identifier (`r#lock_account_row`) matches `lock_account_row`.
 Dynamic SQL, a parse error or unprepared facts (`effort: low`) is reported as

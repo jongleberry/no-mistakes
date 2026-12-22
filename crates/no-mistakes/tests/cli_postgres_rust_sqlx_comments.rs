@@ -125,3 +125,26 @@ fn rust_sqlx_lock_reason_matches_raw_identifier_helpers_snapshot() {
         ]
     );
 }
+
+#[test]
+fn rust_sqlx_lock_reason_honors_reasons_around_the_separator_snapshot() {
+    let root = rules_path(
+        "postgres-lock-reason",
+        "fixture",
+        "rust-sqlx-reason-positions",
+    );
+    let report = assert_saved_fixture_report(
+        "postgres_lock_reason_rust_sqlx_reason_positions",
+        &[("reasons", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    // A reason before the comma, between `}` and `else`, or after the
+    // statement when no later sibling holds a lock is accepted. Reported: the
+    // reason after the comma (58), and the earlier lock when a trailing reason
+    // follows two locks (90, 96).
+    assert_eq!(
+        findings(&report["reasons"]),
+        [58, 90, 96].map(|line| ("src/positions.rs".into(), line, "helper".into()))
+    );
+}

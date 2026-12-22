@@ -21,6 +21,7 @@ impl CommentIndex {
         index.statements.clone_from(&syntax.statements);
         index.block_opens.clone_from(&syntax.block_opens);
         index.siblings.clone_from(&syntax.siblings);
+        index.lock_offsets = locks.offsets();
         index.call_ends = syntax
             .call_ends
             .iter()

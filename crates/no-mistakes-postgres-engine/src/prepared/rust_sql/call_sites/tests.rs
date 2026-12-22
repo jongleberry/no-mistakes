@@ -38,7 +38,7 @@ fn raw_identifiers_match_their_plain_names() {
 fn sibling_text(source: &str) -> Vec<(String, bool)> {
     siblings(&syn::parse_file(source).unwrap())
         .into_iter()
-        .map(|(start, end, tight)| (source[start as usize..end as usize].to_owned(), tight))
+        .map(|s| (source[s.start as usize..s.end as usize].to_owned(), s.tight))
         .collect()
 }
 
@@ -50,7 +50,11 @@ fn every_group_of_expressions_contributes_all_but_its_last() {
             "fn f() { match m { A => a(), B => b(), C => c() } }",
             "A => a()",
         ),
-        ("if else", "fn f() { if x { a() } else { b() } }", "{ a() }"),
+        (
+            "if else",
+            "fn f() { if x { a() } else { b() } }",
+            "{ a() } ",
+        ),
         ("tuple", "fn f() { (a(), b()); }", "a()"),
         ("array", "fn f() { [a(), b()]; }", "a()"),
         ("call arguments", "fn f() { g(a(), b()); }", "a()"),
@@ -68,7 +72,9 @@ fn every_group_of_expressions_contributes_all_but_its_last() {
     ];
     for (name, source, first) in cases {
         let found = sibling_text(source);
-        assert_eq!(found[0], (first.to_owned(), true), "{name}");
+        let (text, tight) = &found[0];
+        assert_eq!(text.trim_end(), first.trim_end(), "{name}");
+        assert!(tight, "{name}");
     }
     assert_eq!(
         sibling_text("fn f() { match m { A => a(), B => b(), C => c() } }").len(),
@@ -77,7 +83,16 @@ fn every_group_of_expressions_contributes_all_but_its_last() {
 }
 
 #[test]
-fn a_sibling_followed_on_a_later_line_is_not_tight() {
+fn a_tight_sibling_ends_at_its_separator() {
+    // The comma, or `else`, is kept so a reason before it still belongs here.
+    let found = sibling_text("fn f() { g(a() /* r */, b()); }");
+    assert_eq!(found, [("a() /* r */".to_owned(), true)]);
+    let found = sibling_text("fn f() { if x { a() } /* r */ else { b() } }");
+    assert_eq!(found, [("{ a() } /* r */ ".to_owned(), true)]);
+}
+
+#[test]
+fn a_sibling_followed_on_a_later_line_ends_at_its_expression() {
     let found = sibling_text("fn f() {\n    g(\n        a(),\n        b(),\n    );\n}");
     assert_eq!(found, [("a()".to_owned(), false)]);
 }

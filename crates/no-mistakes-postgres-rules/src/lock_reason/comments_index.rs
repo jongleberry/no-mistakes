@@ -36,6 +36,7 @@ pub struct CommentIndex {
     statements: Vec<(u32, u32)>,
     block_opens: Vec<u32>,
     siblings: Vec<no_mistakes_postgres_engine::prepared::rust_sql::call_sites::Sibling>,
+    lock_offsets: Vec<u32>,
 }
 
 impl CommentIndex {
@@ -65,6 +66,7 @@ impl CommentIndex {
             statements: Vec::new(),
             block_opens: Vec::new(),
             siblings: Vec::new(),
+            lock_offsets: Vec::new(),
         }
     }
 
@@ -122,6 +124,21 @@ impl CommentIndex {
 pub struct LockSites {
     pub calls: Vec<u32>,
     pub origins: Vec<(u32, u32)>,
+}
+
+impl LockSites {
+    /// Every lock offset, sorted.
+    fn offsets(&self) -> Vec<u32> {
+        let mut all: Vec<u32> = self
+            .calls
+            .iter()
+            .copied()
+            .chain(self.origins.iter().map(|&(_, offset)| offset))
+            .collect();
+        all.sort_unstable();
+        all.dedup();
+        all
+    }
 }
 
 pub struct TsComments<'a> {

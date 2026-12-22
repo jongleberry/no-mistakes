@@ -174,3 +174,26 @@ fn deeply_nested_local_actions_hit_the_analysis_depth_limit() {
     let result = unused_result(workflow, files);
     assert_eq!((result.0, result.1), (0, 1), "{result:?}");
 }
+
+#[test]
+fn external_programs_are_unseen_readers_in_composite_actions() {
+    for (var, script) in [
+        ("GH_TOKEN", "gh pr list"),
+        ("NODE_AUTH_TOKEN", "npm publish"),
+        ("CARGO_TERM_COLOR", "cargo build"),
+        ("AWS_REGION", "aws s3 ls"),
+    ] {
+        let action: &'static str = Box::leak(
+            format!(
+                "runs:\n  using: composite\n  steps:\n    - run: {script}\n      shell: bash\n"
+            )
+            .into_boxed_str(),
+        );
+        let files = MemoryFiles([(".github/actions/tool/action.yml", action)].into());
+        let workflow = format!(
+            "env:\n  {var}: value\njobs:\n  build:\n    steps:\n      - uses: ./.github/actions/tool\n"
+        );
+        let result = unused_result(&workflow, files);
+        assert_eq!((result.0, result.1), (0, 1), "{script}: {result:?}");
+    }
+}

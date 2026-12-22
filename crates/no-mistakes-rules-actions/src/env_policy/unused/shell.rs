@@ -4,9 +4,11 @@ use crate::download_integrity::words::{self, Word};
 mod builtins;
 mod heredoc;
 mod nested;
+mod visibility;
 use builtins::scan_variable_builtins;
 use heredoc::scan_heredoc_bodies;
 use nested::scan_shell_command;
+use visibility::{collect_functions, scan_visibility};
 
 pub(crate) fn scan_posix_script(script: &str, scan: &mut ScopeScan) {
     scan_nested(script, scan, 0);
@@ -32,10 +34,13 @@ fn scan_nested_impl(script: &str, scan: &mut ScopeScan, depth: usize) {
             "uses an arithmetic command, whose bare variable reads cannot be proven statically",
         );
     }
+    let functions = collect_functions(script);
     for command in &parsed.commands {
-        scan_interpreter(command, scan, depth);
+        let hidden = scan_interpreter(command, scan, depth);
         scan_variable_builtins(&command.words, scan);
-        scan_repository_runner(&command.words, scan);
+        if !hidden {
+            scan_visibility(command, scan, &functions);
+        }
         for word in &command.words {
             scan_word(word, scan);
         }
@@ -45,13 +50,13 @@ fn scan_nested_impl(script: &str, scan: &mut ScopeScan, depth: usize) {
     }
 }
 
-fn scan_interpreter(command: &words::Command, scan: &mut ScopeScan, depth: usize) {
+fn scan_interpreter(command: &words::Command, scan: &mut ScopeScan, depth: usize) -> bool {
     let Some((name, at)) = words::command_at(&command.words) else {
-        return;
+        return false;
     };
     if name == "eval" {
         scan.hide("invokes `eval`, whose runtime environment reads cannot be analyzed");
-        return;
+        return true;
     }
     if matches!(
         name.as_str(),
@@ -81,43 +86,9 @@ fn scan_interpreter(command: &words::Command, scan: &mut ScopeScan, depth: usize
         scan.hide(format!(
             "runs {kind} through `{interpreter}`, whose environment reads cannot be analyzed"
         ));
+        return true;
     }
-}
-
-fn scan_repository_runner(words: &[Word], scan: &mut ScopeScan) {
-    let Some((runner, at)) = words::command_at(words) else {
-        return;
-    };
-    let subcommand = match runner.as_str() {
-        "npm" | "pnpm" | "yarn" | "bun" => "run",
-        "deno" => "task",
-        _ => return,
-    };
-    let mut positional = None;
-    for (offset, word) in words[at + 1..].iter().enumerate() {
-        if word.text == "--" {
-            positional = words.get(at + offset + 2);
-            break;
-        }
-        if word.text.starts_with('-') && !word.expansion_may_split {
-            continue;
-        }
-        positional = Some(word);
-        break;
-    }
-    let Some(word) = positional else {
-        return;
-    };
-    if word.text == subcommand
-        || word.bare_expansion.is_some()
-        || word.quoted_expansion.is_some()
-        || word.expansion_may_split
-        || word.text.contains("${{")
-    {
-        scan.hide(format!(
-            "`{runner}` may execute repository-defined scripts outside the analyzed run block"
-        ));
-    }
+    false
 }
 
 fn scan_word(word: &Word, scan: &mut ScopeScan) {

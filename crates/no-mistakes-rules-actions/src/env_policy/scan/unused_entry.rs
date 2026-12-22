@@ -1,6 +1,13 @@
 use crate::env_policy::unused::ScopeScan;
 use crate::env_policy::UnusedPolicy;
 
+const SHELL_READ: &[&str] = &[
+    "BASH_ENV", "BASHOPTS", "CDPATH", "ENV", "GLOBIGNORE", "HISTCONTROL", "HISTFILE",
+    "HISTIGNORE", "HISTSIZE", "HOME", "IFS", "LANG", "LC_ALL", "LC_COLLATE", "LC_CTYPE",
+    "LC_MESSAGES", "LC_NUMERIC", "LC_TIME", "MAIL", "MAILCHECK", "MAILPATH", "OLDPWD", "PATH",
+    "PROMPT_COMMAND", "PS1", "PS2", "PS3", "PS4", "PWD", "SHELL", "SHELLOPTS", "TMOUT",
+];
+
 pub(super) fn message(
     rel: &str,
     scope: &str,
@@ -10,6 +17,9 @@ pub(super) fn message(
     shadowed: bool,
 ) -> Option<(String, bool)> {
     let (unused, scan) = unused.zip(scan)?;
+    if SHELL_READ.contains(&name) {
+        return None;
+    }
     if shadowed {
         return Some((
             format!(
@@ -31,7 +41,7 @@ pub(super) fn message(
     } else {
         Some((
             format!(
-                "{rel}: {scope} env `{name}` may be read by opaque or unanalyzable code in scope ({}), so it cannot be proven unused.",
+                "{rel}: {scope} env `{name}` may be read by opaque or unanalyzable code in scope ({}), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
                 scan.opaque.join("; ")
             ),
             true,

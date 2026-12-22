@@ -110,7 +110,7 @@ fn shell_runner_and_parameter_expansion_edges_are_unknown_or_readers() {
     }
     let source = workflow("UNUSED", "npm");
     let result = unused_result(&source, empty_files());
-    assert_eq!((result.0, result.1), (1, 0), "{result:?}");
+    assert_eq!((result.0, result.1), (0, 1), "{result:?}");
     let result = unused_result(&workflow("USED", "echo ${#USED}"), empty_files());
     assert_eq!(result.0, 0, "{result:?}");
     let result = unused_result(&workflow("USED", "echo $(echo hi)"), empty_files());
@@ -135,4 +135,56 @@ fn unquoted_heredoc_edge_expansions_are_classified() {
     let escaped = "jobs:\n  build:\n    env:\n      UNUSED: x\n    steps:\n      - run: |\n          cat <<EOF\n          \\$UNUSED\n          EOF\n";
     let result = unused_result(escaped, empty_files());
     assert_eq!((result.0, result.1), (1, 0), "{result:?}");
+}
+
+#[test]
+fn external_programs_are_unseen_readers_in_bash_steps() {
+    for (var, script) in [
+        ("GH_TOKEN", "gh pr list"),
+        ("NODE_AUTH_TOKEN", "npm publish"),
+        ("CARGO_TERM_COLOR", "cargo build"),
+        ("AWS_REGION", "aws s3 ls"),
+    ] {
+        let result = unused_result(&workflow(var, script), empty_files());
+        assert_eq!((result.0, result.1), (0, 1), "{script}: {result:?}");
+    }
+}
+
+#[test]
+fn external_programs_are_unseen_readers_through_wrappers_and_nesting() {
+    for script in [
+        "env gh pr list",
+        "sudo gh pr list",
+        "time gh pr list",
+        "command gh pr list",
+        "exec gh pr list",
+        "echo $(gh pr list)",
+        "gh pr list | cat",
+        "echo hi && gh pr list",
+        "if gh pr list; then echo hi; fi",
+    ] {
+        let result = unused_result(&workflow("GH_TOKEN", script), empty_files());
+        assert_eq!((result.0, result.1), (0, 1), "{script}: {result:?}");
+    }
+}
+
+#[test]
+fn shell_read_variables_are_never_unused() {
+    for var in ["BASH_ENV", "ENV", "PATH", "IFS", "HOME", "PS4", "SHELLOPTS"] {
+        let result = unused_result(&workflow(var, "echo ok"), empty_files());
+        assert_eq!((result.0, result.1), (0, 0), "{var}: {result:?}");
+    }
+}
+
+#[test]
+fn basic_tools_still_report_unused_and_shell_functions_are_visible() {
+    let control = "env:\n  UNUSED: x\njobs:\n  build:\n    steps:\n      - run: |\n          echo hi\n          cd sub\n          mkdir out\n";
+    let result = unused_result(control, empty_files());
+    assert_eq!((result.0, result.1), (1, 0), "{result:?}");
+    let clean = "env:\n  USED: x\njobs:\n  build:\n    steps:\n      - run: |\n          echo hi\n          cd sub\n          mkdir out\n          echo $USED\n";
+    let result = unused_result(clean, empty_files());
+    assert_eq!((result.0, result.1), (0, 0), "{result:?}");
+    let function = "env:\n  USED: x\njobs:\n  build:\n    steps:\n      - run: |\n          read_it() {\n            echo \"$USED\"\n          }\n          read_it\n";
+    let result = unused_result(function, empty_files());
+    assert_eq!((result.0, result.1), (0, 0), "{result:?}");
 }

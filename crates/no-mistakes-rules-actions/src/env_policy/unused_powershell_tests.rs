@@ -71,3 +71,34 @@ fn unused_powershell_parse_errors_are_unknown() {
     let result = pwsh_result("echo \"unterminated");
     assert_eq!((result.0, result.1), (0, 1), "{result:?}");
 }
+
+#[test]
+fn external_programs_are_unseen_readers_in_powershell_steps() {
+    for (var, script) in [
+        ("GH_TOKEN", "gh pr list"),
+        ("NODE_AUTH_TOKEN", "npm publish"),
+        ("CARGO_TERM_COLOR", "cargo build"),
+        ("AWS_REGION", "aws s3 ls"),
+    ] {
+        let source = format!(
+            "env:\n  {var}: value\njobs:\n  build:\n    steps:\n      - run: |\n          {script}\n        shell: pwsh\n"
+        );
+        let result = unused_result(&source, empty_files());
+        assert_eq!((result.0, result.1), (0, 1), "{script}: {result:?}");
+    }
+}
+
+#[test]
+fn external_programs_are_unseen_readers_in_powershell_pipes_and_conditions() {
+    for script in [
+        "gh pr list | Out-Null",
+        "if (gh pr list) { echo hi }",
+        "echo hi; gh pr list",
+    ] {
+        let source = format!(
+            "env:\n  GH_TOKEN: value\njobs:\n  build:\n    steps:\n      - run: |\n          {script}\n        shell: pwsh\n"
+        );
+        let result = unused_result(&source, empty_files());
+        assert_eq!((result.0, result.1), (0, 1), "{script}: {result:?}");
+    }
+}

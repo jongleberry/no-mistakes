@@ -24,6 +24,29 @@ Numbers and booleans compare as their string forms. A mapping
 or list value is a mismatch. Names that appear only inside a `run:` string, and
 names that are not configured, are never reported.
 
+Set `unused` to opt in to unused-env analysis. The check reads `${{ env.NAME }}`
+expressions, shell and PowerShell variables in `run:` blocks, `with:` input
+values, and tracked scripts and local actions invoked in the variable's scope.
+JavaScript, Python, and shell files are parsed for environment reads. A name is
+reported only when every command in scope is visible and none reads it.
+
+A command is visible when it is a shell builtin or keyword, a function defined
+in the script, a basic text or file tool that takes no settings from the
+environment (`echo`, `printf`, `cd`, `mkdir`, `cp`, `mv`, `rm`, `cat` and the
+like), or a script the check already reads. Wrappers such as `env`, `sudo`,
+`time`, `xargs`, `command` and `exec` are looked through to the program they
+start. Any other command — `gh`, `npm`, `cargo`, `aws` and any other program
+that may read environment variables itself — is an unseen reader, exactly like
+a remote action: the variable is not called unused, and the unanalyzable
+policy records why, naming the command. Remote actions, reusable workflows
+without analyzable tracked code, dynamic commands, unsupported languages,
+missing or untracked files, unparsable files, and dynamic whole-environment
+access are opaque the same way. Variables a shell reads itself (`BASH_ENV`,
+`ENV`, `PATH`, `IFS`, `HOME`, `PS4`, `SHELLOPTS` and the like) are never
+called unused. `unused.allow` names tools known to read a variable outside
+visible code; a variable that any step reads is already counted, so it never
+needs an `unused.allow` entry.
+
 ## Valid example
 
 ```yaml
@@ -41,6 +64,27 @@ jobs:
         run: echo ok
 ```
 
+With `unused` enabled in its own configuration, a workflow whose variables are
+all read in visible code stays clean:
+
+```yaml
+# .no-mistakes.yml
+rules:
+  - rule: github-actions-env-policy
+    scope: repository
+    options:
+      unused: true
+
+# .github/workflows/ci.yml
+on: push
+jobs:
+  build:
+    env:
+      DEPLOY_ENV: production
+    steps:
+      - run: echo "$DEPLOY_ENV"
+```
+
 ## Counterexample
 
 With `required: { BASH_ENV: /dev/null }` and `forbidden: [NODE_OPTIONS]`:
@@ -56,6 +100,29 @@ jobs:
     steps:
       - run: echo hello
 ```
+
+With `unused` enabled, a variable no visible reader uses is reported:
+
+```yaml
+# .no-mistakes.yml
+rules:
+  - rule: github-actions-env-policy
+    scope: repository
+    options:
+      unused: true
+
+# .github/workflows/ci.yml
+on: push
+jobs:
+  build:
+    env:
+      STALE_TOKEN: value
+    steps:
+      - run: echo hello
+```
+
+A step that starts `gh`, `npm`, `cargo` or any other program is opaque instead:
+the variable is not reported, and the unanalyzable policy records the command.
 
 ## Fix
 
@@ -101,10 +168,17 @@ nonblank names read by tools outside visible code. `unused: false` is the same
 as omitting it. When enabled, readers include `${{ env.NAME }}` expressions,
 shell and PowerShell variables in reachable `run:` scripts, `with:` input
 values, and tracked JavaScript, Python and shell files invoked in scope,
-including tracked local actions. Opaque remote actions, reusable workflows,
-dynamic commands, unsupported or unparsable files, missing or untracked files,
-and dynamic whole-environment access prevent an unused verdict and follow the
-unanalyzable policy.
+including tracked local actions. A command counts as visible only when it is a
+shell builtin or keyword, a function defined in the script, a basic text or
+file tool (`echo`, `printf`, `cd`, `mkdir`, `cp`, `mv`, `rm`, `cat` and the
+like), or a script the check already reads; wrappers (`env`, `sudo`, `time`,
+`xargs`, `command`, `exec`) are looked through to the program they start. Any
+other command is an unseen reader, and remote actions, reusable workflows
+without analyzable tracked code, dynamic commands, unsupported or unparsable
+files, missing or untracked files, and dynamic whole-environment access are
+opaque the same way: they prevent an unused verdict and follow the
+unanalyzable policy, naming the command. Variables a shell reads itself are
+never reported.
 
 `unanalyzable` inherits the repository setting when present and otherwise
 defaults to `advise`.
@@ -123,9 +197,6 @@ rules:
         BASH_ENV: /dev/null
       forbidden:
         - NODE_OPTIONS
-      unused:
-        allow:
-          - READ_BY_EXTERNAL_TOOL
 ```
 
 ## Analysis

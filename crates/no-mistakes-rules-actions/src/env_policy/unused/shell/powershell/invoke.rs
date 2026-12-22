@@ -1,23 +1,60 @@
 use crate::env_policy::unused::ScopeScan;
+use std::collections::BTreeSet;
+
+const VISIBLE_CMDLETS: &[&str] = &[
+    "cat", "cd", "clear-host", "cls", "copy", "copy-item", "cp", "del", "dir", "echo", "erase",
+    "foreach-object", "gc", "gci", "get-childitem", "get-content", "get-item", "get-location",
+    "join-path", "ls", "measure-object", "mkdir", "move", "move-item", "mv", "new-item",
+    "out-default", "out-file", "out-null", "pwd", "rd", "remove-item", "resolve-path", "rm",
+    "rmdir", "select-object", "select-string", "set-item", "set-location", "sleep", "sort-object",
+    "split-path", "start-sleep", "test-path", "type", "where-object", "write-debug", "write-error",
+    "write-host", "write-information", "write-output", "write-verbose", "write-warning",
+];
 
 pub(crate) fn scan_invocations(script: &str, scan: &mut ScopeScan) {
     let Some((tree, source)) = super::parse(script) else {
         return;
     };
-    walk_commands(tree.root_node(), source.as_bytes(), scan);
+    let mut functions = BTreeSet::new();
+    collect_functions(tree.root_node(), source.as_bytes(), &mut functions);
+    walk_commands(tree.root_node(), source.as_bytes(), scan, &functions);
 }
 
-fn walk_commands(node: tree_sitter::Node<'_>, source: &[u8], scan: &mut ScopeScan) {
-    if node.kind() == "command" {
-        inspect_command(node, source, scan);
+fn collect_functions(node: tree_sitter::Node<'_>, source: &[u8], out: &mut BTreeSet<String>) {
+    if node.kind() == "function_statement" {
+        if let Some(name) = node.child_by_field_name("name") {
+            if let Ok(text) = name.utf8_text(source) {
+                out.insert(text.to_ascii_lowercase());
+            }
+        }
     }
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
-        walk_commands(child, source, scan);
+        collect_functions(child, source, out);
     }
 }
 
-fn inspect_command(node: tree_sitter::Node<'_>, source: &[u8], scan: &mut ScopeScan) {
+fn walk_commands(
+    node: tree_sitter::Node<'_>,
+    source: &[u8],
+    scan: &mut ScopeScan,
+    functions: &BTreeSet<String>,
+) {
+    if node.kind() == "command" {
+        inspect_command(node, source, scan, functions);
+    }
+    let mut cursor = node.walk();
+    for child in node.named_children(&mut cursor) {
+        walk_commands(child, source, scan, functions);
+    }
+}
+
+fn inspect_command(
+    node: tree_sitter::Node<'_>,
+    source: &[u8],
+    scan: &mut ScopeScan,
+    functions: &BTreeSet<String>,
+) {
     let Some(name_node) = node.child_by_field_name("command_name") else {
         scan.hide("uses a PowerShell command whose name cannot be identified");
         return;
@@ -55,35 +92,12 @@ fn inspect_command(node: tree_sitter::Node<'_>, source: &[u8], scan: &mut ScopeS
         scan.hide("invokes nested PowerShell code, which this check does not analyze");
         return;
     }
-    if matches!(
-        name.as_str(),
-        "node" | "python" | "python3" | "ruby" | "perl" | "bash" | "sh"
-    ) {
-        scan.hide(format!(
-            "invokes `{name}` from PowerShell, so the invoked code cannot be analyzed"
-        ));
+    if functions.contains(&name) || VISIBLE_CMDLETS.contains(&name.as_str()) {
         return;
     }
-    let subcommand = match name.as_str() {
-        "npm" | "pnpm" | "yarn" | "bun" => Some("run"),
-        "deno" => Some("task"),
-        _ => None,
-    };
-    if subcommand.is_some_and(|expected| {
-        node.child_by_field_name("command_elements")
-            .is_some_and(|elements| {
-                elements.utf8_text(source).is_ok_and(|text| {
-                    text.split_whitespace().any(|word| {
-                        word.trim_matches(['\'', '"'])
-                            .eq_ignore_ascii_case(expected)
-                    })
-                })
-            })
-    }) {
-        scan.hide(format!(
-            "`{name}` may execute repository-defined scripts outside the analyzed run block"
-        ));
-    }
+    scan.hide(format!(
+        "runs `{name}`, which may read environment variables outside visible code"
+    ));
 }
 
 fn has_dynamic_part(node: tree_sitter::Node<'_>) -> bool {

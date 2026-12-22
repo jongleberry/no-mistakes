@@ -1,4 +1,4 @@
-use super::super::calls;
+use super::calls;
 
 fn only(source: &str) -> crate::EmbeddedSqlCall {
     let parsed = calls(source).unwrap();

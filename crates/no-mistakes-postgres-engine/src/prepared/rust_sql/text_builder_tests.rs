@@ -1,4 +1,4 @@
-use super::super::calls;
+use super::calls;
 use crate::EmbeddedSqlKind;
 
 fn only(source: &str) -> crate::EmbeddedSqlCall {

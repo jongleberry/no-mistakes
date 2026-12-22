@@ -4,7 +4,6 @@ use super::{
     unconstructed_error_class, DepGraph, Path, Result, RuleFinding, FORBIDDEN_CALLS,
     FORBIDDEN_DEPENDENCIES, REQUIRED_ENTRYPOINT_REACHABILITY, UNCONSTRUCTED_ERROR_CLASS,
 };
-
 use crate::codebase::rules::entrypoint_effect_barrier;
 use crate::codebase::rules::test_correspondence::{self, Baselines};
 use crate::codebase::rules::test_no_live_repository_scan::Resolution;
@@ -191,5 +190,11 @@ pub(super) fn collect_diagnostics_rule(
     Ok(())
 }
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod correspondence_baseline_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod postgres_identifier_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod prerequisite_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

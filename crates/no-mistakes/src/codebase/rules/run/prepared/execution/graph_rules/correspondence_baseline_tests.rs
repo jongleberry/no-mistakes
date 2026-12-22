@@ -1,4 +1,4 @@
-use super::super::*;
+use super::*;
 use crate::codebase::check_outcome::{check_application_key, CheckFailure, Prerequisite};
 use crate::codebase::ts_source::{FileInventory, SourceStore};
 use std::path::PathBuf;

@@ -14,7 +14,11 @@ mod macros;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
-mod text_tests;
+mod text_builder_tests;
+#[cfg(test)]
+mod text_composition_tests;
+#[cfg(test)]
+mod text_format_tests;
 
 pub fn supports(path: &Path, profile: &EmbeddedSqlOptions) -> bool {
     path.extension().is_some_and(|extension| extension == "rs")

@@ -1,4 +1,4 @@
-use super::super::*;
+use super::*;
 use crate::codebase::postgres::check_analysis::map::PostgresMapFacts;
 use crate::codebase::postgres::prepared::{EmbeddedSqlParseFailure, PreparedPostgresFacts};
 use crate::config::v2::schema::{RuleDef, RuleScope};

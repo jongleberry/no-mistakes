@@ -4,16 +4,6 @@ use crate::codebase::rules::NEXTJS_NO_CACHING;
 use crate::config::v2::schema::{RuleDef, RuleScope};
 use std::collections::HashMap;
 
-#[cfg(test)]
-#[path = "correspondence_baseline_tests.rs"]
-mod correspondence_baseline_tests;
-#[cfg(test)]
-#[path = "postgres_identifier_tests.rs"]
-mod postgres_identifier_tests;
-#[cfg(test)]
-#[path = "prerequisite_tests.rs"]
-mod prerequisite_tests;
-
 fn invalid_filter_config(rule: &str, options: &str) -> crate::config::v2::NoMistakesConfig {
     let mut config = crate::config::v2::NoMistakesConfig::default();
     config.rules.push(RuleDef {

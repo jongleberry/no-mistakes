@@ -11,6 +11,7 @@ use tree_sitter::Node;
 pub(super) struct Flow {
     pub(super) next: Option<Scope>,
     pub(super) breaks: Option<Scope>,
+    pub(super) continues: Option<Scope>,
 }
 
 pub(super) fn merge(slot: &mut Option<Scope>, incoming: Option<Scope>) {
@@ -27,12 +28,17 @@ impl Flow {
     pub(super) fn through(state: Scope) -> Self {
         Self {
             next: Some(state),
-            breaks: None,
+            ..Self::default()
         }
     }
 
     pub(super) fn scoped(mut self, entry: &Scope) -> Self {
-        for state in self.next.iter_mut().chain(&mut self.breaks) {
+        for state in self
+            .next
+            .iter_mut()
+            .chain(&mut self.breaks)
+            .chain(&mut self.continues)
+        {
             let mut outer = entry.clone();
             project(&mut outer, state);
             *state = outer;
@@ -51,8 +57,9 @@ impl Collector<'_> {
         let mut flow = Flow::through(entry.clone());
         for child in node.named_children(&mut node.walk()) {
             let Some(state) = flow.next.take() else { break };
-            let exit = self.statement(child, usings, state);
+            let exit = self.element(child, usings, state);
             merge(&mut flow.breaks, exit.breaks);
+            merge(&mut flow.continues, exit.continues);
             flow.next = exit.next;
         }
         if matches!(
@@ -63,5 +70,43 @@ impl Collector<'_> {
         } else {
             flow.scoped(&entry)
         }
+    }
+
+    pub(super) fn walk_loop(
+        &mut self,
+        node: Node<'_>,
+        usings: &mut UsingScope,
+        mut entry: Scope,
+    ) -> Flow {
+        // An earlier iteration may have written through an alias. Consume both
+        // loop jumps here, including continues propagated through a switch.
+        super::scope::invalidate_mutations(node, self.state.source, &mut entry);
+        let mut inner = entry.clone();
+        let mut stopped = None;
+        let mut falls = true;
+        for child in node.named_children(&mut node.walk()) {
+            let mut exit = self.element(child, usings, std::mem::take(&mut inner));
+            merge(&mut stopped, exit.breaks);
+            merge(&mut exit.next, exit.continues);
+            let Some(next) = exit.next else {
+                falls = false;
+                break;
+            };
+            inner = next;
+        }
+        if falls {
+            merge(&mut stopped, Some(inner));
+        }
+        if node.kind() == "do_statement" {
+            return Flow {
+                next: stopped,
+                ..Flow::default()
+            }
+            .scoped(&entry);
+        }
+        if let Some(after) = stopped {
+            super::scope::retain_unchanged(&mut entry, &after);
+        }
+        Flow::through(entry)
     }
 }

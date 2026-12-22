@@ -232,6 +232,6 @@ fn postgres_native_branches_check_json_snapshot() {
         &[],
     );
     let report = &report["branches"]["report"];
-    assert_eq!(report["rules"].as_array().unwrap().len(), 20);
-    assert_eq!(report["advisories"].as_array().unwrap().len(), 3);
+    assert_eq!(report["rules"].as_array().unwrap().len(), 31);
+    assert_eq!(report["advisories"].as_array().unwrap().len(), 4);
 }

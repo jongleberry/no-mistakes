@@ -59,6 +59,7 @@ impl Collector<'_> {
                 self.walk_choice(node, &mut usings.clone(), scope);
             }
             "invocation_expression" => {
+                self.uncertain.invalidate(scope);
                 if let Some(call) = executed_call(node, self.state.source, usings, scope) {
                     self.state.calls.extend(call);
                 }

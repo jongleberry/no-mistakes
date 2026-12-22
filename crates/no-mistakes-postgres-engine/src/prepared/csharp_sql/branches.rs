@@ -97,7 +97,14 @@ impl Collector<'_> {
                         exhaustive |= arm
                             .child(0)
                             .is_some_and(|first| matches!(first.kind(), "default" | "discard"));
-                        arms.push(arm);
+                        // An empty label shares the next body, including default.
+                        if arm.kind() != "switch_section"
+                            || arm
+                                .named_children(&mut arm.walk())
+                                .any(|child| super::walk::action(child.kind()).is_some())
+                        {
+                            arms.push(arm);
+                        }
                     }
                 }
             }
@@ -113,9 +120,10 @@ impl Collector<'_> {
                     invalidate_mutations(body, self.state.source, &mut branch);
                 }
             }
-            let exit = self.statement(arm, usings, branch);
+            let exit = self.element(arm, usings, branch);
             merge(&mut result.next, exit.next);
             merge(&mut result.breaks, exit.breaks);
+            merge(&mut result.continues, exit.continues);
         }
         if node.kind() == "switch_statement" {
             merge(&mut result.next, result.breaks.take());
@@ -123,13 +131,18 @@ impl Collector<'_> {
         if let Some(block) = finally {
             // Calls in finally can also run after a partial write or a return.
             invalidate_mutations(node, self.state.source, scope);
-            let cleanup = self.statement(block, usings, scope.clone());
+            let cleanup = self.element(block, usings, scope.clone());
             if cleanup.next.is_none() {
                 return Flow::default();
             }
             // Apply cleanup writes to each continuation separately. The calls
             // have already been collected once with the exceptional entry.
-            for state in result.next.iter_mut().chain(&mut result.breaks) {
+            for state in result
+                .next
+                .iter_mut()
+                .chain(&mut result.breaks)
+                .chain(&mut result.continues)
+            {
                 Collector::new(self.state.source).walk_stmt(block, usings, state);
             }
         }

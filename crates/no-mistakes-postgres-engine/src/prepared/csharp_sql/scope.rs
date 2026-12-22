@@ -91,7 +91,7 @@ pub(super) fn invalidate_mutations(node: Node<'_>, source: &str, scope: &mut Sco
     });
 }
 
-fn collect_mutations(
+pub(super) fn collect_mutations(
     node: Node<'_>,
     source: &str,
     out: &mut BTreeSet<String>,

@@ -8,7 +8,8 @@ import {
 } from "./shared-meta";
 
 declare const isProd: boolean;
-declare const extraDir: string;
+declare const runtimeOrigin: string;
+declare const extraOrigins: string[];
 declare const dynamicSep: string;
 declare const res: { setHeader(name: string, value: string | readonly string[]): void };
 declare function logValue(value: unknown): void;
@@ -49,9 +50,14 @@ export const nestedPlainObj = {
   items: [{ origin: "https://a.example", directives: ["script-src"] }],
 };
 
-// Bare directive templates, concats, unknowns, conditionals, logicals, non-CSP calls
-export const bareTemplates = [`script-src`, "connect-" + "src", extraDir];
+// Bare directive conditionals, logicals, non-CSP calls, and metadata directive arrays
 export const bareDirectiveCond = isProd ? "script-src" : IMPORTED_DIRECTIVE;
+export const directiveNamesAlone = ["script-src", "connect-src"];
+export const dirFirstLiteralOnly = ["connect-src", "'self'", "https://a.example"];
+const dirFirstLiteralParts = ["connect-src", "'self'", "https://a.example"];
+export const joinedLiteralParts = dirFirstLiteralParts.join(" ");
+export const dirNotFirstRuntime = [runtimeOrigin, "connect-src"];
+export const dirNotFirstSpread = ["https://a.example", "connect-src", ...extraOrigins];
 export const metaCond = isProd
   ? [{ origin: "https://a.example", directives: ["script-src"] }]
   : [];

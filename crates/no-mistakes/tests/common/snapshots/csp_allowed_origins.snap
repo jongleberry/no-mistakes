@@ -1965,255 +1965,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "src/reported-cases.ts",
-          "line": 100,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "res.setHeader(\"Content-Security-Policy\", IMPORTED_DIRECTIVE);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 101,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const importedPolicyWithDirective = [IMPORTED_POLICY, IMPORTED_DIRECTIVE];",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 29,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const joinedExported = [\"connect-src\", ...exportedOrigins].join(\" \");",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 30,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const joinedLocal = [\"connect-src\", ...localOrigins].join(\" \");",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 31,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const joinedImportedMutable = [\"connect-src\", ...IMPORTED_MUTABLE_ORIGINS].join(\" \");",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 32,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const joinedFrozen = Object.freeze([\"connect-src\", ...localOrigins]).join(\" \");",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 33,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const joinedFrozenFiltered = Object.freeze([\"connect-src\", runtimePolicy])",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 36,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const joinedTyped = [\"connect-src\", runtimePolicy].join(\" \") as string;",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 37,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const joinedStaticCond = isProd ? [\"connect-src\", \"'self'\"].join(\" \") : \"\";",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 38,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const joinedDynFragmentCond = isProd ? [\"connect-src\", dynamicVal].join(\" \") : \"\";",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 39,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const joinedTplDynCond = isProd ? `script-src ${dynamicVal}` : \"\";",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 40,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const joinedBinDynCond = isProd ? \"script-src \" + dynamicVal : \"\";",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 43,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const exportedSourceMap = { \"connect-src\": [\"'self'\", ...extraOrigins] };",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 44,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "const localSourceMap = { \"img-src\": [\"'self'\"] };",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 45,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const frozenSourceMap = Object.freeze({ \"script-src\": [\"'self'\"] });",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 46,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const typedSourceMap = {",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 49,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const nestedSourceMapCall = wrapPolicy({",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 58,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const mixedSourceMapAndMeta = [",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 64,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "res.setHeader(\"Content-Security-Policy\", IMPORTED_REGISTERED);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 65,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "res.setHeader(\"Content-Security-Policy\", localMeta);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 66,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "res.setHeader(\"Content-Security-Policy\", Object.freeze(localMeta));",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 67,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "res.setHeader(\"Content-Security-Policy\", [",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 70,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const headerObjTyped = { \"Content-Security-Policy\": localMeta as readonly unknown[] };",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 71,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const headerKeyVal = { key: \"Content-Security-Policy\", value: localMeta };",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 74,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "value: IMPORTED_FROZEN_REGISTERED,",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 78,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const policyBesideMeta = [",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 82,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const frozenDynPolicy = Object.freeze([\"default-src 'self'\", runtimePolicy]);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 83,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const typedDynPolicy = [\"default-src 'self'\", runtimePolicy] as const;",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 84,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const memberCspCall = builder.buildCsp({",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 91,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const cspCallSpread = builder.buildCsp(...[\"connect-src\"]);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 92,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const cspNamedMeta = [",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 98,
+          "line": 102,
           "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
           "rule": "csp-allowed-origins",
           "sourceLine": "export const elidedPolicyArray = [\"default-src 'self'\", , runtimePolicy];",
@@ -2221,10 +1973,306 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/reported-cases.ts",
-          "line": 99,
+          "line": 103,
           "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
           "rule": "csp-allowed-origins",
           "sourceLine": "export const spreadIntoCond = isProd ? [...extraOrigins, \"connect-src 'self'\"] : [];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 104,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", IMPORTED_DIRECTIVE);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 105,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const importedPolicyWithDirective = [IMPORTED_POLICY, IMPORTED_DIRECTIVE];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 108,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const bareTemplates = [`script-src`, \"connect-\" + \"src\", extraDir];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 109,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const dirWithRuntimeIdent = [\"connect-src\", runtimeOrigin];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 111,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const dirWithSpread = [\"connect-src\", ...extraOrigins];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 113,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const upperDirWithMember = [\"CONNECT-SRC\", cfg.origin];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 114,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const lowerDirWithMember = [\"img-src\", cfg.origin];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 115,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const dirWithTemplateHole = [\"connect-src\", `https://${dynamicHost}.example`];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 33,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const joinedExported = [\"connect-src\", ...exportedOrigins].join(\" \");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 34,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const joinedLocal = [\"connect-src\", ...localOrigins].join(\" \");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 35,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const joinedImportedMutable = [\"connect-src\", ...IMPORTED_MUTABLE_ORIGINS].join(\" \");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 36,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const joinedFrozen = Object.freeze([\"connect-src\", ...localOrigins]).join(\" \");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 37,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const joinedFrozenFiltered = Object.freeze([\"connect-src\", runtimePolicy])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 40,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const joinedTyped = [\"connect-src\", runtimePolicy].join(\" \") as string;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 41,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const joinedStaticCond = isProd ? [\"connect-src\", \"'self'\"].join(\" \") : \"\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 42,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const joinedDynFragmentCond = isProd ? [\"connect-src\", dynamicVal].join(\" \") : \"\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 43,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const joinedTplDynCond = isProd ? `script-src ${dynamicVal}` : \"\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 44,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const joinedBinDynCond = isProd ? \"script-src \" + dynamicVal : \"\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 47,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const exportedSourceMap = { \"connect-src\": [\"'self'\", ...extraOrigins] };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 48,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "const localSourceMap = { \"img-src\": [\"'self'\"] };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 49,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const frozenSourceMap = Object.freeze({ \"script-src\": [\"'self'\"] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 50,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const typedSourceMap = {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 53,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const nestedSourceMapCall = wrapPolicy({",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 62,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const mixedSourceMapAndMeta = [",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 68,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", IMPORTED_REGISTERED);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 69,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", localMeta);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 70,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", Object.freeze(localMeta));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 71,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", [",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 74,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const headerObjTyped = { \"Content-Security-Policy\": localMeta as readonly unknown[] };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 75,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const headerKeyVal = { key: \"Content-Security-Policy\", value: localMeta };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 78,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "value: IMPORTED_FROZEN_REGISTERED,",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 82,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const policyBesideMeta = [",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 86,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const frozenDynPolicy = Object.freeze([\"default-src 'self'\", runtimePolicy]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 87,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const typedDynPolicy = [\"default-src 'self'\", runtimePolicy] as const;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 88,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const memberCspCall = builder.buildCsp({",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 95,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const cspCallSpread = builder.buildCsp(...[\"connect-src\"]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 96,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const cspNamedMeta = [",
           "target": "unanalyzable"
         }
       ],
@@ -2245,255 +2293,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "advisories": [
         {
           "file": "src/reported-cases.ts",
-          "line": 100,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "res.setHeader(\"Content-Security-Policy\", IMPORTED_DIRECTIVE);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 101,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const importedPolicyWithDirective = [IMPORTED_POLICY, IMPORTED_DIRECTIVE];",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 29,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const joinedExported = [\"connect-src\", ...exportedOrigins].join(\" \");",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 30,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const joinedLocal = [\"connect-src\", ...localOrigins].join(\" \");",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 31,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const joinedImportedMutable = [\"connect-src\", ...IMPORTED_MUTABLE_ORIGINS].join(\" \");",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 32,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const joinedFrozen = Object.freeze([\"connect-src\", ...localOrigins]).join(\" \");",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 33,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const joinedFrozenFiltered = Object.freeze([\"connect-src\", runtimePolicy])",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 36,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const joinedTyped = [\"connect-src\", runtimePolicy].join(\" \") as string;",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 37,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const joinedStaticCond = isProd ? [\"connect-src\", \"'self'\"].join(\" \") : \"\";",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 38,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const joinedDynFragmentCond = isProd ? [\"connect-src\", dynamicVal].join(\" \") : \"\";",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 39,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const joinedTplDynCond = isProd ? `script-src ${dynamicVal}` : \"\";",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 40,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const joinedBinDynCond = isProd ? \"script-src \" + dynamicVal : \"\";",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 43,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const exportedSourceMap = { \"connect-src\": [\"'self'\", ...extraOrigins] };",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 44,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "const localSourceMap = { \"img-src\": [\"'self'\"] };",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 45,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const frozenSourceMap = Object.freeze({ \"script-src\": [\"'self'\"] });",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 46,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const typedSourceMap = {",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 49,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const nestedSourceMapCall = wrapPolicy({",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 58,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const mixedSourceMapAndMeta = [",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 64,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "res.setHeader(\"Content-Security-Policy\", IMPORTED_REGISTERED);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 65,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "res.setHeader(\"Content-Security-Policy\", localMeta);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 66,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "res.setHeader(\"Content-Security-Policy\", Object.freeze(localMeta));",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 67,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "res.setHeader(\"Content-Security-Policy\", [",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 70,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const headerObjTyped = { \"Content-Security-Policy\": localMeta as readonly unknown[] };",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 71,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const headerKeyVal = { key: \"Content-Security-Policy\", value: localMeta };",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 74,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "value: IMPORTED_FROZEN_REGISTERED,",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 78,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const policyBesideMeta = [",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 82,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const frozenDynPolicy = Object.freeze([\"default-src 'self'\", runtimePolicy]);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 83,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const typedDynPolicy = [\"default-src 'self'\", runtimePolicy] as const;",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 84,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const memberCspCall = builder.buildCsp({",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 91,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const cspCallSpread = builder.buildCsp(...[\"connect-src\"]);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 92,
-          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
-          "rule": "csp-allowed-origins",
-          "sourceLine": "export const cspNamedMeta = [",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/reported-cases.ts",
-          "line": 98,
+          "line": 102,
           "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
           "rule": "csp-allowed-origins",
           "sourceLine": "export const elidedPolicyArray = [\"default-src 'self'\", , runtimePolicy];",
@@ -2501,10 +2301,306 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/reported-cases.ts",
-          "line": 99,
+          "line": 103,
           "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
           "rule": "csp-allowed-origins",
           "sourceLine": "export const spreadIntoCond = isProd ? [...extraOrigins, \"connect-src 'self'\"] : [];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 104,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", IMPORTED_DIRECTIVE);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 105,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const importedPolicyWithDirective = [IMPORTED_POLICY, IMPORTED_DIRECTIVE];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 108,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const bareTemplates = [`script-src`, \"connect-\" + \"src\", extraDir];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 109,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const dirWithRuntimeIdent = [\"connect-src\", runtimeOrigin];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 111,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const dirWithSpread = [\"connect-src\", ...extraOrigins];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 113,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const upperDirWithMember = [\"CONNECT-SRC\", cfg.origin];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 114,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const lowerDirWithMember = [\"img-src\", cfg.origin];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 115,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const dirWithTemplateHole = [\"connect-src\", `https://${dynamicHost}.example`];",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 33,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const joinedExported = [\"connect-src\", ...exportedOrigins].join(\" \");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 34,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const joinedLocal = [\"connect-src\", ...localOrigins].join(\" \");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 35,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const joinedImportedMutable = [\"connect-src\", ...IMPORTED_MUTABLE_ORIGINS].join(\" \");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 36,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const joinedFrozen = Object.freeze([\"connect-src\", ...localOrigins]).join(\" \");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 37,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const joinedFrozenFiltered = Object.freeze([\"connect-src\", runtimePolicy])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 40,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const joinedTyped = [\"connect-src\", runtimePolicy].join(\" \") as string;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 41,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const joinedStaticCond = isProd ? [\"connect-src\", \"'self'\"].join(\" \") : \"\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 42,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const joinedDynFragmentCond = isProd ? [\"connect-src\", dynamicVal].join(\" \") : \"\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 43,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const joinedTplDynCond = isProd ? `script-src ${dynamicVal}` : \"\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 44,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const joinedBinDynCond = isProd ? \"script-src \" + dynamicVal : \"\";",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 47,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const exportedSourceMap = { \"connect-src\": [\"'self'\", ...extraOrigins] };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 48,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "const localSourceMap = { \"img-src\": [\"'self'\"] };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 49,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const frozenSourceMap = Object.freeze({ \"script-src\": [\"'self'\"] });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 50,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const typedSourceMap = {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 53,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const nestedSourceMapCall = wrapPolicy({",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 62,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const mixedSourceMapAndMeta = [",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 68,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", IMPORTED_REGISTERED);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 69,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", localMeta);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 70,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", Object.freeze(localMeta));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 71,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "res.setHeader(\"Content-Security-Policy\", [",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 74,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const headerObjTyped = { \"Content-Security-Policy\": localMeta as readonly unknown[] };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 75,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const headerKeyVal = { key: \"Content-Security-Policy\", value: localMeta };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 78,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "value: IMPORTED_FROZEN_REGISTERED,",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 82,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const policyBesideMeta = [",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 86,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const frozenDynPolicy = Object.freeze([\"default-src 'self'\", runtimePolicy]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 87,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const typedDynPolicy = [\"default-src 'self'\", runtimePolicy] as const;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 88,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const memberCspCall = builder.buildCsp({",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 95,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const cspCallSpread = builder.buildCsp(...[\"connect-src\"]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported-cases.ts",
+          "line": 96,
+          "message": "Dynamic CSP policy expression in src/reported-cases.ts cannot be statically resolved. Use static string literals (or a static array join with literal or nonce/hash template elements) or set options.unanalyzable to 'advise' or 'ignore'.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const cspNamedMeta = [",
           "target": "unanalyzable"
         }
       ],

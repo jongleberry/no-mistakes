@@ -5,6 +5,10 @@ use oxc_ast::ast::{
     ArrayExpression, CallExpression, Expression, ObjectExpression, ObjectPropertyKind, PropertyKey,
 };
 
+pub(super) fn is_csp_directive_name(text: &str) -> bool {
+    CspDirective::parse(text).is_some()
+}
+
 pub(in crate::csp_allowed_origins) fn is_static_csp_policy_string(text: &str) -> bool {
     text.split([',', ';']).any(|part| {
         let mut tokens = part.split_whitespace();

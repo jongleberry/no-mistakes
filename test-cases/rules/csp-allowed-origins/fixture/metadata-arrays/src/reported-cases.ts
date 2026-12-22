@@ -8,10 +8,14 @@ import {
 
 declare const isProd: boolean;
 declare const runtimePolicy: string;
+declare const runtimeOrigin: string;
+declare const extraDir: string;
 declare const extraOrigins: string[];
+declare const dynamicHost: string;
 declare const dynamicVal: string;
 declare const dynamicObj: Record<string, unknown>;
 declare const notAnArray: string[];
+declare const cfg: { origin: string };
 declare const res: { setHeader(name: string, value: unknown): void };
 declare const builder: { buildCsp(cfg: unknown): string };
 declare const ObjectRef: { freeze(x: unknown): string[] };
@@ -99,5 +103,15 @@ export const elidedPolicyArray = ["default-src 'self'", , runtimePolicy];
 export const spreadIntoCond = isProd ? [...extraOrigins, "connect-src 'self'"] : [];
 res.setHeader("Content-Security-Policy", IMPORTED_DIRECTIVE);
 export const importedPolicyWithDirective = [IMPORTED_POLICY, IMPORTED_DIRECTIVE];
+
+// 5. Unjoined arrays starting with a known CSP directive name plus a spread or unresolved element
+export const bareTemplates = [`script-src`, "connect-" + "src", extraDir];
+export const dirWithRuntimeIdent = ["connect-src", runtimeOrigin];
+export const joinedLaterRuntime = dirWithRuntimeIdent.join(" ");
+export const dirWithSpread = ["connect-src", ...extraOrigins];
+export const joinedLaterSpread = dirWithSpread.join(" ");
+export const upperDirWithMember = ["CONNECT-SRC", cfg.origin];
+export const lowerDirWithMember = ["img-src", cfg.origin];
+export const dirWithTemplateHole = ["connect-src", `https://${dynamicHost}.example`];
 
 void localSourceMap;

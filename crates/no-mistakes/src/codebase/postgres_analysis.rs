@@ -41,6 +41,7 @@ type Project = fn(
     &SourceStore,
     Option<&TsConfigCatalog>,
     &mut FileIdMap<CheckFileFacts>,
+    &FileIdMap<CheckFileFacts>,
 ) -> u32;
 type Prepare = fn(&Path, &SourceStore, &CheckFactPlan, &CheckFactMap) -> MapPayload;
 #[derive(Debug, serde::Serialize)]

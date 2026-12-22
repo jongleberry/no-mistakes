@@ -1,0 +1,92 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/run.ts",
+          "line": 12,
+          "message": "src/run.ts:12: postgres-catalog-counts application #0 has unresolved SQL for sql-counts: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "query(statement);",
+          "target": "sql-counts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/run.ts",
+          "line": 7,
+          "message": "lateral: count increased from 0 to 1; added objects: src/run.ts:7#1",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "query(`WITH sample AS MATERIALIZED (SELECT * FROM ${bin.name}) SELECT * FROM sample CROSS JOIN LATERAL (SELECT 1) AS detail`);",
+          "target": "lateral"
+        },
+        {
+          "file": "src/run.ts",
+          "line": 7,
+          "message": "materialized: count increased from 0 to 1; added objects: src/run.ts:7#1",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "query(`WITH sample AS MATERIALIZED (SELECT * FROM ${bin.name}) SELECT * FROM sample CROSS JOIN LATERAL (SELECT 1) AS detail`);",
+          "target": "materialized"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "postgres-require-query-annotation",
+          "selector": "requires:schemaCatalogPath"
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/run.ts",
+          "profile": {
+            "executorFactoryNames": [
+              "transaction"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely"
+          ],
+          "rule": "postgres-catalog-counts",
+          "span": [
+            375,
+            391
+          ],
+          "status": "abstain",
+          "subcheck": "sql-counts"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -9,6 +9,19 @@ the same frame. A page locator combined with an iframe locator cannot
 confirm the destination. Clicking or hovering over such a composition leaves
 any missing destination assertions reportable.
 
+## Shared fixtures
+
+`registrationPackages` selects exact import specifiers for `test`, including
+relative paths and aliases. The default is `["@playwright/test"]`. Include
+that package in a custom list to keep direct registrations. The lint follows
+renamed imports and local `test.extend({})` bindings within the file. It
+never opens the imported module.
+
+Listed modules can supply both `test` and `expect` through renamed imports,
+namespace members or static `require` bindings. Direct named assertions from
+`@playwright/test` remain available. The lint recognizes `expect.soft`.
+Polling a URL string does not satisfy a web-first assertion.
+
 ## Disallowed
 
 ```ts
@@ -31,7 +44,7 @@ test("opens orders", async ({ page }) => {
 ```
 
 The lint analyzes inline callbacks containing direct call statements from a
-named `test` import in `@playwright/test`. It skips callbacks with declarations,
+named `test` import in a selected module. It skips callbacks with declarations,
 helper calls, branches, or computed keys.
 
 ## Related rules

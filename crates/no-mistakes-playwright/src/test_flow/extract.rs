@@ -10,17 +10,18 @@ use oxc_ast::ast::{
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{NodeId, ScopeFlags, Semantic};
-
 pub fn collect<'ast>(
     program: &'ast Program<'ast>,
     source: &str,
     semantic: &Semantic<'ast>,
     imports: &[ImportedBinding],
     tests: bool,
+    packages: Option<&std::collections::BTreeSet<String>>,
 ) -> FileFacts {
     let scope = semantic.scoping();
     let syntax = Syntax {
         semantic,
+        packages,
         imports: imports
             .iter()
             .filter(|item| !item.is_type_only)
@@ -58,7 +59,6 @@ pub fn collect<'ast>(
     }
     visitor.facts
 }
-
 struct Collector<'a, 'ast> {
     syntax: Syntax<'a, 'ast>,
     tests: bool,

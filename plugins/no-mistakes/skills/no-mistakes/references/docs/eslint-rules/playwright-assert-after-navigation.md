@@ -31,12 +31,21 @@ test("opens orders", async ({ page }) => {
 ```
 
 The lint analyzes inline callbacks containing direct call statements from a
-named `test` import in `@playwright/test`. It skips callbacks with declarations,
+named `test` import in a selected module. It skips callbacks with declarations,
 helper calls, branches, or computed keys.
 
 ## Options
 
-This rule has no options.
+`registrationPackages` selects exact import specifiers for the named `test`
+export. It defaults to `["@playwright/test"]`. For example, use
+`["./fixture", "@suite/fixture", "@playwright/test"]` to include both
+shared modules and the SDK. The rule follows renamed imports and local
+`test.extend()` bindings without opening the imported module.
+
+Listed modules can supply both `test` and `expect` through renamed imports,
+namespace members or static `require` bindings. Direct named assertions from
+`@playwright/test` remain available. The lint recognizes `expect.soft`.
+Polling a URL string does not satisfy a web-first assertion.
 
 ## Fix
 

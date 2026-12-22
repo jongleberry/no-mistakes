@@ -15,9 +15,7 @@ impl Collector<'_, '_> {
                 return Some((import, true));
             }
         }
-        let super::super::Value::Import(import) = self.syntax.value(callee)? else {
-            return None;
-        };
+        let import = self.syntax.registrar_import(self.syntax.value(callee)?)?;
         Some((import, factory))
     }
 }

@@ -3,6 +3,7 @@ struct ObjAcc {
     valid: bool,
     wrapper_agree: Option<Option<String>>,
     safe_methods: FxHashSet<String>,
+    static_absent: FxHashSet<String>,
 }
 
 impl Resolver {
@@ -12,8 +13,8 @@ impl Resolver {
             (
                 decl.is_const,
                 decl.has_bad_write,
-                clone_init_props(&decl.init_props),
-                clone_writes(&decl.writes),
+                decl.init_props.clone(),
+                decl.writes.clone(),
             )
         };
         let mut acc = ObjAcc {
@@ -32,9 +33,11 @@ impl Resolver {
                 && !has_bad_write,
             wrapper_agree: None,
             safe_methods: FxHashSet::default(),
+            static_absent: FxHashSet::default(),
         };
         self.apply_object_init(&init_props, &mut acc);
         self.apply_object_writes(&writes, &mut acc);
+        acc.obj.static_non_client.extend(acc.static_absent.drain());
         if let Some(calls) = self.data.obj_method_calls.get(&bid) {
             if calls
                 .iter()

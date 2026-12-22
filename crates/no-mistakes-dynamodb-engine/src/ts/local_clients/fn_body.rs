@@ -1,4 +1,5 @@
 use super::ir::{lower_expr, ClientIr};
+use super::types::TypeIndex;
 use super::unwrap_keep_non_null;
 use crate::ts::imports::TsDynamoImports;
 use oxc_ast::ast::{
@@ -15,10 +16,12 @@ pub(super) fn collect_fn_return_exprs(
     body: &FunctionBody<'_>,
     imports: &TsDynamoImports,
     bindings: &FxHashMap<u32, u32>,
+    types: &TypeIndex<'_>,
 ) -> Vec<ClientIr> {
     let mut finder = ReturnExprCollector {
         imports,
         bindings,
+        types,
         out: Vec::new(),
     };
     finder.visit_function_body(body);
@@ -45,6 +48,7 @@ pub(super) fn fn_writes_or_escapes_this(body: Option<&FunctionBody<'_>>) -> bool
 struct ReturnExprCollector<'a> {
     imports: &'a TsDynamoImports,
     bindings: &'a FxHashMap<u32, u32>,
+    types: &'a TypeIndex<'a>,
     out: Vec<ClientIr>,
 }
 
@@ -57,7 +61,8 @@ impl<'a> Visit<'a> for ReturnExprCollector<'_> {
 
     fn visit_return_statement(&mut self, ret: &ReturnStatement<'a>) {
         if let Some(arg) = &ret.argument {
-            self.out.push(lower_expr(arg, self.imports, self.bindings));
+            self.out
+                .push(lower_expr(arg, self.imports, self.bindings, self.types));
         }
     }
 }

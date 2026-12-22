@@ -49,8 +49,10 @@ fn scan(program: &Program<'_>, scoping: &Scoping, propagate: bool, for_manifest:
     let safe_object_values = for_manifest
         .then(|| super::object_values_spans::safe_object_values_spans(program, scoping))
         .unwrap_or_default();
+    let mut links = links::Links::default();
+    links.object_patterns = for_manifest;
     let mut scan = Scan {
-        links: links::Links { object_patterns: for_manifest, ..links::Links::default() },
+        links,
         copied: HashMap::new(),
         scoping,
         mutations: Mutations::default(),

@@ -2147,6 +2147,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "fallbacks-and-writes.ts",
+          "line": 114,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "propMaybeWrapToRaw.east?.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
           "line": 120,
           "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
           "rule": "dynamodb-access-safety",
@@ -2180,10 +2188,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "fallbacks-and-writes.ts",
           "line": 141,
-          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "nonClientToClient.east.send(new ScanCommand({ TableName: \"Books\" }));",
-          "target": "scan"
+          "target": "unanalyzable"
         },
         {
           "file": "fallbacks-and-writes.ts",
@@ -2212,10 +2220,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "fallbacks-and-writes.ts",
           "line": 153,
-          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "phNullAssign.east.scan({ TableName: \"Books\" });",
-          "target": "scan"
+          "target": "unanalyzable"
         },
         {
           "file": "fallbacks-and-writes.ts",
@@ -2371,11 +2379,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "fallbacks-and-writes.ts",
+          "line": 80,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "repRawToWrap.east.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
           "line": 83,
           "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "repRawToWrap.east.send(dynamicCmd);",
           "target": "unanalyzable"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 87,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "repDiffWrap.east.scan({ TableName: \"Books\" });",
+          "target": "scan"
         },
         {
           "file": "fallbacks-and-writes.ts",

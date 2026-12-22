@@ -91,35 +91,20 @@ impl TsCollector<'_> {
         let Some((syn_key, base)) = key_and_base else {
             return;
         };
-        let next = match op {
-            AssignmentOperator::Assign => rhs_slot,
-            AssignmentOperator::LogicalNullish | AssignmentOperator::LogicalOr => {
-                base.coalesce(rhs_slot)
-            }
-            AssignmentOperator::LogicalAnd => ClientSlot::unproven(),
-            _ => ClientSlot::unrelated(),
-        };
-        self.bind_synthetic_client_var(syn_key, next);
-    }
-
-    fn class_field_target_key_and_base(
-        &self,
-        object: &Expression<'_>,
-        name: &str,
-    ) -> Option<(String, ClientSlot)> {
-        let (class_span, is_static) = match unwrap_keep_non_null(object) {
-            Expression::ThisExpression(_) => self.current_class?,
-            Expression::Identifier(id) => match self.local_clients.resolve_ref(id) {
-                Some(ResolvedBinding::Class(span)) => (*span, true),
-                _ => return None,
-            },
-            _ => return None,
-        };
-        let base = self.local_clients.class_field_slot(class_span, is_static, name)?;
-        let syn = format!("\0field:{class_span}:{is_static}:{name}");
-        let cur = self.lookup_client_slot(&syn);
-        let prev = if cur.state != ClientValue::Unrelated { cur } else { base };
-        Some((syn, prev))
+        if matches!(
+            op,
+            AssignmentOperator::Assign
+                | AssignmentOperator::LogicalNullish
+                | AssignmentOperator::LogicalOr
+        ) && base.state == ClientValue::MaybeClient
+            && rhs_slot.state == ClientValue::Client
+            && rhs_slot.promised == base.promised
+        {
+            self.bind_synthetic_client_var(
+                syn_key,
+                ClientSlot::client_with(base.wrapper, base.promised),
+            );
+        }
     }
 
     fn member_target_key_and_base(
@@ -144,11 +129,14 @@ impl TsCollector<'_> {
         let Some(ResolvedBinding::Object(obj)) = self.local_clients.resolve_by_bid(obj_bid) else {
             return None;
         };
+        if !obj.homogeneous || !obj.has_dynamic_writes {
+            return None;
+        }
         let base = eval_object_slot(obj, key, false);
-        let syn = format!("\0obj:{obj_bid}:{kr}");
-        let cur = self.lookup_client_slot(&syn);
-        let prev = if cur.state != ClientValue::Unrelated { cur } else { base };
-        Some((syn, prev))
+        if base.state != ClientValue::MaybeClient {
+            return None;
+        }
+        Some((format!("\0obj:{obj_bid}:{kr}"), base))
     }
 
     pub(in crate::ts) fn record_map_call_effect(&mut self, call: &CallExpression<'_>) {

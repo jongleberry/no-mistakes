@@ -133,6 +133,28 @@ impl<'a> TsCollector<'a> {
         }
         false
     }
+
+    fn class_field_target_key_and_base(
+        &self,
+        object: &Expression<'_>,
+        name: &str,
+    ) -> Option<(String, ClientSlot)> {
+        let (class_span, is_static) = match unwrap_keep_non_null(object) {
+            Expression::ThisExpression(_) => self.current_class?,
+            Expression::Identifier(id) => match self.local_clients.resolve_ref(id) {
+                Some(ResolvedBinding::Class(span)) => (*span, true),
+                _ => return None,
+            },
+            _ => return None,
+        };
+        let base = self
+            .local_clients
+            .class_field_slot(class_span, is_static, name)?;
+        if base.state != ClientValue::MaybeClient {
+            return None;
+        }
+        Some((format!("\0field:{class_span}:{is_static}:{name}"), base))
+    }
 }
 
 include!("bind_members.rs");

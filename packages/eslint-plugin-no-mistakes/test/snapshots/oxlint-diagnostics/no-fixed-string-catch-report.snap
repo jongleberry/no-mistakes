@@ -1,0 +1,163 @@
+[
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 16,
+    "message": "This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  },
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 25,
+    "message": "This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  },
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 34,
+    "message": "This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  },
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 43,
+    "message": "This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  },
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 44,
+    "message": "This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  },
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 45,
+    "message": "This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  },
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 54,
+    "message": "This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  },
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 55,
+    "message": "This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  },
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 56,
+    "message": "This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  },
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 57,
+    "message": "This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  },
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 58,
+    "message": "This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  },
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 67,
+    "message": "This catch block calls '*.reportError' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  },
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 76,
+    "message": "This catch block calls '@example/notify#notifyError' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  },
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 86,
+    "message": "This catch block calls '@example/ui#toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  },
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 87,
+    "message": "This catch block calls '@example/ui#toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  },
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 88,
+    "message": "This catch block calls '@example/ui#toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  },
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 99,
+    "message": "This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  },
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 100,
+    "message": "This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  },
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 109,
+    "message": "This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  },
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 123,
+    "message": "This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  },
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 133,
+    "message": "This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  },
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 7,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 144,
+    "message": "This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  },
+  {
+    "code": "no-mistakes(no-fixed-string-catch-report)",
+    "column": 7,
+    "file": "eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts",
+    "line": 157,
+    "message": "This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead."
+  }
+]

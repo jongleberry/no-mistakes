@@ -4,8 +4,8 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 
 use no_mistakes_postgres_engine::statements::SqlFactSite;
 pub fn prepared_findings(
-    (file, source): (&str, &str),
-    (call, call_start, comments): (&EmbeddedSqlCall, u32, &[(u32, u32)]),
+    file: &str,
+    (call, waived): (&EmbeddedSqlCall, bool),
     statement: &no_mistakes_postgres_engine::SqlStatementFileFacts,
     opts: &CompiledOptions,
     catalog: Option<&SchemaCatalog>,
@@ -15,13 +15,7 @@ pub fn prepared_findings(
     let sql = call.sql_text.as_deref().unwrap();
     // A source marker belongs to this invocation; SQL markers belong only to
     // alternatives that contain them, rather than to a sibling source branch.
-    if super::super::directive::has_safe_variant_directive(
-        source,
-        call_start,
-        comments,
-        sql,
-        &opts.safe_directive,
-    ) {
+    if super::super::directive::has_safe_variant_directive(waived, sql, &opts.safe_directive) {
         return;
     }
     if statement.parse_failed && super::super::directive::contains_for_update(sql) {

@@ -14,6 +14,7 @@ const {
   visiblePropertyNames,
 } = require("./imported-call-options");
 const { exceedsMaxArguments, invalidValueProperties } = require("./imported-call-values");
+const { findSiblingOptionConflicts } = require("./imported-call-sibling-conflicts");
 const { shouldCheckOptionsFile } = require("./required-call-selector-compile");
 const { createCallSelectors } = require("./required-call-selectors");
 
@@ -31,18 +32,58 @@ function requirementKey(target, fallback) {
   ]);
 }
 
-function reportMissing(context, node, target, resolved, suppressed, fallback, reported, args) {
-  if (suppressed(node)) return;
-  const key = requirementKey(target, fallback);
+function rememberKey(reported, node, key) {
   const seen = reported.get(node);
-  if (seen?.has(key)) return;
-  const optionsArg = argumentAt(args, target.optionsPosition - 1);
-  const tooMany = exceedsMaxArguments(target, args);
-  const badValues = invalidValueProperties(optionsArg, target, context.sourceCode);
-  const present = hasRequiredOptions(optionsArg, target, context.sourceCode);
-  if (present && !tooMany && badValues.length === 0) return;
+  if (seen?.has(key)) return false;
   if (seen) seen.add(key);
   else reported.set(node, new Set([key]));
+  return true;
+}
+
+function siblingConflictKey(target, conflict, customMessage) {
+  return JSON.stringify([
+    "sibling",
+    target.optionsPosition,
+    conflict.entry.objectPath,
+    conflict.entry.whenProperty,
+    conflict.entry.whenValue,
+    conflict.entry.forbidProperty,
+    customMessage || "",
+  ]);
+}
+
+function reportSiblingConflicts(context, node, target, resolved, fallback, reported, optionsArg) {
+  for (const conflict of findSiblingOptionConflicts(optionsArg, target, context.sourceCode)) {
+    const custom =
+      conflict.entry.message ||
+      (target.requiredProperties.length === 0 ? target.message || fallback : "");
+    if (!rememberKey(reported, node, siblingConflictKey(target, conflict, custom))) continue;
+    if (custom) context.report({ node, messageId: "customOptions", data: { message: custom } });
+    else
+      context.report({
+        node,
+        messageId: "forbiddenSiblingOption",
+        data: {
+          calleeName: resolved.calleeName,
+          optionPath: conflict.optionPath,
+          whenPath: conflict.whenPath,
+          whenValue: conflict.whenValue,
+        },
+      });
+  }
+}
+
+function reportMissing(context, node, target, resolved, suppressed, fallback, reported, args) {
+  if (suppressed(node)) return;
+  const optionsArg = argumentAt(args, target.optionsPosition - 1);
+  reportSiblingConflicts(context, node, target, resolved, fallback, reported, optionsArg);
+  const key = requirementKey(target, fallback);
+  const tooMany = exceedsMaxArguments(target, args);
+  const badValues = invalidValueProperties(optionsArg, target, context.sourceCode);
+  const requiresKeys = target.requiredProperties.length > 0;
+  const present = requiresKeys ? hasRequiredOptions(optionsArg, target, context.sourceCode) : true;
+  if (present && !tooMany && badValues.length === 0) return;
+  if (!rememberKey(reported, node, key)) return;
   if (present) {
     context.report({
       node,
@@ -90,6 +131,8 @@ module.exports = Object.assign(
         tooManyArguments: "Call '{{calleeName}}' must pass at most {{maxArguments}} arguments.",
         invalidOptionValue:
           "Call '{{calleeName}}' passes option(s) {{properties}} with a value that is not an allowed factory call.",
+        forbiddenSiblingOption:
+          "Option '{{optionPath}}' cannot be set on '{{calleeName}}' when '{{whenPath}}' is {{whenValue}}.",
       },
     },
     (context) => {

@@ -2,9 +2,13 @@ use super::CommentIndex;
 
 impl CommentIndex {
     /// The innermost statement containing `offset` as `(start, end, cut)`, in
-    /// bytes. `end` stops at the first nested block's `{` after `offset`
-    /// (`cut`), so a comment inside a body never covers a lock in the header.
+    /// bytes. For ordering, `end` stops at the first control-flow body opening
+    /// after `offset` (`cut`); the lock-reason fallback stops at any nested
+    /// block opening, so a body comment never covers a header call.
     pub(super) fn statement_at(&self, offset: u32) -> Option<(u32, u32, bool)> {
+        if !self.ordering_statements.is_empty() {
+            return self.ordering_statement_at(offset);
+        }
         let upto = self
             .statements
             .partition_point(|&(start, _)| start <= offset);
@@ -18,6 +22,43 @@ impl CommentIndex {
             Some(&open) if open < end => Some((start, open, true)),
             _ => Some((start, end, false)),
         }
+    }
+
+    fn ordering_statement_at(&self, offset: u32) -> Option<(u32, u32, bool)> {
+        let upto = self
+            .ordering_statements
+            .partition_point(|stmt| stmt.start <= offset);
+        let stmt = self.ordering_statements[..upto]
+            .iter()
+            .rev()
+            .find(|stmt| stmt.is_statement && offset < stmt.end)?;
+        let scope = self.function_scope_at(offset);
+        let body_cut = self.ordering_statements[..upto]
+            .iter()
+            .filter(|candidate| {
+                offset < candidate.end && self.function_scope_at(candidate.start) == scope
+            })
+            .filter_map(|candidate| candidate.body.map(|(body_start, _)| body_start))
+            .filter(|&body_start| offset < body_start && body_start < stmt.end)
+            .min();
+        match body_cut {
+            Some(cut) => Some((stmt.start, cut, true)),
+            None => Some((stmt.start, stmt.end, false)),
+        }
+    }
+
+    /// True when `target` lies inside a control-flow body that does not enclose `offset`.
+    pub(super) fn in_foreign_body(&self, offset: u32, target: u32) -> bool {
+        let upto = self
+            .ordering_statements
+            .partition_point(|stmt| stmt.start <= target);
+        self.ordering_statements[..upto].iter().any(|stmt| {
+            stmt.body.is_some_and(|(body_start, body_end)| {
+                body_start <= target
+                    && target < body_end
+                    && !(body_start <= offset && offset < body_end)
+            })
+        })
     }
 
     /// The last position a comment may start at for the lock at `offset` to
@@ -44,9 +85,9 @@ impl CommentIndex {
     }
 
     /// Where the earlier siblings of the lock at `offset`, in the same group,
-    /// hold their own text, from their start to their separator. A comment
-    /// there belongs to that sibling, so it never covers this lock. A comment
-    /// before the first sibling covers the whole group.
+    /// hold their own text: from their start to their separator when the next
+    /// sibling is on the same line, otherwise to the expression's end. A
+    /// comment starting there never covers this lock.
     pub(super) fn earlier_sibling_spans(
         &self,
         offset: u32,

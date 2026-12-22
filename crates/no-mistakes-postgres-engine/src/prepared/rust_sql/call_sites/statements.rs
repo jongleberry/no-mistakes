@@ -16,19 +16,23 @@ struct Collector {
 
 impl<'ast> Visit<'ast> for Collector {
     fn visit_stmt(&mut self, stmt: &'ast Stmt) {
-        let semi = match stmt {
-            Stmt::Local(local) => Some(&local.semi_token),
-            Stmt::Expr(_, semi) => semi.as_ref(),
-            Stmt::Macro(item) => item.semi_token.as_ref(),
-            Stmt::Item(_) => None,
-        };
-        if !matches!(stmt, Stmt::Item(_)) {
-            let range = stmt.span().byte_range();
-            let end = semi.map_or(range.end, |semi| semi.spans[0].byte_range().start);
-            self.ranges.push((range.start as u32, end as u32));
+        if let Some((start, end)) = stmt_bounds(stmt) {
+            self.ranges.push((start, end));
         }
         syn::visit::visit_stmt(self, stmt);
     }
+}
+
+pub(super) fn stmt_bounds(stmt: &Stmt) -> Option<(u32, u32)> {
+    let semi = match stmt {
+        Stmt::Local(local) => Some(&local.semi_token),
+        Stmt::Expr(_, semi) => semi.as_ref(),
+        Stmt::Macro(item) => item.semi_token.as_ref(),
+        Stmt::Item(_) => return None,
+    };
+    let range = stmt.span().byte_range();
+    let end = semi.map_or(range.end, |semi| semi.spans[0].byte_range().start);
+    Some((range.start as u32, end as u32))
 }
 
 /// Byte offsets of the `{` that opens each nested block (`if`, `match`,

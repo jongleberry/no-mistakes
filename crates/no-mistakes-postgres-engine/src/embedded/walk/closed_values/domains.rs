@@ -30,6 +30,7 @@ mod pending_find;
 mod refine;
 mod row;
 mod rows;
+mod taint;
 mod types;
 mod uses;
 use no_mistakes_ts_facts::derived_arrays::StrPart;
@@ -61,19 +62,17 @@ pub(in crate::embedded::walk) struct Domains {
     import_names: FxHashSet<String>,
     arrays: FxHashMap<String, Arc<Rows>>,
     frames: Vec<FxHashMap<String, Domain>>,
-    // Narrowed key domains apply only after the guard that proves them. The
-    // declared binding stays underneath for reads the guard does not dominate.
+    // Narrowed key domains apply only after the guard that proves them.
     refinements: FxHashMap<usize, FxHashMap<String, RefinedDomain>>,
     refinement_conflicts: FxHashMap<usize, FxHashSet<String>>,
     guards: FxHashMap<u32, u32>,
-    // Why a derived array is not a closed set, named by its callback.
     reasons: FxHashMap<String, String>,
     pub(in crate::embedded::walk) domain_guards: Vec<DomainGuard>,
-    // The evaluated rows of every closed module-level const array.
     values: Vals,
     module_const_strings: FxHashMap<String, String>,
     reassigned: assigned::Assigned,
     missing: Vec<FxHashMap<String, String>>,
+    pub(in crate::embedded::walk) taint: taint::Taint,
 }
 impl Domains {
     pub(super) fn push(&mut self) {
@@ -81,13 +80,14 @@ impl Domains {
         self.deferred.bindings.push(Default::default());
         self.frames.push(Default::default());
         self.missing.push(Default::default());
+        self.taint.push();
     }
     pub(super) fn pop(&mut self) {
         self.deferred.aliases.pop();
         self.deferred.bindings.pop();
         self.frames.pop();
         self.missing.pop();
-        // The scope index is reused by the next sibling, so its refinements go with it.
+        self.taint.pop();
         let popped = self.frames.len();
         self.refinements.remove(&popped);
         self.refinement_conflicts.remove(&popped);

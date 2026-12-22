@@ -106,6 +106,7 @@ impl FlowIndex {
                     .checked_sub(2)
                     .and_then(|start| self.guarded_return_alias(&body[start..=index]));
                 self.visit_statement(stmt);
+
                 if let Some(alias) = alias {
                     self.returnable_cursor_aliases.remove(&alias);
                 }

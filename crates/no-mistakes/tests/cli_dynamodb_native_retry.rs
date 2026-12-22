@@ -17,6 +17,10 @@ fn native_review_check_json_snapshot() {
         .join("../../test-cases/rules/dynamodb-access-safety/fixture");
     for name in [
         "native-review",
+        "retry-exhaustion",
+        "retry-review",
+        "retry-continuations",
+        "retry-failures",
         "native-unresolved",
         "native-outcomes",
         "go-item-policies",

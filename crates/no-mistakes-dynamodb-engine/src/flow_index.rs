@@ -3,7 +3,6 @@ pub(crate) mod batch_paths;
 mod children;
 mod continuing;
 mod fields;
-
 pub(crate) use fields::{response_mask, subset_mask, Fields, CURSOR, ITEMS, KEYS};
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -51,6 +50,7 @@ pub(crate) struct CountedUpdate {
 #[derive(Default)]
 pub(crate) struct Loop {
     pub batch_paths: batch_paths::BatchPaths,
+    pub discarded_request: Option<Request>,
     pub exits_after_update: bool,
     pub counted_update: Option<CountedUpdate>,
     parent: Option<usize>,
@@ -102,7 +102,7 @@ pub(crate) struct FlowIndex {
     pub(crate) cursor_catches: Vec<crate::ts::CursorCatch>,
     pub(crate) terminal_cursor_switches: FxHashSet<u32>,
     pub(crate) cursor_switches: Vec<crate::ts::CursorSwitch>,
-    declarations: Vec<FxHashMap<String, usize>>,
+    pub(crate) declarations: Vec<FxHashMap<String, usize>>,
     pub scopes: Vec<FxHashMap<String, Option<Binding>>>,
 }
 

@@ -29,7 +29,10 @@ Go SDK v2 writes, batches and transactions use inline request literals.
 Both Go and Python distinguish resending an entire batch from passing only
 `UnprocessedKeys` (get) or `UnprocessedItems` (write) into the next request.
 For example, a counted loop that replaces the request with the returned subset
-and sleeps before retrying avoids the warning. A branch that can continue
+and sleeps before retrying can still silently lose the last subset. Returning
+success after the last attempt drops those entries. Returning the remaining
+entries instead lets the caller recover them. A positive exponential delay
+such as `2 ** attempt` can include nonnegative jitter. A branch that can continue
 before the delay prevents that proof.
 
 A caller can return the response after an error guard. When leftovers

@@ -157,6 +157,51 @@ fn structured_config_policy_json_matches_snapshot() {
                 ancestor,
                 cfg("ancestor-extends-inventory.yml"),
             ),
+            (
+                "when_literal_object",
+                root("when-literal-key"),
+                cfg("when-literal-object.yml"),
+            ),
+            (
+                "when_legacy_dotted_object",
+                root("when-literal-key"),
+                cfg("when-legacy-dotted-object.yml"),
+            ),
+            (
+                "when_dotted_kind_object",
+                root("when-literal-key"),
+                cfg("when-dotted-kind-object.yml"),
+            ),
+            (
+                "when_keypath_default_kind",
+                root("when-literal-key"),
+                cfg("when-keypath-default-kind.yml"),
+            ),
+            (
+                "when_literal_yaml_merge",
+                root("when-literal-key"),
+                cfg("when-literal-yaml-merge.yml"),
+            ),
+            (
+                "when_literal_projects",
+                root("when-literal-key"),
+                cfg("when-literal-projects.yml"),
+            ),
+            (
+                "when_both_key_and_keypath",
+                root("when-literal-key"),
+                cfg("when-both-key-and-keypath.yml"),
+            ),
+            (
+                "when_empty_target",
+                root("when-literal-key"),
+                cfg("when-empty-target.yml"),
+            ),
+            (
+                "when_unknown_kind",
+                root("when-literal-key"),
+                cfg("when-unknown-kind.yml"),
+            ),
         ],
     );
 }

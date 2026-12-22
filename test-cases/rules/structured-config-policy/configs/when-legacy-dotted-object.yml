@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: structured-config-policy
+    scope: repository
+    options:
+      policies:
+        - files: ["packages/wildcard-object-fail/package.json"]
+          when:
+            - key: exports
+          requiredKeys: [publishConfig.access]

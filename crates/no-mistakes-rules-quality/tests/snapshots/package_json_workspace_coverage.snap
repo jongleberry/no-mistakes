@@ -71,6 +71,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "package.json",
           "line": 1,
+          "message": "package.json: configured packageRoot \"services\" does not match any package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{"
+        },
+        {
+          "file": "package.json",
+          "line": 1,
+          "message": "package.json: configured packageRoot \"shards\" does not match any package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{"
+        },
+        {
+          "file": "package.json",
+          "line": 1,
           "message": "package.json: workspace pattern \"packages/!(ignored)\" does not correspond to a package directory",
           "rule": "package-json-workspace-coverage",
           "sourceLine": "{"
@@ -286,6 +300,134 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "stale_roots_allowlisted": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "stale_roots_exclude_owner": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "stale_roots_exclude_pkg_dir": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "stale_roots_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "pnpm-workspace.yaml",
+          "line": 1,
+          "message": "pnpm-workspace.yaml: configured packageRoot \".\" does not match any package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "packages:"
+        },
+        {
+          "file": "pnpm-workspace.yaml",
+          "line": 1,
+          "message": "pnpm-workspace.yaml: configured packageRoot \"apps\" does not match any package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "packages:"
+        },
+        {
+          "file": "pnpm-workspace.yaml",
+          "line": 1,
+          "message": "pnpm-workspace.yaml: configured packageRoot \"docs-only\" does not match any package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "packages:"
+        },
+        {
+          "file": "pnpm-workspace.yaml",
+          "line": 1,
+          "message": "pnpm-workspace.yaml: configured packageRoot \"missing\" does not match any package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "packages:"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "stale_roots_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "stale_roots_pkg_json": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "package.json",
+          "line": 1,
+          "message": "package.json: configured packageRoot \"empty-root\" does not match any package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{"
+        },
+        {
+          "file": "package.json",
+          "line": 1,
+          "message": "package.json: configured packageRoot \"missing\" does not match any package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "{"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "stale_roots_projects": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "star_does_not_cross": {
     "exitCode": 1,
     "report": {
@@ -371,6 +513,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "pnpm-workspace.yaml",
           "line": 1,
+          "message": "pnpm-workspace.yaml: configured packageRoot \"apps\" does not match any package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "packages:"
+        },
+        {
+          "file": "pnpm-workspace.yaml",
+          "line": 1,
           "message": "pnpm-workspace.yaml: workspace pattern \"apps/*\" does not correspond to a package directory",
           "rule": "package-json-workspace-coverage",
           "sourceLine": "packages:"
@@ -388,6 +537,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "pnpm-workspace.yaml",
+          "line": 1,
+          "message": "pnpm-workspace.yaml: configured packageRoot \"apps\" does not match any package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "packages:"
+        },
+        {
+          "file": "pnpm-workspace.yaml",
+          "line": 1,
+          "message": "pnpm-workspace.yaml: configured packageRoot \"packages\" does not match any package directory",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "packages:"
+        },
         {
           "file": "pnpm-workspace.yaml",
           "line": 1,

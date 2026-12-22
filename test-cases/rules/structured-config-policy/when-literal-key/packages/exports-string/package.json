@@ -1,0 +1,4 @@
+{
+  "name": "@sample/exports-string",
+  "exports": "./index.js"
+}

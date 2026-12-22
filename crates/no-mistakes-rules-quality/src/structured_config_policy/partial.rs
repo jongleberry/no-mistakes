@@ -3,14 +3,22 @@ use no_mistakes_workflow_topology::structured_value::PartialYaml;
 use serde_yaml::Value;
 
 pub(super) fn key<'a>(
-    mut value: &'a Value,
+    value: &'a Value,
     path: &str,
     partial: Option<&PartialYaml>,
 ) -> Option<Option<&'a Value>> {
     let Some(partial) = partial else {
         return Some(value_at_key(value, path));
     };
-    for part in path.split('.') {
+    key_segments(value, path.split('.'), partial)
+}
+
+fn key_segments<'a, 'b>(
+    mut value: &'a Value,
+    parts: impl Iterator<Item = &'b str>,
+    partial: &PartialYaml,
+) -> Option<Option<&'a Value>> {
+    for part in parts {
         match child(partial, value, part)? {
             Some(selected) => value = selected,
             None => return Some(None),
@@ -22,7 +30,22 @@ pub(super) fn key<'a>(
 pub(super) fn conditions_known(partial: &PartialYaml, conditions: &[PolicyWhen]) -> bool {
     conditions
         .iter()
-        .all(|condition| key(partial.value(), &condition.key, Some(partial)).is_some())
+        .all(|condition| condition_known(partial, condition))
+}
+
+fn condition_known(partial: &PartialYaml, condition: &PolicyWhen) -> bool {
+    if !condition.key_path.is_empty() {
+        key_segments(
+            partial.value(),
+            condition.key_path.iter().map(String::as_str),
+            partial,
+        )
+        .is_some()
+    } else if !condition.key.is_empty() {
+        key(partial.value(), &condition.key, Some(partial)).is_some()
+    } else {
+        true
+    }
 }
 
 fn child<'a>(partial: &PartialYaml, value: &'a Value, name: &str) -> Option<Option<&'a Value>> {

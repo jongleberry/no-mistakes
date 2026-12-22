@@ -7,18 +7,21 @@ workspace list so installs and graph analysis agree.
 
 ## What it catches
 
-It reports selected package directories omitted from configured workspace globs
-or workspace entries that do not correspond to a package directory. `*` does
+It reports selected package directories omitted from configured workspace globs,
+workspace entries that do not correspond to a package directory, and configured
+`packageRoots` entries that do not match any package directory (either because
+the directory does not exist or because it contains no `package.json`). `*` does
 not match across `/`, so `packages/*` covers `packages/api` and leaves
 `packages/group/app` uncovered. Each non-negated pattern is checked on its
 own: a pattern that matches a package directory is not "unmatched" when a
 later `!` exclusion removes that directory from the workspace. Negated
 patterns are not reported. An omitted package directory is reported on that package's own `package.json`.
-Unmatched workspace patterns and a `packages` conflict are attached to
-`pnpm-workspace.yaml` when that file exists in the unfiltered file inventory, and
-otherwise to the root `package.json`. These findings are reported only when the
-owning file is in the rule scope. When the owning file is outside the rule scope,
-they are not reported and are not moved to `package.json`.
+Unmatched workspace patterns, stale `packageRoots` entries, and a `packages`
+conflict are attached to `pnpm-workspace.yaml` when that file exists in the
+unfiltered file inventory, and otherwise to the root `package.json`. Existence
+checks use the unfiltered file inventory. These findings are reported only when
+the owning file is in the rule scope. When the owning file is outside the rule
+scope, they are not reported and are not moved to `package.json`.
 
 A root `pnpm-workspace.yaml` may `include` a local `./` or `../` YAML file
 that owns `packages`. Patterns in that file are relative to the included
@@ -89,7 +92,7 @@ rules:
   - rule: package-json-workspace-coverage
     scope: repository
     options:
-      packageRoots: [packages, apps]
+      packageRoots: [packages]
       requireNamedPackage: true
 ```
 
@@ -104,7 +107,8 @@ or `pnpm-workspace.yaml` patterns do not include `packages/api`. An unnamed
 ## Fix
 
 Add the package directory to the workspace patterns, move the package
-outside the configured package roots, or add a deliberate `allowlist` entry.
+outside the configured package roots, remove stale `packageRoots` entries that
+no longer contain a package, or add a deliberate `allowlist` entry.
 For unnamed manifests, set a non-empty `name`.
 
 ## Limitations

@@ -1,0 +1,8 @@
+{
+  "name": "@sample/wildcard-object-fail",
+  "exports": {
+    "./*": {
+      "types": "./*.ts"
+    }
+  }
+}

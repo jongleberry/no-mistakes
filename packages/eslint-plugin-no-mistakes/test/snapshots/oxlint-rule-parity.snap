@@ -959,6 +959,14 @@ ESLint 17:12 no-mistakes/test-no-typed-enqueue-fake (typedEnqueueFake) Type the 
 ESLint 18:15 no-mistakes/test-no-typed-enqueue-fake (typedEnqueueFake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
 ESLint 19:15 no-mistakes/test-no-typed-enqueue-fake (typedEnqueueFake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
 ESLint 20:15 no-mistakes/test-no-typed-enqueue-fake (typedEnqueueFake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+ESLint 25:1 no-mistakes/test-no-typed-enqueue-fake (typedEnqueueFake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+ESLint 26:1 no-mistakes/test-no-typed-enqueue-fake (typedEnqueueFake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+ESLint 27:1 no-mistakes/test-no-typed-enqueue-fake (typedEnqueueFake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+ESLint 28:1 no-mistakes/test-no-typed-enqueue-fake (typedEnqueueFake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+ESLint 29:1 no-mistakes/test-no-typed-enqueue-fake (typedEnqueueFake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+ESLint 30:1 no-mistakes/test-no-typed-enqueue-fake (typedEnqueueFake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+ESLint 32:1 no-mistakes/test-no-typed-enqueue-fake (typedEnqueueFake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+ESLint 33:1 no-mistakes/test-no-typed-enqueue-fake (typedEnqueueFake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
 Oxlint 9:1 no-mistakes(test-no-typed-enqueue-fake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
 Oxlint 10:1 no-mistakes(test-no-typed-enqueue-fake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
 Oxlint 11:1 no-mistakes(test-no-typed-enqueue-fake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
@@ -971,6 +979,14 @@ Oxlint 17:12 no-mistakes(test-no-typed-enqueue-fake) Type the enqueue fake with 
 Oxlint 18:15 no-mistakes(test-no-typed-enqueue-fake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
 Oxlint 19:15 no-mistakes(test-no-typed-enqueue-fake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
 Oxlint 20:15 no-mistakes(test-no-typed-enqueue-fake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+Oxlint 25:1 no-mistakes(test-no-typed-enqueue-fake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+Oxlint 26:1 no-mistakes(test-no-typed-enqueue-fake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+Oxlint 27:1 no-mistakes(test-no-typed-enqueue-fake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+Oxlint 28:1 no-mistakes(test-no-typed-enqueue-fake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+Oxlint 29:1 no-mistakes(test-no-typed-enqueue-fake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+Oxlint 30:1 no-mistakes(test-no-typed-enqueue-fake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+Oxlint 32:1 no-mistakes(test-no-typed-enqueue-fake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
+Oxlint 33:1 no-mistakes(test-no-typed-enqueue-fake) Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.
 
 ## test-no-wall-time-assertions
 eslint-snippets/fixture/test-no-wall-time-assertions/benchmarks/speed.test.js

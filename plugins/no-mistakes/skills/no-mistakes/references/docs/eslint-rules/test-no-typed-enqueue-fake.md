@@ -12,26 +12,48 @@ The rule reports Vitest and Jest enqueue fakes whose parameter contract is
 copied from a configured import:
 
 - Direct or namespace `vi.fn` / `jest.fn` calls typed with `typeof enqueueEmail`,
-  `typeof queues.enqueueEmail`, or `Parameters<typeof enqueueEmail>` (including
-  inside a function type parameter such as
+  `typeof queues.enqueueEmail`, `typeof import("./queue").enqueueEmail`,
+  `import("./queue").enqueueEmail`, `typeof import("./queue")["enqueueEmail"]`,
+  or `Parameters<...>` of any of those (including inside a function type
+  parameter such as
   `vi.fn<(...args: Parameters<typeof enqueueEmail>) => Promise<void>>()`).
+- Indexed access types whose literal key matches `singleExportPattern`, directly
+  or inside `NonNullable<...>` or `Parameters<...>`, on `type` aliases and
+  `interface`s (optional or required properties). When `moduleGlobs` is set, the
+  rule follows same-file type aliases, interfaces (including `extends`),
+  intersections, nullish unions, and imported/aliased property types to test
+  the resolved module against the globs; when the property cannot be followed to
+  one module in the same file, it matches on the key alone when
+  `singleExportPattern` is configured (staying silent and single-file).
 - Framework mock wrapper types `Mock<...>` and `MockedFunction<...>` (imported
   from `vitest`, `@jest/globals`, or `jest-mock`, or qualified on a framework
   namespace such as `jest.MockedFunction<typeof enqueueEmail>`) carrying the
   same target type arguments.
-- Mock casts `vi.mocked(enqueueEmail)`, `jest.mocked(enqueueEmail)`, and
-  `vi.mocked(queues.enqueueEmail)`.
+- Behavior-installing calls on `vi.mocked(...)` and `jest.mocked(...)`
+  (`mockImplementation`, `mockImplementationOnce`, `withImplementation`,
+  `mockReturnThis`, `mockReturnValue`, `mockReturnValueOnce`, `mockThrow`,
+  `mockThrowOnce`, `mockResolvedValue`, `mockResolvedValueOnce`,
+  `mockRejectedValue`, `mockRejectedValueOnce`), including when saved in a
+  `const` or chained across `mockClear`, `mockReset`, and `mockName` (one
+  report per chain). Bare casts and non-installing calls (`.mock`, `mockClear`,
+  `mockReset`, `mockRestore`) stay allowed.
 - Both `@typescript-eslint/parser` v6+ (`typeArguments`) and pre-v6
-  (`typeParameters`) AST shapes.
+  (`typeParameters`) AST shapes, as well as v8+ (`source`) and pre-v8
+  (`argument`) `TSImportType` shapes.
 
 An aliased import matches by the original export name. A local binding that
-shadows the import, framework receiver, `Mock`/`MockedFunction`, or
-`Parameters` stays allowed.
+shadows the import, framework receiver, `Mock`/`MockedFunction`, `Parameters`,
+or `NonNullable` stays allowed.
 
 ## Out of scope
 
 The rule runs on single-file syntax without a TypeScript type checker, so it
 does not follow indirect type aliases (`type Fn = typeof enqueueEmail; vi.fn<Fn>()`),
+non-literal or union indexed access keys (`Deps[K]`, `Deps["a" | "b"]`),
+nested inline import qualifiers (`typeof import("./queue").group.enqueueEmail`),
+object-level mock casts (`vi.mocked(queues).enqueueEmail.mockResolvedValue(...)`),
+reassigned `let` bindings holding `vi.mocked(...)`, utility wrappers beyond
+`NonNullable` and `Parameters` (such as `Pick`, `Omit`, or `Partial`),
 custom non-framework wrapper types, or fakes that declare an explicit argument
 tuple while referencing only `ReturnType<typeof enqueueEmail>`.
 
@@ -65,13 +87,18 @@ Add the rule to your [ESLint or Oxlint config](../eslint-plugin.md). Select
 test files with your linter's `files` globs and use a TypeScript parser in ESLint.
 
 - `singleExportPattern` is a regular expression string matched against the
-  export name, including `default` for a default import.
+  export name, including `default` for a default import, or the literal key of
+  an indexed access type.
 - `moduleGlobs` selects literal import specifiers, such as `./queue` or
   `./queues/**`. When both selectors are supplied, the module and export must
-  both match. With neither selector, the rule reports nothing.
+  both match (for an indexed access whose module cannot be followed in the same
+  file, the rule falls back to matching `singleExportPattern` on the key alone;
+  with only `moduleGlobs`, unfollowable indexed access stays quiet). With
+  neither selector, the rule reports nothing.
 - `unanalyzable` is `"finding"` or `"ignore"` and defaults to `"finding"`. A
-  `vi.mocked` or `vi.fn` whose target comes from a non-static `require`
-  reports `unanalyzable`.
+  behavior-installing `vi.mocked` call or a `vi.fn` whose target comes from a
+  non-static `require` reports `unanalyzable`. Indexed access and inline import
+  types stay single-file and silent.
 
 `const vt = require("vitest"); const jobs = require("@example/jobs"); vt.vi.mocked(jobs.enqueue)`,
 a renamed `vi` and `enqueue`, and `import vt = require("vitest")` with
@@ -106,4 +133,4 @@ const enqueue = vi.fn<typeof enqueueEmail>();
 
 - [`module-mock-preserve-exports`](module-mock-preserve-exports.md) checks that permitted module mocks preserve unmodified exports.
 
-A member initializer such as `const vi = require(frameworkName).vi` can produce an advisory for an unresolved enqueue fake. A `typeof` query can also produce the advisory when it reads a stable `let` namespace binding initialized by an unresolved require. The check covers direct export members through stable namespace aliases, including a `const` destructure of the default export or an object-rest binding. Aliases of destructured named exports stay quiet when used as the namespace of a qualified type query. An unresolved `vi.mocked(require(spec).default.enqueue)` call reports an advisory. Named nested members and computed keys stay quiet.
+A member initializer such as `const vi = require(frameworkName).vi` can produce an advisory for an unresolved enqueue fake. A `typeof` query can also produce the advisory when it reads a stable `let` namespace binding initialized by an unresolved require. The check covers direct export members through stable namespace aliases, including a `const` destructure of the default export or an object-rest binding. Aliases of destructured named exports stay quiet when used as the namespace of a qualified type query. An unresolved behavior-installing `vi.mocked(require(spec).default.enqueue).mockResolvedValue(...)` call reports an advisory, while `.mockClear()` and other non-installing calls stay quiet. Named nested members and computed keys stay quiet.

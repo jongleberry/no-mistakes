@@ -557,13 +557,18 @@ Opt-in with no rule-local options. Reports Vitest and Jest assertions on
 
 ### `test-no-typed-enqueue-fake`
 
-Opt-in. `singleExportPattern?: string` matches the imported export name with a
-regular expression. `moduleGlobs?: string[]` selects import specifiers and
-narrows the export pattern when both are configured. The rule reports Vitest
-and Jest mock constructors and mock wrapper types (`Mock<...>` and
-`MockedFunction<...>`) that copy the type of a matching import, including
-`typeof` on a namespace member and `Parameters<typeof enqueueEmail>`. It also
-reports `vi.mocked` and `jest.mocked` casts of matching imports.
+Opt-in. `singleExportPattern?: string` matches the imported export name (or
+literal indexed access key) with a regular expression. `moduleGlobs?: string[]`
+selects import specifiers and narrows the export pattern when both are
+configured; for indexed access types it follows same-file declarations and falls
+back to key matching when the property cannot be followed to one module in this
+file. The rule reports Vitest and Jest mock constructors and mock wrapper types
+(`Mock<...>` and `MockedFunction<...>`) that copy the type of a matching
+import, including `typeof` on a namespace member, indexed access types (directly
+or inside `NonNullable`), inline import types, and `Parameters<...>`. For
+`vi.mocked` and `jest.mocked`, it reports only calls that install behavior
+(including `const`-saved and chained calls), leaving `.mock`, `mockClear`,
+`mockReset`, `mockRestore`, and bare casts alone.
 `unanalyzable?: "finding" | "ignore"` defaults to `"finding"`.
 See [the rule reference](eslint-rules/test-no-typed-enqueue-fake.md).
 

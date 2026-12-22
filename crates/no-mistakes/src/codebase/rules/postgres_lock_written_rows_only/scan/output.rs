@@ -135,7 +135,7 @@ impl Output<'_> {
                 evidence: None,
                 known_prefix: None,
                 helper_lines: vec![],
-                residual_reasons: vec![message.to_owned()],
+                residual_reasons: vec![message],
             });
         }
     }

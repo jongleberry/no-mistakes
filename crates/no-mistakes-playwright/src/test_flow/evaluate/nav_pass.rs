@@ -49,6 +49,7 @@ struct NavPass<'a, 'm, 'p> {
     next_page: u32,
     object_expansions: usize,
     disallowed_targets: Vec<(u32, String, String)>,
+    incomplete: Option<(u32, &'static str)>,
 }
 
 impl NavPass<'_, '_, '_> {
@@ -95,6 +96,7 @@ pub(super) fn run_nav_pass<'a>(
         next_page: 1,
         object_expansions: 0,
         disallowed_targets: Vec::new(),
+        incomplete: None,
     };
     let mut bindings: FxHashMap<SymbolId, NavValue<'a>> = module
         .const_strings
@@ -128,6 +130,9 @@ pub(super) fn run_nav_pass<'a>(
                 root, file, test.line, total, limit,
             ));
         }
+    }
+    if let Some(incomplete) = pass.incomplete {
+        return Err(incomplete);
     }
     Ok(())
 }

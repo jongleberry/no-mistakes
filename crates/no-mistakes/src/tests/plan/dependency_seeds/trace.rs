@@ -51,7 +51,7 @@ pub(super) fn trace_lockfile_seed(
         if let Some(test_path) = test_node.as_file().map(Path::to_path_buf) {
             *seeded_any_test = true;
             let mut node_chain = vec![slash_node_name(&test_node, root)];
-            let mut current = test_node.clone();
+            let mut current = test_node;
             while let Some((parent, _)) = path_parents.get(&current) {
                 node_chain.push(slash_node_name(parent, root));
                 current = parent.clone();

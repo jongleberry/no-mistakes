@@ -40,7 +40,7 @@ impl AnalysisGaps {
                     continue;
                 }
             }
-            gaps.rules.insert(failure.consumer.clone());
+            gaps.rules.insert(failure.consumer);
         }
         for (rule, file) in session.check_file_analysis_gaps() {
             gaps.rule_files

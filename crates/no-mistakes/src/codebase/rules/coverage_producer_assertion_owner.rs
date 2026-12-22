@@ -157,7 +157,7 @@ pub(crate) fn check(
                 line: declaration_line(&node, sources),
                 message: format!("{}: {}#{}", reason, producer.file, producer.symbol),
                 import: None,
-                target: Some(producer.symbol.clone()),
+                target: Some(producer.symbol),
                 causes: if outcome.uncertain() {
                     outcome.finding_causes(&root)
                 } else {

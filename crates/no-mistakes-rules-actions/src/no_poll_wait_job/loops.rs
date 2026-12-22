@@ -39,10 +39,10 @@ pub(super) fn poll_loops(script: &str, polls: &[Vec<String>], skip_for: bool) ->
                 return Vec::new();
             };
             let reported = frame.sleeps && !(skip_for && frame.keyword == "for");
-            if let (true, Some(poll)) = (reported, frame.poll.clone()) {
+            if let (true, Some(poll)) = (reported, frame.poll) {
                 found.push(PollLoop {
                     line: frame.line,
-                    keyword: frame.keyword.clone(),
+                    keyword: frame.keyword,
                     poll,
                 });
             }

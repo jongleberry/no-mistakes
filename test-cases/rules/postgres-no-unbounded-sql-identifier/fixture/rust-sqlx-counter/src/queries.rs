@@ -55,3 +55,18 @@ async fn validated_match_and_reassignment(
     fixture_validated_query(helper_sql.as_str()).execute(db).await?;
     Ok(())
 }
+
+async fn sort_direction_validated(db: &::sqlx::PgPool, fixture_direction: &str) -> Result<(), ::sqlx::Error> {
+    let validated = match fixture_direction {
+        "ASC" => "ASC",
+        _ => "DESC",
+    };
+    let fixture_sql = format!("SELECT id FROM fixture_items ORDER BY name {}", validated);
+    ::sqlx::query(&fixture_sql).execute(db).await?;
+    Ok(())
+}
+
+async fn assert_sql_safe_literal(db: &::sqlx::PgPool) -> Result<(), ::sqlx::Error> {
+    ::sqlx::query(::sqlx::AssertSqlSafe("SELECT id FROM fixture_items".to_owned())).execute(db).await?;
+    Ok(())
+}

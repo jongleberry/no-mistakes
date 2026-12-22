@@ -67,6 +67,14 @@ test(
         ["postgres-no-unbounded-sql-identifier", "src/queries.rs", 63, "caller_table"],
         ["postgres-no-unbounded-sql-identifier", "src/queries.rs", 75, "fixture_table"],
         ["postgres-no-unbounded-sql-identifier", "src/queries.rs", 100, "fixture_table"],
+        ["postgres-no-unbounded-sql-identifier", "src/queries.rs", 137, "fixture_table"],
+        ["postgres-no-unbounded-sql-identifier", "src/queries.rs", 143, "fixture_table"],
+        [
+          "postgres-no-unbounded-sql-identifier",
+          "src/queries.rs",
+          150,
+          'std::env::var("FIXTURE_SCHEMA")',
+        ],
       ],
     );
     assert.equal(
@@ -74,6 +82,7 @@ test(
         ({ line }) =>
           line === 30 ||
           line === 49 ||
+          line === 132 ||
           line === 68 ||
           line === 80 ||
           line === 85 ||
@@ -88,6 +97,16 @@ test(
       report.incomplete.some(
         ({ consumer, file }) =>
           consumer === "postgres-no-unbounded-sql-identifier" && file.endsWith("src/invalid.rs"),
+      ),
+    );
+    // The dynamic sort direction beside the dynamic table renders SQL that does
+    // not parse: never a finding, always a could-not-analyze entry with the line.
+    assert.ok(
+      report.incomplete.some(
+        ({ consumer, file, message }) =>
+          consumer === "postgres-no-unbounded-sql-identifier" &&
+          file.endsWith("src/queries.rs") &&
+          message.startsWith("line 132:"),
       ),
     );
     const counter = await check({ root: join(fixture, "../rust-sqlx-counter") });

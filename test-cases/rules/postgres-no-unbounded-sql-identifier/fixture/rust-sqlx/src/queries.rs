@@ -122,3 +122,31 @@ async fn helper_query_as_unselected(db: &::sqlx::PgPool, caller_table: &str) -> 
     fixture_query_as(caller_sql.as_str()).execute(db).await?;
     Ok(())
 }
+
+async fn sort_direction_beside_table(
+    db: &::sqlx::PgPool,
+    fixture_table: &str,
+    fixture_direction: &str,
+) -> Result<(), ::sqlx::Error> {
+    let fixture_sql = format!("SELECT id FROM {} ORDER BY name {}", fixture_table, fixture_direction);
+    ::sqlx::query(&fixture_sql).execute(db).await?;
+    Ok(())
+}
+
+async fn assert_sql_safe_wrapper(db: &::sqlx::PgPool, fixture_table: &str) -> Result<(), ::sqlx::Error> {
+    ::sqlx::query(::sqlx::AssertSqlSafe(format!("SELECT id FROM {}", fixture_table))).execute(db).await?;
+    Ok(())
+}
+
+async fn assert_sql_safe_through_local(db: &::sqlx::PgPool, fixture_table: &str) -> Result<(), ::sqlx::Error> {
+    let fixture_sql = ::sqlx::AssertSqlSafe(format!("SELECT id FROM {}", fixture_table));
+    ::sqlx::query(fixture_sql).execute(db).await?;
+    Ok(())
+}
+
+async fn environment_expect(db: &::sqlx::PgPool) -> Result<(), ::sqlx::Error> {
+    let fixture_schema = ::std::env::var("FIXTURE_SCHEMA").expect("FIXTURE_SCHEMA is set");
+    let fixture_sql = format!("SELECT id FROM {}", fixture_schema);
+    ::sqlx::query(&fixture_sql).execute(db).await?;
+    Ok(())
+}

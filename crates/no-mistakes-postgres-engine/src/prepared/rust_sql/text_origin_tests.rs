@@ -114,9 +114,24 @@ fn a_user_defined_assert_sql_safe_does_not_unwrap() {
 
 #[test]
 fn expect_with_its_message_still_composes() {
-    // The analyzer is type-blind; the mechanic under test is that `expect`
-    // peels with its one message argument exactly like `unwrap` does.
+    // `std::env::var("X").expect("…")` composes exactly like `.unwrap()` does.
     let found = executions(
+        r#"
+        async fn run(db: &sqlx::PgPool) -> Result<(), sqlx::Error> {
+            let schema = std::env::var("FIXTURE_SCHEMA").expect("FIXTURE_SCHEMA is set");
+            let sql = format!("SELECT id FROM {}", schema);
+            sqlx::query(&sql).fetch_all(db).await?;
+            Ok(())
+        }
+        "#,
+    );
+    assert_eq!(
+        targets(&found),
+        ["std::env::var(\"FIXTURE_SCHEMA\")"],
+        "{found:#?}"
+    );
+    // The mechanic is type-blind peeling of the one-argument expect off any receiver.
+    let local = executions(
         r#"
         async fn run(db: &sqlx::PgPool, table: &str) -> Result<(), sqlx::Error> {
             let sql = format!("SELECT id FROM {}", table);
@@ -125,5 +140,5 @@ fn expect_with_its_message_still_composes() {
         }
         "#,
     );
-    assert_eq!(targets(&found), ["table"], "{found:#?}");
+    assert_eq!(targets(&local), ["table"], "{local:#?}");
 }

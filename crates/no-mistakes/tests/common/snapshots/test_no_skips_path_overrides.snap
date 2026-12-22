@@ -1,0 +1,81 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-skips",
+          "file": "src/orphan.rs",
+          "message": "cannot resolve Rust test attribute through missing module `decoy`. Repair this file so test-no-skips can check it."
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/custom/entry.rs",
+          "line": 13,
+          "message": "Rust test `parent_skip` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/custom/entry.rs",
+          "line": 9,
+          "message": "Rust test `local_skip` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/custom/nested/next.rs",
+          "line": 4,
+          "message": "Rust test `next_skip` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/folder/mod.rs",
+          "line": 4,
+          "message": "Rust test `mod_skip` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/regular.rs",
+          "line": 8,
+          "message": "Rust test `regular_skip` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "src/regular/inner/leaf.rs",
+          "line": 4,
+          "message": "Rust test `leaf_skip` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

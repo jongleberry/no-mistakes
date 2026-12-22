@@ -34,6 +34,7 @@ pub(crate) fn parse_manifest_targets(source: &str) -> Vec<SwiftTargetFacts> {
                 roots,
                 sources: source_paths(call.body, "sources"),
                 exclude: source_paths(call.body, "exclude").unwrap_or_default(),
+                root_excludes: Default::default(),
                 members: Vec::new(),
             })
         })

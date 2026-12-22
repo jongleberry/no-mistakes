@@ -524,6 +524,16 @@ tests:
       clients/android:
         - /opt/swift-6.3/usr/bin/swift
         - test
+    xcode:
+      projects:
+        - path: ios/App.xcodeproj
+          scheme: App
+      workspaces:
+        - path: ios/App.xcworkspace
+          scheme: App
+          testPlan: ios/App.xctestplan
+      testPlans:
+        - ios/App.xctestplan
 ```
 
 `tests.swift.toolchainVersion` is an optional Swift toolchain version string
@@ -535,6 +545,18 @@ fail configuration loading. When omitted, `Package.swift` is preferred when
 present, falling back to the highest-versioned `Package@swift-*.swift` for
 graph/test discovery, while `swift-no-unguarded-darwin-import` routes packages
 with version-specific manifests through `options.unanalyzable`.
+
+`tests.swift.xcode` opts in to Xcode projects (`.xcodeproj/project.pbxproj`,
+parsed as an OpenStep property list), workspaces
+(`.xcworkspace/contents.xcworkspacedata`, parsed as XML), and test plans
+(`.xctestplan`, parsed as JSON). `no-mistakes` never scans the repository for
+`.xcodeproj`, `.xcworkspace`, or `.xctestplan` files by default.
+
+- `projects` lists `.xcodeproj` containers (`path`, optional `scheme`, optional `testPlan`).
+- `workspaces` lists `.xcworkspace` containers (`path`, optional `scheme`, optional `testPlan`). Workspaces resolve referenced `.xcodeproj` projects and local SwiftPM packages.
+- `testPlans` lists `.xctestplan` files. Targets marked `enabled: false` are excluded from runnable test targets; changes to `.pbxproj`, `.xcworkspacedata`, or `.xctestplan` files propagate through `SwiftPackageDependency` edges.
+- Runnable targets emit `xcodebuild test` (`-project` or `-workspace`, `-scheme`, optional `-testPlan`, and `-only-testing:<Target>` narrowed to `-only-testing:<Target>/<Class>`). Custom argv per container can be declared in `tests.swift.baseCommands` keyed by the container path.
+- Missing, unreadable, or malformed `.pbxproj`, `.xcworkspacedata`, `.xctestplan` files, unsupported `sourceTree`/location schemes, or missing/ambiguous schemes are reported as `swift-xcode-incomplete` warnings rather than silently skipped.
 
 Use `tests.swift.projects` when a package needs named include/exclude policies.
 Project aliases affect discovery, while runnable Swift filters remain SwiftPM

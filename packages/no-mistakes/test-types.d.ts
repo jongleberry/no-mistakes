@@ -222,7 +222,7 @@ export interface TestExecutionTarget {
   project?: string | null;
   /** Path-prefix display name, such as a Swift package root. */
   name?: string;
-  /** Swift uses {@link SwiftPackageBaseCommands} or `["swift", "test"]`. Cargo uses {@link CargoTestRunner} (`["cargo", "nextest", "run"]` or `["cargo", "test"]`). */
+  /** Swift uses {@link SwiftPackageBaseCommands} or `["swift", "test"]`. Xcode containers ({@link XcodeConfig}) use `["xcodebuild", "test"]` by default. Cargo uses {@link CargoTestRunner} (`["cargo", "nextest", "run"]` or `["cargo", "test"]`). */
   baseCommand: string[];
   runnerArgs: string[];
 }

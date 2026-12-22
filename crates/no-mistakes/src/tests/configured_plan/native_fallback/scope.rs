@@ -83,6 +83,7 @@ pub(super) fn is_native_source_or_project_change(
             rel.rsplit('/')
                 .next()
                 .is_some_and(no_mistakes::codebase::swift::is_swift_manifest_name)
+                || no_mistakes::codebase::swift::is_xcode_manifest_path(Path::new(&rel))
                 || (rel.ends_with(".swift")
                     && !rel
                         .split('/')

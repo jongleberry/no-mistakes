@@ -111,14 +111,18 @@ and `calleeNamePatterns?: string[]`.
 ### `require-options-on-imported-call`
 
 `targets` is an array whose objects set `optionsPosition` (one-based),
-`requiredProperties: string[]`, and one selector kind. Imported targets set
+at least one of `requiredProperties: string[]` or `forbiddenSiblingOptions`, and
+one selector kind. Imported targets set
 `sourceSpecifierPatterns: string[]` and `calleeNamePatterns: string[]`. Global
 targets set `globalNamePatterns: string[]`. Receiver-shaped targets set
 `calleeNamePatterns` and `receiverPatterns: string[]` (`*` is one dotted
 segment, `**` any prefix). A pattern that starts with `/` is a wrapped regex
 and cannot contain an unescaped `/` (`/^@acme\/http$/` is valid;
 `/^@acme/http$/` and `/abs/**` are rejected). Optional
-`propertyMatch?: "any" | "all"` defaults to `"any"`. Optional per-target
+`propertyMatch?: "any" | "all"` defaults to `"any"`. Optional
+`forbiddenSiblingOptions` forbids a sibling option when another sibling (optionally
+under a nested `objectPath`) has an exact literal `whenValue` (`string | number |
+boolean | null`). Optional per-target
 `message` or top-level `message` replaces the report text.
 `checkedPathPatterns?: string[]` limits files (empty checks every
 file) and `allowedPathPatterns?: string[]` skips matches. Empty `targets`
@@ -193,6 +197,16 @@ names or dotted paths.
 `checkedPathPatterns?: string[]` and `allowedPathPatterns?: string[]` scope
 files (empty `checkedPathPatterns` checks every file).
 `allowedCalleeNamePatterns?: string[]` skips matching originating call names.
+
+### `no-fixed-string-catch-report`
+
+Opt-in rule (not enabled by `configs.recommended` or `configs.strict`) for a
+`catch` clause that calls a configured reporter with only fixed strings and
+never uses the caught error. Accepts `reporters` (shorthand callee strings,
+`{ callee, message? }`, or `{ source, imported, member?, message? }`), optional
+fallback `message`, `checkedPathPatterns?: string[]`, and
+`allowedPathPatterns?: string[]`. An omitted or empty `reporters` list disables
+the rule. See [the rule reference](eslint-rules/no-fixed-string-catch-report.md).
 
 ### `playwright-assertion-timeout-cap`
 
@@ -807,14 +821,19 @@ intact. Imported wrappers are outside the rule’s scope. Both
 ### `forbidden-member-chains`
 
 Opt-in bans for configured static member chains. Each `chains` entry sets
-`path`, an optional `receiver` (`*` or a root name), and `message`. A `*`
-segment matches any receiver when leading and any single segment when in the
-middle (`caches.*.delete`). A chain of only wildcards or a trailing `*` is a
-schema error, and existing chains containing `*` inside a segment keep their
-literal meaning. A `const` string or number key is that segment. A computed key
-the rule cannot read is unanalyzable when it could complete a configured path.
-Object destructuring of the final segment matches, and a named root ignores
-shadowing. File scope stays on the lint config. See
+`path`, an optional `receiver` (`*` or a root name), optional `mode` (`"all"`,
+the default, or `"mutation"` to forbid only assignments, updates, `delete`,
+destructuring targets, and `Object.assign` while allowing reads), and `message`.
+A `*` segment matches any receiver when leading and any single segment when in
+the middle (`caches.*.delete`). A chain of only wildcards, a trailing `*`, or a
+malformed `path` or `mode` is a schema error, and existing chains containing `*`
+inside a segment keep their literal meaning. A `const` string or number key is
+that segment. A computed key the rule cannot read is unanalyzable when it could
+complete a configured path; by default, a `*` receiver reports an uncertain
+match only when at least one named segment is known to match (named receivers
+keep reporting any unreadable segment, and middle `*` segments do not count as
+named matches). Object destructuring of the final segment matches, and a named
+root ignores shadowing. File scope stays on the lint config. See
 [the rule reference](eslint-rules/forbidden-member-chains.md).
 
 ### `restricted-api-usage`

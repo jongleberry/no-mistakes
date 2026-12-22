@@ -311,6 +311,55 @@ eslint-plugin/oxlint-snapshots/fixture/delete-property.tsx
 ESLint 1:1 no-mistakes/no-delete-property (delete) Avoid deleting object properties. Use an omitted copy or an explicit nullable value so object shape changes stay traceable.
 Oxlint 1:1 no-mistakes(no-delete-property) Avoid deleting object properties. Use an omitted copy or an explicit nullable value so object shape changes stay traceable.
 
+## no-fixed-string-catch-report
+eslint-snippets/fixture/no-fixed-string-catch-report/invalid.ts
+ESLint 16:5 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+ESLint 25:5 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+ESLint 34:5 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+ESLint 43:5 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+ESLint 44:5 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+ESLint 45:5 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+ESLint 54:5 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+ESLint 55:5 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+ESLint 56:5 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+ESLint 57:5 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+ESLint 58:5 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+ESLint 67:5 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls '*.reportError' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+ESLint 76:5 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls '@example/notify#notifyError' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+ESLint 86:5 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls '@example/ui#toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+ESLint 87:5 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls '@example/ui#toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+ESLint 88:5 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls '@example/ui#toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+ESLint 99:5 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+ESLint 100:5 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+ESLint 109:5 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+ESLint 123:5 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+ESLint 133:5 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+ESLint 144:7 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+ESLint 157:7 no-mistakes/no-fixed-string-catch-report (fixedStringCatchReport) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 16:5 no-mistakes(no-fixed-string-catch-report) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 25:5 no-mistakes(no-fixed-string-catch-report) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 34:5 no-mistakes(no-fixed-string-catch-report) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 43:5 no-mistakes(no-fixed-string-catch-report) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 44:5 no-mistakes(no-fixed-string-catch-report) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 45:5 no-mistakes(no-fixed-string-catch-report) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 54:5 no-mistakes(no-fixed-string-catch-report) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 55:5 no-mistakes(no-fixed-string-catch-report) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 56:5 no-mistakes(no-fixed-string-catch-report) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 57:5 no-mistakes(no-fixed-string-catch-report) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 58:5 no-mistakes(no-fixed-string-catch-report) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 67:5 no-mistakes(no-fixed-string-catch-report) This catch block calls '*.reportError' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 76:5 no-mistakes(no-fixed-string-catch-report) This catch block calls '@example/notify#notifyError' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 86:5 no-mistakes(no-fixed-string-catch-report) This catch block calls '@example/ui#toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 87:5 no-mistakes(no-fixed-string-catch-report) This catch block calls '@example/ui#toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 88:5 no-mistakes(no-fixed-string-catch-report) This catch block calls '@example/ui#toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 99:5 no-mistakes(no-fixed-string-catch-report) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 100:5 no-mistakes(no-fixed-string-catch-report) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 109:5 no-mistakes(no-fixed-string-catch-report) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 123:5 no-mistakes(no-fixed-string-catch-report) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 133:5 no-mistakes(no-fixed-string-catch-report) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 144:7 no-mistakes(no-fixed-string-catch-report) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+Oxlint 157:7 no-mistakes(no-fixed-string-catch-report) This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+
 ## no-global-fetch-outside-helper
 eslint-plugin/no-global-fetch-outside-helper/fixture/invalid.ts
 ESLint 1:1 no-mistakes/no-global-fetch-outside-helper (globalFetch) Move global fetch calls into a configured API/client helper so request behavior stays centralized.

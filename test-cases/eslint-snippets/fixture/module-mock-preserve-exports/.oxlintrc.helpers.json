@@ -1,0 +1,31 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": { "correctness": "off" },
+  "overrides": [
+    {
+      "files": ["helper-same-file.test.ts"],
+      "rules": {
+        "no-mistakes/module-mock-preserve-exports": "error"
+      }
+    },
+    {
+      "files": ["helper-imported.test.ts"],
+      "rules": {
+        "no-mistakes/module-mock-preserve-exports": [
+          "error",
+          {
+            "preservingHelpers": [
+              { "source": "./icon-helpers", "imported": "allIcons" },
+              { "source": "./default-icons", "imported": "default" }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

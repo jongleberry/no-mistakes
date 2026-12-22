@@ -1,6 +1,7 @@
 import type {
   ModuleMockBoundaryOptions,
   ModuleMockPreserveExportsOptions,
+  ModuleMockPreservingHelper,
   NoVitestSequentialOptions,
   RuleUnanalyzable,
   TestNoDelayedRejectsOptions,
@@ -36,12 +37,17 @@ export const boundaryOptions: ModuleMockBoundaryOptions = {
     markerRegex: "marker",
   },
 };
+export const preservingHelper: ModuleMockPreservingHelper = {
+  source: "./icon-helpers",
+  imported: "allIcons",
+};
 export const preserveOptions: ModuleMockPreserveExportsOptions = {
   unanalyzable: policy,
   internalSpecifiers: ["@app/**"],
   includePathPatterns: ["test/**"],
   excludePathPatterns: ["dist/**"],
   baseline: [["file.ts", "./mod"]],
+  preservingHelpers: [preservingHelper],
 };
 export const invalidBoundaryBaseline: ModuleMockBoundaryOptions = {
   // @ts-expect-error Boundary baseline entries are file, specifier, and count.

@@ -1,11 +1,7 @@
 "use strict";
 
 const MAX_SEGMENTS = 16;
-// A segment is non-empty and is not exactly "*". The star is only a leading receiver.
-const SEGMENT = "(?!\\*(?:\\.|$))[^.]+";
-const OPEN_PATH = `^(?:\\*(?:\\.${SEGMENT}){1,15}|${SEGMENT}(?:\\.${SEGMENT}){0,15})$`;
-// A named receiver replaces a leading "*" and still counts toward 16 segments.
-const NAMED_PATH = `^(?:\\*|\\*(?:\\.${SEGMENT}){1,15}|${SEGMENT}(?:\\.${SEGMENT}){0,14})$`;
+const WILDCARD = Symbol("wildcard");
 
 function text(maxLength, pattern) {
   return pattern
@@ -76,44 +72,40 @@ function shownPath(path) {
   return Array.isArray(path) ? path.join(".") : String(path);
 }
 
-function assertPath(path, named) {
+function assertPath(path, receiver) {
+  const named = typeof receiver === "string" && receiver !== "*";
   const parts = Array.isArray(path) ? path : String(path).split(".");
   const shown = shownPath(path);
   const empty = parts.findIndex((part) => part === "");
   if (empty !== -1) throw new Error(`empty segment at index ${empty} in '${shown}'`);
-  const star = parts.findIndex((part, index) => part === "*" && index !== 0);
-  if (star !== -1) {
-    throw new Error(`'*' segment at index ${star} in '${shown}'; '*' is only a leading segment`);
-  }
-  if (typeof path === "string") {
-    const pattern = new RegExp(named ? NAMED_PATH : OPEN_PATH);
-    if (pattern.test(path)) return;
-    const limit = named && parts[0] !== "*" ? MAX_SEGMENTS - 1 : MAX_SEGMENTS;
-    if (parts.length > limit) {
-      throw new Error(`path '${shown}' has ${parts.length} segments; the maximum is ${limit}`);
-    }
-    throw new Error(`malformed path '${shown}'`);
-  }
   const leadingStar = parts[0] === "*";
   const limit = leadingStar ? MAX_SEGMENTS : named ? MAX_SEGMENTS - 1 : MAX_SEGMENTS;
-  const min = leadingStar ? (named ? 1 : 2) : 1;
-  if (parts.length < min) {
-    throw new Error(`path '${shown}' has ${parts.length} segments; at least ${min} are required`);
-  }
   if (parts.length > limit) {
     throw new Error(`path '${shown}' has ${parts.length} segments; the maximum is ${limit}`);
+  }
+  const tail = leadingStar ? parts.slice(1) : parts;
+  const body = named ? [receiver, ...tail] : tail;
+  if (body.every((part) => part === "*")) {
+    throw new Error(
+      `path '${shown}' contains only wildcards; at least one concrete segment is required`,
+    );
+  }
+  if (body.at(-1) === "*") {
+    throw new Error(
+      `trailing '*' segment at index ${parts.length - 1} in '${shown}'; '*' is only allowed as a leading or middle segment`,
+    );
   }
 }
 
 function assertChains(entries) {
   if (!Array.isArray(entries)) return;
   for (const entry of entries) {
-    assertPath(entry.path, typeof entry.receiver === "string" && entry.receiver !== "*");
+    assertPath(entry.path, entry.receiver);
   }
 }
 
 function compile(entry) {
-  assertPath(entry.path, typeof entry.receiver === "string" && entry.receiver !== "*");
+  assertPath(entry.path, entry.receiver);
   const parts = Array.isArray(entry.path) ? entry.path.slice() : entry.path.split(".");
   let wildcard = false;
   let body = parts;
@@ -126,8 +118,14 @@ function compile(entry) {
     body = [entry.receiver, ...body];
     wildcard = false;
   }
-  const path = wildcard ? `*.${body.join(".")}` : body.join(".");
-  return { wildcard, parts: body, message: entry.message, path };
+  const display = body.join(".");
+  const path = wildcard ? `*.${display}` : display;
+  return {
+    wildcard,
+    parts: body.map((part) => (part === "*" ? WILDCARD : part)),
+    message: entry.message,
+    path,
+  };
 }
 
-module.exports = { schema, compile, assertChains };
+module.exports = { WILDCARD, schema, compile, assertChains };

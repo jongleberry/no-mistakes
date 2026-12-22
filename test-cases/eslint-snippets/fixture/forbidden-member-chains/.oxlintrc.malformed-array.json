@@ -11,7 +11,7 @@
       {
         "chains": [
           {
-            "path": ["records", "*", "entry"],
+            "path": ["*", "*"],
             "message": "Use the entry helper."
           }
         ]

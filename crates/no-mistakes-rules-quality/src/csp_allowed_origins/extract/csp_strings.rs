@@ -18,13 +18,13 @@ mod policy_value;
 
 use binary::eval_csp_binary;
 pub(super) use builders::{is_dynamic_policy_candidate, try_collect_call, try_collect_object};
-use detect::{array_contains_csp_fragment, template_contains_csp_fragment};
+use detect::template_contains_csp_fragment;
 pub(super) use detect::{
     expr_contains_csp_fragment, is_csp_identifier, is_static_csp_policy_string,
 };
 pub(super) use eval::eval_static_string;
-use eval::{csp_array_evals, eval_csp_template, CspEval};
-use join::collect_array_element_policies;
+use eval::{eval_csp_array_elements, eval_csp_template, CspEval};
+use join::collect_array_policies;
 
 pub(super) enum CspExprResult {
     Resolved,
@@ -39,38 +39,8 @@ pub(super) fn try_collect_array(
     arrays: &ConstArrays,
     scopes: &LexicalScopes,
 ) -> CspExprResult {
-    if let Some(items) = csp_array_evals(array, arrays, scopes) {
-        if items
-            .iter()
-            .all(|item| matches!(item, CspEval::Resolved(v) if v.len() == 1))
-        {
-            let plain: Vec<String> = items
-                .into_iter()
-                .map(|item| match item {
-                    CspEval::Resolved(mut v) => v.remove(0),
-                    CspEval::Deferred(_) => unreachable!(),
-                })
-                .collect();
-            if plain.iter().any(|item| is_static_csp_policy_string(item)) {
-                if has_overlapping_directives(&plain) {
-                    for item in plain {
-                        if is_static_csp_policy_string(&item) {
-                            out.csp_strings.push(item);
-                        }
-                    }
-                } else {
-                    out.csp_strings.push(plain.join("; "));
-                }
-            }
-            return CspExprResult::Resolved;
-        }
-        return collect_array_element_policies(array, items, source, out);
-    }
-    if array_contains_csp_fragment(array) {
-        CspExprResult::Unanalyzable(array.span.start)
-    } else {
-        CspExprResult::Ignored
-    }
+    let evals = eval_csp_array_elements(array, arrays, scopes);
+    collect_array_policies(array, evals, source, out)
 }
 
 pub(super) fn try_collect_binary(

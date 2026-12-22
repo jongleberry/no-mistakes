@@ -1,11 +1,6 @@
 "use strict";
 const { unwrapExpression, isFunction } = require("./async-ast");
-const {
-  resolveVariable,
-  isReassigned,
-  recordObjectPatternBindings,
-  staticImportSource,
-} = require("./async-target-bindings");
+const { resolveVariable, isReassigned, staticImportSource } = require("./async-target-bindings");
 const { requireFact } = require("./module-binding");
 const { createStaticName } = require("./playwright-test-timeout-name");
 const HOOKS = new Set(["beforeAll", "beforeEach", "afterAll", "afterEach"]);
@@ -51,6 +46,20 @@ function createBindings(context, modules, exportRoles = {}, calls = []) {
     );
   }
   const member = (node) => (node.computed ? name(node.property) : node.property.name);
+  function resolveObjectPattern(pattern, source, targetName) {
+    if (!source || pattern?.type !== "ObjectPattern") return null;
+    for (const prop of pattern.properties) {
+      if (prop.type !== "Property") continue;
+      const key = prop.computed ? name(prop.key) : (prop.key.name ?? prop.key.value ?? null);
+      const target = prop.value.type === "AssignmentPattern" ? prop.value.left : prop.value;
+      if (target.type === "Identifier" && target.name === targetName) return property(source, key);
+      if (target.type === "ObjectPattern") {
+        const nested = resolveObjectPattern(target, property(source, key), targetName);
+        if (nested) return nested;
+      }
+    }
+    return null;
+  }
   function property(owner, key) {
     if (!owner) return null;
     if (owner.kind === "opaque") return owner;
@@ -170,22 +179,12 @@ function createBindings(context, modules, exportRoles = {}, calls = []) {
           return null;
         const info = { kind: "info", root: fn };
         if (param?.type === "Identifier" && param.name === node.name) return info;
-        let result = null;
-        if (param?.type === "ObjectPattern")
-          recordObjectPatternBindings(param, info, (id, source, key) => {
-            if (id?.name === node.name) result = property(source, key);
-          });
-        return result;
+        return resolveObjectPattern(param, info, node.name);
       }
       if (def?.type !== "Variable" || def.parent.kind !== "const" || isReassigned(node, context))
         return null;
       if (def.node.id.type === "Identifier") return resolve(def.node.init);
-      let result = null;
-      if (def.node.id.type === "ObjectPattern")
-        recordObjectPatternBindings(def.node.id, resolve(def.node.init), (id, source, key) => {
-          if (id?.name === node.name) result = property(source, key);
-        });
-      return result;
+      return resolveObjectPattern(def.node.id, resolve(def.node.init), node.name);
     } finally {
       active.delete(variable);
     }

@@ -1,4 +1,4 @@
-use super::findings::{DeferredPart, DeferredPolicy};
+use super::findings::{DeferredPart, DeferredPolicy, DeferredPolicyArray};
 use super::finite::combine_concat;
 use super::policy::CspPolicy;
 use super::CspFacts;
@@ -43,6 +43,9 @@ pub(super) fn load_policy(
                     None => unanalyzable.push(deferred.line),
                 }
             }
+            for arr in &origins.deferred_policy_arrays {
+                expand_deferred_array(arr, facts, &mut strings, &mut unanalyzable);
+            }
             (CspPolicySet::parse_from_strings(&strings), unanalyzable)
         } else {
             let text = sources.read_source_path(path).map_err(|err| {
@@ -68,8 +71,62 @@ pub(super) fn load_policy(
 }
 
 fn expand_deferred(policy: &DeferredPolicy, facts: &impl CspFacts) -> Option<Vec<String>> {
+    let acc = expand_parts(&policy.parts, facts)?;
+    let any_policy = acc
+        .iter()
+        .any(|text| !CspPolicy::parse_list(text).is_empty());
+    let any_non_policy = acc
+        .iter()
+        .any(|text| CspPolicy::parse_list(text).is_empty());
+    if (policy.require_policy && (acc.is_empty() || any_non_policy))
+        || (any_policy && any_non_policy)
+    {
+        return None;
+    }
+    Some(acc)
+}
+
+fn expand_deferred_array(
+    arr: &DeferredPolicyArray,
+    facts: &impl CspFacts,
+    strings: &mut Vec<String>,
+    unanalyzable: &mut Vec<usize>,
+) {
+    let expanded: Vec<Option<Vec<String>>> = arr
+        .deferred_elements
+        .iter()
+        .map(|parts| expand_parts(parts, facts))
+        .collect();
+    let any_policy = expanded
+        .iter()
+        .flatten()
+        .flatten()
+        .any(|text| !CspPolicy::parse_list(text).is_empty());
+    if !any_policy {
+        return;
+    }
+    if arr.has_unknown {
+        unanalyzable.push(arr.line);
+        return;
+    }
+    let mut collected = Vec::new();
+    for item in expanded {
+        let Some(texts) = item else {
+            unanalyzable.push(arr.line);
+            return;
+        };
+        if texts.is_empty() || texts.iter().any(|t| CspPolicy::parse_list(t).is_empty()) {
+            unanalyzable.push(arr.line);
+            return;
+        }
+        collected.extend(texts);
+    }
+    strings.extend(collected);
+}
+
+fn expand_parts(parts: &[DeferredPart], facts: &impl CspFacts) -> Option<Vec<String>> {
     let mut acc = vec![String::new()];
-    for part in &policy.parts {
+    for part in parts {
         let next = match part {
             DeferredPart::Text(text) => vec![text.clone()],
             DeferredPart::Finite { expr, nonce_slot } => match expr.expand(facts) {
@@ -91,17 +148,6 @@ fn expand_deferred(policy: &DeferredPolicy, facts: &impl CspFacts) -> Option<Vec
             }
         };
         acc = combine_concat(&acc, &next)?;
-    }
-    let any_policy = acc
-        .iter()
-        .any(|text| !CspPolicy::parse_list(text).is_empty());
-    let any_non_policy = acc
-        .iter()
-        .any(|text| CspPolicy::parse_list(text).is_empty());
-    if (policy.require_policy && (acc.is_empty() || any_non_policy))
-        || (any_policy && any_non_policy)
-    {
-        return None;
     }
     Some(acc)
 }

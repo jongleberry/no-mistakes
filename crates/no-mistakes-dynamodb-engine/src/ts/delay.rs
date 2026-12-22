@@ -76,4 +76,8 @@ impl Timers {
         matches!(&call.callee, Expression::Identifier(id)
             if self.bindings.get(&id.span.start).is_some_and(|binding| self.imports.contains(binding)))
     }
+
+    pub(super) fn global(&self, expr: &Expression<'_>, name: &str) -> bool {
+        matches!(expr,Expression::Identifier(id) if id.name==name && self.declaration(id).is_none())
+    }
 }

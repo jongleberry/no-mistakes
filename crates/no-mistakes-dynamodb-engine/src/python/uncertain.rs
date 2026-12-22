@@ -23,6 +23,7 @@ pub(crate) struct DynamoUncertain {
     pub(crate) paginator: bool,
     pub(crate) page_iter_ops: BTreeSet<usize>,
     pub(crate) int_var: bool,
+    pub(crate) random_module: bool,
     pub(crate) time_module: bool,
     pub(crate) builtin_range: bool,
 }
@@ -50,6 +51,7 @@ impl DynamoUncertain {
         self.paginator |= other.paginator;
         self.page_iter_ops.extend(other.page_iter_ops);
         self.int_var |= other.int_var;
+        self.random_module |= other.random_module;
         self.time_module |= other.time_module;
         self.builtin_range |= other.builtin_range;
     }
@@ -79,6 +81,7 @@ impl ScopeBinding for Binding {
                 u.page_iter_ops.insert(*idx);
             }
             Self::IntVar(_) => u.int_var = true,
+            Self::RandomModule => u.random_module = true,
             Self::TimeModule => u.time_module = true,
             Self::BuiltinRange => u.builtin_range = true,
             Self::Uncertain(existing) => return Self::Uncertain(existing.clone()),

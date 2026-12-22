@@ -37,9 +37,33 @@ attempt limit. Use a counted loop (Go
 `for i := 0; i < 4; i++`, Python `for i in range(4)`). Pass a local
 `RequestItems` variable, assign it directly from the response's
 `UnprocessedKeys` for gets or `UnprocessedItems` for writes, break or return if
-empty, then call `time.Sleep(time.Second)` or `time.sleep(1)`. Keep the
+empty, then use exponential backoff with jitter (for example, Python's
+`time.sleep(2 ** attempt + random.random())`). Keep the
 delay unconditional on the retry path. Handle any remaining entries after
 exhaustion. Indirect updates and conditional delays remain unproven.
+
+In TypeScript, await an imported timer from `node:timers/promises` or a
+promise that calls the global `setTimeout` with its resolver. The check
+recognizes the wait on the retry path without proving the duration positive.
+Capped, computed and configured durations all work. Supply a positive
+duration in production, since zero and omitted durations also match the
+timer check. In Go and Python, use a positive literal or a same-file
+constant for the base delay when the duration cannot be proven.
+
+After a bounded retry in any of the three languages, return the remaining
+subset or response, or surface a failure if entries remain. A success return
+or function end can lose items even after a valid wait.
+
+- In Go, return a non-nil error such as `return result, ErrRetriesExhausted`.
+  The check uses the declared error slot. An explicit value other than
+  literal `nil` signals failure. A bare return forwards the subset only
+  when it is the named result. A panic, `log.Fatal`, `log.Fatalf`,
+  `log.Fatalln` or `os.Exit` also ends the retry with failure.
+- In Python, raise an exception or call `sys.exit`. In TypeScript, throw or
+  return `Promise.reject(...)`.
+- If a handler in the same function catches the exception, return the
+  leftovers or propagate the failure from the handler. Returning success
+  there still loses the items.
 
 ## Setup
 

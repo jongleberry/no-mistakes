@@ -1,0 +1,10 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      encodedIdNamePatterns:
+        - pattern: "[unterminated"
+          reason: invalid regex should fail at startup

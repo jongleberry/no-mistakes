@@ -23,12 +23,36 @@ rules:
       playwright: [browser]
     options:
       registrationPackages: ["./fixture", "@suite/fixture"]
+      maxNavigationsPerTest: 1
+      disallowedNavigationTargetPatterns:
+        - "\\.json$"
+        - "[?&]q="
 ```
 
 List exact import specifiers whose named `test` and `expect` exports you trust. Renaming
 that import or deriving a local registrar with `test.extend({})` keeps the
 proof. The default empty list leaves normal cross-file resolution in place.
 Other exports and differently spelled paths still require independent proof.
+
+`maxNavigationsPerTest` is off by default. When set, it limits programmatic
+navigations (`page.goto()` and `page.reload()`, including inside followed
+page-object methods and popups) on every path through a test: two `if`/`else`
+branches or non-falling-through `switch` cases that each navigate once count as
+one, fallthrough cases add their navigations, `try`/`catch`/`finally` count the
+maximum navigation path across normal, caught, and finalized execution, early
+`return` paths do not add later navigations, and a loop whose continuing path
+navigates counts as more than one (a loop path that navigates and exits with
+`return` or `throw` runs once and is not repeated).
+Link clicks count as user actions, not programmatic navigations, and
+`beforeEach` hooks are not analyzed today and do not count.
+
+`disallowedNavigationTargetPatterns` defaults to `[]`. Each entry is a
+non-empty Rust regular expression tested against `page.goto()` literal or
+template text (including same-file top-level and test-local `const` static
+strings and template substitutions). When non-empty, an unreadable
+`page.goto()` target (such as a `let` binding, a non-static `const`, an
+imported constant, or a function call) is reported as `incomplete`.
+`page.reload()` has no target URL and does not trigger target-pattern checks.
 
 ## What it requires
 
@@ -116,10 +140,18 @@ statements with static property names and stable bindings.
 
 ## Options
 
-The rule is disabled by default. `registrationPackages` is an array of exact
-module specifiers, defaulting to `[]`. A listed module supplies the named
-`test` and `expect` exports, including renamed imports. This adds to normal
-cross-file resolution and applies only to selected test files.
+The rule is disabled by default.
+
+- `registrationPackages`: array of exact module specifiers, defaulting to `[]`.
+  A listed module supplies the named `test` and `expect` exports, including
+  renamed imports. This adds to normal cross-file resolution and applies only
+  to selected test files.
+- `maxNavigationsPerTest`: optional nonnegative integer, unset by default. Caps
+  programmatic navigations (`page.goto()` and `page.reload()`) along any path
+  through a test.
+- `disallowedNavigationTargetPatterns`: array of non-empty regular expression
+  strings, defaulting to `[]`. Rejects matching `page.goto()` targets and
+  reports unreadable targets as `incomplete`.
 
 ## Analysis
 

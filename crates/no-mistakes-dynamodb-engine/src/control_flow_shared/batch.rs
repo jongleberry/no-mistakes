@@ -79,6 +79,11 @@ impl FlowIndex {
             });
         match proof {
             Some(BatchProof::Subset { backoff }) => {
+                if matches!((&scope.discarded_request, response.requests.as_slice()),
+                    (Some(id), [Some(request)]) if id == request)
+                {
+                    fact.retry_exhaustion = Some(Batch::Discarded);
+                }
                 fact.retry = retry_with_backoff(scope, backoff);
                 Batch::HandledOnlyUnprocessed
             }

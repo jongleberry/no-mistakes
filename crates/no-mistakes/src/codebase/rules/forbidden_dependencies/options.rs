@@ -1,6 +1,6 @@
 use crate::codebase::dependencies::RelationshipArg;
 
-#[derive(Debug, serde::Deserialize, Default)]
+#[derive(Debug, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(in crate::codebase::rules) struct Options {
     pub roots: Vec<String>,
@@ -10,6 +10,20 @@ pub(in crate::codebase::rules) struct Options {
     pub relationships: Vec<RelationshipArg>,
     pub include_type_imports: bool,
     pub(super) exceptions: Vec<Exception>,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            roots: Vec::new(),
+            exclude_roots: Vec::new(),
+            forbidden_modules: Vec::new(),
+            forbidden_files: Vec::new(),
+            relationships: Vec::new(),
+            include_type_imports: true,
+            exceptions: Vec::new(),
+        }
+    }
 }
 
 #[derive(Debug, serde::Deserialize, Default)]

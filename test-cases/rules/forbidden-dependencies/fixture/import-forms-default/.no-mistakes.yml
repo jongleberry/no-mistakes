@@ -45,3 +45,16 @@ rules:
         - "node:*"
       relationships:
         - package
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots:
+        - src/workspace-type/*.mts
+      forbiddenModules:
+        - node:worker_threads
+      forbiddenFiles:
+        - "**/listener"
+        - packages/forbidden-ws/**
+      relationships:
+        - workspace
+        - import-type

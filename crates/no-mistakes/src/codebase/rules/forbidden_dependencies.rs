@@ -161,7 +161,6 @@ fn check_rule_application(
                 resolved_path: &resolved_path,
                 root_str,
                 file: &file,
-                opts,
                 allowed: allowed.as_ref(),
                 module_matcher: module_matcher.as_ref(),
                 file_matcher: file_matcher.as_ref(),

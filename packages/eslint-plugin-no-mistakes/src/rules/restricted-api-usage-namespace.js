@@ -123,8 +123,6 @@ function namespaceVisitors({
       if (lit?.type === "Literal" && typeof lit.value === "string") {
         for (const t of targets)
           if (matches(t, binding, lit.value)) report(top.parent, t, lit.value);
-      } else {
-        reportUnanalyzable(top.parent, binding.source);
       }
       return;
     }

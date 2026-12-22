@@ -1,25 +1,22 @@
 import { join } from "node:path";
-import { resolve } from "path";
+import type { ParsedPath } from "node:path";
+import { resolve, type FormatInputPathObject } from "path";
 import { runTest } from "test";
+import type { TestContext } from "test";
 import { openDb } from "sqlite";
 import "../missing/allowed-helper";
-import type { ChildProcess } from "node:child_process";
-import { type Worker } from "worker_threads";
-import type { SecretConfig } from "../secret/blocked.mts";
-import type { WsShape } from "@acme/forbidden-ws";
 
 export { basename } from "node:path";
 export * from "path";
 export * from "../missing/allowed-helper";
 export * from "../missing/exempt-listener";
-export type { ChildProcess as ReexportedChild } from "node:child_process";
-export type * from "../missing/listener";
+export type { HelperShape } from "../missing/allowed-helper";
+export type * from "../missing/exempt-listener";
 
 export async function runClean(
-  proc: ChildProcess | null,
-  worker: Worker | null,
-  secret: SecretConfig | null,
-  ws: WsShape | null,
+  parsed: ParsedPath | null,
+  fmt: FormatInputPathObject | null,
+  ctx: TestContext | null,
 ) {
   const cjsPath = require("node:path");
   const cjsBarePath = require("path");
@@ -33,10 +30,9 @@ export async function runClean(
     resolve("c"),
     runTest,
     openDb,
-    proc,
-    worker,
-    secret,
-    ws,
+    parsed,
+    fmt,
+    ctx,
     cjsPath,
     cjsBarePath,
     cjsTestPkg,

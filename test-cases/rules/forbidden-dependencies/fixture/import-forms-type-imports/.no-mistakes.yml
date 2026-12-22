@@ -15,7 +15,22 @@ rules:
         - "**/blocked-dir/**"
         - src/secret/blocked.mts
         - packages/forbidden-ws/**
-      includeTypeImports: true
+      includeTypeImports: false
       relationships:
         - import
         - workspace
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots:
+        - src/origins/type-violator.mts
+      forbiddenModules:
+        - child_process
+        - node:worker_threads
+      forbiddenFiles:
+        - "**/listener"
+        - packages/forbidden-ws/**
+      includeTypeImports: false
+      relationships:
+        - workspace
+        - import-type

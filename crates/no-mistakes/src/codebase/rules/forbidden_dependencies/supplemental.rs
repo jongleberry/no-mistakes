@@ -1,7 +1,7 @@
-use super::helpers::{edge_kind_str, repro_command};
+use super::helpers::edge_kind_str;
 use super::selectors::Selectors;
-use super::{Options, RULE_ID};
-use crate::codebase::dependencies::graph::{DepGraph, NodeEntry, NodeId, SupplementalImportKind};
+use super::RULE_ID;
+use crate::codebase::dependencies::graph::{DepGraph, NodeEntry, SupplementalImportKind};
 use crate::codebase::dependencies::{EdgeKind, ModuleGlobMatcher};
 use globset::GlobSet;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -13,7 +13,6 @@ pub(super) struct OriginSupplementalContext<'a> {
     pub resolved_path: &'a Path,
     pub root_str: &'a str,
     pub file: &'a str,
-    pub opts: &'a Options,
     pub allowed: Option<&'a HashSet<EdgeKind>>,
     pub module_matcher: Option<&'a ModuleGlobMatcher>,
     pub file_matcher: Option<&'a GlobSet>,
@@ -53,8 +52,7 @@ pub(super) fn collect_supplemental_findings(
         else {
             continue;
         };
-        let node = NodeId::module(specifier.clone());
-        findings.push(build_finding(ctx, "module", specifier, &node, &matched_via));
+        findings.push(build_finding(ctx, "module", specifier, &matched_via));
     }
 
     for (target_rel, via_edges) in unresolved_files {
@@ -65,8 +63,7 @@ pub(super) fn collect_supplemental_findings(
         if !matched {
             continue;
         }
-        let node = NodeId::file(ctx.root.join(&target_rel));
-        findings.push(build_finding(ctx, "file", target_rel, &node, &via_edges));
+        findings.push(build_finding(ctx, "file", target_rel, &via_edges));
     }
 }
 
@@ -90,12 +87,10 @@ fn build_finding(
     ctx: &OriginSupplementalContext<'_>,
     kind: &str,
     target_name: String,
-    node: &NodeId,
     matched_via: &[EdgeKind],
 ) -> RuleFinding {
     let via: Vec<String> = matched_via.iter().map(edge_kind_str).collect();
     let via_joined = via.join(",");
-    let repro = repro_command(ctx.file, &target_name, node, &ctx.opts.relationships);
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
@@ -103,7 +98,7 @@ fn build_finding(
         file: ctx.file.to_string(),
         line: 1,
         message: format!(
-            "{} reaches forbidden {kind} '{target_name}' via {via_joined}. Reproduce: {repro}",
+            "{} reaches forbidden {kind} '{target_name}' via {via_joined}.",
             ctx.root_str,
         ),
         import: Some(via_joined),

@@ -1011,17 +1011,6 @@
           "severity": 2
         },
         {
-          "column": 30,
-          "endColumn": 62,
-          "endLine": 50,
-          "file": "test-cases/eslint-snippets/fixture/restricted-api-usage/node-builtins-and-types.ts",
-          "line": 50,
-          "message": "Cannot tell whether this member of @example/test-runner is restricted. Write a static member so the restricted API can be checked.",
-          "messageId": "unanalyzable",
-          "ruleId": "no-mistakes/restricted-api-usage",
-          "severity": 2
-        },
-        {
           "column": 34,
           "endColumn": 52,
           "endLine": 51,

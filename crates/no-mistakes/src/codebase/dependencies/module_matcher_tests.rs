@@ -57,10 +57,37 @@ fn exact_match_preserves_all_via_kinds_while_folded_match_keeps_only_dotnet() {
 }
 
 #[test]
-fn node_builtins_match_bidirectionally_on_js_imports_without_treating_packages_as_builtins() {
-    let bare = ModuleGlobMatcher::new(&["child_process".to_string(), "fs/*".to_string()])
+fn default_matcher_keeps_node_builtin_spellings_distinct_for_dependency_queries() {
+    let bare = ModuleGlobMatcher::new(&["child_process".to_string()])
         .unwrap()
         .unwrap();
+    assert_eq!(
+        bare.matched_via("child_process", &[EdgeKind::Import]),
+        Some(vec![EdgeKind::Import])
+    );
+    assert_eq!(
+        bare.matched_via("node:child_process", &[EdgeKind::Import]),
+        None
+    );
+
+    let prefixed =
+        ModuleGlobMatcher::new(&["node:child_process".to_string(), "node:*".to_string()])
+            .unwrap()
+            .unwrap();
+    assert_eq!(
+        prefixed.matched_via("child_process", &[EdgeKind::Import]),
+        None
+    );
+}
+
+#[test]
+fn node_builtins_match_bidirectionally_on_js_imports_without_treating_packages_as_builtins() {
+    let bare = ModuleGlobMatcher::new_with_node_builtin_aliases(&[
+        "child_process".to_string(),
+        "fs/*".to_string(),
+    ])
+    .unwrap()
+    .unwrap();
     assert_eq!(
         bare.matched_via("node:child_process", &[EdgeKind::Import]),
         Some(vec![EdgeKind::Import])
@@ -74,10 +101,12 @@ fn node_builtins_match_bidirectionally_on_js_imports_without_treating_packages_a
     );
     assert_eq!(bare.matched_via("node:path", &[EdgeKind::Import]), None);
 
-    let prefixed =
-        ModuleGlobMatcher::new(&["node:child_process".to_string(), "node:*".to_string()])
-            .unwrap()
-            .unwrap();
+    let prefixed = ModuleGlobMatcher::new_with_node_builtin_aliases(&[
+        "node:child_process".to_string(),
+        "node:*".to_string(),
+    ])
+    .unwrap()
+    .unwrap();
     assert_eq!(
         prefixed.matched_via(
             "child_process",
@@ -92,9 +121,12 @@ fn node_builtins_match_bidirectionally_on_js_imports_without_treating_packages_a
     assert_eq!(prefixed.matched_via("test", &[EdgeKind::Import]), None);
     assert_eq!(prefixed.matched_via("sharp", &[EdgeKind::Import]), None);
 
-    let pkg_test = ModuleGlobMatcher::new(&["test".to_string(), "sharp".to_string()])
-        .unwrap()
-        .unwrap();
+    let pkg_test = ModuleGlobMatcher::new_with_node_builtin_aliases(&[
+        "test".to_string(),
+        "sharp".to_string(),
+    ])
+    .unwrap()
+    .unwrap();
     assert_eq!(pkg_test.matched_via("node:test", &[EdgeKind::Import]), None);
     assert_eq!(
         pkg_test.matched_via("node:sharp", &[EdgeKind::Import]),

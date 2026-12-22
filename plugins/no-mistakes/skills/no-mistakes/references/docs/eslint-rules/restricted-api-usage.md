@@ -61,7 +61,9 @@ client.send(new ListEntriesCommand({ cursor }));
   type-only re-exports (`export type { ... } from`, `export { type ... } from`,
   `export type * from`, `export type * as ns from`), and namespace references in
   TypeScript type positions (`ns.Member`, `typeof ns.member`, `(typeof ns)["member"]`,
-  `typeof ns`, `export type { ns }`) are also checked against `targets`.
+  `typeof ns`, `export type { ns }`) are also checked against `targets`; non-literal
+  indexed type accesses `(typeof ns)[Key]` stay quiet rather than emitting
+  `unanalyzable`.
 - `targets`: restrictions; omitted means no restrictions. An empty array is invalid.
 - `source`: exact module specifier for imports, re-exports, and dynamic loads.
   Bare-importable Node.js built-ins match with or without the `node:` prefix in

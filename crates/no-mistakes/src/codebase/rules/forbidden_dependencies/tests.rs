@@ -296,3 +296,56 @@ fn import_forms_default_and_type_imports_match_across_standalone_and_shared_fact
         );
     }
 }
+
+#[test]
+fn workspace_and_import_type_relationships_default_on_and_respect_false_opt_out() {
+    use crate::codebase::dependencies::RelationshipArg;
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/forbidden-dependencies/fixture/import-forms-default"),
+    );
+    let tsconfig = resolve_tsconfig(&root, None).unwrap();
+    let graph = crate::codebase::dependencies::graph::DepGraph::build_with_plan(
+        &root,
+        &tsconfig,
+        crate::codebase::dependencies::graph::GraphBuildPlan::imports_and_workspace(),
+    )
+    .unwrap();
+    let default_opts = Options {
+        roots: vec!["src/workspace-type/violator.mts".to_string()],
+        forbidden_modules: vec!["node:worker_threads".to_string()],
+        forbidden_files: vec![
+            "**/listener".to_string(),
+            "packages/forbidden-ws/**".to_string(),
+        ],
+        relationships: vec![RelationshipArg::Workspace, RelationshipArg::ImportType],
+        ..Default::default()
+    };
+    let findings = check_application(&root, &default_opts, &graph).unwrap();
+    let mut summary: Vec<(Option<&str>, Option<&str>)> = findings
+        .iter()
+        .map(|f| (f.target.as_deref(), f.import.as_deref()))
+        .collect();
+    summary.sort();
+    assert_eq!(
+        summary,
+        vec![
+            (
+                Some("packages/forbidden-ws/src/index.mts"),
+                Some("workspace-type-import")
+            ),
+            (Some("src/missing/listener"), Some("type-import")),
+            (Some("worker_threads"), Some("type-import")),
+        ]
+    );
+
+    let opted_out = Options {
+        include_type_imports: false,
+        ..default_opts
+    };
+    let opted_out_findings = check_application(&root, &opted_out, &graph).unwrap();
+    assert!(
+        opted_out_findings.is_empty(),
+        "includeTypeImports: false must silence type-only graph and supplemental findings: {opted_out_findings:?}"
+    );
+}

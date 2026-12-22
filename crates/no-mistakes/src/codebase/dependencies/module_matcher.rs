@@ -17,18 +17,29 @@ fn is_js_import_edge(kind: &EdgeKind) -> bool {
 
 /// Matches external module specifiers against glob patterns.
 ///
-/// JS/TS import edges treat `node:<builtin>` and `<builtin>` as aliases for
-/// bare-importable Node built-ins without treating packages as built-ins.
 /// NuGet package IDs are case-insensitive, so `DotnetProjectDependency` module
 /// edges also match case-insensitively without changing case semantics for
-/// unrelated module ecosystems.
+/// unrelated module ecosystems. When constructed with
+/// [`ModuleGlobMatcher::new_with_node_builtin_aliases`] for
+/// `forbidden-dependencies`, JS/TS import edges also treat `node:<builtin>` and
+/// `<builtin>` as aliases for bare-importable Node built-ins without treating
+/// packages as built-ins.
 pub(crate) struct ModuleGlobMatcher {
     exact: GlobSet,
     case_insensitive: GlobSet,
+    node_builtin_aliases: bool,
 }
 
 impl ModuleGlobMatcher {
     pub(crate) fn new(patterns: &[String]) -> Result<Option<Self>> {
+        Self::build(patterns, false)
+    }
+
+    pub(crate) fn new_with_node_builtin_aliases(patterns: &[String]) -> Result<Option<Self>> {
+        Self::build(patterns, true)
+    }
+
+    fn build(patterns: &[String], node_builtin_aliases: bool) -> Result<Option<Self>> {
         if patterns.is_empty() {
             return Ok(None);
         }
@@ -41,6 +52,7 @@ impl ModuleGlobMatcher {
         Ok(Some(Self {
             exact: exact.build()?,
             case_insensitive: case_insensitive.build()?,
+            node_builtin_aliases,
         }))
     }
 
@@ -49,7 +61,8 @@ impl ModuleGlobMatcher {
             return Some(via.to_vec());
         }
         let mut matched = Vec::new();
-        if via.iter().any(is_js_import_edge)
+        if self.node_builtin_aliases
+            && via.iter().any(is_js_import_edge)
             && alternate_node_builtin_specifier(specifier)
                 .is_some_and(|alt| self.exact.is_match(&alt))
         {

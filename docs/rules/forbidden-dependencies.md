@@ -15,9 +15,10 @@ reports a path that reaches a forbidden file or module:
 - Static `import` declarations, `export ... from` / `export * from` re-exports,
   CommonJS `require()` / `require.resolve()`, and literal dynamic `import()`.
 - Compile-time type-only imports, inline `type` specifiers, type-only re-exports,
-  `import("...").Type` references, and workspace type imports when
-  `includeTypeImports: true` (default `false`), or for `type-import` when
-  `relationships` explicitly lists `import-type`.
+  `import("...").Type` references, and workspace type imports by default
+  (`includeTypeImports: true`); set `includeTypeImports: false` to ignore
+  type-only imports across graph edges, `node:*` built-in imports, and unresolved
+  relative paths.
 - Bare-importable Node.js built-in modules in both spellings (`child_process`
   and `node:child_process`, `fs/promises` and `node:fs/promises`) on JS/TS import
   edges, without treating npm packages or `node:`-only built-ins (`test` vs
@@ -78,11 +79,11 @@ public boundary owns any server-only implementation detail.
 
 `relationships` limits which graph edges participate in reachability. Use
 `import` plus `workspace` for import/module boundaries: by default
-(`includeTypeImports: false`), `import` covers runtime static, dynamic, and
-`require()` imports and `workspace` follows runtime imports through local
-workspace package entry points; set `includeTypeImports: true` to also follow
-compile-time type-only imports and workspace type imports. Omitting
-`relationships` uses every standard runtime relationship family, including
+(`includeTypeImports: true`), `import` covers static, type-only, dynamic, and
+`require()` imports and `workspace` follows runtime and type-only imports
+through local workspace package entry points; set `includeTypeImports: false` to
+ignore compile-time type-only imports and workspace type imports. Omitting
+`relationships` uses every standard relationship family, including
 routes, tests, queues, resources, and Playwright edges; keep that broader
 behavior only when the boundary intentionally spans those domains.
 

@@ -29,7 +29,7 @@ pub(super) fn config_matchers(
             ),
         )]);
     }
-    let modules = match ModuleGlobMatcher::new(&opts.forbidden_modules) {
+    let modules = match ModuleGlobMatcher::new_with_node_builtin_aliases(&opts.forbidden_modules) {
         Ok(matcher) => matcher,
         Err(error) => {
             return Err(vec![config_emit(
@@ -75,33 +75,9 @@ pub(super) fn effective_allowed_edges(
     opts: &Options,
 ) -> Option<std::collections::HashSet<EdgeKind>> {
     let mut set = crate::codebase::dependencies::relationship_filter(&opts.relationships)?;
-    if opts.include_type_imports {
-        let wants_ts_imports = opts.relationships.is_empty()
-            || opts.relationships.iter().any(|r| {
-                matches!(
-                    r,
-                    RelationshipArg::All
-                        | RelationshipArg::Import
-                        | RelationshipArg::ImportStatic
-                        | RelationshipArg::ImportType
-                )
-            });
-        if wants_ts_imports {
-            set.insert(EdgeKind::TypeImport);
-        }
-        let wants_workspace = opts.relationships.is_empty()
-            || opts
-                .relationships
-                .iter()
-                .any(|r| matches!(r, RelationshipArg::All | RelationshipArg::Workspace));
-        if wants_workspace {
-            set.insert(EdgeKind::WorkspaceTypeImport);
-        }
-    } else {
+    if !opts.include_type_imports {
+        set.remove(&EdgeKind::TypeImport);
         set.remove(&EdgeKind::WorkspaceTypeImport);
-        if !opts.relationships.contains(&RelationshipArg::ImportType) {
-            set.remove(&EdgeKind::TypeImport);
-        }
     }
     Some(set)
 }

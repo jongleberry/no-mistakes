@@ -18,12 +18,12 @@ reports a path that reaches a forbidden file or module.
 `excludeRoots` removes origins using the same selectors. `forbiddenModules` and
 `forbiddenFiles` are glob patterns for blocked module specifiers and file paths.
 `relationships` selects graph edge kinds. Omitted `relationships` follows all
-standard runtime edge families; other lists default empty. `includeTypeImports`
-defaults to `false`; set `includeTypeImports: true` to also follow compile-time
-type-only imports (`type-import`, including `import type`, inline `type`
-specifiers, `export type ... from`, and `import("...").Type`) and workspace type
-imports (`workspace-type-import`). An explicit `relationships: [import-type]`
-continues to follow `type-import` even when `includeTypeImports` is omitted.
+standard edge families; other lists default empty. `includeTypeImports` defaults
+to `true`, following compile-time type-only imports (`type-import`, including
+`import type`, inline `type` specifiers, `export type ... from`, and
+`import("...").Type`) and workspace type imports (`workspace-type-import`)
+alongside `node:*` and unresolved-relative type-only imports; set
+`includeTypeImports: false` to turn type-only imports off across all of them.
 
 With `resource` enabled, check computed field keys and field decorator expressions
 when a class has no callers. Their literal file reads run during class definition.
@@ -32,7 +32,10 @@ Use `relationships: [import]` only for a boundary intended to cover imports alon
 Directory roots select source files recursively from the request's discovered
 graph, within the rule's project, include, and exclude filters. File roots remain
 valid, missing roots are skipped, and overlapping roots select each source once.
-Each finding names its source file and includes a query for that file.
+Each finding names its source file; findings backed by canonical graph nodes
+include a `Reproduce: no-mistakes dependencies ...` query for that file, while
+supplemental `node:*` and unresolved-relative findings omit `Reproduce:` because
+those targets have no graph nodes.
 Reachability may follow dependencies outside the origin directory. Default
 relationships retain that support across configured source boundaries. React
 render analysis skips its detailed walks only when the existing component
@@ -46,7 +49,7 @@ rules:
     options:
       roots: ["web/app"]
       forbiddenModules: ["fs", "child_process"]
-      includeTypeImports: true
+      includeTypeImports: false
       relationships: [import, workspace]
 ```
 
@@ -64,7 +67,8 @@ import edges (`import`, `type-import`, `dynamic-import`,
 `conditional-dynamic-import`, `require`, `require-resolve`), bare-importable
 Node.js built-ins match in both directions (`child_process` and
 `node:child_process`, `fs/promises` and `node:fs/promises`, or `node:*` matching
-`child_process`), reporting the authored specifier spelling. Packages and
+`child_process`), reporting the authored specifier spelling (`no-mistakes dependencies --target-module`
+continues to match graph module nodes without `node:` aliasing). Packages and
 `node:`-only built-ins (`test` vs `node:test`, `sqlite` vs `node:sqlite`, and
 `package.json` `package` edges) are never treated as built-in aliases. Other
 module ecosystems and `forbiddenFiles` remain case-sensitive. Patterns do not
@@ -185,13 +189,13 @@ Move the dependency behind an allowed boundary or remove the import.
 
 `relationships` limits which graph edges participate in reachability. Use
 `import` plus `workspace` for import/module boundaries: by default
-(`includeTypeImports: false`), `import` covers static, dynamic, and `require()`
-runtime imports, and `workspace` follows runtime imports through local workspace
-package entry points; add `includeTypeImports: true` when compile-time type-only
-imports must also be blocked. Omitting `relationships` uses every standard
-runtime relationship family, including routes, tests, queues, resources, and
-Playwright edges; keep that broader behavior only when the boundary
-intentionally spans those domains.
+(`includeTypeImports: true`), `import` covers static, type-only, dynamic, and
+`require()` imports, and `workspace` follows runtime and type-only imports
+through local workspace package entry points; set `includeTypeImports: false`
+when compile-time type-only imports are allowed across the boundary. Omitting
+`relationships` uses every standard relationship family, including routes,
+tests, queues, resources, and Playwright edges; keep that broader behavior only
+when the boundary intentionally spans those domains.
 
 ## Suppression
 

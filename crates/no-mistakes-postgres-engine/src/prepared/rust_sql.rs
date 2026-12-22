@@ -9,6 +9,8 @@ mod collector;
 mod execute;
 #[cfg(test)]
 mod execution_callee_tests;
+#[cfg(test)]
+mod helper_evaluate_tests;
 mod literals;
 mod macros;
 #[cfg(test)]

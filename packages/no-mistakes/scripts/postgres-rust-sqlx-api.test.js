@@ -97,6 +97,8 @@ test(
         ["postgres-no-unbounded-sql-identifier", "src/parameter_copies.rs", 375, "p"],
         ["postgres-no-unbounded-sql-identifier", "src/parameter_copies.rs", 393, "p"],
         ["postgres-no-unbounded-sql-identifier", "src/parameter_copies.rs", 411, "p"],
+        ["postgres-no-unbounded-sql-identifier", "src/parameter_copies.rs", 429, "p"],
+        ["postgres-no-unbounded-sql-identifier", "src/parameter_copies.rs", 447, "p"],
         ["postgres-no-unbounded-sql-identifier", "src/queries.rs", 2, "fixture_table"],
         [
           "postgres-no-unbounded-sql-identifier",

@@ -28,15 +28,29 @@ pub(super) fn evaluate(
                 text_handle(scopes, &init.expr, bindings, locals),
             );
         }
-        Stmt::Expr(Expr::Assign(assign), _) => {
+        Stmt::Expr(expr, _) => evaluate_expr(scopes, expr, bindings, locals),
+        _ => invalidate(scopes, statement),
+    }
+}
+
+// One expression run as a statement: bare match arms take this path too, so
+// both see the same assignments, branches and invalidation.
+fn evaluate_expr(
+    scopes: &mut [BTreeMap<String, super::scope::Handle>],
+    expr: &Expr,
+    bindings: &crate::prepared::rust_sql::bindings::Bindings,
+    locals: &[crate::prepared::rust_sql::bindings::Bindings],
+) {
+    match expr {
+        Expr::Assign(assign) => {
             let Some(name) = path_ident(&assign.left) else {
-                return invalidate(scopes, statement);
+                return invalidate_expr(scopes, expr);
             };
             let handle = text_handle(scopes, &assign.right, bindings, locals);
             super::scope::replace(scopes, &name, handle);
         }
-        Stmt::Expr(Expr::If(if_expr), _) => evaluate_if(scopes, if_expr, bindings, locals),
-        Stmt::Expr(Expr::Match(matched), _) => {
+        Expr::If(if_expr) => evaluate_if(scopes, if_expr, bindings, locals),
+        Expr::Match(matched) => {
             // Each arm is a branch; a non-diverging arm joins its assignments.
             let before = scopes.to_vec();
             let mut joined: Option<Vec<BTreeMap<String, super::scope::Handle>>> = None;
@@ -45,10 +59,13 @@ pub(super) fn evaluate(
                 if matches!(arm.pat, syn::Pat::Wild(_)) {
                     covers_all = true;
                 }
-                let mut arm_scopes = before.clone();
-                if let Expr::Block(arm_block) = arm.body.as_ref() {
-                    block(&mut arm_scopes, &arm_block.block, bindings, locals);
-                }
+                let arm_scopes = child(&before, |scopes| {
+                    if let Expr::Block(arm_block) = arm.body.as_ref() {
+                        block(scopes, &arm_block.block, bindings, locals);
+                    } else {
+                        evaluate_expr(scopes, &arm.body, bindings, locals);
+                    }
+                });
                 joined = Some(match joined {
                     None => arm_scopes,
                     Some(so_far) => super::join::stacks(&so_far, &arm_scopes),
@@ -63,30 +80,10 @@ pub(super) fn evaluate(
                 replace_scopes(scopes, joined);
             }
         }
-        Stmt::Expr(Expr::While(whiling), _) => {
-            // The body may run any number of times: joining one pass with the
-            // incoming scopes keeps every assignment it can make.
-            let before = scopes.to_vec();
-            let mut body_scopes = before.clone();
-            block(&mut body_scopes, &whiling.body, bindings, locals);
-            let joined = super::join::stacks(&before, &body_scopes);
-            replace_scopes(scopes, joined);
-        }
-        Stmt::Expr(Expr::Loop(looping), _) => {
-            let before = scopes.to_vec();
-            let mut body_scopes = before.clone();
-            block(&mut body_scopes, &looping.body, bindings, locals);
-            let joined = super::join::stacks(&before, &body_scopes);
-            replace_scopes(scopes, joined);
-        }
-        Stmt::Expr(Expr::ForLoop(looping), _) => {
-            let before = scopes.to_vec();
-            let mut body_scopes = before.clone();
-            block(&mut body_scopes, &looping.body, bindings, locals);
-            let joined = super::join::stacks(&before, &body_scopes);
-            replace_scopes(scopes, joined);
-        }
-        _ => invalidate(scopes, statement),
+        Expr::While(whiling) => evaluate_loop(scopes, &whiling.body, bindings, locals),
+        Expr::Loop(looping) => evaluate_loop(scopes, &looping.body, bindings, locals),
+        Expr::ForLoop(looping) => evaluate_loop(scopes, &looping.body, bindings, locals),
+        _ => invalidate_expr(scopes, expr),
     }
 }
 
@@ -99,23 +96,49 @@ fn evaluate_if(
     locals: &[crate::prepared::rust_sql::bindings::Bindings],
 ) {
     let before = scopes.to_vec();
-    let mut then_scopes = before.clone();
-    block(&mut then_scopes, &if_expr.then_branch, bindings, locals);
+    let then_scopes = child(&before, |scopes| {
+        block(scopes, &if_expr.then_branch, bindings, locals);
+    });
     let joined = match &if_expr.else_branch {
         Some((_, else_expr)) => {
-            let mut else_scopes = before.clone();
-            match else_expr.as_ref() {
+            let else_scopes = child(&before, |scopes| match else_expr.as_ref() {
                 Expr::Block(else_block) => {
-                    block(&mut else_scopes, &else_block.block, bindings, locals);
+                    block(scopes, &else_block.block, bindings, locals);
                 }
-                Expr::If(nested) => evaluate_if(&mut else_scopes, nested, bindings, locals),
+                Expr::If(nested) => evaluate_if(scopes, nested, bindings, locals),
                 _ => {}
-            }
+            });
             super::join::stacks(&then_scopes, &else_scopes)
         }
         None => super::join::stacks(&before, &then_scopes),
     };
     replace_scopes(scopes, joined);
+}
+
+// A loop body may run any number of times: joining one pass with the
+// incoming scopes keeps every assignment it can make.
+fn evaluate_loop(
+    scopes: &mut [BTreeMap<String, super::scope::Handle>],
+    body: &syn::Block,
+    bindings: &crate::prepared::rust_sql::bindings::Bindings,
+    locals: &[crate::prepared::rust_sql::bindings::Bindings],
+) {
+    let before = scopes.to_vec();
+    let body_scopes = child(&before, |scopes| block(scopes, body, bindings, locals));
+    replace_scopes(scopes, super::join::stacks(&before, &body_scopes));
+}
+
+// One body in a child scope: its `let` bindings shadow inside the branch and
+// drop with the frame, while an assignment writes through to the outer name.
+fn child(
+    before: &[BTreeMap<String, super::scope::Handle>],
+    run: impl FnOnce(&mut Vec<BTreeMap<String, super::scope::Handle>>),
+) -> Vec<BTreeMap<String, super::scope::Handle>> {
+    let mut scopes = before.to_vec();
+    scopes.push(BTreeMap::new());
+    run(&mut scopes);
+    scopes.pop();
+    scopes
 }
 
 fn block(
@@ -162,6 +185,19 @@ fn text_handle(
 fn invalidate(scopes: &mut [BTreeMap<String, super::scope::Handle>], statement: &Stmt) {
     let mut names = super::mutations::Names::default();
     names.preceding(statement);
+    invalidate_names(scopes, &names);
+}
+
+fn invalidate_expr(scopes: &mut [BTreeMap<String, super::scope::Handle>], expr: &Expr) {
+    let mut names = super::mutations::Names::default();
+    names.preceding_expr(expr);
+    invalidate_names(scopes, &names);
+}
+
+fn invalidate_names(
+    scopes: &mut [BTreeMap<String, super::scope::Handle>],
+    names: &super::mutations::Names,
+) {
     for name in names.iter() {
         super::scope::insert(scopes, &name.to_string(), super::scope::Handle::Unknown);
     }

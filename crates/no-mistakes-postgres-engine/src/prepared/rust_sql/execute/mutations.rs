@@ -178,6 +178,10 @@ impl Visit<'_> for Names {
 }
 
 impl Names {
+    pub(super) fn preceding_expr(&mut self, expr: &syn::Expr) {
+        self.visit_expr(expr);
+    }
+
     pub(super) fn preceding(&mut self, statement: &syn::Stmt) {
         self.visit_stmt(statement);
         if let syn::Stmt::Local(binding) = statement {

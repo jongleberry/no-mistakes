@@ -411,3 +411,39 @@ async fn pcopy_helper_loop(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(
     pcopy_helper_build_loop(p, flag).execute(db).await?;
     Ok(())
 }
+
+fn pcopy_helper_build_bare_match_arm(
+    sql_in: &str,
+    flag: bool,
+) -> ::sqlx::query::Query<'static, ::sqlx::Postgres, ::sqlx::postgres::PgArguments> {
+    let mut table = "items".to_string();
+    match flag {
+        true => table = sql_in.to_string(),
+        false => {}
+    }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(sql.leak())
+}
+
+async fn pcopy_helper_bare_match_arm(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    pcopy_helper_build_bare_match_arm(p, flag).execute(db).await?;
+    Ok(())
+}
+
+fn pcopy_helper_build_branch_shadow_write(
+    sql_in: &str,
+    flag: bool,
+) -> ::sqlx::query::Query<'static, ::sqlx::Postgres, ::sqlx::postgres::PgArguments> {
+    let mut table = "items".to_string();
+    if flag {
+        let shadow = sql_in.to_string();
+        table = shadow;
+    }
+    let sql = format!("SELECT * FROM {table}");
+    ::sqlx::query(sql.leak())
+}
+
+async fn pcopy_helper_branch_shadow_write(db: &::sqlx::PgPool, p: &str, flag: bool) -> Result<(), ::sqlx::Error> {
+    pcopy_helper_build_branch_shadow_write(p, flag).execute(db).await?;
+    Ok(())
+}

@@ -56,11 +56,14 @@ fn job_state_as_record_findings_snapshot() {
 
     let mut suppressed = report.check;
     suppress_queue_findings(&root, &mut suppressed);
-    let remaining: Vec<_> = suppressed
-        .iter()
-        .filter(|finding| finding.kind == "job-state-as-record")
-        .collect();
-    assert_eq!(remaining.len() + 1, finding_count);
+    assert_eq!(
+        suppressed
+            .iter()
+            .filter(|finding| finding.kind == "job-state-as-record")
+            .count()
+            + 1,
+        finding_count
+    );
 }
 
 fn source_line(root: &Path, file: &str, line: usize) -> String {

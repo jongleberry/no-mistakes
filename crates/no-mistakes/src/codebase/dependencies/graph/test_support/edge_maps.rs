@@ -9,7 +9,11 @@ pub(super) fn edge_index_from_test_maps(
     // Some graph unit tests intentionally provide only the direction under
     // test. Preserve the historical constructor's union semantics here while
     // keeping the production constructor on the direct, consistency-checked path.
-    let forward_nodes = forward.keys().cloned().collect::<Vec<_>>();
+    let mut canonical_forward = forward
+        .keys()
+        .cloned()
+        .map(|node| (node, Vec::new()))
+        .collect::<EdgeMap>();
     let mut edges = forward
         .into_iter()
         .flat_map(|(from, adjacent)| {
@@ -24,10 +28,6 @@ pub(super) fn edge_index_from_test_maps(
             .map(move |(from, kind)| (from, to.clone(), kind))
     }));
 
-    let mut canonical_forward = forward_nodes
-        .into_iter()
-        .map(|node| (node, Vec::new()))
-        .collect::<EdgeMap>();
     let mut canonical_reverse = EdgeMap::default();
     for (from, to, kind) in edges {
         canonical_forward

@@ -272,8 +272,10 @@ fn build_graph_aliased_fixture() {
     let helpers = root.join("utils").join("helpers.mts");
 
     let deps = graph.deps_of(&[NodeId::file(main)], None, None);
-    let dep_paths: Vec<_> = deps.iter().filter_map(|e| e.node.as_file()).collect();
-    assert!(dep_paths.contains(&helpers.as_path()));
+    assert!(deps
+        .iter()
+        .filter_map(|e| e.node.as_file())
+        .any(|path| path == helpers.as_path()));
 }
 
 #[test]

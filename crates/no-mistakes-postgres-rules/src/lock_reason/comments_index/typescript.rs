@@ -71,7 +71,7 @@ impl CommentIndex {
                 .flatten()
                 .map(|line| self.contiguous_above(line, eligible));
             for comment in comments
-                .iter()
+                .into_iter()
                 .filter(|c| eligible(c))
                 .chain(preceding.flatten())
             {
@@ -99,7 +99,7 @@ impl CommentIndex {
         &self,
         start: (usize, usize),
         offset: u32,
-    ) -> (&[CommentSpan], [Option<usize>; 2]) {
+    ) -> (Vec<&CommentSpan>, [Option<usize>; 2]) {
         let line = start.0;
         let statement = self.statement_at(offset);
         let end =
@@ -135,6 +135,11 @@ impl CommentIndex {
             .partition_point(|c| (c.end_line, c.end_col) < after_prev.max((line, 1)));
         let rest = &self.comments[first..];
         let count = rest.partition_point(|c| (c.start_line, c.start_col) <= trailing_limit);
+        let earlier = self.earlier_sibling_spans(offset);
+        let comments = rest[..count].iter().filter(|c| {
+            let at = (c.start_line, c.start_col);
+            !earlier.iter().any(|&(start, end)| start <= at && at < end)
+        });
         let declaration = self
             .declarations
             .get(&offset)
@@ -150,7 +155,7 @@ impl CommentIndex {
             })
             .map(|pos| pos.0);
         (
-            &rest[..count],
+            comments.collect(),
             [prev_semi.is_none().then_some(line), declaration],
         )
     }

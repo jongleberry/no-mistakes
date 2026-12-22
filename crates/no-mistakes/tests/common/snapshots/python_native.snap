@@ -236,6 +236,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "app.py",
           "line": 76,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.batch_write_item(",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "app.py",
+          "line": 76,
           "message": "BatchWriteItem request contains 3 items, exceeding the DynamoDB limit of 2.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "client.batch_write_item(",

@@ -1,0 +1,4244 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "cases": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/property-keys-abstain.mts",
+          "line": 21,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT ${spec?.digest} FROM ${spec?.table}`, [item.recordId])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/property-keys-abstain.mts",
+          "line": 21,
+          "message": "src/property-keys-abstain.mts:21: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT ${spec?.digest} FROM ${spec?.table}`, [item.recordId])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/property-keys-abstain.mts",
+          "line": 30,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT ${spec!.digest} FROM ${spec!.table}`, [item.recordId])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/property-keys-abstain.mts",
+          "line": 30,
+          "message": "src/property-keys-abstain.mts:30: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT ${spec!.digest} FROM ${spec!.table}`, [item.recordId])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/property-keys-abstain.mts",
+          "line": 41,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [item.recordId])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/property-keys-abstain.mts",
+          "line": 41,
+          "message": "src/property-keys-abstain.mts:41: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [item.recordId])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/property-keys-abstain.mts",
+          "line": 50,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [item.recordId])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/property-keys-abstain.mts",
+          "line": 50,
+          "message": "src/property-keys-abstain.mts:50: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [item.recordId])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/property-keys-abstain.mts",
+          "line": 60,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/property-keys-abstain.mts",
+          "line": 60,
+          "message": "src/property-keys-abstain.mts:60: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/property-keys-abstain.mts",
+          "line": 69,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/property-keys-abstain.mts",
+          "line": 69,
+          "message": "src/property-keys-abstain.mts:69: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/property-keys-abstain.mts",
+          "line": 79,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${item.kind}`, [item.recordId])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/property-keys-abstain.mts",
+          "line": 79,
+          "message": "src/property-keys-abstain.mts:79: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${item.kind}`, [item.recordId])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/property-keys-abstain.mts",
+          "line": 87,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT ${spec?.digest} FROM ${spec?.table}`, [recordId])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/property-keys-abstain.mts",
+          "line": 87,
+          "message": "src/property-keys-abstain.mts:87: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT ${spec?.digest} FROM ${spec?.table}`, [recordId])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 110,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT count(*) FROM ${plan.table}`, [])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 110,
+          "message": "src/review-soundness-abstain.mts:110: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT count(*) FROM ${plan.table}`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 123,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 123,
+          "message": "src/review-soundness-abstain.mts:123: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 129,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 129,
+          "message": "src/review-soundness-abstain.mts:129: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 135,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 135,
+          "message": "src/review-soundness-abstain.mts:135: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 141,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT count(*) FROM ${table}`, [])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 141,
+          "message": "src/review-soundness-abstain.mts:141: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT count(*) FROM ${table}`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 15,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT ${selectList} FROM ledgers t`, [])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 15,
+          "message": "src/review-soundness-abstain.mts:15: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT ${selectList} FROM ledgers t`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 20,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT ${selectList} FROM ledgers s`, [])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 20,
+          "message": "src/review-soundness-abstain.mts:20: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT ${selectList} FROM ledgers s`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 43,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 43,
+          "message": "src/review-soundness-abstain.mts:43: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 43,
+          "message": "src/review-soundness-abstain.mts:43: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, add a `deadlock-safe` comment, or set unanalyzableSql: ignore",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 70,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 70,
+          "message": "src/review-soundness-abstain.mts:70: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 70,
+          "message": "src/review-soundness-abstain.mts:70: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, add a `deadlock-safe` comment, or set unanalyzableSql: ignore",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 84,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT ${plan.col} FROM ${plan.table}`, [])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 84,
+          "message": "src/review-soundness-abstain.mts:84: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT ${plan.col} FROM ${plan.table}`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 9,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT ${selectList} FROM ledgers t`, [])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 9,
+          "message": "src/review-soundness-abstain.mts:9: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT ${selectList} FROM ledgers t`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 96,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/review-soundness-abstain.mts",
+          "line": 96,
+          "message": "src/review-soundness-abstain.mts:96: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/template-expansion-abstain.mts",
+          "line": 17,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/template-expansion-abstain.mts",
+          "line": 17,
+          "message": "src/template-expansion-abstain.mts:17: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/template-expansion-abstain.mts",
+          "line": 31,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/template-expansion-abstain.mts",
+          "line": 31,
+          "message": "src/template-expansion-abstain.mts:31: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/template-expansion-abstain.mts",
+          "line": 46,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/template-expansion-abstain.mts",
+          "line": 46,
+          "message": "src/template-expansion-abstain.mts:46: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/template-expansion-abstain.mts",
+          "line": 60,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT ${plan.label} FROM ${plan.table}`, [])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/template-expansion-abstain.mts",
+          "line": 60,
+          "message": "src/template-expansion-abstain.mts:60: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT ${plan.label} FROM ${plan.table}`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/template-expansion-abstain.mts",
+          "line": 76,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT count(*) FROM ${plan.table}`, [])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/template-expansion-abstain.mts",
+          "line": 76,
+          "message": "src/template-expansion-abstain.mts:76: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT count(*) FROM ${plan.table}`, [])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "src/template-expansion-abstain.mts",
+          "line": 84,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT id FROM ${table} WHERE id = $1 FOR UPDATE`, ['1'])",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/template-expansion-abstain.mts",
+          "line": 84,
+          "message": "src/template-expansion-abstain.mts:84: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT id FROM ${table} WHERE id = $1 FOR UPDATE`, ['1'])",
+          "target": "unanalyzable-sql"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory",
+            "postgres-lock-ordering",
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exact",
+          "file": "src/review-soundness-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            286,
+            334
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exact",
+          "file": "src/review-soundness-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            509,
+            566
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exact",
+          "file": "src/review-soundness-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            717,
+            765
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/property-keys-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1105,
+            1191
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/property-keys-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1431,
+            1518
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/property-keys-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1785,
+            1872
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/property-keys-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2172,
+            2259
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/property-keys-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2508,
+            2590
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/property-keys-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2871,
+            2953
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/property-keys-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            436,
+            523
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/property-keys-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            762,
+            849
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/recovery-proof.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1093,
+            967
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/recovery-proof.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1903,
+            2029
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/recovery-proof.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2355,
+            2460
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/recovery-proof.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2990,
+            3061
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/recovery-proof.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            506,
+            587
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/review-soundness-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1567,
+            1707
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/review-soundness-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2045,
+            2095
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/review-soundness-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2477,
+            2523
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/review-soundness-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2904,
+            2951
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/template-expansion-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1178,
+            1318
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/template-expansion-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1665,
+            1795
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/template-expansion-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2117,
+            2257
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/template-expansion-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2667,
+            2807
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/template-expansion-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            3122,
+            3169
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/template-expansion-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            3608,
+            3655
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/template-expansion-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            4249,
+            4296
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/template-expansion-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            4676,
+            4726
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/template-expansion-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-lock-ordering",
+          "span": [
+            713,
+            843
+          ],
+          "status": "proven-clear",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/property-keys-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1040,
+            972
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/property-keys-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1355,
+            1421
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/property-keys-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1660,
+            1726
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/property-keys-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1956,
+            2009
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/property-keys-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2236,
+            2289
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/property-keys-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2560,
+            2625
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/property-keys-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2833,
+            2896
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/property-keys-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            677,
+            745
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "knownPrefix": "SELECT count(*) FROM sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            3792,
+            3838
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "knownPrefix": "SELECT count(*) FROM sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            4275,
+            4322
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "knownPrefix": "SELECT count(*) FROM sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            4634,
+            4680
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "knownPrefix": "SELECT count(*) FROM sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            4855,
+            4901
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "knownPrefix": "SELECT count(*) FROM sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            5088,
+            5134
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "knownPrefix": "SELECT count(*) FROM sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            5293,
+            5335
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM ledgers s",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            752,
+            800
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM ledgers t",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            324,
+            372
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM ledgers t",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            559,
+            607
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            3312,
+            3362
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1612,
+            1752
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2816,
+            2950
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/template-expansion-abstain.mts",
+          "knownPrefix": "SELECT count(*) FROM sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2458,
+            2505
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/template-expansion-abstain.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 WHERE id = $1 FOR UPDATE",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            2750,
+            2814
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/template-expansion-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1997,
+            2049
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/template-expansion-abstain.mts",
+          "knownPrefix": "WITH purged AS (DELETE FROM sql_placeholder_1 WHERE id = $1 RETURNING idsql_placeholder_2 SELECT count(*) FROM purged",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1034,
+            1174
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/template-expansion-abstain.mts",
+          "knownPrefix": "WITH purged AS (DELETE FROM sql_placeholder_1 WHERE id = $1 RETURNING idsql_placeholder_2 SELECT count(*) FROM purged",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            1555,
+            1695
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "lock ordering"
+          },
+          "file": "src/template-expansion-abstain.mts",
+          "knownPrefix": "WITH purged AS (DELETE FROM sql_placeholder_1 WHERE id = $1 RETURNING idsql_placeholder_2 SELECT count(*) FROM purged",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-lock-ordering",
+          "span": [
+            569,
+            709
+          ],
+          "status": "abstain",
+          "subcheck": "row-lock-order"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exact",
+          "file": "src/review-soundness-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            286,
+            334
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exact",
+          "file": "src/review-soundness-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            509,
+            566
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exact",
+          "file": "src/review-soundness-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            717,
+            765
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/property-keys-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1105,
+            1191
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/property-keys-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1431,
+            1518
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/property-keys-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1785,
+            1872
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/property-keys-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2172,
+            2259
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/property-keys-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2508,
+            2590
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/property-keys-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2871,
+            2953
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/property-keys-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            436,
+            523
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/property-keys-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            762,
+            849
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/recovery-proof.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1093,
+            967
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/recovery-proof.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1903,
+            2029
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/recovery-proof.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2355,
+            2460
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/recovery-proof.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2990,
+            3061
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/recovery-proof.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            506,
+            587
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/review-soundness-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1567,
+            1707
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/review-soundness-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2045,
+            2095
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/review-soundness-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2477,
+            2523
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/review-soundness-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2904,
+            2951
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/template-expansion-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1178,
+            1318
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/template-expansion-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1665,
+            1795
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/template-expansion-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2117,
+            2257
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/template-expansion-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2667,
+            2807
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/template-expansion-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            3122,
+            3169
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/template-expansion-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            3608,
+            3655
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/template-expansion-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            4249,
+            4296
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/template-expansion-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            4676,
+            4726
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/template-expansion-clean.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            713,
+            843
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/property-keys-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1040,
+            972
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/property-keys-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1355,
+            1421
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/property-keys-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1660,
+            1726
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/property-keys-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1956,
+            2009
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/property-keys-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2236,
+            2289
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/property-keys-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2560,
+            2625
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/property-keys-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2833,
+            2896
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/property-keys-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            677,
+            745
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "knownPrefix": "SELECT count(*) FROM sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            3792,
+            3838
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "knownPrefix": "SELECT count(*) FROM sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            4275,
+            4322
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "knownPrefix": "SELECT count(*) FROM sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            4634,
+            4680
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "knownPrefix": "SELECT count(*) FROM sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            4855,
+            4901
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "knownPrefix": "SELECT count(*) FROM sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            5088,
+            5134
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "knownPrefix": "SELECT count(*) FROM sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            5293,
+            5335
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM ledgers s",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            752,
+            800
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM ledgers t",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            324,
+            372
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM ledgers t",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            559,
+            607
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            3312,
+            3362
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1612,
+            1752
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/review-soundness-abstain.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2816,
+            2950
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/template-expansion-abstain.mts",
+          "knownPrefix": "SELECT count(*) FROM sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2458,
+            2505
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/template-expansion-abstain.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 WHERE id = $1 FOR UPDATE",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2750,
+            2814
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/template-expansion-abstain.mts",
+          "knownPrefix": "SELECT sql_placeholder_1 FROM sql_placeholder_2",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1997,
+            2049
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/template-expansion-abstain.mts",
+          "knownPrefix": "WITH purged AS (DELETE FROM sql_placeholder_1 WHERE id = $1 RETURNING idsql_placeholder_2 SELECT count(*) FROM purged",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1034,
+            1174
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/template-expansion-abstain.mts",
+          "knownPrefix": "WITH purged AS (DELETE FROM sql_placeholder_1 WHERE id = $1 RETURNING idsql_placeholder_2 SELECT count(*) FROM purged",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1555,
+            1695
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "sql statement policy"
+          },
+          "file": "src/template-expansion-abstain.mts",
+          "knownPrefix": "WITH purged AS (DELETE FROM sql_placeholder_1 WHERE id = $1 RETURNING idsql_placeholder_2 SELECT count(*) FROM purged",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            569,
+            709
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "recovery_proof": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/recovery-proof.mts",
+          "line": 15,
+          "message": "src/recovery-proof.mts:15: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (spec.table = 'catalogs', spec.tail = 'ORDER BY id LIMIT 1 OFFSET 1')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(`SELECT id FROM ${spec.table} WHERE id = $1 ${spec.tail}`, [item.recordId])",
+          "target": "offset"
+        },
+        {
+          "file": "src/recovery-proof.mts",
+          "line": 30,
+          "message": "src/recovery-proof.mts:30: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (plan.table = 'bins', plan.cteTail = '), paged_audit AS (\n  SELECT id FROM catalogs ORDER BY id LIMIT 1 OFFSET 1\n)')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "['1'],",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/recovery-proof.mts",
+          "line": 55,
+          "message": "src/recovery-proof.mts:55: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (plan.table = 't63', plan.cteTail = '), paged_audit AS (\n  SELECT id FROM catalogs ORDER BY id LIMIT 1 OFFSET 1\n)')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "['1'],",
+          "target": "offset#3"
+        },
+        {
+          "file": "src/recovery-proof.mts",
+          "line": 68,
+          "message": "src/recovery-proof.mts:68: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (plan.table = 'bins', plan.suffix = ' OFFSET 1')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "`SELECT id FROM ${plan.table} WHERE id = $1 ORDER BY id LIMIT 1${plan.suffix}`,",
+          "target": "offset#4"
+        },
+        {
+          "file": "src/recovery-proof.mts",
+          "line": 85,
+          "message": "src/recovery-proof.mts:85: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (spec.table = 'catalogs', spec.tail = 'ORDER BY id LIMIT 1 OFFSET 1')",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(`SELECT id FROM ${spec.table} WHERE id = $1 ${spec.tail}`, ['1'])",
+          "target": "offset#5"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "ban offset recovery proof"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/recovery-proof.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            1093,
+            967
+          ],
+          "status": "violation",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "ban offset recovery proof"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/recovery-proof.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            1903,
+            2029
+          ],
+          "status": "violation",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "ban offset recovery proof"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/recovery-proof.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            2355,
+            2460
+          ],
+          "status": "violation",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "ban offset recovery proof"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/recovery-proof.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            2990,
+            3061
+          ],
+          "status": "violation",
+          "subcheck": "offset"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "ban offset recovery proof"
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/recovery-proof.mts",
+          "profile": {
+            "executorFactoryNames": [
+              "beginTx"
+            ],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TxQuery"
+            ],
+            "importSpecifier": "@db/client",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-offset",
+          "span": [
+            506,
+            587
+          ],
+          "status": "violation",
+          "subcheck": "offset"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

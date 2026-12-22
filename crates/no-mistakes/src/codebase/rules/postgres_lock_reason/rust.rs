@@ -34,8 +34,10 @@ pub(super) fn scan(
     };
     let rust = embedded.rust.clone().unwrap_or_default();
     // Rust has no function scopes to inherit a reason across: only statement
-    // ranges, so a reason covers the whole (possibly wrapped) statement it
-    // precedes or trails, but never a sibling arm, branch or argument.
+    // ranges. A reason above a statement covers every lock in it. A reason
+    // inside a sibling (arm, branch, argument, element, field, macro input)
+    // covers only that sibling, and one trailing the statement covers only the
+    // last sibling that holds a lock.
     let syntax = LockReasonSyntax {
         semicolons: rust.semicolons,
         statements: rust.statements,

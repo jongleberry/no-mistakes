@@ -148,3 +148,55 @@ fn rust_sqlx_lock_reason_honors_reasons_around_the_separator_snapshot() {
         [58, 90, 96].map(|line| ("src/positions.rs".into(), line, "helper".into()))
     );
 }
+
+/// Every sibling shape holds two same-line locks: `first`, then `second`. Each
+/// has five functions (reason on only the first, only the last, above the
+/// statement, trailing it, and none) at lines 4, 9, 15, 20 and 25.
+const SIBLING_SHAPES: [(&str, &str, &str); 12] = [
+    ("match_arms", "helper", "for-update"),
+    ("if_else", "helper", "for-update"),
+    ("tuple", "helper", "for-update"),
+    ("array", "helper", "for-update"),
+    ("call_arguments", "helper", "for-update"),
+    ("method_arguments", "helper", "for-update"),
+    ("closure_arguments", "helper", "for-update"),
+    ("struct_fields", "helper", "for-update"),
+    ("try_join", "for-update", "for-share"),
+    ("join", "for-update", "for-share"),
+    ("vec", "for-update", "for-share"),
+    ("select", "for-update", "for-share"),
+];
+
+#[test]
+fn rust_sqlx_lock_reason_needs_a_reason_for_each_sibling_snapshot() {
+    let root = rules_path(
+        "postgres-lock-reason",
+        "fixture",
+        "rust-sqlx-sibling-reasons",
+    );
+    let report = assert_saved_fixture_report(
+        "postgres_lock_reason_rust_sqlx_sibling_reasons",
+        &[("reasons", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let mut expected = Vec::new();
+    for (shape, first, second) in SIBLING_SHAPES {
+        let file = format!("src/{shape}.rs");
+        // Only the first has a reason: the second is reported. Only the last
+        // has one, or the reason trails the statement: the first is reported.
+        // A reason above covers both. With none, both are reported.
+        for (line, targets) in [
+            (4, vec![second]),
+            (9, vec![first]),
+            (20, vec![first]),
+            (25, vec![first, second]),
+        ] {
+            for target in targets {
+                expected.push((file.clone(), line, target.to_owned()));
+            }
+        }
+    }
+    expected.sort();
+    assert_eq!(findings(&report["reasons"]), expected);
+}

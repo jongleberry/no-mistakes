@@ -285,3 +285,69 @@ pass
         assert!(out.contains(expected), "missing {expected} in {out:?}");
     }
 }
+
+#[test]
+fn retry_bindings_merge_definite_and_uncertain() {
+    use crate::python::bindings::Binding;
+    use crate::python::uncertain::DynamoUncertain;
+
+    let merge = |a: Option<Binding>, b: Option<Binding>| {
+        let mut p1 = BTreeMap::new();
+        let mut p2 = BTreeMap::new();
+        if let Some(v) = a {
+            p1.insert("k".to_owned(), v);
+        }
+        if let Some(v) = b {
+            p2.insert("k".to_owned(), v);
+        }
+        merge_scopes(&[p1, p2]).remove("k")
+    };
+
+    assert_eq!(
+        merge(
+            Some(Binding::IntVar(Some(4))),
+            Some(Binding::IntVar(Some(4)))
+        ),
+        Some(Binding::IntVar(Some(4)))
+    );
+    assert_eq!(
+        merge(
+            Some(Binding::IntVar(Some(0))),
+            Some(Binding::IntVar(Some(1)))
+        ),
+        Some(Binding::IntVar(None))
+    );
+    assert_eq!(
+        merge(Some(Binding::IntVar(Some(4))), None),
+        Some(Binding::Uncertain(DynamoUncertain {
+            int_var: true,
+            ..Default::default()
+        }))
+    );
+    assert_eq!(
+        merge(Some(Binding::TimeModule), None),
+        Some(Binding::Uncertain(DynamoUncertain {
+            time_module: true,
+            ..Default::default()
+        }))
+    );
+    assert_eq!(
+        merge(Some(Binding::BuiltinRange), None),
+        Some(Binding::Uncertain(DynamoUncertain {
+            builtin_range: true,
+            ..Default::default()
+        }))
+    );
+
+    let mut w_scope = BTreeMap::from([("n".to_owned(), Binding::IntVar(Some(0)))]);
+    let Stmt::Expr(e) = &parse_stmts("cond and (n := 1)")[0] else {
+        panic!("expected expr");
+    };
+    apply_walrus(
+        &e.value,
+        &mut w_scope,
+        false,
+        crate::python::bindings::resolve_expr,
+    );
+    assert_eq!(w_scope.get("n"), Some(&Binding::IntVar(None)));
+}

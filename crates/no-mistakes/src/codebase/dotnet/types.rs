@@ -84,6 +84,7 @@ pub(crate) struct DotnetFileFacts {
     pub routes: Vec<crate::codebase::lang_frontends::NativeRouteFact>,
     pub http_calls: Vec<String>,
     pub http_call_facts: Vec<crate::codebase::lang_frontends::NativeHttpCallFact>,
+    pub invocations: super::csharp_invocations::CSharpFileInvocations,
     pub exports: super::csharp_exports::CSharpExportFacts,
 }
 
@@ -98,6 +99,7 @@ pub(crate) struct DotnetFactMap {
     pub files_by_project: HashMap<PathBuf, BTreeSet<PathBuf>>,
     pub unread_files: BTreeSet<PathBuf>,
     pub warnings: Vec<String>,
+    pub invocations_collected: bool,
 }
 
 #[derive(Debug, Clone, Default)]

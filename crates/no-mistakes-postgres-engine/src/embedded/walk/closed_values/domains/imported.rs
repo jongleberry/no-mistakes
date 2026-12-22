@@ -21,6 +21,8 @@ pub enum ImportKind {
     Filter,
     /// A list queried through a guarded `.find`, whose members another module could change.
     Find,
+    /// An exported `const` string interpolated into a derived const-array template.
+    Const,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -37,6 +39,7 @@ pub struct ImportedLiterals {
     types: FxHashMap<String, Vec<String>>,
     queries: FxHashMap<String, Vec<String>>,
     lists: FxHashMap<String, Vec<String>>,
+    consts: FxHashMap<String, Vec<String>>,
     pub(super) finds: FxHashMap<String, Vec<BTreeMap<String, String>>>,
 }
 
@@ -51,6 +54,9 @@ impl ImportedLiterals {
             }
             ImportKind::Filter => {
                 self.lists.insert(request.local.clone(), values);
+            }
+            ImportKind::Const => {
+                self.consts.insert(request.local.clone(), values);
             }
             ImportKind::Find => {
                 let rows = values
@@ -70,14 +76,20 @@ impl ImportedLiterals {
         self.types.is_empty()
             && self.queries.is_empty()
             && self.lists.is_empty()
+            && self.consts.is_empty()
             && self.finds.is_empty()
     }
 
-    pub(super) fn get(&self, name: &str, kind: ImportKind) -> Option<&Vec<String>> {
+    pub(in crate::embedded::walk) fn get(
+        &self,
+        name: &str,
+        kind: ImportKind,
+    ) -> Option<&Vec<String>> {
         match kind {
             ImportKind::Type => &self.types,
             ImportKind::Query => &self.queries,
             ImportKind::Filter => &self.lists,
+            ImportKind::Const => &self.consts,
             ImportKind::Find => return None,
         }
         .get(name)
@@ -115,10 +127,7 @@ impl ScopeVisitor<'_> {
             .iter()
             .map(|value| Row::from_iter([(String::new(), value.clone())]))
             .collect();
-        Some(std::sync::Arc::new(Rows {
-            items,
-            count: values.len(),
-        }))
+        Some(std::sync::Arc::new(Rows::plain(items, values.len())))
     }
 }
 

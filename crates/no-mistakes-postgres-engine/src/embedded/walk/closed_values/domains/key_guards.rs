@@ -100,13 +100,13 @@ impl ScopeVisitor<'_> {
             return;
         }
         let count = literals.len();
-        let rows = Arc::new(Rows {
-            items: literals
+        let rows = Arc::new(Rows::plain(
+            literals
                 .into_iter()
                 .map(|value| Row::from_iter([(String::new(), value)]))
                 .collect(),
             count,
-        });
+        ));
         self.refine_domain(
             scope,
             key.as_str(),

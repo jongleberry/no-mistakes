@@ -144,7 +144,10 @@ impl ExprWalker<'_, '_> {
                     self.scope,
                     self.walker.loop_state,
                 ) {
-                    Some(op) => self.walker.facts.operations.push(op),
+                    Some(mut op) => {
+                        super::retry::apply(self.walker.retry, call, &mut op);
+                        self.walker.facts.operations.push(op);
+                    }
                     None => self.push_unresolved(call),
                 }
                 return;

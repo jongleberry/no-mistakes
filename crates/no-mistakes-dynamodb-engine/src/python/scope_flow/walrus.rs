@@ -156,8 +156,11 @@ fn mark_target_uncertain<B: ScopeBinding>(
     // Python grammar restricts walrus (`:=`) targets to simple names.
     if let Expr::Name(name) = target {
         let old = scope.get(name.id.as_str());
-        if old == rhs.as_ref() {
-            return;
+        if let (Some(a), Some(b)) = (old, rhs.as_ref()) {
+            if let Some(definite) = a.merge_definite(b) {
+                scope.insert(name.id.to_string(), definite);
+                return;
+            }
         }
         if let Some(combined) = [old, rhs.as_ref()]
             .into_iter()

@@ -6,7 +6,7 @@ use ruff_python_ast::{Expr, Stmt, StmtClassDef, StmtFunctionDef};
 
 impl Walker<'_> {
     pub(super) fn collect_module_scope(&mut self, body: &[Stmt]) {
-        let mut scope = Scope::new();
+        let mut scope = bindings::initial_scope();
         self.stmts(body, &mut scope);
         self.module_scope = scope;
     }
@@ -93,7 +93,7 @@ impl Walker<'_> {
             bindings::hide_params(&node.parameters, &mut inner);
             let prev_fn = self.in_function;
             self.in_function = true;
-            self.in_loop(LoopState::None, |w| w.stmts(&node.body, &mut inner));
+            self.in_loop(LoopState::None, |w| w.scope_body(&node.body, &mut inner));
             self.in_function = prev_fn;
         }
         scope.remove(node.name.as_str());
@@ -113,7 +113,7 @@ impl Walker<'_> {
         }
         if !self.collect_only {
             let mut inner = scope.clone();
-            self.in_loop(LoopState::None, |w| w.stmts(&node.body, &mut inner));
+            self.in_loop(LoopState::None, |w| w.scope_body(&node.body, &mut inner));
         }
         scope.remove(node.name.as_str());
     }

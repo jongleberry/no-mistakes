@@ -43,6 +43,27 @@ impl CommentIndex {
             .min()
     }
 
+    /// Where the earlier siblings of the lock at `offset`, in the same group,
+    /// hold their own text, from their start to their separator. A comment
+    /// there belongs to that sibling, so it never covers this lock. A comment
+    /// before the first sibling covers the whole group.
+    pub(super) fn earlier_sibling_spans(
+        &self,
+        offset: u32,
+    ) -> Vec<((usize, usize), (usize, usize))> {
+        let upto = self.siblings.partition_point(|s| s.start <= offset);
+        self.siblings[..upto]
+            .iter()
+            .filter(|s| s.end <= offset && offset < s.reach)
+            .map(|s| {
+                (
+                    self.position(s.start as usize),
+                    self.position(s.end as usize),
+                )
+            })
+            .collect()
+    }
+
     fn lock_between(&self, start: u32, end: u32) -> bool {
         let first = self.lock_offsets.partition_point(|&lock| lock < start);
         self.lock_offsets.get(first).is_some_and(|&lock| lock < end)

@@ -130,18 +130,17 @@
         let mut fact_diagnostics = graph_fact_diagnostics(fact_plan, files, facts);
         record_go_diagnostics(&edge_inputs, &session, &mut fact_diagnostics);
         let owned_playwright_snapshot = (plan.playwright_routes || plan.playwright_selectors)
-            .then(|| {
-                edge_inputs.visible_paths.is_none().then(|| {
-                    crate::codebase::ts_source::VisiblePathSnapshot::from_paths(
-                        root,
-                        graph_files.all(),
-                    )
-                })
-            })
+            .then(|| edge_inputs.visible_paths.is_none().then(|| crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, graph_files.all())))
             .flatten();
-        let playwright_snapshot = edge_inputs
-            .visible_paths
-            .or(owned_playwright_snapshot.as_ref());
+        let playwright_snapshot = edge_inputs.visible_paths.or(owned_playwright_snapshot.as_ref());
+        let edge_sources = graph_edge_sources(&session, &edge_inputs);
+        let (owned_dotnet, owned_swift) = prepare_native_graph_facts(&session, &edge_inputs, &edge_sources);
+        let edge_inputs = GraphEdgeBuildInputs {
+            dotnet_facts: owned_dotnet.as_deref().or(edge_inputs.dotnet_facts),
+            swift_facts: owned_swift.as_deref().or(edge_inputs.swift_facts),
+            interner: edge_inputs.interner.clone(),
+            ..edge_inputs
+        };
         let (import_targets, dotnet_diagnostics) = collect_and_merge_all_edges(
             &edge_inputs,
             playwright_snapshot,
@@ -149,6 +148,7 @@
             EdgeResolutionContext {
                 resolver: &resolver,
                 session: &session,
+                sources: &edge_sources,
             },
             &parsed_imports,
             workspace,

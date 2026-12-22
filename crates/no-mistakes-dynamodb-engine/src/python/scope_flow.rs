@@ -37,44 +37,37 @@ pub fn hide_target<T>(target: &Expr, scope: &mut BTreeMap<String, T>) {
 }
 
 pub fn collect_pattern_names(pattern: &Pattern, out: &mut HashSet<String>) {
+    let mut push = |n: &Option<ruff_python_ast::Identifier>| {
+        if let Some(id) = n {
+            out.insert(id.to_string());
+        }
+    };
     match pattern {
         Pattern::MatchAs(p) => {
-            p.name.iter().for_each(|n| {
-                out.insert(n.to_string());
-            });
-            p.pattern
-                .iter()
-                .for_each(|inner| collect_pattern_names(inner, out));
+            push(&p.name);
+            p.pattern.iter().for_each(|s| collect_pattern_names(s, out));
         }
-        Pattern::MatchStar(p) => p.name.iter().for_each(|n| {
-            out.insert(n.to_string());
-        }),
+        Pattern::MatchStar(p) => push(&p.name),
         Pattern::MatchMapping(p) => {
-            p.rest.iter().for_each(|r| {
-                out.insert(r.to_string());
-            });
+            push(&p.rest);
             p.patterns
                 .iter()
-                .for_each(|sub| collect_pattern_names(sub, out));
+                .for_each(|s| collect_pattern_names(s, out));
         }
         Pattern::MatchSequence(p) => p
             .patterns
             .iter()
-            .for_each(|sub| collect_pattern_names(sub, out)),
+            .for_each(|s| collect_pattern_names(s, out)),
         Pattern::MatchOr(p) => p
             .patterns
             .iter()
-            .for_each(|sub| collect_pattern_names(sub, out)),
-        Pattern::MatchClass(p) => {
-            p.arguments
-                .patterns
-                .iter()
-                .for_each(|s| collect_pattern_names(s, out));
-            p.arguments
-                .keywords
-                .iter()
-                .for_each(|k| collect_pattern_names(&k.pattern, out));
-        }
+            .for_each(|s| collect_pattern_names(s, out)),
+        Pattern::MatchClass(p) => p
+            .arguments
+            .patterns
+            .iter()
+            .chain(p.arguments.keywords.iter().map(|k| &k.pattern))
+            .for_each(|s| collect_pattern_names(s, out)),
         Pattern::MatchValue(_) | Pattern::MatchSingleton(_) => {}
     }
 }
@@ -153,6 +146,9 @@ pub fn contains_break(stmts: &[Stmt]) -> bool {
 pub trait ScopeBinding: Clone + PartialEq {
     fn to_uncertain(&self) -> Self;
     fn combine_uncertain(self, other: Self) -> Self;
+    fn merge_definite(&self, other: &Self) -> Option<Self> {
+        (self == other).then(|| self.clone())
+    }
 }
 
 pub fn merge_scopes<B: ScopeBinding>(paths: &[BTreeMap<String, B>]) -> BTreeMap<String, B> {
@@ -160,15 +156,17 @@ pub fn merge_scopes<B: ScopeBinding>(paths: &[BTreeMap<String, B>]) -> BTreeMap<
     paths
         .iter()
         .for_each(|p| keys.extend(p.keys().map(String::as_str)));
-    let (mut merged, Some(first)) = (BTreeMap::new(), paths.first()) else {
+    let (mut merged, Some((first, rest))) = (BTreeMap::new(), paths.split_first()) else {
         return BTreeMap::new();
     };
     for key in keys {
-        let head = first.get(key);
-        if paths.iter().all(|path| path.get(key) == head) {
-            if let Some(binding) = head {
-                merged.insert(key.to_owned(), binding.clone());
-            }
+        let definite = first.get(key).and_then(|head| {
+            rest.iter().try_fold(head.clone(), |acc, path| {
+                path.get(key).and_then(|b| acc.merge_definite(b))
+            })
+        });
+        if let Some(binding) = definite {
+            merged.insert(key.to_owned(), binding);
         } else if let Some(combined) = paths
             .iter()
             .filter_map(|path| path.get(key))

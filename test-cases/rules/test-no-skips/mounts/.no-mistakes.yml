@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: test-no-skips
+    scope: repository
+    include:
+      - outer/inner/src/cases.rs
+      - outer/inner/src/clean.rs
+      - broken/src/{cases,clean,local}.rs
+      - middle/src/group/*.rs

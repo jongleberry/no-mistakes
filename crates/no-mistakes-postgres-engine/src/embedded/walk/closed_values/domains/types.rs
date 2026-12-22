@@ -52,7 +52,7 @@ impl ScopeVisitor<'_> {
                 .into_iter()
                 .map(|v| Row::from_iter([(String::new(), v)]))
                 .collect();
-            (Arc::new(Rows { items, count }), None)
+            (Arc::new(Rows::plain(items, count)), None)
         };
         self.domain_bind(
             id.name.as_str(),

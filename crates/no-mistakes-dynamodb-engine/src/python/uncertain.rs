@@ -23,27 +23,13 @@ pub(crate) struct DynamoUncertain {
     pub(crate) paginator: bool,
     pub(crate) page_iter_ops: BTreeSet<usize>,
     pub(crate) int_var: bool,
+    pub(crate) time_module: bool,
+    pub(crate) builtin_range: bool,
 }
 
 impl DynamoUncertain {
     pub(crate) fn is_empty(&self) -> bool {
-        !self.boto3_module
-            && !self.session_module
-            && !self.dynamodb_module
-            && !self.conditions_module
-            && !self.client_fn
-            && !self.resource_fn
-            && !self.session_cls
-            && !self.session
-            && !self.key_cls
-            && !self.attr_cls
-            && !self.condition
-            && !self.client
-            && !self.resource
-            && !self.table
-            && !self.paginator
-            && self.page_iter_ops.is_empty()
-            && !self.int_var
+        *self == Self::default()
     }
 
     pub(crate) fn merge_with(&mut self, other: Self) {
@@ -64,6 +50,8 @@ impl DynamoUncertain {
         self.paginator |= other.paginator;
         self.page_iter_ops.extend(other.page_iter_ops);
         self.int_var |= other.int_var;
+        self.time_module |= other.time_module;
+        self.builtin_range |= other.builtin_range;
     }
 }
 
@@ -89,10 +77,19 @@ impl ScopeBinding for Binding {
             Self::PageIterator(idx) => {
                 u.page_iter_ops.insert(*idx);
             }
-            Self::IntVar => u.int_var = true,
+            Self::IntVar(_) => u.int_var = true,
+            Self::TimeModule => u.time_module = true,
+            Self::BuiltinRange => u.builtin_range = true,
             Self::Uncertain(existing) => return Self::Uncertain(existing.clone()),
         }
         Self::Uncertain(u)
+    }
+
+    fn merge_definite(&self, other: &Self) -> Option<Self> {
+        if self == other {
+            return Some(self.clone());
+        }
+        matches!((self, other), (Self::IntVar(_), Self::IntVar(_))).then_some(Self::IntVar(None))
     }
 
     fn combine_uncertain(self, other: Self) -> Self {

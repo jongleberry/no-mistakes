@@ -1,5 +1,6 @@
 use super::bindings::{Binding, Scope};
 use super::operations::LoopState;
+use super::retry;
 use super::{bindings, paginator, scope_flow, Walker};
 use ruff_python_ast::{
     ExceptHandler, Expr, StmtFor, StmtIf, StmtMatch, StmtTry, StmtWhile, StmtWith,
@@ -129,7 +130,17 @@ impl Walker<'_> {
         let mut target_scope = scope.clone();
         scope_flow::hide_target(&node.target, &mut target_scope);
         let mut body_scope = target_scope.clone();
+        let prev_retry = self.retry;
+        if !self.collect_only {
+            self.retry = retry::inside(
+                &node.body,
+                retry::bounded(&node.iter, scope),
+                &body_scope,
+                Some(&node.target),
+            );
+        }
         self.in_loop(LoopState::For, |w| w.stmts(&node.body, &mut body_scope));
+        self.retry = prev_retry;
         let has_break = scope_flow::contains_break(&node.body);
         let mut paths = if !node.orelse.is_empty() {
             let mut else_scope = if non_empty {
@@ -156,7 +167,12 @@ impl Walker<'_> {
     pub(super) fn visit_while(&mut self, node: &StmtWhile, scope: &mut Scope) {
         self.eval_expr(&node.test, scope, false);
         let mut body_scope = scope.clone();
+        let prev_retry = self.retry;
+        if !self.collect_only {
+            self.retry = retry::inside(&node.body, false, &body_scope, None);
+        }
         self.in_loop(LoopState::While, |w| w.stmts(&node.body, &mut body_scope));
+        self.retry = prev_retry;
         let has_break = scope_flow::contains_break(&node.body);
         let paths = if !node.orelse.is_empty() {
             let mut else_scope = scope_flow::merge_scopes(&[scope.clone(), body_scope.clone()]);

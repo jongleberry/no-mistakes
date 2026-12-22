@@ -1,0 +1,106 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "native-review": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "delivery.go",
+          "line": 113,
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})",
+          "target": "unproven-batch-handling"
+        },
+        {
+          "file": "delivery.go",
+          "line": 54,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "_, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: groups[i]})",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "delivery.go",
+          "line": 98,
+          "message": "Cannot prove the retry limit. Use a counted loop with a literal or same-file constant bound.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "out, err := client.BatchWriteItem(ctx, &db.BatchWriteItemInput{RequestItems: pending})",
+          "target": "unproven-retry-bound"
+        },
+        {
+          "file": "delivery.py",
+          "line": 23,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.batch_write_item(RequestItems=group)",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "delivery.py",
+          "line": 27,
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "response = client.batch_write_item(RequestItems=pending)",
+          "target": "unproven-batch-handling"
+        },
+        {
+          "file": "delivery.py",
+          "line": 43,
+          "message": "Cannot prove the retry limit. Use a counted loop with a literal or same-file constant bound.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "response = client.batch_write_item(RequestItems=pending)",
+          "target": "unproven-retry-bound"
+        },
+        {
+          "file": "delivery.py",
+          "line": 58,
+          "message": "Batch DynamoDB response ignores UnprocessedKeys/UnprocessedItems; return them or retry only unprocessed entries in a bounded backoff loop.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "response = client.batch_write_item(RequestItems=pending)",
+          "target": "discarded-unprocessed-items"
+        },
+        {
+          "file": "delivery.py",
+          "line": 70,
+          "message": "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "response = client.batch_write_item(RequestItems=pending)",
+          "target": "unproven-batch-handling"
+        },
+        {
+          "file": "transactions.go",
+          "line": 17,
+          "message": "Duplicate target on table `receipts` within one DynamoDB transaction (first seen on line 14).",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "{Delete: &types.Delete{TableName: aws.String(\"receipts\"), Key: map[string]types.AttributeValue{",
+          "target": "duplicate-transaction-target"
+        },
+        {
+          "file": "transactions.go",
+          "line": 48,
+          "message": "Duplicate target on table `receipts` within one DynamoDB transaction (first seen on line 44).",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "{Delete: &types.Delete{TableName: aws.String(\"receipts\"), Key: map[string]types.AttributeValue{",
+          "target": "duplicate-transaction-target"
+        },
+        {
+          "file": "transactions.go",
+          "line": 81,
+          "message": "Duplicate target on table `receipts` within one DynamoDB transaction (first seen on line 78).",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "{Delete: &types.Delete{TableName: aws.String(\"receipts\"), Key: map[string]types.AttributeValue{",
+          "target": "duplicate-transaction-target"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

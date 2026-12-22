@@ -8,6 +8,7 @@ mod flow_index;
 pub mod go;
 pub mod key_condition;
 pub mod native;
+mod native_retry;
 pub mod python;
 pub mod rust;
 pub mod schema;

@@ -36,14 +36,21 @@ A list may also be built with spreads of `.map`, `.flatMap` and `.filter` over
 closed lists, including pure nested chains, when each callback is an arrow
 function. A method receiver may be an inline array literal, parenthesized or
 not and with or without `as const` or `satisfies`. The callback body must be an
-expression that uses only its element and the elements it
-closes over: literals, template literals of literals and element fields, `===`
-and `!==` comparisons, `!`, `&&`, `||` and conditionals on those fields. Any
-other callback (a call, a read of outer state, a block body) abstains; the
-finding names the callback, so rewrite it in that form or write the list out.
+expression that uses only its element, the elements it closes over, and
+module-level or imported `const` strings: literals, template literals of
+literals, element fields and `const` strings, `===` and `!==` comparisons, `!`,
+`&&`, `||` and conditionals on those fields. An object property whose expression
+cannot be evaluated is recorded as opaque and fails only queries that read that
+property, leaving resolved sibling properties usable (callbacks with side
+effects over object sources or that reach the receiver still keep the source
+array open). Any other callback (a call outside an unread object property, a
+read of mutable outer state, a block body) abstains; the finding names the
+callback, so rewrite it in that form or write the list out.
 A `.find` row can be destructured (`const { table } = row`) or read by member,
 after the exit on `!row`; the compared key follows the same row inside the
-guard's reach, with a literal union filtered to values the row set can return.
+guard's reach, with a literal union filtered to values the row set can return
+(when a `.find` lookup key is a deferred imported-constant template, duplicates
+are kept as a sound over-approximation).
 At module scope, project fields before any intervening call or `await`
 because an importer can change an exported list during that interval.
 For example, move `const names = [...rows.map(row => row.name)]` above

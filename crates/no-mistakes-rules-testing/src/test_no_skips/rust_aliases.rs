@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum IncompleteResolution {
+    Enclosing(String),
     UnresolvedModule(String),
     GlobDepthLimit(usize),
     ExternalGlob(String),
@@ -17,6 +18,7 @@ pub(super) enum IncompleteResolution {
 impl IncompleteResolution {
     pub(super) fn into_message(self) -> String {
         match self {
+            Self::Enclosing(reason) => reason,
             Self::UnresolvedModule(module) => {
                 format!("cannot resolve Rust test attribute through missing module `{module}`")
             }
@@ -39,12 +41,23 @@ pub(super) enum TestPathResolution {
 
 #[derive(Default)]
 pub(super) struct ModuleUseIndex {
+    pub(super) enclosing_error: Option<IncompleteResolution>,
     pub(super) locations: Vec<(PathBuf, Vec<ModuleStep>)>,
     pub(super) failures: Vec<(Vec<ModuleStep>, String)>,
     pub(super) modules: HashMap<Vec<ModuleStep>, ModuleScope>,
 }
 
 impl ModuleUseIndex {
+    pub(super) fn missing_scope(
+        &self,
+        head: &str,
+        current: &[ModuleStep],
+    ) -> Option<&IncompleteResolution> {
+        self.enclosing_error
+            .as_ref()
+            .filter(|_| head == "crate" || (head == "super" && current.is_empty()))
+    }
+
     pub(super) fn build(
         root_file: &Path,
         root_facts: &RustModuleFacts,

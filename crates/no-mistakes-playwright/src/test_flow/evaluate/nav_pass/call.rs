@@ -1,10 +1,12 @@
 use super::{
-    expr::check_unknown_args, template::format_template, NavCount, NavFrame, NavPass, NavValue,
+    expr::check_unknown_args, template::format_template, NavCount, NavFrame, NavObject, NavPass,
+    NavValue,
 };
 use crate::test_flow::evaluate::policy::TemplateMatch;
 use crate::test_flow::evaluate::MAX_OBJECT_EXPANSIONS;
 use crate::test_flow::Value;
 use no_mistakes_ts_facts::fx::FxHashMap;
+use std::rc::Rc;
 
 impl<'a> NavPass<'a, '_, '_> {
     pub(super) fn eval_call(
@@ -23,75 +25,109 @@ impl<'a> NavPass<'a, '_, '_> {
         };
         let (receiver, r_nav) = self.eval_value(frame, owner, line)?;
         let (args, a_nav) = self.eval_args(frame, args, line)?;
-        let mut total = r_nav.add(a_nav);
-        let result = match receiver {
-            NavValue::Page if matches!(method.as_str(), "goto" | "reload") => {
-                if !awaited {
-                    return Err("could not establish when the navigation promise completes");
-                }
-                total = total.add(NavCount::Exact(1));
-                if method == "goto" && !self.policy.disallowed_navigation_targets.is_empty() {
-                    self.check_goto_target(args.first(), line)?;
-                }
-                NavValue::Other
-            }
-            NavValue::Page if method == "context" => NavValue::Context,
-            NavValue::Page if method == "mainFrame" => {
-                return Err("could not analyze navigation or actions through a main frame");
-            }
-            NavValue::Page if method == "waitForEvent" => match args.first() {
-                Some(NavValue::Text(ev)) if ev.as_ref() == "popup" => {
-                    if !awaited {
-                        return Err("could not establish when the popup promise completes");
-                    }
-                    NavValue::Page
-                }
-                Some(NavValue::Text(_)) => NavValue::Other,
-                _ => NavValue::UnknownEvent,
-            },
-            NavValue::UnknownEvent => return Err("could not resolve the Playwright event name"),
+        let (result, call_nav) =
+            self.dispatch_member_call(frame, receiver, method, &args, awaited, line)?;
+        Ok((result, r_nav.add(a_nav).add(call_nav)))
+    }
+
+    fn dispatch_member_call(
+        &mut self,
+        frame: &NavFrame<'a>,
+        receiver: NavValue<'a>,
+        method: &str,
+        args: &[NavValue<'a>],
+        awaited: bool,
+        line: u32,
+    ) -> Result<(NavValue<'a>, NavCount), &'static str> {
+        match receiver {
+            NavValue::Page => self.eval_page_call(method, args, awaited, line),
+            NavValue::UnknownEvent => Err("could not resolve the Playwright event name"),
             NavValue::Context if method == "newPage" => {
                 if !awaited {
                     return Err("could not establish when the new page promise completes");
                 }
-                NavValue::Page
+                Ok((NavValue::Page, NavCount::Exact(0)))
             }
             NavValue::Object(object) => {
-                let body = object
-                    .class
-                    .methods
-                    .get(method.as_str())
-                    .and_then(Option::as_ref)
-                    .ok_or("could not resolve a supported page-object method")?;
-                if !awaited || !args.is_empty() {
-                    return Err(
-                        "the page-object method must be awaited and called without arguments",
-                    );
-                }
-                if frame.depth >= 16 || self.object_expansions >= MAX_OBJECT_EXPANSIONS {
-                    return Err("exceeded the page-object expansion limit");
-                }
-                self.object_expansions += 1;
-                let mut child = NavFrame {
-                    file: object.file,
-                    bindings: FxHashMap::default(),
-                    object: Some(object),
-                    call_line: Some(line),
-                    depth: frame.depth + 1,
-                };
-                let callee_counts = self.run_block(&mut child, body).map_err(|(_, r)| r)?;
-                total = total.add(callee_counts.max_any());
-                NavValue::Other
+                self.eval_object_call(frame, object, method, args, awaited, line)
             }
             NavValue::ContainerWithFixture => {
-                return Err("could not resolve a call on a container holding a Playwright fixture");
+                Err("could not resolve a call on a container holding a Playwright fixture")
             }
             _ => {
-                check_unknown_args(&args)?;
-                NavValue::Other
+                check_unknown_args(args)?;
+                Ok((NavValue::Other, NavCount::Exact(0)))
             }
+        }
+    }
+
+    fn eval_page_call(
+        &mut self,
+        method: &str,
+        args: &[NavValue<'a>],
+        awaited: bool,
+        line: u32,
+    ) -> Result<(NavValue<'a>, NavCount), &'static str> {
+        match method {
+            "goto" | "reload" => {
+                if !awaited {
+                    return Err("could not establish when the navigation promise completes");
+                }
+                if method == "goto" && !self.policy.disallowed_navigation_targets.is_empty() {
+                    self.check_goto_target(args.first(), line)?;
+                }
+                Ok((NavValue::Other, NavCount::Exact(1)))
+            }
+            "context" => Ok((NavValue::Context, NavCount::Exact(0))),
+            "mainFrame" => Err("could not analyze navigation or actions through a main frame"),
+            "waitForEvent" => match args.first() {
+                Some(NavValue::Text(ev)) if ev.as_ref() == "popup" => {
+                    if !awaited {
+                        return Err("could not establish when the popup promise completes");
+                    }
+                    Ok((NavValue::Page, NavCount::Exact(0)))
+                }
+                Some(NavValue::Text(_)) => Ok((NavValue::Other, NavCount::Exact(0))),
+                _ => Ok((NavValue::UnknownEvent, NavCount::Exact(0))),
+            },
+            _ => {
+                check_unknown_args(args)?;
+                Ok((NavValue::Other, NavCount::Exact(0)))
+            }
+        }
+    }
+
+    fn eval_object_call(
+        &mut self,
+        frame: &NavFrame<'a>,
+        object: Rc<NavObject<'a>>,
+        method: &str,
+        args: &[NavValue<'a>],
+        awaited: bool,
+        line: u32,
+    ) -> Result<(NavValue<'a>, NavCount), &'static str> {
+        let body = object
+            .class
+            .methods
+            .get(method)
+            .and_then(Option::as_ref)
+            .ok_or("could not resolve a supported page-object method")?;
+        if !awaited || !args.is_empty() {
+            return Err("the page-object method must be awaited and called without arguments");
+        }
+        if frame.depth >= 16 || self.object_expansions >= MAX_OBJECT_EXPANSIONS {
+            return Err("exceeded the page-object expansion limit");
+        }
+        self.object_expansions += 1;
+        let mut child = NavFrame {
+            file: object.file,
+            bindings: FxHashMap::default(),
+            object: Some(object),
+            call_line: Some(line),
+            depth: frame.depth + 1,
         };
-        Ok((result, total))
+        let callee_counts = self.run_block(&mut child, body).map_err(|(_, r)| r)?;
+        Ok((NavValue::Other, callee_counts.max_any()))
     }
 
     fn check_goto_target(

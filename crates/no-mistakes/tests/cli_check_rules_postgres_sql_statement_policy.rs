@@ -450,3 +450,27 @@ fn issue_8496_raw_sql_literals_check_json_snapshot() {
         .unwrap()
         .contains("rawSqlExemptCalls"));
 }
+
+#[test]
+fn issue_8496_raw_sql_literals_with_playwright_collection_snapshot() {
+    use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+
+    let root = rules_path(RULE, "fixture", "issue-8496-playwright");
+    let cases = [
+        ("off", "issue-8496-playwright-off.yml"),
+        ("on", "issue-8496-playwright-on.yml"),
+        ("unloadable_off", "issue-8496-playwright-unloadable-off.yml"),
+        ("unloadable_on", "issue-8496-playwright-unloadable-on.yml"),
+    ]
+    .map(|(label, config)| (label, root.clone(), rules_path(RULE, "configs", config)));
+    let name = "postgres_sql_statement_policy_issue_8496_playwright";
+    let reports = assert_saved_fixture_report(name, &cases, &[], &[]);
+
+    for label in ["on", "unloadable_on"] {
+        let findings = reports[label]["report"]["rules"].as_array().unwrap();
+        assert!(
+            findings.iter().any(|f| f["file"] == "src/queries.ts"),
+            "{label}: {findings:#?}"
+        );
+    }
+}

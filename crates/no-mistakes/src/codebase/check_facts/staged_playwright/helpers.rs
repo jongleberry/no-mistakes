@@ -65,6 +65,7 @@ pub(super) fn needs_scoped_facts(plan: &CheckFactPlan) -> bool {
         || plan.forbidden_call_arguments.is_some()
         || plan.needs_sql_program()
         || !plan.sql_identifier_profiles.is_empty()
+        || !plan.postgres_raw_sql_literal_scans.is_empty()
         || plan.symbols
         || plan.react
         || plan.react_usages

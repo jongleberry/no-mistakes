@@ -593,10 +593,12 @@ ceiling (`none`, `read`, `write` per scope, with omitted scopes capped at
 per scope.
 
 For [`github-actions-secret-allowlist`](../../rules/github-actions-secret-allowlist.md),
-`options.allowed` defaults to `{}` (reports nothing when empty) and maps
-workflow paths or `workflow#job` selectors to allowed secret names (`[]` allows
-none). `options.builtInExemptions` defaults to `["GITHUB_TOKEN"]`. Unlisted
-workflows stay unchecked; dynamic selectors and merges follow
+`options.allowed` defaults to `{}` and maps workflow paths or `workflow#job`
+selectors to allowed secret names (`[]` allows none).
+`options.unlistedWorkflows` defaults to `ignore`, which leaves workflows without
+an entry unchecked, so an empty `allowed` map reports nothing. Set it to `deny`
+to treat a missing workflow entry as `[]`. `options.builtInExemptions` defaults
+to `["GITHUB_TOKEN"]`. Dynamic selectors and merges follow
 `options.unanalyzable`.
 
 For [`github-actions-consistent-action-pins`](../../rules/github-actions-consistent-action-pins.md),

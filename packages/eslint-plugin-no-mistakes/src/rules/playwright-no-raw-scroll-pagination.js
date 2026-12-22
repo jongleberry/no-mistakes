@@ -6,7 +6,7 @@ const { unwrapExpression } = require("./async-ast");
 const { admitsPlaywrightModule } = require("./module-binding");
 const { childNodes } = require("./test-no-shared-state-helpers");
 const { invokedCall, memberName, methodFromCallee } = require("./playwright-static-call");
-const { isSentinelScrollCall } = require("./playwright-sentinel-scroll");
+const { compileSentinelTestIds, isSentinelScrollCall } = require("./playwright-sentinel-scroll");
 const { isRawScrollCall } = require("./playwright-scroll-call");
 
 const PLAYWRIGHT_PATH_PATTERN =
@@ -174,8 +174,8 @@ module.exports = rule(
     const options = context.options?.[0] ?? {};
     const cursorParams = options.cursorParams ?? ["after", "cursor"];
     const sentinelLocatorNames = new Set(options.sentinelLocatorNames);
-    const sentinelTestIds = new Set(options.sentinelTestIds);
-    const checkSentinels = sentinelLocatorNames.size > 0 || sentinelTestIds.size > 0;
+    const sentinelTestIds = compileSentinelTestIds(options.sentinelTestIds);
+    const checkSentinels = sentinelLocatorNames.size > 0 || sentinelTestIds.length > 0;
     const scrollHelper = options.scrollHelper ?? "";
     const helperHint = scrollHelper
       ? ` Use ${scrollHelper}, which scrolls repeatedly until the request fires, instead.`

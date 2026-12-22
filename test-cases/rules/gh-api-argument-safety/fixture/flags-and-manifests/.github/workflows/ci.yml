@@ -1,0 +1,22 @@
+name: FlagsAndUnparsedLines
+on: push
+jobs:
+  pwsh-lines:
+    runs-on: ubuntu-latest
+    steps:
+      - shell: pwsh
+        run: |
+          Write-Host "first"
+          Write-Host "second"
+          gh api repos/o/r/issues?page=2
+      - shell: pwsh
+        run: |
+          Write-Host "first"
+          # no-mistakes-disable-next-line gh-api-argument-safety -- reviewed pwsh call
+          gh api repos/o/r/issues?page=2
+  custom-runner:
+    runs-on: [self-hosted, arm64]
+    steps:
+      - run: gh api repos/o/r/issues?page=2
+      - shell: bash
+        run: gh api "repos/o/r/issues?page=2"

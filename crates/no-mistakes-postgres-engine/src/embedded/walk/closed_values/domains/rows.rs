@@ -49,30 +49,7 @@ pub(super) fn rows(
             Expression::StringLiteral(s) => {
                 Row::from_iter([(String::new(), s.value.as_str()?.to_owned())])
             }
-            Expression::ObjectExpression(o) => {
-                let contextual = contextual(expression);
-                let mut row = Row::default();
-                for property in &o.properties {
-                    let ObjectPropertyKind::ObjectProperty(p) = property else {
-                        return None;
-                    };
-                    let mut exact_field =
-                        !contextual || super::super::relation::unwrap_const_preserving(&p.value).1;
-                    let Expression::StringLiteral(value) = runtime(&p.value, &mut exact_field)
-                    else {
-                        return None;
-                    };
-                    let key = cooked_property_key_name(&p.key)?;
-                    if p.key.is_computed() || key == "__proto__" || key.is_empty() {
-                        return None;
-                    }
-                    if !exact_field {
-                        widened.insert(key.to_string());
-                    }
-                    row.insert(key.to_string(), value.value.as_str()?.to_owned());
-                }
-                row
-            }
+            Expression::ObjectExpression(o) => object_row(o, contextual(expression), &mut widened)?,
             _ => return None,
         };
         rows.count = rows.count.saturating_add(1);
@@ -83,4 +60,35 @@ pub(super) fn rows(
         }
     }
     (rows.count > 0).then_some((rows, exact_elements.then_some(widened)))
+}
+
+fn object_row(
+    object: &oxc_ast::ast::ObjectExpression<'_>,
+    contextual: bool,
+    widened: &mut FxHashSet<String>,
+) -> Option<Row> {
+    let mut row = Row::default();
+    for property in &object.properties {
+        let ObjectPropertyKind::ObjectProperty(p) = property else {
+            return None;
+        };
+        let key = cooked_property_key_name(&p.key)?;
+        if p.key.is_computed() || key == "__proto__" || key.is_empty() {
+            return None;
+        }
+        let mut exact_field =
+            !contextual || super::super::relation::unwrap_const_preserving(&p.value).1;
+        let value = runtime(&p.value, &mut exact_field);
+        if let Expression::StringLiteral(text) = value {
+            if !exact_field {
+                widened.insert(key.to_string());
+            }
+            row.insert(key.to_string(), text.value.as_str()?.to_owned());
+        } else if super::row::is_primitive_metadata(value) {
+            row.remove(key.as_ref());
+        } else {
+            return None;
+        }
+    }
+    Some(row)
 }

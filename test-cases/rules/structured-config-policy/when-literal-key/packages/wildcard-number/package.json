@@ -1,0 +1,6 @@
+{
+  "name": "@sample/wildcard-number",
+  "exports": {
+    "./*": 42
+  }
+}

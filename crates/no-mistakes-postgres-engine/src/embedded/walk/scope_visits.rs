@@ -55,6 +55,7 @@ impl<'a> ScopeVisitor<'a> {
         self.shadow_parameter_generics(function.type_parameters.as_deref());
         self.record_params(&function.params);
         self.defer_parameters(&function.params, &writes);
+        self.prepare_function_taint(&function.params, function.body.as_deref());
         // A named function expression shadows outer helpers only in its own
         // body. LocalFunctions does not resolve through this self-reference,
         // so record a shadow marker in the scope just pushed.
@@ -136,6 +137,7 @@ impl<'a> ScopeVisitor<'a> {
         self.shadow_parameter_generics(arrow.type_parameters.as_deref());
         self.record_params(&arrow.params);
         self.defer_parameters(&arrow.params, &writes);
+        self.prepare_arrow_taint(&arrow.params, &arrow.body);
         self.enter_function(arrow.span.start, false);
         self.enter_plain_function(None, arrow.span.start);
         if let Some(result) = arrow.body.as_expression() {
@@ -175,6 +177,9 @@ impl<'a> ScopeVisitor<'a> {
             .is_some_and(|id| proof.immediate_owners.contains_key(id));
         let outer_domain_guards = (!immediate)
             .then(|| std::mem::take(&mut self.literal_objects.closed.domains.domain_guards));
+        let outer_taint_depth = (!immediate).then(|| {
+            std::mem::take(&mut self.literal_objects.closed.domains.taint.condition_depth)
+        });
         walk(self);
         self.execution_loop = outer_loop;
         self.loop_depth = outer_loop_depth;
@@ -184,6 +189,9 @@ impl<'a> ScopeVisitor<'a> {
         self.caught_try = outer_try;
         if let Some(guards) = outer_domain_guards {
             self.literal_objects.closed.domains.domain_guards = guards;
+        }
+        if let Some(depth) = outer_taint_depth {
+            self.literal_objects.closed.domains.taint.condition_depth = depth;
         }
     }
 }

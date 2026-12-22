@@ -3,6 +3,7 @@ use super::input_type::InputType;
 use super::origin::{self, built};
 use crate::prepared::rust_sql::resolve;
 use std::collections::BTreeMap;
+use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 use syn::{Expr, Ident, Type};
 
@@ -143,7 +144,7 @@ pub(super) fn classify(
     }
     match super::place::peel_place(peeled) {
         super::place::Place::Name(name) => {
-            lookup(scopes, &name.to_string()).unwrap_or(Handle::Value {
+            lookup(scopes, &name.unraw().to_string()).unwrap_or(Handle::Value {
                 id: origin::byte_start(peeled),
             })
         }
@@ -181,7 +182,7 @@ pub(super) fn begins_transaction(scopes: &[BTreeMap<String, Handle>], receiver: 
 
 pub(super) fn place_handle(scopes: &[BTreeMap<String, Handle>], expr: &Expr) -> Option<Handle> {
     match super::place::peel_place(super::place::peel_try(expr)) {
-        super::place::Place::Name(name) => lookup(scopes, &name.to_string()),
+        super::place::Place::Name(name) => lookup(scopes, &name.unraw().to_string()),
         super::place::Place::Reborrow(inner) => place_handle(scopes, inner),
         super::place::Place::Other => None,
     }
@@ -189,7 +190,7 @@ pub(super) fn place_handle(scopes: &[BTreeMap<String, Handle>], expr: &Expr) -> 
 
 pub(super) fn moved_name(expr: &Expr) -> Option<String> {
     match super::place::peel_paren(expr) {
-        Expr::Path(path) => path.path.get_ident().map(|ident| ident.to_string()),
+        Expr::Path(path) => path.path.get_ident().map(|ident| ident.unraw().to_string()),
         _ => None,
     }
 }
@@ -199,6 +200,7 @@ pub(super) fn pat_ident(pattern: &syn::Pat) -> Option<&Ident> {
         syn::Pat::Ident(name) => Some(&name.ident),
         syn::Pat::Type(inner) => pat_ident(&inner.pat),
         syn::Pat::Reference(inner) => pat_ident(&inner.pat),
+        syn::Pat::Paren(inner) => pat_ident(&inner.pat),
         _ => None,
     }
 }

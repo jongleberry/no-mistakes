@@ -15,6 +15,7 @@ pub use extract::collect;
 pub struct FileFacts {
     pub tests: Vec<Test>,
     pub classes: FxHashMap<String, Class>,
+    pub const_strings: FxHashMap<SymbolId, std::sync::Arc<str>>,
 }
 
 pub struct Test {
@@ -46,6 +47,41 @@ pub enum Statement {
     Bind(SymbolId, u32, Value),
     Call(u32, Value),
     Return(u32, Value),
+    ReturnVoid,
+    Throw(u32, Value),
+    If {
+        line: u32,
+        condition: ContainerReferences,
+        consequent: Vec<Statement>,
+        alternate: Option<Vec<Statement>>,
+    },
+    Loop {
+        line: u32,
+        header: ContainerReferences,
+        body: Vec<Statement>,
+    },
+    Switch {
+        line: u32,
+        discriminant: ContainerReferences,
+        cases: Vec<SwitchCase>,
+        has_default: bool,
+    },
+    Try {
+        block: Vec<Statement>,
+        handler: Option<Vec<Statement>>,
+        finalizer: Option<Vec<Statement>>,
+    },
+}
+
+pub struct SwitchCase {
+    pub test: ContainerReferences,
+    pub body: Vec<Statement>,
+    pub falls_through: bool,
+}
+
+pub enum TemplatePart {
+    Text(std::sync::Arc<str>),
+    Substitution(Option<SymbolId>),
 }
 
 pub enum Value {
@@ -58,7 +94,7 @@ pub enum Value {
     Member(Box<Value>, String),
     Call(Box<Value>, Vec<Value>, bool),
     New(Option<ImportRef>, Vec<Value>),
-    Template(ContainerReferences),
+    Template(ContainerReferences, Vec<TemplatePart>),
     Container(containers::ContainerFacts),
     Other,
 }

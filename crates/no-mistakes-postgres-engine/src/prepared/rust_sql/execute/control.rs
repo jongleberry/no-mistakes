@@ -4,7 +4,7 @@ use super::scope::Handle;
 use super::Flow;
 use std::collections::BTreeMap;
 use syn::visit::Visit;
-use syn::{ExprForLoop, ExprIf, ExprMatch, ExprWhile};
+use syn::{ExprIf, ExprMatch};
 
 struct Checkpoint {
     scopes: Vec<BTreeMap<String, Handle>>,
@@ -68,38 +68,6 @@ pub(super) fn visit_match(flow: &mut Flow, expr: &ExprMatch) {
     }
 }
 
-pub(super) fn visit_while(flow: &mut Flow, expr: &ExprWhile) {
-    super::loops::stabilize(flow, |flow| {
-        flow.visit_expr(&expr.cond);
-        if !flow.dead {
-            flow.visit_block(&expr.body);
-        }
-    });
-    flow.nested(|flow| flow.visit_expr(&expr.cond));
-    if flow.dead {
-        flow.may_exit = true;
-        return;
-    }
-    isolate(flow, |flow| flow.visit_block(&expr.body));
-}
-
-pub(super) fn visit_for(flow: &mut Flow, expr: &ExprForLoop) {
-    flow.nested(|flow| flow.visit_expr(&expr.expr));
-    if flow.dead {
-        flow.may_exit = true;
-        return;
-    }
-    let names = super::mutations::bindings(&expr.pat);
-    flow.scopes.push(
-        names
-            .into_iter()
-            .map(|name| (name, Handle::Unknown))
-            .collect(),
-    );
-    super::loops::repeat(flow, |flow| flow.visit_block(&expr.body));
-    flow.scopes.pop();
-}
-
 pub(super) fn isolate(flow: &mut Flow, visit: impl FnOnce(&mut Flow)) {
     let saved = checkpoint(flow);
     flow.nested(visit);
@@ -113,7 +81,9 @@ pub(super) fn isolate(flow: &mut Flow, visit: impl FnOnce(&mut Flow)) {
 
 pub(super) fn deferred(flow: &mut Flow, visit: impl FnOnce(&mut Flow)) {
     let saved = checkpoint(flow);
+    let discarded = std::mem::replace(&mut flow.discarded, true);
     flow.nested(visit);
+    flow.discarded = discarded;
     restore(flow, &saved);
 }
 
@@ -158,3 +128,4 @@ pub(super) fn invoked(flow: &mut Flow, closure: &syn::ExprClosure) {
     flow.scopes.pop();
     flow.locals.pop();
 }
+

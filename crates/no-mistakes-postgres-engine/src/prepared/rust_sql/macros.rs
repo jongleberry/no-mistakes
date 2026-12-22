@@ -33,7 +33,7 @@ fn parse(input: ParseStream<'_>, typed: bool) -> Result<Expr> {
     Ok(sql)
 }
 
-use super::collector::Collector;
+use super::Collector;
 use proc_macro2::{Span, TokenTree};
 use syn::{
     parse::{discouraged::Speculative, Parse, Parser},

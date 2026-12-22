@@ -2,6 +2,10 @@
 
 const { unwrapExpression } = require("./async-ast");
 const { compileTargets, matchingTargets } = require("./async-patterns");
+const {
+  compileForbiddenSiblingOptions,
+  forbiddenSiblingOptionsSchema,
+} = require("./imported-call-sibling-conflicts");
 const { isDefinitelyUndefinedValue } = require("./imported-call-undefined");
 const { valueOptionExtras } = require("./imported-call-values");
 const { propertyName, literalString } = require("./module-mock-helpers");
@@ -22,6 +26,7 @@ const selectorPatterns = { type: "array", minItems: 1, items: selectorPattern };
 const targetOptions = {
   optionsPosition: { type: "integer", minimum: 1 },
   requiredProperties: { type: "array", items: { type: "string" }, minItems: 1 },
+  forbiddenSiblingOptions: forbiddenSiblingOptionsSchema,
   propertyMatch: { type: "string", enum: ["any", "all"] },
   message: { type: "string", minLength: 1 },
   allowedValueCallees: {
@@ -36,7 +41,8 @@ function targetKind(required, properties) {
   return {
     type: "object",
     additionalProperties: false,
-    required: [...required, "optionsPosition", "requiredProperties"],
+    required: [...required, "optionsPosition"],
+    anyOf: [{ required: ["requiredProperties"] }, { required: ["forbiddenSiblingOptions"] }],
     properties: { ...properties, ...targetOptions },
   };
 }
@@ -55,6 +61,7 @@ const importedCallOptionsSchema = [
               calleeNamePatterns: selectorPatterns,
             }),
             targetKind(["globalNamePatterns"], { globalNamePatterns: selectorPatterns }),
+            targetKind(["localNamePatterns"], { localNamePatterns: selectorPatterns }),
             targetKind(["receiverPatterns", "calleeNamePatterns"], {
               receiverPatterns: selectorPatterns,
               calleeNamePatterns: selectorPatterns,
@@ -98,11 +105,12 @@ function compileImportedCallTargets(options) {
     const [matched] = compileTargets({ targets: [target] }, "targets");
     const optionsPosition = target.optionsPosition;
     const requiredProperties = normalizeRequiredProperties(target.requiredProperties);
+    const forbiddenSiblingOptions = compileForbiddenSiblingOptions(target.forbiddenSiblingOptions);
     if (
       !matched ||
       !Number.isInteger(optionsPosition) ||
       optionsPosition < 1 ||
-      requiredProperties.length === 0
+      (requiredProperties.length === 0 && !forbiddenSiblingOptions)
     ) {
       continue;
     }
@@ -114,6 +122,7 @@ function compileImportedCallTargets(options) {
     };
     // Per-target text stays off the object unless set, so older compiled shapes stay stable.
     if (typeof target.message === "string" && target.message) next.message = target.message;
+    if (forbiddenSiblingOptions) next.forbiddenSiblingOptions = forbiddenSiblingOptions;
     Object.assign(next, valueOptionExtras(target));
     compiled.push(next);
   }

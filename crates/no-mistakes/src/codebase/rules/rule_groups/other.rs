@@ -122,6 +122,7 @@ const GROUPS: &[(RuleGroup, &[&str])] = &[
         RuleGroup::Shell,
         &[
             "bash-empty-array-nounset",
+            "gh-api-argument-safety",
             "shellcheck-runner",
             "zsh-readonly-parameter",
         ],

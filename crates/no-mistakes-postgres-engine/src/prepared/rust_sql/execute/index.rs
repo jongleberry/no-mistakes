@@ -41,6 +41,12 @@ impl<'a> Executions<'a> {
         self.transactions.entry(id).or_default().push(index);
     }
 
+    pub(super) fn escape(&mut self, start: u32) {
+        if let Some((_, call)) = self.lookup(start) {
+            call.execution_escaped = true;
+        }
+    }
+
     pub(super) fn obscure(&mut self, ids: &[u32]) {
         // Drain only proofs established so far. Later awaits can establish new ones.
         for id in ids {

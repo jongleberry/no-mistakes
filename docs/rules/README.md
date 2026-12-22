@@ -51,7 +51,7 @@ and `--skip group:<name>` selectors (see [`check`](../../plugins/no-mistakes/ski
 | `react` | `assert-no-fetch`, `react-no-nested-buttons-and-links`, `require-storybook-stories` |
 | `repository` | `ast-grep-ignore-freshness`, `banned-paths`, `banned-renamed-files`, `config-path-references`, `file-extension-policy`, `finite-set-consistency`, `no-empty-or-comments-only-files`, `no-git-identity-mutation`, `no-mistakes-config`, `no-raw-ephemeral-port`, `require-files-in-subdirs`, `structured-config-policy`, `version-pin-consistency` |
 | `rust` | `rust-max-lines-per-file`, `rust-no-inline-allows`, `rust-no-inline-tests` |
-| `shell` | `bash-empty-array-nounset`, `shellcheck-runner`, `zsh-readonly-parameter` |
+| `shell` | `bash-empty-array-nounset`, `gh-api-argument-safety`, `shellcheck-runner`, `zsh-readonly-parameter` |
 | `swift` | `swift-max-lines-per-file`, `swift-no-raw-print`, `swift-no-unguarded-darwin-import`, `swift-viewmodel-main-actor` |
 | `terraform` | `terraform-iam-no-undocumented-wildcards` |
 | `testing` | `coverage-producer-assertion-owner`, `integration-test-no-mocks`, `no-test-git-sha`, `production-exports-only-used-by-tests`, `require-test-per-subdir`, `test-correspondence`, `test-email-domain-policy`, `test-fixture-size-cap`, `test-no-dependency-pins`, `test-no-duplicate-bodies`, `test-no-live-repository-scan`, `test-no-retries`, `test-no-skips`, `test-no-unmocked-dynamic-imports`, `vitest-ci-path-coverage`, `vitest-default-excludes`, `vitest-project-mapping`, `vitest-project-policy`, `vitest-test-correspondence` |
@@ -90,6 +90,7 @@ and `--skip group:<name>` selectors (see [`check`](../../plugins/no-mistakes/ski
 | [`forbidden-lint-suppressions`](forbidden-lint-suppressions.md) | Prevent selected comment directives from disabling protected lint rules. |
 | [`lint-rule-enforcement`](lint-rule-enforcement.md) | Verify error-level lint prerequisites for each selected source file. |
 | [`forbidden-calls`](forbidden-calls.md)                                       | Prevent configured roots from invoking selected functions.                      |
+| [`gh-api-argument-safety`](gh-api-argument-safety.md)                         | Check `gh api` shell/workflow paths and explicit `--method` with field flags. |
 | [`coverage-producer-assertion-owner`](coverage-producer-assertion-owner.md) | Require configured coverage producers to reach assertion owners. |
 | [`github-actions-env-policy`](github-actions-env-policy.md) | Require or forbid `env:` values at workflow, job and step scope. |
 | [`github-actions-no-insta-snapshot-updates`](github-actions-no-insta-snapshot-updates.md) | Ban Insta modes that accept snapshots in GitHub Actions. |
@@ -155,7 +156,7 @@ and `--skip group:<name>` selectors (see [`check`](../../plugins/no-mistakes/ski
 | [`pnpm-release-age-policy`](pnpm-release-age-policy.md)                       | Keep minimumReleaseAgeExclude aligned with registries and Dependabot cooldown. |
 | [`queue-dashboard-reachability`](queue-dashboard-reachability.md)             | Record dashboard queue jobs that have both an enqueue and a worker.             |
 | [`postgres-constraint-validate`](postgres-constraint-validate.md)                 | Pair named NOT VALID constraint adds with VALIDATE CONSTRAINT.              |
-| [`postgres-explain-write-rollback`](postgres-explain-write-rollback.md) | Flag executing PostgreSQL write plans that can persist in standalone scripts. |
+| [`postgres-explain-write-rollback`](postgres-explain-write-rollback.md) | Flag executing PostgreSQL write plans that can persist in standalone SQL scripts or configured JS/TS executors. |
 | [`postgres-explicit-columns`](postgres-explicit-columns.md)                       | Require explicit column lists instead of `SELECT *` on wide tables.         |
 | [`postgres-bounded-statements`](postgres-bounded-statements.md)                   | Require a LIMIT, a unique-key lookup or an aggregate on statements that can match many rows. |
 | [`postgres-generated-column-predicates`](postgres-generated-column-predicates.md) | Ban predicates and sorts on generated timestamp columns.                     |

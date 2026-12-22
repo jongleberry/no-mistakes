@@ -4,8 +4,10 @@
 
 Some imported APIs are only safe when a caller passes a statically visible
 options object with required keys, such as a DNS timeout or abort signal.
-The same check can target a global with no local binding, or a terminal method whose
-receiver has a configured static shape, such as `client.responses.create`.
+The same check can target a global with no local binding, a local parameter
+helper (`localNamePatterns`), or a terminal method whose receiver matches a
+configured static shape or `**` named suffix, such as `client.responses.create`
+or `getClient().responses.create`.
 Spelling-based matchers miss renamed imports, namespace members, and CommonJS
 bindings, and they can flag a shadowed local with the same name.
 
@@ -33,6 +35,28 @@ client.responses.create(input);
 client?.responses?.create();
 ```
 
+```ts
+getClient().responses.create({ model });
+getClient().beta.responses.create({ model });
+(await getAsyncClient()).responses.create({ model });
+this.client.responses.create({ model });
+
+function run(createHelper) {
+  return createHelper({ model });
+}
+
+function runWithDeps(deps) {
+  const { createHelper } = deps;
+  return createHelper({ model });
+}
+```
+
+```ts
+import { enqueue } from "@example/jobs";
+
+enqueue({ deduplication: { mode: "debounce", ttl: 1 } });
+```
+
 ## Allowed
 
 ```ts
@@ -57,7 +81,80 @@ client.responses.create({ signal });
 client.chat.responses.create({ signal });
 ```
 
+```ts
+getClient().responses.create({ model, signal });
+getClient().beta.responses.create({ model, signal });
+(await getAsyncClient()).responses.create({ model, signal });
+this.client.responses.create({ model, signal });
+getClient().create({ model });
+
+function run(createHelper) {
+  return createHelper({ model, signal });
+}
+
+function runWithDeps(deps) {
+  const { createHelper } = deps;
+  return createHelper({ model, signal });
+}
+```
+
+```ts
+import { enqueue } from "@example/jobs";
+
+enqueue({ deduplication: { mode: "debounce" } });
+enqueue({ deduplication: { mode: "throttle", ttl: 1 } });
+```
+
 ## Options
+
+```js
+{
+  rules: {
+    "no-mistakes/require-options-on-imported-call": [
+      "error",
+      {
+        targets: [
+          {
+            sourceSpecifierPatterns: ["ssrf-guard/node"],
+            calleeNamePatterns: ["validateUrl"],
+            optionsPosition: 2,
+            requiredProperties: ["timeoutMs", "signal"],
+          },
+          {
+            globalNamePatterns: ["createResponse"],
+            optionsPosition: 1,
+            requiredProperties: ["signal"],
+          },
+          {
+            localNamePatterns: ["createHelper"],
+            optionsPosition: 1,
+            requiredProperties: ["signal"],
+          },
+          {
+            receiverPatterns: ["**.responses"],
+            calleeNamePatterns: ["create"],
+            optionsPosition: 1,
+            requiredProperties: ["signal"],
+          },
+          {
+            sourceSpecifierPatterns: ["@example/jobs"],
+            calleeNamePatterns: ["enqueue"],
+            optionsPosition: 1,
+            forbiddenSiblingOptions: [
+              {
+                objectPath: "deduplication",
+                whenProperty: "mode",
+                whenValue: "debounce",
+                forbidProperty: "ttl",
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+}
+```
 
 - `targets` is an array of target groups. Empty `targets` disables the rule.
   A target uses one selector kind:
@@ -68,12 +165,33 @@ client.chat.responses.create({ signal });
   - Global: `globalNamePatterns` matches the callee name. Bare calls use
     source text `global`. `globalThis.name`, `window.name`, `self.name`, and
     `global.name` match the same names when that root is not a local binding.
+  - Local: `localNamePatterns` is an opt-in selector for an injected helper
+    callee name. It matches a direct parameter binding (including defaulted,
+    destructured, and renamed parameter bindings) and a name destructured from a
+    parameter (object or array destructure, including nested, chained, or
+    static-property chains from a parameter). Local targets report source text
+    `local`. They never match imported bindings (ESM or `require()`), globals,
+    ambient declarations, `catch` bindings, local function declarations, or
+    variables initialized from non-parameter expressions. Reassigned parameters
+    and reassigned destructured bindings are excluded. A defaulted renamed
+    destructure (`const { createHelper: invoke = fallback } = deps`) does not
+    match the original property name.
   - Receiver shape: `receiverPatterns` plus `calleeNamePatterns`. The terminal
     method name must match, and the static dotted receiver must match a
     pattern. `*` is one segment, `**` is any prefix (`**.responses` also
     matches `responses`), and `/regex/` is tested against the dotted path
-    without added anchors. `client.responses.create` matches `*.responses`;
-    `client.chat.responses.create` does not. Glob matching preserves property
+    without added anchors. A `**` glob with an exact named suffix (such as
+    `**.responses` or `**.beta.responses`, with no wildcards or empty segments
+    in the suffix) also matches when the receiver is rooted at a call result
+    (`getClient().responses.create`), an awaited call result
+    (`(await getClient()).responses.create`), `this`
+    (`this.client.responses.create`), or a static property chain off one of
+    them (`getClient().beta.responses.create`). The named suffix must match
+    the trailing segments exactly, so unrelated calls like `getClient().create()`
+    never match. Patterns without a leading `**` and named suffix (including
+    `*.responses`, bare `**`, `**.*`, `**.res*`, `client.**.responses`, and
+    `/regex/`) keep their static identifier-rooted meaning. `client.responses.create`
+    matches `*.responses`; `client.chat.responses.create` does not. Glob matching preserves property
     boundaries: `client["foo.responses"]` and `client["foo/responses"]` do not
     match `client.foo.responses`. Literal slash and percent bytes in a pattern
     remain literal, so `client.foo/responses` matches the single slash-containing
@@ -81,7 +199,8 @@ client.chat.responses.create({ signal });
     Regex selectors retain joined dotted text: a literal dotted key can have
     the same regex input as nested properties. Use a glob when those boundaries
     must remain distinct.
-    A target that sets both `globalNamePatterns` and `receiverPatterns`, omits
+    A target that sets more than one selector kind (`sourceSpecifierPatterns`,
+    `globalNamePatterns`, `localNamePatterns`, `receiverPatterns`), omits
     its kind, or uses a slash-wrapped pattern that does not compile (`/[/`,
     `/(/`, `/*/`) fails at config load in ESLint and Oxlint. It does not load
     and then match nothing.
@@ -93,7 +212,32 @@ client.chat.responses.create({ signal });
     Each group also sets:
   - `optionsPosition`: one-based argument index of the options object.
   - `requiredProperties`: property names that must be statically present with a
-    value that is not definitely `undefined`.
+    value that is not definitely `undefined`. Required unless
+    `forbiddenSiblingOptions` is configured.
+  - `forbiddenSiblingOptions`: opt-in list of mutually incompatible sibling
+    options in the same object literal (either at the root of the options object
+    or under a nested static `objectPath`). Each entry has:
+    - optional `objectPath`: dotted string or array of up to 16 property names
+      selecting a nested object literal (e.g. `"deduplication"` or
+      `["job", "deduplication"]`). Empty segments and paths longer than 16
+      segments fail at config load.
+    - `whenProperty`: sibling property name whose value triggers the conflict.
+    - `whenValue`: exact `string | number | boolean | null` value compared
+      strictly (`===`, no coercion). Resolved from literals, expression-free
+      templates, unary `+`/`-` numeric literals, transparent TypeScript
+      wrappers, and immutable single-definition `const` bindings.
+    - `forbidProperty`: distinct sibling property name that must not be
+      statically present with a non-definitely-`undefined` value (accessors and
+      methods count as present). Setting `whenProperty === forbidProperty` fails
+      at config load.
+    - optional `message`: custom report text for this conflict. When omitted, a
+      target or top-level `message` is used only if `requiredProperties` is not
+      set on the target; otherwise the default `forbiddenSiblingOption` message
+      is reported.
+    Keys are read left to right; a spread or dynamic computed key clears
+    earlier properties (so keys written *after* it remain checked, while keys
+    written *before* it stay unproven). A target must specify at least one of
+    `requiredProperties` or `forbiddenSiblingOptions`.
   - optional `propertyMatch`: `"any"` (default) or `"all"`.
   - optional `message`: replaces the report text for that target.
   - optional `allowedValueCallees`: opt-in value validation. Maps a property

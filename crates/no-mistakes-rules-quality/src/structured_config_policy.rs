@@ -20,6 +20,12 @@ pub struct Options {
     pub(crate) policies: Vec<Policy>,
 }
 
+impl Options {
+    pub fn validate(&self) -> Result<()> {
+        when::validate_policies(&self.policies)
+    }
+}
+
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Policy {
@@ -34,6 +40,14 @@ pub(crate) struct Policy {
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct PolicyWhen {
     pub(crate) key: String,
+    pub(crate) key_path: Vec<String>,
+    pub(crate) kind: Option<WhenKind>,
+}
+
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum WhenKind {
+    Object,
 }
 
 #[derive(Deserialize, Default)]

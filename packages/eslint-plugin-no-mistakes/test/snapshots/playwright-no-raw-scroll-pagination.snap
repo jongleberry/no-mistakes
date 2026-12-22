@@ -1,4 +1,48 @@
 {
+  "oxlintSentinelPatterns": [
+    {
+      "code": "no-mistakes(playwright-no-raw-scroll-pagination)",
+      "column": 9,
+      "file": "sentinel-patterns.spec.js",
+      "line": 7,
+      "message": "scrollIntoViewIfNeeded() may leave this pagination sentinel stationary when it is already visible. Use a helper that scrolls repeatedly until the request fires instead of a single raw call."
+    },
+    {
+      "code": "no-mistakes(playwright-no-raw-scroll-pagination)",
+      "column": 9,
+      "file": "sentinel-patterns.spec.js",
+      "line": 11,
+      "message": "scrollIntoViewIfNeeded() may leave this pagination sentinel stationary when it is already visible. Use a helper that scrolls repeatedly until the request fires instead of a single raw call."
+    },
+    {
+      "code": "no-mistakes(playwright-no-raw-scroll-pagination)",
+      "column": 9,
+      "file": "sentinel-patterns.spec.js",
+      "line": 15,
+      "message": "scrollIntoViewIfNeeded() may leave this pagination sentinel stationary when it is already visible. Use a helper that scrolls repeatedly until the request fires instead of a single raw call."
+    },
+    {
+      "code": "no-mistakes(playwright-no-raw-scroll-pagination)",
+      "column": 9,
+      "file": "sentinel-patterns.spec.js",
+      "line": 19,
+      "message": "scrollIntoViewIfNeeded() may leave this pagination sentinel stationary when it is already visible. Use a helper that scrolls repeatedly until the request fires instead of a single raw call."
+    },
+    {
+      "code": "no-mistakes(playwright-no-raw-scroll-pagination)",
+      "column": 9,
+      "file": "sentinel-patterns.spec.js",
+      "line": 20,
+      "message": "scrollIntoViewIfNeeded() may leave this pagination sentinel stationary when it is already visible. Use a helper that scrolls repeatedly until the request fires instead of a single raw call."
+    },
+    {
+      "code": "no-mistakes(playwright-no-raw-scroll-pagination)",
+      "column": 9,
+      "file": "sentinel-patterns.spec.js",
+      "line": 24,
+      "message": "scrollIntoViewIfNeeded() may leave this pagination sentinel stationary when it is already visible. Use a helper that scrolls repeatedly until the request fires instead of a single raw call."
+    }
+  ],
   "ruleTester": [
     {
       "file": "e2e/scroll-boundaries.spec.js",
@@ -507,6 +551,88 @@
           ],
           "sentinelTestIds": [
             "load-more"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "e2e/sentinel-patterns.spec.js",
+      "findings": [
+        {
+          "column": 9,
+          "endColumn": 68,
+          "endLine": 7,
+          "file": "e2e/sentinel-patterns.spec.js",
+          "line": 7,
+          "message": "scrollIntoViewIfNeeded() may leave this pagination sentinel stationary when it is already visible. Use a helper that scrolls repeatedly until the request fires instead of a single raw call.",
+          "messageId": "sentinelScroll",
+          "ruleId": "no-mistakes/playwright-no-raw-scroll-pagination",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 62,
+          "endLine": 11,
+          "file": "e2e/sentinel-patterns.spec.js",
+          "line": 11,
+          "message": "scrollIntoViewIfNeeded() may leave this pagination sentinel stationary when it is already visible. Use a helper that scrolls repeatedly until the request fires instead of a single raw call.",
+          "messageId": "sentinelScroll",
+          "ruleId": "no-mistakes/playwright-no-raw-scroll-pagination",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 78,
+          "endLine": 15,
+          "file": "e2e/sentinel-patterns.spec.js",
+          "line": 15,
+          "message": "scrollIntoViewIfNeeded() may leave this pagination sentinel stationary when it is already visible. Use a helper that scrolls repeatedly until the request fires instead of a single raw call.",
+          "messageId": "sentinelScroll",
+          "ruleId": "no-mistakes/playwright-no-raw-scroll-pagination",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 62,
+          "endLine": 19,
+          "file": "e2e/sentinel-patterns.spec.js",
+          "line": 19,
+          "message": "scrollIntoViewIfNeeded() may leave this pagination sentinel stationary when it is already visible. Use a helper that scrolls repeatedly until the request fires instead of a single raw call.",
+          "messageId": "sentinelScroll",
+          "ruleId": "no-mistakes/playwright-no-raw-scroll-pagination",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 62,
+          "endLine": 20,
+          "file": "e2e/sentinel-patterns.spec.js",
+          "line": 20,
+          "message": "scrollIntoViewIfNeeded() may leave this pagination sentinel stationary when it is already visible. Use a helper that scrolls repeatedly until the request fires instead of a single raw call.",
+          "messageId": "sentinelScroll",
+          "ruleId": "no-mistakes/playwright-no-raw-scroll-pagination",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 39,
+          "endLine": 24,
+          "file": "e2e/sentinel-patterns.spec.js",
+          "line": 24,
+          "message": "scrollIntoViewIfNeeded() may leave this pagination sentinel stationary when it is already visible. Use a helper that scrolls repeatedly until the request fires instead of a single raw call.",
+          "messageId": "sentinelScroll",
+          "ruleId": "no-mistakes/playwright-no-raw-scroll-pagination",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": [
+        {
+          "sentinelTestIds": [
+            "exact-sentinel",
+            "/marker/",
+            "/^feed-.*-end$/i",
+            "/repeat/g"
           ]
         }
       ]

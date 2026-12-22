@@ -109,14 +109,23 @@ and `calleeNamePatterns?: string[]`.
 ### `require-options-on-imported-call`
 
 `targets` is an array whose objects set `optionsPosition` (one-based),
-`requiredProperties: string[]`, and one selector kind. Imported targets set
+at least one of `requiredProperties: string[]` or `forbiddenSiblingOptions`, and
+one selector kind. Imported targets set
 `sourceSpecifierPatterns: string[]` and `calleeNamePatterns: string[]`. Global
-targets set `globalNamePatterns: string[]`. Receiver-shaped targets set
-`calleeNamePatterns` and `receiverPatterns: string[]` (`*` is one dotted
-segment, `**` any prefix). A pattern that starts with `/` is a wrapped regex
+targets set `globalNamePatterns: string[]`. Local targets set
+`localNamePatterns: string[]` (matches parameter bindings and names
+destructured from a parameter, never imports or globals). Receiver-shaped
+targets set `calleeNamePatterns` and `receiverPatterns: string[]` (`*` is one
+dotted segment, `**` is any prefix; a `**` glob with a named suffix such as
+`**.responses` also matches when rooted at a call result, an awaited call,
+`this`, or a property of one of them). A pattern that starts with `/` is a
+wrapped regex
 and cannot contain an unescaped `/` (`/^@acme\/http$/` is valid;
 `/^@acme/http$/` and `/abs/**` are rejected). Optional
-`propertyMatch?: "any" | "all"` defaults to `"any"`. Optional per-target
+`propertyMatch?: "any" | "all"` defaults to `"any"`. Optional
+`forbiddenSiblingOptions` forbids a sibling option when another sibling (optionally
+under a nested `objectPath`) has an exact literal `whenValue` (`string | number |
+boolean | null`). Optional per-target
 `message` or top-level `message` replaces the report text.
 `checkedPathPatterns?: string[]` limits files (empty checks every
 file) and `allowedPathPatterns?: string[]` skips matches. Empty `targets`
@@ -192,6 +201,16 @@ names or dotted paths.
 `checkedPathPatterns?: string[]` and `allowedPathPatterns?: string[]` scope
 files (empty `checkedPathPatterns` checks every file).
 `allowedCalleeNamePatterns?: string[]` skips matching originating call names.
+
+### `no-fixed-string-catch-report`
+
+Opt-in rule (not enabled by `configs.recommended` or `configs.strict`) for a
+`catch` clause that calls a configured reporter with only fixed strings and
+never uses the caught error. Accepts `reporters` (shorthand callee strings,
+`{ callee, message? }`, or `{ source, imported, member?, message? }`), optional
+fallback `message`, `checkedPathPatterns?: string[]`, and
+`allowedPathPatterns?: string[]`. An omitted or empty `reporters` list disables
+the rule. See [the rule reference](eslint-rules/no-fixed-string-catch-report.md).
 
 ### `playwright-assertion-timeout-cap`
 
@@ -446,23 +465,32 @@ file and cannot know a name never matched anywhere. See the
 
 ### `postgres-no-external-call-while-holding-client`
 
-Opt-in. In one straight-line statement list, an awaited call to `fetch` or to
-a client from `bullmq`, `ioredis`, `redis`, `@valkey/valkey-glide`,
-`@aws-sdk/client-s3`, or `openai` reports while a pooled client is still held.
-A branch, loop, `try`/`finally`, or helper is skipped. `externalModules?: string[]` adds exact
-module names to that list. `allowModules?: string[]` removes names from it.
-`allowReceivers?: string[]` names callee or receiver identifiers that stay
-quiet, such as a cheap local logger. `extraModules?: string[]` adds exact
-`Pool` module names to `pg`. `poolFactories?: string[]` names calls that
-return a pool. `transactionHelpers?: string[]` names calls whose callback
-holds a client; the default is none. A helper imported from another file stays
-quiet unless its module is external. See
+Opt-in. Reports awaited calls to `fetch` or to a client from `bullmq`,
+`ioredis`, `redis`, `@valkey/valkey-glide`, `@aws-sdk/client-s3`, or `openai`
+while a pooled client is still held from a straight-line `pool.connect()`, a
+configured `checkoutHelpers` call (including with an imported pool), a
+configured `transactionHelpers` callback, or a configured `transactionFactories`
+handle (`await using` or plain `const`/`let`, ending on scope exit, an awaited
+ending method defaulting to `commit`/`rollback`, `release()`, or the disposer).
+`externalModules?: string[]` adds exact module names to that list.
+`allowModules?: string[]` removes names from it. `allowReceivers?: string[]`
+names callee or receiver identifiers that stay quiet, such as a cheap local
+logger. `checkoutHelpers?: string[]` names checkout helpers whose return value
+holds a client until `release()`. `extraModules?: string[]` adds exact `Pool`
+module names to `pg`. `poolFactories?: string[]` names calls that return a pool.
+`transactionFactories?: PostgresTransactionFactory[]` names imported factories
+by `module` and `export` with optional `endMethods` (default `["commit", "rollback"]`)
+and optional `poolArgument`.
+`transactionHelpers?: string[]` names calls whose callback holds a client; the
+default is none. A helper imported from another file stays quiet unless its
+module is external. See
 [the rule reference](eslint-rules/postgres-no-external-call-while-holding-client.md).
 
 ### `postgres-no-pool-query-while-holding-client`
 
-Opt-in, and only for one straight-line statement list. A branch, loop,
-`try`/`finally`, or helper is skipped. `checkoutHelpers?: string[]` names helpers this file does not define
+Opt-in, covering straight-line statement lists (including bare blocks) and
+configured `transactionHelpers` callbacks. A branch, loop, `try`/`finally`, or
+helper body is skipped. `checkoutHelpers?: string[]` names helpers this file does not define
 that may check out a connection. `extraModules?: string[]` adds exact `Pool`
 module names to `pg`. `poolFactories?: string[]` names calls that return a
 pool, including an imported factory. `transactionHelpers?: string[]` names
@@ -807,14 +835,19 @@ intact. Imported wrappers are outside the rule’s scope. Both
 ### `forbidden-member-chains`
 
 Opt-in bans for configured static member chains. Each `chains` entry sets
-`path`, an optional `receiver` (`*` or a root name), and `message`. A `*`
-segment matches any receiver when leading and any single segment when in the
-middle (`caches.*.delete`). A chain of only wildcards or a trailing `*` is a
-schema error, and existing chains containing `*` inside a segment keep their
-literal meaning. A `const` string or number key is that segment. A computed key
-the rule cannot read is unanalyzable when it could complete a configured path.
-Object destructuring of the final segment matches, and a named root ignores
-shadowing. File scope stays on the lint config. See
+`path`, an optional `receiver` (`*` or a root name), optional `mode` (`"all"`,
+the default, or `"mutation"` to forbid only assignments, updates, `delete`,
+destructuring targets, and `Object.assign` while allowing reads), and `message`.
+A `*` segment matches any receiver when leading and any single segment when in
+the middle (`caches.*.delete`). A chain of only wildcards, a trailing `*`, or a
+malformed `path` or `mode` is a schema error, and existing chains containing `*`
+inside a segment keep their literal meaning. A `const` string or number key is
+that segment. A computed key the rule cannot read is unanalyzable when it could
+complete a configured path; by default, a `*` receiver reports an uncertain
+match only when at least one named segment is known to match (named receivers
+keep reporting any unreadable segment, and middle `*` segments do not count as
+named matches). Object destructuring of the final segment matches, and a named
+root ignores shadowing. File scope stays on the lint config. See
 [the rule reference](eslint-rules/forbidden-member-chains.md).
 
 ### `restricted-api-usage`

@@ -20,7 +20,7 @@ pub(crate) fn record(
     shape: Shape<'_>,
     waited: &ExprAwait,
     function: u32,
-    unconditional: bool,
+    (unconditional, single_origin, ordering_only, discarded): (bool, bool, bool, bool),
     exec: Exec,
 ) {
     // Every execution keeps its own rendering and origins; nothing here overwrites
@@ -63,6 +63,18 @@ pub(crate) fn record(
     let Some((index, call)) = calls.lookup(start) else {
         return;
     };
+    let await_span = (range.start as u32, range.end as u32);
+    if !discarded {
+        if !call.await_ranges.contains(&await_span) {
+            call.await_ranges.push(await_span);
+        }
+        if !single_origin {
+            call.execution_escaped = true;
+        }
+    }
+    if ordering_only {
+        return;
+    }
     if let Exec::Ambiguous { ids } = &exec {
         call.candidate_transactions.extend_from_slice(ids);
     }
@@ -79,9 +91,8 @@ pub(crate) fn record(
     call.execution_unconditional = unconditional && !matches!(exec, Exec::Ambiguous { .. });
     call.execution_scope = function;
     call.bound_parameters = shape.binds;
-    let range = waited.span().byte_range();
     if (range.start as u32) > start {
-        call.execution_range = (range.start as u32, range.end as u32);
+        call.execution_range = await_span;
     }
     match exec {
         Exec::Local { id, line } => {

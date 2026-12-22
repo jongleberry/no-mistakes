@@ -56,20 +56,10 @@ impl Walker<'_> {
         let mut target_scope = scope.clone();
         scope_flow::hide_target(&node.target, &mut target_scope);
         let mut body_scope = target_scope.clone();
-        let prev_retry = self.retry;
-        if !self.collect_only {
-            self.retry = retry::inside(
-                &node.body,
-                retry::bounded(&node.iter, scope),
-                &body_scope,
-                Some(&node.target),
-            );
-        }
         let prev_exits = self.loop_exits.replace(scope_flow::LoopExits::default());
         let live = self.in_loop(LoopState::For, |w| w.stmts(&node.body, &mut body_scope));
         let exits = self.loop_exits.take().unwrap_or_default();
         self.loop_exits = prev_exits;
-        self.retry = prev_retry;
         let normal =
             scope_flow::loop_else_entry(scope, live.then_some(body_scope), &exits, non_empty);
         self.finish_loop(scope, normal, exits, &node.orelse, ())
@@ -80,7 +70,13 @@ impl Walker<'_> {
         let mut body_scope = scope.clone();
         let prev_retry = self.retry;
         if !self.collect_only {
-            self.retry = retry::inside(&node.body, false, &body_scope, None);
+            self.retry = retry::inside(
+                &node.body,
+                false,
+                &body_scope,
+                None,
+                crate::native_retry::Path::Preserve,
+            );
         }
         let prev_exits = self.loop_exits.replace(scope_flow::LoopExits::default());
         let live = self.in_loop(LoopState::While, |w| w.stmts(&node.body, &mut body_scope));

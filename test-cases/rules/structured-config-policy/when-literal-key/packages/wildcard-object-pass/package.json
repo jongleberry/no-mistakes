@@ -1,0 +1,11 @@
+{
+  "name": "@sample/wildcard-object-pass",
+  "exports": {
+    "./*": {
+      "types": "./*.ts"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

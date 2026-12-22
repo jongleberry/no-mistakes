@@ -1,5 +1,5 @@
 impl Flow<'_> {
-    fn release_arguments(
+    pub(in crate::extract) fn release_arguments(
         &mut self,
         active: &mut [Hold],
         receiver: &str,

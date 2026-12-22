@@ -1,7 +1,7 @@
 // Split out of `scan` so that function stays under the CRAP complexity gate.
 use super::patterns::{
-    config_finding, covered_workspace_dirs, package_directories, unmatched_patterns,
-    workspace_config_file,
+    config_finding, covered_workspace_dirs, package_directories, unmatched_package_roots,
+    unmatched_patterns, workspace_config_file,
 };
 
 use crate::codebase::ts_source::relative_slash_path;
@@ -22,6 +22,7 @@ pub(super) fn resolve_workspace(
     files: &[PathBuf],
     all_files: &[PathBuf],
     sources: &crate::codebase::ts_source::SourceStore,
+    package_roots: &[String],
 ) -> Result<WorkspaceCoverage> {
     let mut findings = Vec::new();
     // A packages conflict is reported when the workspace file is in scope.
@@ -52,7 +53,14 @@ pub(super) fn resolve_workspace(
     // the workspace file, and a narrowed include must not report it when that
     // file is outside the rule scope.
     if owner_in_scope {
-        push_unmatched(root, all_files, &owner, &workspace_globs, &mut findings)?;
+        push_unmatched(
+            root,
+            all_files,
+            &owner,
+            &workspace_globs,
+            package_roots,
+            &mut findings,
+        )?;
     }
     Ok(WorkspaceCoverage {
         findings,
@@ -124,12 +132,22 @@ fn push_unmatched(
     all_files: &[PathBuf],
     owner: &str,
     workspace_globs: &[String],
+    package_roots: &[String],
     findings: &mut Vec<RuleFinding>,
 ) -> Result<()> {
-    for pattern in unmatched_patterns(workspace_globs, &package_directories(root, all_files))? {
+    let package_dirs = package_directories(root, all_files);
+    for pattern in unmatched_patterns(workspace_globs, &package_dirs)? {
         findings.push(config_finding(
             owner,
             &format!("workspace pattern \"{pattern}\" does not correspond to a package directory"),
+        ));
+    }
+    for package_root in unmatched_package_roots(package_roots, &package_dirs) {
+        findings.push(config_finding(
+            owner,
+            &format!(
+                "configured packageRoot \"{package_root}\" does not match any package directory"
+            ),
         ));
     }
     Ok(())

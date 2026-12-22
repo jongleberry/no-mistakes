@@ -38,6 +38,7 @@ pub(super) fn empty(path: &Path) -> EmbeddedSqlFileFacts {
         postgres_rule_ids: Vec::new(),
         record_unproven_spans: false,
         ratchet_unproven: None,
+        explain_write_rollback: Vec::new(),
     }
 }
 pub(super) fn unknown(call: &SqlCall) -> EmbeddedSqlCall {

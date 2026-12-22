@@ -30,6 +30,14 @@ other.panel[unbound];
 const { [unbound]: opened } = other.panel;
 ```
 
+With `mode: "mutation"` configured on `process.env`:
+
+```ts
+process.env.MODE = "test";
+delete process.env.MODE;
+Object.assign(process.env, { MODE: "test" });
+```
+
 ## Allowed
 
 ```tsx
@@ -45,6 +53,14 @@ function f(records) {
   return records.entries;
 }
 <Panel.Open />;
+```
+
+With `mode: "mutation"` configured on `process.env`, reads remain allowed (under
+the default `mode: "all"`, `process.env` reads are disallowed):
+
+```ts
+process.env.MODE;
+const { MODE } = process.env;
 ```
 
 ## Options
@@ -86,12 +102,39 @@ sibling chain in the same list does not run.
           receiver: '*',
           path: ['drawer', 'toggle'],
           message: 'Toggle the drawer through the helper.'
+        },
+        {
+          path: 'process.env',
+          mode: 'mutation',
+          message: 'Do not mutate process.env.'
         }
       ]
     }]
   }
 }
 ```
+
+Each entry also accepts optional `mode`: `"all"` (default) reports reads, calls,
+destructuring, and writes; `"mutation"` reports only mutations while keeping
+reads (including destructuring reads) allowed. Mutation mode checks:
+
+- Direct assignment (`=`), compound assignment (`+=`, `-=`, etc.), and logical
+  assignment (`??=`, `||=`, `&&=`).
+- Prefix and postfix `++` and `--`.
+- `delete` on the member path or a direct property of the banned object.
+- Destructuring assignment targets (object, array, rest, default, and nested
+  patterns) and non-declaration `for..in` / `for..of` targets. Default value
+  expressions and computed property keys in a destructuring target are reads and
+  stay allowed.
+- `Object.assign(target, ...sources)` with two or more arguments when `target`
+  is the banned object (or when a source object literal writes a banned leaf
+  property on `target`). Direct `Object.assign`, `globalThis`/`window`/`self`/
+  `global.Object.assign`, static computed keys, optional chaining, `.call`,
+  literal-array `.apply`, and immutable `const` aliases/destructures are
+  checked. Shadowed `Object`, one-argument calls, spread targets, and
+  non-literal `.apply` argument lists stay quiet. Indirect reflective writes
+  (`Reflect.set`, `Object.defineProperty`) and mutations through a reassigned
+  or aliased local holding the banned object are not followed.
 
 The match is the static member chain. Dot access and literal bracket keys are
 the same segment. String literals, numeric literals, boolean literals, `null`,
@@ -115,8 +158,14 @@ chain reports once. Two configured chains may both report on one access.
 
 A computed key the rule cannot read is unanalyzable when that missing segment
 could complete a configured path. The finding names the path and repeats the
-configured message. A key the rule can read that is a different segment stays
-quiet, including `true`, `-1`, and `records.entries` against `records.entry`.
+configured message. For a `*` receiver (the default, with no separate setting),
+an uncertain match is reported only when at least one named segment of the
+configured path is known to match: `client["responses"][method]` is reported for
+`*.responses.create`, while `limits[region][kind]` stays quiet. A middle `*`
+segment in a configured path does not count as a named match. Named receivers
+keep reporting any unreadable segment that could complete the path. A key the
+rule can read that is a different segment stays quiet, including `true`, `-1`,
+and `records.entries` against `records.entry`.
 A static tail after an unknown key still matches a receiver wildcard when the
 known suffix is the path (`obj[name].panel.open`). The unknown key is not
 guessed as a definite segment. An unknown key cannot be a private `#` name, so

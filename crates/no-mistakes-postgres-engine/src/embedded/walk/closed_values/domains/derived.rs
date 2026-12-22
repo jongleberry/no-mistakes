@@ -54,7 +54,7 @@ pub(super) fn is_primitive_field(all: &Vals, array: &str, field: &str) -> bool {
     let primitive = |v: &Val| {
         matches!(
             v,
-            Val::Str(_) | Val::DeferredStr(_) | Val::Bool(_) | Val::Num(_)
+            Val::Str(_) | Val::DeferredStr(_) | Val::Bool(_) | Val::Num(_) | Val::Null
         )
     };
     all.get(array).is_some_and(|values| {

@@ -1,5 +1,5 @@
 use super::model::{ArgExpr, CallSite, CallTarget, CallableKey, FileId, ProjectProjection};
-use super::options::{CompiledOptions, TransactionHelperSlots};
+use super::options::{CompiledOptions, CompiledTransactionFactory, TransactionHelperSlots};
 use rustc_hash::{FxHashMap, FxHashSet};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -8,37 +8,93 @@ pub(super) enum ResolvedExportTarget {
     Package(String, String),
 }
 
-pub(super) struct HelperResolver {
-    repo_helpers: FxHashMap<CallableKey, TransactionHelperSlots>,
-    package_helpers: FxHashMap<(String, String), TransactionHelperSlots>,
+struct EntryMap<V> {
+    repo: FxHashMap<CallableKey, V>,
+    package: FxHashMap<(String, String), V>,
 }
 
-impl HelperResolver {
-    pub(super) fn build(project: &ProjectProjection, options: &CompiledOptions) -> Self {
-        let mut path_to_file: FxHashMap<&str, FileId> = FxHashMap::default();
-        for (idx, file) in project.files.iter().enumerate() {
-            path_to_file.insert(file.path.as_str(), FileId(idx as u32));
-        }
-        let mut repo_helpers = FxHashMap::default();
-        let mut package_helpers = FxHashMap::default();
-        for ((module, export), &slots) in &options.transaction_helpers {
+impl<V: Clone> EntryMap<V> {
+    fn build(
+        project: &ProjectProjection,
+        path_to_file: &FxHashMap<&str, FileId>,
+        entries: &FxHashMap<(String, String), V>,
+    ) -> Self {
+        let mut repo = FxHashMap::default();
+        let mut package = FxHashMap::default();
+        for ((module, export), value) in entries {
             if let Some(&file_id) = path_to_file.get(module.as_str()) {
                 match resolve_repo_export(project, file_id, export, &mut FxHashSet::default()) {
-                    Some(ResolvedExportTarget::Callable(key)) => {
-                        repo_helpers.insert(key, slots);
-                    }
-                    Some(ResolvedExportTarget::Package(spec, exp)) => {
-                        package_helpers.insert((spec, exp), slots);
+                    Some(ResolvedExportTarget::Callable(k)) => _ = repo.insert(k, value.clone()),
+                    Some(ResolvedExportTarget::Package(s, e)) => {
+                        package.insert((s, e), value.clone());
                     }
                     None => {}
                 }
             } else if !is_relative_specifier(module) {
-                package_helpers.insert((module.clone(), export.clone()), slots);
+                package.insert((module.clone(), export.clone()), value.clone());
             }
         }
+        Self { repo, package }
+    }
+
+    fn resolve(&self, project: &ProjectProjection, file_id: FileId, site: &CallSite) -> Option<&V> {
+        match &site.target {
+            CallTarget::RepoCallable {
+                callee,
+                specifier,
+                export_path,
+                ..
+            } => {
+                if let Some(value) = self.repo.get(callee) {
+                    return Some(value);
+                }
+                let (spec, exp) = (specifier.as_deref()?, export_path.as_deref()?);
+                (!is_relative_specifier(spec))
+                    .then(|| self.package.get(&(spec.to_owned(), exp.to_owned())))
+                    .flatten()
+            }
+            CallTarget::PackageExport {
+                specifier,
+                export_path,
+            } => {
+                if !is_relative_specifier(specifier) {
+                    if let Some(v) = self.package.get(&(specifier.clone(), export_path.clone())) {
+                        return Some(v);
+                    }
+                }
+                let file = project.file(file_id);
+                let target_file = file
+                    .imports
+                    .values()
+                    .find(|imp| imp.specifier == *specifier)?
+                    .target_file?;
+                let mut seen = FxHashSet::default();
+                match resolve_repo_export(project, target_file, export_path, &mut seen)? {
+                    ResolvedExportTarget::Callable(key) => self.repo.get(&key),
+                    ResolvedExportTarget::Package(spec, exp) => self.package.get(&(spec, exp)),
+                }
+            }
+            CallTarget::Unknown => None,
+        }
+    }
+}
+
+pub(super) struct HelperResolver {
+    helpers: EntryMap<TransactionHelperSlots>,
+    factories: EntryMap<CompiledTransactionFactory>,
+}
+
+impl HelperResolver {
+    pub(super) fn build(project: &ProjectProjection, options: &CompiledOptions) -> Self {
+        let path_to_file: FxHashMap<&str, FileId> = project
+            .files
+            .iter()
+            .enumerate()
+            .map(|(idx, f)| (f.path.as_str(), FileId(idx as u32)))
+            .collect();
         Self {
-            repo_helpers,
-            package_helpers,
+            helpers: EntryMap::build(project, &path_to_file, &options.transaction_helpers),
+            factories: EntryMap::build(project, &path_to_file, &options.transaction_factories),
         }
     }
 
@@ -48,58 +104,16 @@ impl HelperResolver {
         file_id: FileId,
         site: &CallSite,
     ) -> Option<TransactionHelperSlots> {
-        match &site.target {
-            CallTarget::RepoCallable {
-                callee,
-                specifier,
-                export_path,
-                ..
-            } => {
-                if let Some(&slots) = self.repo_helpers.get(callee) {
-                    return Some(slots);
-                }
-                if let (Some(spec), Some(exp)) = (specifier.as_deref(), export_path.as_deref()) {
-                    if !is_relative_specifier(spec) {
-                        return self
-                            .package_helpers
-                            .get(&(spec.to_owned(), exp.to_owned()))
-                            .copied();
-                    }
-                }
-                None
-            }
-            CallTarget::PackageExport {
-                specifier,
-                export_path,
-            } => {
-                if !is_relative_specifier(specifier) {
-                    if let Some(&slots) = self
-                        .package_helpers
-                        .get(&(specifier.clone(), export_path.clone()))
-                    {
-                        return Some(slots);
-                    }
-                }
-                let import = project
-                    .file(file_id)
-                    .imports
-                    .values()
-                    .find(|imp| imp.specifier == *specifier)?;
-                let target_file = import.target_file?;
-                match resolve_repo_export(
-                    project,
-                    target_file,
-                    export_path,
-                    &mut FxHashSet::default(),
-                )? {
-                    ResolvedExportTarget::Callable(key) => self.repo_helpers.get(&key).copied(),
-                    ResolvedExportTarget::Package(spec, exp) => {
-                        self.package_helpers.get(&(spec, exp)).copied()
-                    }
-                }
-            }
-            CallTarget::Unknown => None,
-        }
+        self.helpers.resolve(project, file_id, site).copied()
+    }
+
+    pub(super) fn resolve_factory(
+        &self,
+        project: &ProjectProjection,
+        file_id: FileId,
+        site: &CallSite,
+    ) -> Option<&CompiledTransactionFactory> {
+        self.factories.resolve(project, file_id, site)
     }
 }
 
@@ -122,13 +136,8 @@ fn resolve_repo_export(
             return resolve_repo_export(project, reexport_file, &export.local, visited);
         }
         if let Some(spec) = &export.reexport_specifier {
-            if !is_relative_specifier(spec) {
-                return Some(ResolvedExportTarget::Package(
-                    spec.clone(),
-                    export.local.clone(),
-                ));
-            }
-            return None;
+            return (!is_relative_specifier(spec))
+                .then(|| ResolvedExportTarget::Package(spec.clone(), export.local.clone()));
         }
         return resolve_module_callable(project, file_id, &export.local, visited);
     }
@@ -170,13 +179,9 @@ pub(super) fn resolve_module_callable(
         if let Some(next_file) = import.target_file {
             return resolve_repo_export(project, next_file, &import.imported, visited);
         }
-        if !is_relative_specifier(&import.specifier) {
-            return Some(ResolvedExportTarget::Package(
-                import.specifier.clone(),
-                import.imported.clone(),
-            ));
-        }
-        return None;
+        return (!is_relative_specifier(&import.specifier)).then(|| {
+            ResolvedExportTarget::Package(import.specifier.clone(), import.imported.clone())
+        });
     }
     let alias = file
         .local_aliases

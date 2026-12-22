@@ -1,0 +1,8 @@
+{
+  "name": "@sample/literal-sibling",
+  "exports": {
+    "./foo": {
+      "types": "./foo.ts"
+    }
+  }
+}

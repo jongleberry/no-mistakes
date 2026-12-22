@@ -1,6 +1,7 @@
 use super::prove::origin_base as peel;
 use super::scope::Handle;
 use super::Flow;
+use syn::ext::IdentExt;
 use syn::visit::Visit;
 use syn::{
     Block, Expr, ExprAssign, ExprAsync, ExprAwait, ExprBinary, ExprCall, ExprClosure, ExprForLoop,
@@ -24,7 +25,7 @@ impl<'ast> Visit<'ast> for Flow<'_> {
     }
 
     fn visit_item_fn(&mut self, item: &'ast ItemFn) {
-        self.enter(&item.sig, &item.block);
+        self.enter(&item.sig, &item.block, true);
     }
 
     fn visit_item_impl(&mut self, item: &'ast ItemImpl) {
@@ -37,12 +38,12 @@ impl<'ast> Visit<'ast> for Flow<'_> {
     }
 
     fn visit_impl_item_fn(&mut self, item: &'ast ImplItemFn) {
-        self.enter(&item.sig, &item.block);
+        self.enter(&item.sig, &item.block, false);
     }
 
     fn visit_trait_item_fn(&mut self, item: &'ast TraitItemFn) {
         if let Some(body) = &item.default {
-            self.enter(&item.sig, body);
+            self.enter(&item.sig, body, false);
         }
     }
 
@@ -66,7 +67,13 @@ impl<'ast> Visit<'ast> for Flow<'_> {
         self.scopes.pop();
     }
 
+    fn visit_expr(&mut self, expr: &'ast Expr) {
+        super::escape::check_expr(self, expr);
+        syn::visit::visit_expr(self, expr);
+    }
+
     fn visit_local(&mut self, local: &'ast Local) {
+        super::escape::allow_local(self, local);
         syn::visit::visit_local(self, local);
         if !self.dead {
             self.bind_local(local);
@@ -78,7 +85,10 @@ impl<'ast> Visit<'ast> for Flow<'_> {
             return self.run_body(|flow| flow.visit_block(&future.block));
         }
         if let Expr::MethodCall(call) = peel(&expr.base) {
-            if matches!(call.method.to_string().as_str(), "commit" | "rollback") {
+            if matches!(
+                call.method.unraw().to_string().as_str(),
+                "commit" | "rollback"
+            ) {
                 if let Some(Handle::Transaction { id, .. }) =
                     super::scope::place_handle(&self.scopes, &call.receiver)
                 {
@@ -87,16 +97,7 @@ impl<'ast> Visit<'ast> for Flow<'_> {
             }
         }
         if self.in_fn && !self.dead && !self.probing {
-            super::apply::note_await(
-                &self.scopes,
-                &self.bindings,
-                &self.locals,
-                &self.helpers,
-                &mut self.calls,
-                self.function,
-                self.depth == 0 && !self.may_exit,
-                expr,
-            );
+            super::apply::note_await(self, self.depth == 0 && !self.may_exit, expr);
         }
         syn::visit::visit_expr_await(self, expr);
     }
@@ -110,6 +111,7 @@ impl<'ast> Visit<'ast> for Flow<'_> {
     }
 
     fn visit_expr_assign(&mut self, expr: &'ast ExprAssign) {
+        super::escape::allow_assign(self, expr);
         syn::visit::visit_expr_assign(self, expr);
         let Expr::Path(path) = &*expr.left else {
             return;
@@ -117,13 +119,14 @@ impl<'ast> Visit<'ast> for Flow<'_> {
         let Some(name) = path.path.get_ident() else {
             return;
         };
+        let key = name.unraw().to_string();
         let handle = self.classified(&expr.right);
         if let Some(source) = super::scope::moved_name(&expr.right) {
-            if name != source.as_str() && matches!(handle, Handle::Transaction { .. }) {
+            if key != source && matches!(handle, Handle::Transaction { .. }) {
                 super::scope::close_name(&mut self.scopes, &source);
             }
         }
-        super::scope::replace(&mut self.scopes, &name.to_string(), handle);
+        super::scope::replace(&mut self.scopes, &key, handle);
     }
 
     fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
@@ -145,6 +148,7 @@ impl<'ast> Visit<'ast> for Flow<'_> {
             {
                 return super::control::deferred(self, |flow| flow.visit_expr(body));
             }
+            super::escape::allow_drop(self, call);
             if let Some(arg) = call.args.first().and_then(super::scope::moved_name) {
                 if let Some(Handle::Transaction { id, .. }) =
                     super::scope::lookup(&self.scopes, &arg)
@@ -165,11 +169,11 @@ impl<'ast> Visit<'ast> for Flow<'_> {
     }
 
     fn visit_expr_for_loop(&mut self, expr: &'ast ExprForLoop) {
-        super::control::visit_for(self, expr);
+        super::loops::visit_for(self, expr);
     }
 
     fn visit_expr_while(&mut self, expr: &'ast ExprWhile) {
-        super::control::visit_while(self, expr);
+        super::loops::visit_while(self, expr);
     }
 
     fn visit_expr_match(&mut self, expr: &'ast ExprMatch) {

@@ -1,0 +1,6 @@
+{
+  "name": "@sample/wildcard-null",
+  "exports": {
+    "./*": null
+  }
+}

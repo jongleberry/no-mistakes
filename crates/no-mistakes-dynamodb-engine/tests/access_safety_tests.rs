@@ -141,9 +141,9 @@ fn warnings_report_and_ignore_policies_are_honored() {
 }
 
 #[test]
-fn ts_pass_and_rust_pass_fixtures_are_clean() {
+fn linear_delay_passes_but_the_final_subset_is_lost() {
     let (ts_f, ts_a) = run_eval("ts-pass", DynamoWarningPolicy::Advise, &[]);
-    assert!(ts_f.is_empty(), "unexpected ts-pass findings: {ts_f:?}");
+    assert_eq!(ts_f, ["discarded-unprocessed-items"]);
     assert!(ts_a.is_empty(), "unexpected ts-pass advisories: {ts_a:?}");
 
     let (rs_f, rs_a) = run_eval("rust-pass", DynamoWarningPolicy::Advise, &[]);

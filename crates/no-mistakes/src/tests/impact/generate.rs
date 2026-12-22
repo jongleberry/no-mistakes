@@ -12,14 +12,14 @@ pub(crate) fn generate_impact_plan_with_prepared(
     args: &ImpactArgs,
     root: &Path,
     config: &NoMistakesConfig,
-    impact_graph: crate::tests::impact_graph::ImpactGraph,
+    mut impact_graph: crate::tests::impact_graph::ImpactGraph,
 ) -> Result<TestPlan> {
     let graph = &impact_graph.graph;
     let test_filter = &impact_graph.test_filter;
     let registry_set = compile_registry_globset(&config.tests.impact.registries);
 
     let mut selected_map: HashMap<PathBuf, SelectedTest> = HashMap::new();
-    let mut warnings = Vec::new();
+    let mut warnings = std::mem::take(&mut impact_graph.dotnet_warnings);
     let mut warnings_seen: HashSet<WarningKey> = HashSet::new();
     let mut registry_seen: HashSet<(String, String)> = HashSet::new();
     let mut changed_files = Vec::new();

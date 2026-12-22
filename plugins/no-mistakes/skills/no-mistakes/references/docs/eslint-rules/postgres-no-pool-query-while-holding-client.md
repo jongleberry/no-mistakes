@@ -9,10 +9,11 @@ out, each holder waits for a connection another holder will not return, and the
 pool deadlocks. Run the query on the client that is already held.
 
 The rule is best effort on a single file. It reports a straight-line checkout
-only: `const client = await pool.connect()` and then `pool.query`, `pool.connect`,
+(`const client = await pool.connect()`, including inside bare blocks) or a
+configured `transactionHelpers` callback and then `pool.query`, `pool.connect`,
 or a configured checkout helper on that same pool, in the same statement list,
-with no branch, loop, `try`, or nested block between them. `client.release()`
-in that list drops the hold. Anything else is skipped silently. Branches, loops,
+with no branch, loop, or `try` between them. `client.release()` in that list
+drops the hold. Anything else is skipped silently. Branches, loops,
 `try`/`finally`, helpers, and cross-file calls belong to the Rust rule
 [`postgres-held-client-imported-calls`](../../rules/postgres-held-client-imported-calls.md).
 
@@ -293,8 +294,9 @@ callback's client rather than on the pool.
 ## Limits
 
 The rule follows direct calls on a known pool, including string-literal
-members. It skips destructured methods, transaction callbacks, and calls
-through helper bodies. Use
+members, inside straight-line statement lists, bare blocks, and configured
+`transactionHelpers` callbacks. It skips destructured methods, branches, loops,
+`try`/`finally`, and calls through helper bodies. Use
 [`postgres-held-client-imported-calls`](../../rules/postgres-held-client-imported-calls.md)
 for control flow and helper analysis.
 

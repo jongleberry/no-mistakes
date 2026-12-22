@@ -162,7 +162,7 @@ fn dynamodb_access_safety_check_json_snapshot() {
     assert_eq!(reports["rust-fail"]["exitCode"], 1);
     assert_eq!(reports["warnings-report"]["exitCode"], 1);
     assert_eq!(reports["unused-allow"]["exitCode"], 1);
-    assert_eq!(reports["ts-pass"]["exitCode"], 0);
+    assert_eq!(reports["ts-pass"]["exitCode"], 1);
     assert_eq!(reports["rust-pass"]["exitCode"], 0);
 }
 

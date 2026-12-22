@@ -931,5 +931,157 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "when_both_key_and_keypath": {
+    "exitCode": 2,
+    "stderr": "error: ../configs/when-both-key-and-keypath.yml:9: invalid options for rule `structured-config-policy` at options.policies[0].when[0]: specify either `key` or `keyPath`, not both\n"
+  },
+  "when_dotted_kind_object": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/wildcard-object-fail/package.json",
+          "line": 1,
+          "message": "packages/wildcard-object-fail/package.json: required config key `publishConfig.access` is missing",
+          "rule": "structured-config-policy",
+          "sourceLine": "{",
+          "target": "publishConfig.access"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "when_empty_target": {
+    "exitCode": 2,
+    "stderr": "error: ../configs/when-empty-target.yml:9: invalid options for rule `structured-config-policy` at options.policies[0].when[0]: requires `key` or a non-empty `keyPath`\n"
+  },
+  "when_keypath_default_kind": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/wildcard-string/package.json",
+          "line": 1,
+          "message": "packages/wildcard-string/package.json: required config key `publishConfig.access` is missing",
+          "rule": "structured-config-policy",
+          "sourceLine": "{",
+          "target": "publishConfig.access"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "when_legacy_dotted_object": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "when_literal_object": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/wildcard-empty-object/package.json",
+          "line": 1,
+          "message": "packages/wildcard-empty-object/package.json: required config key `publishConfig.access` is missing",
+          "rule": "structured-config-policy",
+          "sourceLine": "{",
+          "target": "publishConfig.access"
+        },
+        {
+          "file": "packages/wildcard-object-fail/package.json",
+          "line": 1,
+          "message": "packages/wildcard-object-fail/package.json: required config key `publishConfig.access` is missing",
+          "rule": "structured-config-policy",
+          "sourceLine": "{",
+          "target": "publishConfig.access"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "when_literal_projects": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "when_literal_yaml_merge": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "yaml/merged.yml",
+          "line": 1,
+          "message": "yaml/merged.yml: required config key `runtime.version` is missing",
+          "rule": "structured-config-policy",
+          "sourceLine": "defaults: &defaults",
+          "target": "runtime.version"
+        },
+        {
+          "file": "yaml/partial-known.yml",
+          "line": 1,
+          "message": "yaml/partial-known.yml: failed to apply YAML merge keys (could not match a YAML `<<` key to its source location). Write the merged keys explicitly so the policy can check them.",
+          "rule": "structured-config-policy",
+          "sourceLine": "defaults: &defaults",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "yaml/partial-known.yml",
+          "line": 1,
+          "message": "yaml/partial-known.yml: required config key `runtime.version` is missing",
+          "rule": "structured-config-policy",
+          "sourceLine": "defaults: &defaults",
+          "target": "runtime.version"
+        },
+        {
+          "file": "yaml/partial-unknown.yml",
+          "line": 1,
+          "message": "yaml/partial-unknown.yml: failed to apply YAML merge keys (could not match a YAML `<<` key to its source location). Write the merged keys explicitly so the policy can check them.",
+          "rule": "structured-config-policy",
+          "sourceLine": "defaults: &defaults",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "when_unknown_kind": {
+    "exitCode": 2,
+    "stderr": "error: ../configs/when-unknown-kind.yml:10: invalid options for rule `structured-config-policy` at options.policies[0].when[0].kind: unknown variant `array`, expected `object`\n"
   }
 }

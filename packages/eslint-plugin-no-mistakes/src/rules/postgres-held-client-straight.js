@@ -3,52 +3,77 @@
 const {
   collectImports,
   collectLocals,
-  connectPoolName,
   dropHold,
-  holdByName,
-  identName,
-  isFactoryCall,
-  isPoolNew,
   releaseName,
-  unwrap,
 } = require("./postgres-held-client-straight-facts");
-const { scanExpr } = require("./postgres-held-client-straight-expr");
-
-const BARRIER = new Set([
-  "BlockStatement",
-  "IfStatement",
-  "SwitchStatement",
-  "TryStatement",
-  "WhileStatement",
-  "DoWhileStatement",
-  "ForStatement",
-  "ForInStatement",
-  "ForOfStatement",
-  "LabeledStatement",
-  "WithStatement",
-]);
+const {
+  dropHoldIds,
+  factoryHoldsOnly,
+  matchingEndIds,
+} = require("./postgres-held-client-straight-factory");
+const {
+  afterBarrier,
+  scanAssignment,
+  scanIf,
+  scanTry,
+  scanVariableDeclaration,
+  statementExpr,
+} = require("./postgres-held-client-straight-control");
+const { collectLocalExternalFns } = require("./postgres-held-client-straight-helpers");
+const {
+  BARRIER,
+  hasFactoryFlow,
+  scanExpr,
+  stripScoped,
+} = require("./postgres-held-client-straight-expr");
 
 function straightHits(ast, env, external, context) {
   const imports = collectImports(ast, context);
   const locals = collectLocals(ast);
-  const hits = [];
-  scanList(ast.body ?? [], new Map(), { imports, locals, env, external, hits, context });
-  return hits;
+  let nextId = 1;
+  const ctx = {
+    imports,
+    locals,
+    env,
+    external,
+    hits: [],
+    context,
+    scannedFns: new WeakSet(),
+    nextId: () => nextId++,
+    scanTxCallback(tx, pools) {
+      if (ctx.scannedFns.has(tx.fn)) return;
+      ctx.scannedFns.add(tx.fn);
+      scanFunction(tx.fn, pools, ctx, [
+        { name: tx.clientName, pool: tx.pool, id: ctx.nextId(), isTx: true },
+      ]);
+    },
+  };
+  ctx.localExternalFns = external ? collectLocalExternalFns(ast, ctx) : null;
+  scanList(ast.body ?? [], new Map(), ctx, []);
+  return ctx.hits;
 }
 
-function scanList(statements, pools, ctx) {
+function scanList(statements, pools, ctx, initialHolds, exits, txOnly = false) {
   const localPools = new Map(pools);
-  let holds = [];
-  let nextHold = 1;
+  let holds = initialHolds.map((hold) => ({ ...hold }));
+  const scopeId = ctx.nextId();
+  let fellThrough = true;
   for (const statement of statements) {
     const stmt = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
     if (!stmt) continue;
+    if (!fellThrough) {
+      if (stmt.type === "FunctionDeclaration") scanFunction(stmt, localPools, ctx, []);
+      else if (stmt.type === "ClassDeclaration" || stmt.type === "ClassExpression") {
+        scanClass(stmt, localPools, ctx);
+      }
+      continue;
+    }
     if (stmt.type === "FunctionDeclaration") {
-      scanFunction(stmt, localPools, ctx);
+      scanFunction(stmt, localPools, ctx, []);
       continue;
     }
     if (stmt.type === "ClassDeclaration" || stmt.type === "ClassExpression") {
-      holds = [];
+      holds = factoryHoldsOnly(holds);
       scanClass(stmt, localPools, ctx);
       continue;
     }
@@ -56,36 +81,47 @@ function scanList(statements, pools, ctx) {
       scanNested(stmt.declaration, localPools, ctx);
       continue;
     }
+    if (stmt.type === "BlockStatement") {
+      const inner = scanList(stmt.body, localPools, ctx, factoryHoldsOnly(holds), exits, txOnly);
+      holds = inner.fellThrough ? inner.holds : [];
+      if (!inner.fellThrough) fellThrough = false;
+      continue;
+    }
+    if (
+      (stmt.type === "IfStatement" || stmt.type === "TryStatement") &&
+      hasFactoryFlow(holds, ctx)
+    ) {
+      const res =
+        stmt.type === "IfStatement"
+          ? scanIf(stmt, localPools, ctx, holds, exits, scanList, scanNested)
+          : scanTry(stmt, localPools, ctx, factoryHoldsOnly(holds), exits, scanList);
+      holds = res.fellThrough ? res.holds : [];
+      if (!res.fellThrough) fellThrough = false;
+      continue;
+    }
     if (BARRIER.has(stmt.type)) {
-      holds = [];
+      holds = afterBarrier(stmt, holds);
       scanNested(stmt, localPools, ctx);
       continue;
     }
     if (stmt.type === "VariableDeclaration") {
-      const binding =
-        stmt.kind === "const" ||
-        stmt.kind === "let" ||
-        stmt.kind === "using" ||
-        stmt.kind === "await using";
-      for (const declarator of stmt.declarations) {
-        const uncertain = scanExpr(declarator.init, holds, localPools, ctx);
-        if (uncertain) holds = [];
-        scanNested(declarator.init, localPools, ctx);
-        const name = identName(declarator.id);
-        if (!binding || !name) continue;
-        if (
-          isPoolNew(declarator.init, ctx.imports, ctx.env, ctx.context) ||
-          isFactoryCall(declarator.init, ctx.imports, ctx.locals, ctx.env, ctx.context)
-        ) {
-          localPools.set(name, true);
-        } else if (localPools.has(identName(declarator.init))) {
-          localPools.set(name, true);
-        }
-        const pool = connectPoolName(declarator.init, localPools);
-        const alias = holdByName(holds, identName(declarator.init));
-        if (pool) holds.push({ name, pool, id: nextHold++ });
-        else if (alias) holds.push({ name, pool: alias.pool, id: alias.id });
-      }
+      holds = scanVariableDeclaration(
+        stmt,
+        holds,
+        localPools,
+        ctx,
+        scopeId,
+        exits,
+        scanNested,
+        txOnly,
+      );
+      continue;
+    }
+    const ended = matchingEndIds(stmt, holds);
+    if (ended) {
+      for (const arg of ended.args) scanExpr(arg, holds, localPools, ctx);
+      scanNested(stmt, localPools, ctx);
+      dropHoldIds(holds, ended.ids);
       continue;
     }
     const released = releaseName(stmt);
@@ -93,49 +129,47 @@ function scanList(statements, pools, ctx) {
       dropHold(holds, released);
       continue;
     }
-    const assigned = assignmentName(stmt);
-    if (scanExpr(statementExpr(stmt), holds, localPools, ctx)) holds = [];
-    if (assigned) {
-      for (let index = holds.length - 1; index >= 0; index -= 1) {
-        if (holds[index].name === assigned) holds.splice(index, 1);
-      }
-      localPools.delete(assigned);
-    }
+    if (exits) exits.throws.push(...factoryHoldsOnly(holds));
+    if (scanExpr(statementExpr(stmt), holds, localPools, ctx)) holds = factoryHoldsOnly(holds);
+    scanAssignment(stmt, holds, localPools, ctx, txOnly);
     scanNested(stmt, localPools, ctx);
+    if (stmt.type === "ReturnStatement" || stmt.type === "ThrowStatement") {
+      if (exits) {
+        const target = stmt.type === "ReturnStatement" ? exits.returns : exits.throws;
+        target.push(...factoryHoldsOnly(holds));
+      }
+      holds = [];
+      fellThrough = false;
+    }
   }
+  const surviving = holds.filter((hold) => hold.scopeId !== scopeId);
+  if (exits) {
+    stripScoped(exits.throws, scopeId);
+    stripScoped(exits.returns, scopeId);
+  }
+  return { holds: surviving, fellThrough };
 }
 
-function statementExpr(stmt) {
-  if (stmt.type === "ExpressionStatement") return stmt.expression;
-  if (stmt.type === "ReturnStatement") return stmt.argument;
-  if (stmt.type === "ThrowStatement") return stmt.argument;
-  return null;
-}
-
-function assignmentName(stmt) {
-  const expr = unwrap(stmt.type === "ExpressionStatement" ? stmt.expression : null);
-  if (expr?.type !== "AssignmentExpression") return null;
-  return identName(expr.left);
-}
-
-function scanFunction(fn, pools, ctx) {
-  const body = fn.body;
-  if (!body) return;
+function scanFunction(fn, pools, ctx, initialHolds) {
+  if (!fn.body) return;
   const visiblePools = new Map(pools);
   for (const variable of ctx.context.sourceCode.getScope(fn).variables) {
     visiblePools.delete(variable.name);
   }
-  if (body.type === "BlockStatement") scanList(body.body, visiblePools, ctx);
-  else scanList([{ type: "ExpressionStatement", expression: body }], visiblePools, ctx);
+  const list =
+    fn.body.type === "BlockStatement"
+      ? fn.body.body
+      : [{ type: "ExpressionStatement", expression: fn.body }];
+  scanList(list, visiblePools, ctx, initialHolds);
 }
 
 function scanClass(node, pools, ctx) {
   for (const item of node.body?.body ?? []) {
     if (
-      item.value &&
-      (item.value.type === "FunctionExpression" || item.value.type === "ArrowFunctionExpression")
+      item.value?.type === "FunctionExpression" ||
+      item.value?.type === "ArrowFunctionExpression"
     ) {
-      scanFunction(item.value, pools, ctx);
+      scanFunction(item.value, pools, ctx, []);
     }
   }
 }
@@ -148,7 +182,7 @@ function scanNested(node, pools, ctx) {
       value.type === "FunctionExpression" ||
       value.type === "ArrowFunctionExpression"
     ) {
-      scanFunction(value, pools, ctx);
+      if (!ctx.scannedFns.has(value)) scanFunction(value, pools, ctx, []);
       return;
     }
     if (value.type === "ClassDeclaration" || value.type === "ClassExpression") {
@@ -159,7 +193,7 @@ function scanNested(node, pools, ctx) {
       if (key === "parent" || key === "loc" || key === "range") continue;
       const child = value[key];
       if (Array.isArray(child)) child.forEach(visit);
-      else if (child && child.type) visit(child);
+      else if (child?.type) visit(child);
     }
   };
   visit(node);

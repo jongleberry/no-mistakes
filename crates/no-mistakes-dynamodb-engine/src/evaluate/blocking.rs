@@ -106,7 +106,7 @@ fn check_batch_and_retry(
         fact.language,
         crate::facts::DynamoLanguage::Go | crate::facts::DynamoLanguage::Python
     ) && fact.retry == DynamoRetryState::Unknown;
-    match fact.unprocessed {
+    match fact.retry_exhaustion.unwrap_or(fact.unprocessed) {
         DynamoBatchUnprocessedState::Discarded if fact.unproven_counted_retry => emit(
             "discarded-unprocessed-items",
             fact.line,
@@ -122,7 +122,12 @@ fn check_batch_and_retry(
             fact.line,
             "Cannot prove the retry limit. Use a counted loop with a literal or same-file constant bound.".to_owned(),
         ),
-        DynamoBatchUnprocessedState::Unknown if native_batch => emit(
+        DynamoBatchUnprocessedState::Unknown if fact.unproven_delay => emit(
+            "unproven-batch-handling",
+            fact.line,
+            "Cannot prove the retry delay is positive. Use a positive literal or same-file constant as the base delay, including on the first attempt.".to_owned(),
+        ),
+        DynamoBatchUnprocessedState::Unknown if native_batch || fact.retry_exhaustion.is_some() => emit(
             "unproven-batch-handling",
             fact.line,
             "Cannot verify how this batch handles UnprocessedKeys/UnprocessedItems. Return or check the remaining entries, or retry only that subset with bounded backoff.".to_owned(),

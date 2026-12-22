@@ -5,6 +5,7 @@ use super::model::{
 };
 use super::options::{compile_options, Options, TransactionHelperOption};
 use super::pools::PoolResolver;
+use super::summaries::SummaryIndex;
 use rustc_hash::FxHashSet;
 
 fn local(scope: usize, name: &str) -> ArgExpr {
@@ -58,6 +59,7 @@ fn holds_skips_non_connect_non_pool_spreads_and_generator_callbacks() {
                     connect_offset: 1,
                     hold_start: 2,
                     hold_end: 10,
+                    factory_end_methods: None,
                 },
                 HeldCheckout {
                     owner: None,
@@ -68,6 +70,7 @@ fn holds_skips_non_connect_non_pool_spreads_and_generator_callbacks() {
                     connect_offset: 2,
                     hold_start: 3,
                     hold_end: 10,
+                    factory_end_methods: None,
                 },
                 HeldCheckout {
                     owner: None,
@@ -78,6 +81,7 @@ fn holds_skips_non_connect_non_pool_spreads_and_generator_callbacks() {
                     connect_offset: 3,
                     hold_start: 4,
                     hold_end: 10,
+                    factory_end_methods: None,
                 },
             ],
             call_sites: vec![
@@ -148,7 +152,7 @@ fn holds_skips_non_connect_non_pool_spreads_and_generator_callbacks() {
         transaction_helpers: vec![TransactionHelperOption {
             module: "@tx/lib".to_owned(),
             export: "withTx".to_owned(),
-            pool_argument: 0,
+            pool_argument: Some(0),
             callback_argument: 1,
         }],
         ..Default::default()
@@ -156,6 +160,11 @@ fn holds_skips_non_connect_non_pool_spreads_and_generator_callbacks() {
     .unwrap();
     let pools = PoolResolver::build(&project, &opts);
     let helpers = HelperResolver::build(&project, &opts);
-    assert!(collect_held_checkouts(&project, &pools, f_caller).is_empty());
-    assert!(collect_held_callbacks(&project, &helpers, &pools, f_caller).is_empty());
+    let mut summaries = SummaryIndex::build(&project, &opts, &pools, false);
+    assert!(
+        collect_held_checkouts(&project, &helpers, &pools, &mut summaries, f_caller).is_empty()
+    );
+    assert!(
+        collect_held_callbacks(&project, &helpers, &pools, &mut summaries, f_caller).is_empty()
+    );
 }

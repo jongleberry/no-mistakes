@@ -59,6 +59,9 @@ mod cli_postgres_snapshot_require_query_annotation_destructured;
 #[path = "cli_postgres_snapshot_lock_written_rows_patterns.rs"]
 mod cli_postgres_snapshot_lock_written_rows_patterns;
 
+#[path = "cli_postgres_snapshot_closed_sql_expansion.rs"]
+mod cli_postgres_snapshot_closed_sql_expansion;
+
 #[path = "cli_postgres_csharp_swift.rs"]
 mod cli_postgres_csharp_swift;
 #[path = "cli_postgres_lock_inventory.rs"]
@@ -106,6 +109,9 @@ mod cli_postgres_snapshot_sql_statement_policy_manifest;
 
 #[path = "cli_postgres_snapshot_sql_statement_policy_manifest_projects.rs"]
 mod cli_postgres_snapshot_sql_statement_policy_manifest_projects;
+
+#[path = "cli_postgres_snapshot_sql_statement_policy_manifest_objects.rs"]
+mod cli_postgres_snapshot_sql_statement_policy_manifest_objects;
 
 #[path = "cli_postgres_snapshot_inheritance_siblings.rs"]
 mod cli_postgres_snapshot_inheritance_siblings;

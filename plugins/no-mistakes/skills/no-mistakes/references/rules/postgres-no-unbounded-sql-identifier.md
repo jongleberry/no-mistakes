@@ -485,10 +485,11 @@ supported generated identifier shape, or an explicit trusted helper contract:
   value in every possible row. A type such as `keyof typeof IDENTIFIERS` does
   not replace the record proof. Mutating or escaping the catalog, accessors,
   open property values, and unknown properties end this proof.
-- A local lookup from a static array of plain metadata objects whose fields
-  are all string literals: `const selected = TABLES.find(entry => entry.name
+- A local lookup from a static array of plain metadata objects where unused
+  `number`, `boolean`, and `null` fields are allowed and every field read into
+  the SQL is a string literal: `const selected = TABLES.find(entry => entry.name
   === name)`, followed by `if (!selected) throw` or `return`, proves
-  `selected.table` and other fields present in every entry. The predicate must
+  `selected.table` and other string fields present in every entry. The predicate must
   be an expression arrow comparing one entry property to a name or string
   literal with `===` or `!==`. Open metadata values, mutations, aliases to
   entries, escaping lookups, and predicates with effects end this proof.

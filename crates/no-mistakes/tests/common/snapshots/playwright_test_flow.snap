@@ -1660,6 +1660,3140 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "navigation_options_anchored": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 103: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 117: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 11: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 123: could not analyze Playwright operations inside a loop header at the statement on line 124"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 123: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 131: could not analyze Playwright operations inside a loop header at the statement on line 132"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 131: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 139: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 147: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 167: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 181: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 196: could not analyze Playwright operations inside a switch header at the statement on line 197"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 196: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 206: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 216: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 226: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 238: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 23: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 248: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 258: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 270: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 291: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 302: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 313: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 323: could not resolve a supported page-object method at the statement on line 325"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 329: could not resolve a supported page-object method at the statement on line 331"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 334: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 342: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 36: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 48: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 56: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 64: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 73: could not analyze Playwright operations inside a branch condition at the statement on line 74"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 73: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 81: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 91: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/limits.spec.ts",
+          "message": "test on line 132: could not resolve a consistent return value from the page-object method at the statement on line 134"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/limits.spec.ts",
+          "message": "test on line 132: could not resolve a supported page-object method at the statement on line 134"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 102: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 112: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 119: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 128: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 137: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 14: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 23: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 32: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 42: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 49: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 58: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 67: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 77: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 7: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 84: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 93: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 103: could not read the Playwright navigation target at the statement on line 105"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 110: could not read the Playwright navigation target at the statement on line 111"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 146: could not read the Playwright navigation target at the statement on line 147"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 152: could not read the Playwright navigation target at the statement on line 153"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 158: could not read the Playwright navigation target at the statement on line 159"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 45: could not read the Playwright navigation target at the statement on line 46"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 85: could not read the Playwright navigation target at the statement on line 86"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 91: could not read the Playwright navigation target at the statement on line 92"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 97: could not read the Playwright navigation target at the statement on line 98"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/plain.spec.ts",
+          "line": 12,
+          "message": "Navigation target `/feed.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/feed.json\");"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 117,
+          "message": "Navigation target `/api/${...}.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(`/api/${itemId}.json`);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 129,
+          "message": "Navigation target `/admin/${...}` matches disallowed pattern `^/admin/`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(`/admin/${itemId}`);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 135,
+          "message": "Navigation target `/top.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(TOP_LEVEL_JSON);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 16,
+          "message": "Navigation target `/data.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/data.json\");"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 34,
+          "message": "Navigation target `/feed.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(`/feed.json`);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 53,
+          "message": "Navigation target `/export.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(target);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 74,
+          "message": "Navigation target `/orders.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await orders.openJson();"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "navigation_options_both": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 103: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 117: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 11: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 123: could not analyze Playwright operations inside a loop header at the statement on line 124"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 123: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 131: could not analyze Playwright operations inside a loop header at the statement on line 132"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 131: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 139: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 147: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 167: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 181: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 196: could not analyze Playwright operations inside a switch header at the statement on line 197"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 196: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 206: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 216: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 226: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 238: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 23: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 248: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 258: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 270: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 291: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 302: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 313: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 323: could not resolve a supported page-object method at the statement on line 325"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 329: could not resolve a supported page-object method at the statement on line 331"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 334: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 342: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 36: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 48: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 56: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 64: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 73: could not analyze Playwright operations inside a branch condition at the statement on line 74"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 73: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 81: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 91: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/limits.spec.ts",
+          "message": "test on line 132: could not resolve a consistent return value from the page-object method at the statement on line 134"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/limits.spec.ts",
+          "message": "test on line 132: could not resolve a supported page-object method at the statement on line 134"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 102: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 112: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 119: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 128: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 137: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 14: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 23: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 32: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 42: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 49: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 58: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 67: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 77: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 7: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 84: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 93: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 103: could not read the Playwright navigation target at the statement on line 105"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 110: could not read the Playwright navigation target at the statement on line 111"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 122: could not read the Playwright navigation target at the statement on line 123"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 128: could not read the Playwright navigation target at the statement on line 129"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 146: could not read the Playwright navigation target at the statement on line 147"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 152: could not read the Playwright navigation target at the statement on line 153"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 158: could not read the Playwright navigation target at the statement on line 159"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 45: could not read the Playwright navigation target at the statement on line 46"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 85: could not read the Playwright navigation target at the statement on line 86"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 91: could not read the Playwright navigation target at the statement on line 92"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 97: could not read the Playwright navigation target at the statement on line 98"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 139,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"expression init for loop exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 167,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"switch fallthrough exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 226,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try and catch both navigating exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 23,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"branches followed by another navigation exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 258,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try and finally both navigating exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 270,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try early return plus finally navigation exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 302,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try conditional return plus finally navigation exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 323,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"page object conditional return plus caller goto exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 342,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"throw inside try caught by navigating catch exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 48,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"for-of loop navigation exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 56,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"while loop navigation exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 81,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"classic for loop and do-while and for-in loops exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 91,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"for-in and do-while loops exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 11,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"two sequential navigations exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 114,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"method returning this page exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 140,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"class field page alias exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 25,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"goto plus reload exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 40,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"page object navigation plus goto exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 56,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"goto plus popup goto exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 65,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"expect page between two gotos exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 79,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"expect soft and poll with popup exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 96,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"method returning popup exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/loop-exits.spec.ts",
+          "line": 102,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"while loop returning branch plus continuing nav exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/loop-exits.spec.ts",
+          "line": 137,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"do-while loop returning branch plus continuing nav exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/loop-exits.spec.ts",
+          "line": 32,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"for loop returning branch plus continuing nav exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/loop-exits.spec.ts",
+          "line": 67,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"for-of loop returning branch plus continuing nav exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/plain.spec.ts",
+          "line": 12,
+          "message": "Navigation target `/feed.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/feed.json\");"
+        },
+        {
+          "file": "e2e/plain.spec.ts",
+          "line": 3,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"plain playwright test exceeds navigation limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 117,
+          "message": "Navigation target `/api/${...}.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(`/api/${itemId}.json`);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 135,
+          "message": "Navigation target `/top.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(TOP_LEVEL_JSON);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 16,
+          "message": "Navigation target `/data.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/data.json\");"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 22,
+          "message": "Navigation target `/?q=x` matches disallowed pattern `[?&]q=`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/?q=x\");"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 34,
+          "message": "Navigation target `/feed.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(`/feed.json`);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 40,
+          "message": "Navigation target `/items/${...}?q=x` matches disallowed pattern `[?&]q=`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(`/items/${itemId}?q=x`);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 53,
+          "message": "Navigation target `/export.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(target);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 60,
+          "message": "Navigation target `/search?q=1` matches disallowed pattern `[?&]q=`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(`/search${query}`);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 74,
+          "message": "Navigation target `/orders.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await orders.openJson();"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "navigation_options_default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 103: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 117: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 11: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 123: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 131: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 139: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 147: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 167: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 181: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 196: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 206: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 216: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 226: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 238: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 23: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 248: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 258: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 270: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 291: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 302: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 313: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 323: could not resolve a supported page-object method at the statement on line 325"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 329: could not resolve a supported page-object method at the statement on line 331"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 334: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 342: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 36: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 48: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 56: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 64: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 73: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 81: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 91: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/limits.spec.ts",
+          "message": "test on line 132: could not resolve a supported page-object method at the statement on line 134"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 102: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 112: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 119: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 128: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 137: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 14: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 23: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 32: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 42: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 49: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 58: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 67: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 77: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 7: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 84: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 93: could not lower the test callback to supported statements"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "navigation_options_limit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 103: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 117: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 11: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 123: could not analyze Playwright operations inside a loop header at the statement on line 124"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 123: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 131: could not analyze Playwright operations inside a loop header at the statement on line 132"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 131: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 139: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 147: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 167: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 181: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 196: could not analyze Playwright operations inside a switch header at the statement on line 197"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 196: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 206: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 216: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 226: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 238: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 23: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 248: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 258: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 270: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 291: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 302: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 313: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 323: could not resolve a supported page-object method at the statement on line 325"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 329: could not resolve a supported page-object method at the statement on line 331"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 334: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 342: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 36: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 48: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 56: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 64: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 73: could not analyze Playwright operations inside a branch condition at the statement on line 74"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 73: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 81: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 91: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/limits.spec.ts",
+          "message": "test on line 132: could not resolve a consistent return value from the page-object method at the statement on line 134"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/limits.spec.ts",
+          "message": "test on line 132: could not resolve a supported page-object method at the statement on line 134"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 102: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 112: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 119: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 128: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 137: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 14: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 23: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 32: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 42: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 49: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 58: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 67: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 77: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 7: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 84: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 93: could not lower the test callback to supported statements"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 139,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"expression init for loop exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 167,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"switch fallthrough exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 226,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try and catch both navigating exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 23,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"branches followed by another navigation exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 258,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try and finally both navigating exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 270,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try early return plus finally navigation exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 302,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try conditional return plus finally navigation exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 323,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"page object conditional return plus caller goto exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 342,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"throw inside try caught by navigating catch exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 48,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"for-of loop navigation exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 56,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"while loop navigation exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 81,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"classic for loop and do-while and for-in loops exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 91,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"for-in and do-while loops exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 11,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"two sequential navigations exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 114,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"method returning this page exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 140,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"class field page alias exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 25,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"goto plus reload exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 40,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"page object navigation plus goto exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 56,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"goto plus popup goto exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 65,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"expect page between two gotos exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 79,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"expect soft and poll with popup exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 96,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"method returning popup exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/loop-exits.spec.ts",
+          "line": 102,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"while loop returning branch plus continuing nav exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/loop-exits.spec.ts",
+          "line": 137,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"do-while loop returning branch plus continuing nav exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/loop-exits.spec.ts",
+          "line": 32,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"for loop returning branch plus continuing nav exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/loop-exits.spec.ts",
+          "line": 67,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"for-of loop returning branch plus continuing nav exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/plain.spec.ts",
+          "line": 3,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"plain playwright test exceeds navigation limit\", async ({ page }) => {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "navigation_options_merged": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 103: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 117: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 11: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 123: could not analyze Playwright operations inside a loop header at the statement on line 124"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 123: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 131: could not analyze Playwright operations inside a loop header at the statement on line 132"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 131: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 139: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 147: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 167: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 181: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 196: could not analyze Playwright operations inside a switch header at the statement on line 197"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 196: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 206: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 216: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 226: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 238: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 23: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 248: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 258: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 270: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 291: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 302: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 313: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 323: could not resolve a supported page-object method at the statement on line 325"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 329: could not resolve a supported page-object method at the statement on line 331"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 334: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 342: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 36: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 48: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 56: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 64: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 73: could not analyze Playwright operations inside a branch condition at the statement on line 74"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 73: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 81: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 91: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/limits.spec.ts",
+          "message": "test on line 132: could not resolve a consistent return value from the page-object method at the statement on line 134"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/limits.spec.ts",
+          "message": "test on line 132: could not resolve a supported page-object method at the statement on line 134"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 102: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 112: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 119: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 128: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 137: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 14: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 23: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 32: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 42: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 49: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 58: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 67: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 77: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 7: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 84: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 93: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 103: could not read the Playwright navigation target at the statement on line 105"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 110: could not read the Playwright navigation target at the statement on line 111"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 122: could not read the Playwright navigation target at the statement on line 123"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 128: could not read the Playwright navigation target at the statement on line 129"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 146: could not read the Playwright navigation target at the statement on line 147"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 152: could not read the Playwright navigation target at the statement on line 153"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 158: could not read the Playwright navigation target at the statement on line 159"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 45: could not read the Playwright navigation target at the statement on line 46"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 85: could not read the Playwright navigation target at the statement on line 86"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 91: could not read the Playwright navigation target at the statement on line 92"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 97: could not read the Playwright navigation target at the statement on line 98"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 139,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"expression init for loop exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 167,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"switch fallthrough exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 226,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try and catch both navigating exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 23,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"branches followed by another navigation exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 258,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try and finally both navigating exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 270,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try early return plus finally navigation exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 302,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"try conditional return plus finally navigation exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 323,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"page object conditional return plus caller goto exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 342,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"throw inside try caught by navigating catch exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 48,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"for-of loop navigation exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 56,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"while loop navigation exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 81,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"classic for loop and do-while and for-in loops exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/control-flow.spec.ts",
+          "line": 91,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"for-in and do-while loops exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 11,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"two sequential navigations exceed limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 114,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"method returning this page exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 140,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"class field page alias exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 25,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"goto plus reload exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 40,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"page object navigation plus goto exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 56,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"goto plus popup goto exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 65,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"expect page between two gotos exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 79,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"expect soft and poll with popup exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/limits.spec.ts",
+          "line": 96,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"method returning popup exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/loop-exits.spec.ts",
+          "line": 102,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"while loop returning branch plus continuing nav exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/loop-exits.spec.ts",
+          "line": 137,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"do-while loop returning branch plus continuing nav exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/loop-exits.spec.ts",
+          "line": 32,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"for loop returning branch plus continuing nav exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/loop-exits.spec.ts",
+          "line": 67,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"for-of loop returning branch plus continuing nav exceeds limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/plain.spec.ts",
+          "line": 12,
+          "message": "Navigation target `/feed.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/feed.json\");"
+        },
+        {
+          "file": "e2e/plain.spec.ts",
+          "line": 3,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"plain playwright test exceeds navigation limit\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 117,
+          "message": "Navigation target `/api/${...}.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(`/api/${itemId}.json`);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 135,
+          "message": "Navigation target `/top.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(TOP_LEVEL_JSON);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 16,
+          "message": "Navigation target `/data.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/data.json\");"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 22,
+          "message": "Navigation target `/?q=x` matches disallowed pattern `[?&]q=`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/?q=x\");"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 34,
+          "message": "Navigation target `/feed.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(`/feed.json`);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 40,
+          "message": "Navigation target `/items/${...}?q=x` matches disallowed pattern `[?&]q=`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(`/items/${itemId}?q=x`);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 53,
+          "message": "Navigation target `/export.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(target);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 60,
+          "message": "Navigation target `/search?q=1` matches disallowed pattern `[?&]q=`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(`/search${query}`);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 74,
+          "message": "Navigation target `/orders.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await orders.openJson();"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "navigation_options_multiline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 103: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 117: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 11: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 123: could not analyze Playwright operations inside a loop header at the statement on line 124"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 123: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 131: could not analyze Playwright operations inside a loop header at the statement on line 132"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 131: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 139: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 147: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 167: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 181: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 196: could not analyze Playwright operations inside a switch header at the statement on line 197"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 196: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 206: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 216: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 226: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 238: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 23: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 248: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 258: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 270: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 291: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 302: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 313: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 323: could not resolve a supported page-object method at the statement on line 325"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 329: could not resolve a supported page-object method at the statement on line 331"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 334: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 342: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 36: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 48: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 56: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 64: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 73: could not analyze Playwright operations inside a branch condition at the statement on line 74"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 73: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 81: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 91: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/limits.spec.ts",
+          "message": "test on line 132: could not resolve a consistent return value from the page-object method at the statement on line 134"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/limits.spec.ts",
+          "message": "test on line 132: could not resolve a supported page-object method at the statement on line 134"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 102: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 112: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 119: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 128: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 137: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 14: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 23: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 32: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 42: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 49: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 58: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 67: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 77: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 7: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 84: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 93: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 103: could not read the Playwright navigation target at the statement on line 105"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 110: could not read the Playwright navigation target at the statement on line 111"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 116: could not read the Playwright navigation target at the statement on line 117"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 122: could not read the Playwright navigation target at the statement on line 123"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 146: could not read the Playwright navigation target at the statement on line 147"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 152: could not read the Playwright navigation target at the statement on line 153"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 158: could not read the Playwright navigation target at the statement on line 159"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 39: could not read the Playwright navigation target at the statement on line 40"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 45: could not read the Playwright navigation target at the statement on line 46"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 85: could not read the Playwright navigation target at the statement on line 86"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 91: could not read the Playwright navigation target at the statement on line 92"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 97: could not read the Playwright navigation target at the statement on line 98"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 129,
+          "message": "Navigation target `/admin/${...}` matches disallowed pattern `(?m)^/admin/`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(`/admin/${itemId}`);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "navigation_options_patterns": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 103: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 117: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 11: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 123: could not analyze Playwright operations inside a loop header at the statement on line 124"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 123: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 131: could not analyze Playwright operations inside a loop header at the statement on line 132"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 131: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 139: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 147: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 167: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 181: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 196: could not analyze Playwright operations inside a switch header at the statement on line 197"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 196: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 206: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 216: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 226: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 238: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 23: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 248: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 258: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 270: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 291: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 302: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 313: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 323: could not resolve a supported page-object method at the statement on line 325"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 329: could not resolve a supported page-object method at the statement on line 331"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 334: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 342: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 36: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 48: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 56: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 64: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 73: could not analyze Playwright operations inside a branch condition at the statement on line 74"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 73: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 81: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/control-flow.spec.ts",
+          "message": "test on line 91: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/limits.spec.ts",
+          "message": "test on line 132: could not resolve a consistent return value from the page-object method at the statement on line 134"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/limits.spec.ts",
+          "message": "test on line 132: could not resolve a supported page-object method at the statement on line 134"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 102: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 112: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 119: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 128: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 137: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 14: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 23: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 32: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 42: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 49: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 58: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 67: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 77: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 7: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 84: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loop-exits.spec.ts",
+          "message": "test on line 93: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 103: could not read the Playwright navigation target at the statement on line 105"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 110: could not read the Playwright navigation target at the statement on line 111"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 122: could not read the Playwright navigation target at the statement on line 123"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 128: could not read the Playwright navigation target at the statement on line 129"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 146: could not read the Playwright navigation target at the statement on line 147"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 152: could not read the Playwright navigation target at the statement on line 153"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 158: could not read the Playwright navigation target at the statement on line 159"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 45: could not read the Playwright navigation target at the statement on line 46"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 85: could not read the Playwright navigation target at the statement on line 86"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 91: could not read the Playwright navigation target at the statement on line 92"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 97: could not read the Playwright navigation target at the statement on line 98"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/plain.spec.ts",
+          "line": 12,
+          "message": "Navigation target `/feed.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/feed.json\");"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 117,
+          "message": "Navigation target `/api/${...}.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(`/api/${itemId}.json`);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 135,
+          "message": "Navigation target `/top.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(TOP_LEVEL_JSON);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 16,
+          "message": "Navigation target `/data.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/data.json\");"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 22,
+          "message": "Navigation target `/?q=x` matches disallowed pattern `[?&]q=`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/?q=x\");"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 34,
+          "message": "Navigation target `/feed.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(`/feed.json`);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 40,
+          "message": "Navigation target `/items/${...}?q=x` matches disallowed pattern `[?&]q=`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(`/items/${itemId}?q=x`);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 53,
+          "message": "Navigation target `/export.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(target);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 60,
+          "message": "Navigation target `/search?q=1` matches disallowed pattern `[?&]q=`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(`/search${query}`);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 74,
+          "message": "Navigation target `/orders.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await orders.openJson();"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
   "partial_flow_with_coverage": {
     "exitCode": 1,
     "report": {

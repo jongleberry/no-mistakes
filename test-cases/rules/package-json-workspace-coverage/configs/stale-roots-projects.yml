@@ -1,0 +1,12 @@
+version: 2
+projects:
+  api:
+    root: packages/api
+    type: library
+rules:
+  - rule: package-json-workspace-coverage
+    projects: [api]
+    options:
+      packageRoots:
+        - packages
+        - missing

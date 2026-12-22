@@ -17,6 +17,8 @@ fn hold(names: &[&str], conditional: Vec<ConditionalAlias>) -> Hold {
         connect_call_end: 2,
         start: 3,
         end: 4,
+        factory_end_methods: None,
+        scoped_id: None,
     }
 }
 

@@ -211,6 +211,8 @@ declare namespace plugin {
   export type PostgresPoolRequiresErrorListenerOptions =
     PgOptions.PostgresPoolRequiresErrorListenerOptions;
 
+  export type PostgresTransactionFactory = PgOptions.PostgresTransactionFactory;
+
   export type PostgresNoExternalCallWhileHoldingClientOptions =
     PgOptions.PostgresNoExternalCallWhileHoldingClientOptions;
 
@@ -220,15 +222,8 @@ declare namespace plugin {
   export type PostgresNoCorrelatedSqlBuilderOptions =
     PgOptions.PostgresNoCorrelatedSqlBuilderOptions;
 
-  export interface TsNoConstAliasesOptions {
-    unanalyzable?: RuleUnanalyzable;
-  }
-
-  export interface TsNoExportRenamingOptions {
-    allowDefaultReExports?: boolean;
-    includePathPatterns?: string[];
-    unanalyzable?: RuleUnanalyzable;
-  }
+  export type TsNoConstAliasesOptions = Policy.TsNoConstAliasesOptions;
+  export type TsNoExportRenamingOptions = Policy.TsNoExportRenamingOptions;
 
   export interface ReactNoNullishReactNodeOptions {
     unanalyzable?: RuleUnanalyzable;
@@ -240,6 +235,18 @@ declare namespace plugin {
 
   export interface ServerRequireNullableFetchWrapperOptions
     extends Policy.ServerRequireNullableFetchWrapperOptions {}
+
+  export type ForbiddenMemberChainMode = Policy.ForbiddenMemberChainMode;
+  export type ForbiddenMemberChain = Policy.ForbiddenMemberChain;
+  export type ForbiddenMemberChainsOptions = Policy.ForbiddenMemberChainsOptions;
+
+  export type OptionLiteralValue = Policy.OptionLiteralValue;
+  export type ForbiddenSiblingOption = Policy.ForbiddenSiblingOption;
+  export type RequireOptionsOnImportedCallTarget = Policy.RequireOptionsOnImportedCallTarget;
+  export type RequireOptionsOnImportedCallOptions = Policy.RequireOptionsOnImportedCallOptions;
+
+  export type CatchReporterSelector = Policy.CatchReporterSelector;
+  export type NoFixedStringCatchReportOptions = Policy.NoFixedStringCatchReportOptions;
 }
 
 export = plugin;

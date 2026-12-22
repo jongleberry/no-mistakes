@@ -68,16 +68,34 @@ fn disagree(left: &Handle, right: &Handle) -> Handle {
     let right = right_text.as_ref().unwrap_or(right);
     match (left, right) {
         (Handle::Query(a), Handle::Query(b)) => {
-            let mut query = a.clone();
-            query.unknown_alternative |= b.unknown_alternative;
-            query.starts.extend_from_slice(&b.starts);
-            query.starts.sort_unstable();
-            query.starts.dedup();
-            query.binds = merge_binds(&a.binds, &b.binds);
-            query.texts = merge_texts(&a.texts, &b.texts);
-            query.callees.extend(b.callees.clone());
-            query.generated.extend(b.generated.clone());
-            return Handle::Query(query);
+            let mut merged_starts: BTreeMap<u32, bool> = BTreeMap::new();
+            for &(start, ord_only) in a.starts.iter().chain(&b.starts) {
+                merged_starts
+                    .entry(start)
+                    .and_modify(|prev| *prev &= ord_only)
+                    .or_insert(ord_only);
+            }
+            let one_side_ordering_only = a.all_ordering_only() != b.all_ordering_only();
+            let binds = if one_side_ordering_only {
+                vec![None; a.binds.len().max(b.binds.len())]
+            } else {
+                merge_binds(&a.binds, &b.binds)
+            };
+            let mut callees = a.callees.clone();
+            callees.extend(b.callees.clone());
+            let mut generated = a.generated.clone();
+            generated.extend(b.generated.clone());
+            return Handle::Query(super::prove::Query {
+                starts: merged_starts.into_iter().collect(),
+                binds,
+                texts: merge_texts(&a.texts, &b.texts),
+                callees,
+                generated,
+                unknown_alternative: a.unknown_alternative || b.unknown_alternative,
+                weakened_by_ordering_only: a.weakened_by_ordering_only
+                    || b.weakened_by_ordering_only
+                    || one_side_ordering_only,
+            });
         }
         (Handle::Query(_), _) => return weaken(left),
         (_, Handle::Query(_)) => return weaken(right),

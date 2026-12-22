@@ -1106,9 +1106,11 @@ The same SQLx configuration enables `postgres-sql-statement-policy`,
 `postgres-lock-inventory`, `postgres-lock-reason`, and `postgres-lock-ordering`
 also analyze selected Rust files. A `lock-reason` comment above, or trailing the
 last line of, a wrapped statement covers its lock, but never a sibling `match`
-arm, branch, argument or element; `postgres-conflict-ordering` honors safe
-directive comments in Rust by a 200-byte lookback window, so one comment can also
-exempt a second call in that window. Helper acquisition order across
+arm, branch, argument or element; `postgres-lock-ordering` and
+`postgres-conflict-ordering` bind a `/* deadlock-safe: ... */` comment to one
+executor call on its statement (or, for a deferred `.await` in Rust, to either
+the construction statement or every proven `.await` statement of that query).
+Helper acquisition order across
 awaited calls is not analyzed.
 
 For Rust 2018 and later, configure `importSpecifier: sqlx`, the executor names
@@ -1163,7 +1165,9 @@ The extractor skips relative names when an import or a same-name binding
 in the containing function or module makes attribution ambiguous. A glob
 import can obscure all relative names in that scope. The extractor does not
 expand macros, follow re-exports across files, or read files named by the
-`query_file!` family.
+`query_file!` family. Macro arguments are not parsed for query escapes, so a
+query binding or helper passed inside a macro is unseen by deferred `.await`
+waiver checks.
 A confirmed call whose SQL argument cannot be recovered follows the rule's
 `unanalyzableSql` policy. Use an ordinary or raw Rust string literal. Inline
 SQLx macros also accept strings joined with `+`. Findings point to the

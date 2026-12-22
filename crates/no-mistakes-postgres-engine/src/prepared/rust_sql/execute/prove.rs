@@ -4,6 +4,7 @@ use super::origin::{Built, Root};
 use super::scope::{self, Handle};
 use crate::prepared::rust_sql::{bindings::Bindings, macros, resolve};
 use std::collections::BTreeMap;
+use syn::ext::IdentExt;
 use syn::{Expr, Lit};
 
 mod record;
@@ -11,7 +12,7 @@ pub(super) use record::{record, Shape};
 
 #[derive(Clone, PartialEq, Eq)]
 pub(super) struct Query {
-    pub starts: Vec<u32>,
+    pub starts: Vec<(u32, bool)>,
     pub binds: Vec<Option<String>>,
     pub texts: BTreeMap<u32, Vec<super::text::Text>>,
     /// The resolved SQLx function behind each query origin. `None` is a
@@ -20,6 +21,7 @@ pub(super) struct Query {
     pub generated: BTreeMap<u32, Generated>,
     // A single known start can still compete with an unrecognized builder.
     pub unknown_alternative: bool,
+    pub weakened_by_ordering_only: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -28,19 +30,27 @@ pub(super) struct Generated {
     pub line: u32,
 }
 
+impl Query {
+    pub(super) fn all_ordering_only(&self) -> bool {
+        self.starts.iter().all(|&(_, ord_only)| ord_only)
+    }
+}
+
 fn single(
     start: u32,
     binds: Vec<Option<String>>,
     text: Option<super::text::Text>,
     callee: Option<String>,
+    ordering_only: bool,
 ) -> Query {
     Query {
-        starts: vec![start],
+        starts: vec![(start, ordering_only)],
         binds,
         texts: text.into_iter().map(|text| (start, vec![text])).collect(),
         callees: [(start, callee)].into_iter().collect(),
         generated: BTreeMap::new(),
         unknown_alternative: false,
+        weakened_by_ordering_only: false,
     }
 }
 
@@ -66,6 +76,7 @@ pub(super) fn origins(
                 idents(scopes, &chain.binds),
                 text,
                 Some(name),
+                chain.cloned,
             ))
         }
         Root::Sql { .. } => None,
@@ -80,15 +91,16 @@ pub(super) fn origins(
                     idents(scopes, &chain.binds),
                     text,
                     Some(name),
+                    chain.cloned,
                 ));
             }
-            let name = path.get_ident()?;
-            if locals.iter().any(|scope| scope.shadows(&name.to_string()))
-                || scope::lookup(scopes, &name.to_string()).is_some()
+            let key = path.get_ident()?.unraw().to_string();
+            if locals.iter().any(|scope| scope.shadows(&key))
+                || scope::lookup(scopes, &key).is_some()
             {
                 return None;
             }
-            let returned = helpers.get(&name.to_string())?;
+            let returned = helpers.get(&key)?;
             let mut binds = returned
                 .binds
                 .iter()
@@ -105,7 +117,13 @@ pub(super) fn origins(
                 .text
                 .as_ref()
                 .map(|text| text.instantiate(scopes, args, bindings, locals));
-            Some(single(returned.start, binds, text, returned.callee.clone()))
+            Some(single(
+                returned.start,
+                binds,
+                text,
+                returned.callee.clone(),
+                chain.cloned || returned.ordering_only,
+            ))
         }
         Root::Builder {
             start,
@@ -118,7 +136,7 @@ pub(super) fn origins(
             };
             let mut binds = builder.text.bind_identities();
             binds.extend(idents(scopes, &chain.binds));
-            let mut query = single(*start, binds, Some(builder.text.clone()), None);
+            let mut query = single(*start, binds, Some(builder.text.clone()), None, chain.cloned);
             query.generated.insert(
                 *start,
                 Generated {
@@ -128,8 +146,13 @@ pub(super) fn origins(
             );
             Some(query)
         }
-        Root::Local(name) => match scope::lookup(scopes, &name.to_string()) {
+        Root::Local(name) => match scope::lookup(scopes, &name.unraw().to_string()) {
             Some(Handle::Query(mut query)) => {
+                if chain.cloned {
+                    for (_, ord_only) in &mut query.starts {
+                        *ord_only = true;
+                    }
+                }
                 query.binds.extend(idents(scopes, &chain.binds));
                 Some(query)
             }

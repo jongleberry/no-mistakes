@@ -1689,6 +1689,11 @@ show both selections.
 
 ### Native test support files
 
+In `testsPlan()` and `testsImpact()`, look for `dotnet-msbuild-fallback` in
+`warnings`. The message gives the first MSBuild error for the project in
+`file`. An unavailable SDK produces one warning with `file` set to `.` and
+the affected projects in the message. Selection and fallback fields are unchanged.
+
 `testsPlan()` marks selected Swift and .NET helpers with
 `selectedTests[].kind === "support"` (`SelectedTestKind`). Use the class filters in
 `selectedTests[].targets[].runnerArgs` when `fullSuite` is false. When

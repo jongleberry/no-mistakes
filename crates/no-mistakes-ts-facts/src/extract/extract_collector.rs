@@ -186,6 +186,7 @@ struct ImportCollector {
     // (loop end, connect start) for checkouts carried into another iteration.
     held_client_back_edges: extract_held_client_promise_join::BackEdges,
     checkout_methods: std::sync::Arc<[String]>,
+    factory_end_groups: std::sync::Arc<[std::sync::Arc<[String]>]>,
     held_client_covered: FxHashSet<usize>,
     fresh_releases: FxHashMap<u32, extract_held_client_closure::fresh::Proof>,
     held_client_guarded: FxHashSet<CallableId>,

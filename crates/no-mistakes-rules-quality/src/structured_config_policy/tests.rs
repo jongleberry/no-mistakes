@@ -105,12 +105,61 @@ fn assertion_enums_clone_eq_and_debug() {
         AssertionKind::AncestorOverrideSubset
     );
     let _ = PolicyWhen::default();
+    assert_eq!(WhenKind::Object, WhenKind::Object);
+    assert!(!when::policy_applies(
+        &serde_yaml::Value::Mapping(Default::default()),
+        &[PolicyWhen::default()],
+    ));
     let _ = format!(
-        "{:?}{:?}{:?}{:?}{:?}",
+        "{:?}{:?}{:?}{:?}{:?}{:?}",
         MatchMode::All,
         MatchMode::Any,
         AssertionKind::ObjectShape,
         AssertionKind::EqualsFile,
-        AssertionKind::AncestorOverrideSubset
+        AssertionKind::AncestorOverrideSubset,
+        WhenKind::Object,
     );
+}
+
+#[test]
+fn validate_rejects_ambiguous_or_empty_when_entries() {
+    let valid = config(
+        r#"
+policies:
+  - files: [package.json]
+    when:
+      - keyPath: [exports, "./*"]
+        kind: object
+"#,
+    );
+    assert!(valid.validate().is_ok());
+
+    let both = config(
+        r#"
+policies:
+  - files: [package.json]
+    when:
+      - key: exports
+        keyPath: [exports, "./*"]
+"#,
+    );
+    assert!(both
+        .validate()
+        .unwrap_err()
+        .to_string()
+        .contains("specify either `key` or `keyPath`, not both"));
+
+    let neither = config(
+        r#"
+policies:
+  - files: [package.json]
+    when:
+      - kind: object
+"#,
+    );
+    assert!(neither
+        .validate()
+        .unwrap_err()
+        .to_string()
+        .contains("requires `key` or a non-empty `keyPath`"));
 }

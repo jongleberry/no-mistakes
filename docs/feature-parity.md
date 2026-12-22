@@ -143,6 +143,13 @@ standalone shell scripts in Rust, CLI `check`, async
 Node `check()`, and `analyzeProject()` check reports, sharing the same script
 parser, argument policies, abstention advisories, and suppression handling.
 
+The opt-in [`gh-api-argument-safety`](rules/gh-api-argument-safety.md) checks
+`gh api` commands in shell scripts (selected by `include` or shell extensions)
+and workflow/composite-action `run:` blocks for unquoted shell characters (`?`,
+`*`, `[`, `&`) and field flags without an explicit `-X` / `--method` across
+Rust, CLI `check`, async Node `check()`, and `analyzeProject()` check reports.
+JS/TS `gh` calls and wrappers are checked by the ESLint/Oxlint rule.
+
 The opt-in [`github-actions-workflow-script-paths`](rules/github-actions-workflow-script-paths.md)
 checks that repository scripts run by path-filtered workflows (directly or via
 local composite actions) fall inside each workflow's `paths` / `paths-ignore`

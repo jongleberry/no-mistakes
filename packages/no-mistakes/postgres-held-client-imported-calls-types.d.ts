@@ -3,8 +3,17 @@ export interface PostgresHeldClientImportedCallsTransactionHelper {
   export: string;
   /** Zero-based argument index of the inline callback that holds the client. */
   callbackArgument: number;
-  /** Zero-based argument index of the pool that issued the held client. */
-  poolArgument: number;
+  /** Optional zero-based argument index of the pool that issued the held client. */
+  poolArgument?: number;
+}
+
+export interface PostgresHeldClientImportedCallsTransactionFactory {
+  module: string;
+  export: string;
+  /** Optional zero-based argument index of the pool that issued the held client. */
+  poolArgument?: number;
+  /** Method names that end the hold when awaited. Defaults to ["commit", "rollback"]. */
+  endMethods?: string[];
 }
 
 /**
@@ -18,8 +27,10 @@ export interface PostgresHeldClientImportedCallsOptions {
   checkoutMethods?: string[];
   transactionMethods?: string[];
   rawQueryMethods?: string[];
-  /** Transaction helpers whose inline callback holds a client from the passed pool. */
+  /** Transaction helpers whose inline callback holds a client. */
   transactionHelpers?: PostgresHeldClientImportedCallsTransactionHelper[];
+  /** Transaction factories that return a held transaction handle. */
+  transactionFactories?: PostgresHeldClientImportedCallsTransactionFactory[];
   /** Additional module specifiers whose Pool export counts like "pg". */
   extraModules?: string[];
   /** Additional module specifiers treated as external calls while a client is held. */

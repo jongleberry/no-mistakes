@@ -155,6 +155,7 @@ fn files_without_relative_candidates_are_left_untouched() {
                         postgres_rule_ids: Vec::new(),
                         record_unproven_spans: true,
                         ratchet_unproven: None,
+                        explain_write_rollback: Vec::new(),
                     },
                 )],
                 ..Default::default()
@@ -363,6 +364,7 @@ fn embedded_facts(path: &Path, spans: Vec<(u32, u32)>) -> EmbeddedSqlFileFacts {
         postgres_rule_ids: Vec::new(),
         record_unproven_spans: true,
         ratchet_unproven: None,
+        explain_write_rollback: Vec::new(),
     }
 }
 

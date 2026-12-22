@@ -93,6 +93,10 @@ pub(in crate::codebase::check_facts) fn project_sql(
     ts: &mut FileIdMap<CheckFileFacts>,
 ) -> u32 {
     let mut support = FileIdMap::default();
+    let evidence = CheckFactPlan {
+        postgres_importer_evidence: true,
+        ..Default::default()
+    };
     // Files outside both views can write exported SQL lists. Request only
     // their importer proof, leaving existing graph and rule facts intact.
     let needs_evidence = crate::codebase::postgres_analysis::hooks().needs_importer_evidence;
@@ -105,10 +109,6 @@ pub(in crate::codebase::check_facts) fn project_sql(
             .cloned()
             .collect::<Vec<_>>();
         if !missing.is_empty() {
-            let evidence = CheckFactPlan {
-                postgres_importer_evidence: true,
-                ..Default::default()
-            };
             support = super::collect_fact_map_with_sources(
                 session, root, &missing, &evidence, None, sources,
             );
@@ -120,6 +120,22 @@ pub(in crate::codebase::check_facts) fn project_sql(
         sources,
         plan.query_annotation_catalog.as_deref(),
         ts,
-        &support,
+        crate::codebase::postgres_analysis::LiteralSupport {
+            facts: support,
+            // Type and typeof requests need only the declarations on their resolution path.
+            load: &|path| {
+                sources.inventory().id_for_path(path)?;
+                super::super::collect_helpers::collect_fact_entries_with_sources(
+                    session,
+                    root,
+                    &[path.to_owned()],
+                    &evidence,
+                    None,
+                    sources,
+                )
+                .pop()
+                .map(|(_, facts)| facts)
+            },
+        },
     )
 }

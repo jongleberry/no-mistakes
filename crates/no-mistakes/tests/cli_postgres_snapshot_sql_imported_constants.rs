@@ -37,6 +37,7 @@ fn postgres_sql_imported_constants_check_json_snapshot() {
         ("issue-8583/forms.mts", (0, 8)),
         ("issue-8583/origins.mts", (2, 13)),
         ("issue-8584/demo.mts", (1, 0)),
+        ("issue-8584/chains.mts", (0, 3)),
         ("issue-8584/origins.mts", (2, 7)),
         // Not fixed: derived rows with a boolean filter stay unproven.
         ("issue-8585/demo.mts", (0, 1)),

@@ -65,7 +65,7 @@ pub(super) struct Machine<'a> {
     pub(super) stamp: Option<&'a FsPath>,
     pub(super) callees: &'a mut dyn Callees,
     pub(super) params: Vec<String>,
-    pub(super) joins: &'a crate::fx::FxHashMap<u32, String>,
+    pub(super) joins: &'a crate::fx::FxHashMap<(u32, u32), String>,
 }
 
 /// Every alternative outcome of `program` called with `args`, or `None`.

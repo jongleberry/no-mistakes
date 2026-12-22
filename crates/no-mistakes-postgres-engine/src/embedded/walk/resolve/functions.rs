@@ -38,7 +38,7 @@ pub struct LocalFunctions {
     programs: FxHashMap<String, std::sync::Arc<super::super::super::helpers::program::Program>>,
     declared_elsewhere: crate::fx::FxHashSet<String>,
     /// Constant `.join()` calls the walk proved, for `programs`.
-    pub(in crate::embedded::walk) joins: FxHashMap<u32, String>,
+    pub(in crate::embedded::walk) joins: FxHashMap<(u32, u32), String>,
 }
 pub(super) struct Resolvable<'a> {
     params: &'a FormalParameters<'a>,

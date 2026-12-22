@@ -9,6 +9,10 @@ use oxc_ast::ast::{
 };
 
 impl Domains {
+    pub(super) fn loop_join(&self, call: &CallExpression<'_>) -> Option<&String> {
+        self.loop_joins.get(&(call.span.start, call.span.end))
+    }
+
     pub(super) fn collect_loop_joins(&mut self, program: &Program<'_>, source: &str) {
         // Earlier executable code can replace the array methods we rely on.
         let body = program.body.as_slice();
@@ -17,8 +21,8 @@ impl Domains {
             .take_while(|s| matches!(s, Statement::ImportDeclaration(_)))
             .count();
         if let Some(window) = body.get(start..start + 4) {
-            if let Some((start, text)) = recover(window, source) {
-                self.loop_joins.insert(start, text);
+            if let Some((span, text)) = recover(window, source) {
+                self.loop_joins.insert(span, text);
             }
         }
     }
@@ -54,7 +58,7 @@ fn method<'a>(
     .then_some(arg)
 }
 
-fn recover(window: &[Statement<'_>], source: &str) -> Option<(u32, String)> {
+fn recover(window: &[Statement<'_>], source: &str) -> Option<((u32, u32), String)> {
     let [Statement::VariableDeclaration(input), Statement::VariableDeclaration(output), Statement::ForOfStatement(stmt), Statement::ExpressionStatement(use_site)] =
         window
     else {
@@ -92,10 +96,10 @@ fn recover(window: &[Statement<'_>], source: &str) -> Option<(u32, String)> {
         return None;
     }
     let template = pushed(&stmt.body, arms)?;
-    let (start, sep) = joined(&use_site.expression, arms)?;
+    let (span, sep) = joined(&use_site.expression, arms)?;
     let values = array_values(array, &Ctx::new(&Vals::default(), source)).ok()?;
     let text = render(template, row, &values, &sep)?;
-    Some((start, text))
+    Some((span, text))
 }
 
 fn pushed<'a>(body: &'a Statement<'a>, arms: &str) -> Option<&'a TemplateLiteral<'a>> {
@@ -114,7 +118,7 @@ fn pushed<'a>(body: &'a Statement<'a>, arms: &str) -> Option<&'a TemplateLiteral
     Some(template)
 }
 
-fn joined(expr: &Expression<'_>, arms: &str) -> Option<(u32, String)> {
+fn joined(expr: &Expression<'_>, arms: &str) -> Option<((u32, u32), String)> {
     let Expression::AwaitExpression(wait) = expr else {
         return None;
     };
@@ -133,7 +137,10 @@ fn joined(expr: &Expression<'_>, arms: &str) -> Option<(u32, String)> {
     let Argument::StringLiteral(sep) = method(join, arms, "join")? else {
         return None;
     };
-    Some((join.span.start, js_literal(sep).into_owned()))
+    Some((
+        (join.span.start, join.span.end),
+        js_literal(sep).into_owned(),
+    ))
 }
 
 fn render(template: &TemplateLiteral<'_>, row: &str, values: &[Val], sep: &str) -> Option<String> {

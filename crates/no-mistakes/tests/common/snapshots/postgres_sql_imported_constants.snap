@@ -463,6 +463,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable-sql"
         },
         {
+          "file": "issue-8584/chains.mts",
+          "line": 13,
+          "message": "issue-8584/chains.mts:13: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(q.text, q.values)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8584/chains.mts",
+          "line": 5,
+          "message": "issue-8584/chains.mts:5: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(q.text, q.values)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8584/chains.mts",
+          "line": 9,
+          "message": "issue-8584/chains.mts:9: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(q.text, q.values)",
+          "target": "unanalyzable-sql"
+        },
+        {
           "file": "issue-8584/origins.mts",
           "line": 10,
           "message": "issue-8584/origins.mts:10: executed SQL is not statically recoverable for statement policy",
@@ -1847,6 +1871,105 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             823,
             920
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "file": "issue-8584/chains.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            188,
+            210
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "file": "issue-8584/chains.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            289,
+            311
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "file": "issue-8584/chains.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            396,
+            418
           ],
           "status": "abstain",
           "subcheck": "statement:ALTER SYSTEM"

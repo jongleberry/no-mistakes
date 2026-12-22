@@ -1,8 +1,9 @@
 //! What one exporting module says an exported name's members are.
 mod all;
 mod declared;
+mod kinds;
 use super::super::derived::{Ctx, Vals};
-use super::super::export_trust::{declared_literal_tuple, literal_as_const, object_as_const};
+use super::super::export_trust::literal_as_const;
 use super::super::filtered::strings;
 use super::super::{BindingPattern, Declaration, Program, Statement};
 use super::ImportKind;
@@ -155,45 +156,14 @@ fn literals(
         }
         // Only a declared tuple: a runtime filter here is not a type fact.
         ImportKind::Query | ImportKind::Filter => {
-            if local != name {
-                return None;
-            }
-            let item = module.consts.get(local.as_str())?;
-            // A query names the declared type; a filter reads the values.
-            if !literal_as_const(item) || kind == ImportKind::Query && !declared_literal_tuple(item)
-            {
-                return None;
-            }
-            module.list(source, local)?
+            kinds::query_or_filter(module, source, name, local, kind)?
         }
         ImportKind::Const => {
             let value = module.const_strings.get(local.as_str())?.clone();
             return Some(ExportedLiterals::Values(vec![value]));
         }
-        ImportKind::Find => {
-            if local != name {
-                return None;
-            }
-            let item = module.consts.get(local.as_str())?;
-            if !literal_as_const(item) {
-                return None;
-            }
-            if let Some(values) = module.list(source, local) {
-                return (!values.is_empty()).then_some(ExportedLiterals::Values(values));
-            }
-            let rows = module.object_rows(local)?;
-            return (!rows.is_empty()).then_some(ExportedLiterals::Rows(rows));
-        }
-        ImportKind::Catalog => {
-            if local != name {
-                return None;
-            }
-            let item = module.consts.get(local.as_str())?;
-            if !object_as_const(item) {
-                return None;
-            }
-            return module.catalog_rows(local).map(ExportedLiterals::Rows);
-        }
+        ImportKind::Find => return kinds::find(module, source, name, local),
+        ImportKind::Catalog => return kinds::catalog(module, name, local),
         ImportKind::Key => return None,
     };
     (!values.is_empty()).then_some(ExportedLiterals::Values(values))

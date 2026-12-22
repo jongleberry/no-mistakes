@@ -11,7 +11,7 @@ impl Machine<'_> {
     pub(super) fn eval(&mut self, expr: &Expr, path: Path) -> Option<Forks> {
         let forks = match expr {
             Expr::Lit(_)
-            | Expr::Join(_)
+            | Expr::Join(..)
             | Expr::Bool(_)
             | Expr::Null
             | Expr::Undefined
@@ -56,8 +56,8 @@ impl Machine<'_> {
         (forks.len() <= MAX_EMBEDDED_SQL_VARIANTS).then_some(forks)
     }
 
-    fn joined(&self, mark: Mark) -> Val {
-        let Some(text) = self.joins.get(&mark.origin) else {
+    fn joined(&self, mark: Mark, end: u32) -> Val {
+        let Some(text) = self.joins.get(&(mark.origin, end)) else {
             return Val::Unknown;
         };
         let text_at_call = RecoveredSql {
@@ -84,8 +84,8 @@ impl Machine<'_> {
                 });
                 single(path, value)
             }
-            Expr::Join(mark) => {
-                let value = self.joined(*mark);
+            Expr::Join(mark, end) => {
+                let value = self.joined(*mark, *end);
                 single(path, value)
             }
             Expr::Bool(value) => single(path, Val::Bool(*value)),

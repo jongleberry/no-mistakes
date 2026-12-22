@@ -85,7 +85,7 @@ fn call_expression(scope: &mut Scope<'_, '_>, call: &CallExpression<'_>) -> Expr
                 && !member.optional
                 && matches!(call.arguments.as_slice(), [Argument::StringLiteral(_)]) =>
         {
-            Expr::Join(scope.mark(call.span))
+            Expr::Join(scope.mark(call.span), call.span.end)
         }
         Expression::Identifier(callee) => {
             let args = call

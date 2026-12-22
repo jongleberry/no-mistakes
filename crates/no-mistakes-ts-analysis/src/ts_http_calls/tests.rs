@@ -129,7 +129,49 @@ fn detects_all_http_verbs() {
         let calls = extract_http_calls(&src, API_PREFIXES);
         assert_eq!(calls.len(), 1, "failed for verb {verb}");
         assert_eq!(calls[0].path, *path);
+        assert_eq!(
+            calls[0].method.as_deref(),
+            Some(verb.to_ascii_uppercase().as_str())
+        );
     }
+}
+
+#[test]
+fn extracts_fetch_http_method_precision() {
+    let src = r#"
+fetch('/api/default-get');
+fetch('/api/explicit-post', { method: 'post' });
+fetch('/api/headers-only', { headers: { Accept: 'application/json' } });
+fetch('/api/dynamic-init', opts);
+fetch('/api/spread-only', { ...opts });
+fetch('/api/spread-before', { ...opts, method: 'DELETE' });
+fetch('/api/spread-after', { method: 'PUT', ...opts });
+fetch('/api/dynamic-method', { method: verb });
+fetch('/api/undefined-init', undefined);
+fetch('/api/null-init', null);
+fetch('/api/quoted-key', { "method": `patch` });
+"#;
+    let calls = extract_http_calls(src, API_PREFIXES);
+    let pairs: Vec<(&str, Option<&str>)> = calls
+        .iter()
+        .map(|c| (c.path.as_str(), c.method.as_deref()))
+        .collect();
+    assert_eq!(
+        pairs,
+        vec![
+            ("/api/default-get", Some("GET")),
+            ("/api/explicit-post", Some("POST")),
+            ("/api/headers-only", Some("GET")),
+            ("/api/dynamic-init", None),
+            ("/api/spread-only", None),
+            ("/api/spread-before", Some("DELETE")),
+            ("/api/spread-after", None),
+            ("/api/dynamic-method", None),
+            ("/api/undefined-init", Some("GET")),
+            ("/api/null-init", Some("GET")),
+            ("/api/quoted-key", Some("PATCH")),
+        ]
+    );
 }
 
 #[test]
@@ -229,4 +271,17 @@ for (; client.get("/api/for-no-init-test"); client.get("/api/for-no-init-update"
         assert!(paths.contains(&expected), "missing {expected}");
     }
     assert!(!paths.contains(&"/api/default-expression"));
+}
+
+#[test]
+fn computed_fetch_keys_respect_property_order() {
+    let source = fixture_source("computed.ts");
+    let calls = extract_http_calls(&source, API_PREFIXES);
+    assert_eq!(
+        calls
+            .iter()
+            .map(|call| call.method.as_deref())
+            .collect::<Vec<_>>(),
+        [Some("POST"), None, None, Some("PUT"), Some("GET")]
+    );
 }

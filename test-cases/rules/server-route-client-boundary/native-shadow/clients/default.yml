@@ -1,0 +1,18 @@
+projects:
+  api:
+    type: server
+    root: .
+    routes:
+      - rust-api/src/routes/**
+      - dotnet-api/Routes/**
+tests:
+  rust:
+    packages:
+      - rust-api
+  dotnet:
+    projects:
+      api:
+        project: dotnet-api/Api.csproj
+rules:
+  - rule: server-route-client-boundary
+    projects: [api]

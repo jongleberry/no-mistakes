@@ -4,6 +4,7 @@ projects:
     root: .
     routes:
       - rust-service/src/routes.rs
+      - rust-service/src/post_routes.rs
       - dotnet-service/Routes/**
       - swift-service/Sources/Api/Routes/**
 tests:

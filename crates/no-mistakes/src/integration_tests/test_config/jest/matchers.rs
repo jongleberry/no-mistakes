@@ -1,5 +1,6 @@
 use super::mapper::slash_path;
-use super::test_match::{build_test_match_include_globs, compile_ordered_test_match};
+use super::test_match::build_test_match_include_globs;
+use super::test_match_ordered::compile_ordered_test_match;
 use super::JestRawOptions;
 use crate::codebase::dependencies::VITEST_JEST_TEST_GLOBS;
 use crate::codebase::playwright_facts::test_patterns::PatternWarning;
@@ -11,8 +12,6 @@ use anyhow::Result;
 use regress::Regex;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-
-const DEFAULT_IGNORE_PATTERNS: &[&str] = &["/node_modules/"];
 
 pub(super) struct JestPatterns {
     pub path: PathBuf,
@@ -42,14 +41,22 @@ pub(super) fn build_match_globs(
     visible_files: Option<&PathSet>,
     compiler: &mut JestPatterns,
 ) -> Result<(Vec<String>, Vec<String>)> {
+    let scope = MatchScope {
+        root,
+        effective_root_dir,
+        effective_roots,
+    };
     let configured = options.test_match.is_some() || options.test_regex.is_some();
     let mut include = Vec::new();
+    if options.test_regex_has_dynamic {
+        include.extend(super::test_match::widen_roots_globs(root, effective_roots));
+    }
     if let Some(patterns) = options.test_match.as_deref() {
         include.extend(build_test_match_include_globs(
-            root,
-            effective_root_dir,
-            effective_roots,
+            &scope,
             patterns,
+            options.test_match_has_dynamic,
+            visible_files,
             &mut compiler.warnings,
             &compiler.path,
         ));
@@ -72,11 +79,7 @@ pub(super) fn build_match_globs(
     include.sort();
     include.dedup();
     let exclude = build_exclude_globs(
-        MatchScope {
-            root,
-            effective_root_dir,
-            effective_roots,
-        },
+        scope,
         &include,
         options,
         &regex_matched_rels,
@@ -86,10 +89,10 @@ pub(super) fn build_match_globs(
     Ok((include, exclude))
 }
 
-struct MatchScope<'a> {
-    root: &'a Path,
-    effective_root_dir: &'a Path,
-    effective_roots: &'a [PathBuf],
+pub(super) struct MatchScope<'a> {
+    pub(super) root: &'a Path,
+    pub(super) effective_root_dir: &'a Path,
+    pub(super) effective_roots: &'a [PathBuf],
 }
 
 fn regex_matched_files(
@@ -135,7 +138,7 @@ fn build_exclude_globs(
     visible_files: Option<&PathSet>,
     compiler: &mut JestPatterns,
 ) -> Result<Vec<String>> {
-    let default_ignores = DEFAULT_IGNORE_PATTERNS.iter().map(|s| (*s).to_string());
+    let default_ignores = std::iter::once("/node_modules/".to_string());
     let ignores = options
         .test_path_ignore_patterns
         .as_deref()
@@ -154,7 +157,7 @@ fn build_exclude_globs(
     let ordered_test_match = compile_ordered_test_match(
         scope.effective_root_dir,
         options.test_match.as_deref(),
-        options.test_match_has_dynamic,
+        options.test_match_has_dynamic || options.test_regex_has_dynamic,
         &mut compiler.warnings,
         &compiler.path,
     );

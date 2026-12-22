@@ -106,6 +106,7 @@ fn full_snapshot_fills_the_read_only_model() {
         vec![CatalogUnique {
             name: "accounts_display_name_key".to_string(),
             columns: vec!["display_name".to_string()],
+            definition: None,
         }]
     );
     super::order::assert_account_indexes(accounts);
@@ -159,4 +160,87 @@ fn full_snapshot_fills_the_read_only_model() {
     );
 
     super::declared_returns::assert_related_objects(&catalog);
+}
+
+#[test]
+fn complete_catalog_loads_unique_definitions_and_policy_details() {
+    use crate::{CatalogPolicyDetails, PolicyCommand};
+    use std::collections::BTreeMap;
+
+    let catalog = load_fixture("unique-and-policy-details.json").unwrap();
+    let accounts = catalog.table("accounts").unwrap();
+    assert_eq!(
+        accounts.unique_constraints,
+        vec![
+            CatalogUnique {
+                name: "accounts_code_key".to_string(),
+                columns: vec!["code".to_string()],
+                definition: Some("UNIQUE (code) DEFERRABLE INITIALLY DEFERRED".to_string()),
+            },
+            CatalogUnique {
+                name: "accounts_email_key".to_string(),
+                columns: vec!["email".to_string()],
+                definition: Some("UNIQUE (email)".to_string()),
+            },
+        ]
+    );
+
+    let rls = catalog.relation_row_security("accounts").unwrap();
+    assert!(rls.enabled && rls.forced);
+    assert_eq!(rls.policies["\"Mixed.Policy\""], PolicyCommand::Update);
+    assert_eq!(rls.policies["omitted_predicates"], PolicyCommand::All);
+    assert_eq!(rls.policies["public_select"], PolicyCommand::Select);
+    let details = rls.policy_details.as_ref().unwrap();
+    assert_eq!(
+        details["\"Mixed.Policy\""],
+        CatalogPolicyDetails {
+            roles: vec!["AppWriter".to_string(), "app_reader".to_string()],
+            using: Some("(id > 0)".to_string()),
+            with_check: Some("(id > 10)".to_string()),
+        }
+    );
+    assert_eq!(
+        details["omitted_predicates"],
+        CatalogPolicyDetails {
+            roles: vec!["app_reader".to_string()],
+            using: None,
+            with_check: None,
+        }
+    );
+    assert_eq!(
+        details["public_select"],
+        CatalogPolicyDetails {
+            roles: vec!["public".to_string()],
+            using: Some("(id > 0)".to_string()),
+            with_check: None,
+        }
+    );
+
+    let plain = catalog.relation_row_security("plain_items").unwrap();
+    assert!(!plain.enabled && !plain.forced);
+    assert!(plain.policies.is_empty());
+    assert_eq!(plain.policy_details, Some(BTreeMap::new()));
+}
+
+#[test]
+fn legacy_catalog_without_unique_definition_or_policy_details_leaves_them_unknown() {
+    use crate::PolicyCommand;
+
+    let catalog = load_fixture("unique-and-policy-details-legacy.json").unwrap();
+    let accounts = catalog.table("accounts").unwrap();
+    assert_eq!(
+        accounts.unique_constraints,
+        vec![CatalogUnique {
+            name: "accounts_email_key".to_string(),
+            columns: vec!["email".to_string()],
+            definition: None,
+        }]
+    );
+    let rls = catalog.relation_row_security("accounts").unwrap();
+    assert!(rls.enabled && !rls.forced);
+    assert_eq!(rls.policies["public_select"], PolicyCommand::Select);
+    assert!(
+        rls.policy_details.is_none(),
+        "missing policyDetails must load as None (unknown), never Some(empty)"
+    );
 }

@@ -1,4 +1,12 @@
-const { assert, test, readFileSync, join, packageRoot } = require("./context");
+const {
+  assert,
+  test,
+  readFileSync,
+  join,
+  packageRoot,
+  repositoryRoot,
+  assertFixturesCompile,
+} = require("./context");
 
 test("generated catalog declarations type extensions, collation, key definitions and INCLUDE columns", () => {
   const types = readFileSync(join(packageRoot, "postgres-catalog-types.d.ts"), "utf8");
@@ -17,10 +25,18 @@ test("generated catalog declarations type extensions, collation, key definitions
     /export interface PostgresCatalogIndex \{[^}]*includedColumns\?: string\[\];/,
   );
   assert.match(types, /primaryKey: \{ columns: string\[\]; definition\?: string \} \| null;/);
+  assert.match(
+    types,
+    /export interface PostgresCatalogUniqueConstraint \{[^}]*columns: string\[\];/,
+  );
+  assert.match(
+    types,
+    /export interface PostgresCompleteCatalogUniqueConstraint extends PostgresCatalogUniqueConstraint \{[^}]*definition\?: string;/,
+  );
   assert.match(types, /export interface PostgresCatalogForeignKey \{[^}]*definition\?: string;/);
 });
 
-test("complete catalogs expose named row-security and policy command types", () => {
+test("complete catalogs expose named row-security, policy detail, and unique constraint types", () => {
   const types = readFileSync(join(packageRoot, "postgres-catalog-types.d.ts"), "utf8");
   assert.match(
     types,
@@ -28,13 +44,41 @@ test("complete catalogs expose named row-security and policy command types", () 
   );
   assert.match(
     types,
-    /export interface PostgresCatalogRowSecurity \{[^}]*enabled: boolean;[^}]*forced: boolean;[^}]*policies: Record<string, PostgresCatalogPolicyCommand>;/,
+    /export interface PostgresCatalogPolicyDetails \{[^}]*roles: string\[\];[^}]*using: string \| null;[^}]*withCheck: string \| null;/,
+  );
+  assert.match(
+    types,
+    /export interface PostgresCatalogRowSecurity \{[^}]*enabled: boolean;[^}]*forced: boolean;[^}]*policies: Record<string, PostgresCatalogPolicyCommand>;[^}]*policyDetails\?: Record<string, PostgresCatalogPolicyDetails>;/,
   );
   const ordering = types.match(/export interface PostgresCatalogTable \{[\s\S]*?\n\}/)?.[0];
-  const complete = types.match(/export interface PostgresCompleteCatalogTable [\s\S]*?\n\}/)?.[0];
+  const complete = types.match(/export interface PostgresCompleteCatalogTable[\s\S]*?\n\}/)?.[0];
   assert.ok(ordering);
+  assert.ok(complete);
   assert.doesNotMatch(ordering, /rowSecurity/);
+  assert.match(ordering, /uniqueConstraints: Record<string, PostgresCatalogUniqueConstraint>;/);
+  assert.match(
+    complete,
+    /uniqueConstraints: Record<string, PostgresCompleteCatalogUniqueConstraint>;/,
+  );
   assert.match(complete, /rowSecurity\?: PostgresCatalogRowSecurity;/);
+});
+
+test("complete and ordering catalog fact types compile from the public package root", () => {
+  assertFixturesCompile(
+    [join(repositoryRoot, "fixtures/node-api/postgres-catalog-facts-types/catalog-facts.ts")],
+    (ts) => ({
+      strict: true,
+      skipLibCheck: true,
+      noEmit: true,
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
+      baseUrl: repositoryRoot,
+      paths: { "no-mistakes": ["packages/no-mistakes/index.d.ts"] },
+      ignoreDeprecations: "6.0",
+      types: [],
+    }),
+  );
 });
 
 test("generatePostgresCatalog Markdown options return a string", () => {

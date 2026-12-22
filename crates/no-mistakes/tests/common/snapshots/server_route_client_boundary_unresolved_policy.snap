@@ -1,0 +1,741 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "attribute_advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Api/Active/Items.cs",
+          "line": 2,
+          "message": "cannot verify server-route-client-boundary: unresolved C# route attribute at line 2. Qualify the attribute or import its MVC namespace.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "[HttpGet(\"/items\")]",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Api/DisableFile/Items.cs",
+          "line": 1,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableLine/Items.cs",
+          "line": 2,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "[HttpGet(\"/items\")] // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "attribute_disable_file": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Api/DisableLine/Items.cs",
+          "line": 2,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "[HttpGet(\"/items\")] // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "attribute_disable_line": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Api/DisableFile/Items.cs",
+          "line": 1,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "attribute_error": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Api/DisableFile/Items.cs",
+          "line": 1,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableLine/Items.cs",
+          "line": 2,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "[HttpGet(\"/items\")] // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Api/Active/Items.cs",
+          "line": 2,
+          "message": "cannot verify server-route-client-boundary: unresolved C# route attribute at line 2. Qualify the attribute or import its MVC namespace.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "[HttpGet(\"/items\")]",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "attribute_ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Api/DisableFile/Items.cs",
+          "line": 1,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableLine/Items.cs",
+          "line": 2,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "[HttpGet(\"/items\")] // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "client_advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Api/Active/Handler.cs",
+          "line": 5,
+          "message": "cannot verify server-route-client-boundary: unresolved C# HTTP client at line 5. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "other.client.GetAsync(url);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Api/DisableFile/Handler.cs",
+          "line": 1,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableLine/Handler.cs",
+          "line": 5,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "other.client.GetAsync(url); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "client_disable_file": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Api/DisableLine/Handler.cs",
+          "line": 5,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "other.client.GetAsync(url); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "client_disable_line": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Api/DisableFile/Handler.cs",
+          "line": 1,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "client_error": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Api/DisableFile/Handler.cs",
+          "line": 1,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableLine/Handler.cs",
+          "line": 5,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "other.client.GetAsync(url); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Api/Active/Handler.cs",
+          "line": 5,
+          "message": "cannot verify server-route-client-boundary: unresolved C# HTTP client at line 5. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "other.client.GetAsync(url);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "client_ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Api/DisableFile/Handler.cs",
+          "line": 1,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableLine/Handler.cs",
+          "line": 5,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "other.client.GetAsync(url); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "possible_advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Api/Active/Client.cs",
+          "line": 4,
+          "message": "cannot verify server-route-client-boundary: HTTP client at line 4 in a possible route folder. Give the router an explicit type or qualify the route attribute. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "client.GetAsync(url);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Api/DisableFile/Client.cs",
+          "line": 1,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableFile/Routes.cs",
+          "line": 3,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "App.MapGet(\"/items\", List); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableLine/Client.cs",
+          "line": 4,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "client.GetAsync(url); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableLine/Routes.cs",
+          "line": 3,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "App.MapGet(\"/items\", List); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "possible_disable_file": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Api/Active/Routes.cs",
+          "line": 3,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "App.MapGet(\"/items\", List); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableLine/Client.cs",
+          "line": 4,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "client.GetAsync(url); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableLine/Routes.cs",
+          "line": 3,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "App.MapGet(\"/items\", List); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "possible_disable_line": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Api/Active/Routes.cs",
+          "line": 3,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "App.MapGet(\"/items\", List); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableFile/Client.cs",
+          "line": 1,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableFile/Routes.cs",
+          "line": 3,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "App.MapGet(\"/items\", List); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "possible_error": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Api/DisableFile/Client.cs",
+          "line": 1,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableFile/Routes.cs",
+          "line": 3,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "App.MapGet(\"/items\", List); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableLine/Client.cs",
+          "line": 4,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "client.GetAsync(url); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableLine/Routes.cs",
+          "line": 3,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "App.MapGet(\"/items\", List); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Api/Active/Client.cs",
+          "line": 4,
+          "message": "cannot verify server-route-client-boundary: HTTP client at line 4 in a possible route folder. Give the router an explicit type or qualify the route attribute. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "client.GetAsync(url);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "possible_ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Api/Active/Routes.cs",
+          "line": 3,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "App.MapGet(\"/items\", List); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableFile/Client.cs",
+          "line": 1,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableFile/Routes.cs",
+          "line": 3,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "App.MapGet(\"/items\", List); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableLine/Client.cs",
+          "line": 4,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "client.GetAsync(url); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableLine/Routes.cs",
+          "line": 3,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "App.MapGet(\"/items\", List); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "route_advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Api/Active/Endpoints.cs",
+          "line": 3,
+          "message": "cannot verify server-route-client-boundary: unresolved C# route receiver 'App' at line 3. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "App.MapGet(\"/items\", List);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Api/DisableFile/Endpoints.cs",
+          "line": 1,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableLine/Endpoints.cs",
+          "line": 3,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "App.MapGet(\"/items\", List); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "route_disable_file": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Api/DisableLine/Endpoints.cs",
+          "line": 3,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "App.MapGet(\"/items\", List); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "route_disable_line": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Api/DisableFile/Endpoints.cs",
+          "line": 1,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "route_error": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "Api/DisableFile/Endpoints.cs",
+          "line": 1,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableLine/Endpoints.cs",
+          "line": 3,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "App.MapGet(\"/items\", List); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Api/Active/Endpoints.cs",
+          "line": 3,
+          "message": "cannot verify server-route-client-boundary: unresolved C# route receiver 'App' at line 3. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "App.MapGet(\"/items\", List);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "route_ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "Api/DisableFile/Endpoints.cs",
+          "line": 1,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        },
+        {
+          "file": "Api/DisableLine/Endpoints.cs",
+          "line": 3,
+          "message": "directive for `server-route-client-boundary` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "App.MapGet(\"/items\", List); // no-mistakes-disable-line server-route-client-boundary",
+          "target": "server-route-client-boundary"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

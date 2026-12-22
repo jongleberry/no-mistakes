@@ -200,7 +200,9 @@ WITH RECURSIVE selected AS (
                    FROM constraints c
                    WHERE c.conrelid OPERATOR(pg_catalog.=) r.oid AND c.contype OPERATOR(pg_catalog.=) 'p'),
     'uniqueConstraints', COALESCE((SELECT pg_catalog.jsonb_object_agg(c.name,
-      pg_catalog.jsonb_build_object('columns', c.sql_columns)) FROM constraints c
+      pg_catalog.jsonb_build_object('columns', c.sql_columns)
+      OPERATOR(pg_catalog.||) CASE WHEN __COMPLETE__ THEN pg_catalog.jsonb_build_object('definition', c.definition)
+        ELSE '{}'::pg_catalog.jsonb END) FROM constraints c
       WHERE c.conrelid OPERATOR(pg_catalog.=) r.oid AND c.contype OPERATOR(pg_catalog.=) 'u'), '{}'::pg_catalog.jsonb),
     'indexes', (SELECT value FROM relation_indexes WHERE oid OPERATOR(pg_catalog.=) r.oid)
   ) OPERATOR(pg_catalog.||) CASE WHEN __COMPLETE__ THEN pg_catalog.jsonb_build_object(
@@ -213,6 +215,18 @@ WITH RECURSIVE selected AS (
         WHEN p.polcmd OPERATOR(pg_catalog.=) 'w' THEN 'update'
         WHEN p.polcmd OPERATOR(pg_catalog.=) 'd' THEN 'delete'
         ELSE 'all' END)
+        FROM pg_catalog.pg_policy p WHERE p.polrelid OPERATOR(pg_catalog.=) r.oid), '{}'::pg_catalog.jsonb),
+      'policyDetails', COALESCE((SELECT pg_catalog.jsonb_object_agg(pg_catalog.quote_ident(p.polname), pg_catalog.jsonb_build_object(
+        'roles', COALESCE((SELECT pg_catalog.jsonb_agg(role_name ORDER BY role_name)
+          FROM (
+            SELECT CASE WHEN u.role_oid OPERATOR(pg_catalog.=) 0::pg_catalog.oid THEN 'public'::pg_catalog.name
+              ELSE rol.rolname END AS role_name
+            FROM pg_catalog.unnest(p.polroles) AS u(role_oid)
+            LEFT JOIN pg_catalog.pg_roles rol ON rol.oid OPERATOR(pg_catalog.=) u.role_oid
+            WHERE u.role_oid OPERATOR(pg_catalog.=) 0::pg_catalog.oid OR rol.oid IS NOT NULL
+          ) policy_roles), '[]'::pg_catalog.jsonb),
+        'using', pg_catalog.pg_get_expr(p.polqual, p.polrelid),
+        'withCheck', pg_catalog.pg_get_expr(p.polwithcheck, p.polrelid)))
         FROM pg_catalog.pg_policy p WHERE p.polrelid OPERATOR(pg_catalog.=) r.oid), '{}'::pg_catalog.jsonb)),
     'hasDescendants', EXISTS (SELECT 1 FROM pg_catalog.pg_inherits i WHERE i.inhparent OPERATOR(pg_catalog.=) r.oid),
     'physicalPartition', CASE WHEN r.relkind OPERATOR(pg_catalog.=) 'p' THEN (

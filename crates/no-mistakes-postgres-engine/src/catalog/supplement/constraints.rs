@@ -51,7 +51,7 @@ pub(super) fn merge(
         &relation.unique_constraints,
         |key| &key.provenance,
         &relation.provenance,
-        |left, right, _| left == right,
+        |left, right, _| left.columns == right.columns,
         context,
     );
     compare_map(

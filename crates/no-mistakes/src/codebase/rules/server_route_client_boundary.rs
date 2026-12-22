@@ -27,6 +27,7 @@ pub(crate) fn extract_program(
         has_server_route_shape: ast::has_server_like_route_call_from_program(path, source, program),
         client_call_lines: ast::client_call_lines_from_program(source, program),
         disabled: has_disable_file_comment(source, RULE_ID),
+        ..Default::default()
     }
 }
 
@@ -52,7 +53,7 @@ pub(crate) fn diagnostics_with_facts_for_aggregate_and_session(
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
 ) -> Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics> {
     let root = crate::codebase::ts_resolver::normalize_path(root);
-    let native_paths = native::configured_native_paths(&root, config, shared.files(), Some(sources));
+    let (native_paths, owners) = native::configured_scope(&root, config, shared.files(), Some(sources));
     let mut facts = Vec::new();
     for path in shared.files() {
         let is_ts = crate::codebase::dependencies::extract::is_indexable(path);
@@ -81,6 +82,7 @@ pub(crate) fn diagnostics_with_facts_for_aggregate_and_session(
     }
     check_items(
         CheckContext {
+            owners: &owners,
             session,
             root: &root,
             config,

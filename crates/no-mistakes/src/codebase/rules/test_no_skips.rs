@@ -9,6 +9,7 @@ pub use no_mistakes_rules_testing::test_no_skips::{
     is_native_source, scan_rust_facts, scan_source, Options, RustModuleContexts,
     RustModuleLoadError, RustModuleRootKind, RULE_ID,
 };
+use no_mistakes_rules_testing::test_no_skips::scan_rust_facts_partial;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
@@ -92,13 +93,21 @@ pub(super) fn check_prepared(
                                 format!("failed to parse Rust file: {msg}")
                             }
                         })
-                        .and_then(|facts| {
-                            if let Some(result) =
+                        .map(|facts| {
+                            if let Some(findings) =
                                 contexts.scan(&file, path, &facts, &options, &mut gap)
                             {
-                                return result;
+                                return findings;
                             }
-                            scan_rust_facts(&file, path, &facts, &options, root_kind, &mut loader())
+                            scan_rust_facts_partial(
+                                &file,
+                                path,
+                                &facts,
+                                &options,
+                                root_kind,
+                                &mut loader(),
+                                &mut gap,
+                            )
                         })
                 } else {
                     sources

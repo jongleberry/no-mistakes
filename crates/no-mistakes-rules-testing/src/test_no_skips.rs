@@ -91,8 +91,24 @@ pub fn scan_rust_facts(
     root_kind: RustModuleRootKind,
     load_facts: RustModuleFactsLoader<'_>,
 ) -> Result<Vec<RuleFinding>, String> {
-    let raw = rust::scan_facts(display, path, facts, root_kind, load_facts)?;
-    Ok(filter_findings(raw, options))
+    let mut gap = None;
+    let findings = scan_rust_facts_partial(
+        display, path, facts, options, root_kind, load_facts, &mut gap,
+    );
+    gap.map_or(Ok(findings), Err)
+}
+
+pub fn scan_rust_facts_partial(
+    display: &str,
+    path: &Path,
+    facts: &RustFileFacts,
+    options: &Options,
+    root_kind: RustModuleRootKind,
+    load_facts: RustModuleFactsLoader<'_>,
+    gap: &mut Option<String>,
+) -> Vec<RuleFinding> {
+    let raw = rust::scan_facts(display, path, facts, root_kind, load_facts, gap);
+    filter_findings(raw, options)
 }
 
 fn filter_findings(raw: Vec<(AllowKind, RuleFinding)>, options: &Options) -> Vec<RuleFinding> {
@@ -101,6 +117,9 @@ fn filter_findings(raw: Vec<(AllowKind, RuleFinding)>, options: &Options) -> Vec
         .map(|(_, finding)| finding)
         .collect()
 }
+
+#[cfg(test)]
+mod tests;
 
 pub(super) fn make_finding(
     display: &str,

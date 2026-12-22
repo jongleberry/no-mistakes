@@ -61,16 +61,14 @@ impl RustModuleContexts {
         facts: &RustFileFacts,
         options: &Options,
         gap: &mut Option<String>,
-    ) -> Option<Result<Vec<RuleFinding>, String>> {
+    ) -> Option<Vec<RuleFinding>> {
         let contexts: Vec<_> = self
             .files
             .get(path)?
             .iter()
             .map(|(target, prefix)| (&self.targets[*target], prefix.as_slice()))
             .collect();
-        Some(
-            scan_in_modules(display, facts, &contexts, gap)
-                .map(|raw| filter_findings(raw, options)),
-        )
+        let raw = scan_in_modules(display, facts, &contexts, gap);
+        Some(filter_findings(raw, options))
     }
 }

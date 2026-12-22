@@ -259,6 +259,9 @@ steps:
 - A selected workflow or action file that cannot be read produces a diagnostic
   at line 1. Invalid YAML produces a diagnostic at the parser's error location
   when available.
+- If a test (`[[ ]]`), arithmetic expression (`(( ))`), or arithmetic loop
+  header (`for (( ... ))`) does not parse as Bash, the rule reports
+  "contains an unrecognized Bash expression".
 - Nested command substitutions and literal shell scripts share a four-level limit.
   When the next body would exceed the limit, the rule reports at that
   substitution or script operand. Shallower commands and siblings continue to

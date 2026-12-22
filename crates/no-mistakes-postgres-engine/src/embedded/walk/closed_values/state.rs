@@ -33,12 +33,13 @@ impl ScopeVisitor<'_> {
             .get(index)
             .and_then(|frame| frame.get(name))
             .is_some_and(|arms| {
-                arms.iter().any(|arm| {
-                    matches!(arm.node, Node::Object(_))
-                        && arm
-                            .choices
-                            .iter()
-                            .any(|(choice, _)| choice & super::HELPER_OBJECT_CHOICE != 0)
+                arms.iter().any(|arm| match &arm.node {
+                    Node::ImportedRecord(_) => true,
+                    Node::Object(_) => arm
+                        .choices
+                        .iter()
+                        .any(|(choice, _)| choice & super::HELPER_OBJECT_CHOICE != 0),
+                    _ => false,
                 })
             });
         let alias = self
@@ -142,8 +143,6 @@ impl ScopeVisitor<'_> {
             frame.insert(name.to_string(), arms);
         }
     }
-}
-impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn exempt_closed_assertion(&mut self, call: &CallExpression<'_>) {
         let Expression::Identifier(id) = unwrap_ts_wrappers(&call.callee) else {
             return;
@@ -172,7 +171,8 @@ impl ScopeVisitor<'_> {
                 if self
                     .literal_objects
                     .closed
-                    .has(&self.scopes, id.name.as_str()) =>
+                    .has(&self.scopes, id.name.as_str())
+                    || super::imported_record::is_import_binding(self, id.name.as_str()) =>
             {
                 self.exempt_literal_read(init);
             }

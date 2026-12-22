@@ -72,6 +72,8 @@ fn embedded(calls: Vec<EmbeddedSqlCall>) -> crate::EmbeddedSqlFileFacts {
         forwarded_sql_slots: Default::default(),
         exported_helpers: Default::default(),
         exported_constants: Default::default(),
+        exported_const_records: Default::default(),
+        imported_record_escapes: Vec::new(),
         exported_programs: Default::default(),
         pending_imported: Vec::new(),
         imported_call_lines: Default::default(),

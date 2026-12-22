@@ -32,6 +32,7 @@ mod fixture;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod followup_tests;
 mod frozen_return;
+pub(in crate::embedded::walk) mod imported_record;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod member_ownership_tests;
 mod members;
@@ -63,6 +64,7 @@ enum Node {
     Object(BTreeMap<String, Node>),
     Array(Vec<Node>),
     Set(Vec<Node>),
+    ImportedRecord(imported_record::Ref),
 }
 #[derive(Clone)]
 struct Arm {
@@ -127,6 +129,7 @@ fn lookup(visitor: &ScopeVisitor<'_>, name: &str) -> Option<Vec<Arm>> {
         .cloned()
 }
 pub(super) use relation::recover_relation;
+pub(in crate::embedded::walk) use relation::unwrap_const_preserving;
 pub(super) fn recover(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> Option<Vec<Recovered>> {
     if matches!(
         unwrap_ts_wrappers(expr),
@@ -150,12 +153,7 @@ fn materialize_arms(
     }
     let mut result = Vec::new();
     for arm in arms {
-        let Node::Text(mut sql) = arm.node else {
-            return None;
-        };
-        if sql.contains('\0') || crate::embedded::helpers::sentinel::contains(&sql) {
-            return None;
-        }
+        let mut sql = imported_record::arm_sql(visitor, expr, &arm)?;
         if let Some(root) = arm.root {
             sql = visitor.closed_splice(root, sql)?;
         }

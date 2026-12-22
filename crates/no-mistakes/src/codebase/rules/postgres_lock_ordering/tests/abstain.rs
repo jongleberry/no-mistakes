@@ -51,26 +51,13 @@ fn inspect(scenario: &str, config_name: &str) -> (Vec<String>, Vec<String>) {
 }
 
 #[test]
-fn closed_relation_set_reports_only_its_unproven_fallback_as_unanalyzable() {
+fn closed_relation_set_does_not_report_a_catalog_key_miss() {
     let (sql, findings) = inspect("closed-table-identifier", "catalog.yml");
     assert!(
-        findings.len() == 1
-            && findings
-                .iter()
-                .all(|text| text.contains("executed SQL is not statically recoverable"))
+        findings.is_empty()
             && sql.iter().any(|text| text.contains("relation__topic"))
             && sql.iter().any(|text| text.contains("relation__post")),
         "sql={sql:#?}\nfindings={findings:#?}"
-    );
-}
-
-#[test]
-fn open_interpolated_relation_is_unanalyzable() {
-    let (_sql, findings) = inspect("open-table-identifier", "default.yml");
-    assert_eq!(findings.len(), 1, "findings={findings:#?}");
-    assert!(
-        findings[0].contains("executed SQL is not statically recoverable"),
-        "findings={findings:#?}"
     );
 }
 

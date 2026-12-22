@@ -98,9 +98,6 @@ fn judge(
     if locks.is_empty() {
         return SqlBranchJudgment::abstain("unresolved-locking-select");
     }
-    if locks.iter().any(locks_interpolated_relation) {
-        return SqlBranchJudgment::abstain("open-interpolated-relation");
-    }
     let mut unknown = false;
     for lock in locks.iter().filter(|lock| {
         lock.has_multi_row_predicate
@@ -125,7 +122,9 @@ fn judge(
         let Some(catalog) = catalog else {
             return SqlBranchJudgment::abstain("missing-relation-catalog");
         };
-        if !orders_by_catalog_key(lock, catalog) {
+        if locks_interpolated_relation(lock) {
+            unknown = true;
+        } else if !orders_by_catalog_key(lock, catalog) {
             return SqlBranchJudgment::violation(false);
         }
     }

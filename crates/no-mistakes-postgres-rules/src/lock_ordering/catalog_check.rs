@@ -4,6 +4,9 @@ use no_mistakes_postgres_engine::SchemaCatalog;
 use no_mistakes_postgres_sql::LockingSelectMetadata;
 use std::collections::BTreeSet;
 
+/// Generated interpolation marker the embedded-SQL collector substitutes for `${...}`.
+const INTERPOLATION_MARKER: &str = "sql_placeholder_";
+
 /// Whether the lock touches at most one row of every locked table.
 ///
 /// A relation is single-row when some catalog unique key has every column pinned: by a
@@ -86,28 +89,38 @@ fn pinned_columns<'a>(lock: &'a LockingSelectMetadata, table: &str) -> &'a [Stri
     }
 }
 
-/// Whether a locked relation is exactly a recovered interpolation marker, so runtime
-/// text in relation position can alter the statement rather than name one catalog table.
+/// Whether a locked relation name comes from an interpolation, so no catalog entry can
+/// exist for it and the key-order message would only mislead.
 pub(super) fn locks_interpolated_relation(lock: &LockingSelectMetadata) -> bool {
-    lock.has_recovered_relation_placeholder
+    lock.tables.as_deref().is_some_and(|tables| {
+        tables
+            .iter()
+            .any(|table| table.starts_with(INTERPOLATION_MARKER))
+    })
 }
 
 /// Which catalog-key finding a set of unordered locks produces.
 pub(super) enum CatalogOrder {
+    Interpolated,
     Abstain,
     Canonical,
 }
 
 /// Placeholder and unknown relations are not evidence of a bad key order.
 ///
-/// A lock that also names a catalog relation keeps the canonical finding, so
-/// `FOR UPDATE OF a, missing` stays fail-closed.
+/// A recovered placeholder position still reports the interpolated-relation
+/// finding. A lock that also names a catalog relation keeps the canonical
+/// finding, so `FOR UPDATE OF a, missing` stays fail-closed.
 pub(super) fn catalog_order(
+    positions_recovered: bool,
     locks: &[&LockingSelectMetadata],
     catalog: &SchemaCatalog,
 ) -> CatalogOrder {
     if locks.is_empty() {
         return CatalogOrder::Abstain;
+    }
+    if positions_recovered && locks.iter().any(|lock| locks_interpolated_relation(lock)) {
+        return CatalogOrder::Interpolated;
     }
     if locks
         .iter()

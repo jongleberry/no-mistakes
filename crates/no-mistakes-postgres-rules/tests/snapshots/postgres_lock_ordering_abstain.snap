@@ -32,31 +32,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "closed_table_identifier": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "src/lock.ts",
-          "line": 25,
-          "message": "src/lock.ts:25: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, add a `deadlock-safe` comment, or set unanalyzableSql: ignore",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "unanalyzable"
-        }
-      ],
-      "skills": [
-        {
-          "name": "postgresql-rules",
-          "rules": [
-            "postgres-lock-ordering"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   }

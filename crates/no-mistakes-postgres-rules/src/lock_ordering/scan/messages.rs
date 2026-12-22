@@ -1,3 +1,9 @@
+pub(super) fn interpolated_relation_message(file: &str, line: u32, directive: &str) -> String {
+    format!(
+        "{file}:{line}: multi-row FOR UPDATE locks a relation whose name is interpolated, so its schema-catalog key order cannot be checked; write the relation name literally, use SKIP LOCKED, or add a `{directive}` comment"
+    )
+}
+
 pub(super) fn canonical_order_message(file: &str, line: u32, directive: &str) -> String {
     format!(
         "{file}:{line}: multi-row FOR UPDATE ORDER BY must begin with a valid schema-catalog unique-key order; add the catalog key prefix, use SKIP LOCKED, or add a `{directive}` comment"

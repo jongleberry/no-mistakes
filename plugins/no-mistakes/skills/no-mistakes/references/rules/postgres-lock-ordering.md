@@ -74,13 +74,12 @@ Without it, SQL-only lock-order checks still run.
 [Optional schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
 
 A multi-row lock whose relations are all absent from that catalog does not
-fail the unique-key check. A closed set of names the catalog does not list is
-not evidence that the `ORDER BY` is wrong. Check each recovered name, and
-report only when a name the catalog does contain lacks the key order. A `FOR
-UPDATE OF` list that names both a catalog relation and an unknown relation
-still fails closed. An open generated placeholder in a locked relation is raw
-text rather than a proven identifier: because it can add, remove, or comment
-out ordering clauses, it follows the `unanalyzableSql` policy instead.
+fail the unique-key check. A placeholder or a closed set of names the catalog
+does not list is not evidence that the `ORDER BY` is wrong. Check each
+recovered name, and report only when a name the catalog does contain lacks
+the key order. A `FOR UPDATE OF` list that names both a catalog relation and
+an unknown relation still fails closed. A placeholder whose source position
+was recovered still reports the interpolated-relation finding.
 
 Counterexample: ``query(`SELECT * FROM t WHERE id = ANY($1) FOR UPDATE`)`` without `ORDER BY` or `SKIP LOCKED`. Unparseable `FOR UPDATE` SQL is a
 separate diagnostic so lock statements stay parseable.
@@ -222,21 +221,18 @@ rewritten into a `sql_placeholder_N`. Only the verified statement prefix before
 the fragment is published; joining a missing predicate to a later `AND` would
 fabricate invalid SQL. The complete pending template retains the suffix for
 successful helper recovery. An identifier hole stays a placeholder and retains
-the text after it. When that hole supplies a locked relation, the visible clause
-suffix is not proof because the raw hole text can rewrite or comment it out, so
-the `unanalyzableSql` policy applies. Otherwise the rule still checks visible
-`FOR UPDATE` clauses in the recovered prefix. Apart from open locked-relation
-holes, the default uncertainty finding applies only to dynamic calls without
-recovered text. Under `advise`, the unproven tail can also produce an advisory.
+the text after it. The rule still checks visible `FOR UPDATE` clauses in the
+recovered prefix. The default uncertainty finding applies only to dynamic
+calls without recovered text. Under `advise`, the unproven tail can also
+produce an advisory.
 
 Recovered SQL containing `FOR UPDATE` that fails to parse always produces an
 `unparseable` finding, including under `ignore` and `advise`. That SQL may hold
 a lock whose row order cannot be judged; hiding it would silently lose recall.
 Rewrite it as valid, statically recoverable SQL, or use a justified safe directive
 or suppression. Definite lock-order violations also remain findings under every
-policy. `ignore` only skips dynamic calls without recovered SQL and open
-locked-relation holes; it does not silence recovered lock SQL parse failures
-or definite violations in statically proven SQL.
+policy. `ignore` only skips dynamic calls without recovered SQL; it does not silence
+recovered lock SQL parse failures.
 
 ## Suppression
 

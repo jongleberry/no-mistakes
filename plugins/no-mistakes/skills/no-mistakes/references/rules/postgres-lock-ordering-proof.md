@@ -81,18 +81,12 @@ recovered, an unresolved builder) is reported with target
 cannot be checked.
 
 To stay conservative without flagging every dynamic read, dynamic SQL whose
-recovered text exists is otherwise handled as before: when it contains `FOR UPDATE` or
-`FOR NO KEY UPDATE` it gets the ordinary lock-ordering checks (value interpolations
-are binds), and when it contains no exclusive lock clause it is treated as
-non-locking. A lock clause appended only through an opaque tail is therefore not
-detected; keep lock clauses in the recovered SQL.
-
-The exception is a generated placeholder in a locked relation. That placeholder
-is raw interpolated text, not a proven identifier: it can add, remove, or comment
-out clauses such as `ORDER BY` or `SKIP LOCKED`. Because the visible clause
-suffix is not guaranteed, the rule applies the `unanalyzableSql` policy even
-though the surrounding text parses. Literal relations and closed identifier
-alternatives are still checked normally.
+recovered text exists is handled as before: when it contains `FOR UPDATE` or
+`FOR NO KEY UPDATE` it gets the ordinary lock-ordering checks (interpolations
+are binds or interpolated relation names), and when it contains no exclusive
+lock clause it is treated as non-locking. A lock clause appended only through an
+opaque tail is therefore not detected; keep lock clauses in the recovered SQL.
+Calls with recovered SQL never produce `unanalyzable` findings here.
 
 ```ts
 import { query } from "@example/db";
@@ -117,8 +111,9 @@ is not locked and does not change the locked table's `ORDER BY` key prefix. With
 an `OF` clause every `FROM` item is locked, so a derived relation still fails
 closed, as does an `OF` target that is a derived relation.
 
-An open relation name built by interpolation (`FROM ${table}`) cannot be looked
-up in the catalog. Because it is raw text rather than a proven identifier, it
-follows the `unanalyzableSql` policy described above instead of receiving the
-key-prefix message. When analysis proves a closed set of relation names, each
-literal alternative is checked independently.
+A relation name built by interpolation (`FROM ${table}`) cannot be looked up in the
+catalog. Instead of the key-prefix message, the rule reports a distinct
+"relation name is interpolated" diagnostic. It is suppressed the same way as other
+findings: the safe directive comment, `no-mistakes-disable-next-line`, or writing
+the relation name literally. The rule does not resolve `const` tuples or string
+unions into their members.

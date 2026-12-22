@@ -98,11 +98,10 @@ test("the merge-queue Rust matrix runs every partition before the required gate"
   const integrationShards = ci.jobs["rust-tests-merge-group-integration"];
   assert.equal(libBuild.needs, "changes");
   assert.equal(integrationBuild.needs, "changes");
-  assert.deepEqual(libShards.needs, ["changes", "rust-tests-merge-group-build", "rust-test-plan"]);
+  assert.deepEqual(libShards.needs, ["changes", "rust-tests-merge-group-build"]);
   assert.deepEqual(integrationShards.needs, [
     "changes",
     "rust-tests-merge-group-build-integration",
-    "rust-test-plan",
   ]);
   assert.equal(libShards.strategy["fail-fast"], false);
   assert.equal(integrationShards.strategy["fail-fast"], false);
@@ -167,22 +166,18 @@ test("the merge-queue Rust matrix runs every partition before the required gate"
     planJob.steps.at(-1).run,
     /\$EVENT_NAME" != pull_request && "\$EVENT_NAME" != merge_group/,
   );
-  assert.equal(
-    ci.jobs["rust-coverage-shards"].steps.find(({ name }) => name === "Run Rust tests for coverage")
-      .env.CARGO_TEST_PLAN_FILTER,
-    "${{ needs.rust-test-plan.outputs.lib-filter }}",
-  );
-  assert.equal(
-    ci.jobs["rust-coverage-shards-integration"].steps.find(
-      ({ name }) => name === "Run Rust tests for coverage",
-    ).env.CARGO_TEST_PLAN_FILTER,
-    "${{ needs.rust-test-plan.outputs.integration-filter }}",
-  );
-  assert.equal(libRun.env.CARGO_TEST_PLAN_FILTER, "${{ needs.rust-test-plan.outputs.lib-filter }}");
-  assert.equal(
-    intRun.env.CARGO_TEST_PLAN_FILTER,
-    "${{ needs.rust-test-plan.outputs.integration-filter }}",
-  );
+  // Shards run the full suite and never wait for the advisory plan.
+  for (const jobId of [
+    "rust-coverage-shards",
+    "rust-coverage-shards-integration",
+    "rust-tests-merge-group",
+    "rust-tests-merge-group-integration",
+  ]) {
+    assert.ok(!ci.jobs[jobId].needs.includes("rust-test-plan"), jobId);
+    for (const { env } of ci.jobs[jobId].steps) {
+      assert.equal(env?.CARGO_TEST_PLAN_FILTER, undefined, jobId);
+    }
+  }
 });
 
 const js = readWorkflow(path.join(import.meta.dirname, "../workflows/javascript-main.yml")).jobs;

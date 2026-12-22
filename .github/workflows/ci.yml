@@ -2703,7 +2703,7 @@ jobs:
   rust-coverage-shards:
     name: Rust coverage shard${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && ' lib' || '' }} (${{ matrix.shard }}/${{ strategy.job-total }})
     if: ${{ github.event_name == 'pull_request' }}
-    needs: [changes, rust-coverage-build, rust-test-plan]
+    needs: [changes, rust-coverage-build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -2742,7 +2742,6 @@ jobs:
           SHARD_TOTAL: ${{ strategy.job-total }}
           SHARD_INDEX: ${{ matrix.shard }}
           LLVM_PROFILE_FILE_NAME: no-mistakes-%9m.profraw
-          CARGO_TEST_PLAN_FILTER: ${{ needs.rust-test-plan.outputs.lib-filter }}
         run: node .github/scripts/rust-coverage-shards.mts shard target/coverage-bundle "$RUNNER_TEMP/rust-coverage-shard" "$SHARD_INDEX" "$SHARD_TOTAL"
       - name: Retain profiles and execution diagnostics
         if: ${{ always() }}
@@ -2759,7 +2758,7 @@ jobs:
   rust-coverage-shards-integration:
     name: Rust coverage shard integration (${{ matrix.shard }}/4)
     if: ${{ github.event_name == 'pull_request' }}
-    needs: [rust-coverage-build-integration, rust-test-plan]
+    needs: [rust-coverage-build-integration]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -2797,7 +2796,6 @@ jobs:
         env:
           SHARD_INDEX: ${{ matrix.shard }}
           LLVM_PROFILE_FILE_NAME: no-mistakes-%9m.profraw
-          CARGO_TEST_PLAN_FILTER: ${{ needs.rust-test-plan.outputs.integration-filter }}
         run: node .github/scripts/rust-coverage-shards.mts shard target/coverage-bundle "$RUNNER_TEMP/rust-coverage-shard" "$SHARD_INDEX" 4
       - name: Retain profiles and execution diagnostics
         if: ${{ always() }}
@@ -3308,7 +3306,7 @@ jobs:
 
   rust-tests-merge-group:
     name: Rust tests (lib, merge queue, ${{ matrix.shard }}/3)
-    needs: [changes, rust-tests-merge-group-build, rust-test-plan]
+    needs: [changes, rust-tests-merge-group-build]
     if: ${{ github.event_name != 'pull_request' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -3347,7 +3345,6 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target/merge-queue/target
           MERGE_QUEUE_GROUP: lib
-          CARGO_TEST_PLAN_FILTER: ${{ needs.rust-test-plan.outputs.lib-filter }}
         run: node .github/scripts/rust-merge-queue-shards.mts shard target/merge-queue-bundle ${{ matrix.shard }} 3
       - name: Diagnose Rust disk usage after failure
         if: ${{ failure() }}
@@ -3356,7 +3353,7 @@ jobs:
 
   rust-tests-merge-group-integration:
     name: Rust tests (integration, merge queue, ${{ matrix.shard }}/5)
-    needs: [changes, rust-tests-merge-group-build-integration, rust-test-plan]
+    needs: [changes, rust-tests-merge-group-build-integration]
     if: ${{ github.event_name != 'pull_request' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -3395,7 +3392,6 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target/merge-queue/target
           MERGE_QUEUE_GROUP: integration
-          CARGO_TEST_PLAN_FILTER: ${{ needs.rust-test-plan.outputs.integration-filter }}
         run: node .github/scripts/rust-merge-queue-shards.mts shard target/merge-queue-bundle ${{ matrix.shard }} 5
       - name: Diagnose Rust disk usage after failure
         if: ${{ failure() }}

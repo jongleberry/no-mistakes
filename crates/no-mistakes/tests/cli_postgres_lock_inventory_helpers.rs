@@ -163,7 +163,7 @@ fn executor_option_properties_helpers_preserve_call_site_locks() {
     );
     let report = run_inventory(&root);
     assert!(report.unanalyzed.is_empty(), "{:?}", report.unanalyzed);
-    // Main assigned #6 here before the excluded helper at line 32 was resolved.
+    // A reviewed site's key must not shift when an excluded helper call also resolves.
     assert_eq!(
         report.sites.iter().find(|s| s.line == 34).unwrap().key,
         "fb1151539f87668a2082b07174077e2e#6"
@@ -313,4 +313,27 @@ fn namespace_and_options_read_twins_are_clean_and_rest_is_unknown() {
         report.unanalyzed.iter().map(|s| s.line).collect::<Vec<_>>(),
         [22]
     );
+}
+
+#[test]
+fn proven_member_executors_do_not_add_helper_gaps() {
+    let root = rules_path(
+        "postgres-lock-inventory",
+        "fixture",
+        "executor-helper-members",
+    );
+    for config in [".no-mistakes.yml", "members.yml"] {
+        let report = run_config(&root, config);
+        assert_eq!(report.sites.len(), 1);
+        assert_eq!(report.sites[0].line, 16);
+        assert_eq!(report.sites[0].key, "fb1151539f87668a2082b07174077e2e#1");
+        assert_eq!(
+            report
+                .unanalyzed
+                .iter()
+                .map(|gap| (gap.file.as_str(), gap.line))
+                .collect::<Vec<_>>(),
+            [("src/app.ts", 19), ("src/app.ts", 20), ("src/app.ts", 21)]
+        );
+    }
 }

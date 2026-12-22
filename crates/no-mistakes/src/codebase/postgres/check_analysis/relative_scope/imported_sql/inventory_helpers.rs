@@ -4,7 +4,9 @@ use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::postgres::embedded::walk::inventory_helpers::{
     InventoryHelperCall, InventoryHelperInvocation,
 };
-use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlOptions};
+use crate::codebase::postgres::{
+    EmbeddedSqlCall, EmbeddedSqlFileFacts, EmbeddedSqlKind, EmbeddedSqlOptions,
+};
 use crate::codebase::ts_source::FileIdMap;
 use crate::fx::FxHashSet;
 use std::path::{Path, PathBuf};
@@ -56,26 +58,31 @@ fn collect_batches(
                 .chunk_by(|a, b| a.span == b.span)
             {
                 let span = chunk[0].span;
-                let has_proven_lock_helper = embedded.calls.iter().any(|call| {
-                    call.lock_helper_origin
-                        && call.execution_range == span
-                        && !call.is_unanalyzable()
-                });
+                let proven = proven_call(embedded, span).is_some();
                 batches.push(Batch {
                     path: path.clone(),
                     profile,
                     span,
-                    calls: if has_proven_lock_helper {
+                    calls: if proven {
                         Vec::new()
                     } else {
                         resolve_chunk(shared, path, options, chunk)
                     },
-                    covered: !has_proven_lock_helper,
+                    covered: !proven,
                 });
             }
         }
     }
     batches
+}
+
+// Use the executor analysis for every receiver spelling, including calls
+// inside a forwarding helper whose receiver cannot be resolved as a helper.
+fn proven_call(embedded: &EmbeddedSqlFileFacts, span: (u32, u32)) -> Option<&EmbeddedSqlCall> {
+    embedded
+        .calls
+        .iter()
+        .find(|call| call.execution_range == span && !call.is_unanalyzable())
 }
 
 fn resolve_chunk(

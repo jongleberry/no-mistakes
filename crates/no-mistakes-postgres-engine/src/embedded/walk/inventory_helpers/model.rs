@@ -62,7 +62,8 @@ pub enum InventoryEffect {
     },
     ForwardCall {
         origin: ExecutorOrigin,
-        callee: HelperCallee,
+        call_span: (u32, u32),
+        callee: Option<HelperCallee>,
         target_slot: ExecutorSlot,
         /// True when an options-object parameter was forwarded whole, so an
         /// incoming `OptionProperty(_, prop)` keeps `prop` at `target_arg`.
@@ -117,7 +118,7 @@ impl InventoryEffect {
                 fallback_sql: fallback_sql.as_deref(),
             },
             Self::ForwardCall {
-                callee,
+                callee: Some(callee),
                 target_slot: ExecutorSlot::Positional(target_idx),
                 passthrough_options: true,
                 ..
@@ -134,7 +135,7 @@ impl InventoryEffect {
                 }
             }
             Self::ForwardCall {
-                callee,
+                callee: Some(callee),
                 target_slot,
                 ..
             } if origin_matches_slot(origin, slot) => EffectResolution::ForwardCall {

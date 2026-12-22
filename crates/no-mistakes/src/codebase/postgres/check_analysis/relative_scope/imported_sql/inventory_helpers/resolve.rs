@@ -1,6 +1,7 @@
 use super::super::program::Shared;
 use crate::codebase::postgres::embedded::walk::inventory_helpers::{
-    EffectResolution, ExecutorSlot, HelperCallee, InventoryHelper, InventoryHelperCall,
+    EffectResolution, ExecutorSlot, HelperCallee, InventoryEffect, InventoryHelper,
+    InventoryHelperCall,
 };
 use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlOptions};
 use crate::fx::FxHashSet;
@@ -106,7 +107,23 @@ fn lookup_helper(
         HelperKey::Top(name) => embedded.inventory_helpers.top_level.get(name)?,
         HelperKey::Scoped(start) => embedded.inventory_helpers.scoped.get(start)?,
     };
-    Some((target_path, key, helper.clone()))
+    let mut helper = helper.clone();
+    for effect in &mut helper.effects {
+        if let InventoryEffect::ForwardCall {
+            origin, call_span, ..
+        } = effect
+        {
+            if super::proven_call(embedded, *call_span).is_some_and(|call| !call.lock_helper_origin)
+            {
+                *effect = InventoryEffect::DirectSql {
+                    origin: origin.clone(),
+                    call_span: *call_span,
+                    fallback_sql: None,
+                };
+            }
+        }
+    }
+    Some((target_path, key, helper))
 }
 
 fn record_direct_sql(

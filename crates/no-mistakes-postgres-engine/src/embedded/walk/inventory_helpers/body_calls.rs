@@ -46,23 +46,22 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpressi
         };
         if let Some(tracked) = resolve_tracked_expr(walker, expr) {
             if !saw_spread && !call.optional {
-                if let Some(target_callee) = callee.clone() {
-                    let passthrough_options = matches!(tracked.origin, ExecutorOrigin::Param(_))
-                        && !tracked.callable_only;
-                    walker.helper.effects.push(InventoryEffect::ForwardCall {
-                        origin: tracked.origin,
-                        callee: target_callee,
-                        target_slot: ExecutorSlot::Positional(index),
-                        passthrough_options,
-                    });
-                    continue;
-                }
+                let passthrough_options =
+                    matches!(tracked.origin, ExecutorOrigin::Param(_)) && !tracked.callable_only;
+                walker.helper.effects.push(InventoryEffect::ForwardCall {
+                    origin: tracked.origin,
+                    call_span: (call.span.start, call.span.end),
+                    callee: callee.clone(),
+                    target_slot: ExecutorSlot::Positional(index),
+                    passthrough_options,
+                });
+                continue;
             }
             walker.mark_unresolved(tracked.origin);
             continue;
         }
         if let Expression::ObjectExpression(obj) = unwrap_ts_wrappers(expr) {
-            walk_options_object(walker, obj, index, saw_spread, call.optional, &callee);
+            walk_options_object(walker, obj, index, saw_spread, call, &callee);
             continue;
         }
         walker.visit_expression(expr);

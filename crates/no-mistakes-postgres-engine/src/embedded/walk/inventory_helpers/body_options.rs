@@ -101,7 +101,7 @@ pub(super) fn walk_options_object<'a>(
     obj: &ObjectExpression<'a>,
     arg_index: usize,
     saw_spread: bool,
-    optional: bool,
+    call: &CallExpression<'a>,
     callee: &Option<HelperCallee>,
 ) {
     for prop in &obj.properties {
@@ -112,11 +112,12 @@ pub(super) fn walk_options_object<'a>(
                     .static_name()
                     .filter(|_| !prop.key.is_computed())
                     .and_then(|name| name.as_str().map(str::to_owned));
-                if !saw_spread && !optional {
-                    if let (Some(target_callee), Some(key)) = (callee.clone(), static_key) {
+                if !saw_spread && !call.optional {
+                    if let Some(key) = static_key {
                         walker.helper.effects.push(InventoryEffect::ForwardCall {
                             origin: tracked.origin,
-                            callee: target_callee,
+                            call_span: (call.span.start, call.span.end),
+                            callee: callee.clone(),
                             target_slot: ExecutorSlot::OptionProperty(arg_index, key),
                             passthrough_options: false,
                         });

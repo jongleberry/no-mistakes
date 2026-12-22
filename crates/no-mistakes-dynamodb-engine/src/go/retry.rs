@@ -54,31 +54,7 @@ fn sleep(stmt: Node<'_>, s: &str, time: Option<(&str, Option<&str>)>, n: Node<'_
         return false;
     };
     let Some(delay) = arg(c, 0) else { return false };
-    let duration = compact(delay, s);
-    let counter = super::bounds::counter(n, s);
-
-    ["Second", "Millisecond", "Microsecond", "Nanosecond"]
-        .iter()
-        .any(|unit| {
-            let suffix = format!("{pkg}.{unit}");
-            counter.is_some_and(|(id, max)| {
-                // Even the largest shift plus jitter must fit signed nanoseconds.
-                max <= 34
-                    && (duration == format!("{pkg}.Duration(1<<{id})*{suffix}")
-                        || duration == format!("{suffix}<<{id}")
-                        || rand.is_some_and(|r| {
-                            duration
-                                .strip_prefix(&format!("{pkg}.Duration(1<<{id}+{r}.Intn("))
-                                .and_then(|s| s.strip_suffix(&format!("))*{suffix}")))
-                                .and_then(|v| v.parse::<u16>().ok())
-                                .is_some_and(|v| v > 0)
-                        }))
-            }) || duration == suffix
-                || duration
-                    .strip_suffix(&format!("*{suffix}"))
-                    .and_then(|v| v.parse::<u32>().ok())
-                    .is_some_and(|n| n > 0)
-        })
+    super::delay::positive(delay, s, pkg, rand, super::bounds::counter(n, s))
 }
 
 fn prove(

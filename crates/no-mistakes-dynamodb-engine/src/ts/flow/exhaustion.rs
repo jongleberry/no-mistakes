@@ -3,18 +3,78 @@ use crate::{
     flow_index::{Binding, FlowIndex},
     native_retry::Path,
 };
-use oxc_ast::ast::{Expression, ForStatement, Statement};
+use oxc_ast::ast::{Expression, Statement};
 
 impl FlowIndex {
-    pub(super) fn record_exhaustion(&mut self, f: &ForStatement<'_>, tail: &[Statement<'_>]) {
-        let Some(scope) = self.loops.get(&(f.span.start as usize)) else {
+    // Keep enclosing continuations separate from the loop body. Reaching a
+    // lexical block boundary does not by itself discard the request.
+    pub(super) fn record_tails<'a, 'b>(
+        &mut self,
+        body: &'b [Statement<'a>],
+        outer: &mut Vec<&'b [Statement<'a>]>,
+    ) {
+        for (i, stmt) in body.iter().enumerate() {
+            outer.push(&body[i + 1..]);
+            self.record_nested(stmt, outer, body[..i].last());
+            outer.pop();
+        }
+    }
+
+    fn record_nested<'a, 'b>(
+        &mut self,
+        stmt: &'b Statement<'a>,
+        outer: &mut Vec<&'b [Statement<'a>]>,
+        prior: Option<&Statement<'_>>,
+    ) {
+        let (start, body, counter) = match stmt {
+            Statement::ForStatement(f) => (f.span.start, &f.body, super::delay::counter(f)),
+            Statement::WhileStatement(w) => (
+                w.span.start,
+                &w.body,
+                super::delay::while_counter(prior, &w.test),
+            ),
+            Statement::DoWhileStatement(w) => (
+                w.span.start,
+                &w.body,
+                super::delay::while_counter(prior, &w.test),
+            ),
+            Statement::LabeledStatement(l) => return self.record_nested(&l.body, outer, prior),
+            Statement::BlockStatement(b) => return self.record_tails(&b.body, outer),
+            Statement::IfStatement(i) => {
+                self.record_nested(&i.consequent, outer, None);
+                if let Some(a) = &i.alternate {
+                    self.record_nested(a, outer, None);
+                }
+                return;
+            }
+            Statement::TryStatement(t) => {
+                if let Some(b) = &t.finalizer {
+                    self.record_tails(&b.body, outer);
+                    outer.push(&b.body);
+                }
+                self.record_tails(&t.block.body, outer);
+                if let Some(c) = &t.handler {
+                    self.record_tails(&c.body.body, outer);
+                }
+                if t.finalizer.is_some() {
+                    outer.pop();
+                }
+                return;
+            }
+            _ => return,
+        };
+        let Some(scope) = self.loops.get(&(start as usize)) else {
             return;
         };
         if !scope.bounded {
             return;
         }
         let mut candidates = scope.writes.keys().filter(|r| {
-            self.request(&r.0) == **r && !matches!(scope.copies.get(*r), Some(Binding::Call(_)))
+            matches!(scope.copies.get(*r), Some(Binding::Subset(..)))
+                || scope
+                    .counted_update
+                    .as_ref()
+                    .is_some_and(|u| u.request == **r)
         });
         let Some(request) = candidates.next().cloned() else {
             return;
@@ -36,127 +96,68 @@ impl FlowIndex {
                 });
         let response = responses.next();
         let ambiguous = responses.next().is_some();
-        let path = if ambiguous || self.unknown_delay(f) {
-            Path::Uncertain
-        } else {
-            exhaustion(self, tail, &request.0, response)
-        };
-        if let Some(scope) = self.loops.get_mut(&(f.span.start as usize)) {
+        if ambiguous {
+            return;
+        }
+        let mut path = Path::Discard;
+        for tail in outer.iter().rev() {
+            if let Some(found) = exhaustion(self, tail, &request.0, response) {
+                path = found;
+                break;
+            }
+        }
+        if !matches!(path, Path::Discard) && self.unknown_delay(body, counter) {
+            path = Path::Uncertain;
+        }
+        if let Some(scope) = self.loops.get_mut(&(start as usize)) {
             scope.exhaustion = Some((request, path));
         }
     }
 }
 
-fn exhaustion(flow: &FlowIndex, tail: &[Statement<'_>], id: &str, response: Option<&str>) -> Path {
+fn exhaustion(
+    flow: &FlowIndex,
+    tail: &[Statement<'_>],
+    id: &str,
+    response: Option<&str>,
+) -> Option<Path> {
     for stmt in tail {
         match stmt {
             Statement::ReturnStatement(r) => {
-                return match r.argument.as_ref().map(unwrap_ast) {
+                return Some(match r.argument.as_ref().map(unwrap_ast) {
                     Some(Expression::Identifier(v))
                         if v.name == id || Some(v.name.as_str()) == response =>
                     {
                         Path::Return
                     }
                     None | Some(Expression::NullLiteral(_)) => Path::Discard,
-                    _ => Path::Uncertain,
-                }
+                    Some(Expression::CallExpression(_)) => Path::Uncertain,
+                    _ => Path::Preserve,
+                })
             }
-            Statement::ThrowStatement(_) => return Path::Checked,
+            Statement::ThrowStatement(_) => return Some(Path::Checked),
             Statement::IfStatement(i) if nonempty(flow, &i.test, id) => {
                 let body = match &i.consequent {
                     Statement::BlockStatement(b) => b.body.as_slice(),
                     s => std::slice::from_ref(s),
                 };
-                return match body {
+                return Some(match body {
                     [Statement::ThrowStatement(_)] => Path::Checked,
-                    [Statement::ReturnStatement(_)] => exhaustion(flow, body, id, response),
+                    [Statement::ReturnStatement(_)] => exhaustion(flow, body, id, response)?,
                     _ => Path::Uncertain,
-                };
+                });
             }
             Statement::VariableDeclaration(d)
                 if d.declarations
                     .iter()
                     .all(|v| v.init.as_ref().is_some_and(|e| e.is_literal())) => {}
-            _ => return Path::Uncertain,
+            Statement::ExpressionStatement(e) if matches!(unwrap_ast(&e.expression),Expression::CallExpression(c) if c.arguments.iter().any(|a| matches!(a.as_expression(),Some(Expression::Identifier(v)) if v.name == id || Some(v.name.as_str()) == response))) => {
+                return Some(Path::Uncertain)
+            }
+            _ => return Some(Path::Preserve),
         }
     }
-    Path::Discard
-}
-
-impl FlowIndex {
-    fn unknown_delay(&self, f: &ForStatement<'_>) -> bool {
-        let Statement::BlockStatement(body) = &f.body else {
-            return true;
-        };
-        body.body.iter().any(|stmt| {
-            let Statement::ExpressionStatement(e) = stmt else {
-                return false;
-            };
-            if !self.timers.awaited(&e.expression) {
-                return false;
-            }
-            let Expression::AwaitExpression(wait) = unwrap_ast(&e.expression) else {
-                return true;
-            };
-            let arg = match unwrap_ast(&wait.argument) {
-                Expression::CallExpression(c) => c.arguments.first(),
-                Expression::NewExpression(c) => c
-                    .arguments
-                    .first()
-                    .and_then(|a| a.as_expression())
-                    .and_then(|a| {
-                        let Expression::ArrowFunctionExpression(cb) = a else {
-                            return None;
-                        };
-                        let Expression::CallExpression(call) = cb.body.as_expression()? else {
-                            return None;
-                        };
-                        call.arguments.get(1)
-                    }),
-                _ => None,
-            };
-            !arg.and_then(|a| a.as_expression())
-                .is_some_and(|a| self.positive(a, f))
-        })
-    }
-
-    fn positive(&self, expr: &Expression<'_>, loop_stmt: &ForStatement<'_>) -> bool {
-        use oxc_ast::ast::ForStatementInit;
-        use oxc_syntax::operator::BinaryOperator;
-        match unwrap_ast(expr) {
-            Expression::NumericLiteral(number) => number.value > 0. && number.value.is_finite(),
-            Expression::BinaryExpression(binary)
-                if binary.operator == BinaryOperator::Exponential =>
-            {
-                let Some(ForStatementInit::VariableDeclaration(decl)) = &loop_stmt.init else {
-                    return false;
-                };
-                let [init] = decl.declarations.as_slice() else {
-                    return false;
-                };
-                let Some(id) = init.id.get_binding_identifier() else {
-                    return false;
-                };
-                matches!(&binary.left,Expression::NumericLiteral(number) if number.value==2.)
-                    && matches!(&binary.right,Expression::Identifier(i) if self.timers.declaration(i)==Some(id.span.start))
-                    && matches!(&init.init,Some(Expression::NumericLiteral(number)) if number.value==0.)
-                    && matches!(&loop_stmt.update,Some(Expression::UpdateExpression(u)) if u.argument.get_identifier_name()==Some(id.name.as_str()) && u.operator==oxc_syntax::operator::UpdateOperator::Increment)
-            }
-            Expression::BinaryExpression(binary) if binary.operator == BinaryOperator::Addition => {
-                let Expression::CallExpression(call) = unwrap_ast(&binary.right) else {
-                    return false;
-                };
-                let Expression::StaticMemberExpression(member) = unwrap_ast(&call.callee) else {
-                    return false;
-                };
-                call.arguments.is_empty()
-                    && member.property.name == "random"
-                    && matches!(&member.object,Expression::Identifier(i) if i.name=="Math" && self.timers.declaration(i).is_none())
-                    && self.positive(&binary.left, loop_stmt)
-            }
-            _ => false,
-        }
-    }
+    None
 }
 
 fn nonempty(flow: &FlowIndex, test: &Expression<'_>, id: &str) -> bool {

@@ -38,6 +38,9 @@ pub(super) fn leftovers(stmt: Node<'_>, s: &str, out: &str, field: &str) -> Opti
     match last.kind() {
         "break_statement" | "continue_statement" if only => Some(Path::Discard),
         "return_statement" => {
+            if children(last).next().is_none() && super::exhaustion::named_result(last, s, out) {
+                return Some(Path::Return);
+            }
             let values = children(last).flat_map(children);
             let mut empty = true;
             for v in values {
@@ -104,6 +107,13 @@ fn assigned(c: Node<'_>, s: &str, key: &str) -> Option<Path> {
             if let Some(path) = leftovers(next, s, out, &field) {
                 return Some(path);
             }
+        }
+        if straight
+            && next.kind() == "return_statement"
+            && children(next).next().is_none()
+            && super::exhaustion::named_result(next, s, out)
+        {
+            return Some(Path::Return);
         }
         if straight
             && next.kind() == "return_statement"

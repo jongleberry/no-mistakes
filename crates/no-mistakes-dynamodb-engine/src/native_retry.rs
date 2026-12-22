@@ -24,6 +24,7 @@ pub(crate) enum Path {
         delay: bool,
     },
     Uncertain,
+    Preserve,
 }
 
 impl Path {
@@ -33,6 +34,7 @@ impl Path {
             Self::Checked => (Batch::HandledOnlyUnprocessed, Retry::None),
             Self::Return => (Batch::ReturnedToCaller, Retry::None),
             Self::Full => (Batch::RetriedFullBatch, Retry::RetryingFullBatch),
+            Self::Preserve => return,
             Self::Uncertain => (Batch::Unknown, Retry::Unknown),
             Self::Subset {
                 bounded,
@@ -58,7 +60,7 @@ impl Path {
 pub(crate) fn subset(bounded: bool, delay: bool, exhaustion: impl FnOnce() -> Path) -> Path {
     let exhaustion = if bounded {
         match exhaustion() {
-            Path::Return | Path::Checked => None,
+            Path::Return | Path::Checked | Path::Preserve => None,
             Path::Discard => Some(Batch::Discarded),
             _ => Some(Batch::Unknown),
         }
@@ -70,4 +72,10 @@ pub(crate) fn subset(bounded: bool, delay: bool, exhaustion: impl FnOnce() -> Pa
         delay,
         exhaustion,
     }
+}
+
+// Some(false) is nonnegative and may be zero, None has no sign proof.
+pub(crate) fn combine(left: Option<bool>, right: Option<bool>, product: bool) -> Option<bool> {
+    let (a, b) = (left?, right?);
+    Some(if product { a && b } else { a || b })
 }

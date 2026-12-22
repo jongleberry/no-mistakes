@@ -114,6 +114,7 @@ impl Walker<'_> {
         self.walk_body(body, scope, false);
     }
     pub(super) fn scope_body(&mut self, body: &[Stmt], scope: &mut Scope) {
+        super::tails::record(body, &mut Vec::new(), &mut self.tails);
         self.walk_body(body, scope, true);
     }
     fn walk_body(&mut self, body: &[Stmt], scope: &mut Scope, whole_scope: bool) {
@@ -138,7 +139,12 @@ impl Walker<'_> {
                         if !f.orelse.is_empty() {
                             return Path::Uncertain;
                         }
-                        exhaustion(&body[index + 1..], pending, out, key, whole_scope)
+                        self.tails
+                            .get(&f.start().to_u32())
+                            .copied()
+                            .unwrap_or_else(|| {
+                                exhaustion(body[index + 1..].iter(), pending, out, key, whole_scope)
+                            })
                     },
                 );
             }
@@ -148,7 +154,13 @@ impl Walker<'_> {
     }
 }
 
-fn exhaustion(tail: &[Stmt], pending: &str, out: &str, key: &str, whole: bool) -> Path {
+pub(super) fn exhaustion<'a>(
+    tail: impl Iterator<Item = &'a Stmt>,
+    pending: &str,
+    out: &str,
+    key: &str,
+    whole: bool,
+) -> Path {
     for stmt in tail {
         match stmt {
             Stmt::Return(r) => {
@@ -161,14 +173,15 @@ fn exhaustion(tail: &[Stmt], pending: &str, out: &str, key: &str, whole: bool) -
                     {
                         Path::Return
                     }
-                    _ => Path::Uncertain,
+                    Some(Expr::Call(_)) => Path::Uncertain,
+                    _ => Path::Preserve,
                 }
             }
             Stmt::Raise(_) => return Path::Checked,
             Stmt::If(i) if name(&i.test) == Some(pending) => return leftovers(i, pending, key),
             Stmt::If(i) if nonempty(i, out, key) => return leftovers(i, out, key),
             Stmt::Expr(_) | Stmt::Assign(_) => {}
-            _ => return Path::Uncertain,
+            _ => return Path::Preserve,
         }
         for id in [pending, out] {
             let mut reads = Reads { id, found: false };
@@ -181,6 +194,6 @@ fn exhaustion(tail: &[Stmt], pending: &str, out: &str, key: &str, whole: bool) -
     if whole {
         Path::Discard
     } else {
-        Path::Uncertain
+        Path::Preserve
     }
 }

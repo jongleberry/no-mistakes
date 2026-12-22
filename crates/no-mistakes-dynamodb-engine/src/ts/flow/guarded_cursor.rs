@@ -106,9 +106,7 @@ impl FlowIndex {
                     .checked_sub(2)
                     .and_then(|start| self.guarded_return_alias(&body[start..=index]));
                 self.visit_statement(stmt);
-                if let Statement::ForStatement(f) = stmt {
-                    self.record_exhaustion(f, &body[index + 1..]);
-                }
+
                 if let Some(alias) = alias {
                     self.returnable_cursor_aliases.remove(&alias);
                 }

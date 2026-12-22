@@ -52,3 +52,30 @@ fn python_branch_merges_preserve_uncertainty_about_jitter_and_clients() {
     let uncertain = extract("python-uncertain-bindings/dynamo_reported.py");
     assert!(!uncertain.unresolved_send_lines.is_empty());
 }
+
+#[test]
+fn bounded_retry_pairs_separate_delay_from_exhaustion() {
+    use no_mistakes_dynamodb_engine::facts::DynamoRetryState;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/retry-review");
+    for (file, count) in [("loops.ts", 16), ("loops.go", 12), ("loops.py", 10)] {
+        let path = root.join(file);
+        let source = std::fs::read_to_string(&path).unwrap();
+        let facts = extract_file_facts(&path, file, &source, &[]).unwrap();
+        assert_eq!(facts.operations.len(), count, "{file}");
+        for (index, op) in facts.operations.iter().enumerate() {
+            assert_eq!(
+                op.retry,
+                DynamoRetryState::BoundedWithBackoff,
+                "{file}:{}",
+                op.line
+            );
+            assert_eq!(
+                op.retry_exhaustion,
+                (index % 2 == 1).then_some(Batch::Discarded),
+                "{file}:{}",
+                op.line
+            );
+        }
+    }
+}

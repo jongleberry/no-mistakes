@@ -18,6 +18,7 @@ fn native_review_check_json_snapshot() {
     for name in [
         "native-review",
         "retry-exhaustion",
+        "retry-review",
         "native-unresolved",
         "native-outcomes",
         "go-item-policies",

@@ -1,4 +1,5 @@
 mod branches;
+mod delay;
 mod exception_responses;
 mod exhaustion;
 mod expressions;
@@ -26,17 +27,16 @@ impl<'a> Visit<'a> for FlowIndex {
     fn visit_function(&mut self, func: &Function<'a>, flags: oxc_syntax::scope::ScopeFlags) {
         self.response_scope(&func.params, |flow| walk::walk_function(flow, func, flags));
     }
-
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
         self.response_scope(&arrow.params, |flow| {
             walk::walk_arrow_function_expression(flow, arrow);
         });
     }
-
     fn visit_function_body(&mut self, body: &oxc_ast::ast::FunctionBody<'a>) {
         let outer = self.current.take();
         self.declare_body_vars(body);
         self.visit_guarded_statements(&body.statements);
+        self.record_tails(&body.statements, &mut Vec::new());
         self.current = outer;
     }
 

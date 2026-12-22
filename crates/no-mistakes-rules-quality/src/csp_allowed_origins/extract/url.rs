@@ -1,65 +1,78 @@
+mod prefix;
+
+use super::super::finite::{DeferredUrl, FiniteExpr};
 use super::super::{
     CollectedOrigins, CspDirective, OriginRef, ParsedOrigin, UnanalyzableReason, UnanalyzableRef,
 };
-use super::csp_strings::{eval_static_string, static_template_text};
+use super::scopes::{FiniteEval, LexicalScopes};
 use no_mistakes_ts_analysis::text::line_number;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{BinaryOperator, Expression};
+use oxc_ast::ast::Expression;
 use oxc_span::GetSpan;
-use std::borrow::Cow;
+
+pub(super) use prefix::is_global_or_bare;
+pub(in crate::csp_allowed_origins) use prefix::{
+    is_guaranteed_non_third_party_prefix, static_origin_prefix,
+};
 
 pub(super) fn record_url_expr(
     collected: &mut CollectedOrigins,
     source: &str,
     expr: &Expression<'_>,
     directive: CspDirective,
+    scopes: &LexicalScopes,
 ) {
-    match unwrap_ts_wrappers(expr) {
-        Expression::StringLiteral(lit) => {
-            record_static_url(
+    let span = expr.span().start;
+    match scopes.eval_finite_status(expr) {
+        FiniteEval::Finite(FiniteExpr::Values(values)) => {
+            record_static_urls(collected, source, span, directive, &values);
+            return;
+        }
+        FiniteEval::Finite(deferred) => {
+            collected.deferred_urls.push(DeferredUrl {
+                line: line_number(source, span),
+                directive,
+                expr: deferred,
+                prefix_only: false,
+            });
+            return;
+        }
+        FiniteEval::Overflow => {
+            record_unanalyzable(
                 collected,
                 source,
-                lit.span.start,
-                directive,
-                &no_mistakes_ts_facts::ast::js_literal(lit),
+                span,
+                UnanalyzableReason::DynamicUrl(directive),
             );
+            return;
         }
-        Expression::TemplateLiteral(tpl) => match static_template_text(tpl) {
-            Some(text) => record_static_url(collected, source, tpl.span.start, directive, &text),
-            None => {
-                let prefix = tpl
-                    .quasis
-                    .first()
-                    .filter(|q| q.value.cooked.is_some())
-                    .map(no_mistakes_ts_facts::ast::template_quasi_text);
-                record_prefix_or_dynamic(collected, source, tpl.span.start, directive, prefix);
-            }
-        },
-        Expression::ConditionalExpression(cond) => {
-            record_url_expr(collected, source, &cond.consequent, directive);
-            record_url_expr(collected, source, &cond.alternate, directive);
-        }
-        Expression::BinaryExpression(bin) if bin.operator == BinaryOperator::Addition => {
-            match eval_static_string(expr) {
-                Some(text) => {
-                    record_static_url(collected, source, bin.span.start, directive, &text);
-                }
-                None => record_prefix_or_dynamic(
-                    collected,
-                    source,
-                    bin.span.start,
-                    directive,
-                    eval_static_string(&bin.left),
-                ),
-            }
-        }
-        other => record_unanalyzable(
-            collected,
-            source,
-            other.span().start,
-            UnanalyzableReason::DynamicUrl(directive),
-        ),
+        FiniteEval::Unknown => {}
     }
+    if let Expression::ConditionalExpression(cond) = unwrap_ts_wrappers(expr) {
+        record_url_expr(collected, source, &cond.consequent, directive, scopes);
+        record_url_expr(collected, source, &cond.alternate, directive, scopes);
+        return;
+    }
+    if let Some(prefix) = prefix::finite_url_prefix(expr, scopes) {
+        match prefix {
+            FiniteExpr::Values(prefixes) => {
+                record_prefixes_or_dynamic(collected, source, span, directive, &prefixes);
+            }
+            deferred => collected.deferred_urls.push(DeferredUrl {
+                line: line_number(source, span),
+                directive,
+                expr: deferred,
+                prefix_only: true,
+            }),
+        }
+        return;
+    }
+    record_unanalyzable(
+        collected,
+        source,
+        span,
+        UnanalyzableReason::DynamicUrl(directive),
+    );
 }
 
 pub(super) fn record_static_url(
@@ -85,6 +98,36 @@ pub(super) fn record_static_url(
     }
 }
 
+fn record_static_urls(
+    collected: &mut CollectedOrigins,
+    source: &str,
+    span_start: u32,
+    directive: CspDirective,
+    urls: &[String],
+) {
+    let line = line_number(source, span_start);
+    let mut seen = Vec::new();
+    for url in urls {
+        if let Some(origin) = ParsedOrigin::parse(url) {
+            if !seen.contains(&origin) {
+                seen.push(origin.clone());
+                collected.refs.push(OriginRef {
+                    line,
+                    directive,
+                    origin,
+                });
+            }
+        } else if ParsedOrigin::is_network_like_url(url) {
+            record_unanalyzable(
+                collected,
+                source,
+                span_start,
+                UnanalyzableReason::UnparsedUrl(directive),
+            );
+        }
+    }
+}
+
 pub(super) fn record_unanalyzable(
     collected: &mut CollectedOrigins,
     source: &str,
@@ -97,77 +140,21 @@ pub(super) fn record_unanalyzable(
     });
 }
 
-fn record_prefix_or_dynamic(
+fn record_prefixes_or_dynamic(
     collected: &mut CollectedOrigins,
     source: &str,
     span: u32,
     dir: CspDirective,
-    prefix: Option<Cow<'_, str>>,
+    prefixes: &[String],
 ) {
-    if let Some(prefix) = prefix {
-        if let Some(origin_url) = static_origin_prefix(&prefix) {
-            record_static_url(collected, source, span, dir, &origin_url);
+    let mut urls = Vec::new();
+    for prefix in prefixes {
+        if let Some(origin_url) = static_origin_prefix(prefix) {
+            urls.push(origin_url);
+        } else if !is_guaranteed_non_third_party_prefix(prefix) {
+            record_unanalyzable(collected, source, span, UnanalyzableReason::DynamicUrl(dir));
             return;
         }
-        if is_guaranteed_non_third_party_prefix(&prefix) {
-            return;
-        }
     }
-    record_unanalyzable(collected, source, span, UnanalyzableReason::DynamicUrl(dir));
-}
-
-fn static_origin_prefix(prefix: &str) -> Option<String> {
-    let trimmed = prefix.trim_start();
-    let after_scheme = if let Some(rest) = trimmed.strip_prefix("//") {
-        rest
-    } else {
-        let (scheme, rest) = trimmed.split_once("://")?;
-        if !matches!(
-            scheme.to_ascii_lowercase().as_str(),
-            "http" | "https" | "ws" | "wss"
-        ) {
-            return None;
-        }
-        rest
-    };
-    after_scheme
-        .contains(['/', '?', '#'])
-        .then(|| trimmed.to_owned())
-}
-
-fn is_guaranteed_non_third_party_prefix(prefix: &str) -> bool {
-    let trimmed = prefix.trim_start();
-    if (trimmed.starts_with('/') && trimmed.len() >= 2 && !trimmed.starts_with("//"))
-        || trimmed.starts_with("./")
-        || trimmed.starts_with("../")
-        || trimmed.starts_with('?')
-        || trimmed.starts_with('#')
-    {
-        return true;
-    }
-    trimmed.split_once(':').is_some_and(|(scheme, _)| {
-        !scheme.is_empty()
-            && scheme
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'-' | b'.'))
-            && !matches!(
-                scheme.to_ascii_lowercase().as_str(),
-                "http" | "https" | "ws" | "wss"
-            )
-    })
-}
-
-pub(super) fn is_global_or_bare(callee: &Expression<'_>, names: &[&str]) -> bool {
-    match unwrap_ts_wrappers(callee) {
-        Expression::Identifier(id) => names.contains(&id.name.as_str()),
-        Expression::StaticMemberExpression(member) if !member.optional => {
-            names.contains(&member.property.name.as_str())
-                && matches!(
-                    unwrap_ts_wrappers(&member.object),
-                    Expression::Identifier(obj)
-                        if matches!(obj.name.as_str(), "window" | "globalThis" | "self")
-                )
-        }
-        _ => false,
-    }
+    record_static_urls(collected, source, span, dir, &urls);
 }

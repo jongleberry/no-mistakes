@@ -33,30 +33,9 @@ fn remove_shadowed_class_binding(class: &oxc_ast::ast::Class, bindings: &mut Rou
 }
 
 fn remove_shadowed_binding(pattern: &BindingPattern, bindings: &mut RouterBindings<'_>) {
-    match pattern {
-        BindingPattern::BindingIdentifier(id) => {
-            remove_shadowed_name(id.name.as_str(), bindings);
-        }
-        BindingPattern::ObjectPattern(obj) => {
-            for prop in &obj.properties {
-                remove_shadowed_binding(&prop.value, bindings);
-            }
-            if let Some(rest) = &obj.rest {
-                remove_shadowed_binding(&rest.argument, bindings);
-            }
-        }
-        BindingPattern::ArrayPattern(arr) => {
-            for element in arr.elements.iter().filter_map(|e| e.as_binding_pattern()) {
-                remove_shadowed_binding(element, bindings);
-            }
-            if let Some(rest) = &arr.rest {
-                remove_shadowed_binding(&rest.argument, bindings);
-            }
-        }
-        BindingPattern::AssignmentPattern(assign) => {
-            remove_shadowed_binding(&assign.left, bindings);
-        }
-    }
+    no_mistakes_ts_facts::ast::for_each_binding_name(pattern, &mut |name| {
+        remove_shadowed_name(name, bindings);
+    });
 }
 
 fn remove_shadowed_parameters(

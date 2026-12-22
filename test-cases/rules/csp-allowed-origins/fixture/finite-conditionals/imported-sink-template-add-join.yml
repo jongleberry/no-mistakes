@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: csp-allowed-origins
+    scope: repository
+    include:
+      - src/imported-policies.ts
+      - src/sink-page.tsx
+    options:
+      cspFiles:
+        - src/imported-sink-template-add-join.ts

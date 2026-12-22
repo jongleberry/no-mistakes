@@ -49,30 +49,9 @@ fn remove_shadowed_helper_name(name: &str, bindings: &mut RouteHelperBindings) {
 }
 
 fn remove_shadowed_helper_binding(pattern: &BindingPattern, bindings: &mut RouteHelperBindings) {
-    match pattern {
-        BindingPattern::BindingIdentifier(id) => {
-            remove_shadowed_helper_name(id.name.as_str(), bindings);
-        }
-        BindingPattern::ObjectPattern(obj) => {
-            for prop in &obj.properties {
-                remove_shadowed_helper_binding(&prop.value, bindings);
-            }
-            if let Some(rest) = &obj.rest {
-                remove_shadowed_helper_binding(&rest.argument, bindings);
-            }
-        }
-        BindingPattern::ArrayPattern(arr) => {
-            for element in arr.elements.iter().filter_map(|e| e.as_binding_pattern()) {
-                remove_shadowed_helper_binding(element, bindings);
-            }
-            if let Some(rest) = &arr.rest {
-                remove_shadowed_helper_binding(&rest.argument, bindings);
-            }
-        }
-        BindingPattern::AssignmentPattern(assign) => {
-            remove_shadowed_helper_binding(&assign.left, bindings);
-        }
-    }
+    no_mistakes_ts_facts::ast::for_each_binding_name(pattern, &mut |name| {
+        remove_shadowed_helper_name(name, bindings);
+    });
 }
 
 fn remove_shadowed_helper_parameters(

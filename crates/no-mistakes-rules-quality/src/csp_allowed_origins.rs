@@ -5,8 +5,10 @@ use no_mistakes_rule_kernel::paths::relative_slash_path;
 use no_mistakes_rule_kernel::source_access::RuleSources;
 use std::path::{Path, PathBuf};
 
+mod deferred_urls;
 mod extract;
 mod findings;
+mod finite;
 mod load;
 mod policy;
 
@@ -69,10 +71,20 @@ pub fn check_application(
             continue;
         }
         let origins = file_facts.origins;
-        append_origin_diagnostics(&mut diagnostics, &file, origins, &loaded, &app, &csp_label);
+        append_origin_diagnostics(
+            &mut diagnostics,
+            &file,
+            origins,
+            &loaded,
+            &app,
+            facts,
+            &csp_label,
+        );
     }
     Ok(diagnostics)
 }
 
 #[cfg(test)]
 mod findings_tests;
+#[cfg(test)]
+mod finite_tests;

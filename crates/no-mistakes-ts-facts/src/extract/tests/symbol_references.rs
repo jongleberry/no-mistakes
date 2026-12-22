@@ -125,13 +125,14 @@ fn fixture_catch_parameter_shadows_only_catch_block_references() {
     let ret = Parser::new(&allocator, &source, SourceType::ts()).parse();
 
     let facts = extract_import_facts_from_program(&ret.program);
-    let calls: Vec<_> = facts
-        .function_calls
-        .iter()
-        .filter(|call| call.caller.as_deref() == Some("run") && call.callee == "loaded")
-        .collect();
-
-    assert_eq!(calls.len(), 3);
+    assert_eq!(
+        facts
+            .function_calls
+            .iter()
+            .filter(|call| call.caller.as_deref() == Some("run") && call.callee == "loaded")
+            .count(),
+        3
+    );
 }
 
 #[test]
@@ -143,13 +144,14 @@ fn fixture_var_binding_shadows_outside_block_references() {
     let ret = Parser::new(&allocator, &source, SourceType::ts()).parse();
 
     let facts = extract_import_facts_from_program(&ret.program);
-    let calls: Vec<_> = facts
-        .function_calls
-        .iter()
-        .filter(|call| call.caller.as_deref() == Some("run") && call.callee == "loaded")
-        .collect();
-
-    assert_eq!(calls.len(), 1);
+    assert_eq!(
+        facts
+            .function_calls
+            .iter()
+            .filter(|call| call.caller.as_deref() == Some("run") && call.callee == "loaded")
+            .count(),
+        1
+    );
     assert!(!facts
         .symbol_references
         .iter()

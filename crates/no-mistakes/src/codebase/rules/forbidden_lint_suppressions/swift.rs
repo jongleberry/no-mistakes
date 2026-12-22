@@ -61,11 +61,10 @@ pub(super) fn collect(source: &str) -> (Vec<Suppression>, Option<String>) {
                 }
             }
             _ => {
+                let start = stack.len();
                 let mut cursor = node.walk();
-                let children: Vec<_> = node.children(&mut cursor).collect();
-                for child in children.into_iter().rev() {
-                    stack.push(child);
-                }
+                stack.extend(node.children(&mut cursor));
+                stack[start..].reverse();
             }
         }
     }

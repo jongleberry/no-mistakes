@@ -54,13 +54,12 @@ fn legacy_react_frontend_root_does_not_suppress_nextjs_route_fallback() {
         "--format",
         "json",
     ]);
-    let selected: Vec<&str> = plan["selected_tests"]
+    assert!(plan["selected_tests"]
         .as_array()
         .unwrap()
         .iter()
         .map(|test| test["test_file"].as_str().unwrap())
-        .collect();
-    assert!(selected.contains(&"e2e/users.spec.ts"), "{plan:#}");
+        .any(|file| file == "e2e/users.spec.ts"), "{plan:#}");
 }
 
 #[test]
@@ -81,13 +80,12 @@ fn dot_selector_roots_with_selector_include_keeps_components_and_bounds_inventor
         "--format",
         "json",
     ]);
-    let selected: Vec<&str> = plan["selected_tests"]
+    assert!(plan["selected_tests"]
         .as_array()
         .unwrap()
         .iter()
         .map(|test| test["test_file"].as_str().unwrap())
-        .collect();
-    assert!(selected.contains(&"e2e/save.spec.ts"), "{plan:#}");
+        .any(|file| file == "e2e/save.spec.ts"), "{plan:#}");
 
     let noise_plan = run_plan(&[
         "tests",
@@ -132,13 +130,12 @@ fn partially_bound_multi_app_playwright_keeps_default_app_routes_in_scope() {
         "--format",
         "json",
     ]);
-    let selected: Vec<&str> = plan["selected_tests"]
+    assert!(plan["selected_tests"]
         .as_array()
         .unwrap()
         .iter()
         .map(|test| test["test_file"].as_str().unwrap())
-        .collect();
-    assert!(selected.contains(&"e2e/admin.spec.ts"), "{plan:#}");
+        .any(|file| file == "e2e/admin.spec.ts"), "{plan:#}");
 }
 
 #[test]

@@ -41,12 +41,14 @@ fn mutation_table_arms_preserve_identity_locations_and_exists_star_policy() {
         .all(|select| !select.tables.iter().any(|table| table == "topics")));
     assert_eq!(facts.updates.len(), 4);
     assert_eq!(facts.deletes.len(), 4);
-    let writes: Vec<_> = facts
-        .bounds
-        .iter()
-        .filter(|fact| fact.target.is_some())
-        .collect();
-    assert_eq!(writes.len(), 8);
+    assert_eq!(
+        facts
+            .bounds
+            .iter()
+            .filter(|fact| fact.target.is_some())
+            .count(),
+        8
+    );
     let scalar_reads: Vec<_> = facts
         .bounds
         .iter()

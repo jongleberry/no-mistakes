@@ -30,6 +30,7 @@ granit-parser = "=3.1.0"
 no-mistakes-invocation.workspace = true
 no-mistakes-rule-kernel.workspace = true
 no-mistakes-workflow-topology.workspace = true
+parse-dockerfile = { version = "=0.1.9", default-features = false }
 rayon = "1.10"
 regex = "1"
 rustc-hash = "2.1.3"

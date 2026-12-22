@@ -418,14 +418,18 @@ fn check_runner_reuses_shared_rust_parses_for_live_repository_scan() {
         .iter()
         .filter(|finding| finding.rule == "test-no-live-repository-scan")
         .collect();
-    let correspondence: Vec<_> = results
-        .rules
-        .iter()
-        .filter(|finding| finding.rule == "test-correspondence")
-        .collect();
     assert_eq!(live_scan.len(), 2, "{:#?}", results.rules);
     assert!(live_scan.iter().all(|f| f.file != "src/excluded.rs"));
-    assert_eq!(correspondence.len(), 3, "{:#?}", results.rules);
+    assert_eq!(
+        results
+            .rules
+            .iter()
+            .filter(|finding| finding.rule == "test-correspondence")
+            .count(),
+        3,
+        "{:#?}",
+        results.rules
+    );
     let work = observer.snapshot().work;
     assert_eq!(
         work.get("rust.syn_parses"),

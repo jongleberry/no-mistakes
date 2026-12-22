@@ -1,4 +1,4 @@
-pub mod assigns;
+mod assigns;
 mod batch;
 pub mod bindings;
 mod blocks;
@@ -11,7 +11,7 @@ pub mod scope_flow;
 pub mod syntax;
 
 use crate::facts::{DynamoFileFacts, DynamoLanguage, DynamoPaginationState};
-use bindings::{Binding, Scope};
+use bindings::Scope;
 use operations::{build_operation, LoopState};
 use ruff_python_ast::{Expr, ExprCall, ModModule, Stmt};
 use ruff_text_size::Ranged;
@@ -37,10 +37,13 @@ pub fn extract(file: &str, source: &str, module: Option<&ModModule>) -> DynamoFi
         facts: &mut facts,
         handled_paginates: HashSet::new(),
         tainted_page_iters: HashSet::new(),
-        module_scope: module_scope::collect_module_scope(&module.body),
+        module_scope: Scope::new(),
+        collect_only: true,
         in_function: false,
         loop_state: LoopState::None,
     };
+    walker.collect_module_scope(&module.body);
+    walker.collect_only = false;
     walker.stmts(&module.body, &mut Scope::new());
     facts.unresolved_send_lines.sort_unstable();
     facts.unresolved_send_lines.dedup();
@@ -54,6 +57,7 @@ pub(super) struct Walker<'a> {
     pub(super) handled_paginates: HashSet<u32>,
     pub(super) tainted_page_iters: HashSet<usize>,
     pub(super) module_scope: Scope,
+    pub(super) collect_only: bool,
     pub(super) in_function: bool,
     pub(super) loop_state: LoopState,
 }
@@ -121,21 +125,6 @@ impl Walker<'_> {
         self.loop_state = prev;
     }
 
-    pub(super) fn resolve_assigned(&mut self, val: &Expr, scope: &mut Scope) -> Option<Binding> {
-        if let Some((kind, pcall)) = paginator::paginate_call(val, scope) {
-            let capped = paginator::is_max_items_capped(pcall);
-            let op_idx = self.record_paginate(pcall, kind, scope, !capped);
-            self.eval_expr(val, scope, false);
-            return (!capped)
-                .then_some(op_idx)
-                .flatten()
-                .map(Binding::PageIterator);
-        }
-        let bound = bindings::resolve_expr(val, scope);
-        self.eval_expr(val, scope, false);
-        bound
-    }
-
     pub(super) fn finish_page_iter(&mut self, op_idx: usize, bounded: bool) {
         if bounded && !self.tainted_page_iters.contains(&op_idx) {
             self.facts.operations[op_idx].pagination = DynamoPaginationState::Unknown;
@@ -188,6 +177,8 @@ impl Walker<'_> {
     }
 
     pub(super) fn expr(&mut self, expr: &Expr, scope: &Scope) {
-        exprs::walk_expr(self, expr, scope);
+        if !self.collect_only {
+            exprs::walk_expr(self, expr, scope);
+        }
     }
 }

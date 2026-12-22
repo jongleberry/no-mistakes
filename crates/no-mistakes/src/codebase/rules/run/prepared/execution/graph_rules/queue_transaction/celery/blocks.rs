@@ -57,7 +57,7 @@ impl Walker<'_, '_> {
                 hide_target(var, scope);
             }
         }
-        self.stmts(&node.body, scope, enters_tx);
+        self.stmts(&node.body, scope, !self.collect_only && enters_tx);
     }
 
     pub(super) fn visit_if(&mut self, node: &StmtIf, scope: &mut Scope, in_tx: bool) {

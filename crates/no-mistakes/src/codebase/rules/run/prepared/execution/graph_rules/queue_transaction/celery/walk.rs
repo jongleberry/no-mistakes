@@ -1,6 +1,6 @@
 use super::bindings::{self as b, Scope};
 use super::calls::{find_calls, FindingKind};
-use super::scope::{self, uncertain_binding};
+use super::scope::uncertain_binding;
 use no_mistakes_dynamodb_engine::python::scope_flow::{
     apply_walrus, hide_params, hide_target, visit_target_subexprs,
 };
@@ -17,10 +17,15 @@ pub(super) fn violations(
     let mut walker = Walker {
         source,
         targets,
-        module_scope: scope::collect_module_scope(&module.body, targets),
+        module_scope: Scope::new(),
+        collect_only: true,
         in_function: false,
         out: Vec::new(),
     };
+    let mut module_scope = Scope::new();
+    walker.stmts(&module.body, &mut module_scope, false);
+    walker.module_scope = module_scope;
+    walker.collect_only = false;
     walker.stmts(&module.body, &mut Scope::new(), false);
     walker.out.sort();
     walker.out.dedup();
@@ -31,6 +36,7 @@ pub(super) struct Walker<'a, 'b> {
     pub(super) source: &'a str,
     pub(super) targets: &'a Targets<'b>,
     pub(super) module_scope: Scope,
+    pub(super) collect_only: bool,
     pub(super) in_function: bool,
     pub(super) out: Vec<Violation>,
 }
@@ -129,7 +135,7 @@ impl Walker<'_, '_> {
         {
             self.eval_expr(default, scope, in_tx, false);
         }
-        if !in_tx {
+        if !self.collect_only && !in_tx {
             let tx = node
                 .decorator_list
                 .iter()
@@ -168,12 +174,16 @@ impl Walker<'_, '_> {
                 self.eval_expr(&kw.value, scope, in_tx, false);
             }
         }
-        let mut inner = scope.clone();
-        self.stmts(&node.body, &mut inner, in_tx);
+        if !self.collect_only {
+            let mut inner = scope.clone();
+            self.stmts(&node.body, &mut inner, in_tx);
+        }
         scope.remove(node.name.as_str());
     }
 
     pub(super) fn expr(&mut self, expr: &Expr, scope: &Scope) {
-        find_calls(self.source, self.targets, expr, scope, &mut self.out);
+        if !self.collect_only {
+            find_calls(self.source, self.targets, expr, scope, &mut self.out);
+        }
     }
 }

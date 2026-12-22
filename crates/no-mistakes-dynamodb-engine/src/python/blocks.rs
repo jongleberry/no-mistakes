@@ -114,18 +114,20 @@ impl Walker<'_> {
     }
 
     pub(super) fn visit_for(&mut self, node: &StmtFor, scope: &mut Scope) {
-        if let Some((kind, call, enum_index)) =
-            paginator::paginate_loop_iter(&node.iter, &node.target, scope)
-        {
-            let bounded = paginator::is_bounded_loop(&node.body, enum_index.as_deref(), scope);
-            self.record_paginate(call, kind, scope, !bounded);
-        } else if let Some((op_idx, enum_index)) =
-            paginator::page_iter_loop(&node.iter, &node.target, scope)
-        {
-            let bounded = paginator::is_bounded_loop(&node.body, enum_index.as_deref(), scope);
-            self.finish_page_iter(op_idx, bounded);
-        } else {
-            self.expr(&node.iter, scope);
+        if !self.collect_only {
+            if let Some((kind, call, enum_index)) =
+                paginator::paginate_loop_iter(&node.iter, &node.target, scope)
+            {
+                let bounded = paginator::is_bounded_loop(&node.body, enum_index.as_deref(), scope);
+                self.record_paginate(call, kind, scope, !bounded);
+            } else if let Some((op_idx, enum_index)) =
+                paginator::page_iter_loop(&node.iter, &node.target, scope)
+            {
+                let bounded = paginator::is_bounded_loop(&node.body, enum_index.as_deref(), scope);
+                self.finish_page_iter(op_idx, bounded);
+            } else {
+                self.expr(&node.iter, scope);
+            }
         }
         scope_flow::apply_walrus(&node.iter, scope, false, bindings::uncertain_binding);
         let non_empty = scope_flow::is_non_empty_iter(&node.iter);

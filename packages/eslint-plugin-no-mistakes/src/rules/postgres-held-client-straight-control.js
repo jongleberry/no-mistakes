@@ -13,7 +13,11 @@ const {
   matchFactoryCall,
   unionFactoryHolds,
 } = require("./postgres-held-client-straight-factory");
-const { scanExpr } = require("./postgres-held-client-straight-expr");
+const {
+  PRESERVE_TX_BARRIER,
+  dropEndedInSubtree,
+  scanExpr,
+} = require("./postgres-held-client-straight-expr");
 
 function scanIf(stmt, localPools, ctx, holds, exits, scanList, scanNested) {
   if (exits) exits.throws.push(...factoryHoldsOnly(holds));
@@ -170,9 +174,23 @@ function scanAssignment(stmt, holds, localPools, ctx, txOnly) {
   return assigned;
 }
 
+function afterBarrier(stmt, holds) {
+  if (!PRESERVE_TX_BARRIER.has(stmt.type)) return [];
+  const next = factoryHoldsOnly(holds);
+  dropEndedInSubtree(stmt, next);
+  return next;
+}
+
+function statementExpr(stmt) {
+  if (stmt.type === "ExpressionStatement") return stmt.expression;
+  return stmt.type === "ReturnStatement" || stmt.type === "ThrowStatement" ? stmt.argument : null;
+}
+
 module.exports = {
+  afterBarrier,
   scanAssignment,
   scanIf,
   scanTry,
   scanVariableDeclaration,
+  statementExpr,
 };

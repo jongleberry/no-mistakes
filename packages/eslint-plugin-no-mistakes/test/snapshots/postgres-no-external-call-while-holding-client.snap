@@ -659,6 +659,35 @@
     ]
   },
   {
+    "file": "postgres-no-external-call-while-holding-client/factory-loop-switch-label-clean.ts",
+    "findings": [],
+    "kind": "valid",
+    "options": [
+      {
+        "checkoutHelpers": [
+          "borrowClient"
+        ],
+        "transactionFactories": [
+          {
+            "export": "beginTransaction",
+            "module": "./db"
+          },
+          {
+            "endMethods": [
+              "finish",
+              "abort"
+            ],
+            "export": "openCustomTransaction",
+            "module": "./db"
+          }
+        ],
+        "transactionHelpers": [
+          "runWithTransaction"
+        ]
+      }
+    ]
+  },
+  {
     "file": "postgres-no-external-call-while-holding-client/pool-connect-in-if-and-try.ts",
     "findings": [],
     "kind": "valid",
@@ -1875,6 +1904,124 @@
         "file": "postgres-no-external-call-while-holding-client/factory-shadowed-helpers.ts",
         "line": 14,
         "message": "This awaited call to forward keeps tx checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": [
+      {
+        "checkoutHelpers": [
+          "borrowClient"
+        ],
+        "transactionFactories": [
+          {
+            "export": "beginTransaction",
+            "module": "./db"
+          },
+          {
+            "endMethods": [
+              "finish",
+              "abort"
+            ],
+            "export": "openCustomTransaction",
+            "module": "./db"
+          }
+        ],
+        "transactionHelpers": [
+          "runWithTransaction"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/factory-loop-switch-label.ts",
+    "findings": [
+      {
+        "column": 9,
+        "endColumn": 19,
+        "endLine": 12,
+        "file": "postgres-no-external-call-while-holding-client/factory-loop-switch-label.ts",
+        "line": 12,
+        "message": "This awaited call to fetch keeps tx checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 19,
+        "endLine": 20,
+        "file": "postgres-no-external-call-while-holding-client/factory-loop-switch-label.ts",
+        "line": 20,
+        "message": "This awaited call to fetch keeps tx checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 19,
+        "endLine": 32,
+        "file": "postgres-no-external-call-while-holding-client/factory-loop-switch-label.ts",
+        "line": 32,
+        "message": "This awaited call to fetch keeps tx checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 19,
+        "endLine": 41,
+        "file": "postgres-no-external-call-while-holding-client/factory-loop-switch-label.ts",
+        "line": 41,
+        "message": "This awaited call to fetch keeps tx checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      },
+      {
+        "column": 11,
+        "endColumn": 21,
+        "endLine": 49,
+        "file": "postgres-no-external-call-while-holding-client/factory-loop-switch-label.ts",
+        "line": 49,
+        "message": "This awaited call to fetch keeps tx checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 19,
+        "endLine": 59,
+        "file": "postgres-no-external-call-while-holding-client/factory-loop-switch-label.ts",
+        "line": 59,
+        "message": "This awaited call to fetch keeps tx checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 19,
+        "endLine": 66,
+        "file": "postgres-no-external-call-while-holding-client/factory-loop-switch-label.ts",
+        "line": 66,
+        "message": "This awaited call to fetch keeps tx checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 19,
+        "endLine": 73,
+        "file": "postgres-no-external-call-while-holding-client/factory-loop-switch-label.ts",
+        "line": 73,
+        "message": "This awaited call to fetch keeps tx checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
         "messageId": "externalCall",
         "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
         "severity": 2

@@ -51,6 +51,49 @@ fn computed_end_kind<'a>(
     }
 }
 
+fn promise_chain_receiver<'a>(callee: &'a Expression<'a>) -> Option<&'a Expression<'a>> {
+    match unwrap_ts_wrappers(callee) {
+        Expression::StaticMemberExpression(member)
+            if !member.optional
+                && matches!(member.property.name.as_str(), "then" | "catch" | "finally") =>
+        {
+            Some(unwrap_ts_wrappers(&member.object))
+        }
+        Expression::ComputedMemberExpression(member) if !member.optional => {
+            let Expression::StringLiteral(lit) = unwrap_ts_wrappers(&member.expression) else {
+                return None;
+            };
+            matches!(lit.value.as_str(), Some("then" | "catch" | "finally"))
+                .then(|| unwrap_ts_wrappers(&member.object))
+        }
+        _ => None,
+    }
+}
+
+fn direct_end_call<'a>(
+    call: &'a CallExpression<'a>,
+    awaited: bool,
+    groups: &[Arc<[String]>],
+) -> Option<(&'a str, ReleaseKind<'a>)> {
+    if call.optional {
+        return None;
+    }
+    match unwrap_ts_wrappers(&call.callee) {
+        Expression::StaticMemberExpression(member) if awaited && !member.optional => {
+            let Expression::Identifier(id) = unwrap_ts_wrappers(&member.object) else {
+                return None;
+            };
+            let method = member.property.name.as_str();
+            has_end_method(groups, method)
+                .then_some((id.name.as_str(), ReleaseKind::AwaitedMethod(method)))
+        }
+        Expression::ComputedMemberExpression(member) if !member.optional => {
+            computed_end_kind(member, awaited, groups)
+        }
+        _ => None,
+    }
+}
+
 pub(super) fn factory_end_expr<'a>(
     expr: &'a Expression<'a>,
     groups: &[Arc<[String]>],
@@ -62,27 +105,20 @@ pub(super) fn factory_end_expr<'a>(
         Expression::AwaitExpression(wait) => (true, unwrap_ts_wrappers(&wait.argument)),
         other => (false, other),
     };
-    let Expression::CallExpression(call) = inner else {
+    let Expression::CallExpression(outer_call) = inner else {
         return None;
     };
-    if call.optional {
-        return None;
-    }
-    match unwrap_ts_wrappers(&call.callee) {
-        Expression::StaticMemberExpression(member) if awaited && !member.optional => {
-            let Expression::Identifier(id) = unwrap_ts_wrappers(&member.object) else {
-                return None;
-            };
-            let method = member.property.name.as_str();
-            has_end_method(groups, method).then_some((
-                id.name.as_str(),
-                ReleaseKind::AwaitedMethod(method),
-                call,
-            ))
+    let mut current = outer_call.as_ref();
+    loop {
+        if let Some((name, kind)) = direct_end_call(current, awaited, groups) {
+            return Some((name, kind, outer_call));
         }
-        Expression::ComputedMemberExpression(member) if !member.optional => {
-            computed_end_kind(member, awaited, groups).map(|(r, k)| (r, k, call.as_ref()))
+        if !awaited || current.optional {
+            return None;
         }
-        _ => None,
+        let Expression::CallExpression(next_call) = promise_chain_receiver(&current.callee)? else {
+            return None;
+        };
+        current = next_call.as_ref();
     }
 }

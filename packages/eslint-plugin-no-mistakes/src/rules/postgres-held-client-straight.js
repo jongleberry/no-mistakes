@@ -12,10 +12,12 @@ const {
   matchingEndIds,
 } = require("./postgres-held-client-straight-factory");
 const {
+  afterBarrier,
   scanAssignment,
   scanIf,
   scanTry,
   scanVariableDeclaration,
+  statementExpr,
 } = require("./postgres-held-client-straight-control");
 const { collectLocalExternalFns } = require("./postgres-held-client-straight-helpers");
 const {
@@ -98,7 +100,7 @@ function scanList(statements, pools, ctx, initialHolds, exits, txOnly = false) {
       continue;
     }
     if (BARRIER.has(stmt.type)) {
-      holds = [];
+      holds = afterBarrier(stmt, holds);
       scanNested(stmt, localPools, ctx);
       continue;
     }
@@ -117,7 +119,8 @@ function scanList(statements, pools, ctx, initialHolds, exits, txOnly = false) {
     }
     const ended = matchingEndIds(stmt, holds);
     if (ended) {
-      for (const arg of ended.call.arguments ?? []) scanExpr(arg, holds, localPools, ctx);
+      for (const arg of ended.args) scanExpr(arg, holds, localPools, ctx);
+      scanNested(stmt, localPools, ctx);
       dropHoldIds(holds, ended.ids);
       continue;
     }
@@ -145,11 +148,6 @@ function scanList(statements, pools, ctx, initialHolds, exits, txOnly = false) {
     stripScoped(exits.returns, scopeId);
   }
   return { holds: surviving, fellThrough };
-}
-
-function statementExpr(stmt) {
-  if (stmt.type === "ExpressionStatement") return stmt.expression;
-  return stmt.type === "ReturnStatement" || stmt.type === "ThrowStatement" ? stmt.argument : null;
 }
 
 function scanFunction(fn, pools, ctx, initialHolds) {

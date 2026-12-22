@@ -362,6 +362,7 @@ describe("oxlint support", () => {
         "after-exit-declarations.ts",
         "factory-finally-abrupt.ts",
         "factory-shadowed-helpers.ts",
+        "factory-loop-switch-label.ts",
       ];
       const extClean = [
         "factory-concise-arrow-helpers-clean.ts",
@@ -370,6 +371,7 @@ describe("oxlint support", () => {
         "after-exit-declarations-clean.ts",
         "factory-finally-abrupt-clean.ts",
         "factory-shadowed-helpers-clean.ts",
+        "factory-loop-switch-label-clean.ts",
       ];
       for (const file of [...extReported, ...extClean]) {
         copyFileSync(join(extDir, file), join(root, file));
@@ -383,7 +385,14 @@ describe("oxlint support", () => {
               "error",
               {
                 transactionHelpers: ["runWithTransaction"],
-                transactionFactories: [{ module: "./db", export: "beginTransaction" }],
+                transactionFactories: [
+                  { module: "./db", export: "beginTransaction" },
+                  {
+                    module: "./db",
+                    export: "openCustomTransaction",
+                    endMethods: ["finish", "abort"],
+                  },
+                ],
               },
             ],
           },
@@ -412,6 +421,7 @@ describe("oxlint support", () => {
         "after-exit-declarations.ts": 5,
         "factory-finally-abrupt.ts": 4,
         "factory-shadowed-helpers.ts": 2,
+        "factory-loop-switch-label.ts": 8,
       };
       for (const [file, count] of Object.entries(extExpected)) {
         assert.equal(

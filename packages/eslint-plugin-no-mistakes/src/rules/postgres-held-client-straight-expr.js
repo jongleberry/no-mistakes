@@ -27,7 +27,7 @@ function scanExpr(node, holds, pools, ctx) {
     if (current.type === "AwaitExpression") {
       const ended = matchingEndIds(current, holds);
       if (ended) {
-        for (const arg of ended.call.arguments ?? []) walk(arg, awaitDepth);
+        for (const arg of ended.args) walk(arg, awaitDepth);
         dropHoldIds(holds, ended.ids);
         return;
       }
@@ -127,6 +127,45 @@ const BARRIER = new Set([
   "WithStatement",
 ]);
 
+const PRESERVE_TX_BARRIER = new Set([
+  "SwitchStatement",
+  "WhileStatement",
+  "DoWhileStatement",
+  "ForStatement",
+  "ForInStatement",
+  "ForOfStatement",
+  "LabeledStatement",
+]);
+
+function dropEndedInSubtree(node, holds) {
+  if (!holds.length) return;
+  const visit = (value) => {
+    if (!value || typeof value !== "object" || !holds.length) return;
+    if (
+      value.type === "FunctionDeclaration" ||
+      value.type === "FunctionExpression" ||
+      value.type === "ArrowFunctionExpression" ||
+      value.type === "ClassDeclaration" ||
+      value.type === "ClassExpression"
+    ) {
+      return;
+    }
+    if (value.type === "AwaitExpression" || value.type === "CallExpression") {
+      const ended = matchingEndIds(value, holds);
+      if (ended) dropHoldIds(holds, ended.ids);
+    }
+    for (const key of Object.keys(value)) {
+      if (key === "parent" || key === "loc" || key === "range" || key === "typeAnnotation") {
+        continue;
+      }
+      const child = value[key];
+      if (Array.isArray(child)) child.forEach(visit);
+      else if (child && child.type) visit(child);
+    }
+  };
+  visit(node);
+}
+
 function hasFactoryFlow(holds, ctx) {
   return (
     holds.some((h) => h.factory || h.isTx) ||
@@ -141,4 +180,11 @@ function stripScoped(list, scopeId) {
   }
 }
 
-module.exports = { BARRIER, hasFactoryFlow, scanExpr, stripScoped };
+module.exports = {
+  BARRIER,
+  PRESERVE_TX_BARRIER,
+  dropEndedInSubtree,
+  hasFactoryFlow,
+  scanExpr,
+  stripScoped,
+};

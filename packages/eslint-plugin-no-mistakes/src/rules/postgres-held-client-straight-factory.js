@@ -96,12 +96,9 @@ function isSymbolProp(member, symName) {
   );
 }
 
-function matchingEndIds(node, holds) {
-  const value = unwrap(node);
-  const expr = value?.type === "ExpressionStatement" ? unwrap(value.expression) : value;
-  const awaited = expr?.type === "AwaitExpression";
-  const call = awaited ? unwrap(expr.argument) : expr;
-  if (!call || call.type !== "CallExpression" || call.optional) return null;
+const PROMISE_CHAIN_METHODS = new Set(["then", "catch", "finally"]);
+
+function directEndIds(call, holds, awaited) {
   const callee = unwrap(call.callee);
   if (callee?.type !== "MemberExpression" || callee.optional) return null;
   const receiver = identName(callee.object);
@@ -111,19 +108,40 @@ function matchingEndIds(node, holds) {
   if (member === "release") {
     const hold = holdByName(holds, receiver);
     if (hold) ids.add(hold.id);
-    return ids.size ? { ids, call } : null;
+    return ids.size ? ids : null;
   }
   if (isSymbolProp(callee, "dispose") || (awaited && isSymbolProp(callee, "asyncDispose"))) {
     for (const hold of holds) {
       if (hold.name === receiver && hold.factory) ids.add(hold.id);
     }
-    return ids.size ? { ids, call } : null;
+    return ids.size ? ids : null;
   }
   if (awaited && member) {
     for (const hold of holds) {
       if (hold.name === receiver && hold.factory?.endMethods?.has(member)) ids.add(hold.id);
     }
-    return ids.size ? { ids, call } : null;
+    return ids.size ? ids : null;
+  }
+  return null;
+}
+
+function matchingEndIds(node, holds) {
+  const value = unwrap(node);
+  const expr = value?.type === "ExpressionStatement" ? unwrap(value.expression) : value;
+  const awaited = expr?.type === "AwaitExpression";
+  const outerCall = awaited ? unwrap(expr.argument) : expr;
+  if (!outerCall || outerCall.type !== "CallExpression" || outerCall.optional) return null;
+  const args = [];
+  let current = outerCall;
+  while (current && current.type === "CallExpression" && !current.optional) {
+    args.push(...(current.arguments ?? []));
+    const ids = directEndIds(current, holds, awaited);
+    if (ids) return { ids, call: outerCall, args };
+    if (!awaited) return null;
+    const callee = unwrap(current.callee);
+    if (callee?.type !== "MemberExpression" || callee.optional) return null;
+    if (!PROMISE_CHAIN_METHODS.has(propName(callee))) return null;
+    current = unwrap(callee.object);
   }
   return null;
 }

@@ -3,22 +3,17 @@ use super::super::super::findings::{
 };
 use super::super::registries::{ConstArrays, RegistryJoin};
 use super::super::scopes::LexicalScopes;
-use super::detect::{array_contains_csp_fragment, is_static_csp_policy_string};
-use super::eval::{
-    combine_csp_parts, eval_csp_array_elements, eval_static_string, unwrap_join_array_target,
-    CspEval,
-};
+use super::detect::{is_csp_directive_name, is_static_csp_policy_string, unwrap_join_array_target};
+use super::eval::{combine_csp_parts, eval_csp_array_elements, eval_static_string, CspEval};
+use super::shape::{array_has_csp_policy_shape, join_array_contains_csp_fragment};
 use super::{has_overlapping_directives, CspExprResult};
 use no_mistakes_ts_analysis::text::line_number;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{ArrayExpression, CallExpression, Expression};
 use std::borrow::Cow;
 
-fn eval_has_policy(item: &CspEval) -> bool {
-    matches!(
-        item,
-        CspEval::Resolved(values) if values.iter().any(|v| is_static_csp_policy_string(v))
-    )
+fn eval_any_resolved(item: &CspEval, pred: fn(&str) -> bool) -> bool {
+    matches!(item, CspEval::Resolved(values) if values.iter().any(|v| pred(v)))
 }
 
 pub(super) fn collect_array_policies(
@@ -28,10 +23,17 @@ pub(super) fn collect_array_policies(
     out: &mut CollectedOrigins,
 ) -> CspExprResult {
     let has_unknown = evals.iter().any(Option::is_none);
-    let is_policy_array =
-        array_contains_csp_fragment(array) || evals.iter().flatten().any(eval_has_policy);
+    let is_policy_array = array_has_csp_policy_shape(array)
+        || evals
+            .iter()
+            .flatten()
+            .any(|item| eval_any_resolved(item, is_static_csp_policy_string));
     if has_unknown {
-        if is_policy_array {
+        let dir_first = evals
+            .first()
+            .and_then(Option::as_ref)
+            .is_some_and(|item| eval_any_resolved(item, is_csp_directive_name));
+        if is_policy_array || dir_first {
             return CspExprResult::Unanalyzable(array.span.start);
         }
         let items = evals.into_iter().flatten().collect();
@@ -163,8 +165,11 @@ pub(super) fn try_eval_join_call(
     };
     let evals = eval_csp_array_elements(array, arrays, scopes);
     let allow_array = !require_csp_fragment
-        || array_contains_csp_fragment(array)
-        || evals.iter().flatten().any(eval_has_policy);
+        || join_array_contains_csp_fragment(array)
+        || evals
+            .iter()
+            .flatten()
+            .any(|item| eval_any_resolved(item, is_static_csp_policy_string));
     if unfiltered {
         if let (Some(sep), Some(items)) = (separator, evals.into_iter().collect::<Option<Vec<_>>>())
         {

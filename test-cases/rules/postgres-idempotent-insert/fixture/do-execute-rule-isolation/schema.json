@@ -1,0 +1,75 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "quiet_items": {
+      "relationKind": "table",
+      "comment": "Synthetic items table for procedural EXECUTE isolation verification.",
+      "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
+      "columns": {
+        "id": {
+          "collation": null,
+          "comment": "Primary key identifier.",
+          "dataType": "uuid",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "label": {
+          "collation": null,
+          "comment": "Short item label.",
+          "dataType": "character varying(32)",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 2
+        }
+      },
+      "primaryKey": {
+        "columns": ["id"],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "foreignKeys": {},
+      "checkConstraints": {},
+      "uniqueConstraints": {},
+      "indexes": {
+        "quiet_items_pkey": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX quiet_items_pkey ON public.quiet_items USING btree (id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.uuid_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "triggers": {}
+    }
+  },
+  "functions": {},
+  "enums": {},
+  "views": {},
+  "extensions": {}
+}

@@ -1,0 +1,13 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: ['migrations/*.sql']
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      shapes:
+        - name: minor-units-currency
+          tablePattern: '.'
+          matchColumnPattern: '^(.+)_minor_units$'
+          requiredColumns:
+            - names: ['currency_code', '$1_currency_code']

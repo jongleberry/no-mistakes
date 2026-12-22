@@ -12,6 +12,7 @@ fn catalog<'a>(
 ) -> Catalog<'a> {
     Catalog {
         schema,
+        schema_catalog: None,
         triggers,
         replay_safe,
         check_convergence: true,

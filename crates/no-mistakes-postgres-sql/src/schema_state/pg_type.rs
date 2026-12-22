@@ -7,9 +7,11 @@ pub(super) use array_names::catalog_array_display;
 pub use array_names::{catalog_column_display, may_name_generated_array};
 mod builtin_format;
 mod function;
+mod parse;
 pub use builtin_format::is_builtin_format_type;
 pub use function::format_function_type;
 pub(crate) use function::format_type_reference;
+pub use parse::canonical_pg_type_name;
 
 #[doc(hidden)]
 pub fn is_catalog_builtin_type_name(name: &str) -> bool {

@@ -1,0 +1,19 @@
+projects:
+  billing:
+    postgres:
+      sqlInclude: ['packages/billing/migrations/*.sql']
+  analytics:
+    postgres:
+      sqlInclude: ['packages/analytics/migrations/*.sql']
+rules:
+  - rule: postgres-column-naming
+    projects: [billing]
+    exclude: ['packages/billing/migrations/02_excluded.sql']
+    options:
+      ignoreTablePatterns: ['(^|\.)ignored_']
+      nameTypeRules:
+        - namePattern: '(^|_)price($|_)'
+          forbiddenTypes: ['numeric', 'real', 'double precision']
+      allow:
+        - object: column:public.billing_charges.legacy_price
+          reason: Legacy decimal column retained during backfill

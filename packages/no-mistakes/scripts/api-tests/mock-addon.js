@@ -131,6 +131,8 @@ function createMockAddon(collectionGap) {
           : { command: "generatePostgresCatalog", options },
       );
     },
+    postgresIdempotentInsertJson: async (json) =>
+      JSON.stringify({ command: "postgresIdempotentInsert", options: JSON.parse(json) }),
     postgresLockInventoryJson: async (json) =>
       JSON.stringify({ command: "postgresLockInventory", options: JSON.parse(json) }),
     infraOutputsJson: async (json) =>

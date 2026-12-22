@@ -48,6 +48,29 @@ explicit proof failure. This conservative result may include an unrelated assign
 simplify the expression or use a rule suppression when you have verified its
 safety.
 
+When `schemaCatalogPath` points to a complete `no-mistakes postgres catalog`
+snapshot, generated-column and baseline active-trigger facts come from that
+catalog without needing `CREATE TABLE` or `CREATE TRIGGER` statements in
+`sqlInclude`. If both the complete catalog and selected SQL describe a table,
+the complete catalog wins for that table's columns and generated expressions:
+`sqlInclude` defaults to `**/*.sql`, so repositories with historical migrations
+often retain early `CREATE TABLE` statements that do not reflect later `ALTER
+TABLE` column additions, drops, or generated-expression changes captured in the
+authoritative post-migration catalog. Inline `CREATE TABLE`, `ALTER TABLE`, and
+`DROP TABLE` events in selected SQL remain a position-ordered fallback only for
+tables absent from the catalog (such as a new table created and seeded in the
+same unapplied migration), and tables declared with `AS SELECT`, `LIKE`,
+`INHERITS`, or `PARTITION OF` are recognized as known tables (reporting an
+unproven generated arbiter rather than a missing table when a `DO UPDATE`
+arbiter cannot be proven from local column definitions). Active
+triggers in the catalog form the baseline installed state, and positioned
+`CREATE TRIGGER` / `DROP TRIGGER` statements in selected SQL advance that
+timeline in file and statement order. Setting `schemaCatalogPath` on the rule
+itself fails the check when the catalog is missing, invalid, or ordering-only;
+when `schemaCatalogPath` is inherited from `projects.<name>.postgres` and is
+not a valid complete catalog (for example an ordering-only project catalog), the
+rule behaves as it does with no catalog.
+
 ## Valid example
 
 ```sql

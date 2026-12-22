@@ -9,8 +9,6 @@ the same frame. A page locator combined with an iframe locator cannot
 confirm the destination. Clicking or hovering over such a composition leaves
 any missing destination assertions reportable.
 
-Use `registrationPackages: ["./fixture", "@suite/fixture"]` to select exact named `test` providers. Include `"@playwright/test"` to retain the default provider. The rule follows renamed imports and `test.extend()` locally without reading the provider.
-
 ## Disallowed
 
 ```ts
@@ -38,7 +36,11 @@ helper calls, branches, or computed keys.
 
 ## Options
 
-The optional `registrationPackages` list replaces the default provider.
+`registrationPackages` selects exact import specifiers for the named `test`
+export. It defaults to `["@playwright/test"]`. For example, use
+`["./fixture", "@suite/fixture", "@playwright/test"]` to include both
+shared modules and the SDK. The rule follows renamed imports and local
+`test.extend()` bindings without opening the imported module.
 
 ## Fix
 

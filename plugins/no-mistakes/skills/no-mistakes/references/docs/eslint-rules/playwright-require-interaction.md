@@ -5,8 +5,6 @@
 A navigational test can load the right page and still miss a broken user
 control. Exercise the control the test is meant to cover.
 
-Use `registrationPackages: ["./fixture", "@suite/fixture"]` to select exact named `test` providers. Include `"@playwright/test"` to retain the default provider. The rule follows renamed imports and `test.extend()` locally without reading the provider.
-
 ## Disallowed
 
 ```ts
@@ -39,6 +37,12 @@ The rule skips tests in suites registered only behind a literal false condition,
 such as `if (false) { test.describe("orders", registerOrders); }`.
 
 ## Options
+
+`registrationPackages` selects exact import specifiers for the named `test`
+export. It defaults to `["@playwright/test"]`. For example, use
+`["./fixture", "@suite/fixture", "@playwright/test"]` to include both
+shared modules and the SDK. The rule follows renamed imports and local
+`test.extend()` bindings without opening the imported module.
 
 `allowTags` lists tags that opt out of the check. It defaults to `["@smoke"]`.
 Use a tag in the test or suite title or in its `{ tag: ... }` details. Suite

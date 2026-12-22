@@ -8,8 +8,6 @@ it leaves the test with no assertion or action on that element.
 statement. It stays silent when that call is the operand of `void`, or when a
 locator is stored and then discarded.
 
-Use `registrationPackages: ["./fixture", "@suite/fixture"]` to select exact named `test` providers. Include `"@playwright/test"` to retain the default provider. The rule follows renamed imports and `test.extend()` locally without reading the provider.
-
 ## Disallowed
 
 ```ts
@@ -82,6 +80,12 @@ more than one return stays quiet. The rule also stays quiet when the locator's
 origin is in an imported module.
 
 ## Options
+
+`registrationPackages` selects exact import specifiers for the named `test`
+export. It defaults to `["@playwright/test"]`. For example, use
+`["./fixture", "@suite/fixture", "@playwright/test"]` to include both
+shared modules and the SDK. The rule follows renamed imports and local
+`test.extend()` bindings without opening the imported module.
 
 Enable the rule explicitly with
 `"no-mistakes/playwright-no-voided-locator": "error"`.

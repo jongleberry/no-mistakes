@@ -45,7 +45,16 @@ impl TestFileFilter {
         config: &NoMistakesConfig,
         visible_paths: &[std::path::PathBuf],
     ) -> Self {
-        (hooks().test_filter_from_visible)(root, config, visible_paths)
+        Self::from_visible_with_sources(root, config, visible_paths, None)
+    }
+
+    pub(crate) fn from_visible_with_sources(
+        root: &Path,
+        config: &NoMistakesConfig,
+        visible_paths: &[std::path::PathBuf],
+        sources: Option<&crate::codebase::ts_source::SourceStore>,
+    ) -> Self {
+        (hooks().test_filter_from_visible)(root, config, visible_paths, sources)
     }
 
     #[doc(hidden)]

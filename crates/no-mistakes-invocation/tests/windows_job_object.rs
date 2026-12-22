@@ -22,3 +22,16 @@ fn command_output_resumes_child_after_job_assignment() {
     assert_eq!(output.stdout, b"stdout\r\n");
     assert_eq!(output.stderr, b"stderr\r\n");
 }
+
+#[test]
+fn probe_output_captures_ordinary_and_job_assigned_children() {
+    for timed in [false, true] {
+        let _guard = timed.then(|| install_test_deadline(Duration::from_secs(5)).unwrap());
+        let mut command = Command::new("cmd.exe");
+        command.args(["/D", "/C", "echo stdout&echo stderr>&2"]);
+        let output = no_mistakes_invocation::probe_output(&mut command, "probe").unwrap();
+        assert!(output.status.success());
+        assert_eq!(output.stdout, b"stdout\r\n");
+        assert_eq!(output.stderr, b"stderr\r\n");
+    }
+}

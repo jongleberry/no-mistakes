@@ -451,7 +451,7 @@ fn parsed_string_index(span: Span) -> usize {
 }
 
 #[test]
-fn msbuild_evaluates_once_per_request_path_and_project_name() {
+fn msbuild_evaluates_once_per_request_and_project_path() {
     use crate::codebase::dotnet::DotnetProjectFacts;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -467,19 +467,22 @@ fn msbuild_evaluates_once_per_request_path_and_project_name() {
         Ok(DotnetProjectFacts::default())
     };
     (0..CONCURRENT_CALLERS).into_par_iter().for_each(|_| {
-        store.msbuild_project(&app, "api", evaluate).unwrap();
+        store.msbuild_project(&app, evaluate).unwrap();
     });
     assert_eq!(calls.load(Ordering::Relaxed), 1);
-    store.msbuild_project(&other, "api", evaluate).unwrap();
+    store.msbuild_project(&other, evaluate).unwrap();
     SourceStore::new(inventory)
-        .msbuild_project(&app, "api", evaluate)
+        .msbuild_project(&app, evaluate)
         .unwrap();
     assert_eq!(calls.load(Ordering::Relaxed), 3);
 
-    let failure = store.msbuild_project(&app, "alias", || Err("alias unavailable".to_owned()));
+    let failed = SourceStore::new(Arc::new(FileInventory::from_paths(std::slice::from_ref(
+        &app,
+    ))));
+    let failure = failed.msbuild_project(&app, || Err("alias unavailable".to_owned()));
     assert_eq!(failure.unwrap_err(), "alias unavailable");
     assert_eq!(
-        store.msbuild_project(&app, "alias", evaluate).unwrap_err(),
+        failed.msbuild_project(&app, evaluate).unwrap_err(),
         "alias unavailable"
     );
     assert_eq!(calls.load(Ordering::Relaxed), 3);

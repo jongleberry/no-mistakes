@@ -8,5 +8,6 @@ class Repo {
         Helpers.MakeCommand().ExecuteScalar();
         var alias = cmd;
         alias.ExecuteNonQuery();
+        MakeCommand().Configure().ExecuteReader();
     }
 }

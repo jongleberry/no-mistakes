@@ -66,10 +66,9 @@ pub(super) fn extract_assignable_ident<'a>(node: Node<'a>, source: &'a str) -> O
     }
 }
 
-pub(super) fn pattern_ident<'a>(children: &[Node<'a>], source: &'a str) -> Option<&'a str> {
-    let pat = children.iter().find(|child| child.kind() == "pattern")?;
-    let mut cursor = pat.walk();
-    let ident = pat
+pub(super) fn pattern_ident<'a>(pattern: Node<'a>, source: &'a str) -> Option<&'a str> {
+    let mut cursor = pattern.walk();
+    let ident = pattern
         .named_children(&mut cursor)
         .find(|child| child.kind() == "simple_identifier")?;
     source.get(ident.byte_range()).map(clean_ident)

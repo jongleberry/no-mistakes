@@ -28,6 +28,7 @@ const rules = {
   "nextjs-no-manual-script-tags": require("./rules/nextjs-no-manual-script-tags"),
   "no-banned-import-outside-allowed-paths": require("./rules/no-banned-import-outside-allowed-paths"),
   "no-global-fetch-outside-helper": require("./rules/no-global-fetch-outside-helper"),
+  "no-fixed-string-catch-report": require("./rules/no-fixed-string-catch-report"),
   "no-delete-property": require("./rules/no-delete-property"),
   "no-object-mutation": require("./rules/no-object-mutation"),
   "no-import-only-test-files": require("./rules/no-import-only-test-files"),

@@ -1,0 +1,13 @@
+18:fixedStringCatchReport: This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+28:fixedStringCatchReport: This catch block calls 'logger.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+38:fixedStringCatchReport: This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+48:fixedStringCatchReport: This catch block calls 'x.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+48:fixedStringCatchReport: This catch block calls 'window.toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+59:fixedStringCatchReport: This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+60:fixedStringCatchReport: This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+69:fixedStringCatchReport: This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+70:fixedStringCatchReport: This catch block calls 'toast.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+82:fixedStringCatchReport: This catch block calls 'this.logger.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+82:fixedStringCatchReport: This catch block calls '*.logger.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+90:fixedStringCatchReport: This catch block calls 'this.logger.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.
+90:fixedStringCatchReport: This catch block calls '*.logger.error' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.

@@ -240,6 +240,18 @@ declare namespace plugin {
 
   export interface ServerRequireNullableFetchWrapperOptions
     extends Policy.ServerRequireNullableFetchWrapperOptions {}
+
+  export type ForbiddenMemberChainMode = Policy.ForbiddenMemberChainMode;
+  export type ForbiddenMemberChain = Policy.ForbiddenMemberChain;
+  export type ForbiddenMemberChainsOptions = Policy.ForbiddenMemberChainsOptions;
+
+  export type OptionLiteralValue = Policy.OptionLiteralValue;
+  export type ForbiddenSiblingOption = Policy.ForbiddenSiblingOption;
+  export type RequireOptionsOnImportedCallTarget = Policy.RequireOptionsOnImportedCallTarget;
+  export type RequireOptionsOnImportedCallOptions = Policy.RequireOptionsOnImportedCallOptions;
+
+  export type CatchReporterSelector = Policy.CatchReporterSelector;
+  export type NoFixedStringCatchReportOptions = Policy.NoFixedStringCatchReportOptions;
 }
 
 export = plugin;

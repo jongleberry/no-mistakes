@@ -108,3 +108,23 @@ mod nextjs_tests;
 mod tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod work_tests;
+
+pub(crate) fn uses_csharp_projects(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[std::path::PathBuf],
+) -> bool {
+    config.rule_applications(RULE_ID).into_iter().any(|rule| {
+        let (Ok(options), Ok(filter)) = (
+            config::Selection::new(root, rule),
+            RulePathFilter::new(root, config, rule),
+        ) else {
+            return false;
+        };
+        files.iter().any(|file| {
+            file.extension().is_some_and(|ext| ext == "cs")
+                && options.production(file)
+                && filter.is_match(file)
+        })
+    })
+}

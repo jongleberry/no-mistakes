@@ -14,7 +14,7 @@ pub(super) fn print_check_human(results: &CheckResults) {
     let blocking = blocking_count(results);
     let advisories = results.advisories.len();
     let failed = blocking > 0
-        || !results.incomplete.is_empty()
+        || results.has_blocking_incomplete()
         || results.warnings.len() > results.analysis_warning_count;
     let baseline_has_output = results.baseline_ratchet.as_ref().is_some_and(|report| {
         report.baseline_updated

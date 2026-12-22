@@ -31,8 +31,8 @@ if mod_app:
 type mod_celery_type = int
 (mod_expr := 1)
 assert mod_app, (mod_celery_msg := "ok")
-raise (mod_raise := RuntimeError("stop"))
-
+if __name__ == "__main__":
+    raise (mod_raise := RuntimeError("stop"))
 
 class ModCls(object, kw=1):
     pass

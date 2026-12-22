@@ -1,0 +1,145 @@
+[
+  {
+    "column": 1,
+    "endColumn": 25,
+    "endLine": 1,
+    "file": "forbidden-member-chains/middle-wildcard.mjs",
+    "line": 1,
+    "message": "Use the cache invalidation helper.",
+    "messageId": "forbiddenChain",
+    "ruleId": "no-mistakes/forbidden-member-chains",
+    "severity": 2
+  },
+  {
+    "column": 1,
+    "endColumn": 28,
+    "endLine": 2,
+    "file": "forbidden-member-chains/middle-wildcard.mjs",
+    "line": 2,
+    "message": "Use the cache invalidation helper.",
+    "messageId": "forbiddenChain",
+    "ruleId": "no-mistakes/forbidden-member-chains",
+    "severity": 2
+  },
+  {
+    "column": 1,
+    "endColumn": 30,
+    "endLine": 3,
+    "file": "forbidden-member-chains/middle-wildcard.mjs",
+    "line": 3,
+    "message": "Use the cache invalidation helper.",
+    "messageId": "forbiddenChain",
+    "ruleId": "no-mistakes/forbidden-member-chains",
+    "severity": 2
+  },
+  {
+    "column": 1,
+    "endColumn": 21,
+    "endLine": 4,
+    "file": "forbidden-member-chains/middle-wildcard.mjs",
+    "line": 4,
+    "message": "Use the cache invalidation helper.",
+    "messageId": "forbiddenChain",
+    "ruleId": "no-mistakes/forbidden-member-chains",
+    "severity": 2
+  },
+  {
+    "column": 1,
+    "endColumn": 29,
+    "endLine": 5,
+    "file": "forbidden-member-chains/middle-wildcard.mjs",
+    "line": 5,
+    "message": "Use the cache invalidation helper.",
+    "messageId": "forbiddenChain",
+    "ruleId": "no-mistakes/forbidden-member-chains",
+    "severity": 2
+  },
+  {
+    "column": 9,
+    "endColumn": 21,
+    "endLine": 6,
+    "file": "forbidden-member-chains/middle-wildcard.mjs",
+    "line": 6,
+    "message": "Use the cache invalidation helper.",
+    "messageId": "forbiddenChain",
+    "ruleId": "no-mistakes/forbidden-member-chains",
+    "severity": 2
+  },
+  {
+    "column": 19,
+    "endColumn": 31,
+    "endLine": 7,
+    "file": "forbidden-member-chains/middle-wildcard.mjs",
+    "line": 7,
+    "message": "Use the cache invalidation helper.",
+    "messageId": "forbiddenChain",
+    "ruleId": "no-mistakes/forbidden-member-chains",
+    "severity": 2
+  },
+  {
+    "column": 25,
+    "endColumn": 37,
+    "endLine": 8,
+    "file": "forbidden-member-chains/middle-wildcard.mjs",
+    "line": 8,
+    "message": "Use the cache invalidation helper.",
+    "messageId": "forbiddenChain",
+    "ruleId": "no-mistakes/forbidden-member-chains",
+    "severity": 2
+  },
+  {
+    "column": 9,
+    "endColumn": 21,
+    "endLine": 9,
+    "file": "forbidden-member-chains/middle-wildcard.mjs",
+    "line": 9,
+    "message": "Use the cache invalidation helper.",
+    "messageId": "forbiddenChain",
+    "ruleId": "no-mistakes/forbidden-member-chains",
+    "severity": 2
+  },
+  {
+    "column": 1,
+    "endColumn": 25,
+    "endLine": 10,
+    "file": "forbidden-member-chains/middle-wildcard.mjs",
+    "line": 10,
+    "message": "Use the store reset helper.",
+    "messageId": "forbiddenChain",
+    "ruleId": "no-mistakes/forbidden-member-chains",
+    "severity": 2
+  },
+  {
+    "column": 1,
+    "endColumn": 33,
+    "endLine": 11,
+    "file": "forbidden-member-chains/middle-wildcard.mjs",
+    "line": 11,
+    "message": "Use the store reset helper.",
+    "messageId": "forbiddenChain",
+    "ruleId": "no-mistakes/forbidden-member-chains",
+    "severity": 2
+  },
+  {
+    "column": 1,
+    "endColumn": 14,
+    "endLine": 12,
+    "file": "forbidden-member-chains/middle-wildcard.mjs",
+    "line": 12,
+    "message": "Use the entry helper.",
+    "messageId": "forbiddenChain",
+    "ruleId": "no-mistakes/forbidden-member-chains",
+    "severity": 2
+  },
+  {
+    "column": 1,
+    "endColumn": 21,
+    "endLine": 13,
+    "file": "forbidden-member-chains/middle-wildcard.mjs",
+    "line": 13,
+    "message": "Use the literal star-segment helper.",
+    "messageId": "forbiddenChain",
+    "ruleId": "no-mistakes/forbidden-member-chains",
+    "severity": 2
+  }
+]

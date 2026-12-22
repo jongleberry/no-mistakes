@@ -109,7 +109,7 @@ pub(in crate::codebase::dotnet) fn parse_msbuild_output(
     if !success {
         return Err(format!(
             "dotnet msbuild failed for `{name}`: {}",
-            String::from_utf8_lossy(stderr).trim()
+            failure_reason(stderr, stdout)
         ));
     }
     let stdout = String::from_utf8_lossy(stdout);
@@ -169,4 +169,20 @@ fn item_paths(
             Some(resolve_msbuild_path(project_dir, raw))
         })
         .collect()
+}
+
+fn failure_reason(stderr: &[u8], stdout: &[u8]) -> String {
+    let stderr = String::from_utf8_lossy(stderr);
+    let stdout = String::from_utf8_lossy(stdout);
+    let lines = stderr
+        .lines()
+        .chain(stdout.lines())
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    lines
+        .clone()
+        .find(|line| line.to_ascii_lowercase().contains("error"))
+        .or_else(|| lines.into_iter().next())
+        .unwrap_or("nonzero exit without diagnostics")
+        .to_owned()
 }

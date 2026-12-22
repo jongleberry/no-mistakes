@@ -1,5 +1,7 @@
 "use strict";
 
+const { WILDCARD } = require("./forbidden-member-chains-schema");
+
 const MAX_WALK = 32;
 const IMPOSSIBLE = Symbol("impossible");
 const TRANSPARENT = new Set([
@@ -113,6 +115,7 @@ function disposition(info, chain) {
   for (let index = 0; index < chain.parts.length; index += 1) {
     const segment = info.segments[start + index];
     const part = chain.parts[index];
+    if (part === WILDCARD) continue;
     if (segment == null) {
       if (part.startsWith("#")) return null;
       hole = true;

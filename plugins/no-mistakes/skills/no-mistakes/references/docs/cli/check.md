@@ -260,6 +260,23 @@ omitted when no finding maps, and every other field keeps its shape. Markdown,
 GitHub annotation, and paths output do not print it. A rule maps to a skill only
 when the skill's text clearly covers it; run `no-mistakes skill` to list skills.
 
+### MSBuild fallback
+
+When `dotnet msbuild` cannot evaluate a configured project, `check` keeps
+static findings and records the project and reason in `incomplete`. A missing
+SDK produces one entry listing the affected projects. Read `consumer` before
+deciding whether the run failed.
+
+- `dotnet` means a check used project contents that could change the result.
+  It fails the run, prevents baseline writes and emits `::error`.
+- `dotnet-test-filter` means only test filtering needed discovery. It emits
+  `::warning` and does not fail the run or prevent baseline writes. New debt
+  and stale entries still fail normally.
+
+For either consumer, make the required .NET SDK available on the check
+process's `PATH`. If the SDK starts, fix the reported project or import error
+and rerun `check`. Verify the configured project path if it names the wrong file.
+
 ### GitHub annotations
 
 `check --format github` prints one GitHub Actions workflow command per finding
@@ -275,7 +292,7 @@ advisories are `::warning`. The `title` is the rule (or queue kind). A React
 finding has no line. The renderer applies GitHub's escaping: `%`, CR, and LF in
 the message become `%25`, `%0D`, `%0A`, and properties (`file`, `title`) also
 escape `:` as `%3A` and `,` as `%2C`. Baseline ratchet
-sites and stale entries are `::error` too, as are incomplete checks (the
+sites and stale entries are `::error` too, as are blocking incomplete checks (the
 consumer is the title; `file` only when the check names one) and the warnings
 that fail the run (title `warning`, no file). `file` is relative to `--root`, and
 GitHub resolves it from the checkout root, so run with `--root` at the

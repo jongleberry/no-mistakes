@@ -7,6 +7,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for src/ConditionalLib/ConditionalLib.csproj, src/SkippedImportLib/SkippedImportLib.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],

@@ -119,11 +119,14 @@ declare namespace plugin {
     unanalyzable?: RuleUnanalyzable;
   }
 
+  export type ModuleMockPreservingHelper = import("./portable-options").ModuleMockPreservingHelper;
+
   export interface ModuleMockPreserveExportsOptions {
     internalSpecifiers?: string[];
     includePathPatterns?: string[];
     excludePathPatterns?: string[];
     baseline?: [string, string][];
+    preservingHelpers?: ModuleMockPreservingHelper[];
     unanalyzable?: RuleUnanalyzable;
   }
 
@@ -186,12 +189,8 @@ declare namespace plugin {
     expectSources?: string[];
   }
 
-  export interface NoLocaleLessDateFormatOptions {
-    methods?: string[];
-    constructors?: string[];
-    allowUndefinedLocale?: boolean;
-    unknownValues?: "ignore" | "finding";
-  }
+  export type NoLocaleLessDateFormatOptions =
+    import("./portable-options").NoLocaleLessDateFormatOptions;
 
   export type PostgresNoExecutorAdapterMode = PgOptions.PostgresNoExecutorAdapterMode;
 

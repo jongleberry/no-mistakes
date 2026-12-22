@@ -40,7 +40,7 @@ class RetryTimeoutTestMixin:
         download = self.download
         self.metadata = json.loads((self.fixtures / "linux-metadata.json").read_text())
 
-        def transfer(command, config, archive, deadline):
+        def transfer(command, config, archive, deadline, *_):
             if command[-1].endswith("/125/zip"):
                 archive.write_bytes(b"partial-addon")
                 raise download.StallTimeoutError("no new bytes for 15 seconds after 13 bytes")
@@ -141,7 +141,7 @@ class RetryTimeoutTestMixin:
         self.assertEqual(len(self.calls), 2)
         sleep.assert_not_called()
 
-    def fake_popen(self, behavior, on_kill=None):
+    def fake_popen(self, behavior, on_kill=None, prepare=None):
         processes = []
 
         class Process:
@@ -178,10 +178,62 @@ class RetryTimeoutTestMixin:
 
         def factory(argv, **_kwargs):
             process = Process(argv, len(processes))
+            if prepare:
+                prepare(process)
             processes.append(process)
             return process
 
         return processes, factory
+
+    def respond(self, process, status, content_range):
+        self.assertEqual(process.argv[process.argv.index("--dump-header") + 1], "-")
+        process.stdout = io.StringIO(
+            "HTTP/2 302 Found\r\n\r\n"
+            f"HTTP/2 {status}\r\nContent-Range: {content_range}\r\n\r\n{status[:3]}"
+        )
+
+    def test_throughput_and_resume(self):
+        download = self.download
+        cases = json.loads((self.fixtures / "throughput.json").read_text())
+        for case in cases:
+            with self.subTest(case=case):
+                archive = Path(case["name"] + ".zip")
+                now = [0.0]
+
+                def behavior(process):
+                    if process.index == 0:
+                        chunks = case["chunks"]
+                        if process.poll_count <= len(chunks):
+                            with archive.open("ab") as output:
+                                output.write(b"x" * chunks[process.poll_count - 1])
+                            return None
+                        self.assertEqual(archive.stat().st_size, 300)
+                    elif process.index == 1:
+                        offset = archive.stat().st_size
+                        self.assertLess(offset, 10)
+                        with archive.open("ab") as output:
+                            output.write(b"x" * (300 - offset) if case["attempts"] == 2 else b"bad")
+                    else:
+                        self.assertFalse(archive.exists())
+                        archive.write_bytes(b"x" * 300)
+                    return 0
+
+                def prepare(process):
+                    if process.index == 1:
+                        self.respond(process, case["status"], case["range"].format(archive.stat().st_size))
+
+                processes, factory = self.fake_popen(behavior, prepare=prepare)
+                with (
+                    patch.object(download.subprocess, "Popen", side_effect=factory),
+                    patch.object(download.time, "monotonic", side_effect=lambda: now[0]),
+                    patch.object(download.time, "sleep",
+                                 side_effect=lambda seconds: now.__setitem__(0, now[0] + (5 if seconds < 1 else seconds))),
+                    redirect_stderr(io.StringIO()),
+                ):
+                    download.download("owner/repo", {"id": 1, "size_in_bytes": 300,
+                                      "digest": "sha256:" + "0" * 64}, "", archive, download.Deadline())
+                self.assertEqual(len(processes), case["attempts"])
+                self.assertEqual(archive.read_bytes(), b"x" * 300)
 
     def test_slow_download_with_continued_progress_survives_old_attempt_budget(self):
         download = self.download
@@ -276,7 +328,11 @@ class RetryTimeoutTestMixin:
                 output.write(b"rest")
             return 0
 
-        processes, factory = self.fake_popen(behavior)
+        def prepare(process):
+            if process.index:
+                self.respond(process, "206 Partial Content", "bytes 8-11/12")
+
+        processes, factory = self.fake_popen(behavior, prepare=prepare)
         with (
             patch.object(download.subprocess, "run",
                          side_effect=AssertionError("download must not use subprocess.run")),

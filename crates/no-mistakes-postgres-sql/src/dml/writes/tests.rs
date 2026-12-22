@@ -265,3 +265,79 @@ fn merging_catalog_entries_keeps_schema_order() {
         )
     );
 }
+
+#[test]
+fn qualified_writes_never_fall_back_to_unqualified_or_other_schema_tables() {
+    // GeneratedTableColumns stays strict for proven writes; the rule layer
+    // diagnoses qualified writes against unqualified-DDL tables via unanalyzableSql.
+    let bare = catalog();
+    assert_eq!(
+        find_generated_column_writes("UPDATE items SET created_at = now()", &bare).len(),
+        1
+    );
+    assert!(
+        find_generated_column_writes("UPDATE missing.items SET created_at = now()", &bare)
+            .is_empty()
+    );
+    assert!(
+        find_generated_column_writes("UPDATE public.items SET created_at = now()", &bare)
+            .is_empty()
+    );
+    assert!(bare.get("missing.items").is_none());
+    assert!(bare.get("public.items").is_none());
+    assert!(!bare.contains_table("missing.items"));
+    assert!(!bare.contains_table("public.items"));
+
+    let mut qualified = GeneratedTableColumns::default();
+    qualified.insert_table(GeneratedTable {
+        name: "public.items".to_string(),
+        generated: ["created_at".to_string()].into_iter().collect(),
+        column_order: Some(vec!["id".to_string(), "created_at".to_string()]),
+    });
+    assert_eq!(
+        find_generated_column_writes("UPDATE public.items SET created_at = now()", &qualified)
+            .len(),
+        1
+    );
+    assert_eq!(
+        find_generated_column_writes("UPDATE items SET created_at = now()", &qualified).len(),
+        1
+    );
+    assert!(find_generated_column_writes(
+        "UPDATE missing.items SET created_at = now()",
+        &qualified
+    )
+    .is_empty());
+    assert!(!qualified.contains_table("missing.items"));
+    assert!(qualified.contains_table("public.items"));
+    assert!(qualified.contains_table("items"));
+}
+
+#[test]
+fn write_prefilter_preserves_quoted_dotted_and_folded_identifiers() {
+    let mut tables = GeneratedTableColumns::default();
+    tables.insert_table(GeneratedTable {
+        name: "\"audit.log\"".to_string(),
+        generated: ["created_at".to_string()].into_iter().collect(),
+        column_order: None,
+    });
+    tables.insert_table(GeneratedTable {
+        name: "items".to_string(),
+        generated: ["created_at".to_string()].into_iter().collect(),
+        column_order: None,
+    });
+    assert_eq!(
+        find_generated_column_writes("UPDATE \"audit.log\" SET created_at = now()", &tables).len(),
+        1
+    );
+    assert!(find_generated_column_writes(
+        "UPDATE public.\"audit.log\" SET created_at = now()",
+        &tables
+    )
+    .is_empty());
+    assert!(!tables.contains_table("audit.log"));
+    assert_eq!(
+        find_generated_column_writes("UPDATE Items SET created_at = now()", &tables).len(),
+        1
+    );
+}

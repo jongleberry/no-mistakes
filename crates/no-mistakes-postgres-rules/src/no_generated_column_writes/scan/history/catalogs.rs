@@ -22,6 +22,7 @@ pub struct CatalogBase {
     pub(in super::super) uncertain_positions: BTreeMap<String, Vec<usize>>,
     pub(in super::super) guarded_drops: BTreeSet<String>,
     pub(in super::super) known_visible: BTreeMap<String, String>,
+    pub(in super::super) ambient_tables: BTreeSet<String>,
     pub(in super::super) unresolved_adds: Vec<UnresolvedAdd>,
 }
 
@@ -108,6 +109,11 @@ impl CatalogBase {
                 .map(|(key, _)| key.clone())
                 .collect(),
             known_visible,
+            ambient_tables: tables
+                .iter()
+                .filter(|(k, t)| t.identity.ambient() && relation_suffix_key(k) == k.as_str())
+                .map(|(k, _)| k.clone())
+                .collect(),
             unresolved_adds,
         })
     }

@@ -374,18 +374,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "db/edges.sql",
           "line": 3,
-          "message": "db/edges.sql:3: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "message": "db/edges.sql:3: key \"accountId\" written into public.orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "INSERT INTO public.orders (details) VALUES (jsonb_build_object('accountId', $1)) RETURNING id",
-          "target": "column:orders.details"
+          "target": "column:public.orders.details"
         },
         {
           "file": "db/edges.sql",
           "line": 6,
-          "message": "db/edges.sql:6: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "message": "db/edges.sql:6: key \"accountId\" written into public.orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "UPDATE public.orders SET details = '{\"accountId\": \"a1\"}'::jsonb RETURNING id",
-          "target": "column:orders.details"
+          "target": "column:public.orders.details"
         },
         {
           "file": "db/edges.sql",

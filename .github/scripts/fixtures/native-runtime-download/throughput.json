@@ -1,0 +1,7 @@
+[
+  {"name":"steady","chunks":[6,6,6,6,6,6,6,6,252],"attempts":1},
+  {"name":"dip","chunks":[1,1,1,10,10,10,10,10,247],"attempts":1},
+  {"name":"slow","chunks":[1,1,1,1,1,1,1,1,1],"attempts":2,"status":"206","range":"bytes {}-299/300"},
+  {"name":"wrong","chunks":[1,1,1,1,1,1,1,1,1],"attempts":3,"status":"206","range":"bytes 0-299/300"},
+  {"name":"ignored","chunks":[1,1,1,1,1,1,1,1,1],"attempts":3,"status":"200","range":"bytes {}-299/300"}
+]

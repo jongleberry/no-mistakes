@@ -1,4 +1,4 @@
-use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_with_env, rules_path};
 
 #[test]
 fn production_exports_native_check_json_snapshot() {
@@ -120,6 +120,16 @@ fn production_exports_native_check_json_snapshot() {
     let edge_rust_pub_in_super = rules_path(
         "production-exports-only-used-by-tests",
         "fixture/native/edge-cases/rust-pub-in-super",
+        ".",
+    );
+    let edge_csharp_compile_remove = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/csharp-compile-remove",
+        ".",
+    );
+    let edge_rust_file_level_test_uses = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-file-level-test-uses",
         ".",
     );
     assert_saved_fixture(
@@ -265,6 +275,34 @@ fn production_exports_native_check_json_snapshot() {
                 edge_rust_pub_in_super.clone(),
                 edge_rust_pub_in_super.join("default.yml"),
             ),
+            (
+                "edge_csharp_compile_remove",
+                edge_csharp_compile_remove.clone(),
+                edge_csharp_compile_remove.join("default.yml"),
+            ),
+            (
+                "edge_rust_file_level_test_uses",
+                edge_rust_file_level_test_uses.clone(),
+                edge_rust_file_level_test_uses.join("default.yml"),
+            ),
         ],
+    );
+}
+
+#[test]
+fn production_exports_native_dotnet_static_check_json_snapshot() {
+    let edge_csharp_uncertain_remove = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/csharp-uncertain-remove",
+        ".",
+    );
+    assert_saved_fixture_with_env(
+        "production_exports_native_dotnet_static",
+        &[(
+            "edge_csharp_uncertain_remove",
+            edge_csharp_uncertain_remove.clone(),
+            edge_csharp_uncertain_remove.join("default.yml"),
+        )],
+        &[("PATH", "")],
     );
 }

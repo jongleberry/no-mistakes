@@ -43,6 +43,12 @@ fn decode<T: for<'de> serde::Deserialize<'de> + Default>(
     rule.strict_rule_options::<T>().map(drop)
 }
 
+fn validate_playwright_test_flow(rule: &RuleDef, _context: &ValidationContext<'_>) -> Result<()> {
+    rule.strict_rule_options::<crate::playwright::rules::test_flow::Options>()?
+        .compile_policy()
+        .map(drop)
+}
+
 const VALIDATORS: &[&[RuleValidator]] = &[
     postgres::VALIDATORS,
     postgres_compiled::VALIDATORS,
@@ -56,7 +62,7 @@ const VALIDATORS: &[&[RuleValidator]] = &[
     no_options::VALIDATORS,
     &[(
         crate::playwright::rules::PLAYWRIGHT_TEST_FLOW,
-        decode::<crate::playwright::rules::test_flow::Options>,
+        validate_playwright_test_flow,
     )],
 ];
 

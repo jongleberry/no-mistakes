@@ -27,14 +27,14 @@ function eslintCase(name, fixtureName, filename, options) {
   };
 }
 
-function oxlintOn(name) {
+function oxlintOn(name, config = ".oxlintrc.json") {
   const root = resolve(__dirname, `../../../test-cases/eslint-snippets/fixture/${rule}`);
   return spawnSync(
     process.execPath,
     [
       resolve(__dirname, "../../../node_modules/oxlint/bin/oxlint"),
       "--config",
-      resolve(root, ".oxlintrc.json"),
+      resolve(root, config),
       "--format",
       "json",
       resolve(root, name),
@@ -62,6 +62,8 @@ describe(rule, () => {
     assert.deepEqual(computedFindings, ruleFindings(repeated, "null-computed-key.ts"));
     const slow = oxlintOn("slow.ts");
     assert.equal(slow.status, 1);
+    const aliases = oxlintOn("aliases-and-destructuring.ts", ".oxlintrc-aliases.json");
+    assert.equal(aliases.status, 1, aliases.stderr);
     const eslintCases = [
       eslintCase("callable-timeout-sinks", "callable-timeout-sinks", tested, finding),
       eslintCase("callable-timeout-sinks empty option", "callable-timeout-sinks", tested, {}),
@@ -112,6 +114,17 @@ describe(rule, () => {
       }),
       eslintCase("ban overrides off", "ban-overrides", tested, {}),
       eslintCase("ban overrides explicit off", "ban-overrides", tested, { banOverrides: false }),
+      eslintCase("aliases and destructuring default", "aliases-and-destructuring", tested, {
+        registrationPackages: ["./approved-test"],
+      }),
+      eslintCase("aliases and destructuring ban overrides", "aliases-and-destructuring", tested, {
+        banOverrides: true,
+        registrationPackages: ["./approved-test"],
+      }),
+      eslintCase("aliases and destructuring finding", "aliases-and-destructuring", tested, {
+        unknownValues: "finding",
+        registrationPackages: ["./approved-test"],
+      }),
       eslintCase("null-computed-key", "null-computed-key", "null-computed-key.ts"),
       eslintCase(
         "null-computed-key unknown values",
@@ -135,6 +148,12 @@ describe(rule, () => {
             file: "slow.ts",
             rule,
             findings: ruleFindings(slow, "slow.ts"),
+          },
+          {
+            name: "aliases-and-destructuring",
+            file: "aliases-and-destructuring.ts",
+            rule,
+            findings: ruleFindings(aliases, "aliases-and-destructuring.ts"),
           },
         ]),
       }),

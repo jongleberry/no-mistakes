@@ -102,6 +102,7 @@ impl<'a> Frame<'a> {
                     .methods
                     .get(method)
                     .and_then(Option::as_ref)
+                    .filter(|body| !super::policy::contains_control_flow(body))
                     .ok_or("could not resolve a supported page-object method")?;
                 if !awaited || !args.is_empty() {
                     return Err(
@@ -122,11 +123,19 @@ impl<'a> Frame<'a> {
     }
 }
 
+pub(super) fn is_keyboard_action(method: &str) -> bool {
+    matches!(method, "down" | "up" | "press" | "type" | "insertText")
+}
+
+pub(super) fn is_mouse_action(method: &str) -> bool {
+    matches!(method, "down" | "up" | "click" | "dblclick" | "wheel")
+}
+
 fn user_action(receiver: &Runtime<'_>, method: &str) -> bool {
     match receiver {
         Runtime::Page(_) | Runtime::Locator(_) => ACTIONS.contains(&method),
-        Runtime::Keyboard(_) => matches!(method, "down" | "up" | "press" | "type" | "insertText"),
-        Runtime::Mouse(_) => matches!(method, "down" | "up" | "click" | "dblclick" | "wheel"),
+        Runtime::Keyboard(_) => is_keyboard_action(method),
+        Runtime::Mouse(_) => is_mouse_action(method),
         _ => false,
     }
 }

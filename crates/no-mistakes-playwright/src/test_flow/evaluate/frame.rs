@@ -26,6 +26,13 @@ impl<'a> Frame<'a> {
                 Statement::Bind(_, line, value)
                 | Statement::Call(line, value)
                 | Statement::Return(line, value) => (self.call_line.unwrap_or(*line), value),
+                Statement::ReturnVoid => return Ok(Runtime::Other),
+                _ => {
+                    return Err((
+                        self.call_line.unwrap_or(0),
+                        "could not lower the test callback to supported statements",
+                    ))
+                }
             };
             let result = self
                 .value(value, Some(line), modules, effects)
@@ -35,7 +42,7 @@ impl<'a> Frame<'a> {
                     self.bindings.insert(*id, result);
                 }
                 Statement::Return(..) => return Ok(result),
-                Statement::Call(..) => {}
+                _ => {}
             }
         }
         Ok(Runtime::Other)
@@ -74,7 +81,7 @@ impl<'a> Frame<'a> {
             Value::New(import, args) => {
                 self.construct(import.as_ref(), args, line, modules, effects)?
             }
-            Value::Template(operations) => {
+            Value::Template(operations, _) => {
                 if self.references_fixture(operations) {
                     return Err(
                         "could not analyze Playwright operations inside a template substitution",

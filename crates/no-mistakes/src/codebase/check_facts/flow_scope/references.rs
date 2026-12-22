@@ -102,9 +102,39 @@ fn statements(body: &[Statement], emit: &mut Emit<'_>) {
     for statement in body {
         match statement {
             Statement::Bind(_, _, v) | Statement::Call(_, v) => value(v, emit),
-            Statement::Return(_, v) => {
+            Statement::Return(_, v) | Statement::Throw(_, v) => {
                 value(v, emit);
                 break;
+            }
+            Statement::ReturnVoid => break,
+            Statement::If {
+                consequent,
+                alternate,
+                ..
+            } => {
+                statements(consequent, emit);
+                if let Some(alternate) = alternate {
+                    statements(alternate, emit);
+                }
+            }
+            Statement::Loop { body, .. } => statements(body, emit),
+            Statement::Switch { cases, .. } => {
+                for case in cases {
+                    statements(&case.body, emit);
+                }
+            }
+            Statement::Try {
+                block,
+                handler,
+                finalizer,
+            } => {
+                statements(block, emit);
+                if let Some(handler) = handler {
+                    statements(handler, emit);
+                }
+                if let Some(finalizer) = finalizer {
+                    statements(finalizer, emit);
+                }
             }
         }
     }

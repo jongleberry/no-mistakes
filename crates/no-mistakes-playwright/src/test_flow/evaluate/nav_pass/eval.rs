@@ -1,0 +1,187 @@
+use super::{BlockOutcome, NavCount, NavFrame, NavPass, NavValue, PathCounts, ReturnValue};
+use crate::test_flow::{ContainerReferences, Statement, SwitchCase};
+
+impl<'a> NavPass<'a, '_, '_> {
+    pub(super) fn run_block(
+        &mut self,
+        frame: &mut NavFrame<'a>,
+        statements: &[Statement],
+    ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
+        let mut outcome = BlockOutcome::empty();
+        for statement in statements {
+            if outcome.counts.continuing.is_none() {
+                break;
+            }
+            let step = match statement {
+                Statement::ReturnVoid => {
+                    BlockOutcome::exit(NavCount::Exact(0), ReturnValue::Value(NavValue::Other))
+                }
+                Statement::Bind(id, line, value) => {
+                    let line = frame.call_line.unwrap_or(*line);
+                    let (val, nav) = self
+                        .eval_value(frame, value, line)
+                        .map_err(|reason| (line, reason))?;
+                    frame.bindings.insert(*id, val);
+                    BlockOutcome::one(nav)
+                }
+                Statement::Call(line, value) => {
+                    let line = frame.call_line.unwrap_or(*line);
+                    let (_, nav) = self
+                        .eval_value(frame, value, line)
+                        .map_err(|reason| (line, reason))?;
+                    BlockOutcome::one(nav)
+                }
+                Statement::Return(line, value) => {
+                    let line = frame.call_line.unwrap_or(*line);
+                    let (val, nav) = self
+                        .eval_value(frame, value, line)
+                        .map_err(|reason| (line, reason))?;
+                    BlockOutcome::exit(nav, ReturnValue::Value(val))
+                }
+                Statement::Throw(line, value) => {
+                    let line = frame.call_line.unwrap_or(*line);
+                    let (_, nav) = self
+                        .eval_value(frame, value, line)
+                        .map_err(|reason| (line, reason))?;
+                    BlockOutcome::exit(nav, ReturnValue::None)
+                }
+                Statement::If {
+                    line,
+                    condition,
+                    consequent,
+                    alternate,
+                } => self.eval_if(frame, *line, condition, consequent, alternate.as_deref())?,
+                Statement::Loop { line, header, body } => {
+                    self.eval_loop(frame, *line, header, body)?
+                }
+                Statement::Switch {
+                    line,
+                    discriminant,
+                    cases,
+                    has_default,
+                } => self.eval_switch(frame, *line, discriminant, cases, *has_default)?,
+                Statement::Try {
+                    block,
+                    handler,
+                    finalizer,
+                } => self.eval_try(frame, block, handler.as_deref(), finalizer.as_deref())?,
+            };
+            outcome = outcome.then(step);
+        }
+        Ok(outcome)
+    }
+
+    fn eval_if(
+        &mut self,
+        frame: &NavFrame<'a>,
+        line: u32,
+        condition: &ContainerReferences,
+        consequent: &[Statement],
+        alternate: Option<&[Statement]>,
+    ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
+        if frame.references_fixture(condition) {
+            return Err((
+                frame.call_line.unwrap_or(line),
+                "could not analyze Playwright operations inside a branch condition",
+            ));
+        }
+        let then_o = self.run_block(&mut frame.clone(), consequent)?;
+        let else_o = match alternate {
+            Some(alt) => self.run_block(&mut frame.clone(), alt)?,
+            None => BlockOutcome::empty(),
+        };
+        Ok(then_o.join(else_o))
+    }
+
+    fn eval_loop(
+        &mut self,
+        frame: &NavFrame<'a>,
+        line: u32,
+        header: &ContainerReferences,
+        body: &[Statement],
+    ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
+        if frame.references_fixture(header) {
+            return Err((
+                frame.call_line.unwrap_or(line),
+                "could not analyze Playwright operations inside a loop header",
+            ));
+        }
+        let body_o = self.run_block(&mut frame.clone(), body)?;
+        Ok(BlockOutcome {
+            counts: body_o.counts.loop_counts(),
+            returned_value: body_o.returned_value,
+        })
+    }
+
+    fn eval_switch(
+        &mut self,
+        frame: &NavFrame<'a>,
+        line: u32,
+        discriminant: &ContainerReferences,
+        cases: &[SwitchCase],
+        has_default: bool,
+    ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
+        if frame.references_fixture(discriminant)
+            || cases
+                .iter()
+                .any(|case| frame.references_fixture(&case.test))
+        {
+            return Err((
+                frame.call_line.unwrap_or(line),
+                "could not analyze Playwright operations inside a switch header",
+            ));
+        }
+        let mut combined = BlockOutcome {
+            counts: PathCounts {
+                continuing: None,
+                returned: None,
+            },
+            returned_value: ReturnValue::None,
+        };
+        for start in 0..cases.len() {
+            let mut branch_frame = frame.clone();
+            let mut branch_o = BlockOutcome::empty();
+            for case in &cases[start..] {
+                let step = self.run_block(&mut branch_frame, &case.body)?;
+                branch_o = branch_o.then(step);
+                if !case.falls_through || branch_o.counts.continuing.is_none() {
+                    break;
+                }
+            }
+            combined = combined.join(branch_o);
+        }
+        if !has_default {
+            combined = combined.join(BlockOutcome::empty());
+        }
+        Ok(combined)
+    }
+
+    fn eval_try(
+        &mut self,
+        frame: &NavFrame<'a>,
+        block: &[Statement],
+        handler: Option<&[Statement]>,
+        finalizer: Option<&[Statement]>,
+    ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
+        let try_o = self.run_block(&mut frame.clone(), block)?;
+        let tc = if let Some(handler) = handler {
+            let try_max = try_o.counts.max_any();
+            let catch_o = self.run_block(&mut frame.clone(), handler)?;
+            let shifted = BlockOutcome {
+                counts: PathCounts {
+                    continuing: catch_o.counts.continuing.map(|c| try_max.add(c)),
+                    returned: catch_o.counts.returned.map(|r| try_max.add(r)),
+                },
+                returned_value: catch_o.returned_value,
+            };
+            try_o.join(shifted)
+        } else {
+            try_o
+        };
+        let Some(finalizer) = finalizer else {
+            return Ok(tc);
+        };
+        let fin_o = self.run_block(&mut frame.clone(), finalizer)?;
+        Ok(tc.with_finally(fin_o))
+    }
+}

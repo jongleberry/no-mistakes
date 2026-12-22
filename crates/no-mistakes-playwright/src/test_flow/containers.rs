@@ -30,6 +30,13 @@ pub struct ContainerReferences {
     pub uses_this: bool,
 }
 
+impl ContainerReferences {
+    pub fn extend(&mut self, other: Self) {
+        self.bindings.extend(other.bindings);
+        self.uses_this |= other.uses_this;
+    }
+}
+
 // An object or array can carry fixtures without providing a stable sequence
 // of Playwright effects. Record references without evaluating its contents.
 pub(super) fn collect<'ast>(

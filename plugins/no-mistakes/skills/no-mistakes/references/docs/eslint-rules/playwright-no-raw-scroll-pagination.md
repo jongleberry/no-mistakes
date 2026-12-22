@@ -54,14 +54,18 @@ scrollTo(0, document.body.scrollHeight);
 await waitForNextPage;
 ```
 
-With `sentinelLocatorNames: ["sentinel"]` and `sentinelTestIds: ["load-more"]`,
-both of these calls are reported.
+With `sentinelLocatorNames: ["sentinel"]` and `sentinelTestIds: ["load-more", "/marker/"]`,
+all of these calls are reported. Plain strings in `sentinelTestIds` match
+exactly; entries starting with `/` and containing a second `/` are parsed as
+`/pattern/flags` regular expressions (previously treated as exact IDs; invalid
+regular expressions throw a configuration error).
 
 ```ts
 // e2e/feed.spec.ts
 const sentinel = page.locator(".load-more");
 await sentinel.scrollIntoViewIfNeeded();
 await page.getByTestId("load-more").scrollIntoViewIfNeeded();
+await page.getByTestId("x-marker").scrollIntoViewIfNeeded();
 ```
 
 ## Allowed
@@ -138,10 +142,14 @@ await page.getByTestId("heading").scrollIntoViewIfNeeded();
   imported or destructured bindings, and local bindings initialized by a call
   expression (a locator builder or a factory helper); same-named object
   literals and shadowing parameters stay clean.
-- `sentinelTestIds` lists exact IDs in `getByTestId(...)` or in a single
-  `[data-testid="..."]` selector passed to `locator(...)`.
-  Use a string literal or a template literal without substitutions. Both
-  sentinel lists default to empty.
+- `sentinelTestIds` lists exact IDs or `/pattern/flags` regular expression
+  patterns matched against `getByTestId(...)` or a single
+  `[data-testid="..."]` selector passed to `locator(...)`. Plain strings match
+  exactly; entries starting with `/` and containing a second `/` (previously
+  exact IDs) are parsed as `/pattern/flags` regular expressions and matched
+  with `RegExp.test()`. An invalid `/pattern/flags` entry throws a
+  configuration error. Use a string literal or a template literal without
+  substitutions. Both sentinel lists default to empty.
 
 ## Fix
 

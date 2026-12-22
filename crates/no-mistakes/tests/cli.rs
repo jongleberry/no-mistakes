@@ -460,3 +460,37 @@ fn dependents_selects_conditions_for_call_edges() {
         );
     }
 }
+
+#[test]
+fn dotnet_traversals_warn_once_for_a_missing_sdk_and_keep_static_edges() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/dependencies/dotnet-evaluation/broken");
+    for (command, input, expected) in [
+        (
+            "dependencies",
+            "Invoice/Invoice.cs",
+            "Invoice/Invoice.csproj",
+        ),
+        ("dependents", "Invoice/Invoice.csproj", "Invoice/Invoice.cs"),
+    ] {
+        let output = Command::new(bin())
+            .env("PATH", "")
+            .arg(command)
+            .arg("--root")
+            .arg(&root)
+            .args([input, "--relationship", "dotnet", "--format", "json"])
+            .output()
+            .unwrap();
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert!(output.status.success(), "{stderr}");
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(report["files"][0]["path"], expected);
+        assert_eq!(report["diagnostics"].as_array().unwrap().len(), 1);
+        let warning = &report["diagnostics"][0];
+        assert_eq!(warning["kind"], "dotnet-msbuild-fallback");
+        let detail = warning["detail"].as_str().unwrap();
+        assert!(detail.contains("dotnet executable unavailable"));
+        assert!(detail.contains("Invoice/Invoice.csproj, Receipt/Receipt.csproj"));
+        assert_eq!(stderr.matches(detail).count(), 1, "{stderr}");
+    }
+}

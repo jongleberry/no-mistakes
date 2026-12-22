@@ -1,9 +1,7 @@
 use super::{Binding, ConstArrays};
 use crate::csp_allowed_origins::findings::DeferredPart;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{
-    ArrayExpression, ArrayExpressionElement, CallExpression, Expression, TemplateLiteral,
-};
+use oxc_ast::ast::{ArrayExpression, ArrayExpressionElement, CallExpression, Expression};
 use std::path::PathBuf;
 
 pub(in super::super) enum RegistryJoin {
@@ -32,44 +30,6 @@ impl ConstArrays {
             Expression::ArrayExpression(array) => self.join_spread_array(array, &separator),
             _ => None,
         }
-    }
-
-    pub(in crate::csp_allowed_origins::extract) fn defer_template(
-        &self,
-        template: &TemplateLiteral<'_>,
-    ) -> Option<Vec<DeferredPart>> {
-        if template.expressions.is_empty() {
-            return None;
-        }
-        let mut parts = Vec::new();
-        let mut saw_import = false;
-        for (idx, quasi) in template.quasis.iter().enumerate() {
-            quasi.value.cooked.as_ref()?;
-            parts.push(DeferredPart::Text(
-                no_mistakes_ts_facts::ast::template_quasi_text(quasi).into_owned(),
-            ));
-            let Some(expr) = template.expressions.get(idx) else {
-                break;
-            };
-            match self.interpolation(expr)? {
-                RegistryJoin::Resolved(text) => parts.push(DeferredPart::Text(text)),
-                RegistryJoin::Deferred(extra) => {
-                    saw_import = true;
-                    parts.extend(extra);
-                }
-            }
-        }
-        saw_import.then_some(parts)
-    }
-
-    fn interpolation(&self, expr: &Expression<'_>) -> Option<RegistryJoin> {
-        if let Expression::CallExpression(call) = unwrap_ts_wrappers(expr) {
-            if let Some(joined) = self.eval_join(call) {
-                return Some(joined);
-            }
-        }
-        super::super::csp_strings::eval_csp_text(expr, self)
-            .map(|text| RegistryJoin::Resolved(text.into_owned()))
     }
 
     fn join_name(&self, name: &str, separator: &str) -> Option<RegistryJoin> {

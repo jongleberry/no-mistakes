@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: csp-allowed-origins
+    scope: repository
+    include:
+      - src/shared-hosts.ts
+      - src/runtime-imports.ts
+      - src/parity-clean.tsx
+    options:
+      cspFiles:
+        - src/parity-policy.ts

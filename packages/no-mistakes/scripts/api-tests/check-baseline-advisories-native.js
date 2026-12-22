@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { cp, mkdtemp, readFile, rm } = require("node:fs/promises");
+const { cp, mkdtemp, readFile, rename, rm } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const test = globalThis.test || require("node:test").test;
@@ -60,6 +60,42 @@ test(
         3,
       );
       assert.deepEqual(batch.reports[0].result.baselineRatchet, standalone.baselineRatchet);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
+  "filter-only MSBuild fallback preserves baseline writes, stale entries and new debt",
+  { skip: !addon?.endsWith(".node") },
+  async () => {
+    const { analyzeProject, check, writeCheckBaseline } = require("../../index.js");
+    const { hasBlockingIncomplete } = require("./native-check-parity");
+    const fixture = join(__dirname, "../../../../test-cases/check-baseline/filter-evaluation");
+    const root = await mkdtemp(join(tmpdir(), "check-filter-baseline-"));
+    try {
+      await cp(fixture, root, { recursive: true });
+      const options = { root, config: join(root, "filter-evaluation.yml") };
+      const initial = await writeCheckBaseline(options);
+      assert.equal(initial.baselineRatchet.baselineUpdated, true);
+      assert.equal(initial.incomplete[0].consumer, "dotnet-test-filter");
+      assert.equal(hasBlockingIncomplete(initial), false);
+
+      const source = join(root, "src/chart.ts");
+      const parked = join(root, "chart.saved");
+      await rename(source, parked);
+      const stale = await check(options);
+      assert.equal(stale.baselineRatchet.stale.length, 1);
+      const batch = await analyzeProject({ ...options, reports: [{ type: "check" }] });
+      assert.deepEqual(batch.reports[0].result.baselineRatchet, stale.baselineRatchet);
+      await writeCheckBaseline(options);
+      await rename(parked, source);
+      const added = await check(options);
+      assert.equal(added.baselineRatchet.new.length, 1);
+      const blocking = { root, config: join(root, "blocking.yml") };
+      assert.equal(hasBlockingIncomplete(await check(blocking)), true);
+      await assert.rejects(writeCheckBaseline(blocking), /cannot write the check baseline/);
     } finally {
       await rm(root, { recursive: true, force: true });
     }

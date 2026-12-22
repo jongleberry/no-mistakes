@@ -59,8 +59,6 @@ pub struct CheckResults {
 
 impl CheckResults {
     pub fn has_blocking_incomplete(&self) -> bool {
-        self.incomplete
-            .iter()
-            .any(|failure| failure.consumer != "dotnet-test-filter")
+        self.incomplete.iter().any(|failure| failure.is_blocking())
     }
 }

@@ -1,5 +1,5 @@
+const { assertNativeCheckParity, hasBlockingIncomplete } = require("./native-check-parity");
 const assert = require("node:assert/strict");
-const { assertNativeCheckParity } = require("./native-check-parity");
 const test = globalThis.test || require("node:test").test;
 const addon = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH;
 
@@ -49,7 +49,7 @@ for (const config of ["default", "opt-out", "broken"]) {
             );
             assert.equal(incomplete.length, 3, JSON.stringify(report.incomplete));
           }
-          return findings.length > 0 || Boolean(report.incomplete?.length);
+          return findings.length > 0 || hasBlockingIncomplete(report);
         },
       });
     },

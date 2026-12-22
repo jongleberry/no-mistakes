@@ -58,4 +58,8 @@ async function assertNativeCheckParity({
   }
 }
 
-module.exports = { assertNativeCheckParity };
+function hasBlockingIncomplete(report) {
+  return Boolean(report.incomplete?.some((entry) => entry.consumer !== "dotnet-test-filter"));
+}
+
+module.exports = { assertNativeCheckParity, hasBlockingIncomplete };

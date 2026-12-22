@@ -1,8 +1,8 @@
 use super::{bindings, callee, function_name, literals, macros, resolve};
 use crate::{EmbeddedSqlCall, EmbeddedSqlKind};
 use syn::{
-    ext::IdentExt, spanned::Spanned, visit::Visit, ExprCall, ExprClosure, ImplItemFn, ItemFn,
-    ItemImpl, ItemMod, ItemTrait, Macro, Path as RustPath, TraitItemFn,
+    spanned::Spanned, visit::Visit, ExprCall, ExprClosure, ImplItemFn, ItemFn, ItemImpl, ItemMod,
+    ItemTrait, Macro, Path as RustPath, TraitItemFn,
 };
 
 pub(super) struct Collector {

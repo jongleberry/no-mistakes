@@ -1,9 +1,6 @@
-use super::super::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlOptions};
+use super::super::{EmbeddedSqlCall, EmbeddedSqlOptions};
 use std::path::Path;
-use syn::{
-    ext::IdentExt, spanned::Spanned, visit::Visit, ExprCall, ExprClosure, ImplItemFn, ItemFn,
-    ItemImpl, ItemMod, ItemTrait, Macro, Path as RustPath, TraitItemFn,
-};
+use syn::{ext::IdentExt, visit::Visit, Path as RustPath};
 
 mod bindings;
 pub mod call_sites;

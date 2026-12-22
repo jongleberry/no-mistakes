@@ -1,0 +1,20 @@
+baselineRatchet: .sites.jsonl
+projects:
+  web:
+    type: nextjs
+    root: .
+tests:
+  dotnet:
+    projects:
+      sample:
+        project: Static.csproj
+rules:
+  - rule: require-storybook-stories
+    projects: [web]
+    options:
+      include: ["src/**/*.tsx"]
+  - rule: no-empty-or-comments-only-files
+    scope: repository
+    severity: advisory
+    options:
+      extensions: ['.ts']

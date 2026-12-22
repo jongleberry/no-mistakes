@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Ledger.cs" />
+  </ItemGroup>
+</Project>

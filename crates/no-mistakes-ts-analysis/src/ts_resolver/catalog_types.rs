@@ -19,6 +19,7 @@ pub enum TsConfigDiagnosticKind {
     InvalidReference,
     UnresolvedPlaywrightProjects,
     UnanalyzableGoSource,
+    DotnetMsbuildFallback,
 }
 
 impl TsConfigDiagnostic {

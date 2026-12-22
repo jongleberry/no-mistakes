@@ -3,7 +3,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
   "attribute_advise": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -32,6 +32,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for Api/Api.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -48,7 +54,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "attribute_disable_file": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -61,6 +67,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for Api/Api.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -69,7 +81,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "attribute_disable_line": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -82,6 +94,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for Api/Api.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -111,6 +129,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for Api/Api.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -136,7 +160,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "attribute_ignore": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -157,6 +181,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for Api/Api.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -165,7 +195,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "client_advise": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -194,6 +224,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for Api/Api.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -210,7 +246,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "client_disable_file": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -223,6 +259,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for Api/Api.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -231,7 +273,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "client_disable_line": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -244,6 +286,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for Api/Api.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -273,6 +321,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for Api/Api.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -298,7 +352,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "client_ignore": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -319,6 +373,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for Api/Api.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -327,7 +387,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "possible_advise": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -372,6 +432,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for Api/Api.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -388,7 +454,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "possible_disable_file": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -417,6 +483,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for Api/Api.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -425,7 +497,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "possible_disable_line": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -454,6 +526,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for Api/Api.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -499,6 +577,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for Api/Api.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -524,7 +608,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "possible_ignore": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -569,6 +653,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for Api/Api.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -577,7 +667,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "route_advise": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -606,6 +696,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for Api/Api.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -622,7 +718,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "route_disable_file": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -635,6 +731,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for Api/Api.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -643,7 +745,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "route_disable_line": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -656,6 +758,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for Api/Api.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -685,6 +793,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for Api/Api.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -710,7 +824,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "route_ignore": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -731,6 +845,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "dotnet",
+          "message": "dotnet executable unavailable: executable not found; using static project analysis for Api/Api.csproj"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],

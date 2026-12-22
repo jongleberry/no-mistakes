@@ -19,6 +19,11 @@ With reason tracking enabled, optional `reasonCounts` summarizes declared
 categories. Site fields `reasonCategory` and `other` expose the category and
 upstream lock independently of the SQL lock type.
 
+When MSBuild evaluation fails, `dependencies()`, `dependents()` and their
+`analyzeProject()` reports retain static edges and include a
+`dotnet-msbuild-fallback` diagnostic for each affected project. A missing SDK
+produces one diagnostic listing the projects. Import-only reports stay unchanged.
+
 For configured Go modules, `dependencies()` and `dependents()` report
 `go-implements` in `via` when a concrete type satisfies an interface.
 An unreadable or malformed Go file appears in `diagnostics` with kind
@@ -84,7 +89,14 @@ and `EntrypointEffectBarrierAllowEntry` types describe its YAML options.
 The asynchronous `check()` API reads `valueFlowExclude` from the selected
 configuration. A skipped graph prerequisite appears in `CheckReport.incomplete`
 with its file, consumer and reason, alongside a warning. Import findings remain
-available. Treat an incomplete report with no findings as inconclusive.
+available. Treat a blocking incomplete report with no findings as inconclusive.
+
+When MSBuild evaluation fails, `check()` and batched `analyzeProject()` retain
+static findings. In `CheckReport.incomplete`, consumer `dotnet` means a check
+depends on the project and `writeCheckBaseline()` cannot write. Consumer
+`dotnet-test-filter` is a warning from test discovery only. It leaves baseline
+writes and stale and new site detection intact. Check the consumer before
+treating an incomplete entry as a failure.
 
 The asynchronous `queueCheck` API reports the same `single-flight-ordering`
 findings as `queues check`. Each `QueueCheckFinding` identifies one enqueue

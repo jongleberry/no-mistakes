@@ -8,9 +8,16 @@ pub(in crate::codebase::dotnet) fn evaluate_project_with_program(
     program: &str,
 ) -> Result<DotnetProjectFacts, String> {
     let mut command = msbuild_command(project_path, program);
-    let output =
-        crate::invocation::probe_output(&mut command, &format!("dotnet msbuild {name}"))
-            .map_err(|error| format!("dotnet msbuild failed to start for `{name}`: {error}"))?;
+    if let Some(observer) = crate::diagnostics::current() {
+        observer.increment("msbuild.launches", 1);
+    }
+    let output = crate::invocation::probe_output(&mut command, &format!("dotnet msbuild {name}"))
+        .map_err(|error| {
+        if program == "dotnet" && error.kind() == std::io::ErrorKind::NotFound {
+            return "dotnet executable unavailable: executable not found".to_owned();
+        }
+        format!("dotnet msbuild failed to start for `{name}`: {error}")
+    })?;
     parse_msbuild_output(
         project_path,
         name,

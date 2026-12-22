@@ -19,6 +19,10 @@ pub enum Prerequisite<T> {
 }
 
 impl CheckFailure {
+    pub fn is_blocking(&self) -> bool {
+        self.consumer != "dotnet-test-filter"
+    }
+
     pub fn new(consumer: impl Into<String>, message: impl Into<String>) -> Self {
         Self {
             consumer: consumer.into(),

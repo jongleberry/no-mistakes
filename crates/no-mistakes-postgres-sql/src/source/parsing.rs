@@ -174,6 +174,7 @@ pub(super) fn collect_program(
                 ordinal,
                 sql: source.sql[span.start.offset..span.end.offset].to_string(),
                 span,
+                decoded_body: None,
                 facts,
             });
         } else if let Some(message) = error {

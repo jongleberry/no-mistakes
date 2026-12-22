@@ -20,6 +20,7 @@ import type { PostgresSqlDrop } from "./postgres-drop-types";
 export type * from "./postgres-drop-types";
 import type {
   PostgresSqlConditionalBranch,
+  PostgresSqlDecodedBodySlice,
   PostgresSqlProceduralBlock,
   PostgresSqlLiteralExecute,
 } from "./postgres-procedural-types";
@@ -181,6 +182,12 @@ export type PostgresSqlStatement = PostgresSqlStatementKind & {
   ordinal: number;
   span: PostgresSqlSpan;
   sql: string;
+  /** Statement text and span in the decoded enclosing PL/pgSQL body.
+   * Present on statements parsed from a `doBlock` body (including inside
+   * `conditional` branches and nested wrappers). Absent on top-level
+   * statements, on `literalExecute.statements`, and when a body cannot be
+   * mapped to decoded coordinates. */
+  decodedBody?: PostgresSqlDecodedBodySlice;
 };
 /** Versioned facts retain valid neighbors when a statement cannot be parsed. */
 export interface PostgresSqlFacts {

@@ -21,6 +21,9 @@ pub trait Modules<'a> {
     fn expect(&self, importer: &'a Path, import: &ImportRef) -> bool;
     fn class(&self, importer: &'a Path, import: &ImportRef) -> Option<(&'a Path, &'a Class)>;
     fn registrar(&self, importer: &Path, import: &'a ImportRef) -> Result<bool, &'static str>;
+    fn const_strings(&self, _file: &'a Path) -> Option<&'a FxHashMap<SymbolId, std::sync::Arc<str>>> {
+        None
+    }
 }
 
 const MAX_OBJECT_EXPANSIONS: usize = 256;
@@ -171,9 +174,16 @@ pub fn check_tests<'a>(
             }
         }
         if !policy.is_default() {
-            if let Err((statement, reason)) =
-                nav_pass::run_nav_pass(root, file, test, body, modules, policy, &mut findings)
-            {
+            if let Err((statement, reason)) = nav_pass::run_nav_pass(
+                root,
+                file,
+                module,
+                test,
+                body,
+                modules,
+                policy,
+                &mut findings,
+            ) {
                 let full = format!("{reason} at the statement on line {statement}");
                 if reported_failure.as_deref() != Some(full.as_str()) {
                     report_failure(test.line, &full, &mut findings);

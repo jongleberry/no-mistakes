@@ -3,7 +3,7 @@
   "rules": {
     "no-mistakes/playwright-no-raw-scroll-pagination": [
       "error",
-      { "sentinelTestIds": ["exact-sentinel", "/marker/", "/^feed-.*-end$/i", "/repeat/g", "/[invalid/"] }
+      { "sentinelTestIds": ["exact-sentinel", "/marker/", "/^feed-.*-end$/i", "/repeat/g"] }
     ]
   }
 }

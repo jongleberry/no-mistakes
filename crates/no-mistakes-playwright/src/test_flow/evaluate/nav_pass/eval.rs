@@ -1,4 +1,4 @@
-use super::{NavCount, NavFrame, NavPass, PathCounts};
+use super::{BlockOutcome, NavCount, NavFrame, NavPass, NavValue, PathCounts, ReturnValue};
 use crate::test_flow::{ContainerReferences, Statement, SwitchCase};
 
 impl<'a> NavPass<'a, '_, '_> {
@@ -6,35 +6,44 @@ impl<'a> NavPass<'a, '_, '_> {
         &mut self,
         frame: &mut NavFrame<'a>,
         statements: &[Statement],
-    ) -> Result<PathCounts, (u32, &'static str)> {
-        let mut counts = PathCounts::empty();
+    ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
+        let mut outcome = BlockOutcome::empty();
         for statement in statements {
-            if counts.continuing.is_none() {
+            if outcome.counts.continuing.is_none() {
                 break;
             }
             let step = match statement {
-                Statement::ReturnVoid => PathCounts::exit(NavCount::Exact(0)),
+                Statement::ReturnVoid => {
+                    BlockOutcome::exit(NavCount::Exact(0), ReturnValue::Value(NavValue::Other))
+                }
                 Statement::Bind(id, line, value) => {
                     let line = frame.call_line.unwrap_or(*line);
                     let (val, nav) = self
                         .eval_value(frame, value, line)
                         .map_err(|reason| (line, reason))?;
                     frame.bindings.insert(*id, val);
-                    PathCounts::one(nav)
+                    BlockOutcome::one(nav)
                 }
                 Statement::Call(line, value) => {
                     let line = frame.call_line.unwrap_or(*line);
                     let (_, nav) = self
                         .eval_value(frame, value, line)
                         .map_err(|reason| (line, reason))?;
-                    PathCounts::one(nav)
+                    BlockOutcome::one(nav)
                 }
-                Statement::Return(line, value) | Statement::Throw(line, value) => {
+                Statement::Return(line, value) => {
+                    let line = frame.call_line.unwrap_or(*line);
+                    let (val, nav) = self
+                        .eval_value(frame, value, line)
+                        .map_err(|reason| (line, reason))?;
+                    BlockOutcome::exit(nav, ReturnValue::Value(val))
+                }
+                Statement::Throw(line, value) => {
                     let line = frame.call_line.unwrap_or(*line);
                     let (_, nav) = self
                         .eval_value(frame, value, line)
                         .map_err(|reason| (line, reason))?;
-                    PathCounts::exit(nav)
+                    BlockOutcome::exit(nav, ReturnValue::None)
                 }
                 Statement::If {
                     line,
@@ -57,9 +66,9 @@ impl<'a> NavPass<'a, '_, '_> {
                     finalizer,
                 } => self.eval_try(frame, block, handler.as_deref(), finalizer.as_deref())?,
             };
-            counts = counts.then(step);
+            outcome = outcome.then(step);
         }
-        Ok(counts)
+        Ok(outcome)
     }
 
     fn eval_if(
@@ -69,19 +78,19 @@ impl<'a> NavPass<'a, '_, '_> {
         condition: &ContainerReferences,
         consequent: &[Statement],
         alternate: Option<&[Statement]>,
-    ) -> Result<PathCounts, (u32, &'static str)> {
+    ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
         if frame.references_fixture(condition) {
             return Err((
                 frame.call_line.unwrap_or(line),
                 "could not analyze Playwright operations inside a branch condition",
             ));
         }
-        let then_c = self.run_block(&mut frame.clone(), consequent)?;
-        let else_c = match alternate {
+        let then_o = self.run_block(&mut frame.clone(), consequent)?;
+        let else_o = match alternate {
             Some(alt) => self.run_block(&mut frame.clone(), alt)?,
-            None => PathCounts::empty(),
+            None => BlockOutcome::empty(),
         };
-        Ok(then_c.join(else_c))
+        Ok(then_o.join(else_o))
     }
 
     fn eval_loop(
@@ -90,18 +99,21 @@ impl<'a> NavPass<'a, '_, '_> {
         line: u32,
         header: &ContainerReferences,
         body: &[Statement],
-    ) -> Result<PathCounts, (u32, &'static str)> {
+    ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
         if frame.references_fixture(header) {
             return Err((
                 frame.call_line.unwrap_or(line),
                 "could not analyze Playwright operations inside a loop header",
             ));
         }
-        let body_c = self.run_block(&mut frame.clone(), body)?;
-        let repeated = body_c.max_any().repeat_loop();
-        Ok(PathCounts {
-            continuing: Some(repeated),
-            returned: body_c.returned.map(NavCount::repeat_loop),
+        let body_o = self.run_block(&mut frame.clone(), body)?;
+        let repeated = body_o.counts.max_any().repeat_loop();
+        Ok(BlockOutcome {
+            counts: PathCounts {
+                continuing: Some(repeated),
+                returned: body_o.counts.returned.map(NavCount::repeat_loop),
+            },
+            returned_value: body_o.returned_value,
         })
     }
 
@@ -112,7 +124,7 @@ impl<'a> NavPass<'a, '_, '_> {
         discriminant: &ContainerReferences,
         cases: &[SwitchCase],
         has_default: bool,
-    ) -> Result<PathCounts, (u32, &'static str)> {
+    ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
         if frame.references_fixture(discriminant)
             || cases
                 .iter()
@@ -123,24 +135,27 @@ impl<'a> NavPass<'a, '_, '_> {
                 "could not analyze Playwright operations inside a switch header",
             ));
         }
-        let mut combined = PathCounts {
-            continuing: None,
-            returned: None,
+        let mut combined = BlockOutcome {
+            counts: PathCounts {
+                continuing: None,
+                returned: None,
+            },
+            returned_value: ReturnValue::None,
         };
         for start in 0..cases.len() {
             let mut branch_frame = frame.clone();
-            let mut branch_c = PathCounts::empty();
+            let mut branch_o = BlockOutcome::empty();
             for case in &cases[start..] {
                 let step = self.run_block(&mut branch_frame, &case.body)?;
-                branch_c = branch_c.then(step);
-                if !case.falls_through || branch_c.continuing.is_none() {
+                branch_o = branch_o.then(step);
+                if !case.falls_through || branch_o.counts.continuing.is_none() {
                     break;
                 }
             }
-            combined = combined.join(branch_c);
+            combined = combined.join(branch_o);
         }
         if !has_default {
-            combined = combined.join(PathCounts::empty());
+            combined = combined.join(BlockOutcome::empty());
         }
         Ok(combined)
     }
@@ -151,29 +166,26 @@ impl<'a> NavPass<'a, '_, '_> {
         block: &[Statement],
         handler: Option<&[Statement]>,
         finalizer: Option<&[Statement]>,
-    ) -> Result<PathCounts, (u32, &'static str)> {
-        let try_c = self.run_block(&mut frame.clone(), block)?;
+    ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
+        let try_o = self.run_block(&mut frame.clone(), block)?;
         let tc = if let Some(handler) = handler {
-            let try_max = try_c.max_any();
-            let catch_c = self.run_block(&mut frame.clone(), handler)?;
-            let shifted = PathCounts {
-                continuing: catch_c.continuing.map(|c| try_max.add(c)),
-                returned: catch_c.returned.map(|r| try_max.add(r)),
+            let try_max = try_o.counts.max_any();
+            let catch_o = self.run_block(&mut frame.clone(), handler)?;
+            let shifted = BlockOutcome {
+                counts: PathCounts {
+                    continuing: catch_o.counts.continuing.map(|c| try_max.add(c)),
+                    returned: catch_o.counts.returned.map(|r| try_max.add(r)),
+                },
+                returned_value: catch_o.returned_value,
             };
-            try_c.join(shifted)
+            try_o.join(shifted)
         } else {
-            try_c
+            try_o
         };
         let Some(finalizer) = finalizer else {
             return Ok(tc);
         };
-        let fin_c = self.run_block(&mut frame.clone(), finalizer)?;
-        let fin_max = fin_c.max_any();
-        let returned_from_tc = tc.returned.map(|r| r.add(fin_max));
-        let continuing_through_fin = tc.then(fin_c);
-        Ok(PathCounts {
-            continuing: continuing_through_fin.continuing,
-            returned: super::opt_max(returned_from_tc, continuing_through_fin.returned),
-        })
+        let fin_o = self.run_block(&mut frame.clone(), finalizer)?;
+        Ok(tc.with_finally(fin_o))
     }
 }

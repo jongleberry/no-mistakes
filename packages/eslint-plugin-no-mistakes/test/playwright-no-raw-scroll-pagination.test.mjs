@@ -214,7 +214,6 @@ const suite = {
             "/marker/",
             "/^feed-.*-end$/i",
             "/repeat/g",
-            "/[invalid/",
           ],
         },
       ],
@@ -372,4 +371,19 @@ it("snapshots playwright-no-raw-scroll-pagination diagnostics", async () => {
       oxlintSentinelPatterns,
     }),
   ).toMatchFileSnapshot("snapshots/playwright-no-raw-scroll-pagination.snap");
+});
+
+it("throws a configuration error on an invalid sentinelTestIds regex", () => {
+  expect(() =>
+    snapshotSuite(ruleName, languageOptions, {
+      valid: [
+        {
+          code: 'await page.getByTestId("load-more").scrollIntoViewIfNeeded();',
+          filename: "e2e/invalid-sentinel-regex.spec.js",
+          options: [{ sentinelTestIds: ["/[invalid/"] }],
+        },
+      ],
+      invalid: [],
+    }),
+  ).toThrow(/playwright-no-raw-scroll-pagination: invalid sentinelTestIds regex "\/\[invalid\/"/);
 });

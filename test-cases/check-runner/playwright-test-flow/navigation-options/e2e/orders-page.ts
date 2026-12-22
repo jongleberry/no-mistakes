@@ -4,6 +4,7 @@ declare const flag: boolean;
 
 export class OrdersPage {
   readonly page: Page;
+  readonly p = this.page;
 
   constructor(page: Page) {
     this.page = page;
@@ -22,5 +23,20 @@ export class OrdersPage {
       await this.page.goto("/orders");
       return;
     }
+  }
+
+  async openPreview() {
+    return await this.page.waitForEvent("popup");
+  }
+
+  async getPage() {
+    return this.page;
+  }
+
+  async openMaybePopup() {
+    if (flag) {
+      return await this.page.waitForEvent("popup");
+    }
+    return this.page;
   }
 }

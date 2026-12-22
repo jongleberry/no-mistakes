@@ -632,8 +632,7 @@
             "exact-sentinel",
             "/marker/",
             "/^feed-.*-end$/i",
-            "/repeat/g",
-            "/[invalid/"
+            "/repeat/g"
           ]
         }
       ]

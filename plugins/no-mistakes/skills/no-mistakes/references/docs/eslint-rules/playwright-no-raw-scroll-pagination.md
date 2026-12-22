@@ -143,7 +143,8 @@ await page.getByTestId("heading").scrollIntoViewIfNeeded();
 - `sentinelTestIds` lists exact IDs or `/pattern/flags` regular expression
   patterns matched against `getByTestId(...)` or a single
   `[data-testid="..."]` selector passed to `locator(...)`. Plain strings match
-  exactly; `/pattern/flags` entries match with `RegExp.test()`. Use a string
+  exactly; `/pattern/flags` entries match with `RegExp.test()`. An invalid
+  `/pattern/flags` entry throws a configuration error. Use a string
   literal or a template literal without substitutions. Both sentinel lists
   default to empty.
 

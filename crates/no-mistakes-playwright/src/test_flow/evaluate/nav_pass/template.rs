@@ -1,7 +1,38 @@
-use super::{NavFrame, NavValue};
-use crate::test_flow::evaluate::policy::TemplateSegment;
+use super::{NavFrame, NavPass, NavValue};
+use crate::test_flow::evaluate::policy::{TemplateMatch, TemplateSegment};
 use crate::test_flow::TemplatePart;
 use std::sync::Arc;
+
+impl<'a> NavPass<'a, '_, '_> {
+    pub(super) fn check_goto_target(
+        &mut self,
+        arg: Option<&NavValue<'a>>,
+        line: u32,
+    ) -> Result<(), &'static str> {
+        match arg {
+            Some(NavValue::Text(target)) => {
+                if let Some(pattern) = self.policy.match_exact(target) {
+                    self.disallowed_targets
+                        .push((line, target.to_string(), pattern.to_string()));
+                }
+                Ok(())
+            }
+            Some(NavValue::Template(segments)) => match self.policy.match_template(segments) {
+                TemplateMatch::Disallowed(pattern) => {
+                    self.disallowed_targets.push((
+                        line,
+                        format_template(segments),
+                        pattern.to_string(),
+                    ));
+                    Ok(())
+                }
+                TemplateMatch::Clean => Ok(()),
+                TemplateMatch::Incomplete => Err("could not read the Playwright navigation target"),
+            },
+            _ => Err("could not read the Playwright navigation target"),
+        }
+    }
+}
 
 impl<'a> NavFrame<'a> {
     pub(super) fn eval_template(&self, parts: &[TemplatePart]) -> NavValue<'a> {

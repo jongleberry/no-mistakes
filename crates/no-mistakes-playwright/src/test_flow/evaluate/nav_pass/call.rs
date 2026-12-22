@@ -1,11 +1,8 @@
 use super::{
-    expr::check_unknown_args, template::format_template, NavCount, NavFrame, NavObject, NavPass,
-    NavValue,
+    expr::{check_unknown_args, nav_locator_chain, nav_user_action},
+    NavCount, NavFrame, NavObject, NavPass, NavValue, ReturnValue,
 };
-use crate::test_flow::evaluate::policy::TemplateMatch;
-use crate::test_flow::evaluate::MAX_OBJECT_EXPANSIONS;
 use crate::test_flow::Value;
-use no_mistakes_ts_facts::fx::FxHashMap;
 use std::rc::Rc;
 
 impl<'a> NavPass<'a, '_, '_> {
@@ -18,8 +15,11 @@ impl<'a> NavPass<'a, '_, '_> {
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
         let Value::Member(owner, method) = callee else {
-            let (_, c_nav) = self.eval_value(frame, callee, line)?;
+            let (callee_val, c_nav) = self.eval_value(frame, callee, line)?;
             let (args, a_nav) = self.eval_args(frame, args, line)?;
+            if matches!(callee_val, NavValue::Expect) {
+                return Ok((NavValue::Assertion, c_nav.add(a_nav)));
+            }
             check_unknown_args(&args)?;
             return Ok((NavValue::Other, c_nav.add(a_nav)));
         };
@@ -39,14 +39,39 @@ impl<'a> NavPass<'a, '_, '_> {
         awaited: bool,
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
+        if awaited && nav_user_action(&receiver, method) {
+            return Ok((NavValue::Other, NavCount::Exact(0)));
+        }
+        if let Some(locator) = nav_locator_chain(&receiver, method, args) {
+            return Ok((locator, NavCount::Exact(0)));
+        }
         match receiver {
-            NavValue::Page => self.eval_page_call(method, args, awaited, line),
+            NavValue::Locator(location) if matches!(method, "and" | "or") => {
+                if matches!(args, [NavValue::Locator(other)] if location.same_frame(other)) {
+                    Ok((
+                        NavValue::Locator(location.select_arg("composition", args.is_empty(), None)),
+                        NavCount::Exact(0),
+                    ))
+                } else {
+                    Err("could not establish a shared page and frame for composed locators")
+                }
+            }
+            NavValue::Page(_) => self.eval_page_call(method, args, awaited, line),
+            NavValue::Expect if matches!(method, "soft" | "poll") => {
+                Ok((NavValue::Assertion, NavCount::Exact(0)))
+            }
+            NavValue::Assertion => {
+                if args.iter().any(|arg| matches!(arg, NavValue::UnknownEvent)) {
+                    return Err("could not resolve the Playwright event name");
+                }
+                Ok((NavValue::Other, NavCount::Exact(0)))
+            }
             NavValue::UnknownEvent => Err("could not resolve the Playwright event name"),
             NavValue::Context if method == "newPage" => {
                 if !awaited {
                     return Err("could not establish when the new page promise completes");
                 }
-                Ok((NavValue::Page, NavCount::Exact(0)))
+                Ok((self.new_page(), NavCount::Exact(0)))
             }
             NavValue::Object(object) => {
                 self.eval_object_call(frame, object, method, args, awaited, line)
@@ -80,12 +105,13 @@ impl<'a> NavPass<'a, '_, '_> {
             }
             "context" => Ok((NavValue::Context, NavCount::Exact(0))),
             "mainFrame" => Err("could not analyze navigation or actions through a main frame"),
+            "waitForURL" if awaited => Ok((NavValue::Other, NavCount::Exact(0))),
             "waitForEvent" => match args.first() {
                 Some(NavValue::Text(ev)) if ev.as_ref() == "popup" => {
                     if !awaited {
                         return Err("could not establish when the popup promise completes");
                     }
-                    Ok((NavValue::Page, NavCount::Exact(0)))
+                    Ok((self.new_page(), NavCount::Exact(0)))
                 }
                 Some(NavValue::Text(_)) => Ok((NavValue::Other, NavCount::Exact(0))),
                 _ => Ok((NavValue::UnknownEvent, NavCount::Exact(0))),
@@ -115,47 +141,24 @@ impl<'a> NavPass<'a, '_, '_> {
         if !awaited || !args.is_empty() {
             return Err("the page-object method must be awaited and called without arguments");
         }
-        if frame.depth >= 16 || self.object_expansions >= MAX_OBJECT_EXPANSIONS {
-            return Err("exceeded the page-object expansion limit");
-        }
-        self.object_expansions += 1;
-        let mut child = NavFrame {
-            file: object.file,
-            bindings: FxHashMap::default(),
-            object: Some(object),
-            call_line: Some(line),
-            depth: frame.depth + 1,
+        let mut child = self.in_object(frame, object, line)?;
+        let outcome = self.run_block(&mut child, body).map_err(|(_, r)| r)?;
+        let effective = if outcome.counts.continuing.is_some() {
+            outcome
+                .returned_value
+                .join(ReturnValue::Value(NavValue::Other))
+        } else {
+            outcome.returned_value
         };
-        let callee_counts = self.run_block(&mut child, body).map_err(|(_, r)| r)?;
-        Ok((NavValue::Other, callee_counts.max_any()))
-    }
-
-    fn check_goto_target(
-        &mut self,
-        arg: Option<&NavValue<'a>>,
-        line: u32,
-    ) -> Result<(), &'static str> {
-        match arg {
-            Some(NavValue::Text(target)) => {
-                if let Some(pattern) = self.policy.match_exact(target) {
-                    self.disallowed_targets
-                        .push((line, target.to_string(), pattern.to_string()));
-                }
-                Ok(())
+        let returned = match effective {
+            ReturnValue::Value(value) => value,
+            ReturnValue::None => NavValue::Other,
+            ReturnValue::Ambiguous => {
+                return Err(
+                    "could not resolve a consistent return value from the page-object method",
+                );
             }
-            Some(NavValue::Template(segments)) => match self.policy.match_template(segments) {
-                TemplateMatch::Disallowed(pattern) => {
-                    self.disallowed_targets.push((
-                        line,
-                        format_template(segments),
-                        pattern.to_string(),
-                    ));
-                    Ok(())
-                }
-                TemplateMatch::Clean => Ok(()),
-                TemplateMatch::Incomplete => Err("could not read the Playwright navigation target"),
-            },
-            _ => Err("could not read the Playwright navigation target"),
-        }
+        };
+        Ok((returned, outcome.counts.max_any()))
     }
 }

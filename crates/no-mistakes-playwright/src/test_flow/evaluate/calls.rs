@@ -123,11 +123,19 @@ impl<'a> Frame<'a> {
     }
 }
 
+pub(super) fn is_keyboard_action(method: &str) -> bool {
+    matches!(method, "down" | "up" | "press" | "type" | "insertText")
+}
+
+pub(super) fn is_mouse_action(method: &str) -> bool {
+    matches!(method, "down" | "up" | "click" | "dblclick" | "wheel")
+}
+
 fn user_action(receiver: &Runtime<'_>, method: &str) -> bool {
     match receiver {
         Runtime::Page(_) | Runtime::Locator(_) => ACTIONS.contains(&method),
-        Runtime::Keyboard(_) => matches!(method, "down" | "up" | "press" | "type" | "insertText"),
-        Runtime::Mouse(_) => matches!(method, "down" | "up" | "click" | "dblclick" | "wheel"),
+        Runtime::Keyboard(_) => is_keyboard_action(method),
+        Runtime::Mouse(_) => is_mouse_action(method),
         _ => false,
     }
 }

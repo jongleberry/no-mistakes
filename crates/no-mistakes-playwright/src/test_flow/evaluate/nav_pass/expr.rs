@@ -1,8 +1,7 @@
-use super::{NavCount, NavFrame, NavObject, NavPass, NavValue};
-use crate::schema::ImportRef;
-use crate::test_flow::{ContainerReferences, Value};
-use no_mistakes_ts_facts::fx::FxHashMap;
-use std::rc::Rc;
+use super::{NavCount, NavFrame, NavPass, NavValue};
+use crate::test_flow::evaluate::calls::{is_keyboard_action, is_mouse_action};
+use crate::test_flow::evaluate::locator::{chain_location, Location, LocatorArg, LocatorChain};
+use crate::test_flow::{ContainerFacts, ContainerReferences, Value, ACTIONS};
 
 impl<'a> NavPass<'a, '_, '_> {
     pub(super) fn eval_value(
@@ -16,7 +15,11 @@ impl<'a> NavPass<'a, '_, '_> {
                 frame.bindings.get(id).cloned().unwrap_or(NavValue::Other),
                 NavCount::Exact(0),
             )),
+            Value::Import(import) if self.modules.expect(frame.file, import) => {
+                Ok((NavValue::Expect, NavCount::Exact(0)))
+            }
             Value::Text(text) => Ok((NavValue::Text(text.clone()), NavCount::Exact(0))),
+            Value::Number(number) => Ok((NavValue::Number(*number), NavCount::Exact(0))),
             Value::This => Ok((
                 frame
                     .object
@@ -25,11 +28,7 @@ impl<'a> NavPass<'a, '_, '_> {
                 NavCount::Exact(0),
             )),
             Value::Container(container) => {
-                if frame.references_fixture(&container.operations) {
-                    return Err(
-                        "could not analyze Playwright operations inside an object or array",
-                    );
-                }
+                frame.check_container_operations(container)?;
                 let val = if frame.references_fixture(&container.references) {
                     NavValue::ContainerWithFixture
                 } else {
@@ -47,7 +46,8 @@ impl<'a> NavPass<'a, '_, '_> {
             }
             Value::Member(owner, name) => {
                 let (receiver, nav) = self.eval_value(frame, owner, line)?;
-                Ok((eval_member(receiver, name)?, nav))
+                let (member, m_nav) = self.eval_member(frame, receiver, name, line)?;
+                Ok((member, nav.add(m_nav)))
             }
             Value::Call(callee, args, awaited) => {
                 self.eval_call(frame, callee, args, *awaited, line)
@@ -55,46 +55,6 @@ impl<'a> NavPass<'a, '_, '_> {
             Value::New(import, args) => self.eval_new(frame, import.as_ref(), args, line),
             _ => Ok((NavValue::Other, NavCount::Exact(0))),
         }
-    }
-
-    fn eval_new(
-        &mut self,
-        frame: &NavFrame<'a>,
-        import: Option<&ImportRef>,
-        args: &[Value],
-        line: u32,
-    ) -> Result<(NavValue<'a>, NavCount), &'static str> {
-        let (args, nav) = self.eval_args(frame, args, line)?;
-        if args.iter().any(|arg| matches!(arg, NavValue::UnknownEvent)) {
-            return Err("could not resolve the Playwright event name");
-        }
-        if !args.iter().any(carries_fixture) {
-            return Ok((NavValue::Other, nav));
-        }
-        let (file, class) = import
-            .and_then(|import| self.modules.class(frame.file, import))
-            .ok_or("could not resolve a supported page-object class or constructor")?;
-        let properties = class
-            .constructor_properties
-            .iter()
-            .map(|(name, index)| {
-                (
-                    name.as_str(),
-                    args.get(*index).cloned().unwrap_or(NavValue::Other),
-                )
-            })
-            .collect::<FxHashMap<_, _>>();
-        if !properties.values().any(|p| matches!(p, NavValue::Page)) {
-            return Err("could not bind the page fixture to a page-object constructor property");
-        }
-        Ok((
-            NavValue::Object(Rc::new(NavObject {
-                file,
-                class,
-                properties,
-            })),
-            nav,
-        ))
     }
 
     pub(super) fn eval_args(
@@ -115,35 +75,45 @@ impl<'a> NavPass<'a, '_, '_> {
 }
 
 impl NavFrame<'_> {
+    fn check_container_operations(&self, container: &ContainerFacts) -> Result<(), &'static str> {
+        if self.references_fixture(&container.operations)
+            || container.locator_receivers.iter().any(|receiver| {
+                self.bindings.get(receiver).is_some_and(|binding| {
+                    container_fixture(binding)
+                        && !matches!(binding, NavValue::Page(_) | NavValue::Locator(_))
+                })
+            })
+        {
+            return Err("could not analyze Playwright operations inside an object or array");
+        }
+        Ok(())
+    }
+
     pub(super) fn references_fixture(&self, references: &ContainerReferences) -> bool {
         (references.uses_this && self.object.is_some())
             || references
                 .bindings
                 .iter()
-                .any(|id| self.bindings.get(id).is_some_and(carries_fixture))
+                .any(|id| self.bindings.get(id).is_some_and(container_fixture))
     }
 }
 
-fn eval_member<'a>(receiver: NavValue<'a>, name: &str) -> Result<NavValue<'a>, &'static str> {
-    Ok(match receiver {
-        NavValue::Object(object) => object
-            .properties
-            .get(name)
-            .cloned()
-            .unwrap_or(NavValue::Other),
-        NavValue::ContainerWithFixture => {
-            return Err("could not resolve a member of a container holding a Playwright fixture");
-        }
-        NavValue::UnknownEvent => NavValue::UnknownEvent,
-        _ => NavValue::Other,
-    })
-}
-
-fn carries_fixture(value: &NavValue<'_>) -> bool {
+pub(super) fn carries_fixture(value: &NavValue<'_>) -> bool {
     matches!(
         value,
-        NavValue::Page | NavValue::Context | NavValue::Object(_) | NavValue::ContainerWithFixture
+        NavValue::Page(_)
+            | NavValue::Keyboard(_)
+            | NavValue::Mouse(_)
+            | NavValue::Locator(_)
+            | NavValue::FrameLocator(_)
+            | NavValue::Context
+            | NavValue::Object(_)
+            | NavValue::ContainerWithFixture
     )
+}
+
+fn container_fixture(value: &NavValue<'_>) -> bool {
+    carries_fixture(value) || matches!(value, NavValue::Assertion)
 }
 
 pub(super) fn check_unknown_args(args: &[NavValue<'_>]) -> Result<(), &'static str> {
@@ -154,4 +124,42 @@ pub(super) fn check_unknown_args(args: &[NavValue<'_>]) -> Result<(), &'static s
         .all(|arg| !carries_fixture(arg))
         .then_some(())
         .ok_or("a Playwright fixture, locator, or page object was passed to an unrecognized call")
+}
+
+pub(super) fn nav_user_action(receiver: &NavValue<'_>, method: &str) -> bool {
+    match receiver {
+        NavValue::Page(_) | NavValue::Locator(_) => ACTIONS.contains(&method),
+        NavValue::Keyboard(_) => is_keyboard_action(method),
+        NavValue::Mouse(_) => is_mouse_action(method),
+        _ => false,
+    }
+}
+
+pub(super) fn nav_locator_chain<'a>(
+    receiver: &NavValue<'a>,
+    method: &str,
+    args: &[NavValue<'a>],
+) -> Option<NavValue<'a>> {
+    let location = match receiver {
+        NavValue::Page(page) => Location::root(*page),
+        NavValue::Locator(location) | NavValue::FrameLocator(location) => location.clone(),
+        _ => return None,
+    };
+    let arg = match args {
+        [NavValue::Number(index)] => Some(LocatorArg::Number(*index)),
+        [NavValue::Text(text)] => Some(LocatorArg::Text(text.clone())),
+        _ => None,
+    };
+    let chained = chain_location(
+        location,
+        matches!(receiver, NavValue::Locator(_)),
+        matches!(receiver, NavValue::FrameLocator(_)),
+        method,
+        args.is_empty(),
+        arg,
+    )?;
+    Some(match chained {
+        LocatorChain::Locator(loc) => NavValue::Locator(loc),
+        LocatorChain::FrameLocator(loc) => NavValue::FrameLocator(loc),
+    })
 }

@@ -1,116 +1,36 @@
+use super::locator::Location;
 use super::policy::{FlowPolicy, TemplateSegment};
 use super::{failures, Modules};
-use crate::test_flow::{Class, Statement, Test};
+use crate::test_flow::{Class, FileFacts, Statement, Test};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_semantic::SymbolId;
-use std::{path::Path, rc::Rc, sync::Arc};
+use std::{cell::RefCell, path::Path, rc::Rc, sync::Arc};
 
 mod call;
+mod counts;
 mod eval;
 mod expr;
+mod object;
 mod template;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum NavCount {
-    Exact(usize),
-    Unbounded,
-}
-
-impl NavCount {
-    pub(super) fn add(self, other: Self) -> Self {
-        match (self, other) {
-            (Self::Exact(left), Self::Exact(right)) => Self::Exact(left.saturating_add(right)),
-            _ => Self::Unbounded,
-        }
-    }
-
-    pub(super) fn max(self, other: Self) -> Self {
-        match (self, other) {
-            (Self::Exact(left), Self::Exact(right)) => Self::Exact(left.max(right)),
-            _ => Self::Unbounded,
-        }
-    }
-
-    pub(super) fn repeat_loop(self) -> Self {
-        match self {
-            Self::Exact(0) => Self::Exact(0),
-            _ => Self::Unbounded,
-        }
-    }
-
-    pub(super) fn exceeds(self, limit: usize) -> bool {
-        match self {
-            Self::Exact(count) => count > limit,
-            Self::Unbounded => true,
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct PathCounts {
-    pub continuing: Option<NavCount>,
-    pub returned: Option<NavCount>,
-}
-
-impl PathCounts {
-    fn empty() -> Self {
-        Self {
-            continuing: Some(NavCount::Exact(0)),
-            returned: None,
-        }
-    }
-
-    fn one(count: NavCount) -> Self {
-        Self {
-            continuing: Some(count),
-            returned: None,
-        }
-    }
-
-    fn exit(count: NavCount) -> Self {
-        Self {
-            continuing: None,
-            returned: Some(count),
-        }
-    }
-
-    fn max_any(self) -> NavCount {
-        opt_max(self.continuing, self.returned).unwrap_or(NavCount::Exact(0))
-    }
-
-    fn then(self, next: Self) -> Self {
-        let Some(c) = self.continuing else {
-            return self;
-        };
-        Self {
-            continuing: next.continuing.map(|nc| c.add(nc)),
-            returned: opt_max(self.returned, next.returned.map(|nr| c.add(nr))),
-        }
-    }
-
-    fn join(self, other: Self) -> Self {
-        Self {
-            continuing: opt_max(self.continuing, other.continuing),
-            returned: opt_max(self.returned, other.returned),
-        }
-    }
-}
-
-fn opt_max(left: Option<NavCount>, right: Option<NavCount>) -> Option<NavCount> {
-    match (left, right) {
-        (Some(a), Some(b)) => Some(a.max(b)),
-        (a, b) => a.or(b),
-    }
-}
+pub(super) use counts::NavCount;
+use counts::{BlockOutcome, PathCounts, ReturnValue};
 
 #[derive(Clone)]
 enum NavValue<'a> {
     Other,
     Context,
-    Page,
+    Page(u32),
+    Locator(Location),
+    FrameLocator(Location),
+    Keyboard(u32),
+    Mouse(u32),
     Object(Rc<NavObject<'a>>),
+    Expect,
+    Assertion,
     Text(Arc<str>),
+    Number(f64),
     Template(Vec<TemplateSegment>),
     UnknownEvent,
     ContainerWithFixture,
@@ -119,14 +39,24 @@ enum NavValue<'a> {
 struct NavObject<'a> {
     file: &'a Path,
     class: &'a Class,
-    properties: FxHashMap<&'a str, NavValue<'a>>,
+    properties: RefCell<FxHashMap<&'a str, NavValue<'a>>>,
+    params: FxHashMap<SymbolId, NavValue<'a>>,
 }
 
 struct NavPass<'a, 'm, 'p> {
     policy: &'p FlowPolicy,
     modules: &'m dyn Modules<'a>,
+    next_page: u32,
     object_expansions: usize,
     disallowed_targets: Vec<(u32, String, String)>,
+}
+
+impl NavPass<'_, '_, '_> {
+    fn new_page<'a>(&mut self) -> NavValue<'a> {
+        let id = self.next_page;
+        self.next_page += 1;
+        NavValue::Page(id)
+    }
 }
 
 #[derive(Clone)]
@@ -138,9 +68,11 @@ struct NavFrame<'a> {
     depth: u8,
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn run_nav_pass<'a>(
     root: &Path,
     file: &'a Path,
+    module: &'a FileFacts,
     test: &'a Test,
     body: &'a [Statement],
     modules: &dyn Modules<'a>,
@@ -150,32 +82,37 @@ pub(super) fn run_nav_pass<'a>(
     let mut pass = NavPass {
         policy,
         modules,
+        next_page: 1,
         object_expansions: 0,
         disallowed_targets: Vec::new(),
     };
+    let mut bindings: FxHashMap<SymbolId, NavValue<'a>> = module
+        .const_strings
+        .iter()
+        .map(|(&id, text)| (id, NavValue::Text(text.clone())))
+        .collect();
+    if let Some(page) = test.page {
+        bindings.insert(page, NavValue::Page(0));
+    }
+    if let Some(context) = test.context {
+        bindings.insert(context, NavValue::Context);
+    }
     let mut frame = NavFrame {
         file,
-        bindings: test
-            .page
-            .into_iter()
-            .map(|page| (page, NavValue::Page))
-            .collect(),
+        bindings,
         object: None,
         call_line: None,
         depth: 0,
     };
-    if let Some(context) = test.context {
-        frame.bindings.insert(context, NavValue::Context);
-    }
     let result = pass.run_block(&mut frame, body);
     for (line, target, pattern) in pass.disallowed_targets {
         findings.push(failures::disallowed_navigation_target(
             root, file, line, &target, &pattern,
         ));
     }
-    let counts = result?;
+    let outcome = result?;
     if let Some(limit) = policy.max_navigations_per_test {
-        let total = counts.max_any();
+        let total = outcome.counts.max_any();
         if total.exceeds(limit) {
             findings.push(failures::too_many_navigations(
                 root, file, test.line, total, limit,

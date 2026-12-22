@@ -11,8 +11,10 @@ function parseSentinelRegex(value) {
   const lastSlash = value.lastIndexOf("/");
   try {
     return new RegExp(value.slice(1, lastSlash), value.slice(lastSlash + 1));
-  } catch {
-    return null;
+  } catch (error) {
+    throw new Error(
+      `playwright-no-raw-scroll-pagination: invalid sentinelTestIds regex "${value}": ${error.message}`,
+    );
   }
 }
 

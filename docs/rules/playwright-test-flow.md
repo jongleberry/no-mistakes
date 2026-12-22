@@ -30,10 +30,11 @@ Two opt-in options tighten programmatic navigation discipline per test:
   count.
 - `disallowedNavigationTargetPatterns` rejects `page.goto()` targets matching
   any configured regular expression. Patterns match against string literals,
-  `const`-bound literals, and template literal text (with known `const`
-  substitutions resolved). When this option is set, a `page.goto()` whose
-  target cannot be read reports `incomplete` through the rule's existing
-  incomplete policy. `page.reload()` has no target URL and is not checked
+  same-file `const`-bound static strings (including top-level `const` bindings),
+  and template literal text (with known `const` substitutions resolved). A `let`
+  binding, a non-static `const`, an imported constant, or any other unreadable
+  target reports `incomplete` through the rule's existing incomplete policy
+  when this option is set. `page.reload()` has no target URL and is not checked
   against target patterns.
 
 When neither option is configured, the rule keeps its default behavior.

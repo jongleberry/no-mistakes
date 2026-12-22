@@ -59,4 +59,10 @@ impl<'a> no_mistakes_playwright::test_flow::evaluate::Modules<'a> for Modules<'a
     fn registrar(&self, importer: &Path, import: &'a ImportRef) -> Result<bool, &'static str> {
         self.registrar(importer, import)
     }
+    fn const_strings(
+        &self,
+        file: &'a Path,
+    ) -> Option<&'a crate::fx::FxHashMap<oxc_semantic::SymbolId, std::sync::Arc<str>>> {
+        self.const_strings(file)
+    }
 }

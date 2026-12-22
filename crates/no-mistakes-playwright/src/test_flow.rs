@@ -15,6 +15,7 @@ pub use extract::collect;
 pub struct FileFacts {
     pub tests: Vec<Test>,
     pub classes: FxHashMap<String, Class>,
+    pub const_strings: FxHashMap<SymbolId, std::sync::Arc<str>>,
 }
 
 pub struct Test {

@@ -1,10 +1,16 @@
 import { expect, test } from "./fixture";
 import { OrdersPage } from "./orders-page";
+import { IMPORTED_FEED } from "./urls";
 
 declare const itemId: string;
 declare const dynamicUrl: string;
 declare const user: { id: string } | undefined;
 declare function buildUrl(): string;
+
+const TOP_LEVEL_JSON = "/top.json";
+const TOP_LEVEL_CLEAN = "/top";
+let MUTABLE_TARGET = "/top.json";
+const NON_STATIC_TARGET = buildUrl();
 
 test("disallowed literal json target", async ({ page }) => {
   await page.goto("/data.json");
@@ -121,6 +127,36 @@ test("template with known non-matching prefix and suffix is proven clean", async
 
 test("template starting with disallowed prefix is proven match", async ({ page }) => {
   await page.goto(`/admin/${itemId}`);
+  await expect(page.locator("h1")).toBeVisible();
+  await page.getByRole("button").click();
+});
+
+test("disallowed top-level const target", async ({ page }) => {
+  await page.goto(TOP_LEVEL_JSON);
+  await expect(page.locator("h1")).toBeVisible();
+  await page.getByRole("button").click();
+});
+
+test("clean top-level const target", async ({ page }) => {
+  await page.goto(TOP_LEVEL_CLEAN);
+  await expect(page.locator("h1")).toBeVisible();
+  await page.getByRole("button").click();
+});
+
+test("top-level let target is incomplete", async ({ page }) => {
+  await page.goto(MUTABLE_TARGET);
+  await expect(page.locator("h1")).toBeVisible();
+  await page.getByRole("button").click();
+});
+
+test("top-level non-static const target is incomplete", async ({ page }) => {
+  await page.goto(NON_STATIC_TARGET);
+  await expect(page.locator("h1")).toBeVisible();
+  await page.getByRole("button").click();
+});
+
+test("imported const target is incomplete", async ({ page }) => {
+  await page.goto(IMPORTED_FEED);
   await expect(page.locator("h1")).toBeVisible();
   await page.getByRole("button").click();
 });

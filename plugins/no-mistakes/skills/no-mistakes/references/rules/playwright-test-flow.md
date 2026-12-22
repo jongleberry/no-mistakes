@@ -47,10 +47,11 @@ Link clicks count as user actions, not programmatic navigations, and
 
 `disallowedNavigationTargetPatterns` defaults to `[]`. Each entry is a
 non-empty Rust regular expression tested against `page.goto()` literal or
-template text (including `const`-bound literals and template substitutions).
-When non-empty, an unreadable `page.goto()` target (such as a dynamic variable
-or function call) is reported as `incomplete`. `page.reload()` has no target
-URL and does not trigger target-pattern checks.
+template text (including same-file top-level and test-local `const` static
+strings and template substitutions). When non-empty, an unreadable
+`page.goto()` target (such as a `let` binding, a non-static `const`, an
+imported constant, or a function call) is reported as `incomplete`.
+`page.reload()` has no target URL and does not trigger target-pattern checks.
 
 ## What it requires
 

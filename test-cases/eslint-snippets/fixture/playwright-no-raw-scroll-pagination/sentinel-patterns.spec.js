@@ -23,7 +23,6 @@ test("sentinel test id patterns and clean twins", async ({ page }) => {
   const alias = page.getByTestId("item-marker").last();
   await alias.scrollIntoViewIfNeeded();
 
-  // Clean twins: dynamic argument and invalid regex entry fallback
+  // Clean twin: dynamic argument
   await page.getByTestId(dynamicId).scrollIntoViewIfNeeded();
-  await page.getByTestId("invalid").scrollIntoViewIfNeeded();
 });

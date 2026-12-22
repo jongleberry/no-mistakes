@@ -122,14 +122,20 @@ fn splice_variant(
     budget: usize,
 ) -> Option<Vec<EmbeddedSqlVariant>> {
     let positions = &variant.recovered_placeholder_positions;
+    let sql = unpublish(&variant.sql_text, positions)?;
+    let origins = if variant.sql_source_offsets.is_empty() {
+        vec![0; sql.len()]
+    } else {
+        unpublish_origins(&variant.sql_text, positions, &variant.sql_source_offsets)?
+    };
     let caller = RecoveredSql {
         invocations: super::unpublish::unpublish_invocations(
             &variant.sql_text,
             &variant.recovered_placeholder_positions,
             variant.invocations.clone(),
         )?,
-        sql: unpublish(&variant.sql_text, positions)?,
-        origins: unpublish_origins(&variant.sql_text, positions, &variant.sql_source_offsets)?,
+        sql,
+        origins,
         line: variant.line,
         positions: variant.sql_source_positions.clone(),
     };

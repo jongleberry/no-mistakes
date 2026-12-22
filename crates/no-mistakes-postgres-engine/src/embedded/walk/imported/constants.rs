@@ -10,6 +10,8 @@ use oxc_ast::ast::{Expression, IdentifierReference};
 mod exports;
 #[path = "names.rs"]
 mod names;
+#[path = "const_record_exports.rs"]
+mod records;
 pub(in crate::embedded::walk) use exports::snapshot_exports;
 #[path = "namespace_constants.rs"]
 pub(in crate::embedded::walk) mod namespace;

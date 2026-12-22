@@ -154,7 +154,7 @@ fn is_as_const(ty: &TSType<'_>) -> bool {
     )
 }
 
-pub(super) fn unwrap_const_preserving<'a>(
+pub(in crate::embedded::walk) fn unwrap_const_preserving<'a>(
     mut expr: &'a Expression<'a>,
 ) -> (&'a Expression<'a>, bool) {
     let mut saw_as_const = false;

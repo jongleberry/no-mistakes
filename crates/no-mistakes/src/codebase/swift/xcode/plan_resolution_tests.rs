@@ -94,8 +94,8 @@ fn missing_container_test_plan_warns_and_unresolved_container_path_is_not_applie
         .expect("Beta project");
     assert!(!alpha_pkg.xcode.as_ref().unwrap().bindings[0].is_test_target_disabled("AlphaTests"));
     assert!(
-        beta_pkg.xcode.as_ref().unwrap().bindings[0].is_test_target_disabled("BetaTests"),
-        "unresolved containerPath must not enable BetaTests in Beta.xcodeproj"
+        !beta_pkg.xcode.as_ref().unwrap().bindings[0].is_test_target_disabled("BetaTests"),
+        "incomplete plan with unresolved containerPath must not exclude unlisted BetaTests"
     );
 }
 

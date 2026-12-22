@@ -10,6 +10,7 @@ use no_mistakes_postgres_rules::held_client::options::{compile_options, Options}
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 
+mod native_sites;
 mod options;
 mod project;
 mod project_bound;
@@ -73,6 +74,15 @@ pub(crate) fn check(
         );
         diagnostics.findings.extend(findings);
         rust_sites::collect(
+            &root,
+            config,
+            application,
+            &options,
+            &compiled,
+            facts,
+            &mut diagnostics,
+        )?;
+        native_sites::collect(
             &root,
             config,
             application,

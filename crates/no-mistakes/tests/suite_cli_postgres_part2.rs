@@ -474,3 +474,15 @@ fn const_array_sql_expansion_check_json_snapshot() {
         );
     }
 }
+
+#[test]
+fn postgres_issue_8401_check_json_snapshot() {
+    let root =
+        check_json_snapshot::rules_path("postgres-sql-statement-policy", "issue-8401", "fixture");
+    check_json_snapshot::assert_saved_fixture_with_env_and_args(
+        "postgres_issue_8401",
+        &[("imported_records", root.clone(), root.join("config.yml"))],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+}

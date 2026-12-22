@@ -2,7 +2,8 @@
 
 const { mergeFramePaths, locatorSteps } = require("./playwright-frame-path");
 const { LOCATOR_MATCHERS } = require("./playwright-locator-catalog");
-const { resolveVariable, staticImportSource } = require("./async-target-bindings");
+const { resolveVariable } = require("./async-target-bindings");
+const { assertionKind, imported } = require("./playwright-registration");
 
 const LOCATORS = new Set([
   "locator",
@@ -38,16 +39,6 @@ const PAGE_MATCHERS = new Set(["toHaveTitle", "toHaveURL"]);
 const PAGE_READS = new Set(["title", "screenshot"]);
 const NON_ACTIONS = new Set(["hover", "setChecked", "waitForLoadState", "waitForURL"]);
 const KEYBOARD_ACTIONS = new Set(["down", "up", "press", "type", "insertText"]);
-
-function imported(node, name, context) {
-  if (node?.type !== "Identifier") return false;
-  const def = resolveVariable(node, context)?.defs[0];
-  return (
-    staticImportSource(def) === "@playwright/test" &&
-    def.node.type === "ImportSpecifier" &&
-    def.node.imported.name === name
-  );
-}
 
 function member(node) {
   return node?.type === "MemberExpression" && !node.computed && !node.optional ? node : null;
@@ -116,7 +107,10 @@ function subject(node, page, context, path = { scopes: [[]] }) {
 function assertion(callee, page, context) {
   const object = member(callee.object);
   const expect = call(object?.property.name === "not" ? object.object : callee.object);
-  if (!expect || !imported(expect.callee, "expect", context)) return null;
+  if (!expect) return null;
+  const kind = assertionKind(expect, page, context);
+  if (!kind) return null;
+  if (kind === "poll") return false;
   const path = { scopes: [[]] };
   const target = subject(expect.arguments[0], page, context, path);
   const matcher = callee.property.name;

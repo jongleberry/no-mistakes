@@ -12,10 +12,16 @@ and inline request in the same function. This includes `PutItem`, `UpdateItem`,
 same-named method. Go parse failures are reported only for files mentioning the SDK path.
 
 Add `python` to `options.languages` for `boto3` low-level clients, sessions,
-paginators, and `Table` resources. Dynamic `**kwargs` calls, dynamic
-`get_paginator` operation names, and untraced receivers using DynamoDB keyword
-arguments are reported as unanalyzable. Python parse failures are reported
-only for files mentioning `boto3`.
+paginators, and `Table` resources. Structured `Key("...")` expressions support
+hyphenated and reserved attribute names via collision-free aliases. Unfiltered
+paginators with a static positive integer `PaginationConfig={"MaxItems": N}`
+are treated as capped (`PageSize`, `Limit`, zero/dynamic `MaxItems`,
+`Select="COUNT"`/dynamic `Select`, and `FilterExpression`/`ScanFilter`/`QueryFilter`
+paginators stay flagged). Dynamic `**kwargs` calls, dynamic
+`get_paginator` operation names, untraced receivers using DynamoDB keyword
+arguments, and receivers conditionally rebound across branches are reported as
+unanalyzable. Python parse failures are reported only for files mentioning
+`boto3`.
 
 For `unproven-batch-handling`, return the response (including after an error
 guard). For nonempty leftovers, raise, panic, return an error, return the
@@ -101,7 +107,7 @@ rules:
 
 ## Effort
 
-All static checks and efficiency advisories run at default effort without live AWS credentials or network calls. Set top-level `unanalyzable: advise` for advisory diagnostics, `report` for findings or `ignore` to suppress them independently of `warnings`. Use direct SDK imports, a traceable client or document client, a same-file unconditional factory, a non-escaping `const` `Map`/object registry (guarded, `!`, or `?.` after lookup), or a trusted receiver in `customWrappers`. Async, conditional, recursive, reassigned, escaped, or unguarded lookups stay unresolved. Use static table, item/key, index and key condition inputs where policies need them. The collector does not follow arbitrary factories across files. Local SDK command names and Rust operation chains are clues, never proof of a client. A send with neither a recognizable DynamoDB shape nor a client binding is outside scope.
+All static checks and efficiency advisories run at default effort without live AWS credentials or network calls. Set top-level `unanalyzable: advise` for advisory diagnostics, `report` for findings or `ignore` to suppress them independently of `warnings`. Use direct SDK imports, a traceable client or document client, a same-file unconditional factory, a non-escaping `const` `Map`/object registry (guarded, `!`, or `?.` after lookup), or a trusted receiver in `customWrappers`. Joined, coalesced, or replaced values keep wrapper provenance only when every possible value shares the same wrapper (`??=` and `||=` keep the existing value as a possibility). Async, conditional, recursive, reassigned, escaped, or unguarded lookups stay unresolved; unknown `Map`s and pass-through factories (`c => c`) stay unresolved when the code gives evidence they hold clients (client types/casts/`typeof`, entry sources, or another client use), while ordinary `new Map(rows)` and non-client pass-through calls stay quiet. Use static table, item/key, index and key condition inputs where policies need them. The collector does not follow arbitrary factories across files. Local SDK command names and Rust operation chains are clues, never proof of a client. A send with neither a recognizable DynamoDB shape nor a client binding is outside scope.
 
 ## Valid example
 

@@ -9,6 +9,8 @@ mod walk;
 pub struct HttpCall {
     pub path: String,
     pub line: u32,
+    /// Uppercase HTTP verb when statically known (e.g. `"GET"`, `"POST"`), or `None` when dynamic.
+    pub method: Option<String>,
 }
 
 /// Extract HTTP method calls from `source` whose path starts with one of `prefixes`.

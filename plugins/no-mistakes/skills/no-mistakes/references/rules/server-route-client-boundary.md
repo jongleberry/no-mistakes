@@ -35,6 +35,19 @@ same-language and cross-language pairs. Native files outside configured scopes
 and non-source files (Markdown, JSON, MDX) do not establish route boundaries or
 client violations.
 
+Native calls can also produce an unresolved diagnostic when the receiver
+type is unknown. A shared method name alone is insufficient. A possible
+route needs a path and handler or closure. A possible client needs both
+client type evidence in the file and a request shape. Rust looks for a
+request chain reaching `.send()`. Swift checks `data`, `upload` or
+`download` with a `URL` or `URLRequest`. C# checks HTTP-specific methods
+such as `GetStringAsync` and `GetFromJsonAsync`. A `CreateClient()` result is
+client evidence even for a shared name such as `GetAsync`. This applies to
+chained calls and locals. A declared factory method returning an unrelated
+type stays quiet. An untyped peer accessing a member that the enclosing
+type declares as `HttpClient` can also produce a diagnostic. Ordinary map lookups,
+`req.parameters.get("id")` and a mediator's `Send` stay quiet.
+
 ## Options and defaults
 
 `excludes` is an optional list of route folders or files to leave outside the
@@ -116,6 +129,36 @@ route project if this directory is not actually a server route boundary.
 - Runs at `max` only. Configuring `effort: low` (on the rule, or as a repository or CLI default) is not an error: `check` records the warning `requested effort low; effective effort max because this rule has no low implementation` and runs the rule at `max`.
 
 ### Unanalyzable inputs
+
+These native diagnostics follow the same `unanalyzable` policy as read and
+parse failures. Use the actual type of the value. An explicit client or
+router type can confirm a boundary violation. In that case move the HTTP
+request into a service outside the route folder.
+
+- **Unresolved Rust, Swift or C# HTTP client.** Bind the receiver before
+  the request. For example, use `let client: reqwest::Client = pool();`,
+  `let session: URLSession = pool()` or `HttpClient client = Pool;`.
+  For an inherited factory, replace `Factory.CreateClient().GetAsync(url)`
+  with `HttpClient client = Factory.CreateClient();` and call
+  `client.GetAsync(url)` in the service. If the factory returns a store,
+  use `UnrelatedStore client = Factory.CreateClient();` with its actual type.
+  If the receiver is a cache, use its concrete type instead. For an
+  untyped closure, annotate the parameter or bind its member to a typed local.
+- **Unresolved Rust, Swift or C# route receiver.** Split the chain at
+  the call that returns the router. For example, replace
+  `GetRouter().MapGet(path, handler)` with
+  `WebApplication app = GetRouter(); app.MapGet(path, handler);`.
+  Use `let app: axum::Router = make_router();` or
+  `let app: Application = makeRouter()` for the corresponding native router.
+  A typed local also disambiguates a non-routing API.
+- **Unresolved C# route attribute.** Qualify the attribute as
+  `[Microsoft.AspNetCore.Mvc.HttpGet]` or import
+  `Microsoft.AspNetCore.Mvc` in the file or owning project. For a custom
+  attribute, qualify it with its own namespace, such as `[Custom.HttpGet]`.
+- **HTTP client in a possible route folder.** Resolve the reported route
+  receiver or attribute in this folder or an ancestor. If the folder
+  contains a real route, move the client out of the route tree. Narrow
+  the configured route globs if they included the folder by mistake.
 
 Upgrade note: in-scope files that cannot be read, or parsed where this rule
 requires parsing, now fail `check` under the default `unanalyzable: report`

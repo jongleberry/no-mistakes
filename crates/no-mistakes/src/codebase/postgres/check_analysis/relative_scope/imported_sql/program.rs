@@ -31,9 +31,10 @@ type Key = (usize, PathBuf, PathBuf, String, Vec<SiteArg>);
 /// State shared by every frame of one site's execution.
 pub(super) struct Shared<'a, R> {
     pub(super) files: &'a FileIdMap<CheckFileFacts>,
-    locator: Locator<'a, R>,
+    pub(super) locator: Locator<'a, R>,
     cache: FxHashMap<Key, (Option<Vec<Outcome>>, FailedSqlSources)>,
     pub(super) failures: FailedSqlSources,
+    pub(super) record_poison: super::constants::RecordPoison,
 }
 
 impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
@@ -43,6 +44,7 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
             locator,
             cache: FxHashMap::default(),
             failures: FailedSqlSources::default(),
+            record_poison: Default::default(),
         }
     }
 
@@ -112,6 +114,9 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
         from: &Path,
         site: &ImportedSite,
     ) -> Option<Filled> {
+        if site.kind == SiteKind::ConstRecord {
+            return super::constants::const_record(self, options, from, site);
+        }
         if site.constant.is_none() && site.member.is_some() {
             return frozen::member(self, options, from, site);
         }
@@ -137,7 +142,9 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
         for outcome in outcomes {
             let text = match site.kind {
                 SiteKind::Sql => hole_text(outcome, builder, site.value_used)?,
-                SiteKind::PlainClause | SiteKind::ParameterizedMember => clause_text(outcome)?,
+                SiteKind::PlainClause | SiteKind::ParameterizedMember | SiteKind::ConstRecord => {
+                    clause_text(outcome)?
+                }
             };
             if !texts.contains(&text) {
                 texts.push(text);

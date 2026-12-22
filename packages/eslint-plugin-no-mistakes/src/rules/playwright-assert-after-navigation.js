@@ -1,5 +1,6 @@
 "use strict";
 
+const { registrationSchema } = require("./playwright-registration");
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { directTestFlow } = require("./playwright-direct-test-flow");
@@ -10,7 +11,7 @@ module.exports = rule(
   {
     type: "problem",
     docs: { description: "require a web-first assertion after navigation", recommended: false },
-    schema: [],
+    schema: registrationSchema(),
     messages: {
       missingAssertion:
         "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",

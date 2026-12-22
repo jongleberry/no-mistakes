@@ -78,7 +78,10 @@ pub(super) fn apply(
             options.test_match = Some(collector.values);
             options.test_match_has_dynamic = collector.has_dynamic;
         }
-        "testRegex" => options.test_regex = Some(collector.values),
+        "testRegex" => {
+            options.test_regex = Some(collector.values);
+            options.test_regex_has_dynamic = collector.has_dynamic;
+        }
         _ => options.test_path_ignore_patterns = Some(collector.values),
     }
 }

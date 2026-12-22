@@ -24,7 +24,7 @@ pub(super) fn collect(tree: &tree_sitter::Tree, source: &str, file: &mut SwiftFi
     file.endpoint_paths = endpoints;
 }
 
-pub(super) fn labeled_args<'a>(node: Node<'a>, source: &str) -> Vec<(Option<String>, Node<'a>)> {
+pub(crate) fn labeled_args<'a>(node: Node<'a>, source: &str) -> Vec<(Option<String>, Node<'a>)> {
     let Some(suffix) = node
         .named_children(&mut node.walk())
         .find(|n| matches!(n.kind(), "call_suffix" | "constructor_suffix"))
@@ -57,7 +57,7 @@ pub(super) fn labeled_args<'a>(node: Node<'a>, source: &str) -> Vec<(Option<Stri
     out
 }
 
-pub(super) fn trailing_closure(node: Node<'_>) -> Option<Node<'_>> {
+pub(crate) fn trailing_closure(node: Node<'_>) -> Option<Node<'_>> {
     let mut cursor = node.walk();
     let suffix = node
         .named_children(&mut cursor)

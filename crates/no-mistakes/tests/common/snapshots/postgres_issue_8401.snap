@@ -1,0 +1,2923 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "imported_records": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 107,
+          "message": "src/queries/counterexamples.mts:107: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${missingKey.table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 108,
+          "message": "src/queries/counterexamples.mts:108: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${(partial as { table: string }).table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 109,
+          "message": "src/queries/counterexamples.mts:109: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${dynamic.table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 117,
+          "message": "src/queries/counterexamples.mts:117: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${widenedValueRecord[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 118,
+          "message": "src/queries/counterexamples.mts:118: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${computedKeyRecord[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 119,
+          "message": "src/queries/counterexamples.mts:119: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${arrayValueRecord[provider]} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 120,
+          "message": "src/queries/counterexamples.mts:120: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${tables[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 121,
+          "message": "src/queries/counterexamples.mts:121: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${missingTables[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 30,
+          "message": "src/queries/counterexamples.mts:30: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 35,
+          "message": "src/queries/counterexamples.mts:35: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 40,
+          "message": "src/queries/counterexamples.mts:40: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 45,
+          "message": "src/queries/counterexamples.mts:45: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 50,
+          "message": "src/queries/counterexamples.mts:50: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 56,
+          "message": "src/queries/counterexamples.mts:56: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 62,
+          "message": "src/queries/counterexamples.mts:62: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 68,
+          "message": "src/queries/counterexamples.mts:68: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 74,
+          "message": "src/queries/counterexamples.mts:74: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 80,
+          "message": "src/queries/counterexamples.mts:80: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${config.table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 83,
+          "message": "src/queries/counterexamples.mts:83: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${next.table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 93,
+          "message": "src/queries/counterexamples.mts:93: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${nonFiniteRec[open].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 94,
+          "message": "src/queries/counterexamples.mts:94: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${nonFiniteRec[semiOpen].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 95,
+          "message": "src/queries/counterexamples.mts:95: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${nonFiniteRec[optional!].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/counterexamples.mts",
+          "line": 96,
+          "message": "src/queries/counterexamples.mts:96: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${nonFiniteRec[withDefault].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 103,
+          "message": "src/queries/escapes-abstain.mts:103: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 104,
+          "message": "src/queries/escapes-abstain.mts:104: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${spreadRec[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 113,
+          "message": "src/queries/escapes-abstain.mts:113: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 114,
+          "message": "src/queries/escapes-abstain.mts:114: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${closureRec[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 120,
+          "message": "src/queries/escapes-abstain.mts:120: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${escNs.nsWholeRec[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 121,
+          "message": "src/queries/escapes-abstain.mts:121: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${escNs.nsMemberRec[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 127,
+          "message": "src/queries/escapes-abstain.mts:127: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${aliasReader[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 128,
+          "message": "src/queries/escapes-abstain.mts:128: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${escNs.crossAliasRec[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 129,
+          "message": "src/queries/escapes-abstain.mts:129: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${reexportedCrossAlias[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 130,
+          "message": "src/queries/escapes-abstain.mts:130: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${nsWrittenRec[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 135,
+          "message": "src/queries/escapes-abstain.mts:135: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${wholeNsRec[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 31,
+          "message": "src/queries/escapes-abstain.mts:31: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 32,
+          "message": "src/queries/escapes-abstain.mts:32: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${callArgRec[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 33,
+          "message": "src/queries/escapes-abstain.mts:33: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${callStaticRec[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 40,
+          "message": "src/queries/escapes-abstain.mts:40: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 41,
+          "message": "src/queries/escapes-abstain.mts:41: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${ctorArgRec[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 46,
+          "message": "src/queries/escapes-abstain.mts:46: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 47,
+          "message": "src/queries/escapes-abstain.mts:47: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${returnRec[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 55,
+          "message": "src/queries/escapes-abstain.mts:55: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 56,
+          "message": "src/queries/escapes-abstain.mts:56: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${throwRec[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 63,
+          "message": "src/queries/escapes-abstain.mts:63: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 64,
+          "message": "src/queries/escapes-abstain.mts:64: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${yieldRec[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 73,
+          "message": "src/queries/escapes-abstain.mts:73: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 74,
+          "message": "src/queries/escapes-abstain.mts:74: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${assignRec[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 83,
+          "message": "src/queries/escapes-abstain.mts:83: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 84,
+          "message": "src/queries/escapes-abstain.mts:84: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${propRec[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 93,
+          "message": "src/queries/escapes-abstain.mts:93: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: sql-variants-truncated; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`SELECT 1 FROM ${local[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        },
+        {
+          "file": "src/queries/escapes-abstain.mts",
+          "line": 94,
+          "message": "src/queries/escapes-abstain.mts:94: postgres-sql-statement-policy application #0 has unresolved SQL for statement:TRUNCATE: opaque-sql-tail; known SQL prefix \"SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`SELECT 1 FROM ${arrayRec[provider].table} WHERE user_id = $1`, ['id']);",
+          "target": "statement:TRUNCATE"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/clean.mts",
+          "helperLines": [
+            22,
+            22
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            528,
+            593
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/clean.mts",
+          "helperLines": [
+            27,
+            27
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            729,
+            794
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/clean.mts",
+          "helperLines": [
+            32,
+            32
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            933,
+            998
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/clean.mts",
+          "helperLines": [
+            42,
+            42
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1309,
+            1369
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/clean.mts",
+          "helperLines": [
+            43,
+            43
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1373,
+            1433
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/clean.mts",
+          "helperLines": [
+            44,
+            44
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1437,
+            1502
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/clean.mts",
+          "helperLines": [
+            45,
+            45
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1506,
+            1566
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/clean.mts",
+          "helperLines": [
+            46,
+            46
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1570,
+            1630
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/clean.mts",
+          "helperLines": [
+            47,
+            47
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1634,
+            1694
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/clean.mts",
+          "helperLines": [
+            48,
+            48
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1705,
+            1781
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/clean.mts",
+          "helperLines": [
+            52,
+            52
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1873,
+            1948
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/clean.mts",
+          "helperLines": [
+            53,
+            53
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1952,
+            2030
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/clean.mts",
+          "helperLines": [
+            54,
+            54
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2034,
+            2107
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/clean.mts",
+          "helperLines": [
+            55,
+            55
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2118,
+            2194
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/clean.mts",
+          "helperLines": [
+            60,
+            60,
+            60,
+            60
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2331,
+            2410
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/clean.mts",
+          "helperLines": [
+            65,
+            65
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2553,
+            2618
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/escapes-clean.mts",
+          "helperLines": [
+            19,
+            19
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            654,
+            729
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/escapes-clean.mts",
+          "helperLines": [
+            20,
+            20
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            740,
+            818
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/escapes-clean.mts",
+          "helperLines": [
+            27,
+            27
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1081,
+            1156
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/escapes-clean.mts",
+          "helperLines": [
+            32,
+            32
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1336,
+            1411
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/escapes-clean.mts",
+          "helperLines": [
+            40,
+            40
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1816,
+            1891
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/escapes-clean.mts",
+          "helperLines": [
+            47,
+            47
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2147,
+            2222
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/escapes-clean.mts",
+          "helperLines": [
+            64,
+            64
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            3082,
+            3157
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/escapes-clean.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1070,
+            990
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/escapes-clean.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1252,
+            1332
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/escapes-clean.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1725,
+            1805
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/escapes-clean.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2056,
+            2136
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/escapes-clean.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2991,
+            3071
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "src/queries/escapes-clean.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            570,
+            650
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1045,
+            1110
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1247,
+            1312
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1463,
+            1528
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1679,
+            1744
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1946,
+            2011
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2183,
+            2248
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2422,
+            2487
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2708,
+            2773
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2952,
+            3017
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            3103,
+            3166
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            3365,
+            3442
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            3446,
+            3527
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            3531,
+            3613
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            3624,
+            3708
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            3992,
+            4061
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            4065,
+            4154
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            4165,
+            4231
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            4389,
+            4476
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            4480,
+            4566
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            4570,
+            4649
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            4653,
+            4728
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            4739,
+            4821
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/counterexamples.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            837,
+            902
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1037,
+            1116
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1127,
+            1209
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1556,
+            1635
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1913,
+            1991
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2463,
+            2540
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2878,
+            2955
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            3333,
+            3411
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            3808,
+            3884
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            4263,
+            4340
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            4731,
+            4809
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            5200,
+            5279
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            5441,
+            5526
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            5537,
+            5623
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            5862,
+            5942
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            5946,
+            6034
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            6038,
+            6127
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            6138,
+            6219
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            6344,
+            6423
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "sql-variants-truncated"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1033,
+            959
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "sql-variants-truncated"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1471,
+            1545
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "sql-variants-truncated"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1835,
+            1909
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "sql-variants-truncated"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2378,
+            2452
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "sql-variants-truncated"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2793,
+            2867
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "sql-variants-truncated"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            3248,
+            3322
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "sql-variants-truncated"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            3723,
+            3797
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "sql-variants-truncated"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            4178,
+            4252
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "sql-variants-truncated"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            4646,
+            4720
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "src/queries/escapes-abstain.mts",
+          "knownPrefix": "SELECT 1 FROM sql_placeholder_1 WHERE user_id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "TransactionQuery"
+            ],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "sql-variants-truncated"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            5115,
+            5189
+          ],
+          "status": "abstain",
+          "subcheck": "statement:TRUNCATE"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -122,7 +122,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "schema.json",
-          "line": 1345,
+          "line": 1360,
           "message": "nested_events_2026: cannot check indexes on 1 omitted partition leaves; review local indexes on those partitions.",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"nested_events_2026\": {",
@@ -130,7 +130,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.json",
-          "line": 1569,
+          "line": 1588,
           "message": "order_lines.order_lines_order_idx: redundant index — its keys are a strict prefix of order_lines_pkey with the same predicate; drop it",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"order_lines\": {",
@@ -138,7 +138,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.json",
-          "line": 1694,
+          "line": 1714,
           "message": "orders.orders_id_vacuous_idx: vacuous-partial-predicate — account_id is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"orders\": {",
@@ -154,7 +154,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.json",
-          "line": 643,
+          "line": 650,
           "message": "events: cannot check indexes on 1 omitted partition leaves; review local indexes on those partitions.",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"events\": {",

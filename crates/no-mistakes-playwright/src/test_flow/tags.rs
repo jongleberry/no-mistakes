@@ -30,12 +30,7 @@ fn suite_registrar(syntax: &Syntax<'_, '_>, call: &CallExpression<'_>) -> Option
     let mut callee = syntax.value(&call.callee)?;
     while let Value::Member(owner, method) = callee {
         match method.as_str() {
-            "describe" => {
-                let Value::Import(registrar) = *owner else {
-                    return None;
-                };
-                return Some(registrar);
-            }
+            "describe" => return syntax.registrar_import(*owner),
             "only" | "serial" | "parallel" | "skip" => callee = *owner,
             _ => return None,
         }

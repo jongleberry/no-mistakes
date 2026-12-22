@@ -1,0 +1,17 @@
+projects:
+  api:
+    type: server
+    root: .
+    routes: [Api/**, Swift/Sources/Api/**, Rust/src/**]
+tests:
+  dotnet:
+    projects:
+      api:
+        project: Api/Api.csproj
+  swift:
+    packages: [Swift]
+  rust:
+    packages: [Rust]
+rules:
+  - rule: server-route-client-boundary
+    projects: [api]

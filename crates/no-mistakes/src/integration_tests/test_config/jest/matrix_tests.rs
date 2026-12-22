@@ -1,10 +1,7 @@
-use super::parse_config_input;
+use super::parse_one;
 use crate::codebase::test_discovery::compile_project_filter;
-use crate::codebase::ts_resolver::{ScopedImportResolver, TsConfig, TsConfigCatalog};
-use crate::integration_tests::project_config::ConfigProjectInput;
-use crate::integration_tests::types::{ConfigProject, Framework};
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 const MATRIX_FILES: &[&str] = &[
     ".hidden/secret.test.js",
@@ -24,33 +21,6 @@ const MATRIX_FILES: &[&str] = &[
     "test-fixtures/keep.test.js",
     "test-fixtures/spec.spec.js",
 ];
-
-fn parse_one(raw: &str, source: &str, visible: &[&str]) -> ConfigProject {
-    let root = Path::new("/repo");
-    let files = visible
-        .iter()
-        .map(|rel| root.join(rel))
-        .collect::<crate::fx::PathSet>();
-    let path = root.join(raw);
-    let tsconfig = TsConfig {
-        dir: root.to_path_buf(),
-        paths: Vec::new(),
-        paths_dir: root.to_path_buf(),
-        base_url: None,
-    };
-    let catalog = TsConfigCatalog::forced(root, tsconfig, None);
-    let resolver = ScopedImportResolver::from_visible(&catalog, &files);
-    let input = ConfigProjectInput {
-        root,
-        framework: Framework::Jest,
-        raw,
-        path: &path,
-        source,
-        config_dir: root,
-        resolver: &resolver,
-    };
-    parse_config_input(&input, Some(&files)).unwrap().remove(0)
-}
 
 fn eval_recorded_case(
     case: &serde_json::Value,
@@ -87,22 +57,27 @@ fn jest_30_5_2_recorded_test_match_matrix_never_drops_a_test() {
     let raw = std::fs::read_to_string(fixture.join("jest-30.5.2-expected.json")).unwrap();
     let expected: serde_json::Value = serde_json::from_str(&raw).unwrap();
     let wider_with_warning: BTreeSet<&str> = [
-        "extglob_negation",
-        "extglob_plus_reinclude",
         "dollar_char_in_pattern",
         "caret_char_in_pattern",
         "quote_char_in_pattern",
         "hash_comment_leading_pattern",
         "brace_range_positive_reinclude",
+        "brace_nested_positive_reinclude",
         "char_class_negated_bang_and_caret",
+        "char_class_posix_reinclude",
         "escape_backslash_in_pattern",
         "windows_separator_in_negation",
         "doubled_bang_negation",
+        "extglob_negated_bang_alone",
+        "extglob_negated_bang_with_roots",
+        "extglob_nested_positive",
     ]
     .into_iter()
     .collect();
 
-    for case in expected["cases"].as_array().unwrap() {
+    let cases = expected["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 49);
+    for case in cases {
         let name = case["name"].as_str().unwrap();
         let (our_selected, jest_selected, warnings) = eval_recorded_case(case);
         let our_owned: BTreeSet<String> = our_selected.iter().map(|s| (*s).to_string()).collect();

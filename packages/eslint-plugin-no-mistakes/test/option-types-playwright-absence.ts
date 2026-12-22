@@ -10,3 +10,12 @@ export const invalidAbsenceOnlyOptions: PlaywrightNoAbsenceOnlyAssertionsOptions
   // @ts-expect-error Positive assertion helpers must be strings.
   positiveAssertionHelpers: [1],
 };
+
+export const fixtureNavigation: pluginRequire.PlaywrightAssertAfterNavigationOptions = {
+  registrationPackages: ["./fixture"],
+};
+export const fixtureLocators: pluginRequire.PlaywrightNoVoidedLocatorOptions = fixtureNavigation;
+export const fixtureActions: pluginRequire.PlaywrightRequireInteractionOptions = {
+  ...fixtureNavigation,
+  allowTags: ["@preview"],
+};

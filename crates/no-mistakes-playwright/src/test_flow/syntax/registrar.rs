@@ -45,6 +45,38 @@ impl<'ast> Syntax<'_, 'ast> {
         }
     }
 
+    pub fn registrar_import(&self, value: super::Value) -> Option<ImportRef> {
+        let symbol = match value {
+            super::Value::Import(import) => return Some(import),
+            super::Value::Binding(symbol) => symbol,
+            _ => return None,
+        };
+        let packages = self.packages?;
+        let declaration = self
+            .semantic
+            .nodes()
+            .kind(self.semantic.scoping().symbol_declaration(symbol))
+            .as_variable_declarator()?;
+        if !declaration.id.is_binding_identifier() {
+            return None;
+        }
+        let Expression::CallExpression(call) = declaration.init.as_ref()?.get_inner_expression()
+        else {
+            return None;
+        };
+        let super::Value::Member(owner, method) = self.value(&call.callee)? else {
+            return None;
+        };
+        let super::Value::Import(import) = *owner else {
+            return None;
+        };
+        (!call.optional
+            && method == "extend"
+            && import.name.as_ref() == "test"
+            && packages.contains(import.specifier.as_ref()))
+        .then_some(import)
+    }
+
     pub fn bound_registrar_factory(&self, callee: &Expression<'_>) -> Option<ImportRef> {
         let Expression::Identifier(binding) = callee.get_inner_expression() else {
             return None;

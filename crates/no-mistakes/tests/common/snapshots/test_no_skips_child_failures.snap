@@ -1,0 +1,54 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-skips",
+          "file": "syntax.rs",
+          "message": "failed to parse Rust module `harness`: cannot parse string into token stream. Repair this file so test-no-skips can check it."
+        },
+        {
+          "consumer": "test-no-skips",
+          "file": "unreadable.rs",
+          "message": "failed to read Rust module `harness`: invalid utf-8 sequence of 1 bytes from index 50. Repair this file so test-no-skips can check it."
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "syntax.rs",
+          "line": 5,
+          "message": "Rust test `proven_skip` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        },
+        {
+          "file": "unreadable.rs",
+          "line": 5,
+          "message": "Rust test `proven_skip` is marked `#[ignore]`; fix or remove the skip so CI runs it.",
+          "rule": "test-no-skips",
+          "sourceLine": "#[ignore]",
+          "target": "ignore"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -77,7 +77,11 @@ fn report_missing_directories(
 ) {
     for project in &playwright.projects {
         let dir = project.test_dir(root);
-        if !dir.is_dir() && filters.iter().any(|filter| filter.may_match_below(&dir)) {
+        if !dir.is_dir()
+            && filters
+                .iter()
+                .any(|scope| scope.filter.may_match_below(&dir))
+        {
             failures.push(CheckFailure::new(
                 test_flow::RULE_ID,
                 format!(

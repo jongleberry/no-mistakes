@@ -1,0 +1,21 @@
+projects:
+  api:
+    type: server
+    root: .
+    routes: [Api/**, Project/**, Props/**, Other/**, Swift/Sources/Api/**]
+tests:
+  dotnet:
+    projects:
+      api:
+        project: Api/Api.csproj
+      project:
+        project: Project/Api.csproj
+      props:
+        project: Props/Api.csproj
+      other:
+        project: Other/Api.csproj
+  swift:
+    packages: [Swift]
+rules:
+  - rule: server-route-client-boundary
+    projects: [api]

@@ -8,14 +8,16 @@ pub(crate) mod scanner;
 mod source;
 mod target_membership;
 mod types;
-mod xcode;
+pub(crate) mod xcode;
 pub(crate) use manifest_files::{
     is_swift_manifest_file, is_swift_manifest_name, is_versioned_swift_manifest,
     select_primary_manifest, select_primary_manifest_on_disk, visible_package_manifests,
     SwiftToolchainVersion,
 };
 use target_membership::{collect_swift_source_files, index_parsed_swift_files, target_index};
-pub(crate) use types::{SwiftFactMap, SwiftFileFacts, SwiftPackageFacts, SwiftTargetFacts};
+pub(crate) use types::{
+    SwiftFactMap, SwiftFileFacts, SwiftPackageFacts, SwiftTargetFacts, SwiftTestMethod,
+};
 pub(crate) use xcode::is_xcode_manifest_path;
 
 use crate::codebase::ts_source::SourceStore;
@@ -30,7 +32,7 @@ pub(crate) use manifest::{
     dependency_only_manifest_change, formatting_only_manifest_change, SwiftManifestDiagnostic,
 };
 pub(crate) use resolved::{diff_resolved_pins, parse_resolved_pins, SwiftResolvedDiagnostic};
-pub(crate) use source::http::extract_routes_from_tree;
+pub(crate) use source::http::{extract_routes_from_tree, labeled_args, trailing_closure};
 pub(crate) use source::invocations::resolve_swift_invocations;
 use source::parse_swift_file_with_sources;
 
@@ -179,6 +181,7 @@ fn collect_projected_swift_facts_inner(
     };
     index_parsed_swift_files(&mut facts, parsed);
     source::retain_shadowed_tests(&mut facts);
+    xcode::validate_target_filters(&mut facts);
     facts
 }
 

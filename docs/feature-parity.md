@@ -1,4 +1,4 @@
-<!-- cspell:ignore psycopg executemany npgsql postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan -->
+<!-- cspell:ignore psycopg pgxpool Npgsql npgsql asyncpg executemany postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan -->
 
 # Feature Parity
 
@@ -217,7 +217,14 @@ pool identity, callable summaries, and suppression.
 
 Rust source coverage starts with explicit SQLx `PgPool` parameters, local
 moves, direct acquisitions, same-file acquisition helpers and configured
-external awaits. Other native drivers have no held-client projection yet.
+external awaits. Go (`pgxpool`/`database/sql`), C# (`NpgsqlDataSource`), Swift
+(`PostgresNIO`), and Python (`psycopg_pool`/`asyncpg`) share a native
+held-client flow projection across CLI `check`, async Node `check()`, and
+`analyzeProject()` check reports, covering pool and checkout identity,
+same-file helpers and aliases, one-arm and ambiguous release conservatism,
+deferred and scoped cleanup (`defer`, `using`/`DisposeAsync`, `withConnection`,
+`with`/`try`-`finally`), configured `externalModules`, and unanalyzable
+parse, helper, and uncertain-pool diagnostics.
 
 Statically named top-level `const` CommonJS namespace, destructured, and member
 bindings use the same canonical imported-call projection. Shadowed bindings stay

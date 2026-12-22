@@ -44,6 +44,7 @@ pub(super) fn uniques(table: &SnapshotTable) -> Vec<CatalogUnique> {
         .map(|(name, constraint)| CatalogUnique {
             name: name.clone(),
             columns: constraint.columns.clone(),
+            definition: constraint.definition.clone(),
         })
         .collect()
 }

@@ -1,0 +1,150 @@
+use crate::safe_api;
+
+pub struct Service;
+
+impl Service {
+    pub fn run(&self) {}
+}
+
+pub struct Other;
+
+impl Other {
+    pub fn run(&self) {}
+}
+
+pub fn make() -> Service {
+    Service
+}
+
+pub fn helper_fn() -> bool {
+    true
+}
+
+pub fn direct_call_return_shadowed_by_closure() {
+    let make = || Other;
+    make().run();
+}
+
+pub fn direct_call_return_unshadowed() {
+    make().run();
+}
+
+pub fn direct_call_return_shadowed_by_param(make: fn() -> Other) {
+    make().run();
+}
+
+pub fn direct_call_return_shadowed_by_local_fn() {
+    fn make() -> Other {
+        Other
+    }
+    make().run();
+}
+
+pub fn direct_call_return_shadowed_by_void_local_fn() {
+    fn make() {}
+    make().run();
+}
+
+pub fn direct_call_return_unrecognized_receiver() {
+    (make)().run();
+}
+
+pub fn direct_call_return_shadowed_after_call() {
+    make().run();
+    let make = || Other;
+    let _ = make;
+}
+
+pub fn bound_call_return_shadowed_before_let() {
+    let make = || Other;
+    let svc = make();
+    svc.run();
+}
+
+pub fn bound_call_return_shadowed_after_let() {
+    let svc = make();
+    let make = || Other;
+    let _ = make;
+    svc.run();
+}
+
+pub fn bound_call_return_self_shadowing_init() {
+    let make = make();
+    make.run();
+}
+
+pub fn qualified_call_return_ignores_local_shadow() {
+    let make = || Other;
+    let _ = make;
+    crate::call_scopes::make().run();
+}
+
+pub fn macro_let_init_same_name() {
+    assert!({
+        let helper_fn = helper_fn();
+        helper_fn
+    });
+}
+
+pub fn macro_let_shadows_later_call() {
+    assert!({
+        let helper_fn = || true;
+        helper_fn()
+    });
+}
+
+pub fn macro_let_init_then_shadowed_call() {
+    assert!({
+        let helper_fn: fn() -> bool = if helper_fn() { || true } else { || false };
+        helper_fn()
+    });
+}
+
+pub fn macro_matches_guard_let_init() {
+    let _ = matches!(Some(true), Some(_) if {
+        let helper_fn = helper_fn();
+        helper_fn
+    });
+}
+
+pub fn macro_call_return_bound_and_shadowed() {
+    assert!({
+        let svc = make();
+        svc.run();
+        let make = || Other;
+        make().run();
+        true
+    });
+}
+
+pub fn macro_call_return_before_shadow() {
+    assert!({
+        make().run();
+        let make = || Other;
+        let _ = make;
+        true
+    });
+}
+
+pub fn macro_local_fn_decl() {
+    assert!({
+        fn local_in_macro() {
+            safe_api::run();
+        }
+        local_in_macro();
+        true
+    });
+}
+
+pub fn macro_nested_let_init() {
+    assert!({
+        println!(
+            "{:?}",
+            {
+                let helper_fn = helper_fn();
+                helper_fn
+            }
+        );
+        true
+    });
+}

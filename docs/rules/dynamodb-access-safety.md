@@ -14,9 +14,16 @@ cache's `PutItem` method alone gives no evidence of a DynamoDB write.
 
 Python `boto3` low-level clients, sessions, paginators, and `Table` resources
 use the same table, index, key-condition, tenant/TTL, batch, transaction, and
-pagination checks. Proven `Key("...")` expressions are evaluated against the
-configured schema. Dynamic `**kwargs` calls, dynamic `get_paginator` names, and
-untraced receivers using DynamoDB keyword arguments are reported as unanalyzable.
+pagination checks. Proven `Key("...")` expressions are aliased without
+colliding with caller `ExpressionAttributeNames` and evaluated against the
+configured schema, including hyphenated and reserved attribute names.
+Unfiltered paginators with a statically known positive integer
+`PaginationConfig.MaxItems` are treated as capped, while zero, negative,
+dynamic, `Select="COUNT"`/dynamic `Select`, or filtered (`FilterExpression`,
+`ScanFilter`, `QueryFilter`) paginators remain unbounded. Dynamic `**kwargs` calls,
+dynamic `get_paginator` names, untraced receivers using DynamoDB keyword
+arguments, and receivers conditionally rebound across branches are reported as
+unanalyzable.
 
 Go SDK v2 writes, batches and transactions use inline request literals.
 Both Go and Python distinguish resending an entire batch from passing only
@@ -99,15 +106,24 @@ the next request provides evidence that the result can be continued.
 
 A recognized command alone cannot establish a DynamoDB operation. For example,
 `logger.send(new ScanCommand(input))` produces an unresolved diagnostic, while
-the same call on a DynamoDB client still counts as a scan. Same-file
-unconditional factories and non-escaping `const` `Map` or object client
-registries resolve back to SDK clients and configured `customWrappers` (with a
-defined guard, non-null assertion, or optional chaining after a lookup). Async,
-conditional, recursive, reassigned, escaped, partly unknown, or unguarded
-receivers stay unresolved so they are never treated as safe. Local re-exports
-and cross-file factories can still hide SDK bindings; the rule reports
-recognizable sends it cannot trace, including Rust builder chains with an
-unknown receiver.
+the same call on a DynamoDB client still counts as a scan. Same-file unconditional factories and non-escaping `const` `Map` or object
+client registries resolve back to SDK clients and configured `customWrappers`
+(with a defined guard, non-null assertion, or optional chaining after a
+lookup). A joined, coalesced, or replaced value (`??`, `||`, `??=`, `||=`,
+property assignment) keeps wrapper provenance only when every possible value
+shares the same wrapper, and `??=` / `||=` retain the existing value as a
+possibility. Async, conditional, recursive, reassigned, escaped, partly
+unknown, or unguarded receivers stay unresolved so they are never treated as
+safe. Unknown `Map`s (`new Map(entries)`, `new Map([...entries])`,
+`Object.entries(...)`, `.entries()`) and pass-through factories (`c => c`)
+stay unresolved only when the code gives evidence they hold clients (a client
+type, alias, cast, or `typeof`; client entries; or another client use such as
+`.send(new GetItemCommand(...))`, `DocumentClient.from(...)`, `paginate*`,
+`instanceof`, or a client-typed helper parameter). Ordinary `new Map(rows)`
+and generic pass-through calls with `.get`, `.update`, `.query`, or unrelated
+objects stay quiet. Local re-exports and cross-file factories can still hide
+SDK bindings; the rule reports recognizable sends it cannot trace, including
+Rust builder chains with an unknown receiver.
 
 A dynamic table, item, key, index or query condition can prevent a configured
 tenant, TTL or schema check. The rule identifies the missing evidence so that

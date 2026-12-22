@@ -30,7 +30,7 @@ pub(super) fn check_files(
     files: &[PathBuf],
 ) -> Result<Vec<RuleFinding>> {
     let sources = super::super::source_store_for_files(files);
-    let native_paths = super::native::configured_native_paths(root, config, files, Some(&sources));
+    let (native_paths, owners) = super::native::configured_scope(root, config, files, Some(&sources));
     let items: Vec<_> = files
         .par_iter()
         .filter(|path| {
@@ -63,6 +63,7 @@ pub(super) fn check_files(
         .collect();
     check_items(
         CheckContext {
+            owners: &owners,
             session: None,
             root,
             config,

@@ -1,7 +1,8 @@
 use super::resolve::{RustCallIndex, TargetPair};
-use super::types::RustTypeRef;
+use super::resolve_helpers::lookup_local;
+use super::types::{RustLocalKind, RustTypeRef};
 use crate::codebase::dependencies::graph::ResolvedCallTarget;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 impl RustCallIndex<'_> {
     pub(super) fn resolve_method_on_type_ref(
@@ -18,10 +19,19 @@ impl RustCallIndex<'_> {
                 full.push(method.to_string());
                 self.resolve_path(file, mod_path, block_id, &full, false, 16)
             }
-            RustTypeRef::CallReturn { segments, absolute } => {
-                let (_, Some((decl_file, scope))) =
-                    self.resolve_path(file, mod_path, block_id, segments, *absolute, 16)
-                else {
+            RustTypeRef::CallReturn {
+                segments,
+                absolute,
+                call_offset,
+            } => {
+                let Some((decl_file, scope)) = self.resolve_call_return_callee(
+                    file,
+                    mod_path,
+                    block_id,
+                    segments,
+                    *absolute,
+                    *call_offset,
+                ) else {
                     return (ResolvedCallTarget::Unknown, None);
                 };
                 let matching: Vec<_> = self
@@ -65,5 +75,32 @@ impl RustCallIndex<'_> {
                 }
             }
         }
+    }
+
+    fn resolve_call_return_callee(
+        &self,
+        file: &Path,
+        mod_path: &[String],
+        block_id: usize,
+        segments: &[String],
+        absolute: bool,
+        call_offset: usize,
+    ) -> Option<(PathBuf, String)> {
+        if !absolute && segments.len() == 1 {
+            if let (Some(parsed), Some(idx)) = (self.files.get(file), self.locals_by_file.get(file))
+            {
+                if let Some(local) = lookup_local(parsed, idx, block_id, &segments[0], call_offset)
+                {
+                    return match &local.kind {
+                        RustLocalKind::LocalFn { canonical_scope } => {
+                            Some((file.to_path_buf(), canonical_scope.clone()))
+                        }
+                        RustLocalKind::Value { .. } => None,
+                    };
+                }
+            }
+        }
+        self.resolve_path(file, mod_path, block_id, segments, absolute, 16)
+            .1
     }
 }

@@ -163,6 +163,8 @@ fn embedded_file(calls: Vec<EmbeddedSqlCall>) -> EmbeddedSqlFileFacts {
         call_spans: Vec::new(),
         exported_helpers: Default::default(),
         exported_constants: Default::default(),
+        exported_const_records: Default::default(),
+        imported_record_escapes: Vec::new(),
         exported_programs: Default::default(),
         pending_imported: Vec::new(),
         imported_call_lines: Default::default(),

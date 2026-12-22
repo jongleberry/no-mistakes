@@ -33,6 +33,7 @@ fn collect_dart_http_call_edges(
                 .map(|call| crate::codebase::ts_http_calls::HttpCall {
                     path: call.path,
                     line: call.line as u32,
+                    method: (!call.method.is_empty() && call.method != "*").then_some(call.method),
                 })
                 .collect();
             http_edges_for_calls(caller, &calls, route_defs, interner)

@@ -4,8 +4,13 @@ mod pbxproj_sync;
 mod pbxproj_targets;
 mod resolve;
 mod resolve_plans;
+mod resolve_plans_absent;
+mod resolve_plans_apply;
 mod resolve_schemes;
 mod test_plan;
+mod test_plan_filter;
+mod test_plan_match;
+mod test_plan_validate;
 mod types;
 mod workspace;
 
@@ -15,15 +20,18 @@ use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::schema::XcodeConfig;
 use no_mistakes_invocation::RepoPath;
 use resolve::{
-    attach_cross_project_deps, normalize_test_plan_name, resolve_container, resolve_scheme,
-    warn_unconfigured_scheme_test_plans,
+    attach_cross_project_deps, binding_from_meta, resolve_container, resolve_scheme,
+    warn_unconfigured_scheme_test_plans, XcodeContainerMeta,
 };
 use resolve_plans::{apply_all_test_plans, PlanApplyCtx};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use types::SwiftXcodeBinding;
 
-pub(crate) use resolve::is_xcode_manifest_path;
+pub(crate) use resolve::{is_xcode_manifest_path, normalize_test_plan_name};
+pub(crate) use test_plan_match::{
+    evaluate_file_against_binding, XcodeFileTestPlanMatch, XcodeTestSelector,
+};
+pub(crate) use test_plan_validate::validate_target_filters;
 pub(crate) use types::{SwiftXcodeDiagnostic, SwiftXcodeOrigin};
 
 pub(crate) struct XcodeCollectionResult {
@@ -84,19 +92,12 @@ pub(crate) fn collect_xcode_packages(
         }
     }
 
-    let mut configured_plans = Vec::new();
-    let mut parsed_by_path = BTreeMap::new();
-    for raw_plan in &xcode.test_plans {
-        let plan_path = normalize_path(&RepoPath::resolve_os_path(root, raw_plan));
-        if parsed_by_path.contains_key(&plan_path) {
-            continue;
-        }
-        let parsed = test_plan::parse_test_plan(&plan_path, sources, &mut diagnostics);
-        if let Some(plan) = parsed.clone() {
-            configured_plans.push(plan);
-        }
-        parsed_by_path.insert(plan_path, parsed);
-    }
+    let (configured_plans, mut parsed_by_path) = resolve_plans_apply::load_configured_plans(
+        root,
+        &xcode.test_plans,
+        sources,
+        &mut diagnostics,
+    );
 
     let mut packages: Vec<SwiftPackageFacts> = Vec::new();
     let mut seen_projects: BTreeMap<PathBuf, usize> = BTreeMap::new();
@@ -166,23 +167,6 @@ pub(crate) fn collect_xcode_packages(
         diagnostics,
     }
 }
-fn binding_from_meta(meta: &XcodeContainerMeta) -> SwiftXcodeBinding {
-    SwiftXcodeBinding {
-        container_path: meta.container_path.clone(),
-        is_workspace: meta.is_workspace,
-        scheme: meta.scheme.clone(),
-        test_plan: meta.test_plan.as_deref().map(normalize_test_plan_name),
-        raw_test_plan: meta.test_plan.clone(),
-        ..Default::default()
-    }
-}
-struct XcodeContainerMeta {
-    container_path: PathBuf,
-    is_workspace: bool,
-    scheme: Option<String>,
-    test_plan: Option<String>,
-    extra_manifests: Vec<PathBuf>,
-}
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod bindings_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
@@ -190,10 +174,22 @@ mod duplicate_container_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod edge_cases_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod malformed_scheme_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod plan_guards_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod plan_no_container_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod plan_pair_matrix_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod plan_resolution_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod plan_test_filters_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod review_fixes_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod sync_and_schemes_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod workspace_inferred_plan_tests;

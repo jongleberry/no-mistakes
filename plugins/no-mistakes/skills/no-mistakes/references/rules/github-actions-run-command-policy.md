@@ -167,6 +167,11 @@ rules:
           message: "Run CI commits with -c core.hooksPath=/dev/null so repository hooks cannot execute."
 ```
 
+Bash comparisons such as `[[ "$code" == 204 || "$code" == 404 ]]` and arithmetic
+such as `(( $count > 0 ))` use values as operands. A command substitution still
+runs a command, so `(( $(git push) > 0 ))` checks `git push` against the configured
+policy. The same distinction applies to arithmetic loop headers.
+
 ## Valid example
 
 With the options above, explicit `--method GET` / `-X GET`, `?` inside a flag
@@ -254,6 +259,9 @@ steps:
 - A selected workflow or action file that cannot be read produces a diagnostic
   at line 1. Invalid YAML produces a diagnostic at the parser's error location
   when available.
+- If a test (`[[ ]]`), arithmetic expression (`(( ))`), or arithmetic loop
+  header (`for (( ... ))`) does not parse as Bash, the rule reports
+  "contains an unrecognized Bash expression".
 - Nested command substitutions and literal shell scripts share a four-level limit.
   When the next body would exceed the limit, the rule reports at that
   substitution or script operand. Shallower commands and siblings continue to

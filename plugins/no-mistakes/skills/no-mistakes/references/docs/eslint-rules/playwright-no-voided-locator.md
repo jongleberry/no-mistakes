@@ -81,8 +81,18 @@ origin is in an imported module.
 
 ## Options
 
-This rule has no options. Enable it explicitly with
+`registrationPackages` selects exact import specifiers for the named `test`
+export. It defaults to `["@playwright/test"]`. For example, use
+`["./fixture", "@suite/fixture", "@playwright/test"]` to include both
+shared modules and the SDK. The rule follows renamed imports and local
+`test.extend()` bindings without opening the imported module.
+
+Enable the rule explicitly with
 `"no-mistakes/playwright-no-voided-locator": "error"`.
+
+Listed modules can supply both `test` and `expect` through renamed imports,
+namespace members or static `require` bindings. Direct named assertions from
+`@playwright/test` remain available. Fixture assertions do not affect which calls this lint checks.
 
 ## Fix
 

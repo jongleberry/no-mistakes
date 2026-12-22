@@ -1,5 +1,6 @@
 "use strict";
 
+const { registrationModules, registrationSchema } = require("./playwright-registration");
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { findContainingFunction } = require("./async-ast");
@@ -13,7 +14,7 @@ module.exports = rule(
   {
     type: "problem",
     docs: { description: "disallow voided or discarded Playwright locators", recommended: false },
-    schema: [],
+    schema: registrationSchema(),
     messages: {
       discarded: "Use this Playwright locator in an assertion or action, or remove it.",
     },
@@ -21,7 +22,7 @@ module.exports = rule(
   (context) => {
     const suppressed = ruleSuppression(context, RULE_ID);
     if (suppressed.file) return {};
-    const { extractCallTarget } = createBrowserBindings(context, new Set(["@playwright/test"]), {
+    const { extractCallTarget } = createBrowserBindings(context, registrationModules(context), {
       navigation: true,
     });
     const fixtures = new Map();

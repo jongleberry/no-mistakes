@@ -97,7 +97,13 @@ impl ClientSlot {
         use ClientValue::{Client, MaybeClient, Unrelated};
         match (self.state, right.state) {
             (Client, _) => self,
-            (MaybeClient, Client) => right,
+            (MaybeClient, Client) => Self {
+                state: Client,
+                wrapper: (self.wrapper == right.wrapper)
+                    .then_some(self.wrapper)
+                    .flatten(),
+                binding: None,
+            },
             (MaybeClient, MaybeClient) => Self {
                 state: MaybeClient,
                 wrapper: (self.wrapper == right.wrapper)

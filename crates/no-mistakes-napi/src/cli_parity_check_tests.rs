@@ -200,3 +200,6 @@ fn write_check_baseline_supports_allow_growth_and_check_rejects_it() {
     assert_eq!(verified["baselineRatchet"]["new"], json!([]));
     assert_eq!(verified["baselineRatchet"]["stale"], json!([]));
 }
+
+#[path = "cli_parity_check_tests/native_held.rs"]
+mod native_held;

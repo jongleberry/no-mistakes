@@ -1,0 +1,4 @@
+FROM busybox
+RUN true && \
+    [ "$1" = apple ]
+ENV

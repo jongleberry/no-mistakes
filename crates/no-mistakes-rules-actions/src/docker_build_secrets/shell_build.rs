@@ -105,6 +105,7 @@ pub(super) fn check_script_with_dir(
         depth,
         diagnostics,
         invoked,
+        directory: super::shell_walk::constants::directory(root, script),
         cd_functions: std::collections::BTreeSet::new(),
     }
     .walk(root, &mut dir);

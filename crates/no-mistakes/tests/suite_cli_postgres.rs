@@ -62,6 +62,9 @@ mod cli_postgres_snapshot_lock_written_rows_patterns;
 #[path = "cli_postgres_snapshot_closed_sql_expansion.rs"]
 mod cli_postgres_snapshot_closed_sql_expansion;
 
+#[path = "cli_postgres_snapshot_sql_const_catalogs.rs"]
+mod cli_postgres_snapshot_sql_const_catalogs;
+
 #[path = "cli_postgres_csharp_swift.rs"]
 mod cli_postgres_csharp_swift;
 #[path = "cli_postgres_lock_inventory.rs"]

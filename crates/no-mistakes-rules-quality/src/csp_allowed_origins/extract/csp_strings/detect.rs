@@ -1,12 +1,15 @@
 use super::super::super::CspDirective;
-use super::eval::{eval_static_string, unwrap_join_array_target};
+use super::eval::eval_static_string;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    Argument, ArrayExpression, ArrayExpressionElement, BinaryOperator, Expression,
-    ObjectExpression, ObjectPropertyKind, PropertyKey, TemplateLiteral,
+    ArrayExpression, CallExpression, Expression, ObjectExpression, ObjectPropertyKind, PropertyKey,
 };
 
-pub(in super::super) fn is_static_csp_policy_string(text: &str) -> bool {
+pub(super) fn is_csp_directive_name(text: &str) -> bool {
+    CspDirective::parse(text).is_some()
+}
+
+pub(in crate::csp_allowed_origins) fn is_static_csp_policy_string(text: &str) -> bool {
     text.split([',', ';']).any(|part| {
         let mut tokens = part.split_whitespace();
         let Some(name) = tokens.next() else {
@@ -103,74 +106,59 @@ pub(super) fn csp_header_object_value<'a>(
     has_csp_key_field.then_some(value_field).flatten()
 }
 
-pub(super) fn object_contains_csp_source_map(obj: &ObjectExpression<'_>) -> bool {
-    object_is_csp_source_map(obj)
-        || obj.properties.iter().any(|prop| match prop {
-            ObjectPropertyKind::ObjectProperty(prop) => expr_contains_csp_fragment(&prop.value),
-            ObjectPropertyKind::MethodProperty(_) => false,
-            ObjectPropertyKind::SpreadProperty(spread) => {
-                expr_contains_csp_fragment(&spread.argument)
-            }
-        })
-}
-
-pub(super) fn arg_contains_csp_fragment(arg: &Argument<'_>) -> bool {
-    match arg {
-        Argument::SpreadElement(spread) => expr_contains_csp_fragment(&spread.argument),
-        other => expr_contains_csp_fragment(other.to_expression()),
-    }
-}
-
-pub(super) fn array_contains_csp_fragment(array: &ArrayExpression<'_>) -> bool {
-    array.elements.iter().any(|element| match element {
-        ArrayExpressionElement::SpreadElement(spread) => {
-            expr_contains_csp_fragment(&spread.argument)
-        }
-        other => other
-            .as_expression()
-            .is_some_and(expr_contains_csp_fragment),
-    })
-}
-
-pub(super) fn template_contains_csp_fragment(template: &TemplateLiteral<'_>) -> bool {
-    template.quasis.iter().any(|quasi| {
-        quasi.value.cooked.is_some()
-            && no_mistakes_ts_facts::ast::template_quasi_text(quasi).contains("-src")
-    }) || template.expressions.iter().any(expr_contains_csp_fragment)
-}
-
-pub(in super::super) fn expr_contains_csp_fragment(expr: &Expression<'_>) -> bool {
-    match unwrap_ts_wrappers(expr) {
-        Expression::StringLiteral(lit) => {
-            no_mistakes_ts_facts::ast::js_literal(lit).contains("-src")
-        }
-        Expression::TemplateLiteral(tpl) => template_contains_csp_fragment(tpl),
-        Expression::BinaryExpression(bin) if bin.operator == BinaryOperator::Addition => {
-            expr_contains_csp_fragment(&bin.left) || expr_contains_csp_fragment(&bin.right)
-        }
-        Expression::ConditionalExpression(cond) => {
-            expr_contains_csp_fragment(&cond.consequent)
-                || expr_contains_csp_fragment(&cond.alternate)
-        }
-        Expression::LogicalExpression(logical) => {
-            expr_contains_csp_fragment(&logical.left) || expr_contains_csp_fragment(&logical.right)
-        }
-        Expression::ArrayExpression(array) => array_contains_csp_fragment(array),
-        Expression::ObjectExpression(obj) => {
-            csp_header_object_value(obj).is_none() && object_contains_csp_source_map(obj)
-        }
-        Expression::CallExpression(call) => {
-            if let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) {
-                if !member.optional
-                    && member.property.name.as_str() == "join"
-                    && unwrap_join_array_target(&member.object)
-                        .is_some_and(|(array, _)| array_contains_csp_fragment(array))
-                {
-                    return true;
-                }
-            }
-            call.arguments.iter().any(arg_contains_csp_fragment)
+pub(super) fn call_has_csp_callee(call: &CallExpression<'_>) -> bool {
+    match unwrap_ts_wrappers(&call.callee) {
+        Expression::Identifier(id) => is_csp_identifier(id.name.as_str()),
+        Expression::StaticMemberExpression(member) => {
+            is_csp_identifier(member.property.name.as_str())
         }
         _ => false,
     }
+}
+
+pub(super) fn unwrap_join_array_target<'a>(
+    expr: &'a Expression<'a>,
+) -> Option<(&'a ArrayExpression<'a>, bool)> {
+    let inner = unwrap_ts_wrappers(expr);
+    if let Some(array) = unwrap_array_expr(inner) {
+        return Some((array, true));
+    }
+    if let Expression::CallExpression(call) = inner {
+        let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
+            return None;
+        };
+        if member.optional || member.property.name.as_str() != "filter" {
+            return None;
+        }
+        return unwrap_array_expr(&member.object).map(|array| (array, false));
+    }
+    None
+}
+
+fn unwrap_array_expr<'a>(expr: &'a Expression<'a>) -> Option<&'a ArrayExpression<'a>> {
+    match unwrap_ts_wrappers(expr) {
+        Expression::ArrayExpression(array) => Some(array),
+        Expression::CallExpression(call) if is_object_freeze_call(call) => {
+            match unwrap_ts_wrappers(call.arguments[0].as_expression()?) {
+                Expression::ArrayExpression(array) => Some(array),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+fn is_object_freeze_call(call: &CallExpression<'_>) -> bool {
+    if call.arguments.len() != 1 {
+        return false;
+    }
+    let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
+        return false;
+    };
+    !member.optional
+        && member.property.name.as_str() == "freeze"
+        && matches!(
+            unwrap_ts_wrappers(&member.object),
+            Expression::Identifier(id) if id.name.as_str() == "Object"
+        )
 }

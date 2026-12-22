@@ -6,7 +6,8 @@ use anyhow::Result;
 use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rules_actions::docker_build_secrets::{
-    check_dockerfile_tree, check_workflow_yaml, compile_options, ActionScriptRef, CompiledOptions,
+    check_dockerfile_document, check_workflow_yaml, compile_options, ActionScriptRef,
+    CompiledOptions,
 };
 use no_mistakes_rules_actions::download_integrity::gha_kind;
 use rayon::prelude::*;
@@ -83,14 +84,7 @@ fn check_path(ctx: &YamlCtx<'_>, path: &Path) -> Option<AnalysisDiagnostics> {
         return Some(match read_checked(ctx, path) {
             Ok(content) => {
                 let doc = ctx.sources.dockerfile_document(path, content);
-                check_dockerfile_tree(
-                    &rel,
-                    &doc.source,
-                    doc.tree.as_ref(),
-                    doc.unsupported_escape_line,
-                    ctx.policy,
-                    ctx.options,
-                )
+                check_dockerfile_document(&rel, &doc, ctx.policy, ctx.options)
             }
             Err(diag) => diag,
         });

@@ -854,10 +854,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 46,
-          "message": "edges.ts:46: NON_BOOLEAN_FILTER is not a closed set: callback `c => c.kind` does not return a closed boolean",
+          "message": "edges.ts:46: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (row.table = 'a_votes')",
           "rule": "postgres-bounded-statements",
           "sourceLine": "for (const row of NON_BOOLEAN_FILTER) await query(`SELECT 1 FROM ${row.table}`)",
-          "target": "unanalyzable"
+          "target": "table:a_votes"
+        },
+        {
+          "file": "edges.ts",
+          "line": 46,
+          "message": "edges.ts:46: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (row.table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of NON_BOOLEAN_FILTER) await query(`SELECT 1 FROM ${row.table}`)",
+          "target": "table:b_votes"
         },
         {
           "file": "edges.ts",

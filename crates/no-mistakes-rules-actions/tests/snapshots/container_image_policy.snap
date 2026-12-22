@@ -338,6 +338,67 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "shell_test": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Dockerfile",
+          "line": 1,
+          "message": "Dockerfile:1: Dockerfile selects an external frontend; its interpretation cannot be verified by the bundled parser.",
+          "rule": "container-image-policy",
+          "sourceLine": "# syntax=ghcr.io/example/frontend:1-labs@sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Dockerfile.after-run",
+          "line": 5,
+          "message": "Dockerfile.after-run:5: `FROM` image `ghcr.io/example/app:1.0` must be pinned with `@sha256:<64-hex-digest>`; resolve and pin the image digest.",
+          "rule": "container-image-policy",
+          "sourceLine": "FROM ghcr.io/example/app:1.0",
+          "target": "ghcr.io/example/app:1.0"
+        },
+        {
+          "file": "Dockerfile.after-run",
+          "line": 6,
+          "message": "Dockerfile.after-run:6: `FROM` image `docker.io/library/alpine@sha256:3333333333333333333333333333333333333333333333333333333333333333` is not from an allowed registry (allowed: ghcr.io/example/); use an image from an allowed registry.",
+          "rule": "container-image-policy",
+          "sourceLine": "FROM docker.io/library/alpine@sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "target": "docker.io/library/alpine@sha256:3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        {
+          "file": "Dockerfile.empty-shell",
+          "line": 2,
+          "message": "Dockerfile.empty-shell:2: Dockerfile contains syntax errors; cannot verify all container image references.",
+          "rule": "container-image-policy",
+          "sourceLine": "SHELL []",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Dockerfile.invalid-json",
+          "line": 2,
+          "message": "Dockerfile.invalid-json:2: Dockerfile contains syntax errors; cannot verify all container image references.",
+          "rule": "container-image-policy",
+          "sourceLine": "RUN [\"echo\", 1]",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "container-image-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "workflows": {
     "exitCode": 1,
     "report": {

@@ -86,6 +86,7 @@ jobs:
         rel: "scripts/deep.sh",
         base_line: 1,
         fixed_target: None,
+        script_origin: None,
         policy: Unanalyzable::Report,
         options: &opts,
     };

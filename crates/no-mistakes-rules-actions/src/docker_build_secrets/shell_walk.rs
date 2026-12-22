@@ -13,7 +13,7 @@ pub(super) struct ShellWalker<'a, 'b> {
     pub(super) depth: usize,
     pub(super) diagnostics: &'b mut AnalysisDiagnostics,
     pub(super) invoked: &'b mut Vec<InvokedScript>,
-    pub(super) directory: Option<(usize, String)>,
+    pub(super) directory: Option<(usize, constants::ResolvedDir)>,
     pub(super) cd_functions: std::collections::BTreeSet<String>,
 }
 
@@ -162,8 +162,7 @@ impl ShellWalker<'_, '_> {
             }
         }
         if let Some(target) = parse_cd_target(&words) {
-            let target = constants::target(&self.directory, node, target);
-            *dir = dir.clone().step(target);
+            *dir = constants::step_cd(&self.directory, node, dir.clone(), target);
             return;
         }
         if words

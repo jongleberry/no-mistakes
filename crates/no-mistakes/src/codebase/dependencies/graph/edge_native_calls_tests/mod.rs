@@ -11,6 +11,7 @@ mod rust;
 mod rust_call_scopes;
 mod rust_targets;
 mod shadowing;
+mod signature_syntax_gaps;
 mod swift;
 mod swift_local_fns;
 

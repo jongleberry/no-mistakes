@@ -3,7 +3,7 @@ use tree_sitter::{Parser, Tree};
 
 // The containerfile grammar can restart JSON recognition halfway through a
 // continued shell command. Only hide brackets in parser-proven shell spans.
-// Keep every offset intact so the original source still owns ARG/ENV names.
+// Keep every offset intact so the original source still owns instruction text.
 pub(super) fn recover(source: &str) -> Option<Tree> {
     let mut masked = None;
     for instruction in parse_dockerfile::parse_iter(source).ok()? {

@@ -118,7 +118,7 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
             return super::constants::const_record(self, options, from, site);
         }
         if site.constant.is_none() && site.member.is_some() {
-            return frozen::member(self, options, from, site);
+            return frozen::member(self, profile, options, from, site);
         }
         if site.constant.is_some() {
             return super::constants::recovered(self, options, from, site).map(|text| Filled {

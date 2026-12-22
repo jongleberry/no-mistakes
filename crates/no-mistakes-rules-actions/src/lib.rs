@@ -12,6 +12,7 @@ pub mod consistent_action_pins;
 pub mod container_image_policy;
 pub mod docker_build_secrets;
 pub mod docker_host_ports;
+pub mod dockerfile_document;
 pub mod download_integrity;
 pub mod env_policy;
 pub mod gh_api_shell;

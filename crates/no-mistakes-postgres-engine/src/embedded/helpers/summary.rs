@@ -73,6 +73,7 @@ pub enum SiteKind {
     Sql,
     PlainClause,
     ParameterizedMember,
+    ConstRecord,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

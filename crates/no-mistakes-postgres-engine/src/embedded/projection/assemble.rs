@@ -53,6 +53,7 @@ pub(super) fn assemble(
         exported_helpers: collected.exported_helpers,
         exported_programs: collected.exported_programs,
         exported_constants: collected.exported_constants,
+        exported_const_records: collected.exported_const_records,
         pending_imported: collected.pending_imported,
         imported_call_lines: Default::default(),
         source_comment_spans: program

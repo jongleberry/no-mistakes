@@ -43,6 +43,7 @@ fn embedded(
         call_spans: spans,
         exported_helpers: Default::default(),
         exported_constants: Default::default(),
+        exported_const_records: Default::default(),
         exported_programs: Default::default(),
         pending_imported: Vec::new(),
         imported_call_lines: Default::default(),

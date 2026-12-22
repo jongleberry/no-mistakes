@@ -43,13 +43,16 @@ impl ScopeVisitor<'_> {
                 Node::Array(items) | Node::Set(items) => {
                     items.iter().any(|item| !matches!(item, Node::Text(_)))
                 }
-                Node::Object(_) => true,
+                Node::Object(_) | Node::ImportedRecord(_) => true,
             })
             .filter_map(|arm| arm.root.clone())
             .collect();
         let scalar = keys
             .and_then(|keys| super::expression::select(source, keys))
-            .is_some_and(|arms| arms.iter().all(|arm| matches!(arm.node, Node::Text(_))));
+            .is_some_and(|arms| {
+                arms.iter()
+                    .all(|arm| matches!(arm.node, Node::Text(_) | Node::ImportedRecord(_)))
+            });
         if scalar || self.literal_objects.member_uses.contains(&span) {
             self.literal_objects
                 .member_uses

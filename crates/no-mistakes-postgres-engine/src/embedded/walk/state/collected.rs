@@ -17,6 +17,7 @@ pub(crate) struct CollectedCalls {
     pub(crate) exported_programs:
         crate::fx::FxHashMap<String, std::sync::Arc<helpers::program::Program>>,
     pub(crate) exported_constants: crate::fx::FxHashMap<String, helpers::ExportedConstant>,
+    pub(crate) exported_const_records: crate::fx::FxHashMap<String, helpers::ExportedConstRecord>,
     pub(crate) pending_imported: Vec<helpers::PendingImportedSql>,
     pub(crate) pending_spans: BTreeMap<u32, (u32, u32)>,
     pub(crate) fragments: Vec<EmbeddedSqlFragment>,
@@ -33,6 +34,17 @@ pub(crate) struct CollectedCalls {
     /// Confirmed forwarded applications: outer call span to SQL argument index.
     pub(crate) forwarded_sql_slots: crate::fx::FxHashMap<(u32, u32), usize>,
     pub(crate) unproven_member_queries: Vec<crate::embedded::UnprovenMemberQuery>,
+}
+
+pub(super) fn vitest_imports(
+    program: &oxc_ast::ast::Program<'_>,
+    head_calls_only: bool,
+) -> crate::fx::FxHashSet<String> {
+    if head_calls_only {
+        Default::default()
+    } else {
+        super::super::finite_identifiers::vitest_it_imports(program)
+    }
 }
 
 pub(super) fn collect_functions<'a>(

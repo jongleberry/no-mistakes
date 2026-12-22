@@ -1,10 +1,43 @@
-//! Fills a hole that names an exported immutable string constant.
+//! Fills a hole that names an exported immutable string constant or const record entry.
 
-use super::program::Shared;
+use super::program::{Filled, Shared};
 use crate::codebase::postgres::embedded::helpers::{split::with_origin_entry, ImportedSite};
 use crate::codebase::postgres::embedded::walk::resolve::functions::provenance::RecoveredSql;
 use crate::codebase::postgres::EmbeddedSqlOptions;
 use std::path::{Path, PathBuf};
+
+pub(super) fn const_record<R: FnMut(&str, &Path) -> Option<PathBuf>>(
+    shared: &mut Shared<'_, R>,
+    options: &EmbeddedSqlOptions,
+    from: &Path,
+    site: &ImportedSite,
+) -> Option<Filled> {
+    let (origin, local) = shared.find(from, &site.local, site.member.as_deref())?;
+    if origin == from {
+        return None;
+    }
+    let (_, embedded) = shared
+        .files
+        .get(&origin)?
+        .postgres()
+        .embedded_sql
+        .iter()
+        .find(|(known, _)| known == options)?;
+    let record = embedded.exported_const_records.get(&local)?;
+    let text = record.lookup(&site.args)?;
+    let sql = RecoveredSql {
+        origins: vec![0; text.len()],
+        sql: text.to_owned(),
+        line: record.line,
+        positions: Vec::new(),
+        invocations: Default::default(),
+    };
+    let sql = with_origin_entry(sql).with_source_file(&origin);
+    Some(Filled {
+        texts: vec![sql],
+        contributes_sql: true,
+    })
+}
 
 pub(super) fn recovered<R: FnMut(&str, &Path) -> Option<PathBuf>>(
     shared: &mut Shared<'_, R>,

@@ -23,11 +23,7 @@ pub(crate) fn collect_calls<'a>(
     let imported_namespace_names = namespace_imports::configured_namespaces(program, options);
     let imported_value_origins = namespace_imports::configured_values(program, options, bindings);
     let (imported_names, constant_namespaces) = imported::value_import_names(program);
-    let vitest_it_imports = if head_calls_only {
-        Default::default()
-    } else {
-        super::super::finite_identifiers::vitest_it_imports(program)
-    };
+    let vitest_it_imports = super::collected::vitest_imports(program, head_calls_only);
     let functions = super::collected::collect_functions(program, source, options, head_calls_only);
     let mut visitor = ScopeVisitor {
         #[cfg(feature = "test-instrumentation")]
@@ -129,6 +125,8 @@ pub(crate) fn collect_calls<'a>(
         declaring_plain_const: false,
         clause_unions: crate::fx::fx_set(),
         exported_constants: Default::default(),
+        exported_const_records: Default::default(),
+        poisoned_imported_records: Default::default(),
         plain: Default::default(),
         call_fragment_state: Default::default(),
         frozen_aliases: Vec::new(),
@@ -146,7 +144,8 @@ pub(crate) fn collect_calls<'a>(
     visitor.finish_executor_references();
     visitor.discard_forwarded_obligations();
     super::super::observability::record(&visitor.calls);
-    let sites = std::mem::take(&mut *visitor.imported_sites.borrow_mut()).into_list();
+    let mut sites = std::mem::take(&mut *visitor.imported_sites.borrow_mut()).into_list();
+    super::super::closed_values::imported_record::drop_poisoned_sites(&visitor, &mut sites);
     let site_groups = visitor.site_groups.borrow().clone();
     if options.track_transaction_helpers {
         visitor.finish_transaction_isolation();
@@ -181,6 +180,7 @@ pub(crate) fn collect_calls<'a>(
         exported_helpers: visitor.functions.exported_helpers(),
         exported_programs: visitor.functions.take_programs(),
         exported_constants: visitor.exported_constants,
+        exported_const_records: visitor.exported_const_records,
         pending_imported,
         pending_spans: visitor.pending_spans,
         fragments: visitor.fragments,

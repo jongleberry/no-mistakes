@@ -27,6 +27,8 @@ mod members;
 mod program;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod const_records_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod hasown_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod namespace_tests;

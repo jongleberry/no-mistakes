@@ -1,4 +1,4 @@
-use super::{wait_tracked_group, Command};
+use super::wait_tracked_group;
 use crate::invocation::child::wait::wait_until_deadline_with;
 use crate::invocation::deadline::{
     active_deadline, check_timeout, timeout_diagnostic, DeadlineGuard,
@@ -11,7 +11,7 @@ use std::time::Duration;
 #[cfg(unix)]
 #[test]
 fn probe_output_inherits_the_group_unless_the_deadline_owns_cleanup() {
-    use super::probe_output;
+    use super::{probe_output, Command};
     use nix::unistd::{getpgrp, Pid};
     let _serial = deadline_test_lock()
         .lock()

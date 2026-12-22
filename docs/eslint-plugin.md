@@ -137,9 +137,14 @@ The schema accepts an object: `internalSpecifiers?: string[]`,
 ### `module-mock-preserve-exports`
 
 The schema accepts an object: `internalSpecifiers?: string[]`,
-`includePathPatterns?: string[]`, `excludePathPatterns?: string[]`, and
-`baseline?: [string, string][]`, and
-`unanalyzable?: "finding" | "ignore"` (default `"finding"`).
+`includePathPatterns?: string[]`, `excludePathPatterns?: string[]`,
+`baseline?: [string, string][]`,
+`preservingHelpers?: { source: string; imported: string }[]`, and
+`unanalyzable?: "finding" | "ignore"` (default `"finding"`). Same-file helpers
+that plainly return or spread the real module are followed automatically;
+imported helpers must be named in `preservingHelpers` by `source` and `imported`
+export name. The plugin exports `ModuleMockPreserveExportsOptions` and
+`ModuleMockPreservingHelper`.
 
 ### `nextjs-no-manual-script-tags`
 
@@ -492,7 +497,10 @@ instead of passing silently. `require("react")` and
 `getterCalleePatterns: string[]`, `requiredWrapperCallee: string`,
 `nullableReturnTypeNames?: string[]`, `inferNullableFromTopLevelEntityPath?: boolean`
 (default `false`), `topLevelEntityPathPatterns?: string[]`, and
-`unanalyzable?: "finding" | "ignore"` (default `"finding"`).
+`unanalyzable?: "finding" | "ignore"` (default `"finding"`). Exported functions
+passed to `cache` from `"react"` (including aliased, namespace, default, and
+CommonJS imports, plus transparent TypeScript wrappers and `.call`/`.apply`) are
+checked using the inner function's nullable return type.
 
 ### `test-no-config-mirror-assertion`
 
@@ -799,11 +807,14 @@ intact. Imported wrappers are outside the rule’s scope. Both
 ### `forbidden-member-chains`
 
 Opt-in bans for configured static member chains. Each `chains` entry sets
-`path`, an optional `receiver` (`*` or a root name), and `message`. A malformed
-`path` is a schema error. A `const` string or number key is that segment. A
-computed key the rule cannot read is unanalyzable when it could complete a
-configured path. Object destructuring of the final segment matches,
-and a named root ignores shadowing. File scope stays on the lint config. See
+`path`, an optional `receiver` (`*` or a root name), and `message`. A `*`
+segment matches any receiver when leading and any single segment when in the
+middle (`caches.*.delete`). A chain of only wildcards or a trailing `*` is a
+schema error, and existing chains containing `*` inside a segment keep their
+literal meaning. A `const` string or number key is that segment. A computed key
+the rule cannot read is unanalyzable when it could complete a configured path.
+Object destructuring of the final segment matches, and a named root ignores
+shadowing. File scope stays on the lint config. See
 [the rule reference](eslint-rules/forbidden-member-chains.md).
 
 ### `restricted-api-usage`

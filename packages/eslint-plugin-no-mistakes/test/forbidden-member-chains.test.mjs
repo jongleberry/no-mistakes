@@ -3,7 +3,11 @@ import { resolve } from "node:path";
 import { Linter } from "eslint";
 import { describe, expect, it } from "vitest";
 import tsParser from "@typescript-eslint/parser";
-import { snapshotDocument, snapshotSuite } from "./diagnostic-snapshot.mjs";
+import {
+  compareSnippetWithOxlint,
+  snapshotDocument,
+  snapshotSuite,
+} from "./diagnostic-snapshot.mjs";
 import { fixture, lint, plugin } from "./helpers.mjs";
 import {
   check,
@@ -286,6 +290,38 @@ describe(id, () => {
         name,
       );
     }
+  });
+
+  it("matches middle-segment wildcards identically in ESLint and Oxlint while keeping literal stars", async () => {
+    const pair = compareSnippetWithOxlint({
+      rule: id,
+      dir: id,
+      file: "middle-wildcard.mjs",
+      config: ".oxlintrc.middle-wildcard.json",
+      options: {
+        chains: [
+          { path: "caches.*.delete", message: "Use the cache invalidation helper." },
+          {
+            receiver: "*",
+            path: ["stores", "*", "clear"],
+            message: "Use the store reset helper.",
+          },
+          { receiver: "records", path: "*.entry", message: "Use the entry helper." },
+          { path: "*panel.open", message: "Use the literal star-panel helper." },
+          { path: "records.a*b.entry", message: "Use the literal star-segment helper." },
+        ],
+      },
+    });
+    expect(pair.oxlint.map(({ line, message }) => [line, message])).toEqual(
+      pair.eslint.map(({ line, message }) => [line, message]),
+    );
+    expect(pair.eslint.map((finding) => finding.line)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
+    ]);
+    expect(pair.eslint.every((finding) => finding.messageId === "forbiddenChain")).toBe(true);
+    await expect(snapshotDocument(pair.eslint)).toMatchFileSnapshot(
+      "snapshots/forbidden-member-chains-middle-wildcard.snap",
+    );
   });
 
   it("exports an opt-in rule without an unsafe fix", () => {

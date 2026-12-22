@@ -1,7 +1,12 @@
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { __dirname, fixture, runOxlint } from "./helpers.mjs";
-import { pluginFindings, snapshotCases, snapshotDocument } from "./diagnostic-snapshot.mjs";
+import {
+  compareSnippetWithOxlint,
+  pluginFindings,
+  snapshotCases,
+  snapshotDocument,
+} from "./diagnostic-snapshot.mjs";
 
 const rule = "no-locale-less-date-format";
 const ruleId = `no-mistakes/${rule}`;
@@ -351,4 +356,31 @@ it("rejects blank methods, non-dotted constructors, and invalid unknownValues", 
       JSON.stringify(invalidOption),
     ).toThrow(pattern);
   }
+});
+
+it("keeps Oxlint env configs identical to ESLint for undefined and Intl globals", async () => {
+  const options = { constructors: ["Intl.DateTimeFormat"] };
+  const browser = compareSnippetWithOxlint({
+    rule,
+    dir: rule,
+    file: "env-globals.ts",
+    config: ".oxlintrc.env-browser.json",
+    options,
+  });
+  const es2024 = compareSnippetWithOxlint({
+    rule,
+    dir: rule,
+    file: "env-globals.ts",
+    config: ".oxlintrc.env-es2024.json",
+    options,
+  });
+  for (const pair of [browser, es2024]) {
+    expect(pair.oxlint.map(({ line, message }) => [line, message])).toEqual(
+      pair.eslint.map(({ line, message }) => [line, message]),
+    );
+    expect(pair.eslint.map((finding) => finding.line)).toEqual([1, 3, 15]);
+  }
+  await expect(snapshotDocument(browser.eslint)).toMatchFileSnapshot(
+    "snapshots/no-locale-less-date-format-env.snap",
+  );
 });

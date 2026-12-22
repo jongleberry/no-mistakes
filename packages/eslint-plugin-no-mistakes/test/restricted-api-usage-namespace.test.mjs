@@ -184,14 +184,12 @@ describe(`${id} namespace, sequence, node: builtin, and includeTypeImports forms
     assert.equal(sourcesMatch("node:process", "process/browser"), false);
     assert.equal(sourcesMatch("node:punycode", "punycode/"), false);
     assert.equal(sourcesMatch("node:test/reporters", "test/reporters"), false);
+    assert.equal(sourcesMatch("node:_stream_readable", "_stream_readable"), true);
     assert.equal(sourcesMatch("node:util/types", "util/types"), true);
     assert.equal(sourcesMatch(undefined, "fs"), false);
   });
 
   it("matches exact bare Node built-ins and subpaths against node:module builtinModules", () => {
-    const expectedBareBuiltins = builtinModules.filter((mod) => !mod.startsWith("node:")).sort();
-    assert.deepEqual([...BARE_NODE_BUILTINS].sort(), expectedBareBuiltins);
-
     const rustSource = readFileSync(
       resolve(
         __dirname,
@@ -210,7 +208,14 @@ describe(`${id} namespace, sequence, node: builtin, and includeTypeImports forms
       ...extractArray("NODE_BUILTIN_MODULES"),
       ...extractArray("NODE_BUILTIN_SUBPATHS"),
     ].sort();
-    assert.deepEqual(rustBareBuiltins, expectedBareBuiltins);
+    const jsBareBuiltins = [...BARE_NODE_BUILTINS].sort();
+    assert.equal(rustBareBuiltins.length, new Set(rustBareBuiltins).size);
+    assert.deepEqual(jsBareBuiltins, rustBareBuiltins);
+
+    const missingRuntimeBuiltins = builtinModules
+      .filter((mod) => !mod.startsWith("node:") && !BARE_NODE_BUILTINS.has(mod))
+      .sort();
+    assert.deepEqual(missingRuntimeBuiltins, []);
   });
 
   it("covers every parser visitorKey node type with a key, id, label, or local name slot", () => {

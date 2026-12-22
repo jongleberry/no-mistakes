@@ -51,10 +51,29 @@ impl Collector<'_> {
     }
 
     pub(super) fn walk_expr(&mut self, node: Node<'_>, usings: &UsingScope, scope: &mut Scope) {
+        if matches!(
+            node.kind(),
+            "attribute_list" | "attribute" | "preproc_if_in_attribute_list"
+        ) {
+            return;
+        }
+        if super::scope::by_reference(node) {
+            super::scope::invalidate_mutations(node, self.state.source, scope);
+        }
         match node.kind() {
+            "conditional_expression" | "switch_expression" => {
+                self.walk_choice(node, &mut usings.clone(), scope);
+            }
             "invocation_expression" => {
+                self.uncertain.invalidate(scope);
                 if let Some(call) = executed_call(node, self.state.source, usings, scope) {
-                    self.state.calls.push(call);
+                    debug_assert!(
+                        self.state.calls.iter().all(|prior| prior.execution_range
+                            != (node.start_byte() as u32, node.end_byte() as u32)),
+                        "duplicate executor visit at {:?}",
+                        node.range()
+                    );
+                    self.state.calls.extend(call);
                 }
                 let mut cursor = node.walk();
                 for child in node.named_children(&mut cursor) {
@@ -81,7 +100,7 @@ impl Collector<'_> {
                 // so execution is still reported, but require fresh SQL proof.
                 for entry in lambda_scope.values_mut() {
                     if let Binding::Command(command) = &mut entry.binding {
-                        command.sql = None;
+                        command.sql = vec![None];
                     }
                 }
                 if let Some(params) = node.child_by_field_name("parameters") {

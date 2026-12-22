@@ -1,0 +1,75 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "native": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/Bindings.cs",
+          "line": 17,
+          "message": "src/Bindings.cs:17: postgres-no-offset application #0 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cmd.ExecuteReader();",
+          "target": "offset"
+        },
+        {
+          "file": "src/Bindings.swift",
+          "line": 14,
+          "message": "src/Bindings.swift:14: postgres-no-offset application #1 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "conn.query(sql)",
+          "target": "offset"
+        },
+        {
+          "file": "src/Bindings.swift",
+          "line": 5,
+          "message": "src/Bindings.swift:5: postgres-no-offset application #1 has unresolved SQL for offset: opaque-sql-tail, unresolved-sql-fragment",
+          "rule": "postgres-no-offset",
+          "sourceLine": "conn.query(\"SELECT 1 OFFSET 1\")",
+          "target": "offset"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/Bindings.cs",
+          "line": 6,
+          "message": "src/Bindings.cs:6: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "var text = flag ? (cmd.CommandText = \"SELECT 1 OFFSET 10\") : (cmd.CommandText = \"SELECT 2\");",
+          "target": "offset"
+        },
+        {
+          "file": "src/Bindings.swift",
+          "line": 12,
+          "message": "src/Bindings.swift:12: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "let sql = \"SELECT 4 OFFSET 4\"",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/Bindings.swift",
+          "line": 7,
+          "message": "src/Bindings.swift:7: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "conn.query(\"SELECT 2 OFFSET 2\")",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

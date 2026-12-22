@@ -1,0 +1,16 @@
+effort: max
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: Npgsql
+      include: ['src/**/*.cs']
+      executorNames: [ExecuteReader]
+      unanalyzableSql: advise
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: PostgresNIO
+      include: ['src/**/*.swift']
+      executorNames: [query]
+      unanalyzableSql: advise

@@ -9,17 +9,23 @@ workspace list so installs and graph analysis agree.
 
 It reports selected package directories omitted from configured workspace globs,
 workspace entries that do not correspond to a package directory, and configured
-`packageRoots` entries that do not match any package directory (either because
-the directory does not exist or because it contains no `package.json`). `*` does
+`packageRoots` entries whose directory does not exist. `packageRoots` entries
+are literal directories relative to the repository root (globs and paths that
+escape the repository root are reported as missing). An existing directory
+without a `package.json`—including hidden directories such as `.github`,
+directories with no analyzed files, or directories holding only ignored
+files—is valid so that any package added there later is checked. `*` does
 not match across `/`, so `packages/*` covers `packages/api` and leaves
 `packages/group/app` uncovered. Each non-negated pattern is checked on its
 own: a pattern that matches a package directory is not "unmatched" when a
 later `!` exclusion removes that directory from the workspace. Negated
 patterns are not reported. An omitted package directory is reported on that package's own `package.json`.
-Unmatched workspace patterns, stale `packageRoots` entries, and a `packages`
+Unmatched workspace patterns, missing `packageRoots` entries, and a `packages`
 conflict are attached to `pnpm-workspace.yaml` when that file exists in the
-unfiltered file inventory, and otherwise to the root `package.json`. Existence
-checks use the unfiltered file inventory. These findings are reported only when
+unfiltered file inventory, and otherwise to the root `package.json`. Workspace
+pattern existence checks use the unfiltered file inventory; `packageRoots`
+existence checks the directory on disk under the repository root. These
+findings are reported only when
 the owning file is in the rule scope. When the owning file is outside the rule
 scope, they are not reported and are not moved to `package.json`.
 
@@ -35,8 +41,10 @@ guess which list wins. Coverage is still judged against the root file's own
 
 ## Options and defaults
 
-`packageRoots` selects package directories, `allowlist` names intentional
-non-workspace package manifests, and `requireNamedPackage` defaults to `false`.
+`packageRoots` lists literal directories relative to the repository root whose
+package directories must be covered (existing directories with no `package.json`
+are fine), `allowlist` names intentional non-workspace package manifests, and
+`requireNamedPackage` defaults to `false`.
 The rule reads the repository workspace configuration; it has no
 `workspaceFile` or `workspaceField` rule options. Shared rule `include`/`exclude`
 filters still apply.
@@ -107,8 +115,8 @@ or `pnpm-workspace.yaml` patterns do not include `packages/api`. An unnamed
 ## Fix
 
 Add the package directory to the workspace patterns, move the package
-outside the configured package roots, remove stale `packageRoots` entries that
-no longer contain a package, or add a deliberate `allowlist` entry.
+outside the configured package roots, remove `packageRoots` entries whose
+directory does not exist, or add a deliberate `allowlist` entry.
 For unnamed manifests, set a non-empty `name`.
 
 ## Limitations

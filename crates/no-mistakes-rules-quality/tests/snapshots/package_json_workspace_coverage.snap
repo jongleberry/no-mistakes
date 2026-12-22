@@ -71,20 +71,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "package.json",
           "line": 1,
-          "message": "package.json: configured packageRoot \"services\" does not match any package directory",
-          "rule": "package-json-workspace-coverage",
-          "sourceLine": "{"
-        },
-        {
-          "file": "package.json",
-          "line": 1,
-          "message": "package.json: configured packageRoot \"shards\" does not match any package directory",
-          "rule": "package-json-workspace-coverage",
-          "sourceLine": "{"
-        },
-        {
-          "file": "package.json",
-          "line": 1,
           "message": "package.json: workspace pattern \"packages/!(ignored)\" does not correspond to a package directory",
           "rule": "package-json-workspace-coverage",
           "sourceLine": "{"
@@ -348,28 +334,49 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "pnpm-workspace.yaml",
           "line": 1,
-          "message": "pnpm-workspace.yaml: configured packageRoot \".\" does not match any package directory",
+          "message": "pnpm-workspace.yaml: configured packageRoot \"../outside\" directory does not exist",
           "rule": "package-json-workspace-coverage",
           "sourceLine": "packages:"
         },
         {
           "file": "pnpm-workspace.yaml",
           "line": 1,
-          "message": "pnpm-workspace.yaml: configured packageRoot \"apps\" does not match any package directory",
+          "message": "pnpm-workspace.yaml: configured packageRoot \".\" directory does not exist",
           "rule": "package-json-workspace-coverage",
           "sourceLine": "packages:"
         },
         {
           "file": "pnpm-workspace.yaml",
           "line": 1,
-          "message": "pnpm-workspace.yaml: configured packageRoot \"docs-only\" does not match any package directory",
+          "message": "pnpm-workspace.yaml: configured packageRoot \"/abs-root\" directory does not exist",
           "rule": "package-json-workspace-coverage",
           "sourceLine": "packages:"
         },
         {
           "file": "pnpm-workspace.yaml",
           "line": 1,
-          "message": "pnpm-workspace.yaml: configured packageRoot \"missing\" does not match any package directory",
+          "message": "pnpm-workspace.yaml: configured packageRoot \"apps\" directory does not exist",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "packages:"
+        },
+        {
+          "file": "pnpm-workspace.yaml",
+          "line": 1,
+          "message": "pnpm-workspace.yaml: configured packageRoot \"missing\" directory does not exist",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "packages:"
+        },
+        {
+          "file": "pnpm-workspace.yaml",
+          "line": 1,
+          "message": "pnpm-workspace.yaml: configured packageRoot \"packages/*\" directory does not exist",
+          "rule": "package-json-workspace-coverage",
+          "sourceLine": "packages:"
+        },
+        {
+          "file": "pnpm-workspace.yaml",
+          "line": 1,
+          "message": "pnpm-workspace.yaml: configured packageRoot \"pnpm-workspace.yaml\" directory does not exist",
           "rule": "package-json-workspace-coverage",
           "sourceLine": "packages:"
         }
@@ -401,14 +408,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "package.json",
           "line": 1,
-          "message": "package.json: configured packageRoot \"empty-root\" does not match any package directory",
-          "rule": "package-json-workspace-coverage",
-          "sourceLine": "{"
-        },
-        {
-          "file": "package.json",
-          "line": 1,
-          "message": "package.json: configured packageRoot \"missing\" does not match any package directory",
+          "message": "package.json: configured packageRoot \"missing\" directory does not exist",
           "rule": "package-json-workspace-coverage",
           "sourceLine": "{"
         }
@@ -513,13 +513,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "pnpm-workspace.yaml",
           "line": 1,
-          "message": "pnpm-workspace.yaml: configured packageRoot \"apps\" does not match any package directory",
-          "rule": "package-json-workspace-coverage",
-          "sourceLine": "packages:"
-        },
-        {
-          "file": "pnpm-workspace.yaml",
-          "line": 1,
           "message": "pnpm-workspace.yaml: workspace pattern \"apps/*\" does not correspond to a package directory",
           "rule": "package-json-workspace-coverage",
           "sourceLine": "packages:"
@@ -537,20 +530,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "pnpm-workspace.yaml",
-          "line": 1,
-          "message": "pnpm-workspace.yaml: configured packageRoot \"apps\" does not match any package directory",
-          "rule": "package-json-workspace-coverage",
-          "sourceLine": "packages:"
-        },
-        {
-          "file": "pnpm-workspace.yaml",
-          "line": 1,
-          "message": "pnpm-workspace.yaml: configured packageRoot \"packages\" does not match any package directory",
-          "rule": "package-json-workspace-coverage",
-          "sourceLine": "packages:"
-        },
         {
           "file": "pnpm-workspace.yaml",
           "line": 1,

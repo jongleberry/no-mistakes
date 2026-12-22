@@ -28,6 +28,7 @@ const options: GithubActionsRunCommandPolicyOptions = {
     {
       command: ["git", "commit"],
       requireArgs: [pair],
+      requireEnv: ["API_TOKEN"],
     },
   ],
   include: [".github/workflows/**/*.yml"],

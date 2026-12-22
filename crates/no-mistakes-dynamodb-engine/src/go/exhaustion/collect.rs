@@ -76,7 +76,7 @@ fn stores_in_body(
         || children(node).any(|c| stores_in_body(c, s, is_val, is_outer))
 }
 
-fn transfers(node: Node<'_>, s: &str, is_val: &dyn Fn(&str) -> bool) -> bool {
+pub(super) fn transfers(node: Node<'_>, s: &str, is_val: &dyn Fn(&str) -> bool) -> bool {
     match node.kind() {
         "identifier" => is_val(text(node, s)),
         "selector_expression" | "index_expression" => {

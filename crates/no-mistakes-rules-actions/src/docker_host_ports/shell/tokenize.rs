@@ -1,9 +1,11 @@
 use super::{Command, Word};
 use crate::command_lex::heredoc::Document;
 
-pub(super) fn commands(script: &str) -> Vec<Command> {
+pub(super) fn commands(script: &str, keep_substitutions: bool) -> Vec<Command> {
     let chars: Vec<char> = script.chars().collect();
-    Tok::new(&chars).finish()
+    let mut tokens = Tok::new(&chars);
+    tokens.keep_substitutions = keep_substitutions;
+    tokens.finish()
 }
 
 mod group;
@@ -21,6 +23,7 @@ struct Tok<'a> {
     command: Command,
     commands: Vec<Command>,
     pending_heredocs: Vec<Document>,
+    keep_substitutions: bool,
 }
 
 impl<'a> Tok<'a> {
@@ -37,6 +40,7 @@ impl<'a> Tok<'a> {
             command: Command::default(),
             commands: Vec::new(),
             pending_heredocs: Vec::new(),
+            keep_substitutions: false,
         }
     }
 

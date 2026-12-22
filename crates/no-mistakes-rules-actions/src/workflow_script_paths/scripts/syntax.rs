@@ -127,5 +127,16 @@ pub fn scan_run(
     super::scan_script_in_shell(script, initial_dir, script_dirs, shell)
 }
 
+pub fn scan_run_all(script: &str, shell: Option<&str>, initial_dir: WorkingDir) -> Vec<ScriptHit> {
+    if let Some(name) = shell.map(shell_base).filter(|name| !known_shell(name)) {
+        return vec![unanalyzable(
+            1,
+            name.clone(),
+            format!("runs with shell `{name}`, which this check cannot parse, so invoked files could not be identified. Use a shell this check parses."),
+        )];
+    }
+    super::scan_all_scripts_in_shell(script, initial_dir, shell)
+}
+
 #[cfg(test)]
 mod tests;

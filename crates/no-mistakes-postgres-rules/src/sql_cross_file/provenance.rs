@@ -31,8 +31,10 @@ pub use bindings::{literal_array, Bindings};
 pub use env::is_process_specifier;
 use env::{env_from_chain, env_key, process_env_key};
 pub use identifier_positions::{
-    delimit_markers as delimit_identifier_markers, identifier_status, scans_identifier,
+    delimit_markers as delimit_identifier_markers, execution_identifier_positions,
+    identifier_status, scans_identifier,
 };
+
 pub use interpolations::interpolations;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]

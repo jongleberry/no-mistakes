@@ -1,0 +1,5 @@
+runs:
+  using: composite
+  steps:
+    - run: echo "$J_COMPOSITE"
+      shell: bash

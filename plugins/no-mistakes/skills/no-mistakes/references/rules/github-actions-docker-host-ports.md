@@ -61,13 +61,24 @@ steps that the line scan cannot place are reported on line 1.
 
 ## Options and defaults
 
-This rule has no options. There is no configurable default. Listing the rule
-is what turns it on. Product defaults do not enable it.
+`requireWorkspaceUser` defaults to `false`; omitting it preserves the rule's
+existing output. Product defaults do not enable the rule or this option.
+
+When `true`, a `docker`, `podman`, or `nerdctl` `run` or `create` command that
+bind-mounts the workspace must pass a literal non-root `--user` or `-u`.
+Workspace sources are `$PWD`, `$(pwd)`, `${{ github.workspace }}`,
+`$GITHUB_WORKSPACE`, and relative paths. Both `-v` / `--volume` and
+`--mount type=bind` forms are checked. Read-only mounts, named volumes, and literal non-root users stay quiet.
+Absolute or otherwise uncertain sources, dynamic sources, users, commands, or
+subcommands are unanalyzable rather than safe. Current-directory mounts in a
+custom or changed working directory are uncertain as well.
 
 ```yaml
 rules:
   - rule: github-actions-docker-host-ports
     scope: repository
+    options:
+      requireWorkspaceUser: true
 ```
 
 ## Valid example
@@ -146,6 +157,13 @@ in the leading comment block suppresses the file.
 # no-mistakes-disable-next-line github-actions-docker-host-ports
 - run: docker run -p 5432:5432 postgres
 - run: docker run -p 5432:5432 postgres # no-mistakes-disable-line github-actions-docker-host-ports
+```
+
+With `requireWorkspaceUser`, add an explicit non-root user or stop
+bind-mounting the workspace:
+
+```yaml
+- run: docker run --user 1001:1001 -v "$PWD:/work" image
 ```
 
 When a step's `-` item sits in the same column as `steps:`, the finding is on

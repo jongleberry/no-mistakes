@@ -1,21 +1,33 @@
-use super::apply::{self, Exec};
+use super::apply;
 use super::helpers::{self, Bind};
-use super::index::Executions;
 use super::origin::{Built, Root};
 use super::scope::{self, Handle};
-use crate::prepared::rust_sql::{bindings::Bindings, resolve};
+use crate::prepared::rust_sql::{bindings::Bindings, macros, resolve};
 use std::collections::BTreeMap;
 use syn::ext::IdentExt;
-use syn::spanned::Spanned;
-use syn::{Expr, ExprAwait, Lit};
+use syn::{Expr, Lit};
+
+mod record;
+pub(super) use record::{record, Shape};
 
 #[derive(Clone, PartialEq, Eq)]
 pub(super) struct Query {
     pub starts: Vec<(u32, bool)>,
     pub binds: Vec<Option<String>>,
+    pub texts: BTreeMap<u32, Vec<super::text::Text>>,
+    /// The resolved SQLx function behind each query origin. `None` is a
+    /// QueryBuilder execution, which has no SQLx function name.
+    pub callees: BTreeMap<u32, Option<String>>,
+    pub generated: BTreeMap<u32, Generated>,
     // A single known start can still compete with an unrecognized builder.
     pub unknown_alternative: bool,
     pub weakened_by_ordering_only: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) struct Generated {
+    pub end: u32,
+    pub line: u32,
 }
 
 impl Query {
@@ -24,10 +36,19 @@ impl Query {
     }
 }
 
-fn single(start: u32, binds: Vec<Option<String>>, ordering_only: bool) -> Query {
+fn single(
+    start: u32,
+    binds: Vec<Option<String>>,
+    text: Option<super::text::Text>,
+    callee: Option<String>,
+    ordering_only: bool,
+) -> Query {
     Query {
         starts: vec![(start, ordering_only)],
         binds,
+        texts: text.into_iter().map(|text| (start, vec![text])).collect(),
+        callees: [(start, callee)].into_iter().collect(),
+        generated: BTreeMap::new(),
         unknown_alternative: false,
         weakened_by_ordering_only: false,
     }
@@ -41,13 +62,37 @@ pub(super) fn origins(
     chain: &Built<'_>,
 ) -> Option<Query> {
     match &chain.root {
-        Root::Sql { start, path } if resolved(bindings, locals, path, true) => {
-            Some(single(*start, idents(scopes, &chain.binds), chain.cloned))
+        Root::Sql {
+            start,
+            path,
+            invocation,
+        } if resolved(bindings, locals, path, true) => {
+            let name = resolve(bindings, locals, path, true)?;
+            let text = macros::argument(&name, invocation)
+                .and_then(|sql| sql)
+                .map(|expr| super::text::expression(scopes, &expr, bindings, locals));
+            Some(single(
+                *start,
+                idents(scopes, &chain.binds),
+                text,
+                Some(name),
+                chain.cloned,
+            ))
         }
         Root::Sql { .. } => None,
         Root::Call { start, path, args } => {
             if resolved(bindings, locals, path, false) {
-                return Some(single(*start, idents(scopes, &chain.binds), chain.cloned));
+                let name = resolve(bindings, locals, path, false)?;
+                let text = args
+                    .first()
+                    .map(|expr| super::text::expression(scopes, expr, bindings, locals));
+                return Some(single(
+                    *start,
+                    idents(scopes, &chain.binds),
+                    text,
+                    Some(name),
+                    chain.cloned,
+                ));
             }
             let key = path.get_ident()?.unraw().to_string();
             if locals.iter().any(|scope| scope.shadows(&key))
@@ -68,11 +113,44 @@ pub(super) fn origins(
                 })
                 .collect::<Vec<_>>();
             binds.extend(idents(scopes, &chain.binds));
+            let text = returned
+                .text
+                .as_ref()
+                .map(|text| text.instantiate(scopes, args, bindings, locals));
             Some(single(
                 returned.start,
                 binds,
+                text,
+                returned.callee.clone(),
                 chain.cloned || returned.ordering_only,
             ))
+        }
+        Root::Builder {
+            start,
+            end,
+            line,
+            receiver,
+        } => {
+            let Some(Handle::Builder(builder)) = scope::place_handle(scopes, receiver) else {
+                return None;
+            };
+            let mut binds = builder.text.bind_identities();
+            binds.extend(idents(scopes, &chain.binds));
+            let mut query = single(
+                *start,
+                binds,
+                Some(builder.text.clone()),
+                None,
+                chain.cloned,
+            );
+            query.generated.insert(
+                *start,
+                Generated {
+                    end: *end,
+                    line: *line,
+                },
+            );
+            Some(query)
         }
         Root::Local(name) => match scope::lookup(scopes, &name.unraw().to_string()) {
             Some(Handle::Query(mut query)) => {
@@ -86,69 +164,6 @@ pub(super) fn origins(
             }
             _ => None,
         },
-    }
-}
-
-pub(super) fn record(
-    calls: &mut Executions<'_>,
-    start: u32,
-    binds: Vec<Option<String>>,
-    waited: &ExprAwait,
-    function: u32,
-    (unconditional, single_origin, ordering_only, discarded): (bool, bool, bool, bool),
-    exec: Exec,
-) {
-    let Some((index, call)) = calls.lookup(start) else {
-        return;
-    };
-    let range = waited.span().byte_range();
-    let await_span = (range.start as u32, range.end as u32);
-    if !discarded {
-        if !call.await_ranges.contains(&await_span) {
-            call.await_ranges.push(await_span);
-        }
-        if !single_origin {
-            call.execution_escaped = true;
-        }
-    }
-    if ordering_only {
-        return;
-    }
-    if let Exec::Ambiguous { ids } = &exec {
-        call.candidate_transactions.extend_from_slice(ids);
-    }
-    if call.execution_awaited {
-        // A second await of the same origin is still an execution. Drop the single
-        // transaction proof instead of toggling the annotation obligation off.
-        call.forget_transaction();
-        call.caller_transaction_id = None;
-        call.execution_unconditional = false;
-        call.bound_parameters.clear();
-        return;
-    }
-    call.execution_awaited = true;
-    call.execution_unconditional = unconditional && !matches!(exec, Exec::Ambiguous { .. });
-    call.execution_scope = function;
-    call.bound_parameters = binds;
-    if (range.start as u32) > start {
-        call.execution_range = await_span;
-    }
-    match exec {
-        Exec::Local { id, line } => {
-            call.transaction_id = Some(id);
-            call.transaction_line = Some(line);
-            call.executor_transaction_known = true;
-            calls.track(id, index);
-        }
-        Exec::Borrowed { id } => {
-            call.caller_transaction_id = Some(id);
-            calls.track(id, index);
-        }
-        Exec::Ambiguous { .. } => {
-            call.forget_transaction();
-            call.caller_transaction_id = None;
-        }
-        Exec::Unknown => {}
     }
 }
 

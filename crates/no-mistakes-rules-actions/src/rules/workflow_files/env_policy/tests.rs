@@ -41,3 +41,31 @@ fn explicit_include_and_scalar_forms() {
     let out = diagnostics_with_files_and_sources(&host, &[file], false).unwrap();
     assert_eq!(out.findings.len(), 1, "{:?}", out.findings);
 }
+
+#[test]
+fn unused_policy_reads_tracked_script_files_through_the_host() {
+    let cfg = config("unused.yml");
+    let root = rule_root().join("fixture/unused");
+    let file = root.join(".github/workflows/readers.yml");
+    let mut host = TestActionsHost::new(&root, &cfg);
+    host.git_index = [
+        ".github/workflows/called.yml",
+        ".github/actions/read-composite/action.yml",
+        ".github/actions/read-js/action.yml",
+        "scripts/read.sh",
+        "scripts/read.js",
+        "scripts/read.py",
+        "scripts/read.ts",
+    ]
+    .into_iter()
+    .map(|path| root.join(path))
+    .collect();
+    let out = diagnostics_with_files_and_sources(&host, &[file], false).unwrap();
+    assert!(
+        out.findings
+            .iter()
+            .all(|finding| !finding.message.contains("J_SCRIPT_SH")),
+        "{:?}",
+        out.findings
+    );
+}

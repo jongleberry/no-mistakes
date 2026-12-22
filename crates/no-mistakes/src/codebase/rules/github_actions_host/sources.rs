@@ -105,4 +105,17 @@ impl NoMistakesActionsHost<'_> {
             .map(|target| snapshot.git_index_paths_for(target))
             .collect()
     }
+
+    pub(super) fn tracked_analysis_paths_for_impl(
+        &self,
+        roots: &[PathBuf],
+    ) -> Vec<Arc<Vec<PathBuf>>> {
+        let Some(snapshot) = self.snapshot else {
+            return Vec::new();
+        };
+        roots
+            .iter()
+            .map(|target| snapshot.tracked_paths_for(target))
+            .collect()
+    }
 }

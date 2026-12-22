@@ -151,6 +151,9 @@ impl ActionsRuleHost for NoMistakesActionsHost<'_> {
     fn git_index_paths_for(&self, roots: &[PathBuf]) -> Vec<Arc<Vec<PathBuf>>> {
         self.git_index_paths_for_impl(roots)
     }
+    fn tracked_analysis_paths_for(&self, roots: &[PathBuf]) -> Vec<Arc<Vec<PathBuf>>> {
+        self.tracked_analysis_paths_for_impl(roots)
+    }
     fn collect_config_errors(
         &self,
         config_path: Option<&Path>,

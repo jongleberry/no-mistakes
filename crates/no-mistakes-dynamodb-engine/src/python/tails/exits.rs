@@ -1,5 +1,7 @@
 mod collect;
+mod flow;
 mod helpers;
+mod overwrite;
 use super::Tail;
 use crate::native_retry::{after, branches, Exit, Path};
 use crate::python::{
@@ -7,7 +9,7 @@ use crate::python::{
     retry::{name, subset},
     scope_flow::is_irrefutable_pattern,
 };
-use helpers::{catches, empty, exception, replaces, Targets};
+use helpers::{carried, catches, empty, exception, Targets};
 use ruff_python_ast::{
     helpers::{any_over_expr, any_over_stmt},
     ExceptHandler, Expr, Stmt, StmtIf,
@@ -19,15 +21,27 @@ struct Uses<'a> {
     key: &'a str,
     handlers: Vec<(Option<&'a Expr>, Path)>,
     outer: Option<&'a [&'a str]>,
+    // The whole scope and its outermost chunk loop.
+    scope: &'a [Stmt],
+    outermost: Option<&'a Stmt>,
 }
 
-pub(super) fn finish(tails: &[Tail<'_>], start: u32, pending: &str, out: &str, key: &str) -> Path {
+pub(super) fn finish<'a>(
+    scope: &'a [Stmt],
+    tails: &[Tail<'a>],
+    start: u32,
+    pending: &str,
+    out: &str,
+    key: &str,
+) -> Path {
     let mut uses = Uses {
         pending,
         out,
         key,
         handlers: Vec::new(),
         outer: None,
+        scope,
+        outermost: None,
     };
     let mut t = Targets {
         next: after(false, Exit::Success),
@@ -40,19 +54,17 @@ pub(super) fn finish(tails: &[Tail<'_>], start: u32, pending: &str, out: &str, k
             Tail::Finally(body) => t = uses.finally(body, t),
             Tail::Handlers(handlers) => uses.catch(handlers, t),
             Tail::Loop {
+                stmt,
                 target,
                 body,
                 outer_bindings,
             } => {
                 let after_loop = t.next;
                 t.broken = after_loop;
-                t.continued = if replaces(*target, body, start, pending) {
-                    after(false, Exit::Success)
-                } else {
-                    after_loop
-                };
+                t.continued = carried(*target, body, start, pending).next_chunk(after_loop);
                 t.next = t.continued;
                 uses.outer = Some(outer_bindings);
+                uses.outermost.get_or_insert(stmt);
             }
         }
     }
@@ -95,15 +107,6 @@ impl<'a> Uses<'a> {
         after(false, Exit::Failure)
     }
 
-    fn collects(&self, stmt: &Stmt) -> bool {
-        let is_outer = |id: &str| {
-            id != self.pending
-                && id != self.out
-                && self.outer.is_some_and(|bindings| bindings.contains(&id))
-        };
-        collect::collects(stmt, self.pending, self.out, self.key, &is_outer)
-    }
-
     fn step(&mut self, stmt: &'a Stmt, t: Targets) -> Path {
         let (out, pending) = (self.out, self.pending);
         let mentions = |e: &Expr| name(e).is_some_and(|id| id == out || id == pending);
@@ -132,6 +135,7 @@ impl<'a> Uses<'a> {
                 let other = self.elif_else(i, t, mentions);
                 branches(self.block(&i.body, t), other)
             }
+            _ if self.overwrites(stmt) => t.next,
             _ if self.collects(stmt) => Path::Checked,
             _ => after(
                 any_over_stmt(stmt, mentions),

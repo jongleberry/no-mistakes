@@ -374,6 +374,7 @@ test("check rule options compile from the package root", () => {
       join(repositoryRoot, "fixtures/node-api/dynamodb-access-safety/public.mts"),
       join(repositoryRoot, "fixtures/node-api/finite-set-consistency/public.mts"),
       join(repositoryRoot, "fixtures/node-api/forbidden-lint-suppressions/public.mts"),
+      join(repositoryRoot, "fixtures/node-api/github-actions-docker-host-ports/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-env-policy/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-no-poll-wait-job/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-run-command-policy/public.mts"),
@@ -1063,12 +1064,18 @@ test("GitHub Actions env policy exports named option types", () => {
     join(packageRoot, "github-actions-env-policy-types.d.ts"),
     "utf8",
   );
-  for (const name of ["GithubActionsEnvPolicyValue", "GithubActionsEnvPolicyOptions"]) {
+  for (const name of [
+    "GithubActionsEnvPolicyValue",
+    "GithubActionsEnvPolicyUnusedOptions",
+    "GithubActionsEnvPolicyOptions",
+  ]) {
     assert.match(declarations, new RegExp(`export (?:type|interface) ${name}\\b`));
   }
   for (const field of [
     "required?: Record<string, GithubActionsEnvPolicyValue>;",
     "forbidden?: string[];",
+    "unused?: boolean | GithubActionsEnvPolicyUnusedOptions;",
+    "allow?: string[];",
     "include?: string[];",
     "unanalyzable?: Unanalyzable;",
   ]) {
@@ -1102,6 +1109,7 @@ test("GitHub Actions run command policy exports named option types", () => {
     "requireArgs?: GithubActionsRunCommandArg[];",
     "requireAnyArgs?: GithubActionsRunCommandArg[];",
     "forbidArgPatterns?: GithubActionsRunCommandForbiddenPattern[];",
+    "requireEnv?: string[];",
     "commands?: GithubActionsRunCommandPolicy[];",
     "shellFiles?: string[];",
     "unanalyzable?: Unanalyzable;",
@@ -1111,6 +1119,22 @@ test("GitHub Actions run command policy exports named option types", () => {
   assert.match(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
     /export type \* from "\.\/github-actions-run-command-policy-types";/,
+  );
+});
+
+test("GitHub Actions docker host ports exports named option types", () => {
+  const declarations = readFileSync(
+    join(packageRoot, "github-actions-docker-host-ports-types.d.ts"),
+    "utf8",
+  );
+  assert.match(declarations, /export interface GithubActionsDockerHostPortsOptions\b/);
+  assert.ok(
+    declarations.includes("requireWorkspaceUser?: boolean;"),
+    "missing requireWorkspaceUser?: boolean;",
+  );
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export type \* from "\.\/github-actions-docker-host-ports-types";/,
   );
 });
 

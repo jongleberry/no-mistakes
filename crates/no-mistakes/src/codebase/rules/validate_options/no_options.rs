@@ -4,10 +4,6 @@ use crate::playwright::rules as playwright;
 
 pub(super) const VALIDATORS: &[RuleValidator] = &[
     (
-        rules::github_actions_docker_host_ports::RULE_ID,
-        decode::<NoOptions>,
-    ),
-    (
         rules::GITHUB_ACTIONS_NO_INSTA_SNAPSHOT_UPDATES,
         decode::<NoOptions>,
     ),

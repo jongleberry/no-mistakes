@@ -2,7 +2,7 @@ mod context;
 
 use self::context::ScanContext;
 use super::cd::{directory_noop, is_directory_command};
-use super::paths::unanalyzable;
+use super::paths::{self, unanalyzable};
 use super::pipeline::{PipelineSettings, PipelineUncertainty};
 use super::syntax::{self, control_depth, pipeline_groups, syntax_abstention};
 use super::{visit, ScanState, ScriptHit, WorkingDir};
@@ -30,7 +30,7 @@ pub(super) fn scan_nested(
         hits.push(unanalyzable(
             1 + state.line_offset,
             String::new(),
-            format!("contains {reason}, so invoked repository scripts could not be checked against workflow path filters. Fix the shell syntax in this step."),
+            format!("contains {reason}, so invoked repository scripts could not be checked {}. Fix the shell syntax in this step.", paths::proof_target(state.all_scripts)),
         ));
         return;
     }

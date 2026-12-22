@@ -248,6 +248,875 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "unused": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 102,
+          "message": ".github/workflows/mentions.yml: job \"pwsh-program-path\" env `PROGRAM_PATH` may be read by opaque or unanalyzable code in scope (runs `./tools/echo.exe`, which may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "PROGRAM_PATH: value",
+          "target": "PROGRAM_PATH"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 108,
+          "message": ".github/workflows/mentions.yml: job \"pwsh-program-twin\" sets env `PROGRAM_IDLE`, but no step, action input, or tracked script in its scope reads it. Remove `PROGRAM_IDLE` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "PROGRAM_IDLE: value",
+          "target": "PROGRAM_IDLE"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 11,
+          "message": ".github/workflows/mentions.yml: job \"uses-remote-twin\" step 1 sets env `REMOTE_STEP_IDLE`, but no step, action input, or tracked script in its scope reads it. Remove `REMOTE_STEP_IDLE` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "REMOTE_STEP_IDLE: value",
+          "target": "REMOTE_STEP_IDLE"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 114,
+          "message": ".github/workflows/mentions.yml: job \"file-comment\" env `FILE_COMMENT_MENTION` has no recognized reader, but its name appears at `scripts/mention-only.sh` line 1, so it cannot be proven unused. Remove `FILE_COMMENT_MENTION` if that text does not read it, or add it to `unused.allow` if it does.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "FILE_COMMENT_MENTION: value",
+          "target": "FILE_COMMENT_MENTION"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 115,
+          "message": ".github/workflows/mentions.yml: job \"file-comment\" sets env `FILE_COMMENT_IDLE`, but no step, action input, or tracked script in its scope reads it. Remove `FILE_COMMENT_IDLE` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "FILE_COMMENT_IDLE: value",
+          "target": "FILE_COMMENT_IDLE"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 18,
+          "message": ".github/workflows/mentions.yml: job \"uses-composite\" step 1 sets env `COMPOSITE_STEP_IDLE`, but no step, action input, or tracked script in its scope reads it. Remove `COMPOSITE_STEP_IDLE` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "COMPOSITE_STEP_IDLE: value",
+          "target": "COMPOSITE_STEP_IDLE"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 24,
+          "message": ".github/workflows/mentions.yml: job \"uses-js\" step 1 sets env `JS_STEP_IDLE`, but no step, action input, or tracked script in its scope reads it. Remove `JS_STEP_IDLE` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "JS_STEP_IDLE: value",
+          "target": "JS_STEP_IDLE"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 27,
+          "message": ".github/workflows/mentions.yml: job \"redirect\" env `REDIRECT_TARGET` has no recognized reader, but its name appears at `steps[0].run`, so it cannot be proven unused. Remove `REDIRECT_TARGET` if that text does not read it, or add it to `unused.allow` if it does.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "REDIRECT_TARGET: value",
+          "target": "REDIRECT_TARGET"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 28,
+          "message": ".github/workflows/mentions.yml: job \"redirect\" sets env `REDIRECT_IDLE`, but no step, action input, or tracked script in its scope reads it. Remove `REDIRECT_IDLE` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "REDIRECT_IDLE: value",
+          "target": "REDIRECT_IDLE"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 33,
+          "message": ".github/workflows/mentions.yml: job \"nested-default\" env `NESTED_FALLBACK` has no recognized reader, but its name appears at `steps[0].run`, so it cannot be proven unused. Remove `NESTED_FALLBACK` if that text does not read it, or add it to `unused.allow` if it does.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "NESTED_FALLBACK: value",
+          "target": "NESTED_FALLBACK"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 34,
+          "message": ".github/workflows/mentions.yml: job \"nested-default\" sets env `NESTED_IDLE`, but no step, action input, or tracked script in its scope reads it. Remove `NESTED_IDLE` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "NESTED_IDLE: value",
+          "target": "NESTED_IDLE"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 39,
+          "message": ".github/workflows/mentions.yml: job \"trap-action\" env `TRAP_DIR` has no recognized reader, but its name appears at `steps[0].run`, so it cannot be proven unused. Remove `TRAP_DIR` if that text does not read it, or add it to `unused.allow` if it does.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "TRAP_DIR: value",
+          "target": "TRAP_DIR"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 40,
+          "message": ".github/workflows/mentions.yml: job \"trap-action\" sets env `TRAP_IDLE`, but no step, action input, or tracked script in its scope reads it. Remove `TRAP_IDLE` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "TRAP_IDLE: value",
+          "target": "TRAP_IDLE"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 46,
+          "message": ".github/workflows/mentions.yml: job \"hyphen-expression\" sets env `cache-other`, but no step, action input, or tracked script in its scope reads it. Remove `cache-other` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "cache-other: value",
+          "target": "cache-other"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 52,
+          "message": ".github/workflows/mentions.yml: job \"hyphen-bare-if\" sets env `gate-other`, but no step, action input, or tracked script in its scope reads it. Remove `gate-other` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "gate-other: value",
+          "target": "gate-other"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 58,
+          "message": ".github/workflows/mentions.yml: job \"pwsh-drive-item\" env `DRIVE_ITEM` has no recognized reader, but its name appears at `steps[0].run`, so it cannot be proven unused. Remove `DRIVE_ITEM` if that text does not read it, or add it to `unused.allow` if it does.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "DRIVE_ITEM: value",
+          "target": "DRIVE_ITEM"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 59,
+          "message": ".github/workflows/mentions.yml: job \"pwsh-drive-item\" sets env `DRIVE_ITEM_IDLE`, but no step, action input, or tracked script in its scope reads it. Remove `DRIVE_ITEM_IDLE` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "DRIVE_ITEM_IDLE: value",
+          "target": "DRIVE_ITEM_IDLE"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 65,
+          "message": ".github/workflows/mentions.yml: job \"pwsh-drive-whole\" env `DRIVE_WHOLE` may be read by opaque or unanalyzable code in scope (reads the PowerShell environment as a whole or by a computed name, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "DRIVE_WHOLE: value",
+          "target": "DRIVE_WHOLE"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 7,
+          "message": ".github/workflows/mentions.yml: job \"uses-remote\" step 1 env `REMOTE_STEP_TOKEN` may be read by opaque or unanalyzable code in scope (uses remote or opaque code `vendor/publish-thing@v2`, which can read any inherited environment variable), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "REMOTE_STEP_TOKEN: value",
+          "target": "REMOTE_STEP_TOKEN"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 71,
+          "message": ".github/workflows/mentions.yml: job \"pwsh-drive-wildcard\" env `DRIVE_WILDCARD` may be read by opaque or unanalyzable code in scope (reads the PowerShell environment as a whole or by a computed name, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "DRIVE_WILDCARD: value",
+          "target": "DRIVE_WILDCARD"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 77,
+          "message": ".github/workflows/mentions.yml: job \"pwsh-drive-twin\" sets env `DRIVE_TWIN_IDLE`, but no step, action input, or tracked script in its scope reads it. Remove `DRIVE_TWIN_IDLE` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "DRIVE_TWIN_IDLE: value",
+          "target": "DRIVE_TWIN_IDLE"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 83,
+          "message": ".github/workflows/mentions.yml: job \"pwsh-net-literal\" env `NET_LITERAL` has no recognized reader, but its name appears at `steps[0].run`, so it cannot be proven unused. Remove `NET_LITERAL` if that text does not read it, or add it to `unused.allow` if it does.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "NET_LITERAL: value",
+          "target": "NET_LITERAL"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 84,
+          "message": ".github/workflows/mentions.yml: job \"pwsh-net-literal\" sets env `NET_LITERAL_IDLE`, but no step, action input, or tracked script in its scope reads it. Remove `NET_LITERAL_IDLE` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "NET_LITERAL_IDLE: value",
+          "target": "NET_LITERAL_IDLE"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 90,
+          "message": ".github/workflows/mentions.yml: job \"pwsh-net-dynamic\" env `NET_DYNAMIC` may be read by opaque or unanalyzable code in scope (reads the PowerShell environment as a whole or by a computed name, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "NET_DYNAMIC: value",
+          "target": "NET_DYNAMIC"
+        },
+        {
+          "file": ".github/workflows/mentions.yml",
+          "line": 96,
+          "message": ".github/workflows/mentions.yml: job \"pwsh-net-all\" env `NET_ALL` may be read by opaque or unanalyzable code in scope (reads the PowerShell environment as a whole or by a computed name, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "NET_ALL: value",
+          "target": "NET_ALL"
+        },
+        {
+          "file": ".github/workflows/opaque-reuse.yml",
+          "line": 3,
+          "message": ".github/workflows/opaque-reuse.yml: workflow env `W_REUSE_REMOTE` may be read by opaque or unanalyzable code in scope (uses remote or opaque code `octo/example/.github/workflows/deploy.yml@main`, which can read any inherited environment variable; reusable workflow `.github/workflows/missing-called.yml` is missing, unreadable, or not tracked), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "W_REUSE_REMOTE: value",
+          "target": "W_REUSE_REMOTE"
+        },
+        {
+          "file": ".github/workflows/opaque-reuse.yml",
+          "line": 4,
+          "message": ".github/workflows/opaque-reuse.yml: workflow env `W_REUSE_MISSING` may be read by opaque or unanalyzable code in scope (uses remote or opaque code `octo/example/.github/workflows/deploy.yml@main`, which can read any inherited environment variable; reusable workflow `.github/workflows/missing-called.yml` is missing, unreadable, or not tracked), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "W_REUSE_MISSING: value",
+          "target": "W_REUSE_MISSING"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 12,
+          "message": ".github/workflows/opaque.yml: job \"missing\" env `J_MISSING` may be read by opaque or unanalyzable code in scope (invokes `scripts/missing.sh`, which is missing, unreadable, or not tracked), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_MISSING: value",
+          "target": "J_MISSING"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 17,
+          "message": ".github/workflows/opaque.yml: job \"dynamic-command\" env `J_DYNAMIC` may be read by opaque or unanalyzable code in scope (uses a dynamic command name, so environment readers cannot be proven absent; invokes dynamic command `$COMMAND`, which cannot be statically checked by environment-reader analysis. Call the script or command with a literal path.), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_DYNAMIC: value",
+          "target": "J_DYNAMIC"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 22,
+          "message": ".github/workflows/opaque.yml: job \"unsupported-language\" env `J_UNSUPPORTED` may be read by opaque or unanalyzable code in scope (invokes `scripts/read.rb` in a language this check does not parse), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_UNSUPPORTED: value",
+          "target": "J_UNSUPPORTED"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 27,
+          "message": ".github/workflows/opaque.yml: job \"dynamic-js\" env `J_DYNAMIC_JS` may be read by opaque or unanalyzable code in scope (tracked file `scripts/dynamic.js` uses dynamic or whole-process environment access), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_DYNAMIC_JS: value",
+          "target": "J_DYNAMIC_JS"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 3,
+          "message": ".github/workflows/opaque.yml: workflow env `W_REMOTE` may be read by opaque or unanalyzable code in scope (uses a dynamic or whole `env` expression, so environment readers cannot be proven absent; invokes `scripts/missing.sh`, which is missing, unreadable, or not tracked; uses a dynamic command name, so environment readers cannot be proven absent; invokes dynamic command `$COMMAND`, which cannot be statically checked by environment-reader analysis. Call the script or command with a literal path.; invokes `scripts/read.rb` in a language this check does not parse; tracked file `scripts/dynamic.js` uses dynamic or whole-process environment access; uses the whole `os.environ` mapping, so environment readers cannot be proven absent; tracked file `scripts/unparsable.js` cannot be parsed, so environment readers cannot be proven absent; uses indirect shell expansion, so environment readers cannot be proven absent; runs inline JavaScript through `node`, whose environment reads cannot be analyzed; invokes a PowerShell or batch script, which this check does not parse; invokes `eval`, whose runtime environment reads cannot be analyzed; invokes `eval`, which cannot be statically checked by environment-reader analysis. Replace `eval` with a direct script invocation.; uses an arithmetic command, whose bare variable reads cannot be proven statically; uses command or arithmetic substitution in an unquoted heredoc, so environment readers cannot be proven absent; runs `npm`, which may read environment variables outside visible code; uses remote or opaque code `actions/checkout@v5`, which can read any inherited environment variable), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "W_REMOTE: value",
+          "target": "W_REMOTE"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 32,
+          "message": ".github/workflows/opaque.yml: job \"dynamic-python\" env `J_DYNAMIC_PY` may be read by opaque or unanalyzable code in scope (uses the whole `os.environ` mapping, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_DYNAMIC_PY: value",
+          "target": "J_DYNAMIC_PY"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 37,
+          "message": ".github/workflows/opaque.yml: job \"unparsable-js\" env `J_UNPARSABLE` may be read by opaque or unanalyzable code in scope (tracked file `scripts/unparsable.js` cannot be parsed, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_UNPARSABLE: value",
+          "target": "J_UNPARSABLE"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 47,
+          "message": ".github/workflows/opaque.yml: job \"shell-indirect\" env `J_SHELL_INDIRECT` may be read by opaque or unanalyzable code in scope (uses indirect shell expansion, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_SHELL_INDIRECT: value",
+          "target": "J_SHELL_INDIRECT"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 52,
+          "message": ".github/workflows/opaque.yml: job \"inline-interpreter\" env `J_INLINE` may be read by opaque or unanalyzable code in scope (runs inline JavaScript through `node`, whose environment reads cannot be analyzed), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_INLINE: value",
+          "target": "J_INLINE"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 57,
+          "message": ".github/workflows/opaque.yml: job \"powershell-script\" env `J_POWER_SCRIPT` may be read by opaque or unanalyzable code in scope (invokes a PowerShell or batch script, which this check does not parse), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_POWER_SCRIPT: value",
+          "target": "J_POWER_SCRIPT"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 63,
+          "message": ".github/workflows/opaque.yml: job \"dynamic-expression\" env `J_DYNAMIC_EXPR` may be read by opaque or unanalyzable code in scope (uses a dynamic or whole `env` expression, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_DYNAMIC_EXPR: value",
+          "target": "J_DYNAMIC_EXPR"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 7,
+          "message": ".github/workflows/opaque.yml: job \"remote\" env `J_REMOTE` may be read by opaque or unanalyzable code in scope (uses remote or opaque code `actions/checkout@v5`, which can read any inherited environment variable), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_REMOTE: value",
+          "target": "J_REMOTE"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 72,
+          "message": ".github/workflows/opaque.yml: job \"eval-command\" env `J_EVAL` may be read by opaque or unanalyzable code in scope (invokes `eval`, whose runtime environment reads cannot be analyzed; invokes `eval`, which cannot be statically checked by environment-reader analysis. Replace `eval` with a direct script invocation.), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_EVAL: value",
+          "target": "J_EVAL"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 77,
+          "message": ".github/workflows/opaque.yml: job \"arithmetic-command\" env `J_ARITHMETIC` may be read by opaque or unanalyzable code in scope (uses an arithmetic command, whose bare variable reads cannot be proven statically), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_ARITHMETIC: value",
+          "target": "J_ARITHMETIC"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 82,
+          "message": ".github/workflows/opaque.yml: job \"heredoc-substitution\" env `J_HEREDOC_SUBST` may be read by opaque or unanalyzable code in scope (uses command or arithmetic substitution in an unquoted heredoc, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_HEREDOC_SUBST: value",
+          "target": "J_HEREDOC_SUBST"
+        },
+        {
+          "file": ".github/workflows/opaque.yml",
+          "line": 90,
+          "message": ".github/workflows/opaque.yml: job \"package-script\" env `PACKAGE_READER` may be read by opaque or unanalyzable code in scope (runs `npm`, which may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "PACKAGE_READER: value",
+          "target": "PACKAGE_READER"
+        },
+        {
+          "file": ".github/workflows/overrides.yml",
+          "line": 4,
+          "message": ".github/workflows/overrides.yml: workflow sets env `OVERRIDE_JOB_DEAD`, but no step, action input, or tracked script in its scope reads it. Remove `OVERRIDE_JOB_DEAD` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "OVERRIDE_JOB_DEAD: outer",
+          "target": "OVERRIDE_JOB_DEAD"
+        },
+        {
+          "file": ".github/workflows/overrides.yml",
+          "line": 6,
+          "message": ".github/workflows/overrides.yml: workflow sets env `OVERRIDE_STEP_DEAD`, but no step, action input, or tracked script in its scope reads it. Remove `OVERRIDE_STEP_DEAD` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "OVERRIDE_STEP_DEAD: outer",
+          "target": "OVERRIDE_STEP_DEAD"
+        },
+        {
+          "file": ".github/workflows/review-round.yml",
+          "line": 103,
+          "message": ".github/workflows/review-round.yml: job \"python-key-finding\" sets env `PY_WRITE_KEY_UNREAD`, but no step, action input, or tracked script in its scope reads it. Remove `PY_WRITE_KEY_UNREAD` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "PY_WRITE_KEY_UNREAD: value",
+          "target": "PY_WRITE_KEY_UNREAD"
+        },
+        {
+          "file": ".github/workflows/review-round.yml",
+          "line": 113,
+          "message": ".github/workflows/review-round.yml: job \"global-process-finding\" sets env `JS_GLOBAL_UNREAD`, but no step, action input, or tracked script in its scope reads it. Remove `JS_GLOBAL_UNREAD` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "JS_GLOBAL_UNREAD: value",
+          "target": "JS_GLOBAL_UNREAD"
+        },
+        {
+          "file": ".github/workflows/review-round.yml",
+          "line": 120,
+          "message": ".github/workflows/review-round.yml: job \"matrix-and-outputs\" sets env `CONTAINER_ENV_UNREAD`, but no step, action input, or tracked script in its scope reads it. Remove `CONTAINER_ENV_UNREAD` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "CONTAINER_ENV_UNREAD: value",
+          "target": "CONTAINER_ENV_UNREAD"
+        },
+        {
+          "file": ".github/workflows/review-round.yml",
+          "line": 13,
+          "message": ".github/workflows/review-round.yml: job \"bare-if-finding\" sets env `IF_UNREAD`, but no step, action input, or tracked script in its scope reads it. Remove `IF_UNREAD` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "IF_UNREAD: value",
+          "target": "IF_UNREAD"
+        },
+        {
+          "file": ".github/workflows/review-round.yml",
+          "line": 140,
+          "message": ".github/workflows/review-round.yml: job \"inline-python\" env `INLINE_PY_UNREAD` may be read by opaque or unanalyzable code in scope (runs with shell `python`, which this check cannot parse, so invoked files could not be identified. Use a shell this check parses.), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "INLINE_PY_UNREAD: value",
+          "target": "INLINE_PY_UNREAD"
+        },
+        {
+          "file": ".github/workflows/review-round.yml",
+          "line": 160,
+          "message": ".github/workflows/review-round.yml: job \"step-scope-job-dir-finding\" step 1 sets env `STEP_DIR_UNREAD`, but no step, action input, or tracked script in its scope reads it. Remove `STEP_DIR_UNREAD` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "STEP_DIR_UNREAD: value",
+          "target": "STEP_DIR_UNREAD"
+        },
+        {
+          "file": ".github/workflows/review-round.yml",
+          "line": 20,
+          "message": ".github/workflows/review-round.yml: job \"composite-if\" sets env `IF_COMPOSITE_UNREAD`, but no step, action input, or tracked script in its scope reads it. Remove `IF_COMPOSITE_UNREAD` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "IF_COMPOSITE_UNREAD: value",
+          "target": "IF_COMPOSITE_UNREAD"
+        },
+        {
+          "file": ".github/workflows/review-round.yml",
+          "line": 26,
+          "message": ".github/workflows/review-round.yml: job \"unknown-runner-bash\" sets env `BASH_IF_UNREAD`, but no step, action input, or tracked script in its scope reads it. Remove `BASH_IF_UNREAD` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "BASH_IF_UNREAD: value",
+          "target": "BASH_IF_UNREAD"
+        },
+        {
+          "file": ".github/workflows/review-round.yml",
+          "line": 41,
+          "message": ".github/workflows/review-round.yml: job \"windows-default-finding\" sets env `WIN_UNREAD`, but no step, action input, or tracked script in its scope reads it. Remove `WIN_UNREAD` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "WIN_UNREAD: value",
+          "target": "WIN_UNREAD"
+        },
+        {
+          "file": ".github/workflows/review-round.yml",
+          "line": 47,
+          "message": ".github/workflows/review-round.yml: job \"ubuntu-default-finding\" sets env `UBUNTU_UNREAD`, but no step, action input, or tracked script in its scope reads it. Remove `UBUNTU_UNREAD` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "UBUNTU_UNREAD: value",
+          "target": "UBUNTU_UNREAD"
+        },
+        {
+          "file": ".github/workflows/review-round.yml",
+          "line": 60,
+          "message": ".github/workflows/review-round.yml: job \"job-default-shell-finding\" sets env `JOB_SHELL_UNREAD`, but no step, action input, or tracked script in its scope reads it. Remove `JOB_SHELL_UNREAD` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "JOB_SHELL_UNREAD: value",
+          "target": "JOB_SHELL_UNREAD"
+        },
+        {
+          "file": ".github/workflows/review-round.yml",
+          "line": 79,
+          "message": ".github/workflows/review-round.yml: job \"js-action-entries\" sets env `JS_ENTRIES_UNREAD`, but no step, action input, or tracked script in its scope reads it. Remove `JS_ENTRIES_UNREAD` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "JS_ENTRIES_UNREAD: value",
+          "target": "JS_ENTRIES_UNREAD"
+        },
+        {
+          "file": ".github/workflows/review-round.yml",
+          "line": 84,
+          "message": ".github/workflows/review-round.yml: job \"whole-env-opaque\" env `ENV_DUMPED` may be read by opaque or unanalyzable code in scope (runs `env` without a program, which reads the entire environment, so environment readers cannot be proven absent; runs `set` without arguments, which reads the entire environment, so environment readers cannot be proven absent; runs `export` in a form that prints the entire environment, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "ENV_DUMPED: value",
+          "target": "ENV_DUMPED"
+        },
+        {
+          "file": ".github/workflows/review-round.yml",
+          "line": 85,
+          "message": ".github/workflows/review-round.yml: job \"whole-env-opaque\" env `SET_DUMPED` may be read by opaque or unanalyzable code in scope (runs `env` without a program, which reads the entire environment, so environment readers cannot be proven absent; runs `set` without arguments, which reads the entire environment, so environment readers cannot be proven absent; runs `export` in a form that prints the entire environment, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "SET_DUMPED: value",
+          "target": "SET_DUMPED"
+        },
+        {
+          "file": ".github/workflows/review-round.yml",
+          "line": 86,
+          "message": ".github/workflows/review-round.yml: job \"whole-env-opaque\" env `EXPORT_DUMPED` may be read by opaque or unanalyzable code in scope (runs `env` without a program, which reads the entire environment, so environment readers cannot be proven absent; runs `set` without arguments, which reads the entire environment, so environment readers cannot be proven absent; runs `export` in a form that prints the entire environment, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "EXPORT_DUMPED: value",
+          "target": "EXPORT_DUMPED"
+        },
+        {
+          "file": ".github/workflows/review-round.yml",
+          "line": 93,
+          "message": ".github/workflows/review-round.yml: job \"whole-env-visible\" env `EXPORT_VISIBLE_UNREAD` has no recognized reader, but its name appears at `steps[0].run`, so it cannot be proven unused. Remove `EXPORT_VISIBLE_UNREAD` if that text does not read it, or add it to `unused.allow` if it does.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "EXPORT_VISIBLE_UNREAD: value",
+          "target": "EXPORT_VISIBLE_UNREAD"
+        },
+        {
+          "file": ".github/workflows/shadow.yml",
+          "line": 3,
+          "message": ".github/workflows/shadow.yml: workflow sets env `SHADOWED`, but no step, action input, or tracked script in its scope reads it. Remove `SHADOWED` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "SHADOWED: outer",
+          "target": "SHADOWED"
+        },
+        {
+          "file": ".github/workflows/shape.yml",
+          "line": 10,
+          "message": ".github/workflows/shape.yml: job \"merge\" sets env `MERGE_SHAPE`, but no step, action input, or tracked script in its scope reads it. Remove `MERGE_SHAPE` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "MERGE_SHAPE: value",
+          "target": "MERGE_SHAPE"
+        },
+        {
+          "file": ".github/workflows/shape.yml",
+          "line": 4,
+          "message": ".github/workflows/shape.yml: job \"build\" sets `env` to `${{ fromJSON('{}') }}`, which cannot be checked statically. Write a literal `env:` mapping so the env policy can verify it, or suppress this line.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "env: ${{ fromJSON('{}') }}",
+          "target": "env"
+        },
+        {
+          "file": ".github/workflows/shape.yml",
+          "line": 9,
+          "message": ".github/workflows/shape.yml: job \"merge\" `env` uses YAML merge key `<<`, which cannot be checked statically. Write literal `env:` entries so the env policy can verify them, or suppress this line.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "<<: {MERGED_VALUE: value}",
+          "target": "env"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 10,
+          "message": ".github/workflows/unseen-imports.yml: job \"package-control\" sets env `PACKAGE_CONTROL`, but no step, action input, or tracked script in its scope reads it. Remove `PACKAGE_CONTROL` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "PACKAGE_CONTROL: value",
+          "target": "PACKAGE_CONTROL"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 102,
+          "message": ".github/workflows/unseen-imports.yml: job \"del-os\" env `DEL_REGION` may be read by opaque or unanalyzable code in scope (rebinds a Python `os` environment import or parameter, so environment readers cannot be proven), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "DEL_REGION: value",
+          "target": "DEL_REGION"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 107,
+          "message": ".github/workflows/unseen-imports.yml: job \"param-environ\" env `PARAM_REGION` may be read by opaque or unanalyzable code in scope (rebinds a Python `os` environment import or parameter, so environment readers cannot be proven), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "PARAM_REGION: value",
+          "target": "PARAM_REGION"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 15,
+          "message": ".github/workflows/unseen-imports.yml: job \"local-import\" env `LOCAL_REGION` may be read by opaque or unanalyzable code in scope (tracked file `scripts/deploy-local.mjs` imports `./deploy-helper.mjs`, which is not a Node.js built-in module, so it may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "LOCAL_REGION: value",
+          "target": "LOCAL_REGION"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 25,
+          "message": ".github/workflows/unseen-imports.yml: job \"builtin-unused\" sets env `BUILTIN_UNUSED`, but no step, action input, or tracked script in its scope reads it. Remove `BUILTIN_UNUSED` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "BUILTIN_UNUSED: value",
+          "target": "BUILTIN_UNUSED"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 30,
+          "message": ".github/workflows/unseen-imports.yml: job \"child-process\" env `CHILD_REGION` may be read by opaque or unanalyzable code in scope (tracked file `scripts/spawn-child.mjs` uses `child_process`, which passes the environment to child processes or workers outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "CHILD_REGION: value",
+          "target": "CHILD_REGION"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 35,
+          "message": ".github/workflows/unseen-imports.yml: job \"child-control\" sets env `CHILD_CONTROL`, but no step, action input, or tracked script in its scope reads it. Remove `CHILD_CONTROL` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "CHILD_CONTROL: value",
+          "target": "CHILD_CONTROL"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 40,
+          "message": ".github/workflows/unseen-imports.yml: job \"subprocess-import\" env `DEPLOY_REGION` may be read by opaque or unanalyzable code in scope (imports `subprocess`, which loads or runs code outside visible analysis, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "DEPLOY_REGION: value",
+          "target": "DEPLOY_REGION"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 45,
+          "message": ".github/workflows/unseen-imports.yml: job \"subprocess-control\" sets env `SUBPROCESS_CONTROL`, but no step, action input, or tracked script in its scope reads it. Remove `SUBPROCESS_CONTROL` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "SUBPROCESS_CONTROL: value",
+          "target": "SUBPROCESS_CONTROL"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 5,
+          "message": ".github/workflows/unseen-imports.yml: job \"package-import\" env `PACKAGE_REGION` may be read by opaque or unanalyzable code in scope (tracked file `scripts/deploy-package.mjs` imports `@aws-sdk/client-s3`, which is not a Node.js built-in module, so it may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "PACKAGE_REGION: value",
+          "target": "PACKAGE_REGION"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 50,
+          "message": ".github/workflows/unseen-imports.yml: job \"python-package-import\" env `BOTO_REGION` may be read by opaque or unanalyzable code in scope (imports `boto3`, which is not a Python standard-library module, so it may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "BOTO_REGION: value",
+          "target": "BOTO_REGION"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 64,
+          "message": ".github/workflows/unseen-imports.yml: job \"runtime-control\" sets env `RUNTIME_CONTROL`, but no step, action input, or tracked script in its scope reads it. Remove `RUNTIME_CONTROL` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "RUNTIME_CONTROL: value",
+          "target": "RUNTIME_CONTROL"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 72,
+          "message": ".github/workflows/unseen-imports.yml: job \"proxy-vars\" sets env `PROXY_CONTROL`, but no step, action input, or tracked script in its scope reads it. Remove `PROXY_CONTROL` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "PROXY_CONTROL: value",
+          "target": "PROXY_CONTROL"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 77,
+          "message": ".github/workflows/unseen-imports.yml: job \"asyncio-spawn\" env `ASYNCIO_REGION` may be read by opaque or unanalyzable code in scope (starts a child process through `asyncio`, which inherits the environment, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "ASYNCIO_REGION: value",
+          "target": "ASYNCIO_REGION"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 82,
+          "message": ".github/workflows/unseen-imports.yml: job \"asyncio-control\" sets env `ASYNCIO_CONTROL`, but no step, action input, or tracked script in its scope reads it. Remove `ASYNCIO_CONTROL` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "ASYNCIO_CONTROL: value",
+          "target": "ASYNCIO_CONTROL"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 87,
+          "message": ".github/workflows/unseen-imports.yml: job \"pty-spawn\" env `PTY_REGION` may be read by opaque or unanalyzable code in scope (starts a child process through `pty`, which inherits the environment, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "PTY_REGION: value",
+          "target": "PTY_REGION"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 92,
+          "message": ".github/workflows/unseen-imports.yml: job \"relative-import\" env `RELATIVE_REGION` may be read by opaque or unanalyzable code in scope (imports the local module `helper` through a relative import, which this check does not follow, so it may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "RELATIVE_REGION: value",
+          "target": "RELATIVE_REGION"
+        },
+        {
+          "file": ".github/workflows/unseen-imports.yml",
+          "line": 97,
+          "message": ".github/workflows/unseen-imports.yml: job \"rebind-for\" env `REBIND_FOR_REGION` may be read by opaque or unanalyzable code in scope (rebinds a Python `os` environment import or parameter, so environment readers cannot be proven), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "REBIND_FOR_REGION: value",
+          "target": "REBIND_FOR_REGION"
+        },
+        {
+          "file": ".github/workflows/unseen-pwsh.yml",
+          "line": 17,
+          "message": ".github/workflows/unseen-pwsh.yml: job \"cargo\" env `CARGO_TERM_COLOR` may be read by opaque or unanalyzable code in scope (runs `cargo`, which may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "CARGO_TERM_COLOR: value",
+          "target": "CARGO_TERM_COLOR"
+        },
+        {
+          "file": ".github/workflows/unseen-pwsh.yml",
+          "line": 23,
+          "message": ".github/workflows/unseen-pwsh.yml: job \"aws\" env `AWS_REGION` may be read by opaque or unanalyzable code in scope (runs `aws`, which may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "AWS_REGION: value",
+          "target": "AWS_REGION"
+        },
+        {
+          "file": ".github/workflows/unseen-pwsh.yml",
+          "line": 29,
+          "message": ".github/workflows/unseen-pwsh.yml: job \"pipe\" env `PIPE_TOKEN` may be read by opaque or unanalyzable code in scope (runs `gh`, which may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "PIPE_TOKEN: value",
+          "target": "PIPE_TOKEN"
+        },
+        {
+          "file": ".github/workflows/unseen-pwsh.yml",
+          "line": 35,
+          "message": ".github/workflows/unseen-pwsh.yml: job \"conditional\" env `CONDITIONAL_TOKEN` may be read by opaque or unanalyzable code in scope (runs `gh`, which may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "CONDITIONAL_TOKEN: value",
+          "target": "CONDITIONAL_TOKEN"
+        },
+        {
+          "file": ".github/workflows/unseen-pwsh.yml",
+          "line": 41,
+          "message": ".github/workflows/unseen-pwsh.yml: job \"control-unused\" sets env `CONTROL_UNUSED`, but no step, action input, or tracked script in its scope reads it. Remove `CONTROL_UNUSED` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "CONTROL_UNUSED: value",
+          "target": "CONTROL_UNUSED"
+        },
+        {
+          "file": ".github/workflows/unseen-pwsh.yml",
+          "line": 5,
+          "message": ".github/workflows/unseen-pwsh.yml: job \"gh\" env `GH_TOKEN` may be read by opaque or unanalyzable code in scope (runs `gh`, which may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "GH_TOKEN: value",
+          "target": "GH_TOKEN"
+        },
+        {
+          "file": ".github/workflows/unseen.yml",
+          "line": 15,
+          "message": ".github/workflows/unseen.yml: job \"cargo\" env `CARGO_TERM_COLOR` may be read by opaque or unanalyzable code in scope (runs `cargo`, which may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "CARGO_TERM_COLOR: value",
+          "target": "CARGO_TERM_COLOR"
+        },
+        {
+          "file": ".github/workflows/unseen.yml",
+          "line": 20,
+          "message": ".github/workflows/unseen.yml: job \"aws\" env `AWS_REGION` may be read by opaque or unanalyzable code in scope (runs `aws`, which may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "AWS_REGION: value",
+          "target": "AWS_REGION"
+        },
+        {
+          "file": ".github/workflows/unseen.yml",
+          "line": 30,
+          "message": ".github/workflows/unseen.yml: job \"wrapped\" env `WRAPPED_TOKEN` may be read by opaque or unanalyzable code in scope (runs `gh`, which may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "WRAPPED_TOKEN: value",
+          "target": "WRAPPED_TOKEN"
+        },
+        {
+          "file": ".github/workflows/unseen.yml",
+          "line": 38,
+          "message": ".github/workflows/unseen.yml: job \"substitution\" env `SUBSTITUTION_TOKEN` may be read by opaque or unanalyzable code in scope (runs `gh`, which may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "SUBSTITUTION_TOKEN: value",
+          "target": "SUBSTITUTION_TOKEN"
+        },
+        {
+          "file": ".github/workflows/unseen.yml",
+          "line": 43,
+          "message": ".github/workflows/unseen.yml: job \"pipe\" env `PIPE_TOKEN` may be read by opaque or unanalyzable code in scope (runs `gh`, which may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "PIPE_TOKEN: value",
+          "target": "PIPE_TOKEN"
+        },
+        {
+          "file": ".github/workflows/unseen.yml",
+          "line": 48,
+          "message": ".github/workflows/unseen.yml: job \"chain\" env `CHAIN_TOKEN` may be read by opaque or unanalyzable code in scope (runs `gh`, which may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "CHAIN_TOKEN: value",
+          "target": "CHAIN_TOKEN"
+        },
+        {
+          "file": ".github/workflows/unseen.yml",
+          "line": 5,
+          "message": ".github/workflows/unseen.yml: job \"gh\" env `GH_TOKEN` may be read by opaque or unanalyzable code in scope (runs `gh`, which may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "GH_TOKEN: value",
+          "target": "GH_TOKEN"
+        },
+        {
+          "file": ".github/workflows/unseen.yml",
+          "line": 53,
+          "message": ".github/workflows/unseen.yml: job \"conditional\" env `CONDITIONAL_TOKEN` may be read by opaque or unanalyzable code in scope (runs `gh`, which may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "CONDITIONAL_TOKEN: value",
+          "target": "CONDITIONAL_TOKEN"
+        },
+        {
+          "file": ".github/workflows/unseen.yml",
+          "line": 58,
+          "message": ".github/workflows/unseen.yml: job \"composite\" env `COMPOSITE_TOKEN` may be read by opaque or unanalyzable code in scope (runs `gh`, which may read environment variables outside visible code; runs `npm`, which may read environment variables outside visible code; runs `cargo`, which may read environment variables outside visible code; runs `aws`, which may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "COMPOSITE_TOKEN: value",
+          "target": "COMPOSITE_TOKEN"
+        },
+        {
+          "file": ".github/workflows/unseen.yml",
+          "line": 63,
+          "message": ".github/workflows/unseen.yml: job \"control-unused\" sets env `CONTROL_UNUSED`, but no step, action input, or tracked script in its scope reads it. Remove `CONTROL_UNUSED` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "CONTROL_UNUSED: value",
+          "target": "CONTROL_UNUSED"
+        },
+        {
+          "file": ".github/workflows/unused.yml",
+          "line": 11,
+          "message": ".github/workflows/unused.yml: job \"job-scope\" sets env `J_UNUSED`, but no step, action input, or tracked script in its scope reads it. Remove `J_UNUSED` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_UNUSED: value",
+          "target": "J_UNUSED"
+        },
+        {
+          "file": ".github/workflows/unused.yml",
+          "line": 18,
+          "message": ".github/workflows/unused.yml: job \"step-scope\" step 1 sets env `S_UNUSED`, but no step, action input, or tracked script in its scope reads it. Remove `S_UNUSED` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "S_UNUSED: value",
+          "target": "S_UNUSED"
+        },
+        {
+          "file": ".github/workflows/unused.yml",
+          "line": 26,
+          "message": ".github/workflows/unused.yml: job \"export-only\" env `J_EXPORT_ONLY` has no recognized reader, but its name appears at `steps[0].run`, so it cannot be proven unused. Remove `J_EXPORT_ONLY` if that text does not read it, or add it to `unused.allow` if it does.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_EXPORT_ONLY: value",
+          "target": "J_EXPORT_ONLY"
+        },
+        {
+          "file": ".github/workflows/unused.yml",
+          "line": 3,
+          "message": ".github/workflows/unused.yml: workflow sets env `W_UNUSED`, but no step, action input, or tracked script in its scope reads it. Remove `W_UNUSED` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "W_UNUSED: value",
+          "target": "W_UNUSED"
+        },
+        {
+          "file": ".github/workflows/unused.yml",
+          "line": 31,
+          "message": ".github/workflows/unused.yml: job \"powershell-write-only\" env `J_POWER_WRITE_ONLY` has no recognized reader, but its name appears at `steps[0].run`, so it cannot be proven unused. Remove `J_POWER_WRITE_ONLY` if that text does not read it, or add it to `unused.allow` if it does.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_POWER_WRITE_ONLY: value",
+          "target": "J_POWER_WRITE_ONLY"
+        },
+        {
+          "file": ".github/workflows/unused.yml",
+          "line": 37,
+          "message": ".github/workflows/unused.yml: job \"write-only\" env `J_WRITE_ONLY` has no recognized reader, but its name appears at `scripts/write.js` line 1, so it cannot be proven unused. Remove `J_WRITE_ONLY` if that text does not read it, or add it to `unused.allow` if it does.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_WRITE_ONLY: value",
+          "target": "J_WRITE_ONLY"
+        },
+        {
+          "file": ".github/workflows/unused.yml",
+          "line": 42,
+          "message": ".github/workflows/unused.yml: job \"shadowed-process\" env `J_SHADOWED_PROCESS` has no recognized reader, but its name appears at `scripts/shadowed.js` line 1, so it cannot be proven unused. Remove `J_SHADOWED_PROCESS` if that text does not read it, or add it to `unused.allow` if it does.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "J_SHADOWED_PROCESS: value",
+          "target": "J_SHADOWED_PROCESS"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-env-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "violations": {
     "exitCode": 1,
     "report": {

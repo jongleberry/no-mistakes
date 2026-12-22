@@ -1,0 +1,24 @@
+on: push
+env:
+  OVERRIDE_JOB_READ: outer
+  OVERRIDE_JOB_DEAD: outer
+  OVERRIDE_STEP_READ: outer
+  OVERRIDE_STEP_DEAD: outer
+  ALLOWED_UNUSED: outer
+jobs:
+  inherits:
+    steps:
+      - run: echo "$OVERRIDE_JOB_READ $OVERRIDE_STEP_READ"
+  job-override:
+    env:
+      OVERRIDE_JOB_READ: inner
+      OVERRIDE_JOB_DEAD: inner
+      ALLOWED_UNUSED: inner
+    steps:
+      - run: echo "$OVERRIDE_JOB_READ $OVERRIDE_JOB_DEAD"
+  step-override:
+    steps:
+      - env:
+          OVERRIDE_STEP_READ: inner
+          OVERRIDE_STEP_DEAD: inner
+        run: echo "$OVERRIDE_STEP_READ $OVERRIDE_STEP_DEAD"

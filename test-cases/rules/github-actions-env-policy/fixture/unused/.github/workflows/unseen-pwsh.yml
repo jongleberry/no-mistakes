@@ -1,0 +1,57 @@
+on: push
+jobs:
+  gh:
+    env:
+      GH_TOKEN: value
+    steps:
+      - run: gh pr list
+        shell: pwsh
+  npm:
+    env:
+      NODE_AUTH_TOKEN: value
+    steps:
+      - run: npm publish
+        shell: pwsh
+  cargo:
+    env:
+      CARGO_TERM_COLOR: value
+    steps:
+      - run: cargo build
+        shell: pwsh
+  aws:
+    env:
+      AWS_REGION: value
+    steps:
+      - run: aws s3 ls
+        shell: pwsh
+  pipe:
+    env:
+      PIPE_TOKEN: value
+    steps:
+      - run: gh pr list | Out-Null
+        shell: pwsh
+  conditional:
+    env:
+      CONDITIONAL_TOKEN: value
+    steps:
+      - run: if (gh pr list) { echo hi }
+        shell: pwsh
+  control-unused:
+    env:
+      CONTROL_UNUSED: value
+    steps:
+      - run: |
+          echo hi
+          cd subdir
+          mkdir output
+        shell: pwsh
+  control-clean:
+    env:
+      CONTROL_USED: value
+    steps:
+      - run: |
+          echo hi
+          cd subdir
+          mkdir output
+          echo "$env:CONTROL_USED"
+        shell: pwsh

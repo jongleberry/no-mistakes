@@ -44,6 +44,13 @@ Use the async Node `parsePostgresSql({ sql, fileName })` export for migration
 text and schema-authoring facts. Pass an array for a source batch. It needs no
 root, database, catalog, invocation lock, or raw AST traversal.
 
+To evaluate `postgres-idempotent-insert` replay safety over caller-supplied SQL
+without repository files, database connections, or executing SQL, call async
+`postgresIdempotentInsert({ inputs, catalog, replaySafeTriggerFunctions, triggerWrittenColumns })`
+with ordered `{ fileName, sql }` inputs and a `PostgresCompleteCatalog` (`formatVersion: 2`,
+`coverage: "complete"`). It runs the same rule engine and returns `{ findings, advisories, diagnostics }`,
+including explicit `PostgresIdempotentInsertDiagnostic` entries when SQL cannot be parsed.
+
 Inspect `diagnostics` and each view's `dependenciesComplete` before treating
 the facts as a complete dependency inventory. Dollar-quoted, standard single-quoted, and `E` escape-string DO blocks
 expose nested source occurrences and original body spans; inspect each block's

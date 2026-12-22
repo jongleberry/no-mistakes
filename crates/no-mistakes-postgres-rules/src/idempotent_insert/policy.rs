@@ -59,12 +59,16 @@ impl Policy {
         files
             .into_iter()
             .flat_map(|file| {
-                file.triggers.iter().cloned().map(|mut trigger| {
-                    if trigger.source_path.as_os_str().is_empty() {
-                        trigger.source_path.clone_from(&file.path);
-                    }
-                    trigger
-                })
+                file.triggers
+                    .iter()
+                    .chain(&file.dynamic_execute_triggers)
+                    .cloned()
+                    .map(|mut trigger| {
+                        if trigger.source_path.as_os_str().is_empty() {
+                            trigger.source_path.clone_from(&file.path);
+                        }
+                        trigger
+                    })
             })
             .collect()
     }

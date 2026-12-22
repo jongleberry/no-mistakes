@@ -1,3 +1,4 @@
+use crate::idents::ident_key;
 use sqlparser::ast::{Expr, FunctionArg, FunctionArgExpr, FunctionArguments};
 
 /// Only these syntax shapes prove every referenced row column. Unknown AST
@@ -5,11 +6,11 @@ use sqlparser::ast::{Expr, FunctionArg, FunctionArgExpr, FunctionArguments};
 pub(super) fn collect_dependencies(expr: &Expr, columns: &mut Vec<String>) -> bool {
     match expr {
         Expr::Identifier(name) => {
-            columns.push(name.value.clone());
+            columns.push(ident_key(name));
             true
         }
         Expr::CompoundIdentifier(names) if !names.is_empty() => {
-            columns.push(names.last().unwrap().value.clone());
+            columns.push(ident_key(names.last().unwrap()));
             true
         }
         Expr::Nested(inner)

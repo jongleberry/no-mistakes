@@ -252,6 +252,7 @@ Read it before configuring the rule.
 - [`postgres-relational-storage`](references/rules/postgres-relational-storage.md)
 - [`postgres-materialized-view-shape`](references/rules/postgres-materialized-view-shape.md)
 - [`postgres-grouping-not-aggregation`](references/rules/postgres-grouping-not-aggregation.md)
+- [`postgres-idempotent-insert`](references/rules/postgres-idempotent-insert.md)
 - [`github-actions-pinned-hash`](references/rules/github-actions-pinned-hash.md)
 - [`github-actions-download-integrity`](references/rules/github-actions-download-integrity.md)
 

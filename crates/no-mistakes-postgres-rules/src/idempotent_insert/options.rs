@@ -8,6 +8,7 @@ fn default_true() -> bool {
 #[derive(Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Options {
+    pub schema_catalog_path: Option<String>,
     pub include: Vec<String>,
     pub exclude: Vec<String>,
     pub sql_include: Vec<String>,
@@ -40,6 +41,7 @@ pub struct Options {
 impl Default for Options {
     fn default() -> Self {
         Self {
+            schema_catalog_path: None,
             include: Vec::new(),
             exclude: Vec::new(),
             sql_include: Vec::new(),

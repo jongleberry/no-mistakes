@@ -61,6 +61,53 @@ rules:
       unanalyzableSql: fail
 ```
 
+To supply table, generated-column, and baseline trigger facts from a saved complete catalog instead of (or ahead of) `CREATE TABLE` / `CREATE TRIGGER` DDL in `sqlInclude`, set `schemaCatalogPath`:
+
+```yaml
+rules:
+  - rule: postgres-idempotent-insert
+    scope: repository
+    options:
+      schemaCatalogPath: db/schema.json
+      sqlInclude: ["db/seeds/**/*.sql"]
+      replaySafeTriggerFunctions: [touch_updated_at]
+      triggerWrittenColumns:
+        touch_updated_at: [updated_at]
+```
+
+`schemaCatalogPath` is optional; when set on the rule itself, it must point to
+a complete `no-mistakes postgres catalog` snapshot (`coverage: "complete"`,
+`formatVersion: 2`). A missing, invalid, or ordering-only (`coverage:
+"ordering"`) rule-level catalog fails as a configuration/prerequisite error and
+never produces a clean result. When `schemaCatalogPath` is inherited from
+`projects.<name>.postgres.schemaCatalogPath` and is not a valid complete
+catalog (for example an ordering-only catalog configured for ordering rules),
+this rule falls back to its no-catalog behavior instead of failing. Without a
+complete catalog, behavior is unchanged.
+When both the complete catalog and selected SQL describe a table, the complete
+catalog wins for table and generated-column facts (because historical `CREATE
+TABLE` migrations selected by `sqlInclude` do not reflect later `ALTER TABLE`
+changes already materialized in the complete catalog); inline `CREATE TABLE`,
+`ALTER TABLE`, and `DROP TABLE` events apply in path and statement order only to
+tables absent from the catalog. Tables declared inline with `AS SELECT`,
+`LIKE`, `INHERITS`, or `PARTITION OF` are recognized as known tables; when a
+`DO UPDATE` conflict arbiter on such a table cannot be proven from local column
+definitions, the rule reports that the generated arbiter's source columns cannot
+be proven rather than reporting the table as missing. Active triggers in the
+complete catalog seed the baseline trigger state (including `FOR EACH ROW`
+triggers inherited from partitioned parent tables in the catalog), and
+positioned `CREATE [OR REPLACE] TRIGGER` / `DROP TRIGGER` statements in selected
+SQL advance that timeline in path and statement order. With a complete catalog
+active, an `INSERT` into a table missing from both the catalog and preceding
+inline `CREATE TABLE` events (or a catalog partition child whose parent is
+missing from the catalog) fails closed because generated-arbiter and trigger
+safety cannot be proven.
+
+For caller-supplied SQL strings outside a repository check, call async
+`postgresIdempotentInsert({ inputs, catalog, replaySafeTriggerFunctions,
+triggerWrittenColumns })` from the `no-mistakes` Node API; it runs the same
+engine without executing SQL or caller code.
+
 `sqlInclude` defaults to `**/*.sql`. `scanEmbedded` and every `check*` flag
 default to `true`. `replaySafeTriggerFunctions` defaults to `[]`.
 `triggerWrittenColumns` defaults to `{}`. `unanalyzableSql` defaults to `fail`

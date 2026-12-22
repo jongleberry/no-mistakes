@@ -70,6 +70,7 @@ export type * from "./postgres-relational-storage-types";
 
 export type * from "./postgres-grouping-not-aggregation-types";
 export type * from "./postgres-duplicate-keyed-lookups-types";
+export type * from "./postgres-idempotent-insert-types";
 
 export type * from "./github-actions-action-timeout-pair-types";
 export type * from "./github-actions-cache-setup-policy-types";

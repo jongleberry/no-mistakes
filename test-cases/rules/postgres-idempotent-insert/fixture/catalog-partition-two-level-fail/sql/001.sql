@@ -1,0 +1,4 @@
+INSERT INTO events_2026_q1 (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+DROP TRIGGER events_root_guard ON events;
+CREATE TRIGGER events_root_added BEFORE INSERT ON events FOR EACH ROW EXECUTE FUNCTION fn_root_added();
+INSERT INTO events_2026_q1 (id) VALUES (2) ON CONFLICT (id) DO NOTHING;

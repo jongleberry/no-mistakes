@@ -412,18 +412,18 @@ fn const_array_sql_expansion_check_json_snapshot() {
         "src/template-expansion-abstain.mts",
         "src/review-soundness-abstain.mts",
     ] {
-        let inv: Vec<_> = rules
+        let inv_count = rules
             .iter()
             .filter(|f| {
                 f["file"] == abstain
                     && f["rule"] == "postgres-lock-inventory"
                     && f["target"] == "unanalyzable"
             })
-            .collect();
-        let pol: Vec<_> = rules
+            .count();
+        let pol_count = rules
             .iter()
             .filter(|f| f["file"] == abstain && f["rule"] == "postgres-sql-statement-policy")
-            .collect();
+            .count();
         let ord_v: Vec<_> = verdicts
             .iter()
             .filter(|v| v["file"] == abstain && v["rule"] == "postgres-lock-ordering")
@@ -432,15 +432,15 @@ fn const_array_sql_expansion_check_json_snapshot() {
             .iter()
             .filter(|v| v["file"] == abstain && v["rule"] == "postgres-sql-statement-policy")
             .collect();
-        assert!(!inv.is_empty(), "expected findings for {abstain}");
-        assert_eq!(inv.len(), pol.len(), "{abstain} inventory vs policy");
+        assert!(inv_count > 0, "expected findings for {abstain}");
+        assert_eq!(inv_count, pol_count, "{abstain} inventory vs policy");
         assert_eq!(
-            inv.len(),
+            inv_count,
             ord_v.len(),
             "{abstain} inventory vs ordering verdicts"
         );
         assert_eq!(
-            inv.len(),
+            inv_count,
             pol_v.len(),
             "{abstain} inventory vs policy verdicts"
         );

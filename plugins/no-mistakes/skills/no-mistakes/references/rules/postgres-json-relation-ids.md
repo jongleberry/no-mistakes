@@ -2,6 +2,8 @@
 
 <!-- cspell:ignore bytea -->
 
+For Rust at max effort, set `importSpecifier: sqlx`, list SQLx functions in `executorNames`, and select Rust paths with `include` and `exclude`.
+
 ## Setup
 
 To review row identifiers stored in top-level JSON keys or unique fingerprint

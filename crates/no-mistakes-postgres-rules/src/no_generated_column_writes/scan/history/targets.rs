@@ -1,6 +1,7 @@
 use super::{candidate, Catalogs};
 use no_mistakes_postgres_engine::SqlWriteFact;
 use no_mistakes_postgres_sql::dml::{GeneratedTable, GeneratedTableColumns};
+use no_mistakes_postgres_sql::idents::{is_temporary_schema, relation_suffix_key};
 use no_mistakes_postgres_sql::types::SqlCreationNamespace;
 use std::borrow::Cow;
 
@@ -153,5 +154,27 @@ impl Catalogs {
                     })
             }
         }
+    }
+
+    pub(in super::super) fn unqualified_ddl_candidate(
+        &self,
+        catalog: &GeneratedTableColumns,
+        write: &SqlWriteFact,
+    ) -> bool {
+        let bare = relation_suffix_key(&write.table);
+        if bare == write.table {
+            return false;
+        }
+        let schema = &write.table[..write.table.len() - bare.len() - 1];
+        if is_temporary_schema(schema)
+            || self.known_tables.contains_key(&write.table)
+            || self.occupied_views.contains(&write.table)
+            || !self.ambient_tables.contains(bare)
+        {
+            return false;
+        }
+        catalog
+            .get_exact(bare)
+            .is_some_and(|table| candidate::may_write(write, table))
     }
 }

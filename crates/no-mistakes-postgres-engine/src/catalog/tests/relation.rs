@@ -168,3 +168,55 @@ fn catalog_locations_counts_column_zero_and_indented_keys() {
         Some(&8)
     );
 }
+
+#[test]
+fn proven_relation_requires_matching_schema_provenance() {
+    let anonymous_bare = SchemaCatalog::from_json(
+        r#"{"formatVersion": 2, "coverage": "complete",
+            "tables": {"orders": {"columns": {"id": {"dataType": "integer"}}}}}"#,
+    )
+    .unwrap();
+    assert_eq!(
+        anonymous_bare
+            .proven_relation("orders")
+            .map(|table| table.name.as_str()),
+        Some("orders")
+    );
+    assert!(anonymous_bare.proven_relation("missing.orders").is_none());
+    assert!(anonymous_bare.proven_relation("public.orders").is_none());
+
+    let explicit_public = SchemaCatalog::from_json(
+        r#"{"formatVersion": 2, "coverage": "complete", "schema": "public",
+            "tables": {"orders": {"columns": {"id": {"dataType": "integer"}}}}}"#,
+    )
+    .unwrap();
+    assert_eq!(
+        explicit_public
+            .proven_relation("orders")
+            .map(|table| table.name.as_str()),
+        Some("orders")
+    );
+    assert_eq!(
+        explicit_public
+            .proven_relation("public.orders")
+            .map(|table| table.name.as_str()),
+        Some("orders")
+    );
+    assert!(explicit_public.proven_relation("missing.orders").is_none());
+
+    let anonymous_qualified = SchemaCatalog::from_json(
+        r#"{"formatVersion": 2, "coverage": "complete",
+            "tables": {"public.orders": {"columns": {"id": {"dataType": "integer"}}}}}"#,
+    )
+    .unwrap();
+    assert_eq!(
+        anonymous_qualified
+            .proven_relation("public.orders")
+            .map(|table| table.name.as_str()),
+        Some("public.orders")
+    );
+    assert!(anonymous_qualified.proven_relation("orders").is_none());
+    assert!(anonymous_qualified
+        .proven_relation("missing.orders")
+        .is_none());
+}

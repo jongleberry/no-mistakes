@@ -39,11 +39,13 @@ impl SourceStore {
         name: &str,
         evaluate: impl FnOnce() -> Evaluation,
     ) -> Evaluation {
+        self.increment("msbuild.requests", 1);
         let key = (path.to_path_buf(), name.to_owned());
         let slots = self.msbuild.get_or_init(Slots::default);
         once_lock_slot(&slots.evaluations, key)
             .get_or_init(|| {
                 if slots.timeouts.is_empty() {
+                    self.increment("msbuild.evaluations", 1);
                     return evaluate();
                 }
                 let warning = format!("using static project analysis for `{name}` after an earlier dotnet msbuild timeout");

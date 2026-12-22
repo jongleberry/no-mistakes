@@ -88,21 +88,57 @@ pub fn diagnostics_with_files_and_sources(
         &SourceStore,
         bool,
     ) -> Result<AnalysisDiagnostics>;
-    let engines: &[Engine] = &[
-        super::rust_rules_combined::diagnostics_with_files_and_sources,
-        super::swift_max_lines_per_file::diagnostics_with_files_and_sources,
-        super::swift_no_unguarded_darwin_import::diagnostics_with_files_and_sources,
-        super::csharp_max_lines_per_file::diagnostics_with_files_and_sources,
-        super::no_empty_or_comments_only_files::diagnostics_with_files_and_sources,
-        super::no_raw_ephemeral_port::diagnostics_with_files_and_sources,
-        super::package_json_export_target_prefix::diagnostics_with_files_and_sources,
-        super::structured_config_policy::diagnostics_with_files_and_sources,
-        super::github_actions_pinned_hash::diagnostics_with_files_and_sources,
+    let engines: &[(&[&str], Engine)] = &[
+        (
+            &[
+                super::RUST_MAX_LINES_PER_FILE,
+                super::RUST_NO_INLINE_ALLOWS,
+                super::RUST_NO_INLINE_TESTS,
+            ],
+            super::rust_rules_combined::diagnostics_with_files_and_sources,
+        ),
+        (
+            &[super::SWIFT_MAX_LINES_PER_FILE],
+            super::swift_max_lines_per_file::diagnostics_with_files_and_sources,
+        ),
+        (
+            &[super::SWIFT_NO_UNGUARDED_DARWIN_IMPORT],
+            super::swift_no_unguarded_darwin_import::diagnostics_with_files_and_sources,
+        ),
+        (
+            &[super::CSHARP_MAX_LINES_PER_FILE],
+            super::csharp_max_lines_per_file::diagnostics_with_files_and_sources,
+        ),
+        (
+            &[super::NO_EMPTY_OR_COMMENTS_ONLY_FILES],
+            super::no_empty_or_comments_only_files::diagnostics_with_files_and_sources,
+        ),
+        (
+            &[super::NO_RAW_EPHEMERAL_PORT],
+            super::no_raw_ephemeral_port::diagnostics_with_files_and_sources,
+        ),
+        (
+            &[super::PACKAGE_JSON_EXPORT_TARGET_PREFIX],
+            super::package_json_export_target_prefix::diagnostics_with_files_and_sources,
+        ),
+        (
+            &[super::STRUCTURED_CONFIG_POLICY],
+            super::structured_config_policy::diagnostics_with_files_and_sources,
+        ),
+        (
+            &[super::github_actions_pinned_hash::RULE_ID],
+            super::github_actions_pinned_hash::diagnostics_with_files_and_sources,
+        ),
     ];
     use rayon::prelude::*;
     let outputs: Result<Vec<_>> = engines
         .par_iter()
-        .map(|engine| engine(root, config, files, sources, defer_suppression))
+        .filter(|(rule_ids, _)| {
+            rule_ids
+                .iter()
+                .any(|rule_id| super::rule_enabled(config, rule_id))
+        })
+        .map(|(_, engine)| engine(root, config, files, sources, defer_suppression))
         .collect();
     let mut diagnostics = AnalysisDiagnostics::default();
     for output in outputs? {

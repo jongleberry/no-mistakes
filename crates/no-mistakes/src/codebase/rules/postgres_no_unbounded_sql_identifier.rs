@@ -25,9 +25,7 @@ pub(crate) fn check_with_graph(
     let normalized = crate::codebase::ts_resolver::normalize_path(root);
     let root = normalized.as_path();
     let mut findings = Vec::new();
-    for (index, application) in config.rules.iter().enumerate().filter(|(_, rule)| {
-        rule.enabled && rule.rule == RULE_ID && config.rule_has_effective_target(rule)
-    }) {
+    for (index, application) in config.rule_application_entries(RULE_ID) {
         let policy = config.effective_rule_analysis(application)?;
         if policy.effort == crate::config::v2::Effort::Low {
             findings.extend(super::postgres_sql_cross_file::low::check(

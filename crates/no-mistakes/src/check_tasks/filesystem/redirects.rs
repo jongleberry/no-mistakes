@@ -18,7 +18,7 @@ pub(super) fn run(
     }
     let mut diagnostics = AnalysisDiagnostics::default();
     let mut remaining;
-    let config = if config.rule_configured(rules::NEXTJS_REDIRECT_DESTINATIONS) {
+    let config = if rules::rule_enabled(config, rules::NEXTJS_REDIRECT_DESTINATIONS) {
         // Consume both channels in the rule pass; finalization must not scan configs again.
         diagnostics = nextjs::run(root, config, files, &prepared, defer_suppression)?;
         remaining = config.clone();
@@ -34,7 +34,7 @@ pub(super) fn run(
     diagnostics.append(shell_diagnostics);
     let config = config.as_ref();
     let mut without_version_pins;
-    let config = if config.rule_configured(rules::VERSION_PIN_CONSISTENCY) {
+    let config = if rules::rule_enabled(config, rules::VERSION_PIN_CONSISTENCY) {
         diagnostics.append(no_mistakes::perf_trace::rule(
             "analysis.filesystem_rules.version-pin-consistency",
             || {
@@ -56,7 +56,7 @@ pub(super) fn run(
         config
     };
     let mut without_script_expressions;
-    let config = if config.rule_configured(rules::github_actions_script_expressions::RULE_ID) {
+    let config = if rules::rule_enabled(config, rules::github_actions_script_expressions::RULE_ID) {
         diagnostics.append(no_mistakes::perf_trace::rule(
             "analysis.filesystem_rules.github-actions-script-expressions",
             || {
@@ -82,7 +82,7 @@ pub(super) fn run(
     diagnostics.append(workflow_diagnostics);
     let config = config.as_ref();
     let mut without_manifest_fields;
-    let config = if config.rule_configured(rules::PACKAGE_JSON_REQUIRED_FIELDS) {
+    let config = if rules::rule_enabled(config, rules::PACKAGE_JSON_REQUIRED_FIELDS) {
         diagnostics.append(no_mistakes::perf_trace::rule(
             "analysis.filesystem_rules.package-json-required-fields",
             || {
@@ -108,11 +108,9 @@ pub(super) fn run(
     diagnostics.append(selected_source_diagnostics);
     let config = config.as_ref();
     let mut remaining_required_files;
-    let config = if config
-        .rules
-        .iter()
-        .any(|rule| rule.enabled && rules::file_diagnostics::handles(&rule.rule))
-    {
+    let config = if config.rules.iter().any(|rule| {
+        rules::file_diagnostics::handles(&rule.rule) && rules::rule_enabled(config, &rule.rule)
+    }) {
         diagnostics.append(no_mistakes::perf_trace::rule(
             "analysis.filesystem_rules.file-diagnostics-combined",
             || {

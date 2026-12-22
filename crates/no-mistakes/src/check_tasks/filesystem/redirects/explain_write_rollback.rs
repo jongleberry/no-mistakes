@@ -10,7 +10,7 @@ pub(super) fn run<'a>(
     facts: Option<&no_mistakes::codebase::check_facts::CheckFactMap>,
     defer_suppression: bool,
 ) -> Result<(Cow<'a, NoMistakesConfig>, AnalysisDiagnostics)> {
-    if !config.rule_configured(rules::POSTGRES_EXPLAIN_WRITE_ROLLBACK) {
+    if !rules::rule_enabled(config, rules::POSTGRES_EXPLAIN_WRITE_ROLLBACK) {
         return Ok((Cow::Borrowed(config), AnalysisDiagnostics::default()));
     }
     let diagnostics =

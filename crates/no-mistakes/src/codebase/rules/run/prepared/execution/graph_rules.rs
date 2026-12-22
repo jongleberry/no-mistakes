@@ -29,42 +29,23 @@ pub(super) fn graph_rule_findings_with_session(
     request: GraphRuleRequest<'_>,
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
 ) -> Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics> {
-    let config = session
-        .filter(|session| {
-            matches!(
-                session.check_prerequisite("codebase.canonical-graph"),
-                Some(crate::codebase::check_outcome::Prerequisite::Failed(_))
-            )
-        })
-        .map(|session| {
-            let mut config = request.config.clone();
-            for application in &mut config.rules {
-                if application.rule == crate::codebase::rules::POSTGRES_SQL_FRAGMENT_ESCAPE {
-                    continue;
-                }
-                application.enabled &= session.check_consumer_ready(&application.rule);
-            }
-            config
-        });
-    let request = GraphRuleRequest {
-        config: config.as_ref().unwrap_or(request.config),
-        ..request
-    };
+    let canonical_graph_failed = session.is_some_and(|session| {
+        matches!(
+            session.check_prerequisite("codebase.canonical-graph"),
+            Some(crate::codebase::check_outcome::Prerequisite::Failed(_))
+        )
+    });
     let mut output = no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics::default();
     let mut correspondence_baselines = Baselines::default();
     let mut audit_baselines = true;
     if session.is_some_and(|session| session.partial_checks_enabled()) {
         let production = "production-exports-only-used-by-tests";
-        if request.config.rule_configured(production) {
-            let config = crate::config::v2::NoMistakesConfig {
-                rules: request
-                    .config
-                    .rule_applications(production)
-                    .into_iter()
-                    .cloned()
-                    .collect(),
-                ..request.config.clone()
-            };
+        if rule_enabled(request.config, production)
+            && session.is_none_or(|session| {
+                !canonical_graph_failed || session.check_consumer_ready(production)
+            })
+        {
+            let config = request.config.scoped_for_rule_execution(production, None);
             collect_application(
                 &GraphRuleRequest {
                     config: &config,
@@ -76,7 +57,13 @@ pub(super) fn graph_rule_findings_with_session(
             )?;
         }
         for consumer in super::outcomes::GRAPH_CONSUMERS {
-            if *consumer == production {
+            if *consumer == production || !request.config.rule_execution_selects(consumer) {
+                continue;
+            }
+            if canonical_graph_failed
+                && *consumer != crate::codebase::rules::POSTGRES_SQL_FRAGMENT_ESCAPE
+                && session.is_some_and(|session| !session.check_consumer_ready(consumer))
+            {
                 continue;
             }
             for (index, application) in request
@@ -94,13 +81,9 @@ pub(super) fn graph_rule_findings_with_session(
                     audit_baselines &= *consumer != test_correspondence::RULE_ID;
                     continue;
                 }
-                let mut config = request.config.clone();
-                for (rule, original) in config.rules.iter_mut().zip(&request.config.rules) {
-                    rule.enabled &= std::ptr::eq(original, application);
-                    if rule.enabled {
-                        rule.resolved_application_index.get_or_insert(index + 1);
-                    }
-                }
+                let config = request
+                    .config
+                    .scoped_for_rule_execution(consumer, Some(vec![index + 1]));
                 let scoped = GraphRuleRequest {
                     config: &config,
                     ..request
@@ -170,7 +153,7 @@ pub(super) fn collect_diagnostics_rule(
     findings: &mut Vec<RuleFinding>,
     advisories: &mut Vec<RuleFinding>,
 ) -> Result<()> {
-    if !request.config.rule_configured(rule_id)
+    if !rule_enabled(request.config, rule_id)
         || (request.dependency_graph.is_none()
             && session.is_some_and(|session| !session.check_consumer_ready(rule_id)))
     {

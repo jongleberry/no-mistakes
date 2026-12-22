@@ -15,8 +15,17 @@ fn saved(tree: &str) -> PathBuf {
 /// Run `config` with and without the unloadable Playwright setup and require
 /// the same findings, warnings, and advisories from both.
 fn assert_unchanged(name: &str, tree: &str, config: &str) {
+    assert_unchanged_with_prepare(name, tree, config, |_| {});
+}
+
+fn assert_unchanged_with_prepare(
+    name: &str,
+    tree: &str,
+    config: &str,
+    mut prepare: impl FnMut(&mut serde_json::Value),
+) {
     let root = saved(tree);
-    let report = check_json_snapshot::assert_saved_fixture_report(
+    let report = check_json_snapshot::assert_saved_fixture_checked(
         name,
         &[
             ("without-playwright", root.clone(), root.join(config)),
@@ -27,13 +36,21 @@ fn assert_unchanged(name: &str, tree: &str, config: &str) {
             ),
         ],
         &[],
+        false,
         &[],
+        &mut prepare,
     );
     let without = &report["without-playwright"]["report"];
     let broken = &report["playwright-config-missing"]["report"];
-    for category in ["rules", "warnings", "advisories"] {
-        assert_eq!(without[category], broken[category], "{name}: {category}");
+    let mut expected = without.clone();
+    let mut actual = broken.clone();
+    if let Some(report) = expected.as_object_mut() {
+        report.remove("incomplete");
     }
+    if let Some(report) = actual.as_object_mut() {
+        report.remove("incomplete");
+    }
+    assert_eq!(expected, actual, "{name}: report outside incomplete");
     assert!(
         broken["incomplete"]
             .as_array()
@@ -44,12 +61,42 @@ fn assert_unchanged(name: &str, tree: &str, config: &str) {
     );
 }
 
+fn strip_missing_dotnet_incomplete(value: &mut serde_json::Value) {
+    let Some(cases) = value.as_object_mut() else {
+        return;
+    };
+    for case in cases.values_mut() {
+        let Some(report) = case
+            .get_mut("report")
+            .and_then(serde_json::Value::as_object_mut)
+        else {
+            continue;
+        };
+        let empty = report
+            .get_mut("incomplete")
+            .and_then(serde_json::Value::as_array_mut)
+            .is_some_and(|incomplete| {
+                incomplete.retain(|entry| {
+                    entry["consumer"] != "dotnet"
+                        || !entry["message"].as_str().is_some_and(|message| {
+                            message.starts_with("dotnet executable unavailable:")
+                        })
+                });
+                incomplete.is_empty()
+            });
+        if empty {
+            report.remove("incomplete");
+        }
+    }
+}
+
 #[test]
 fn server_route_client_boundary_keeps_its_findings() {
-    assert_unchanged(
+    assert_unchanged_with_prepare(
         "playwright_setup_failure_server_route_client_boundary",
         "test-cases/rules/server-route-client-boundary/ordinary",
         "default.yml",
+        strip_missing_dotnet_incomplete,
     );
 }
 
@@ -86,5 +133,23 @@ fn executor_name_warnings_are_kept() {
         "playwright_setup_failure_executor_warnings",
         "fixtures/check/postgres-executor-names",
         "override.yml",
+    );
+}
+
+#[test]
+fn vitest_default_excludes_keeps_its_lint_prerequisite() {
+    assert_unchanged(
+        "playwright_setup_failure_vitest_lint_prerequisite",
+        "test-cases/rules/vitest-default-excludes/lint-prerequisite",
+        "enforced.yml",
+    );
+}
+
+#[test]
+fn disable_comment_audit_keeps_its_rule_scope() {
+    assert_unchanged(
+        "playwright_setup_failure_disable_comment_audit",
+        "test-cases/rules/vitest-default-excludes/disable-directive-prerequisite",
+        "enforced.yml",
     );
 }

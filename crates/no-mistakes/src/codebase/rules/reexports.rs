@@ -63,7 +63,8 @@ pub(crate) use super::suppression::{
     suppress_rule_findings_with_sources, suppress_rule_findings_with_sources_except,
 };
 
-pub(crate) use super::finding::rule_enabled;
+#[doc(hidden)]
+pub use super::finding::rule_enabled;
 pub use no_mistakes_rule_kernel::finding::{FindingCause, RuleFinding};
 
 pub(crate) use super::entrypoints::{

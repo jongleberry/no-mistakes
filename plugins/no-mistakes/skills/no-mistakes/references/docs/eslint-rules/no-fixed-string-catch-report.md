@@ -104,10 +104,16 @@ inner parameters `(e) => e.message` do not count as using the caught error.
 A reporter call matches when every argument is a fixed string: string literal,
 template literal whose expressions are fixed strings, `+` concatenation of fixed
 strings, or a single-definition non-reassigned `const` initialized to a fixed
-string. Static computed member keys, optional chaining (`?.`), immutable `const`
-aliases/destructures, `.call`, and literal-array `.apply` are followed.
-Non-literal `.apply`, spreads, zero-argument calls, and dynamic expressions are
-not reported.
+string. Reusing the same `const` within a single concatenation or template
+literal is still a fixed string; cyclic `const` references are not treated as
+fixed strings. Callees are matched as written first (including `this`, `super`,
+and `import.meta` roots, as well as factory or hook results such as
+`const toast = makeToast()` and `const { toast } = useToast()`), and immutable
+`const` aliases/destructures (such as `const showToast = toast.error` or
+`const x = window.toast`) are followed as an additional match. Static computed
+member keys, optional chaining (`?.`), `.call`, and literal-array `.apply` are
+followed. Non-literal `.apply`, spreads, zero-argument calls, and dynamic
+expressions are not reported.
 
 Direct calls inside the catch body are checked, including code inside `if`,
 loops, `try`/`finally`, and statements after `return` or `throw`. Nested

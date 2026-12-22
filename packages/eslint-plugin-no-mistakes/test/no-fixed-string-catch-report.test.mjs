@@ -166,4 +166,48 @@ describe(RULE, () => {
     assert.equal(plugin.configs.recommended.rules[`no-mistakes/${RULE}`], undefined);
     assert.equal(plugin.configs.strict.rules[`no-mistakes/${RULE}`], undefined);
   });
+
+  it("matches written paths, repeated constants, cycles, and this roots across ESLint and Oxlint", async () => {
+    const reviewConfig = JSON.parse(
+      readFileSync(resolve(fixtureRoot, ".oxlintrc.review-cases.json"), "utf8"),
+    );
+    const reviewOptions = reviewConfig.rules[`no-mistakes/${RULE}`][1];
+    const valid = lint(
+      readFixture("review-cases-valid.ts"),
+      { [`no-mistakes/${RULE}`]: ["error", reviewOptions] },
+      resolve(fixtureRoot, "review-cases-valid.ts"),
+    );
+    assert.deepEqual(valid, []);
+
+    const invalid = lint(
+      readFixture("review-cases-invalid.ts"),
+      { [`no-mistakes/${RULE}`]: ["error", reviewOptions] },
+      resolve(fixtureRoot, "review-cases-invalid.ts"),
+    );
+    await expect(
+      invalid.map((m) => `${m.line}:${m.messageId}: ${m.message}`).join("\n") + "\n",
+    ).toMatchFileSnapshot("snapshots/no-fixed-string-catch-report-review-cases.snap");
+
+    const result = spawnSync(
+      process.execPath,
+      [
+        resolve(__dirname, "../../../node_modules/oxlint/bin/oxlint"),
+        "--config",
+        resolve(fixtureRoot, ".oxlintrc.review-cases.json"),
+        "--format",
+        "json",
+        resolve(fixtureRoot, "review-cases-invalid.ts"),
+        resolve(fixtureRoot, "review-cases-valid.ts"),
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.error, undefined, result.stderr);
+    const diagnostics = (JSON.parse(result.stdout || "{}").diagnostics || []).filter((d) =>
+      d.code?.includes(RULE),
+    );
+    assert.deepEqual(
+      diagnostics.map((d) => [d.labels?.[0]?.span?.line, d.message]),
+      invalid.map((m) => [m.line, m.message]),
+    );
+  });
 });

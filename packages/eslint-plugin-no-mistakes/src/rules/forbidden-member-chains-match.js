@@ -175,5 +175,6 @@ module.exports = {
   hasMatchingAncestor,
   invocationOf,
   expressionInfo,
+  rooted,
   unwrap,
 };

@@ -1,32 +1,20 @@
 "use strict";
 
-const { unwrapExpression, unwrapSequence } = require("./async-ast");
+const { unwrapSequence } = require("./async-ast");
 const { resolveImportedValue } = require("./configured-runtime-import");
-const { constSegment } = require("./forbidden-member-chains-match");
+const { rooted } = require("./forbidden-member-chains-match");
 const { importFact } = require("./import-resolution");
-const { literalString, logicalCall, propertyName } = require("./module-mock-helpers");
+const { logicalCall } = require("./module-mock-helpers");
 const {
   catchUsesError,
   collectCatchCalls,
   findVariable,
   hasLaterWrite,
   hasOnlyFixedStringArgs,
+  memberKey,
+  staticKey,
 } = require("./no-fixed-string-catch-report-analysis");
 const { WILDCARD } = require("./no-fixed-string-catch-report-schema");
-
-function staticKey(property) {
-  if (property.type !== "Property") return null;
-  if (property.computed) return literalString(unwrapExpression(property.key));
-  return propertyName(property.key);
-}
-
-function memberKey(member, context) {
-  if (!member.computed) return propertyName(member.property);
-  const literal = literalString(unwrapExpression(member.property));
-  if (literal !== null) return literal;
-  const resolved = constSegment(member.property, context);
-  return typeof resolved === "string" ? resolved : null;
-}
 
 function createAliasIndex(context) {
   const aliases = new Map();
@@ -149,16 +137,14 @@ function matchImportReporter(callee, reporter, context, aliases) {
   return matchesImportFact(resolveImportedValue(node, context), reporter);
 }
 
-function matchCalleeReporter(callee, reporter, context, aliases) {
-  const parts = decomposeCallee(callee, context, aliases);
-  if (!parts) return false;
-  const rooted = parts.base?.type === "Identifier";
-  const full = rooted ? [parts.base.name, ...parts.segments] : parts.segments;
+function matchRootedParts(base, segments, reporter) {
+  const full = segments.slice();
+  const isRooted = rooted(full, base);
   if (full.length < reporter.parts.length) return false;
   const start = full.length - reporter.parts.length;
   if (!reporter.wildcard) {
-    if (!rooted || start !== 0) return false;
-  } else if (start === 0 && rooted) {
+    if (!isRooted || start !== 0) return false;
+  } else if (start === 0 && isRooted) {
     return false;
   }
   for (let i = 0; i < reporter.parts.length; i += 1) {
@@ -166,6 +152,29 @@ function matchCalleeReporter(callee, reporter, context, aliases) {
     if (part !== WILDCARD && full[start + i] !== part) return false;
   }
   return true;
+}
+
+function matchCalleeReporter(callee, reporter, context, aliases) {
+  const segments = [];
+  const seen = new Set();
+  let current = unwrapSequence(callee);
+  while (current) {
+    if (current.type === "MemberExpression") {
+      const name = memberKey(current, context);
+      if (name === null) return false;
+      segments.unshift(name);
+      current = unwrapSequence(current.object);
+      continue;
+    }
+    if (matchRootedParts(current, segments, reporter)) return true;
+    if (current.type !== "Identifier") return false;
+    const alias = aliases.get(current);
+    if (!alias || seen.has(alias.variable)) return false;
+    seen.add(alias.variable);
+    if (alias.suffix.length > 0) segments.unshift(...alias.suffix);
+    current = alias.node;
+  }
+  return false;
 }
 
 function matchesReporter(callee, reporter, context, aliases) {

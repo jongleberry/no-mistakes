@@ -1,6 +1,8 @@
 "use strict";
 
 const { unwrapExpression } = require("./async-ast");
+const { constSegment } = require("./forbidden-member-chains-match");
+const { literalString, propertyName } = require("./module-mock-helpers");
 
 const SKIP_CALL_DESCEND = new Set([
   "CatchClause",
@@ -54,7 +56,9 @@ function isFixedString(node, sourceCode, seen = new Set()) {
     const init = variable.defs[0].node.init;
     if (!init) return false;
     seen.add(variable);
-    return isFixedString(init, sourceCode, seen);
+    const fixed = isFixedString(init, sourceCode, seen);
+    seen.delete(variable);
+    return fixed;
   }
   return false;
 }
@@ -104,10 +108,26 @@ function collectCatchCalls(catchClause, sourceCode) {
   return calls;
 }
 
+function staticKey(property) {
+  if (property.type !== "Property") return null;
+  if (property.computed) return literalString(unwrapExpression(property.key));
+  return propertyName(property.key);
+}
+
+function memberKey(member, context) {
+  if (!member.computed) return propertyName(member.property);
+  const literal = literalString(unwrapExpression(member.property));
+  if (literal !== null) return literal;
+  const resolved = constSegment(member.property, context);
+  return typeof resolved === "string" ? resolved : null;
+}
+
 module.exports = {
   catchUsesError,
   collectCatchCalls,
   findVariable,
   hasLaterWrite,
   hasOnlyFixedStringArgs,
+  memberKey,
+  staticKey,
 };

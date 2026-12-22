@@ -62,4 +62,31 @@ describe("forbidden-member-chains mutation mode and wildcard uncertain narrowing
     );
     void readCode;
   });
+
+  it("runs both destructuring and mutation handlers when both modes are configured together", () => {
+    const mixedConfig = JSON.parse(
+      readFileSync(resolve(fixtureRoot, ".oxlintrc.mixed-modes.json"), "utf8"),
+    );
+    const mixedOptions = mixedConfig.rules["no-mistakes/forbidden-member-chains"][1];
+    const [allChain, mutationChain] = mixedOptions.chains;
+    const together = check("mixed-modes.ts", mixedOptions);
+    const aloneAll = check("mixed-modes.ts", { chains: [allChain] });
+    const aloneMutation = check("mixed-modes.ts", { chains: [mutationChain] });
+    const fmt = (items) =>
+      items.map((m) => `${m.line}:${m.column}:${m.messageId}:${m.message}`).toSorted();
+    assert.deepEqual(fmt(together), fmt([...aloneAll, ...aloneMutation]));
+    assert.equal(
+      aloneAll.some((m) => m.line === 7),
+      true,
+    );
+    assert.equal(
+      aloneMutation.some((m) => m.line === 12),
+      true,
+    );
+    const oxlint = oxlintFiles(["mixed-modes.ts"], ".oxlintrc.mixed-modes.json");
+    assert.deepEqual(
+      oxlint.get("mixed-modes.ts").map((d) => [d.labels?.[0]?.span?.line, d.message]),
+      together.map((m) => [m.line, m.message]),
+    );
+  });
 });

@@ -1,6 +1,6 @@
 use super::non_ts::NonTsCalls;
 use no_mistakes_postgres_engine::{
-    EmbeddedSqlCall, EmbeddedSqlOptions, EmbeddedSqlReceiverEvidence,
+    EmbeddedSqlCall, EmbeddedSqlOptions, EmbeddedSqlReceiverEvidence, EmbeddedSqlSyntaxNames,
 };
 
 fn call(line: u32, evidence: Option<EmbeddedSqlReceiverEvidence>) -> EmbeddedSqlCall {
@@ -20,7 +20,8 @@ fn opaque_factory(name: &str) -> EmbeddedSqlReceiverEvidence {
 
 #[test]
 fn only_positively_unrelated_non_ts_receivers_are_dropped() {
-    let calls = NonTsCalls::Embedded(vec![
+    let calls = NonTsCalls::Embedded(
+        vec![
         call(1, Some(EmbeddedSqlReceiverEvidence::factory("Cache"))),
         call(
             2,
@@ -42,7 +43,9 @@ fn only_positively_unrelated_non_ts_receivers_are_dropped() {
             )),
         ),
         call(6, Some(opaque_factory("Cache"))),
-    ]);
+        ],
+        EmbeddedSqlSyntaxNames::default(),
+    );
     let profile = EmbeddedSqlOptions {
         executor_names: vec!["query".to_owned()],
         executor_factory_names: vec!["makePostgresConnection".to_owned()],
@@ -61,7 +64,8 @@ fn only_positively_unrelated_non_ts_receivers_are_dropped() {
 
 #[test]
 fn receiver_evidence_uses_the_matching_option_kind() {
-    let calls = NonTsCalls::Embedded(vec![
+    let calls = NonTsCalls::Embedded(
+        vec![
         call(
             1,
             Some(EmbeddedSqlReceiverEvidence::factory("MakeDatabase")),
@@ -72,7 +76,9 @@ fn receiver_evidence_uses_the_matching_option_kind() {
                 "DatabaseClient",
             )),
         ),
-    ]);
+        ],
+        EmbeddedSqlSyntaxNames::default(),
+    );
     let profile = EmbeddedSqlOptions {
         executor_names: vec!["query".to_owned()],
         executor_factory_names: vec!["DatabaseClient".to_owned()],

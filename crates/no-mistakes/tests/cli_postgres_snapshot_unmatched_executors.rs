@@ -52,10 +52,22 @@ fn postgres_unmatched_executors_check_json_snapshot() {
                 test_state_fixture(),
                 rules_path(tests, "configs", "unmatched-production.yml"),
             ),
+            // C# annotated, cast, reassigned, parameter, local and proven
+            // CreateCommand forms use the correctly spelled configured names, so
+            // only the misspelled twins openTransacton, MakeConection, MakeComand
+            // and DbComand are reported.
             (
                 "unmatched_non_ts_factory",
                 rules_path("postgres-no-offset", "fixture", "non-ts-unmatched"),
                 rules_path("postgres-no-offset", "configs", "unmatched-non-ts.yml"),
+            ),
+            // Swift annotated, reassigned, parameter and property forms use the
+            // correctly spelled configured names, so only the misspelled twins
+            // makeConection, makeComand and DatabaseComand are reported.
+            (
+                "unmatched_non_ts_swift_factory",
+                rules_path("postgres-no-offset", "fixture", "non-ts-unmatched-swift"),
+                rules_path("postgres-no-offset", "configs", "unmatched-non-ts-swift.yml"),
             ),
         ],
     );

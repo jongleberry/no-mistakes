@@ -31,7 +31,8 @@ pub(crate) fn is_requested(config: &NoMistakesConfig, rule_id: &str) -> Result<b
     }
     Ok(false)
 }
-/// Report configured names absent from all selected imports.
+/// Report configured names absent from all selected imports and from the
+/// call targets and type names of every selected C# and Swift file.
 pub(crate) fn check(
     root: &Path,
     config: &NoMistakesConfig,

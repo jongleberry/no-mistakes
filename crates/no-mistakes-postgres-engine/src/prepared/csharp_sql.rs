@@ -1,4 +1,4 @@
-use crate::{EmbeddedSqlCall, EmbeddedSqlOptions};
+use crate::{EmbeddedSqlCall, EmbeddedSqlOptions, EmbeddedSqlSyntaxNames};
 use std::path::Path;
 use tree_sitter::Parser;
 
@@ -9,6 +9,7 @@ mod exprs;
 mod invocations;
 mod literals;
 mod scope;
+mod syntax_names;
 mod types;
 mod walk;
 
@@ -32,12 +33,12 @@ pub(super) fn supports(path: &Path, profile: &EmbeddedSqlOptions) -> bool {
 }
 
 pub fn extract(source: &str) -> Result<Vec<EmbeddedSqlCall>, String> {
-    extract_with_tree(source).map(|(calls, _)| calls)
+    extract_with_tree(source).map(|(calls, _, _)| calls)
 }
 
 pub fn extract_with_tree(
     source: &str,
-) -> Result<(Vec<EmbeddedSqlCall>, tree_sitter::Tree), String> {
+) -> Result<(Vec<EmbeddedSqlCall>, tree_sitter::Tree, EmbeddedSqlSyntaxNames), String> {
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_c_sharp::LANGUAGE.into())
@@ -50,7 +51,8 @@ pub fn extract_with_tree(
     }
     let mut collector = walk::Collector::new(source);
     collector.run(tree.root_node());
-    Ok((collector.into_calls(), tree))
+    let syntax_names = syntax_names::collect_syntax_names(tree.root_node(), source);
+    Ok((collector.into_calls(), tree, syntax_names))
 }
 
 #[cfg(test)]

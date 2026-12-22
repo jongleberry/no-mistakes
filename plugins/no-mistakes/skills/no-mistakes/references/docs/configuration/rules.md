@@ -1239,10 +1239,13 @@ such as a cache or search-index factory out of PostgreSQL reports while
 configured database factories and annotated factory results remain explicit.
 
 Opaque or driver-derived receivers never disappear: parameters, members,
-receiverless calls, aliases of those receivers, Npgsql lifecycle methods
-(`OpenConnection`, `CreateCommand`, `CreateBatch`, or `BeginTransaction`,
-including async spellings) on unproven receivers, and method chains beginning
-from a proven Npgsql receiver all follow `unanalyzableSql`. `ConfigureAwait`
+receiverless calls, aliases of those receivers, and method chains beginning
+from a proven Npgsql receiver all follow `unanalyzableSql`. Npgsql lifecycle
+methods (`OpenConnection`, `CreateCommand`, `CreateBatch`, or `BeginTransaction`,
+including async spellings) stay candidates only when their receiver is opaque
+or driver-derived; on a receiver rooted in an unrecognized factory they are
+dropped with it unless that factory is listed in `executorFactoryNames`.
+`ConfigureAwait`
 is transparent when the frontend follows an `OpenConnectionAsync` chain. A
 declared type such as `DbCommand` is evidence for `executorTypeNames`, but a
 non-Npgsql declared type by itself cannot narrow a call. `NpgsqlDataSourceBuilder`,

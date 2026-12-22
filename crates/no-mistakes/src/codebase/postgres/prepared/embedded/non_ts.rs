@@ -2,9 +2,8 @@ use super::super::{csharp_sql, python_sql, rust_sql, swift_sql, EmbeddedSqlOptio
 use super::errors::record_parse_failure;
 use super::PreparedPostgresFacts;
 use crate::codebase::postgres_analysis::scans::EmbeddedSqlRuleScan;
-use no_mistakes_postgres_engine::{EmbeddedSqlCall, EmbeddedSqlFileFacts};
+use no_mistakes_postgres_engine::{EmbeddedSqlCall, EmbeddedSqlFileFacts, EmbeddedSqlSyntaxNames};
 use std::cell::OnceCell;
-use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -18,14 +17,14 @@ pub(super) fn is_non_ts_extension(extension: Option<&str>) -> bool {
 
 pub(super) enum NonTsCalls {
     Python(Vec<python_sql::PythonSqlCall>),
-    Embedded(Vec<EmbeddedSqlCall>),
+    Embedded(Vec<EmbeddedSqlCall>, EmbeddedSqlSyntaxNames),
 }
 
 impl NonTsCalls {
     pub(super) fn select(&self, profile: &EmbeddedSqlOptions) -> Vec<EmbeddedSqlCall> {
         match self {
             Self::Python(calls) => python_sql::select_calls(calls, profile),
-            Self::Embedded(calls) => calls
+            Self::Embedded(calls, _) => calls
                 .iter()
                 .filter(|call| {
                     profile.executor_names.contains(&call.callee)
@@ -41,6 +40,13 @@ impl NonTsCalls {
                 })
                 .cloned()
                 .collect(),
+        }
+    }
+
+    pub(super) fn syntax_names(&self) -> EmbeddedSqlSyntaxNames {
+        match self {
+            Self::Python(_) => EmbeddedSqlSyntaxNames::default(),
+            Self::Embedded(_, names) => names.clone(),
         }
     }
 }
@@ -62,18 +68,23 @@ pub(super) fn prepare_file(
     out: &mut PreparedPostgresFacts,
 ) -> anyhow::Result<Arc<EmbeddedSqlFileFacts>> {
     let calls = input.cache.get_or_init(|| extract(input, out));
-    let (calls, parsed_ok) = match calls.as_ref() {
-        Ok(Ok(calls)) => (calls.select(profile), true),
+    let (calls, parsed_ok, syntax_names) = match calls.as_ref() {
+        Ok(Ok(calls)) => (
+            calls.select(profile),
+            true,
+            calls.syntax_names(),
+        ),
         Ok(Err(error)) => {
             record_parse_failure(out, input.path, input.rel, scans, error.clone());
-            (Vec::new(), false)
+            (Vec::new(), false, EmbeddedSqlSyntaxNames::default())
         }
         Err(error) => return Err(anyhow::anyhow!("{error}")),
     };
     let rust = (parsed_ok && input.extension == Some("rs"))
         .then(|| rust_source(input))
         .flatten();
-    let (matched_factory_names, matched_type_names) = matched_receiver_names(&calls, profile);
+    let (matched_factory_names, matched_type_names) =
+        matched_syntax_names(&syntax_names, profile);
     let file = EmbeddedSqlFileFacts {
         path: input.path.to_path_buf(),
         call_spans: calls.iter().map(|call| call.execution_range).collect(),
@@ -102,32 +113,24 @@ pub(super) fn prepare_file(
     Ok(Arc::clone(stored))
 }
 
-fn matched_receiver_names(
-    calls: &[EmbeddedSqlCall],
+fn matched_syntax_names(
+    syntax: &EmbeddedSqlSyntaxNames,
     profile: &EmbeddedSqlOptions,
 ) -> (Vec<String>, Vec<String>) {
-    let mut factories = BTreeSet::new();
-    let mut types = BTreeSet::new();
-    for evidence in calls
+    let used = |name: &String| syntax.call_targets.contains(name) || syntax.type_names.contains(name);
+    let factories = profile
+        .executor_factory_names
         .iter()
-        .filter_map(|call| call.unproven_receiver_evidence.as_ref())
-    {
-        factories.extend(
-            profile
-                .executor_factory_names
-                .iter()
-                .filter(|name| evidence.factory_names.contains(*name))
-                .cloned(),
-        );
-        types.extend(
-            profile
-                .executor_type_names
-                .iter()
-                .filter(|name| evidence.type_names.contains(*name))
-                .cloned(),
-        );
-    }
-    (factories.into_iter().collect(), types.into_iter().collect())
+        .filter(|name| used(name))
+        .cloned()
+        .collect();
+    let types = profile
+        .executor_type_names
+        .iter()
+        .filter(|name| used(name))
+        .cloned()
+        .collect();
+    (factories, types)
 }
 
 /// Comment spans and helper call sites. Only the `syn` parse is reused from the Rust SQL
@@ -151,12 +154,16 @@ fn extract(
     input: &NonTsInput<'_>,
     out: &mut PreparedPostgresFacts,
 ) -> Result<Result<NonTsCalls, String>, Arc<std::io::Error>> {
-    let store_tree = |(calls, tree)| {
+    let store_tree = |(calls, tree, names): (
+        Vec<EmbeddedSqlCall>,
+        tree_sitter::Tree,
+        EmbeddedSqlSyntaxNames,
+    )| {
         if input.baseline_ratchet {
             out.ratchet_trees
                 .insert(input.path.to_path_buf(), Arc::new(tree));
         }
-        NonTsCalls::Embedded(calls)
+        NonTsCalls::Embedded(calls, names)
     };
     input.source.clone().map(|source| match input.extension {
         Some("py") => python_sql::extract(&source, input.baseline_ratchet)
@@ -180,7 +187,7 @@ fn extract(
             .as_ref()
             .map_err(Clone::clone)
             .and_then(rust_sql::parsed_calls)
-            .map(NonTsCalls::Embedded)
+            .map(|calls| NonTsCalls::Embedded(calls, EmbeddedSqlSyntaxNames::default()))
             .map_err(|error| format!("could not analyze Rust SQL: {error}")),
     })
 }

@@ -18,6 +18,7 @@ cross-rule option reference is in [`eslint-plugin`](../eslint-plugin.md#rule-opt
 | [`async-try-catch-return-await`](async-try-catch-return-await.md)         | Keep configured promise rejections inside the intended `try`/`catch`.        |
 | [`await-array-methods`](await-array-methods.md)                           | Reject awaiting synchronous array helpers.                                   |
 | [`no-inline-noop-promise-catch`](no-inline-noop-promise-catch.md)         | Reject inline Promise catch callbacks that do not handle the rejection.      |
+| [`no-fixed-string-catch-report`](no-fixed-string-catch-report.md)         | Reject catch blocks that call configured reporters with only fixed strings.  |
 | [`require-options-on-imported-call`](require-options-on-imported-call.md) | Require configured properties on imported, global, or receiver-shaped calls. |
 | [`test-no-delayed-rejects`](test-no-delayed-rejects.md)                   | Observe expected promise rejections before coordination awaits.              |
 | [`module-mock-boundary`](module-mock-boundary.md)                         | Restrict configured internal module mocks.                                   |

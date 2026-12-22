@@ -1,0 +1,49 @@
+2:forbiddenChain: Do not mutate process.env.
+3:forbiddenChain: Do not mutate process.env.
+4:forbiddenChain: Do not mutate process.env.
+6:forbiddenChain: Do not mutate process.env.
+9:forbiddenChain: Do not mutate process.env.
+10:forbiddenChain: Do not mutate process.env.
+11:forbiddenChain: Do not mutate process.env.
+12:forbiddenChain: Do not mutate process.env.
+15:forbiddenChain: Do not mutate process.env.
+16:forbiddenChain: Do not mutate process.env.
+17:forbiddenChain: Do not mutate process.env.
+18:forbiddenChain: Do not mutate process.env.
+21:forbiddenChain: Do not mutate process.env.
+22:forbiddenChain: Do not mutate process.env.
+26:forbiddenChain: Do not mutate process.env.
+27:forbiddenChain: Do not mutate process.env.
+28:forbiddenChain: Do not mutate process.env.
+29:forbiddenChain: Do not mutate process.env.
+30:forbiddenChain: Do not mutate process.env.
+31:forbiddenChain: Do not mutate process.env.
+34:forbiddenChain: Do not mutate process.env.
+37:forbiddenChain: Do not mutate process.env.
+40:forbiddenChain: Do not mutate process.env.
+45:forbiddenChain: Do not mutate process.env.
+46:forbiddenChain: Do not mutate process.env.
+47:forbiddenChain: Do not mutate process.env.
+48:forbiddenChain: Do not mutate process.env.
+50:forbiddenChain: Do not mutate process.env.
+51:forbiddenChain: Do not mutate process.env.
+52:forbiddenChain: Do not mutate process.env.
+53:forbiddenChain: Do not mutate process.env.
+54:forbiddenChain: Do not mutate process.env.
+55:forbiddenChain: Do not mutate process.env.
+56:forbiddenChain: Do not mutate process.env.
+59:forbiddenChain: Do not mutate process.env.
+60:forbiddenChain: Do not mutate process.env.
+63:forbiddenChain: Do not mutate flags.debug.
+64:unanalyzable: Cannot tell whether this member chain is `flags.debug`. Do not mutate flags.debug.
+65:forbiddenChain: Do not mutate flags.debug.
+66:unanalyzable: Cannot tell whether this member chain is `flags.debug`. Do not mutate flags.debug.
+67:forbiddenChain: Do not mutate panel.open.
+68:forbiddenChain: Do not mutate panel.open.
+69:unanalyzable: Cannot tell whether this member chain is `*.panel.open`. Do not mutate panel.open.
+74:forbiddenChain: Do not mutate process.env.
+81:forbiddenChain: Do not mutate process.env.
+90:forbiddenChain: Do not mutate process.env.
+91:forbiddenChain: Do not mutate process.env.
+95:forbiddenChain: Do not mutate cache delete.
+96:forbiddenChain: Do not mutate cache delete.

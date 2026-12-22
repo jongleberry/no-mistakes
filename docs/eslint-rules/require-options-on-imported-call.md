@@ -3,7 +3,8 @@
 ## Why
 
 Some imported APIs are only safe when a caller passes a statically visible
-options object with required keys, such as a DNS timeout or abort signal.
+options object with required keys, such as a DNS timeout or abort signal, or
+avoids conflicting sibling options in the same object literal.
 The same check can target a global with no local binding, or a terminal method whose
 receiver has a configured static shape, such as `client.responses.create`.
 Spelling-based matchers miss renamed imports, namespace members, and CommonJS

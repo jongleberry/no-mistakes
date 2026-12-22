@@ -53,6 +53,9 @@ pub(super) fn resolve_binding(
     scope: &Scope,
 ) -> Option<Binding> {
     let node = unwrap_expr(node);
+    if let Some(sql) = super::literals::extract_literal(node, source) {
+        return Some(Binding::Sql(sql));
+    }
     match node.kind() {
         "simple_identifier" | "identifier" => {
             let name = clean_ident(source.get(node.byte_range())?);

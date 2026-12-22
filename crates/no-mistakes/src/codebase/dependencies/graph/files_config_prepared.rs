@@ -15,6 +15,10 @@ pub struct PreparedGraphConfig {
 }
 
 impl PreparedGraphConfig {
+    pub(super) fn dotnet_projects(&self) -> &[crate::codebase::dotnet::DotnetConfigProject] {
+        self.options.as_ref().map_or(&[], |options| &options.dotnet_projects)
+    }
+
     #[doc(hidden)]
     pub fn disable_playwright(&mut self) {
         self.playwright_failed = true;

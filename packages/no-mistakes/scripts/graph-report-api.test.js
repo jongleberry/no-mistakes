@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { execFileSync } = require("node:child_process");
+const { execFileSync, spawnSync } = require("node:child_process");
 const { readFileSync } = require("node:fs");
 const { dirname, join } = require("node:path");
 const test = globalThis.test || require("node:test").test;
@@ -175,3 +175,82 @@ test("mounted server paths and HTTP calls agree with CLI", { skip: !compiled }, 
   assert.deepEqual({ routes: report.routes, edges: report.edges }, snapshot.mounted);
   assert.equal(report.diagnostics[0].file, "backend/routes.ts");
 });
+
+const sdk = compiled && spawnSync("dotnet", ["--version"]).status === 0;
+
+for (const scenario of ["missing SDK", "failed imports", "clean"]) {
+  test(
+    `dotnet traversal diagnostics match the CLI and stay scoped in mixed batches: ${scenario}`,
+    { skip: !compiled || (scenario !== "missing SDK" && !sdk), timeout: 60000 },
+    async () => {
+      const api = require("../index.js");
+      const cli =
+        process.env.NO_MISTAKES_TEST_CLI_PATH ||
+        join(dirname(addon), process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
+      const clean = scenario === "clean";
+      const root = join(
+        repository,
+        "test-cases/dependencies/dotnet-evaluation",
+        clean ? "clean" : "broken",
+      );
+      const source = clean ? "Ledger.cs" : "Invoice/Invoice.cs";
+      const reports = [
+        { type: "dependencies", files: [source], relationships: ["dotnet"] },
+        { type: "dependents", files: [source + "proj"], relationships: ["dotnet"] },
+      ];
+      if (!clean) {
+        reports.unshift({ type: "dependencies", files: ["bill.ts"], relationships: ["import"] });
+        reports.push({ type: "dependents", files: ["total.ts"], relationships: ["import"] });
+      }
+      const original = process.env.PATH;
+      try {
+        if (scenario === "missing SDK") process.env.PATH = "";
+        const batch = await api.analyzeProject({ root, reports, jobs: 2 });
+        for (const [index, { type, files, relationships }] of reports.entries()) {
+          const result = await api[type]({ root, files, relationships });
+          const child = spawnSync(
+            cli,
+            [
+              type,
+              "--root",
+              root,
+              ...files,
+              "--relationship",
+              ...relationships,
+              "--format",
+              "json",
+            ],
+            { encoding: "utf8" },
+          );
+          assert.equal(child.status, 0, child.stderr);
+          assert.deepEqual(result, JSON.parse(child.stdout));
+          assert.deepEqual(batch.reports[index].result, result);
+          assert.equal(result.files.length, 1);
+          const warnings = result.diagnostics;
+          if (clean || relationships[0] === "import") {
+            assert.deepEqual(warnings, []);
+            assert.doesNotMatch(child.stderr, /static project analysis/);
+            continue;
+          }
+          assert.equal(warnings.length, scenario === "missing SDK" ? 1 : 2);
+          for (const warning of warnings) {
+            assert.equal(warning.kind, "dotnet-msbuild-fallback");
+            assert.match(warning.detail, /using static project analysis/);
+            assert.ok(child.stderr.includes(warning.detail));
+          }
+          if (scenario === "missing SDK") {
+            assert.match(warnings[0].detail, /executable unavailable.*Invoice.*Receipt/);
+          } else {
+            for (const [i, name] of ["Invoice", "Receipt"].entries()) {
+              assert.equal(warnings[i].file.replaceAll("\\", "/"), `${name}/${name}.csproj`);
+              assert.ok(warnings[i].detail.includes(`${name}.props`));
+            }
+          }
+        }
+      } finally {
+        if (original === undefined) delete process.env.PATH;
+        else process.env.PATH = original;
+      }
+    },
+  );
+}

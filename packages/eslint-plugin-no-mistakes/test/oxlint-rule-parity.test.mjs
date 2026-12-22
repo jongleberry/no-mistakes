@@ -26,6 +26,7 @@ const expectedLine = {
   "no-comment-phrases": 1,
   "no-consecutive-unbatched-reads": 5,
   "no-delete-property": 1,
+  "no-fixed-string-catch-report": 16,
   "no-global-fetch-outside-helper": 1,
   "no-import-only-test-files": 1,
   "no-inline-noop-promise-catch": 1,

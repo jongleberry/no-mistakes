@@ -10,6 +10,7 @@ const {
   invocationOf,
 } = require("./forbidden-member-chains-match");
 const { destructureVisitors } = require("./forbidden-member-chains-destructure");
+const { mutationVisitors } = require("./forbidden-member-chains-mutations");
 
 module.exports = {
   meta: {
@@ -50,15 +51,30 @@ module.exports = {
         data: { path: chain.path, message: chain.message },
       });
     };
+    const allChains = compiled.filter((chain) => chain.mode !== "mutation");
+    const mutationChains = compiled.filter((chain) => chain.mode === "mutation");
     return {
-      MemberExpression(node) {
-        for (const chain of compiled) {
-          const kind = disposition(info(node), chain);
-          if (!kind || hasMatchingAncestor(node, chain, info, kind)) continue;
-          report(invocationOf(node) || node, chain, kind);
-        }
-      },
-      ...destructureVisitors({ compiled, context, suppressed, info, resolveName }),
+      ...(allChains.length > 0
+        ? {
+            MemberExpression(node) {
+              for (const chain of allChains) {
+                const kind = disposition(info(node), chain);
+                if (!kind || hasMatchingAncestor(node, chain, info, kind)) continue;
+                report(invocationOf(node) || node, chain, kind);
+              }
+            },
+            ...destructureVisitors({
+              compiled: allChains,
+              context,
+              suppressed,
+              info,
+              resolveName,
+            }),
+          }
+        : {}),
+      ...(mutationChains.length > 0
+        ? mutationVisitors({ chains: mutationChains, context, suppressed, info, resolveName })
+        : {}),
     };
   },
 };

@@ -74,6 +74,13 @@ describe(`${id} schema`, () => {
       () => check("named.mjs", { chains, notAnOption: true }),
       /notAnOption|additional properties|schema/i,
     );
+    assert.throws(
+      () =>
+        check("named.mjs", {
+          chains: [{ path: "records.entry", mode: "write", message: entry }],
+        }),
+      /equal to one of the allowed values|enum|schema/i,
+    );
     assert.deepEqual(lineMessages(check("named.mjs", { chains })), [
       [1, entry],
       [3, entry],

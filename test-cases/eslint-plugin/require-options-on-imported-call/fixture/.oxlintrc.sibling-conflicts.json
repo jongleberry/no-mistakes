@@ -1,0 +1,105 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": { "correctness": "off" },
+  "rules": {
+    "no-mistakes/require-options-on-imported-call": [
+      "error",
+      {
+        "targets": [
+          {
+            "sourceSpecifierPatterns": ["@fixture/jobs"],
+            "calleeNamePatterns": ["enqueue"],
+            "optionsPosition": 1,
+            "forbiddenSiblingOptions": [
+              {
+                "objectPath": "deduplication",
+                "whenProperty": "mode",
+                "whenValue": "debounce",
+                "forbidProperty": "ttl"
+              },
+              {
+                "objectPath": ["job", "deduplication"],
+                "whenProperty": "mode",
+                "whenValue": "debounce",
+                "forbidProperty": "ttl"
+              },
+              {
+                "whenProperty": "mode",
+                "whenValue": "debounce",
+                "forbidProperty": "ttl"
+              },
+              {
+                "whenProperty": "mode",
+                "whenValue": "debounce",
+                "forbidProperty": "priority",
+                "message": "Do not set priority in debounce mode."
+              },
+              {
+                "whenProperty": "version",
+                "whenValue": 2,
+                "forbidProperty": "legacyFlag"
+              },
+              {
+                "whenProperty": "offset",
+                "whenValue": -1,
+                "forbidProperty": "cursor"
+              },
+              {
+                "whenProperty": "sync",
+                "whenValue": true,
+                "forbidProperty": "callbackUrl"
+              },
+              {
+                "whenProperty": "parentId",
+                "whenValue": null,
+                "forbidProperty": "inherited"
+              }
+            ]
+          },
+          {
+            "sourceSpecifierPatterns": ["@fixture/jobs"],
+            "calleeNamePatterns": ["submitWithReq"],
+            "optionsPosition": 1,
+            "requiredProperties": ["name"],
+            "forbiddenSiblingOptions": [
+              {
+                "objectPath": "deduplication",
+                "whenProperty": "mode",
+                "whenValue": "debounce",
+                "forbidProperty": "ttl"
+              }
+            ]
+          },
+          {
+            "globalNamePatterns": ["dispatchGlobal"],
+            "optionsPosition": 1,
+            "forbiddenSiblingOptions": [
+              {
+                "whenProperty": "mode",
+                "whenValue": "debounce",
+                "forbidProperty": "ttl"
+              }
+            ]
+          },
+          {
+            "receiverPatterns": ["client.jobs"],
+            "calleeNamePatterns": ["create"],
+            "optionsPosition": 1,
+            "forbiddenSiblingOptions": [
+              {
+                "whenProperty": "mode",
+                "whenValue": "debounce",
+                "forbidProperty": "ttl"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

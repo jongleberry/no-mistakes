@@ -112,6 +112,7 @@ function disposition(info, chain) {
     if (!fromRoot || start !== 0) return null;
   } else if (start === 0 && fromRoot) return null;
   let hole = false;
+  let matchedNamed = false;
   for (let index = 0; index < chain.parts.length; index += 1) {
     const segment = info.segments[start + index];
     const part = chain.parts[index];
@@ -122,8 +123,11 @@ function disposition(info, chain) {
       continue;
     }
     if (segment !== part) return null;
+    matchedNamed = true;
   }
-  return hole ? "unanalyzable" : "match";
+  if (!hole) return "match";
+  if (chain.wildcard && !matchedNamed) return null;
+  return "unanalyzable";
 }
 
 function surface(node) {

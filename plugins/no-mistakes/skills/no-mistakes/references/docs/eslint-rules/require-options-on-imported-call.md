@@ -93,7 +93,32 @@ client.chat.responses.create({ signal });
     Each group also sets:
   - `optionsPosition`: one-based argument index of the options object.
   - `requiredProperties`: property names that must be statically present with a
-    value that is not definitely `undefined`.
+    value that is not definitely `undefined`. Required unless
+    `forbiddenSiblingOptions` is configured.
+  - `forbiddenSiblingOptions`: opt-in list of mutually incompatible sibling
+    options in the same object literal (either at the root of the options object
+    or under a nested static `objectPath`). Each entry has:
+    - optional `objectPath`: dotted string or array of up to 16 property names
+      selecting a nested object literal (e.g. `"deduplication"` or
+      `["job", "deduplication"]`). Empty segments and paths longer than 16
+      segments fail at config load.
+    - `whenProperty`: sibling property name whose value triggers the conflict.
+    - `whenValue`: exact `string | number | boolean | null` value compared
+      strictly (`===`, no coercion). Resolved from literals, expression-free
+      templates, unary `+`/`-` numeric literals, transparent TypeScript
+      wrappers, and immutable single-definition `const` bindings.
+    - `forbidProperty`: distinct sibling property name that must not be
+      statically present with a non-definitely-`undefined` value (accessors and
+      methods count as present). Setting `whenProperty === forbidProperty` fails
+      at config load.
+    - optional `message`: custom report text for this conflict. When omitted, a
+      target or top-level `message` is used only if `requiredProperties` is not
+      set on the target; otherwise the default `forbiddenSiblingOption` message
+      is reported.
+    Keys are read left to right; a spread or dynamic computed key clears
+    earlier properties (so keys written *after* it remain checked, while keys
+    written *before* it stay unproven). A target must specify at least one of
+    `requiredProperties` or `forbiddenSiblingOptions`.
   - optional `propertyMatch`: `"any"` (default) or `"all"`.
   - optional `message`: replaces the report text for that target.
   - optional `allowedValueCallees`: opt-in value validation. Maps a property

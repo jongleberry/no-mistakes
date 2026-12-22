@@ -78,6 +78,7 @@ pub(super) fn project(
     let resolver = WorkspaceFallbackResolver::new(&scoped, &workspace, &visible);
     let support_plan = CheckFactPlan {
         playwright_fixture_support: true,
+        postgres_importer_evidence: plan.needs_sql_importers(),
         ..CheckFactPlan::default()
     };
     let mut lookup = ExportLookup::new(&resolver, &visible);
@@ -129,5 +130,10 @@ pub(super) fn project(
         wave = next;
     }
     let relationships = lookup.finalize();
+    if plan.needs_sql_importers() {
+        for (path, helper) in support {
+            facts.insert(path, helper);
+        }
+    }
     projection::apply(root, facts, spec_files(), pending, &lookup, &relationships);
 }

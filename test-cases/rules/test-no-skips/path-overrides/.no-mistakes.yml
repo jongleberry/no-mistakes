@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: test-no-skips
+    scope: repository
+    include:
+      - src/regular.rs
+      - src/regular/inner/leaf.rs
+      - src/custom/entry.rs
+      - src/custom/nested/next.rs
+      - src/folder/mod.rs
+      - src/orphan.rs

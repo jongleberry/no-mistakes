@@ -18,6 +18,8 @@ mod text_builder_tests;
 #[cfg(test)]
 mod text_composition_tests;
 #[cfg(test)]
+mod text_format_opaque_tests;
+#[cfg(test)]
 mod text_format_tests;
 
 pub fn supports(path: &Path, profile: &EmbeddedSqlOptions) -> bool {

@@ -26,7 +26,8 @@ meaning even when the filename differs from the module name.
 A file mounted by multiple Cargo targets can inherit different aliases in
 each, even across packages. A skip proven in any target appears once. If a
 broken target or intermediate module hides the enclosing scope, the selected
-file is incomplete only when an attribute needs that scope. Independently
+file is incomplete only when an attribute needs that scope. A child module
+that cannot be read or parsed also makes its parent incomplete. Independently
 recognized tests still produce findings.
 
 ## What it catches

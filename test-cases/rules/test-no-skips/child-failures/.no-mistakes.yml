@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: test-no-skips
+    scope: repository
+    include:
+      - unreadable.rs
+      - syntax.rs
+      - clean_unreadable.rs
+      - clean_syntax.rs

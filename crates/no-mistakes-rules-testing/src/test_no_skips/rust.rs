@@ -58,7 +58,9 @@ pub(super) fn scan(
     let facts =
         parse_file_facts(source).map_err(|err| format!("failed to parse Rust file: {err}"))?;
     let kind = RustModuleRootKind::Standalone;
-    scan_facts(display, path, &facts, kind, &mut |_| None)
+    let mut gap = None;
+    let findings = scan_facts(display, path, &facts, kind, &mut |_| None, &mut gap);
+    gap.map_or(Ok(findings), Err)
 }
 
 pub(super) fn scan_facts(
@@ -67,11 +69,10 @@ pub(super) fn scan_facts(
     facts: &RustFileFacts,
     root_kind: RustModuleRootKind,
     load_facts: RustModuleFactsLoader<'_>,
-) -> Result<Vec<(AllowKind, RuleFinding)>, String> {
+    gap: &mut Option<String>,
+) -> Vec<(AllowKind, RuleFinding)> {
     let index = ModuleUseIndex::build(path, &facts.module, root_kind, load_facts);
-    let mut gap = None;
-    let findings = scan_in_modules(display, facts, &[(&index, &[])], &mut gap)?;
-    gap.map_or(Ok(findings), Err)
+    scan_in_modules(display, facts, &[(&index, &[])], gap)
 }
 
 pub(super) fn scan_in_modules(
@@ -79,14 +80,14 @@ pub(super) fn scan_in_modules(
     facts: &RustFileFacts,
     modules: &[(&ModuleUseIndex, &[ModuleStep])],
     gap: &mut Option<String>,
-) -> Result<Vec<(AllowKind, RuleFinding)>, String> {
+) -> Vec<(AllowKind, RuleFinding)> {
     for (index, prefix) in modules {
         if let Some((_, error)) = index
             .failures
             .iter()
             .find(|(path, _)| path.starts_with(prefix))
         {
-            return Err(error.clone());
+            gap.get_or_insert_with(|| error.clone());
         }
     }
     let mut out = Vec::new();
@@ -114,7 +115,7 @@ pub(super) fn scan_in_modules(
             gap.get_or_insert_with(|| reason.into_message());
         }
     }
-    Ok(out)
+    out
 }
 
 fn collect_fn_facts(items: &[Item], current_mod: &[ModuleStep], out: &mut Vec<RustFnFacts>) {

@@ -31,8 +31,10 @@ test("preserves the command's output and exit status", () => {
   assert.match(result.stdout, /\[resources\] peak-lower-bound peak_used_mib=\d+ peak_top_rss_mib=\d+ samples=\d+/);
 });
 
-test("samples while the command runs", { timeout: 15000 }, async () => {
+test("samples while the command runs", { timeout: 15000 }, async (t) => {
   const keepRunning = mkdtempSync(path.join(tmpdir(), "resource-samples-"));
+  const stopCommand = () => rmSync(keepRunning, { recursive: true, force: true });
+  t.signal.addEventListener("abort", stopCommand);
   const command = ["bash", "-c", 'while [ -d "$1" ]; do sleep 0.05; done', "_", keepRunning];
   const child = spawn("bash", [script, ...command], { env, stdio: ["ignore", "pipe", "inherit"] });
   try {
@@ -41,7 +43,7 @@ test("samples while the command runs", { timeout: 15000 }, async () => {
     child.stdout.on("data", (chunk) => {
       stdout += chunk;
       if (/\[resources\] \S+ running /.test(stdout)) {
-        rmSync(keepRunning, { recursive: true, force: true });
+        stopCommand();
       }
     });
 
@@ -50,7 +52,7 @@ test("samples while the command runs", { timeout: 15000 }, async () => {
     assert.equal(status, 0);
     assert.match(stdout, /\[resources\] \S+ running [\s\S]*\[resources\] \S+ exit-0 /);
   } finally {
-    rmSync(keepRunning, { recursive: true, force: true });
+    stopCommand();
   }
 });
 

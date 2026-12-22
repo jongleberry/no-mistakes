@@ -14,9 +14,7 @@ export function staleKnownRecallFailures(failures, known) {
   return known.filter((entry) => !failures.includes(entry));
 }
 
-export const knownRecallFailures = new Map([
-  ["require-options-on-imported-call", ["Disallowed ts hits=0 ids="]],
-]);
+export const knownRecallFailures = new Map();
 
 const FENCE = /```([A-Za-z0-9_-]*)[^\n]*\n([\s\S]*?)```/g;
 const SOURCE_LANGS = new Set(["js", "jsx", "ts", "tsx", "mjs", "cjs", "mts", "cts"]);

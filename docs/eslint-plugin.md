@@ -112,9 +112,14 @@ and `calleeNamePatterns?: string[]`.
 at least one of `requiredProperties: string[]` or `forbiddenSiblingOptions`, and
 one selector kind. Imported targets set
 `sourceSpecifierPatterns: string[]` and `calleeNamePatterns: string[]`. Global
-targets set `globalNamePatterns: string[]`. Receiver-shaped targets set
-`calleeNamePatterns` and `receiverPatterns: string[]` (`*` is one dotted
-segment, `**` any prefix). A pattern that starts with `/` is a wrapped regex
+targets set `globalNamePatterns: string[]`. Local targets set
+`localNamePatterns: string[]` (matches parameter bindings and names
+destructured from a parameter, never imports or globals). Receiver-shaped
+targets set `calleeNamePatterns` and `receiverPatterns: string[]` (`*` is one
+dotted segment, `**` is any prefix; a `**` glob with a named suffix such as
+`**.responses` also matches when rooted at a call result, an awaited call,
+`this`, or a property of one of them). A pattern that starts with `/` is a
+wrapped regex
 and cannot contain an unescaped `/` (`/^@acme\/http$/` is valid;
 `/^@acme/http$/` and `/abs/**` are rejected). Optional
 `propertyMatch?: "any" | "all"` defaults to `"any"`. Optional

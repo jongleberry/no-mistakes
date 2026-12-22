@@ -139,6 +139,7 @@ export interface ForbiddenSiblingOption {
 export interface RequireOptionsOnImportedCallTarget {
   sourceSpecifierPatterns?: string[];
   globalNamePatterns?: string[];
+  localNamePatterns?: string[];
   receiverPatterns?: string[];
   calleeNamePatterns?: string[];
   optionsPosition: number;

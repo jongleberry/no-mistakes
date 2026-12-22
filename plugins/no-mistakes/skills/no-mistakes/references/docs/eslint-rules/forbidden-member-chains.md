@@ -28,6 +28,11 @@ other.panel[method];
 declare const unbound: string;
 other.panel[unbound];
 const { [unbound]: opened } = other.panel;
+```
+
+With `mode: "mutation"` configured on `process.env`:
+
+```ts
 process.env.MODE = "test";
 delete process.env.MODE;
 Object.assign(process.env, { MODE: "test" });
@@ -48,6 +53,12 @@ function f(records) {
   return records.entries;
 }
 <Panel.Open />;
+```
+
+With `mode: "mutation"` configured on `process.env`, reads remain allowed (under
+the default `mode: "all"`, `process.env` reads are disallowed):
+
+```ts
 process.env.MODE;
 const { MODE } = process.env;
 ```

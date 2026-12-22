@@ -210,4 +210,33 @@ describe(RULE, () => {
       invalid.map((m) => [m.line, m.message]),
     );
   });
+
+  it("reports write-only overwrites of the caught error binding across ESLint and Oxlint (#8521)", async () => {
+    const valid = lint(
+      readFixture("overwritten-valid.ts"),
+      { [`no-mistakes/${RULE}`]: ["error", ruleOptions] },
+      resolve(fixtureRoot, "overwritten-valid.ts"),
+    );
+    assert.deepEqual(valid, []);
+
+    const invalid = lint(
+      readFixture("overwritten-invalid.ts"),
+      { [`no-mistakes/${RULE}`]: ["error", ruleOptions] },
+      resolve(fixtureRoot, "overwritten-invalid.ts"),
+    );
+    assert.ok(invalid.length > 0);
+    await expect(
+      invalid.map((m) => `${m.line}:${m.messageId}: ${m.message}`).join("\n") + "\n",
+    ).toMatchFileSnapshot("snapshots/no-fixed-string-catch-report-overwritten.snap");
+
+    const oxlint = runOxlint(["overwritten-invalid.ts", "overwritten-valid.ts"]);
+    assert.deepEqual(
+      oxlint.get("overwritten-valid.ts").map((d) => [d.labels?.[0]?.span?.line, d.message]),
+      [],
+    );
+    assert.deepEqual(
+      oxlint.get("overwritten-invalid.ts").map((d) => [d.labels?.[0]?.span?.line, d.message]),
+      invalid.map((m) => [m.line, m.message]),
+    );
+  });
 });

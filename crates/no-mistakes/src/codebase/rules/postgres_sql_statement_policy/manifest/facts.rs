@@ -1,7 +1,9 @@
 use super::derive_support::{const_init, ConstInit};
 use super::mutation::propagated_names;
+use super::object_values::ObjectValuesCall;
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    BindingPattern, Declaration, ImportDeclarationSpecifier, Program, Statement,
+    BindingPattern, Declaration, Expression, ImportDeclarationSpecifier, Program, Statement,
     VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_semantic::SemanticBuilder;
@@ -11,6 +13,7 @@ use std::collections::{HashMap, HashSet};
 pub(super) enum Item {
     Literal(String),
     Spread(String),
+    ObjectValuesFlat(ObjectValuesCall),
 }
 
 pub(super) enum Export {
@@ -24,6 +27,7 @@ pub(super) struct Facts {
     /// `const` bindings; `Invalid` when the initializer is not a closed array.
     pub consts: HashMap<String, ConstInit>,
     pub mutated: HashSet<String>,
+    pub mutated_globals: HashSet<String>,
     /// Local name to (specifier, imported name).
     pub imports: HashMap<String, (String, String)>,
     pub exports: HashMap<String, Export>,
@@ -35,6 +39,7 @@ pub(super) fn extract(program: &Program<'_>) -> Facts {
     let mutations = propagated_names(program, scoping);
     let mut facts = Facts {
         mutated: mutations.mutated,
+        mutated_globals: mutations.mutated_globals,
         ..Facts::default()
     };
     for statement in &program.body {
@@ -61,8 +66,8 @@ pub(super) fn extract(program: &Program<'_>) -> Facts {
                 }
             }
             Statement::ExportDefaultDeclaration(export) => {
-                if let oxc_ast::ast::ExportDefaultDeclarationKind::Identifier(id) =
-                    &export.declaration
+                if let Some(Expression::Identifier(id)) =
+                    export.declaration.as_expression().map(unwrap_ts_wrappers)
                 {
                     facts
                         .exports

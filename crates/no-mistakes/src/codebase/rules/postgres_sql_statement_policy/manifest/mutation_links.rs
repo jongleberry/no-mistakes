@@ -52,6 +52,10 @@ impl Links {
             }
             return;
         }
+        if let (BindingPattern::ObjectPattern(pattern), Some(expr)) = (&decl.id, &decl.init) {
+            self.record_object_pattern(pattern, expr, scope);
+            return;
+        }
         let (BindingPattern::BindingIdentifier(id), Some(expr)) = (&decl.id, &decl.init) else {
             return;
         };

@@ -1,0 +1,14 @@
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    include: ["unknown.ts"]
+    exclude: ["unknown.ts"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      bannedStatements: []
+      planEvidence:
+        shapes: [distinct]
+        scenarioManifests:
+          - file: import-relative.mts
+            binding: SCENARIO_MANIFEST

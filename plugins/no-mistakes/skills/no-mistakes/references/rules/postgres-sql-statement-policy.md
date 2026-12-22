@@ -688,13 +688,20 @@ An unresolved spread reports the binding and file as a configuration error.
 binding in the chain. `export const NAME = [...]` and a same-file `const`
 re-exported with `export { NAME }` are fine. The allowed ids are the union of
 every listed array. Compose domain manifests from leaf arrays with
-`[...LEAF_IDS, "own-id"]` or a pure derivation. Do not point at
-`Object.values(...).flat()`, another unsupported call, a member access, a
-`let` or parameter binding, an import that does not resolve, or a re-export
-from another module (point at the module that declares the array). A cycle
+`[...LEAF_IDS, "own-id"]`, a pure derivation, or `Object.values(SHARDS).flat()`
+(or `.flat(1)`, standalone or spread into an array) when `Object` is the real
+global and `SHARDS` is a static object (or exported alias, local or imported,
+with optional `as const` or `satisfies`) whose property values are static
+arrays of string literals or names of static string arrays. Do not point
+`binding` directly at an object, at `Object.values(SHARDS)` without `.flat()`,
+at `.flat(...)` with an argument other than `1`, at a shadowed or modified
+`Object`/`Array`, at an object with computed keys, spreads, accessors, methods,
+or non-static values, at another unsupported call, a member access, a `let` or
+parameter binding, an import that does not resolve, or a re-export from another
+module (point at the module that declares the array or object). A cycle
 between bindings is also an error. A later assignment, delete, or mutating
-call on any array in the chain, such as `IDS[0] = "new"` or `IDS.push("new")`,
-is the same incomplete result. This includes a nested row-field write or
+call on any array or object in the chain, such as `IDS[0] = "new"`,
+`IDS.push("new")`, or `SHARDS.feeds.push("new")`, is the same incomplete result. This includes a nested row-field write or
 delete, a nested mutating call, passing a mutable row or array to another function,
 a computed mutating member, a computed member whose name cannot be determined
 statically, a type-wrapped receiver, and a type-wrapped mutating member callee

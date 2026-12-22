@@ -25,18 +25,13 @@ pub(super) fn propagated_names(program: &Program<'_>, scoping: &Scoping) -> Muta
     scan(program, scoping, true)
 }
 
-/// Module-scope names that are assigned to, or mutated through a member write
-/// or an array-mutating call, anywhere in the module: export declarations,
-/// initializers, nested blocks, conditionals, loops and function bodies.
-/// Whether such code runs is undecidable, so any occurrence disqualifies the
-/// binding. A parameter or block-local variable that only shares the spelling
-/// of a module binding is a different symbol and does not count. A module
-/// binding, or part of one, passed as a call argument does count, because the
-/// callee may mutate it. `shared` is the subset whose write can reach values
-/// shared with an array this binding was copied or derived from.
+/// Module-scope names written, mutated, or passed to a callee anywhere in the
+/// module. Shadowed local bindings do not count. `shared` is the subset whose
+/// write can reach values shared with an array this binding was copied from.
 #[derive(Default)]
 pub(super) struct Mutations {
     pub mutated: HashSet<String>,
+    pub mutated_globals: HashSet<String>,
     pub shared: HashSet<String>,
 }
 
@@ -53,6 +48,7 @@ fn scan(program: &Program<'_>, scoping: &Scoping, propagate: bool) -> Mutations 
         mutations: Mutations::default(),
         row_params: HashMap::new(),
         array_params: HashMap::new(),
+        safe_object_values: super::object_values_spans::safe_object_values_spans(program, scoping),
     };
     scan.visit_program(program);
     if propagate {
@@ -66,11 +62,9 @@ struct Scan<'s> {
     mutations: Mutations,
     links: links::Links,
     copied: HashMap<SymbolId, u32>,
-    // Parameter provenance survives transformations independently of shape.
     row_params: HashMap<SymbolId, SymbolId>,
-    /// The module binding behind each callback array parameter, which is the
-    /// receiver array itself, so writes use the receiver's own depth rule.
     array_params: HashMap<SymbolId, SymbolId>,
+    safe_object_values: HashSet<u32>,
 }
 
 impl Scan<'_> {
@@ -80,6 +74,9 @@ impl Scan<'_> {
         };
         let reference = self.scoping.get_reference(identifier.reference_id());
         let Some(symbol) = reference.symbol_id() else {
+            if matches!(identifier.name.as_str(), "Object" | "Array") {
+                self.mutations.mutated_globals.insert(identifier.name.to_string());
+            }
             return;
         };
         if !shared || depth > 0 {
@@ -176,11 +173,10 @@ impl<'a> Visit<'a> for Scan<'_> {
         let shared = receiver.is_some_and(|(_, depth)| depth > 0);
         self.note(receiver.map(|(id, depth)| (id, depth + 1)), shared);
         self.note_row_params(call);
-        // A callee can mutate a row or array it is handed, and tracing it is
-        // out of scope, so part of a module binding passed as an argument is
-        // not provably static. Even the root array carries its rows with it.
-        for argument in &call.arguments {
-            self.escape(argument);
+        if !self.safe_object_values.contains(&call.span.start) {
+            for argument in &call.arguments {
+                self.escape(argument);
+            }
         }
         oxc_ast_visit::walk::walk_call_expression(self, call);
     }

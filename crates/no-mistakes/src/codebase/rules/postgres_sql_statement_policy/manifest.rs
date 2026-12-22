@@ -11,6 +11,10 @@ mod facts;
 mod load_kind;
 mod loader;
 mod mutation;
+mod object_values;
+mod object_values_spans;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod object_values_tests;
 
 /// Bindings a module writes to, mutates, or hands to a callee, imports included.
 pub(crate) fn mutated_bindings(

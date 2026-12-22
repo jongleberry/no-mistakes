@@ -402,14 +402,12 @@ mod cli_check_rules_test_no_live_repository_scan_issue_3355;
 #[path = "cli_check_rules_test_no_live_repository_scan_test_origins.rs"]
 mod cli_check_rules_test_no_live_repository_scan_test_origins;
 
-#[path = "cli_check_rules_test_no_live_repository_scan_issue_3354.rs"]
-mod cli_check_rules_test_no_live_repository_scan_issue_3354;
-
-#[path = "cli_check_rules_test_no_live_repository_scan_rust.rs"]
-mod cli_check_rules_test_no_live_repository_scan_rust;
-
 #[path = "cli_check_queue_waits.rs"]
 mod cli_check_queue_waits;
+#[path = "cli_check_rules_test_no_live_repository_scan_issue_3354.rs"]
+mod cli_check_rules_test_no_live_repository_scan_issue_3354;
+#[path = "cli_check_rules_test_no_live_repository_scan_rust.rs"]
+mod cli_check_rules_test_no_live_repository_scan_rust;
 
 #[path = "cli_check_queue_wait_wrappers.rs"]
 mod cli_check_queue_wait_wrappers;
@@ -494,6 +492,8 @@ mod cli_check_selectors;
 mod cli_dynamodb_access_safety_snapshot;
 #[path = "cli_dynamodb_budgets_snapshot.rs"]
 mod cli_dynamodb_budgets_snapshot;
+#[path = "cli_dynamodb_local_clients.rs"]
+mod cli_dynamodb_local_clients;
 
 #[path = "cli_go_workspace.rs"]
 mod cli_go_workspace;

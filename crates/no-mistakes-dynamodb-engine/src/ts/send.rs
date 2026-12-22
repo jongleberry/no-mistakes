@@ -1,8 +1,10 @@
-use super::imports::{is_client_symbol, map_command_symbol, TsDynamoImports};
+use super::imports::{map_command_symbol, TsDynamoImports};
 use super::literals::{line_for_offset, unwrap_ast};
+use super::local_clients::{is_direct_client_init, ClientSlot, ClientValue};
 use super::member_callee_path;
 use super::visit::TsCollector;
 use oxc_ast::ast::{CallExpression, Expression, ImportDeclaration, ImportDeclarationSpecifier};
+use rustc_hash::FxHashMap;
 
 impl TsDynamoImports {
     pub(super) fn collect_candidates(&mut self, decl: &ImportDeclaration<'_>) {
@@ -29,26 +31,14 @@ impl TsDynamoImports {
             }
         }
     }
-
-    fn client_class(&self, expr: &Expression<'_>) -> bool {
-        match expr {
-            Expression::Identifier(id) => self.client_classes.contains(id.name.as_str()),
-            Expression::StaticMemberExpression(m) => {
-                matches!(&m.object, Expression::Identifier(id) if self.namespaces.contains(id.name.as_str()))
-                    && is_client_symbol(m.property.name.as_str())
-            }
-            _ => false,
-        }
-    }
 }
 
-pub(super) fn is_client_init(expr: &Expression<'_>, imports: &TsDynamoImports) -> bool {
-    match unwrap_ast(expr) {
-        Expression::NewExpression(new) => imports.client_class(&new.callee),
-        Expression::CallExpression(call) => matches!(&call.callee,
-            Expression::StaticMemberExpression(m) if m.property.name == "from" && imports.client_class(&m.object)),
-        _ => false,
-    }
+pub(super) fn is_client_init(
+    expr: &Expression<'_>,
+    imports: &TsDynamoImports,
+    bindings: &FxHashMap<u32, u32>,
+) -> bool {
+    is_direct_client_init(expr, imports, bindings)
 }
 
 impl<'a> TsCollector<'a> {
@@ -90,9 +80,10 @@ impl<'a> TsCollector<'a> {
             .chain(params.rest.iter().map(|rest| &rest.rest.argument));
         for id in patterns.flat_map(|pattern| pattern.get_binding_identifiers()) {
             let name = id.name.as_str().to_owned();
+            let bid = self.local_clients.binding_id(id.span.start);
             self.bind_local_const(name.clone(), super::literals::StaticExpr::Dynamic);
             self.bind_command_var(name.clone(), Vec::new());
-            self.bind_client_var(name, false);
+            self.bind_client_var(name, ClientSlot::unrelated().with_binding(bid));
         }
         for (position, param) in params.items.iter().enumerate() {
             let BindingPattern::BindingIdentifier(id) = &param.pattern else {
@@ -106,7 +97,11 @@ impl<'a> TsCollector<'a> {
             if matches!(&reference.type_name, TSTypeName::IdentifierReference(name)
                 if self.imports.client_classes.contains(name.name.as_str()))
             {
-                self.bind_client_var(id.name.to_string(), true);
+                let bid = self.local_clients.binding_id(id.span.start);
+                self.bind_client_var(
+                    id.name.to_string(),
+                    ClientSlot::sdk_client().with_binding(bid),
+                );
                 // Inferred wrappers interpret argument zero as request input.
                 // An injected SDK client cannot supply that input.
                 if named && position == 0 {
@@ -142,17 +137,22 @@ impl<'a> TsCollector<'a> {
         &mut self,
         call: &CallExpression<'a>,
         receiver: &Expression<'a>,
+        optional: bool,
     ) -> bool {
-        let receiver = unwrap_ast(receiver);
-        let wrapper = member_callee_path(receiver)
+        let slot = self.eval_client_expr(receiver);
+        let raw_receiver = unwrap_ast(receiver);
+        let direct_wrapper = member_callee_path(raw_receiver)
             .filter(|name| self.imports.custom_wrappers.contains(name))
             .or_else(|| {
                 member_callee_path(&call.callee)
                     .filter(|name| self.imports.custom_wrappers.contains(name))
             });
-        let trusted = wrapper.is_some()
-            || is_client_init(receiver, &self.imports)
-            || matches!(receiver, Expression::Identifier(id) if self.lookup_client_var(id.name.as_str()));
+        let trusted_slot = slot.state == ClientValue::Client
+            || (slot.state == ClientValue::MaybeClient && optional);
+        let wrapper = direct_wrapper.or_else(|| trusted_slot.then_some(slot.wrapper).flatten());
+        let trusted = wrapper.is_some() || trusted_slot;
+        let unproven_receiver =
+            !trusted && matches!(slot.state, ClientValue::MaybeClient | ClientValue::Unproven);
         let arg = call.arguments.first().and_then(|a| a.as_expression());
         // A known metadata request has no item-access policy. Leave its
         // nested arguments to the normal visitor.
@@ -162,11 +162,11 @@ impl<'a> TsCollector<'a> {
         if trusted && arg.is_some_and(|arg| self.record_command_arg(call, arg, wrapper)) {
             return true;
         }
-        if trusted || arg.is_some_and(|arg| self.command_candidate(arg)) {
+        if trusted || unproven_receiver || arg.is_some_and(|arg| self.command_candidate(arg)) {
             self.unresolved_send_lines
                 .push(line_for_offset(self.source, call.span.start as usize));
         } else if let Some(arg) = arg {
-            self.record_factory_pair(call, receiver, arg);
+            self.record_factory_pair(call, raw_receiver, arg);
         }
         false
     }

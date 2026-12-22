@@ -135,14 +135,20 @@ fn parse_with_visible(raw: &str, source: &str, visible: Option<&[&str]>) -> Conf
     use crate::codebase::ts_resolver::{ScopedImportResolver, TsConfig, TsConfigCatalog};
     use crate::integration_tests::types::Framework;
     let root = Path::new("/repo");
+    let fixture_path = |rel: &str| {
+        no_mistakes_invocation::RepoPath::parse(rel)
+            .unwrap()
+            .to_os_path(root)
+    };
     let files = visible.map(|items| {
         items
             .iter()
-            .map(|rel| root.join(rel))
+            .copied()
+            .map(fixture_path)
             .collect::<crate::fx::PathSet>()
     });
     let empty = crate::fx::PathSet::default();
-    let path = root.join(raw);
+    let path = fixture_path(raw);
     let tsconfig = TsConfig {
         dir: root.to_path_buf(),
         paths: Vec::new(),

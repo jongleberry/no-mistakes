@@ -47,7 +47,7 @@ pub(in crate::codebase::dotnet) fn parse_project(
         }
     };
     let label = crate::codebase::ts_source::relative_slash_path(&root, &project_path);
-    let evaluate = || evaluate_project_with_program(&project_path, &label, "dotnet", sources);
+    let evaluate = || evaluate_project_with_program(&project_path, &label, "dotnet");
     let evaluated = match sources {
         Some(store) => store.msbuild_project(&project_path, evaluate),
         None => evaluate(),

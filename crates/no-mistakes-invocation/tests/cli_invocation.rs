@@ -306,7 +306,7 @@ fn millisecond_invocation_budget_stops_blocked_config_loading() {
 }
 
 #[cfg(unix)]
-fn msbuild_report(mode: &str) -> serde_json::Value {
+fn msbuild_report(mode: &str) -> (i32, serde_json::Value) {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let project = root.join("test-cases/rules/forbidden-dependencies/fixture/dotnet-nuget");
     let temp = tempfile::tempdir().unwrap();
@@ -321,16 +321,17 @@ fn msbuild_report(mode: &str) -> serde_json::Value {
         .args(["--timeout", "4", "--jobs", "1", "--format", "json"])
         .output()
         .unwrap();
-    let expected = i32::from(mode == "running");
-    assert_eq!(output.status.code(), Some(expected), "{}", stderr(&output));
     assert_eq!(std::fs::read_to_string(log).unwrap(), "msbuild\n");
-    serde_json::from_slice(&output.stdout).unwrap()
+    let report = serde_json::from_slice(&output.stdout)
+        .unwrap_or_else(|error| panic!("{error}: {}", stderr(&output)));
+    (output.status.code().unwrap(), report)
 }
 
 #[cfg(unix)]
 #[test]
 fn exited_msbuild_keeps_evaluated_items_despite_inherited_output() {
-    let report = msbuild_report("exited");
+    let (code, report) = msbuild_report("exited");
+    assert_eq!(code, 0);
     assert_eq!(report["rules"], serde_json::json!([]));
     assert_eq!(report["warnings"], serde_json::json!([]));
     assert!(report.get("incomplete").is_none());
@@ -338,18 +339,15 @@ fn exited_msbuild_keeps_evaluated_items_despite_inherited_output() {
 
 #[cfg(unix)]
 #[test]
-fn stalled_msbuild_keeps_the_static_finding_and_reports_incomplete_analysis() {
-    let report = msbuild_report("running");
-    assert_eq!(report["rules"][0]["target"], "Legacy.Json");
-    let warning =
-        "dotnet msbuild timed out for `src/App/App.csproj`; using static project analysis";
-    assert_eq!(report["warnings"], serde_json::json!([warning]));
-    assert_eq!(
-        report["incomplete"],
-        serde_json::json!([{
-            "consumer": "dotnet-project",
-            "file": "src/App/App.csproj",
-            "message": warning,
-        }])
+fn stalled_msbuild_deadline_names_the_running_project() {
+    let (code, report) = msbuild_report("running");
+    assert_eq!(code, 124);
+    assert_eq!(report.as_object().unwrap().len(), 1);
+    assert_eq!(report["error"]["kind"], "deadline");
+    assert_eq!(report["error"]["exitCode"], 124);
+    let message = report["error"]["message"].as_str().unwrap();
+    assert!(
+        message.contains("dotnet msbuild src/App/App.csproj"),
+        "{message}"
     );
 }

@@ -1,4 +1,4 @@
-use super::{parse_msbuild_output, DotnetProjectFacts, SourceStore};
+use super::{parse_msbuild_output, DotnetProjectFacts};
 use std::path::Path;
 use std::process::Command;
 
@@ -6,21 +6,11 @@ pub(in crate::codebase::dotnet) fn evaluate_project_with_program(
     project_path: &Path,
     name: &str,
     program: &str,
-    sources: Option<&SourceStore>,
 ) -> Result<DotnetProjectFacts, String> {
     let mut command = msbuild_command(project_path, program);
-    let output = crate::invocation::probe_output(&mut command).map_err(|error| {
-        if error.kind() == std::io::ErrorKind::TimedOut {
-            let warning =
-                format!("dotnet msbuild timed out for `{name}`; using static project analysis");
-            if let Some(store) = sources {
-                store.record_msbuild_timeout(project_path, &warning);
-            }
-            warning
-        } else {
-            format!("dotnet msbuild failed to start for `{name}`: {error}")
-        }
-    })?;
+    let output =
+        crate::invocation::probe_output(&mut command, &format!("dotnet msbuild {name}"))
+            .map_err(|error| format!("dotnet msbuild failed to start for `{name}`: {error}"))?;
     parse_msbuild_output(
         project_path,
         name,
@@ -70,7 +60,6 @@ mod tests {
             &project_path,
             "app",
             "/definitely-missing-no-mistakes-dotnet",
-            None,
         )
         .expect_err("missing msbuild executable must fail");
         assert!(start_error.contains("dotnet msbuild failed to start for `app`"));

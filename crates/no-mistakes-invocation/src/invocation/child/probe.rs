@@ -1,12 +1,13 @@
 use super::{remaining_timeout, spawn_group, CLEANUP_TIMEOUT};
+use crate::invocation::deadline::{finish_probe, track_probe};
 use std::io::{self, Read, Seek};
 use std::process::{Command, Output, Stdio};
 use wait_timeout::ChildExt;
 
 /// Capture one evaluation without waiting for inherited pipe writers. Anonymous
 /// handles hold only this launch's output and disappear when the handles close.
-pub fn probe_output(command: &mut Command) -> io::Result<Output> {
-    remaining_timeout()?;
+pub fn probe_output(command: &mut Command, label: &str) -> io::Result<Output> {
+    let timed = remaining_timeout()?.is_some();
     let mut stdout = tempfile::tempfile()?;
     let mut stderr = tempfile::tempfile()?;
     command
@@ -14,13 +15,17 @@ pub fn probe_output(command: &mut Command) -> io::Result<Output> {
         .stdout(stdout.try_clone()?)
         .stderr(stderr.try_clone()?);
     let (mut child, tree) = spawn_group(command)?;
+    if timed {
+        track_probe(child.id(), label);
+    }
     let result = match remaining_timeout() {
-        // Leave only the invocation's existing cleanup window to reap the
-        // process and publish incomplete results. No independent SDK deadline.
-        Ok(Some(left)) => child.wait_timeout(left.saturating_sub(CLEANUP_TIMEOUT)),
+        Ok(Some(left)) => child.wait_timeout(left),
         Ok(None) => child.wait().map(Some),
         Err(error) => Err(error),
     };
+    if timed {
+        finish_probe(child.id());
+    }
     let cleanup = tree.terminate(&mut child).err();
     let status = match result {
         Ok(Some(status)) => status,

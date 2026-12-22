@@ -11,13 +11,6 @@ point to that inventory for lock sites in its configured scope, including
 baselined entries. Structured output keeps every finding and advisory as a
 separate entry.
 
-For configured .NET projects, checks share each MSBuild evaluation and read
-its output when the direct process exits, even if descendants retain output
-handles. Evaluation follows the command deadline. If a project still needs
-static analysis as that deadline expires, the report identifies it in
-`incomplete` and `warnings` because conditional imports or compile items may
-change the result. If the command itself expires, it returns a deadline error.
-
 When a finding comes from a rule that a bundled rules skill covers, the report
 names that skill once per skill, so an agent that did not load it can read the
 guidance behind the rule. Rules no skill clearly covers name none.

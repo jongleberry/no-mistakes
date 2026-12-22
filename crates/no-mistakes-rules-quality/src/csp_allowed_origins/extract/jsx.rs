@@ -1,5 +1,6 @@
 use super::super::{CollectedOrigins, CspDirective, ParsedOrigin, UnanalyzableReason};
 use super::csp_strings::eval_static_string;
+use super::scopes::LexicalScopes;
 use super::url::{record_static_url, record_unanalyzable, record_url_expr};
 use oxc_ast::ast::{
     Expression, JSXAttributeItem, JSXAttributeName, JSXAttributeValue, JSXElementName,
@@ -12,18 +13,40 @@ pub(super) fn record_jsx_element(
     collected: &mut CollectedOrigins,
     source: &str,
     element: &JSXOpeningElement<'_>,
+    scopes: &LexicalScopes,
 ) {
     let JSXElementName::Identifier(tag) = &element.name else {
         return;
     };
     match tag.name.as_str() {
-        "script" => record_jsx_attr(collected, source, element, "src", CspDirective::Script),
-        "img" => record_jsx_attr(collected, source, element, "src", CspDirective::Img),
-        "iframe" => record_jsx_attr(collected, source, element, "src", CspDirective::Frame),
+        "script" => record_jsx_attr(
+            collected,
+            source,
+            element,
+            "src",
+            CspDirective::Script,
+            scopes,
+        ),
+        "img" => record_jsx_attr(collected, source, element, "src", CspDirective::Img, scopes),
+        "iframe" => record_jsx_attr(
+            collected,
+            source,
+            element,
+            "src",
+            CspDirective::Frame,
+            scopes,
+        ),
         "audio" | "video" | "source" => {
-            record_jsx_attr(collected, source, element, "src", CspDirective::Media);
+            record_jsx_attr(
+                collected,
+                source,
+                element,
+                "src",
+                CspDirective::Media,
+                scopes,
+            );
         }
-        "link" => record_link_element(collected, source, element),
+        "link" => record_link_element(collected, source, element, scopes),
         _ => {}
     }
 }
@@ -32,11 +55,12 @@ fn record_link_element(
     collected: &mut CollectedOrigins,
     source: &str,
     element: &JSXOpeningElement<'_>,
+    scopes: &LexicalScopes,
 ) {
     match link_directive(element) {
         LinkDirective::Ignore => {}
         LinkDirective::Resolved(directive) => {
-            record_jsx_attr(collected, source, element, "href", directive);
+            record_jsx_attr(collected, source, element, "href", directive, scopes);
         }
         LinkDirective::Dynamic => match jsx_attr_value(element, "href") {
             None => {}
@@ -60,6 +84,7 @@ fn record_jsx_attr(
     el: &JSXOpeningElement<'_>,
     attr: &str,
     dir: CspDirective,
+    scopes: &LexicalScopes,
 ) {
     match jsx_attr_value(el, attr) {
         None => {}
@@ -67,7 +92,7 @@ fn record_jsx_attr(
             record_static_url(collected, source, span, dir, &url);
         }
         Some(JsxAttrValue::Dynamic(expr)) => {
-            record_url_expr(collected, source, expr, dir);
+            record_url_expr(collected, source, expr, dir, scopes);
         }
         Some(JsxAttrValue::Spread(span)) => {
             record_unanalyzable(collected, source, span, UnanalyzableReason::DynamicUrl(dir));

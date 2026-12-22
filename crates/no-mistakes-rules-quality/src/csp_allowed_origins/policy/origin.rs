@@ -50,7 +50,7 @@ impl CspDirective {
     }
 }
 
-#[derive(PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct ParsedOrigin {
     pub(crate) scheme: String,
     pub(crate) host: String,

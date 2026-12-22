@@ -3,30 +3,9 @@ use oxc_ast_visit::Visit;
 use std::collections::HashSet;
 
 pub(super) fn collect_binding_names(pattern: &BindingPattern<'_>, names: &mut HashSet<String>) {
-    match pattern {
-        BindingPattern::BindingIdentifier(identifier) => {
-            names.insert(identifier.name.to_string());
-        }
-        BindingPattern::ObjectPattern(object) => {
-            for property in &object.properties {
-                collect_binding_names(&property.value, names);
-            }
-            if let Some(rest) = &object.rest {
-                collect_binding_names(&rest.argument, names);
-            }
-        }
-        BindingPattern::ArrayPattern(array) => {
-            for element in array.elements.iter().filter_map(|e| e.as_binding_pattern()) {
-                collect_binding_names(element, names);
-            }
-            if let Some(rest) = &array.rest {
-                collect_binding_names(&rest.argument, names);
-            }
-        }
-        BindingPattern::AssignmentPattern(assignment) => {
-            collect_binding_names(&assignment.left, names);
-        }
-    }
+    no_mistakes_ts_facts::ast::for_each_binding_name(pattern, &mut |name| {
+        names.insert(name.to_owned());
+    });
 }
 
 pub(super) fn collect_direct_lexical_declarations(

@@ -15,6 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 pub(super) use eval::RegistryJoin;
+pub(super) use imports::for_each_value_named_import;
 
 enum Binding {
     Local(Vec<String>),

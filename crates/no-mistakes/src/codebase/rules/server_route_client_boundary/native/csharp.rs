@@ -17,21 +17,12 @@ mod factory;
 use factory::receiver;
 
 const MINIMAL_ROUTES: &[&str] = &["MapGet", "MapPost", "MapPut", "MapPatch", "MapDelete", "MapMethods"];
-const CLIENT_METHODS: &[&str] = &[
-    "GetAsync",
-    "PostAsync",
-    "PutAsync",
-    "PatchAsync",
-    "DeleteAsync",
-    "GetFromJsonAsync",
-    "PostAsJsonAsync",
-    "PutAsJsonAsync",
-    "PatchAsJsonAsync",
-    "GetStringAsync",
-    "GetByteArrayAsync",
-    "GetStreamAsync",
-    "SendAsync",
-    "Send",
+const SHARED_METHODS: &[&str] = &[
+    "GetAsync", "PostAsync", "PutAsync", "PatchAsync", "DeleteAsync", "SendAsync", "Send",
+];
+const HTTP_METHODS: &[&str] = &[
+    "GetFromJsonAsync", "PostAsJsonAsync", "PutAsJsonAsync", "PatchAsJsonAsync",
+    "GetStringAsync", "GetByteArrayAsync", "GetStreamAsync",
 ];
 
 pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String>) {
@@ -54,7 +45,11 @@ pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String
         );
     }
     let ctx = collect_file_context(tree.root_node(), source);
-    let (mut state, mut env) = (State::default(), Bindings::default());
+    let mut state = State {
+        client_evidence: super::receiver::mentions_client(tree.root_node(), source, false),
+        ..State::default()
+    };
+    let mut env = Bindings::default();
     bindings::index(tree.root_node(), source, std::sync::Arc::make_mut(&mut env.types));
     walk(tree.root_node(), source, &ctx, &mut env, &mut state);
     state.client_lines.sort_unstable();
@@ -76,6 +71,7 @@ pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String
 
 #[derive(Default)]
 struct State {
+    client_evidence: bool,
     has_route: bool,
     mvc_attribute_lines: Vec<usize>,
     unresolved_route: bool,
@@ -146,9 +142,14 @@ fn is_http_client_call(node: Node<'_>, source: &str, bindings: &Bindings, state:
         return false;
     };
     let method = raw.split('<').next().unwrap_or(raw).trim();
-    CLIENT_METHODS.contains(&method)
+    let specific = HTTP_METHODS.contains(&method);
+    (specific || SHARED_METHODS.contains(&method))
         && func.child_by_field_name("expression").is_some_and(|r| {
-            receiver(r, source, bindings, false).report(&mut state.unresolved, r.start_position().row + 1, || {
+            let result = receiver(r, source, bindings, false);
+            if result == super::Receiver::Unresolved && !(specific && state.client_evidence) {
+                return false;
+            }
+            result.report(&mut state.unresolved, r.start_position().row + 1, || {
                 "C# HTTP client".to_owned()
             })
         })
@@ -168,6 +169,13 @@ fn collect_minimal_route(node: Node<'_>, source: &str, bindings: &Bindings, stat
         return;
     };
     let result = receiver(recv, source, bindings, true);
+    if result == super::Receiver::Unresolved
+        && !node
+            .child_by_field_name("arguments")
+            .is_some_and(|args| args.named_child_count() >= 2)
+    {
+        return;
+    }
     state.unresolved_route |= result == super::Receiver::Unresolved;
     state.has_route |= result.report(&mut state.unresolved, recv.start_position().row + 1, || {
         format!("C# route receiver '{}'", text(Some(recv), source).unwrap_or_default())

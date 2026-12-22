@@ -82,3 +82,36 @@ impl Receiver {
         }
     }
 }
+
+// Inspect syntax nodes so comments and strings cannot enable receiver diagnostics.
+pub(super) fn mentions_client(root: tree_sitter::Node<'_>, source: &str, swift: bool) -> bool {
+    let mut cursor = root.walk();
+    loop {
+        let node = cursor.node();
+        let name = match node.kind() {
+            "identifier" | "type_identifier" | "simple_identifier" | "using_directive" => {
+                &source[node.byte_range()]
+            }
+            _ => "",
+        };
+        let matches = if swift {
+            name == "URLSession"
+        } else {
+            matches!(
+                name,
+                "HttpClient" | "IHttpClientFactory" | "using System.Net.Http;" | "global using System.Net.Http;"
+            )
+        };
+        if matches {
+            return true;
+        }
+        if cursor.goto_first_child() {
+            continue;
+        }
+        while !cursor.goto_next_sibling() {
+            if !cursor.goto_parent() {
+                return false;
+            }
+        }
+    }
+}

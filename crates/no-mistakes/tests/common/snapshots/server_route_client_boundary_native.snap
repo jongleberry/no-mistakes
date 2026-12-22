@@ -194,11 +194,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "server-route-client-boundary",
-          "file": "Api/Peers.cs",
-          "message": "unresolved C# HTTP client at line 11"
-        },
-        {
-          "consumer": "server-route-client-boundary",
           "file": "Api/Routes.cs",
           "message": "unresolved C# route receiver 'App' at line 4"
         },
@@ -214,14 +209,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "Api/Peers.cs",
-          "line": 11,
-          "message": "cannot verify server-route-client-boundary: unresolved C# HTTP client at line 11. Declare the receiver's type in this file.",
-          "rule": "server-route-client-boundary",
-          "sourceLine": "other.client.GetAsync(url);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "Api/Peers.cs",
           "line": 4,
           "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
           "rule": "server-route-client-boundary",
@@ -230,7 +217,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Api/Routes.cs",
           "line": 4,
-          "message": "cannot verify server-route-client-boundary: unresolved C# route receiver 'App' at line 4. Declare the receiver's type in this file.",
+          "message": "cannot verify server-route-client-boundary: unresolved C# route receiver 'App' at line 4. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
           "rule": "server-route-client-boundary",
           "sourceLine": "App.MapGet(\"/items\", List);",
           "target": "unanalyzable"
@@ -238,7 +225,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Swift/Sources/Api/Session.swift",
           "line": 4,
-          "message": "cannot verify server-route-client-boundary: unresolved Swift HTTP client at line 4. Declare the receiver's type in this file.",
+          "message": "cannot verify server-route-client-boundary: unresolved Swift HTTP client at line 4. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
           "rule": "server-route-client-boundary",
           "sourceLine": "_ = try await session.data(from: url)",
           "target": "unanalyzable"
@@ -274,7 +261,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Routes/Items.cs",
           "line": 4,
-          "message": "cannot verify server-route-client-boundary: unresolved C# route receiver 'app' at line 4. Declare the receiver's type in this file.",
+          "message": "cannot verify server-route-client-boundary: unresolved C# route receiver 'app' at line 4. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
           "rule": "server-route-client-boundary",
           "sourceLine": "app.MapGet(\"/items\", handler);",
           "target": "unanalyzable"
@@ -320,7 +307,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
-  "types": {
+  "ordinary": {
     "exitCode": 1,
     "report": {
       "advisories": [],
@@ -328,9 +315,125 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "server-route-client-boundary",
-          "file": "Api/Chains.cs",
-          "message": "unresolved C# HTTP client at line 12"
+          "file": "Api/Client.cs",
+          "message": "unresolved C# HTTP client at line 4"
         },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Api/Client.cs",
+          "message": "unresolved C# HTTP client at line 5"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Rust/src/actix/client.rs",
+          "message": "unresolved Rust HTTP client at line 3"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Rust/src/axum/client.rs",
+          "message": "unresolved Rust HTTP client at line 3"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Swift/Sources/Api/Client.swift",
+          "message": "unresolved Swift HTTP client at line 3"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Swift/Sources/Api/Client.swift",
+          "message": "unresolved Swift HTTP client at line 4"
+        },
+        {
+          "consumer": "server-route-client-boundary",
+          "file": "Swift/Sources/Api/Client.swift",
+          "message": "unresolved Swift HTTP client at line 5"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Api/Client.cs",
+          "line": 4,
+          "message": "cannot verify server-route-client-boundary: unresolved C# HTTP client at line 4. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "await Pool.GetStringAsync(url);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Api/Client.cs",
+          "line": 5,
+          "message": "cannot verify server-route-client-boundary: unresolved C# HTTP client at line 5. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "await Pool.GetFromJsonAsync<Item>(url);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Rust/src/actix/client.rs",
+          "line": 3,
+          "message": "cannot verify server-route-client-boundary: unresolved Rust HTTP client at line 3. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "let _ = pool().post(url).send().await;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Rust/src/actix/client.rs",
+          "line": 5,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "let _ = client.get(url);"
+        },
+        {
+          "file": "Rust/src/axum/client.rs",
+          "line": 3,
+          "message": "cannot verify server-route-client-boundary: unresolved Rust HTTP client at line 3. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "let _ = pool().get(url).header(\"accept\", \"text/plain\").send().await;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Swift/Sources/Api/Client.swift",
+          "line": 3,
+          "message": "cannot verify server-route-client-boundary: unresolved Swift HTTP client at line 3. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "_ = try await pool().data(from: url)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Swift/Sources/Api/Client.swift",
+          "line": 4,
+          "message": "cannot verify server-route-client-boundary: unresolved Swift HTTP client at line 4. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "_ = try await pool().upload(for: request, from: payload)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Swift/Sources/Api/Client.swift",
+          "line": 5,
+          "message": "cannot verify server-route-client-boundary: unresolved Swift HTTP client at line 5. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "_ = try await pool().download(for: request)",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "types": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
         {
           "consumer": "server-route-client-boundary",
           "file": "Api/Inline.cs",
@@ -349,11 +452,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "server-route-client-boundary",
           "file": "Rust/src/routes.rs",
-          "message": "unresolved Rust HTTP client at line 6"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Rust/src/routes.rs",
           "message": "unresolved Rust route receiver at line 4"
         },
         {
@@ -365,16 +463,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "server-route-client-boundary",
           "file": "Rust/src/routes.rs",
           "message": "unresolved Rust route receiver at line 7"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Swift/Sources/Api/Chains.swift",
-          "message": "unresolved Swift HTTP client at line 14"
-        },
-        {
-          "consumer": "server-route-client-boundary",
-          "file": "Swift/Sources/Api/Chains.swift",
-          "message": "unresolved Swift HTTP client at line 20"
         },
         {
           "consumer": "server-route-client-boundary",
@@ -412,14 +500,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "Api/Chains.cs",
-          "line": 12,
-          "message": "cannot verify server-route-client-boundary: unresolved C# HTTP client at line 12. Declare the receiver's type in this file.",
-          "rule": "server-route-client-boundary",
-          "sourceLine": "handlers.ForEach(h => h.client.GetAsync(url));",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "Api/Chains.cs",
           "line": 13,
           "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
           "rule": "server-route-client-boundary",
@@ -442,7 +522,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Api/Inline.cs",
           "line": 3,
-          "message": "cannot verify server-route-client-boundary: unresolved C# route receiver 'GetRouter()' at line 3. Declare the receiver's type in this file.",
+          "message": "cannot verify server-route-client-boundary: unresolved C# route receiver 'GetRouter()' at line 3. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
           "rule": "server-route-client-boundary",
           "sourceLine": "GetRouter().MapGet(path, handler);",
           "target": "unanalyzable"
@@ -450,7 +530,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Api/Inline.cs",
           "line": 4,
-          "message": "cannot verify server-route-client-boundary: unresolved C# route receiver 'RouterFactory.Create()' at line 4. Declare the receiver's type in this file.",
+          "message": "cannot verify server-route-client-boundary: unresolved C# route receiver 'RouterFactory.Create()' at line 4. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
           "rule": "server-route-client-boundary",
           "sourceLine": "RouterFactory.Create().MapGet(path, handler);",
           "target": "unanalyzable"
@@ -458,7 +538,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Api/Inline.cs",
           "line": 5,
-          "message": "cannot verify server-route-client-boundary: unresolved C# route receiver 'factory.Build()' at line 5. Declare the receiver's type in this file.",
+          "message": "cannot verify server-route-client-boundary: unresolved C# route receiver 'factory.Build()' at line 5. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
           "rule": "server-route-client-boundary",
           "sourceLine": "factory.Build().MapGet(path, handler);",
           "target": "unanalyzable"
@@ -522,7 +602,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Rust/src/routes.rs",
           "line": 4,
-          "message": "cannot verify server-route-client-boundary: unresolved Rust route receiver at line 4. Declare the receiver's type in this file.",
+          "message": "cannot verify server-route-client-boundary: unresolved Rust route receiver at line 4. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
           "rule": "server-route-client-boundary",
           "sourceLine": "make_router().route(path, handler);",
           "target": "unanalyzable"
@@ -530,23 +610,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Rust/src/routes.rs",
           "line": 5,
-          "message": "cannot verify server-route-client-boundary: unresolved Rust route receiver at line 5. Declare the receiver's type in this file.",
+          "message": "cannot verify server-route-client-boundary: unresolved Rust route receiver at line 5. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
           "rule": "server-route-client-boundary",
           "sourceLine": "factory.build().nest(path, handler);",
           "target": "unanalyzable"
         },
         {
           "file": "Rust/src/routes.rs",
-          "line": 6,
-          "message": "cannot verify server-route-client-boundary: unresolved Rust HTTP client at line 6. Declare the receiver's type in this file.",
-          "rule": "server-route-client-boundary",
-          "sourceLine": "make_client().get(url);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "Rust/src/routes.rs",
           "line": 7,
-          "message": "cannot verify server-route-client-boundary: unresolved Rust route receiver at line 7. Declare the receiver's type in this file.",
+          "message": "cannot verify server-route-client-boundary: unresolved Rust route receiver at line 7. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
           "rule": "server-route-client-boundary",
           "sourceLine": "routers.for_each(|r| r.route(path, handler));",
           "target": "unanalyzable"
@@ -581,16 +653,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "Swift/Sources/Api/Chains.swift",
-          "line": 14,
-          "message": "cannot verify server-route-client-boundary: unresolved Swift HTTP client at line 14. Declare the receiver's type in this file.",
-          "rule": "server-route-client-boundary",
-          "sourceLine": "handlers.forEach { h in h.client.data(from: url) }",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "Swift/Sources/Api/Chains.swift",
           "line": 17,
-          "message": "cannot verify server-route-client-boundary: unresolved Swift route receiver 'h.router' at line 17. Declare the receiver's type in this file.",
+          "message": "cannot verify server-route-client-boundary: unresolved Swift route receiver 'h.router' at line 17. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
           "rule": "server-route-client-boundary",
           "sourceLine": "handlers.forEach { h in h.router.get(path) { _ in \"ok\" } }",
           "target": "unanalyzable"
@@ -598,7 +662,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Swift/Sources/Api/Chains.swift",
           "line": 18,
-          "message": "cannot verify server-route-client-boundary: unresolved Swift route receiver 'makeRouter()' at line 18. Declare the receiver's type in this file.",
+          "message": "cannot verify server-route-client-boundary: unresolved Swift route receiver 'makeRouter()' at line 18. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
           "rule": "server-route-client-boundary",
           "sourceLine": "makeRouter().get(path) { _ in \"ok\" }",
           "target": "unanalyzable"
@@ -606,17 +670,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Swift/Sources/Api/Chains.swift",
           "line": 19,
-          "message": "cannot verify server-route-client-boundary: unresolved Swift route receiver 'factory.build()' at line 19. Declare the receiver's type in this file.",
+          "message": "cannot verify server-route-client-boundary: unresolved Swift route receiver 'factory.build()' at line 19. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
           "rule": "server-route-client-boundary",
           "sourceLine": "factory.build().get(path) { _ in \"ok\" }",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "Swift/Sources/Api/Chains.swift",
-          "line": 20,
-          "message": "cannot verify server-route-client-boundary: unresolved Swift HTTP client at line 20. Declare the receiver's type in this file.",
-          "rule": "server-route-client-boundary",
-          "sourceLine": "makeSession().data(from: url)",
           "target": "unanalyzable"
         }
       ],

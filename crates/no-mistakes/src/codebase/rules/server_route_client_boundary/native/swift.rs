@@ -31,7 +31,10 @@ pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String
         );
     }
     let has_static = !crate::codebase::swift::extract_routes_from_tree(&tree, source).is_empty();
-    let mut state = State::default();
+    let mut state = State {
+        client_evidence: super::receiver::mentions_client(tree.root_node(), source, true),
+        ..State::default()
+    };
     let mut env = Bindings::default();
     bindings::index(tree.root_node(), source, std::sync::Arc::make_mut(&mut env.types));
     walk(tree.root_node(), source, &mut env, &mut state);
@@ -53,6 +56,7 @@ pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String
 
 #[derive(Default)]
 struct State {
+    client_evidence: bool,
     unresolved_route: bool,
     unresolved: Vec<(usize, String)>,
     has_dynamic_route: bool,

@@ -100,7 +100,7 @@ public class CustomService {
 }
 "#;
     let (facts, error) = extract_native(Path::new("Routes/Custom.cs"), source);
-    assert_eq!(error.as_deref(), Some("unresolved C# HTTP client at line 11"));
+    assert!(error.is_none());
     assert!(!facts.has_server_route_shape);
     assert!(facts.client_call_lines.is_empty());
 }
@@ -122,7 +122,7 @@ public static class Endpoints {
 }
 "#;
     let (facts, error) = extract_native(Path::new("Routes/Endpoints.cs"), minimal);
-    assert_eq!(error.as_deref(), Some("unresolved C# HTTP client at line 11"));
+    assert!(error.is_none());
     assert!(facts.has_server_route_shape);
     assert_eq!(facts.client_call_lines, vec![10, 12]);
 
@@ -168,7 +168,7 @@ pub async fn run(client: &Client, url: &str) {
 }
 "#;
     let (facts, error) = extract_native(Path::new("routes/param.rs"), source);
-    assert_eq!(error.as_deref(), Some("unresolved Rust HTTP client at line 15"));
+    assert!(error.is_none());
     assert!(facts.has_server_route_shape);
     assert_eq!(facts.client_call_lines, vec![17]);
 
@@ -347,7 +347,7 @@ fn explicit_route_members_survive_parameter_shadowing() {
 fn swift_branch_and_global_sessions() {
     let source = fixture!("Branches.swift");
     let (facts, error) = extract_native(Path::new("Branches.swift"), source);
-    assert_eq!(error.as_deref(), Some("unresolved Swift HTTP client at line 11"));
+    assert!(error.is_none());
     assert!(!facts.has_server_route_shape);
     assert_eq!(facts.client_call_lines, vec![7, 13, 15]);
 }
@@ -356,18 +356,18 @@ fn swift_branch_and_global_sessions() {
 fn csharp_endpoint_and_static_clients() {
     let source = fixture!("Endpoints.cs");
     let (facts, error) = extract_native(Path::new("Endpoints.cs"), source);
-    assert_eq!(error.as_deref(), Some("unresolved C# HTTP client at line 10"));
+    assert!(error.is_none());
     assert!(facts.has_server_route_shape);
     assert_eq!(facts.client_call_lines, vec![5, 6, 9]);
 }
 
 #[test]
-fn csharp_unknown_factory_client() {
-    let source = fixture!("Unknown.cs");
-    let (facts, error) = extract_native(Path::new("Unknown.cs"), source);
-    assert!(error.is_some_and(|e| e.contains("unresolved C# HTTP client")));
-    assert!(!facts.has_server_route_shape);
-    assert!(facts.client_call_lines.is_empty());
+fn shared_methods_without_client_evidence_stay_quiet() {
+    for source in [fixture!("Unknown.cs"), fixture!("Direct.cs")] {
+        let (facts, error) = extract_native(Path::new("Call.cs"), source);
+        assert!(error.is_none());
+        assert!(facts.client_call_lines.is_empty());
+    }
 }
 
 #[test]
@@ -407,23 +407,17 @@ fn native_route_receivers_require_evidence() {
         assert_eq!(facts.has_server_route_shape, expected, "{file}");
     }
     for (file, source, expected) in [
-        ("Clean.cs", fixture!("Clean.cs"), Some("unresolved C# HTTP client at line 8")),
-        ("Reported.cs", fixture!("Reported.cs"), None),
+        ("Clean.cs", fixture!("Clean.cs"), vec![]),
+        ("Reported.cs", fixture!("Reported.cs"), vec![5]),
     ] {
         let (facts, error) = extract_native(Path::new(file), source);
-        assert_eq!(error.as_deref(), expected, "{file}");
+        assert_eq!(error, None, "{file}");
         assert!(facts.has_server_route_shape);
-        assert_eq!(facts.client_call_lines, if expected.is_none() { vec![5] } else { vec![] });
+        assert_eq!(facts.client_call_lines, expected);
     }
-    for (file, source, message) in [
-        ("Convention.cs", fixture!("Convention.cs"), "unresolved C# route receiver"),
-        ("Direct.cs", fixture!("Direct.cs"), "unresolved C# HTTP client at line 4"),
-    ] {
-        let (facts, error) = extract_native(Path::new(file), source);
-        assert!(error.as_deref().is_some_and(|e| e.contains(message)), "{file}: {error:?}");
-        assert!(!facts.has_server_route_shape);
-        assert!(facts.client_call_lines.is_empty());
-    }
+    let (facts, error) = extract_native(Path::new("Convention.cs"), fixture!("Convention.cs"));
+    assert!(error.is_some_and(|e| e.contains("unresolved C# route receiver")));
+    assert!(!facts.has_server_route_shape);
 }
 
 #[test]
@@ -440,11 +434,9 @@ fn external_receivers_and_project_imports() {
     let mut files: Vec<_> = findings.iter().map(|f| f.file.as_str()).collect();
     files.sort_unstable();
     assert_eq!(files, [
-        "Api/Chained.cs", "Api/Custom.cs", "Api/Inherited.cs", "Api/Nested.cs", "Api/Partial.cs",
-        "Api/Property.cs", "Api/Router.cs", "Other/Controller.cs", "Other/Controller.cs", "Project/Controller.cs", "Props/Controller.cs",
+        "Api/Router.cs", "Other/Controller.cs", "Other/Controller.cs", "Project/Controller.cs", "Props/Controller.cs",
         "Swift/Sources/Api/Choice.swift", "Swift/Sources/Api/Closure.swift",
         "Swift/Sources/Api/Fallback.swift", "Swift/Sources/Api/Init.swift",
-        "Swift/Sources/Api/Unknown.swift",
     ]);
     for name in ["Choice", "Closure", "Fallback", "Init", "Unknown"] {
         let file = root.join(format!("Swift/Sources/Api/{name}.swift"));
@@ -453,7 +445,7 @@ fn external_receivers_and_project_imports() {
         assert!(facts.has_server_route_shape, "{name}: {error:?}");
         if name == "Unknown" {
             assert!(facts.client_call_lines.is_empty());
-            assert_eq!(error.as_deref(), Some("unresolved Swift HTTP client at line 7"));
+            assert!(error.is_none());
         } else {
             assert_eq!(error, None, "{name}");
             assert_eq!(facts.client_call_lines, [7], "{name}");
@@ -487,11 +479,14 @@ fn boundary_reuses_msbuild_between_scope_and_diagnostics() {
 }
 
 #[test]
-fn only_resolved_unrelated_receivers_are_quiet() {
+fn common_method_names_need_request_evidence() {
     let (_, findings) = check_fixture("receiver-types");
-    for (path, count) in [("Api/Owners.cs", 7), ("Api/Chains.cs", 6), ("Api/Inline.cs", 3),
-        ("Swift/Sources/Api/Chains.swift", 9), ("Rust/src/routes.rs", 5)] {
+    for (path, count) in [("Api/Owners.cs", 7), ("Api/Chains.cs", 5), ("Api/Inline.cs", 3),
+        ("Swift/Sources/Api/Chains.swift", 7), ("Rust/src/routes.rs", 4)] {
         assert_eq!(findings.iter().filter(|f| f.file == path).count(), count, "{path}");
     }
-    assert_eq!(findings.len(), 30, "{findings:?}");
+    assert_eq!(findings.len(), 26, "{findings:?}");
+    let (_, findings) = check_fixture("ordinary");
+    assert_eq!(findings.len(), 8, "{findings:?}");
+    assert!(findings.iter().all(|f| f.file.to_lowercase().contains("/client.")));
 }

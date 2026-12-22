@@ -150,6 +150,11 @@ fn server_route_client_boundary_native_json_matches_snapshot() {
             c("opt_out", native, "opt-out.yml"),
             c("broken", native, "broken.yml"),
             c(
+                "ordinary",
+                "rules/server-route-client-boundary/ordinary",
+                "default.yml",
+            ),
+            c(
                 "types",
                 "rules/server-route-client-boundary/receiver-types",
                 "default.yml",

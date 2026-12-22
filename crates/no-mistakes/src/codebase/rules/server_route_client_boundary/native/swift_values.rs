@@ -1,5 +1,8 @@
 use super::super::Receiver;
-use super::{helpers::{is_server_router_type_name, is_url_session_type_name, nav_parts, text, ROUTE_VERBS}, Bindings, Node, State};
+use super::{
+    helpers::{is_server_router_type_name, is_url_session_type_name, nav_parts, text, ROUTE_VERBS},
+    Bindings, Node, State,
+};
 // Only result expressions supply the bound value. A ternary condition or a
 // closure's setup statements can use a session without returning it.
 pub(super) fn any_result(node: Node<'_>, mut matches: impl FnMut(Node<'_>) -> bool) -> bool {
@@ -46,7 +49,10 @@ pub(super) fn constructor<'a>(node: Node<'_>, source: &'a str) -> Option<&'a str
         "navigation_expression" => text(Some(node), source)?.strip_suffix(".shared")?,
         _ => return None,
     };
-    (is_url_session_type_name(raw) || is_server_router_type_name(raw)).then_some(raw)
+    (is_url_session_type_name(raw)
+        || is_server_router_type_name(raw)
+        || matches!(raw, "URL" | "URLRequest" | "Foundation.URL" | "Foundation.URLRequest"))
+    .then_some(raw)
 }
 
 pub(super) fn resolve<'a>(node: Node<'_>, source: &'a str, env: &'a Bindings) -> Option<&'a str> {
@@ -76,7 +82,7 @@ pub(super) fn resolve<'a>(node: Node<'_>, source: &'a str, env: &'a Bindings) ->
             };
             env.types.member(owner, member)
         }
-        "tuple_expression" | "try_expression" | "await_expression" => resolve(node.named_child(0)?, source, env),
+        "tuple_expression" | "try_expression" | "await_expression" | "postfix_expression" => resolve(node.named_child(0)?, source, env),
         "as_expression" => text(node.named_child(1), source),
         "line_string_literal" | "multi_line_string_literal" => Some("String"),
         "call_expression" | "nil_coalescing_expression" | "ternary_expression" => result_type(node, source, env),
@@ -115,6 +121,9 @@ pub(super) fn call(node: Node<'_>, source: &str, env: &Bindings, state: &mut Sta
         ty.is_some_and(is_url_session_type_name)
     };
     let receiver = Receiver::classify(known, ty.is_some());
+    if receiver == Receiver::Unresolved && !plausible(node, member, router, env, source, state.client_evidence) {
+        return;
+    }
     if router {
         state.unresolved_route |= receiver == Receiver::Unresolved;
         state.has_dynamic_route |=
@@ -127,7 +136,9 @@ pub(super) fn call(node: Node<'_>, source: &str, env: &Bindings, state: &mut Sta
 fn result_type<'a>(node: Node<'_>, source: &'a str, env: &'a Bindings) -> Option<&'a str> {
     if let Some(callee) = node.named_child(0).filter(|_| node.kind() == "call_expression") {
         let name = text(Some(callee), source)?.trim_end_matches(".init");
-        if env.types.has_type(name) {
+        // A direct nominal initializer such as Cache() can come from another module.
+        let initializer = callee.kind() == "simple_identifier" && name.starts_with(char::is_uppercase);
+        if env.types.has_type(name) || initializer {
             return Some(name);
         }
         if callee.kind() == "navigation_expression"
@@ -148,4 +159,30 @@ fn result_type<'a>(node: Node<'_>, source: &'a str, env: &'a Bindings) -> Option
     } else {
         ty
     }
+}
+
+fn plausible(node: Node<'_>, member: &str, router: bool, env: &Bindings, source: &str, client: bool) -> bool {
+    use crate::codebase::swift::{labeled_args, trailing_closure};
+    let args = labeled_args(node, source);
+    let Some((label, value)) = args.first() else {
+        return false;
+    };
+    if router {
+        return trailing_closure(node).is_some()
+            || args.iter().skip(1).any(|(key, handler)| {
+                key.as_deref() == Some("use")
+                    || (key.is_none()
+                        && matches!(
+                            handler.kind(),
+                            "lambda_literal" | "simple_identifier" | "navigation_expression"
+                        ))
+            });
+    }
+    client
+        && matches!(member, "data" | "upload" | "download")
+        && matches!(label.as_deref(), Some("from" | "for" | "with"))
+        && matches!(
+            resolve(*value, source, env),
+            Some("URL" | "URLRequest" | "Foundation.URL" | "Foundation.URLRequest")
+        )
 }

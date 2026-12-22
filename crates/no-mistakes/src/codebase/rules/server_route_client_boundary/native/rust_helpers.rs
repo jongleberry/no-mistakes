@@ -10,16 +10,17 @@ pub(super) fn scan_use_tree(
     prefix: &mut Vec<String>,
     imports_reqwest_client: &mut bool,
     imports_server_router: &mut bool,
+    client_evidence: &mut bool,
 ) {
     match tree {
         UseTree::Path(path) => {
             prefix.push(path.ident.to_string());
-            scan_use_tree(&path.tree, prefix, imports_reqwest_client, imports_server_router);
+            scan_use_tree(&path.tree, prefix, imports_reqwest_client, imports_server_router, client_evidence);
             prefix.pop();
         }
         UseTree::Group(group) => {
             for item in &group.items {
-                scan_use_tree(item, prefix, imports_reqwest_client, imports_server_router);
+                scan_use_tree(item, prefix, imports_reqwest_client, imports_server_router, client_evidence);
             }
         }
         UseTree::Name(name) => {
@@ -29,6 +30,9 @@ pub(super) fn scan_use_tree(
             mark_use_root(prefix, None, imports_reqwest_client, imports_server_router);
         }
         UseTree::Rename(rename) => {
+            if prefix.first().is_some_and(|root| root == "reqwest") && rename.ident == "Client" {
+                *client_evidence = true;
+            }
             let leaf = if rename.ident == rename.rename {
                 rename.ident.to_string()
             } else {

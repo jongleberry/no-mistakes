@@ -96,7 +96,7 @@ where
                         unresolved(
                             line,
                             &format!("HTTP client at line {line} in a possible route folder"),
-                            "Resolve the route declaration in this folder.",
+                            "Give the router an explicit type or qualify the route attribute. Move HTTP requests outside route folders.",
                         );
                     }
                 }
@@ -110,7 +110,7 @@ where
                     }
                 }
                 for (line, reason) in &facts.unresolved_receivers {
-                    unresolved(*line, reason, "Declare the receiver's type in this file.");
+                    unresolved(*line, reason, "Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.");
                 }
                 if let Some(error) = error.filter(|_| facts.unresolved_receivers.is_empty()) {
                     if let Some(session) = session {

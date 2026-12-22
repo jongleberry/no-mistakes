@@ -1,5 +1,5 @@
 use super::{FileFacts, Receiver};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use syn::visit::{self, Visit};
 use syn::{Attribute, Block, Expr, ExprCall, ExprMethodCall, FnArg, ImplItemFn, ItemFn, Pat, Signature, Stmt};
 
@@ -9,7 +9,6 @@ mod bindings;
 mod helpers;
 use helpers::{
     is_client_expr, is_client_type, is_router_expr, is_router_type, is_server_route_attr, path_strings,
-    scan_use_tree,
 };
 
 pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String>) {
@@ -28,6 +27,12 @@ pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String
     let has_static_routes = !crate::codebase::lang_frontends::extract_rust_routes_from_file(&parsed).is_empty();
     let mut visitor = RustBoundaryVisitor::new(&parsed);
     visitor.visit_file(&parsed);
+    if visitor.client_evidence {
+        for line in visitor.pending {
+            Receiver::Unresolved.report(&mut visitor.unresolved, line, || "Rust HTTP client".into());
+        }
+        visitor.unresolved.sort_by_key(|(line, _)| *line);
+    }
     visitor.client_lines.sort_unstable();
     visitor.client_lines.dedup();
     let error = visitor.unresolved.first().map(|(_, reason)| reason.clone());
@@ -44,12 +49,16 @@ pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String
     )
 }
 
-struct RustBoundaryVisitor {
+struct RustBoundaryVisitor<'a> {
     imports_reqwest_client: bool,
     imports_server_router: bool,
     unresolved_route: bool,
     unresolved: Vec<(usize, String)>,
     names: Names,
+    owner: Option<String>,
+    fields: HashMap<String, HashMap<String, &'a syn::Type>>,
+    pending: Vec<usize>,
+    client_evidence: bool,
     has_dynamic_route: bool,
     client_lines: Vec<usize>,
 }
@@ -57,37 +66,12 @@ struct RustBoundaryVisitor {
 #[derive(Default, Clone)]
 struct Names {
     declared: HashSet<String>,
+    types: HashMap<String, String>,
     clients: HashSet<String>,
     routers: HashSet<String>,
 }
 
-impl RustBoundaryVisitor {
-    fn new(file: &syn::File) -> Self {
-        let mut imports_reqwest_client = false;
-        let mut imports_server_router = false;
-        for item in &file.items {
-            if let syn::Item::Use(item_use) = item {
-                scan_use_tree(
-                    &item_use.tree,
-                    &mut Vec::new(),
-                    &mut imports_reqwest_client,
-                    &mut imports_server_router,
-                );
-            }
-        }
-        Self {
-            imports_reqwest_client,
-            imports_server_router,
-            names: Names::default(),
-            unresolved_route: false,
-            unresolved: Vec::new(),
-            has_dynamic_route: false,
-            client_lines: Vec::new(),
-        }
-    }
-}
-
-impl RustBoundaryVisitor {
+impl RustBoundaryVisitor<'_> {
     fn visit_fn_like(&mut self, attrs: &[Attribute], sig: &Signature, block: &Block) {
         if attrs
             .iter()
@@ -95,6 +79,7 @@ impl RustBoundaryVisitor {
         {
             self.has_dynamic_route = true;
         }
+        visit::visit_signature(self, sig);
         let saved = std::mem::take(&mut self.names);
         for input in &sig.inputs {
             if let FnArg::Typed(pat) = input {
@@ -106,7 +91,22 @@ impl RustBoundaryVisitor {
     }
 }
 
-impl<'ast> Visit<'ast> for RustBoundaryVisitor {
+impl<'ast> Visit<'ast> for RustBoundaryVisitor<'_> {
+    fn visit_item_impl(&mut self, item: &'ast syn::ItemImpl) {
+        let saved = std::mem::replace(&mut self.owner, bindings::type_name(&item.self_ty));
+        visit::visit_item_impl(self, item);
+        self.owner = saved;
+    }
+
+    fn visit_path(&mut self, path: &'ast syn::Path) {
+        if path.segments.first().is_some_and(|s| s.ident == "reqwest")
+            && path.segments.iter().any(|s| s.ident == "Client")
+        {
+            self.client_evidence = true;
+        }
+        visit::visit_path(self, path);
+    }
+
     fn visit_item_fn(&mut self, func: &'ast ItemFn) {
         self.visit_fn_like(&func.attrs, &func.sig, &func.block);
     }
@@ -150,27 +150,18 @@ impl<'ast> Visit<'ast> for RustBoundaryVisitor {
 
     fn visit_expr_method_call(&mut self, call: &'ast ExprMethodCall) {
         let method = call.method.to_string();
-        let router = matches!(method.as_str(), "route" | "nest" | "mount" | "service");
-        if router
-            || matches!(
-                method.as_str(),
-                "get" | "post" | "put" | "patch" | "delete" | "head" | "request"
-            )
-        {
-            let line = call.method.span().start().line;
-            let known = if router {
-                is_router_expr(&call.receiver, &self.names.routers, self.imports_server_router)
-            } else {
-                is_client_expr(&call.receiver, &self.names.clients, self.imports_reqwest_client)
-            };
-            let result = Receiver::classify(known, self.names.has_type(&call.receiver));
-            if router {
+        let line = call.method.span().start().line;
+        if matches!(method.as_str(), "route" | "nest" | "mount" | "service") {
+            let result = self.receiver(&call.receiver, true);
+            if result == Receiver::Known || call.args.len() >= 2 {
                 self.unresolved_route |= result == Receiver::Unresolved;
                 self.has_dynamic_route |=
                     result.report(&mut self.unresolved, line, || "Rust route receiver".into());
-            } else if result.report(&mut self.unresolved, line, || "Rust HTTP client".into()) {
-                self.client_lines.push(line);
             }
+        } else if method == "send" && call.args.is_empty() {
+            self.check_send(&call.receiver);
+        } else if bindings::request_method(call) && self.receiver(&call.receiver, false) == Receiver::Known {
+            self.client_lines.push(line);
         }
         visit::visit_expr_method_call(self, call);
     }

@@ -102,14 +102,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "edges.ts",
-          "line": 82,
-          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
-          "rule": "dynamodb-access-safety",
-          "sourceLine": "awaitedClient.send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"24\" } } }));",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "edges.ts",
           "line": 83,
           "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
           "rule": "dynamodb-access-safety",
@@ -150,30 +142,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "factories.ts",
-          "line": 114,
-          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
-          "rule": "dynamodb-access-safety",
-          "sourceLine": "condTernary().send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u4\" } } }));",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "factories.ts",
-          "line": 115,
-          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
-          "rule": "dynamodb-access-safety",
-          "sourceLine": "condIfElse().send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u5\" } } }));",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "factories.ts",
-          "line": 116,
-          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
-          "rule": "dynamodb-access-safety",
-          "sourceLine": "condFallthrough().send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u6\" } } }));",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "factories.ts",
           "line": 117,
           "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
           "rule": "dynamodb-access-safety",
@@ -186,14 +154,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "tryFactory().send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u8\" } } }));",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "factories.ts",
-          "line": 119,
-          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
-          "rule": "dynamodb-access-safety",
-          "sourceLine": "logicalReturn().send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u9\" } } }));",
           "target": "unanalyzable"
         },
         {
@@ -498,6 +458,334 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "pool.get(\"east\").send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"5\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-async.ts",
+          "line": 15,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "client.send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-async.ts",
+          "line": 30,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "db.send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-async.ts",
+          "line": 43,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "db.send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-async.ts",
+          "line": 51,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "(await promiseRec[region]).send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-async.ts",
+          "line": 56,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "(getAsyncClient(region) as unknown as DynamoDBClient).send(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-async.ts",
+          "line": 59,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "(getPending() as unknown as DynamoDBClient).send(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-async.ts",
+          "line": 74,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "(await badPending).send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u3\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-async.ts",
+          "line": 83,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "(await unguardedPending).send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u4\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-async.ts",
+          "line": 90,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "(await mixedPromiseMap.get(\"async\")!).send(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-classes.ts",
+          "line": 101,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "this.client.send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u3\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-classes.ts",
+          "line": 115,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "this.#client.send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u4\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-classes.ts",
+          "line": 22,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "this.#client.send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-classes.ts",
+          "line": 27,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "StaticHashHolder.getClient().send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-classes.ts",
+          "line": 41,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "StaticTsHolder.getClient().send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-classes.ts",
+          "line": 53,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "this.getClient().send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-classes.ts",
+          "line": 69,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "this.client.send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-classes.ts",
+          "line": 79,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "this.client.send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u1\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-classes.ts",
+          "line": 92,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "this.#client.send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u2\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-collections.ts",
+          "line": 100,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "mapHasPool.get(otherRegion).send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u3\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-collections.ts",
+          "line": 102,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "mapHasPool.get(region).send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u4\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-collections.ts",
+          "line": 111,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "mapHasPool.get(k).send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u5\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-collections.ts",
+          "line": 118,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "escapedRec[region].send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u6\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-collections.ts",
+          "line": 16,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "db.send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-collections.ts",
+          "line": 27,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "mapHasPool.get(region).send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-collections.ts",
+          "line": 39,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "getFromMapEarly(\"us-east-1\").send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-collections.ts",
+          "line": 50,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "db.send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-collections.ts",
+          "line": 61,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "recCoalesce[region].send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-collections.ts",
+          "line": 74,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "recIf[region].send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-collections.ts",
+          "line": 86,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "db.send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u1\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-collections.ts",
+          "line": 93,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "badRec[region].send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u2\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-vars.ts",
+          "line": 102,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "getDupVar().send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u5\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-vars.ts",
+          "line": 15,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "getLetUndef().send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-vars.ts",
+          "line": 25,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "getLetNull().send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-vars.ts",
+          "line": 34,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "getVarNullish().send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-vars.ts",
+          "line": 40,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "getVarOr().send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-vars.ts",
+          "line": 49,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "directLet.send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-vars.ts",
+          "line": 56,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "directCoalesce.send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "scan"
+        },
+        {
+          "file": "lazy-vars.ts",
+          "line": 68,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "getExported().send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u1\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-vars.ts",
+          "line": 75,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "setPolluted().send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u2\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-vars.ts",
+          "line": 87,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "getResettable().send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u3\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lazy-vars.ts",
+          "line": 94,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "unguarded.send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u4\" } } }));",
           "target": "unanalyzable"
         },
         {
@@ -867,14 +1155,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "clients.east.send(new ScanCommand({ TableName: \"Books\" }));",
           "target": "scan"
-        },
-        {
-          "file": "objects.ts",
-          "line": 58,
-          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
-          "rule": "dynamodb-access-safety",
-          "sourceLine": "byRegion[region].send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u3\" } } }));",
-          "target": "unanalyzable"
         },
         {
           "file": "objects.ts",
@@ -1836,6 +2116,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "repro-8527": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "wrapped": {
     "exitCode": 1,
     "report": {
@@ -1851,14 +2143,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "propOrRaw.east.scan({ TableName: \"Books\" });",
-          "target": "scan"
-        },
-        {
-          "file": "fallbacks-and-writes.ts",
-          "line": 114,
-          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
-          "rule": "dynamodb-access-safety",
-          "sourceLine": "propMaybeWrapToRaw.east?.scan({ TableName: \"Books\" });",
           "target": "scan"
         },
         {
@@ -1896,10 +2180,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "fallbacks-and-writes.ts",
           "line": 141,
-          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "nonClientToClient.east.send(new ScanCommand({ TableName: \"Books\" }));",
-          "target": "unanalyzable"
+          "target": "scan"
         },
         {
           "file": "fallbacks-and-writes.ts",
@@ -1928,10 +2212,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "fallbacks-and-writes.ts",
           "line": 153,
-          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "phNullAssign.east.scan({ TableName: \"Books\" });",
-          "target": "unanalyzable"
+          "target": "scan"
         },
         {
           "file": "fallbacks-and-writes.ts",
@@ -2087,27 +2371,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "fallbacks-and-writes.ts",
-          "line": 80,
-          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
-          "rule": "dynamodb-access-safety",
-          "sourceLine": "repRawToWrap.east.scan({ TableName: \"Books\" });",
-          "target": "scan"
-        },
-        {
-          "file": "fallbacks-and-writes.ts",
           "line": 83,
           "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "repRawToWrap.east.send(dynamicCmd);",
           "target": "unanalyzable"
-        },
-        {
-          "file": "fallbacks-and-writes.ts",
-          "line": 87,
-          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
-          "rule": "dynamodb-access-safety",
-          "sourceLine": "repDiffWrap.east.scan({ TableName: \"Books\" });",
-          "target": "scan"
         },
         {
           "file": "fallbacks-and-writes.ts",

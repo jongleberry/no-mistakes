@@ -6,12 +6,10 @@ impl Collector<'_> {
     ) -> (Option<ClientIr>, Vec<ClientIr>) {
         if let Some(e) = expr {
             let lowered = lower_expr(e, self.imports, self.bindings, &self.types);
-            let linear_ret = (!is_branching_expr(e)).then(|| lowered.clone());
-            (linear_ret, vec![lowered])
+            (Some(lowered.clone()), vec![lowered])
         } else if let Some(b) = block {
             let return_exprs = collect_fn_return_exprs(b, self.imports, self.bindings, &self.types);
             let linear_ret = linear_return_expr(b)
-                .filter(|e| !is_branching_expr(e))
                 .map(|e| lower_expr(e, self.imports, self.bindings, &self.types));
             (linear_ret, return_exprs)
         } else {
@@ -155,15 +153,6 @@ impl Collector<'_> {
 
 fn map_entry_value<'a>(el: &'a ArrayExpressionElement<'a>) -> Option<&'a Expression<'a>> {
     pair_value_expr(el.as_expression()?)
-}
-
-fn is_branching_expr(expr: &Expression<'_>) -> bool {
-    matches!(
-        unwrap_keep_non_null(expr),
-        Expression::ConditionalExpression(_)
-            | Expression::LogicalExpression(_)
-            | Expression::SequenceExpression(_)
-    )
 }
 
 fn linear_return_expr<'a>(body: &'a FunctionBody<'a>) -> Option<&'a Expression<'a>> {

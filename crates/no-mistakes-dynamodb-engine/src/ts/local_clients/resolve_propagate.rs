@@ -21,7 +21,7 @@ impl Resolver {
                         .is_some_and(|h| self.hint_is_client(&h))
                     || matches!(
                         self.resolve(*bid),
-                        Some(ResolvedBinding::Map(_) | ResolvedBinding::UnprovenMap)
+                        Some(ResolvedBinding::Map { .. } | ResolvedBinding::UnprovenMap)
                     )
                 {
                     return true;
@@ -122,7 +122,10 @@ impl Resolver {
                 .get(&bid)
                 .cloned()
                 .unwrap_or_default();
-            for ir in init.into_iter().chain(assigned) {
+            for ir in init
+                .into_iter()
+                .chain(assigned.into_iter().map(|(ir, _)| ir))
+            {
                 changed |= self.mark_use_ir(&ir);
             }
         }
@@ -159,7 +162,7 @@ impl Resolver {
     fn mark_use_ir(&mut self, ir: &ClientIr) -> bool {
         match ir {
             ClientIr::Ident(b) => self.data.evidenced_client_bindings.insert(*b),
-            ClientIr::MapGet { map } => self.data.evidenced_client_maps.insert(*map),
+            ClientIr::MapGet { map, .. } => self.data.evidenced_client_maps.insert(*map),
             ClientIr::CallIdent { callee, args, .. } => {
                 if let Some(ResolvedBinding::PassThroughFactory {
                     param_indices,

@@ -114,7 +114,7 @@ impl Resolver {
                     .is_some_and(|h| self.hint_is_client(&h))
                     || matches!(
                         self.resolve(*bid),
-                        Some(ResolvedBinding::Map(_) | ResolvedBinding::UnprovenMap)
+                        Some(ResolvedBinding::Map { .. } | ResolvedBinding::UnprovenMap)
                     )
             }
             EntriesIr::ObjectEntries(ir) => self.object_entries_may_hold_client(ir),

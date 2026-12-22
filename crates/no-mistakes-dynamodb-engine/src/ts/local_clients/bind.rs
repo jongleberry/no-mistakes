@@ -1,9 +1,11 @@
-use super::{unwrap_keep_non_null, ClientSlot, ClientValue, LocalClientIndex};
+use super::helpers::eval_object_slot;
+use super::ir::expr_key_repr;
+use super::{unwrap_keep_non_null, ClientSlot, ClientValue, LocalClientIndex, ResolvedBinding};
 use crate::facts::DynamoOpKind;
 use crate::ts::imports::TsDynamoImports;
 use crate::ts::literals::{line_for_offset, prop_key_name};
 use crate::ts::visit::TsCollector;
-use oxc_ast::ast::{BindingPattern, CallExpression, Expression};
+use oxc_ast::ast::{AssignmentTarget, BindingPattern, CallExpression, Expression};
 use oxc_syntax::operator::AssignmentOperator;
 
 impl LocalClientIndex {
@@ -14,6 +16,13 @@ impl LocalClientIndex {
         span_start: u32,
     ) -> ClientSlot {
         super::eval::eval_with_index(self, imports, init, span_start)
+    }
+
+    pub(super) fn is_stable_key_repr(&self, kr: &str) -> bool {
+        match kr.strip_prefix("var:") {
+            Some(s) => s.parse::<u32>().ok().is_some_and(|b| self.is_stable_key(b)),
+            None => !self.has_eval_or_with,
+        }
     }
 }
 
@@ -105,14 +114,18 @@ impl<'a> TsCollector<'a> {
         if slot.wrapper.is_some() {
             return false;
         }
-        if slot.state == ClientValue::Client || (slot.state == ClientValue::MaybeClient && optional)
+        if !slot.promised
+            && (slot.state == ClientValue::Client
+                || (slot.state == ClientValue::MaybeClient && optional))
         {
             let arg0 = call.arguments.first().and_then(|a| a.as_expression());
             self.record_op(call.span, op, arg0, None);
             self.walk_nested_call_args(call);
             return true;
         }
-        if matches!(slot.state, ClientValue::MaybeClient | ClientValue::Unproven) {
+        if matches!(slot.state, ClientValue::MaybeClient | ClientValue::Unproven)
+            || (slot.promised && slot.state != ClientValue::Unrelated)
+        {
             self.unresolved_send_lines
                 .push(line_for_offset(self.source, call.span.start as usize));
             self.walk_nested_call_args(call);
@@ -121,3 +134,5 @@ impl<'a> TsCollector<'a> {
         false
     }
 }
+
+include!("bind_members.rs");

@@ -166,6 +166,9 @@ impl<'a> TsCollector<'a> {
     pub(super) fn handle_call(&mut self, call: &CallExpression<'a>) -> bool {
         if let Expression::StaticMemberExpression(member) = &call.callee {
             let prop = member.property.name.as_str();
+            if matches!(prop, "set" | "delete" | "clear") {
+                self.record_map_call_effect(call);
+            }
             if prop == "send" {
                 return self.handle_send(call, &member.object, member.optional);
             } else if matches!(prop, "map" | "forEach") {

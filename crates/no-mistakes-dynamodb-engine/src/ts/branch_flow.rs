@@ -73,10 +73,11 @@ impl<'a> TsCollector<'a> {
     }
 
     pub(super) fn walk_if_branches(&mut self, stmt: &IfStatement<'a>) {
-        let guard = super::local_clients::extract_client_guard(
+        let guard = super::local_clients::extract_client_guard_in_class(
             &stmt.test,
             &self.imports,
             &self.local_clients.bindings,
+            self.current_class,
         );
         self.visit_expression(&stmt.test);
         let before_reachable = self.reachable;

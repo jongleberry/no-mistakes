@@ -1,10 +1,8 @@
 impl<'a> Visit<'a> for Collector<'_> {
     fn visit_ts_type(&mut self, _: &TSType<'a>) {}
-
     fn visit_ts_type_alias_declaration(&mut self, decl: &TSTypeAliasDeclaration<'a>) {
         self.types.add_shadow(decl.id.name.as_str());
     }
-
     fn visit_ts_interface_declaration(&mut self, decl: &TSInterfaceDeclaration<'a>) {
         self.types.add_shadow(decl.id.name.as_str());
     }
@@ -13,12 +11,27 @@ impl<'a> Visit<'a> for Collector<'_> {
         if let Some(id) = &class.id {
             self.types.add_shadow(id.name.as_str());
         }
+        self.collect_class_decl(class);
+        self.class_ctx_stack.push((class.span.start, false));
         walk::walk_class(self, class);
+        self.class_ctx_stack.pop();
+    }
+
+    fn visit_method_definition(&mut self, method: &MethodDefinition<'a>) {
+        self.with_class_static(method.r#static, |this| walk::walk_method_definition(this, method));
+    }
+    fn visit_property_definition(&mut self, prop: &PropertyDefinition<'a>) {
+        self.with_class_static(prop.r#static, |this| walk::walk_property_definition(this, prop));
+    }
+    fn visit_static_block(&mut self, block: &StaticBlock<'a>) {
+        self.with_class_static(true, |this| walk::walk_static_block(this, block));
     }
 
     fn visit_block_statement(&mut self, stmt: &oxc_ast::ast::BlockStatement<'a>) {
         self.types.push_scope();
+        self.local_assign_ir.push(FxHashMap::default());
         walk::walk_block_statement(self, stmt);
+        self.local_assign_ir.pop();
         self.types.pop_scope();
     }
 
@@ -34,7 +47,6 @@ impl<'a> Visit<'a> for Collector<'_> {
         self.record_cast_use(expr.span.start, &expr.type_annotation, &expr.expression);
         walk::walk_ts_type_assertion(self, expr);
     }
-
     fn visit_with_statement(&mut self, stmt: &WithStatement<'a>) {
         self.has_eval_or_with = true;
         walk::walk_with_statement(self, stmt);
@@ -51,7 +63,9 @@ impl<'a> Visit<'a> for Collector<'_> {
         let fn_id = self.next_fn_id;
         self.next_fn_id += 1;
         self.fn_stack.push(fn_id);
+        self.local_assign_ir.push(FxHashMap::default());
         walk::walk_function(self, func, flags);
+        self.local_assign_ir.pop();
         self.fn_stack.pop();
         self.types.pop_scope();
     }
@@ -62,7 +76,9 @@ impl<'a> Visit<'a> for Collector<'_> {
         let fn_id = self.next_fn_id;
         self.next_fn_id += 1;
         self.fn_stack.push(fn_id);
+        self.local_assign_ir.push(FxHashMap::default());
         walk::walk_arrow_function_expression(self, arrow);
+        self.local_assign_ir.pop();
         self.fn_stack.pop();
         self.types.pop_scope();
     }
@@ -73,12 +89,10 @@ impl<'a> Visit<'a> for Collector<'_> {
             self.visit_decl_with_kind(d, is_const);
         }
     }
-
     fn visit_export_declaration(&mut self, exp: &oxc_ast::ast::ExportDeclaration<'a>) {
         self.record_export_decl(exp);
         walk::walk_export_declaration(self, exp);
     }
-
     fn visit_export_named_declaration(&mut self, exp: &ExportNamedDeclaration<'a>) {
         if !exp.export_kind.is_type() {
             for spec in exp.specifiers.iter().filter(|s| !s.export_kind.is_type()) {
@@ -89,7 +103,6 @@ impl<'a> Visit<'a> for Collector<'_> {
         }
         walk::walk_export_named_declaration(self, exp);
     }
-
     fn visit_export_default_declaration(&mut self, exp: &ExportDefaultDeclaration<'a>) {
         if let ExportDefaultDeclarationKind::Identifier(id) = &exp.declaration {
             self.exported.insert(self.bid(id.span.start));
@@ -111,7 +124,6 @@ impl<'a> Visit<'a> for Collector<'_> {
         if !self.in_write_target { self.mark_obj_safe_id(&m.object); }
         walk::walk_computed_member_expression(self, m);
     }
-
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         if matches!(unwrap_keep_non_null(&call.callee), Expression::Identifier(id) if id.name == "eval" && is_global_id(id, self.bindings)) {
             self.has_eval_or_with = true;
@@ -130,7 +142,6 @@ impl<'a> Visit<'a> for Collector<'_> {
         }
         walk::walk_binary_expression(self, expr);
     }
-
     fn visit_for_in_statement(&mut self, stmt: &ForInStatement<'a>) {
         self.mark_obj_safe_id(&stmt.right);
         self.visit_expression(&stmt.right);
@@ -139,7 +150,6 @@ impl<'a> Visit<'a> for Collector<'_> {
         });
         self.visit_statement(&stmt.body);
     }
-
     fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {
         self.record_for_of_map_iter(stmt);
         self.visit_expression(&stmt.right);
@@ -148,27 +158,19 @@ impl<'a> Visit<'a> for Collector<'_> {
         });
         self.visit_statement(&stmt.body);
     }
-
     fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'a>) {
         self.record_assignment_write(assign);
         self.walk_write_flag(true, |this| walk::walk_assignment_target(this, &assign.left));
         self.visit_expression(&assign.right);
     }
-
     fn visit_assignment_target(&mut self, target: &AssignmentTarget<'a>) {
-        if let Some(id_start) = unwrapped_assign_id(target) {
-            self.mark_write(id_start);
-        }
+        if let Some(id_start) = unwrapped_assign_id(target) { self.mark_write(id_start); }
         walk::walk_assignment_target(self, target);
     }
-
     fn visit_simple_assignment_target(&mut self, target: &SimpleAssignmentTarget<'a>) {
-        if let Some(id_start) = unwrapped_simple_assign_id(target) {
-            self.mark_write(id_start);
-        }
+        if let Some(id_start) = unwrapped_simple_assign_id(target) { self.mark_write(id_start); }
         walk::walk_simple_assignment_target(self, target);
     }
-
     fn visit_assignment_target_property_identifier(
         &mut self,
         it: &oxc_ast::ast::AssignmentTargetPropertyIdentifier<'a>,
@@ -176,11 +178,9 @@ impl<'a> Visit<'a> for Collector<'_> {
         self.mark_write(it.binding.span.start);
         walk::walk_assignment_target_property_identifier(self, it);
     }
-
     fn visit_update_expression(&mut self, expr: &UpdateExpression<'a>) {
         self.walk_write_flag(true, |this| walk::walk_update_expression(this, expr));
     }
-
     fn visit_unary_expression(&mut self, expr: &UnaryExpression<'a>) {
         if expr.operator == UnaryOperator::Delete {
             self.record_delete_write(&expr.argument);
@@ -189,12 +189,8 @@ impl<'a> Visit<'a> for Collector<'_> {
         }
         walk::walk_unary_expression(self, expr);
     }
-
     fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
-        if let Some(&bid) = self.bindings.get(&id.span.start) {
-            self.ref_spans.push((id.span.start, bid));
-        }
+        if let Some(&bid) = self.bindings.get(&id.span.start) { self.ref_spans.push((id.span.start, bid)); }
     }
 }
-
 include!("collect_writes.rs");

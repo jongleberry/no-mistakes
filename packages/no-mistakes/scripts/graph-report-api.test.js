@@ -519,3 +519,39 @@ test(
     }
   },
 );
+
+test(
+  "testsWhy applies .NET load failures only to tests a failed project could own",
+  { skip: !compiled, timeout: 60000 },
+  async () => {
+    const api = require("../index.js");
+    const root = join(repository, "test-cases/rules/server-route-client-boundary/dotnet-mixed-why");
+    const planJson = JSON.parse(readFileSync(join(root, "plans/live.json"), "utf8"));
+    const changed = "web/bar.ts";
+    const original = process.env.PATH;
+    try {
+      process.env.PATH = "";
+      for (const plan of [{}, { planJson }]) {
+        const why = (testFile, changedFile = changed) =>
+          api.testsWhy({ root, test: testFile, changed: changedFile, ...plan });
+        const noPath = await why("web/foo.test.ts");
+        assert.deepEqual(Object.values(noPath).flat(), []);
+        const [step] = (await why("web/bar.test.ts"))[changed];
+        assert.equal(step.fallbackReason, undefined);
+        const cargo = await why("crates/ledger/tests/balance.rs", "crates/ledger/src/lib.rs");
+        assert.deepEqual(Object.values(cargo).flat(), []);
+        for (const testFile of [
+          "broken/Tests/BrokenTests.cs",
+          "healthy/Tests/HealthyTests.cs",
+          "broken/widget.test.ts",
+          "shared/linked.test.ts",
+        ]) {
+          await assert.rejects(() => why(testFile), /\.NET project\(s\) failed to load/);
+        }
+      }
+    } finally {
+      if (original === undefined) delete process.env.PATH;
+      else process.env.PATH = original;
+    }
+  },
+);

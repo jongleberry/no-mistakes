@@ -1,0 +1,63 @@
+{
+  "changed_files": [
+    "web/bar.ts",
+    "web/foo.ts"
+  ],
+  "selected_tests": [
+    {
+      "test_file": "web/bar.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "web/bar.ts",
+          "path": [
+            "web/bar.ts",
+            "web/bar.test.ts"
+          ],
+          "via": [
+            "dependency"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "web/foo.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "web/foo.ts",
+          "path": [
+            "web/foo.ts",
+            "web/foo.test.ts"
+          ],
+          "via": [
+            "test"
+          ]
+        }
+      ]
+    }
+  ],
+  "warnings": [
+    {
+      "type": "dotnet-msbuild-fallback",
+      "message": "imported MSBuild file `healthy/Directory.Build.props` has invalid MSBuild XML",
+      "file": "healthy/Directory.Build.props"
+    }
+  ],
+  "fallback_triggered": false,
+  "fallback_reason": null,
+  "inventory": {
+    "scope": "repository",
+    "total_files": 18,
+    "skipped_files": 0,
+    "sources": {
+      "repository": 18,
+      "projects": 0,
+      "runner_tests": 0,
+      "runner_setups": 0,
+      "framework_scope": 0,
+      "imports": 0,
+      "explicit_inputs": 0
+    }
+  }
+}

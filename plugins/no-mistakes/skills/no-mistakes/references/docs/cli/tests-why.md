@@ -30,3 +30,8 @@ consumer file and sorted literal call sites. This is the same data preserved in
 a plan's `via_details` field. Vitest setup steps likewise expose
 `{ "type": "vitest-setup", "field": "setupFiles" | "globalSetup" }` in
 `detail`.
+
+A broken .NET project affects `tests why` only when the test could belong to it
+(a `.cs` file, or a file under the project's folder or in its compile items).
+If such a test exits 2 with `failed to load`, fix the named project or imported
+MSBuild file and rerun.

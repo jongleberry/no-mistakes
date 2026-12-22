@@ -41,12 +41,11 @@ pub fn run(args: TargetsArgs) -> Result<ExitCode> {
     } else {
         args.format.unwrap_or(TargetsFormat::Json)
     };
-    let has_blocking_warning = report.warnings.iter().any(|warning| {
-        matches!(
-            warning.r#type.as_str(),
-            "unmatched-test" | "cargo-target-unresolved"
-        )
-    });
+    // .NET load failures are reported without failing the lookup.
+    let has_blocking_warning = report
+        .warnings
+        .iter()
+        .any(|warning| warning.r#type != "dotnet-msbuild-fallback");
     if matches!(format, TargetsFormat::Commands) && has_blocking_warning {
         let warnings = report
             .warnings
@@ -62,7 +61,9 @@ pub fn run(args: TargetsArgs) -> Result<ExitCode> {
     crate::invocation::commit_timeout()?;
     if matches!(format, TargetsFormat::Commands | TargetsFormat::Paths) {
         for warning in &report.warnings {
-            eprintln!("warning: {}: {}", warning.file, warning.message);
+            if warning.r#type == "dotnet-msbuild-fallback" {
+                eprintln!("warning: {}: {}", warning.file, warning.message);
+            }
         }
     }
     print!("{output}");

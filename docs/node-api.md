@@ -1,6 +1,6 @@
 # Node/N-API Guide
 
-The async `testsWhy()` binding mirrors `tests why` for live Cargo paths and saved plans, and rejects a live .NET request only when it finds no path and a .NET project failed to load.
+The async `testsWhy()` binding mirrors `tests why` for live Cargo paths and saved plans, and rejects only when it finds no path and a .NET project that could own the test failed to load.
 
 The Node package exposes the same Rust analysis as the CLI. Applications
 receive structured reports directly, without subprocess startup or output

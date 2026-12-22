@@ -20,6 +20,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "CleanupMatrix.cs",
+          "import": "HelperAwaitUsingReturnClean",
+          "line": 94,
+          "message": "Reuse the held Npgsql connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await HelperAwaitUsingReturnClean(pool, pool);",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "CleanupMatrix.cs",
+          "import": "HelperTryBreakFinallySend",
+          "line": 93,
+          "message": "Release the Npgsql connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await HelperTryBreakFinallySend(n);",
+          "target": "external-call"
+        },
+        {
+          "file": "CleanupMatrix.cs",
+          "import": "HelperTryReturnFinallySend",
+          "line": 91,
+          "message": "Release the Npgsql connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await HelperTryReturnFinallySend();",
+          "target": "external-call"
+        },
+        {
+          "file": "CleanupMatrix.cs",
+          "import": "HelperTryThrowFinallySend",
+          "line": 92,
+          "message": "Release the Npgsql connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await HelperTryThrowFinallySend(flag);",
+          "target": "external-call"
+        },
+        {
           "file": "ExecPositions.cs",
           "import": "<dynamic>.OpenConnectionAsync",
           "line": 69,
@@ -1402,6 +1438,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "cleanup_matrix.py",
+          "import": "helper_try_break_finally_send",
+          "line": 72,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "helper_try_break_finally_send(items)",
+          "target": "external-call"
+        },
+        {
+          "file": "cleanup_matrix.py",
+          "import": "helper_try_raise_finally_send",
+          "line": 71,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "helper_try_raise_finally_send(flag)",
+          "target": "external-call"
+        },
+        {
+          "file": "cleanup_matrix.py",
+          "import": "helper_try_return_finally_send",
+          "line": 70,
+          "message": "Release the psycopg/asyncpg connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "helper_try_return_finally_send()",
+          "target": "external-call"
+        },
+        {
+          "file": "cleanup_matrix.py",
+          "import": "helper_with_return_clean",
+          "line": 73,
+          "message": "Reuse the held psycopg/asyncpg connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "helper_with_return_clean(pool, pool)",
+          "target": "held-pool-query"
+        },
+        {
           "file": "cyclic_aliases.py",
           "import": "a.connection",
           "line": 10,
@@ -2041,6 +2113,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "relative_imports.py",
+          "import": "other.acquire",
+          "line": 13,
+          "message": "Could not prove pool identity for `other.acquire` while holding a psycopg/asyncpg connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "async with other.acquire():",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "relative_imports.py",
+          "import": "p.getconn",
+          "line": 16,
+          "message": "Could not prove pool identity for `p.getconn` while holding a psycopg/asyncpg connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "conn = p.getconn()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "relative_imports.py",
+          "import": "pool.acquire",
+          "line": 9,
+          "message": "Could not prove pool identity for `pool.acquire` while holding a psycopg/asyncpg connection",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "async with pool.acquire():",
+          "target": "unanalyzable"
+        },
+        {
           "file": "review_cases.py",
           "import": "courier.send",
           "line": 101,
@@ -2257,6 +2356,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "func incomplete(",
           "target": "unanalyzable"
+        },
+        {
+          "file": "CleanupMatrix.swift",
+          "import": "Courier.send",
+          "line": 42,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send()",
+          "target": "external-call"
+        },
+        {
+          "file": "CleanupMatrix.swift",
+          "import": "Courier.send",
+          "line": 46,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send()",
+          "target": "external-call"
+        },
+        {
+          "file": "CleanupMatrix.swift",
+          "import": "Courier.send",
+          "line": 50,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send()",
+          "target": "external-call"
+        },
+        {
+          "file": "CleanupMatrix.swift",
+          "import": "Courier.send",
+          "line": 54,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send()",
+          "target": "external-call"
         },
         {
           "file": "ExecPositions.swift",

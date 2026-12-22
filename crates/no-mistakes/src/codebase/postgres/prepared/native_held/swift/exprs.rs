@@ -1,6 +1,7 @@
 //! Swift expression and call lowering for held-client analysis.
 use super::super::model::{push_binding_fallback, CallIr, StmtIr};
 use super::control::binding_kind;
+use super::helpers::find_call_closure;
 use super::stmts::extract_stmts;
 use super::types::{call_arg_nodes, is_pool_ctor_callee, lower_dynamic_nav};
 use super::{find_child, find_descendant, SwiftCtx};
@@ -34,11 +35,7 @@ pub(super) fn extract_expr(
     let Some(callee_node) = expr.named_child(0) else {
         return;
     };
-    let closure = find_child(expr, "call_suffix").and_then(|s| {
-        find_child(s, "lambda_literal").or_else(|| {
-            find_child(s, "annotated_lambda").and_then(|a| find_child(a, "lambda_literal"))
-        })
-    });
+    let closure = find_call_closure(expr);
     if callee_node.kind() == "simple_identifier" && ctx.text(callee_node) == "defer" {
         if let Some(lam) = closure {
             let (_, body) = extract_lambda(lam, ctx);

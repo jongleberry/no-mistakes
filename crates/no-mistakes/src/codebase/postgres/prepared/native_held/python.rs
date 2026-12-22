@@ -15,7 +15,7 @@ pub(super) struct PyCtx {
     line_starts: Vec<usize>,
     pub(super) modules: BTreeMap<String, String>,
     pub(super) dotted_roots: BTreeSet<String>,
-    pub(super) imported_syms: BTreeMap<String, (String, String)>,
+    pub(super) imported_syms: BTreeMap<String, (String, String, u32)>,
     pub(super) pool_ctors: BTreeSet<String>,
     pub(super) pool_mods: BTreeSet<String>,
 }
@@ -59,8 +59,9 @@ impl PyCtx {
 
     pub(super) fn external_for_symbol(&self, sym: &str) -> Vec<String> {
         match self.imported_syms.get(sym) {
-            Some((module, orig))
-                if !matches!(module.as_str(), "psycopg_pool" | "asyncpg" | "asyncpg.pool") =>
+            Some((module, orig, level))
+                if !(*level == 0
+                    && matches!(module.as_str(), "psycopg_pool" | "asyncpg" | "asyncpg.pool")) =>
             {
                 let mut out = module_variants(module);
                 if !module.is_empty() {
@@ -124,20 +125,24 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
                     .module
                     .as_ref()
                     .map_or_else(String::new, ToString::to_string);
+                let level = imp.level;
                 for alias in &imp.names {
                     let orig = alias.name.to_string();
                     let local = alias
                         .asname
                         .as_ref()
                         .map_or_else(|| orig.clone(), ToString::to_string);
-                    if (module == "psycopg_pool"
-                        && matches!(orig.as_str(), "ConnectionPool" | "AsyncConnectionPool"))
-                        || (module == "asyncpg" && matches!(orig.as_str(), "Pool" | "create_pool"))
-                        || (module == "asyncpg.pool" && orig == "Pool")
+                    if level == 0
+                        && ((module == "psycopg_pool"
+                            && matches!(orig.as_str(), "ConnectionPool" | "AsyncConnectionPool"))
+                            || (module == "asyncpg"
+                                && matches!(orig.as_str(), "Pool" | "create_pool"))
+                            || (module == "asyncpg.pool" && orig == "Pool"))
                     {
                         ctx.pool_ctors.insert(local.clone());
                     }
-                    ctx.imported_syms.insert(local, (module.clone(), orig));
+                    ctx.imported_syms
+                        .insert(local, (module.clone(), orig, level));
                 }
             }
             _ => {}

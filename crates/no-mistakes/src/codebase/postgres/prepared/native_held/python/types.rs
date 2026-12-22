@@ -38,7 +38,7 @@ fn classify_name(name: &str, ctx: &PyCtx) -> BindingKind {
     if ctx
         .imported_syms
         .get(name)
-        .is_some_and(|(module, _)| is_stdlib_non_pool_module(module))
+        .is_some_and(|(module, _, level)| *level == 0 && is_stdlib_non_pool_module(module))
     {
         return BindingKind::NonPool;
     }

@@ -5,8 +5,10 @@ use tree_sitter::{Node, Parser};
 
 mod control;
 mod exprs;
+mod helpers;
 mod stmts;
 mod types;
+pub(super) use helpers::{find_child, find_descendant};
 
 pub(super) struct SwiftCtx<'a> {
     pub(super) src: &'a [u8],
@@ -16,6 +18,15 @@ pub(super) struct SwiftCtx<'a> {
 }
 
 impl<'a> SwiftCtx<'a> {
+    fn new(src: &'a [u8], imports: &BTreeSet<String>) -> Self {
+        Self {
+            src,
+            imports: imports.clone(),
+            var_types: BTreeMap::new(),
+            stored_props: BTreeSet::new(),
+        }
+    }
+
     pub(super) fn text(&self, node: Node<'a>) -> &'a str {
         node.utf8_text(self.src).unwrap_or("")
     }
@@ -61,50 +72,29 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
     }
     let mut imports = BTreeSet::new();
     let mut fn_nodes = Vec::new();
-    let mut top_props = Vec::new();
-    let mut top_stmts = Vec::new();
+    let mut top_items = Vec::new();
     control::walk_swift(
         tree.root_node(),
         source.as_bytes(),
         &[],
         &mut imports,
-        &mut top_props,
-        &mut top_stmts,
+        &mut top_items,
         &mut fn_nodes,
     );
     fn_nodes.sort_by_key(|(n, _)| n.start_byte());
-    let mut init_ctx = SwiftCtx {
-        src: source.as_bytes(),
-        imports: imports.clone(),
-        var_types: BTreeMap::new(),
-        stored_props: BTreeSet::new(),
-    };
-    let mut init = Vec::new();
-    for prop in top_props {
-        stmts::extract_property(prop, &mut init_ctx, &mut init);
-    }
+    let mut init_ctx = SwiftCtx::new(source.as_bytes(), &imports);
+    let (init, top_body) = helpers::lower_top_items(top_items, &mut init_ctx);
     let mut funcs = Vec::new();
-    if !top_stmts.is_empty() {
-        let mut body = Vec::new();
-        for stmt in top_stmts {
-            stmts::extract_stmt_pub(stmt, &mut init_ctx, &mut body);
-        }
-        if !body.is_empty() {
-            funcs.push(FuncIr {
-                name: "<top-level>".to_owned(),
-                pool_params: Vec::new(),
-                shadowed_params: Vec::new(),
-                body,
-            });
-        }
+    if !top_body.is_empty() {
+        funcs.push(FuncIr {
+            name: "<top-level>".to_owned(),
+            pool_params: Vec::new(),
+            shadowed_params: Vec::new(),
+            body: top_body,
+        });
     }
     for (node, props) in fn_nodes {
-        let mut ctx = SwiftCtx {
-            src: source.as_bytes(),
-            imports: imports.clone(),
-            var_types: BTreeMap::new(),
-            stored_props: BTreeSet::new(),
-        };
+        let mut ctx = SwiftCtx::new(source.as_bytes(), &imports);
         if let Some(func) = extract_func(node, &props, &mut ctx) {
             funcs.push(func);
         }
@@ -168,24 +158,4 @@ fn extract_func(
         shadowed_params: param_names.into_iter().collect(),
         body,
     })
-}
-
-pub(super) fn find_child<'a>(node: Node<'a>, kind: &str) -> Option<Node<'a>> {
-    let mut cur = node.walk();
-    let found = node.named_children(&mut cur).find(|c| c.kind() == kind);
-    found
-}
-
-pub(super) fn find_descendant<'a>(node: Node<'a>, kind: &str) -> Option<Node<'a>> {
-    let mut stack = vec![node];
-    while let Some(cur_node) = stack.pop() {
-        if cur_node.kind() == kind {
-            return Some(cur_node);
-        }
-        let base = stack.len();
-        let mut cur = cur_node.walk();
-        stack.extend(cur_node.named_children(&mut cur));
-        stack[base..].reverse();
-    }
-    None
 }

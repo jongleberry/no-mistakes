@@ -14,8 +14,7 @@ pub(super) fn walk_swift<'a>(
     src: &[u8],
     props: &[(String, Option<String>, Option<String>)],
     imports: &mut BTreeSet<String>,
-    top_props: &mut Vec<Node<'a>>,
-    top_stmts: &mut Vec<Node<'a>>,
+    top_items: &mut Vec<Node<'a>>,
     fn_nodes: &mut Vec<(Node<'a>, SwiftProps)>,
 ) {
     let is_top = props.is_empty() && node.parent().is_some_and(|p| p.kind() == "source_file");
@@ -25,32 +24,23 @@ pub(super) fn walk_swift<'a>(
                 imports.insert(id.utf8_text(src).unwrap_or("").to_owned());
             }
         }
-        "property_declaration" if is_top => top_props.push(node),
         "class_declaration" => {
             let mut next_props = props.to_vec();
             next_props.extend(collect_stored_props(node, src));
             let mut cur = node.walk();
             for child in node.named_children(&mut cur) {
-                walk_swift(
-                    child,
-                    src,
-                    &next_props,
-                    imports,
-                    top_props,
-                    top_stmts,
-                    fn_nodes,
-                );
+                walk_swift(child, src, &next_props, imports, top_items, fn_nodes);
             }
         }
         "function_declaration" | "init_declaration" | "deinit_declaration" => {
             fn_nodes.push((node, props.to_vec()));
         }
         "protocol_declaration" | "typealias_declaration" => {}
-        _ if is_top => top_stmts.push(node),
+        _ if is_top => top_items.push(node),
         _ => {
             let mut cur = node.walk();
             for child in node.named_children(&mut cur) {
-                walk_swift(child, src, props, imports, top_props, top_stmts, fn_nodes);
+                walk_swift(child, src, props, imports, top_items, fn_nodes);
             }
         }
     }
@@ -147,7 +137,7 @@ pub(super) fn extract_guard(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Ve
             extract_expr(child, None, None, ctx, out);
         }
     }
-    let mut else_arm = else_body.map(|s| extract_stmts(s, ctx)).unwrap_or_default();
+    let mut else_arm = else_body.map_or_else(Vec::new, |s| extract_stmts(s, ctx));
     if !matches!(else_arm.last(), Some(StmtIr::Return)) {
         else_arm.push(StmtIr::Return);
     }

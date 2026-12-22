@@ -176,7 +176,7 @@ pub(super) fn is_non_pool_ctor_expr(expr: &Expr, ctx: &PyCtx) -> bool {
     ident_name(&call.func).is_some_and(|name| {
         ctx.imported_syms
             .get(&name)
-            .is_some_and(|(m, _)| is_stdlib_non_pool_module(m))
+            .is_some_and(|(m, _, level)| *level == 0 && is_stdlib_non_pool_module(m))
             || is_builtin_non_pool_type(&name)
             || name == "object"
     })

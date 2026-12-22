@@ -19,6 +19,10 @@ pub(super) fn load(
     }
     let mut unresolved = BTreeSet::new();
     let mut projects = Vec::new();
+    #[expect(
+        clippy::needless_collect,
+        reason = "BTreeSet deduplicates and orders project names before loading policies"
+    )]
     for name in project_names.iter().copied().collect::<BTreeSet<_>>() {
         if let Some(project) = policies.get(name).and_then(|policy| {
             crate::integration_tests::config::configured_project(root, name, policy)

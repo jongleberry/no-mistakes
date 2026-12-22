@@ -187,12 +187,20 @@ fn file_in_of_same_path_shares_arc_pointer() {
 #[test]
 fn concurrent_intern_path_and_str_share_one_arc() {
     let interner = Arc::new(PathInterner::new());
+    #[expect(
+        clippy::needless_collect,
+        reason = "must spawn all worker threads before joining them"
+    )]
     let path_workers: Vec<_> = (0..8)
         .map(|_| {
             let interner = Arc::clone(&interner);
             std::thread::spawn(move || interner.intern_path("src/parallel.ts"))
         })
         .collect();
+    #[expect(
+        clippy::needless_collect,
+        reason = "must spawn all worker threads before joining them"
+    )]
     let str_workers: Vec<_> = (0..8)
         .map(|_| {
             let interner = Arc::clone(&interner);

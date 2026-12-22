@@ -1,5 +1,5 @@
 use crate::embedded::EmbeddedSqlCall;
-use crate::fx::FxHashMap;
+use crate::fx::{FxHashMap, FxHashSet};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ExecutorSlot {
@@ -83,6 +83,7 @@ pub struct InventoryHelper {
 pub struct InventoryHelpers {
     pub top_level: FxHashMap<String, InventoryHelper>,
     pub scoped: FxHashMap<u32, InventoryHelper>,
+    pub covered_spans: FxHashSet<(u32, u32)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

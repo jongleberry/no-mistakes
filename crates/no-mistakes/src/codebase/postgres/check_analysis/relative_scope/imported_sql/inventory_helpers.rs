@@ -12,7 +12,9 @@ mod resolve;
 struct Batch {
     path: PathBuf,
     profile: usize,
+    span: (u32, u32),
     calls: Vec<EmbeddedSqlCall>,
+    covered: bool,
 }
 
 pub(super) fn project(
@@ -30,7 +32,10 @@ pub(super) fn project(
             .postgres_mut()
             .embedded_sql[batch.profile]
             .1;
-        embedded.inventory_helper_calls.extend(batch.calls);
+        if batch.covered {
+            embedded.inventory_helpers.covered_spans.insert(batch.span);
+            embedded.inventory_helper_calls.extend(batch.calls);
+        }
         embedded.inventory_helper_invocations.clear();
     }
 }
@@ -48,11 +53,29 @@ fn collect_batches(
                 .inventory_helper_invocations
                 .chunk_by(|a, b| a.span == b.span)
             {
+                let span = chunk[0].span;
+                let has_proven_lock_helper = embedded.calls.iter().any(|call| {
+                    call.lock_helper_origin
+                        && call.execution_range == span
+                        && !call.is_unanalyzable()
+                });
+                if has_proven_lock_helper {
+                    batches.push(Batch {
+                        path: path.clone(),
+                        profile,
+                        span,
+                        calls: Vec::new(),
+                        covered: false,
+                    });
+                    continue;
+                }
                 let calls = resolve_chunk(shared, path, options, chunk);
                 batches.push(Batch {
                     path: path.clone(),
                     profile,
+                    span,
                     calls,
+                    covered: true,
                 });
             }
         }

@@ -119,6 +119,7 @@ fn typescript(
             &options.helpers,
             reason_marker,
             source.as_deref(),
+            Some(&embedded.inventory_helpers.covered_spans),
         );
         if !embedded.inventory_helper_calls.is_empty() {
             let helper_statements = helper_call_statements(&embedded.inventory_helper_calls);
@@ -129,6 +130,7 @@ fn typescript(
                 &options.helpers,
                 reason_marker,
                 source.as_deref(),
+                None,
             );
         }
     }

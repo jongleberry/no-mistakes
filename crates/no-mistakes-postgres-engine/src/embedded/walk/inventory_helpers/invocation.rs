@@ -28,6 +28,17 @@ impl ScopeVisitor<'_> {
                 self.push_inventory_invocation(call, callee.clone(), slot, fact);
                 continue;
             }
+            if let Expression::Identifier(id) = unwrap_ts_wrappers(expression) {
+                if let Some((mut fact, prop)) =
+                    super::super::transaction::options::option_var(self, id)
+                {
+                    self.finish_inventory_fact(call, &callee_name, &mut fact);
+                    let slot = (!saw_spread && !call.optional)
+                        .then_some(ExecutorSlot::OptionProperty(index, prop));
+                    self.push_inventory_invocation(call, callee.clone(), slot, fact);
+                    continue;
+                }
+            }
             if let Expression::ObjectExpression(obj) = unwrap_ts_wrappers(expression) {
                 for prop in &obj.properties {
                     match prop {
@@ -40,14 +51,10 @@ impl ScopeVisitor<'_> {
                             ) else {
                                 continue;
                             };
-                            let static_key = prop
-                                .key
-                                .static_name()
-                                .filter(|_| !prop.key.is_computed())
-                                .and_then(|name| name.as_str().map(str::to_owned));
-                            let slot = (!saw_spread && !call.optional)
-                                .then_some(static_key)
+                            let slot = (!saw_spread && !call.optional && !prop.key.is_computed())
+                                .then(|| prop.key.static_name())
                                 .flatten()
+                                .and_then(|name| name.as_str().map(str::to_owned))
                                 .map(|key| ExecutorSlot::OptionProperty(index, key));
                             self.push_inventory_invocation(call, callee.clone(), slot, fact);
                         }
@@ -89,17 +96,27 @@ impl ScopeVisitor<'_> {
                 call.arguments[1].as_expression().map(unwrap_ts_wrappers),
                 Some(Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_))
             );
+        self.finish_inventory_fact(call, callee_name, &mut fact);
+        Some(fact)
+    }
+
+    fn finish_inventory_fact(
+        &self,
+        call: &CallExpression<'_>,
+        callee_name: &str,
+        fact: &mut EmbeddedSqlCall,
+    ) {
+        fact.lock_scope_analysis = true;
         super::super::transaction::annotate_execution_location(
             self,
             call,
-            &mut fact,
+            fact,
             super::super::transaction::execution_scope(self),
         );
         fact.execution_loop = self.execution_loop;
         fact.line = byte_offset_to_line(self.source, call.span.start as usize);
         fact.callee = callee_name.to_owned();
         fact.kind = EmbeddedSqlKind::Dynamic;
-        Some(fact)
     }
 
     fn push_inventory_invocation(
@@ -173,12 +190,8 @@ impl ScopeVisitor<'_> {
 fn inventory_callee_name(callee: &Expression<'_>) -> String {
     match unwrap_ts_wrappers(callee) {
         Expression::Identifier(id) => id.name.to_string(),
-        Expression::StaticMemberExpression(member) => {
-            format!(
-                "{}.{}",
-                inventory_callee_name(&member.object),
-                member.property.name
-            )
+        Expression::StaticMemberExpression(m) => {
+            format!("{}.{}", inventory_callee_name(&m.object), m.property.name)
         }
         _ => "<call>".to_owned(),
     }

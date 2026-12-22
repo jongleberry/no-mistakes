@@ -130,6 +130,61 @@ fn unmodeled_syntax_in_helpers_reports_unresolved() {
     );
 }
 
+#[test]
+fn shadowed_sql_and_boolean_bindings_report_unresolved() {
+    let root = rules_path(
+        "postgres-lock-inventory",
+        "fixture",
+        "executor-helper-shadowing",
+    );
+    let report = run_inventory(&root);
+    assert!(report.sites.is_empty(), "{:?}", report.sites);
+    let lines: Vec<_> = report
+        .unanalyzed
+        .iter()
+        .map(|entry| (entry.file.as_str(), entry.line))
+        .collect();
+    assert_eq!(
+        lines,
+        [
+            ("src/app.ts", 67),
+            ("src/app.ts", 68),
+            ("src/app.ts", 69),
+            ("src/app.ts", 70),
+            ("src/app.ts", 71),
+        ]
+    );
+}
+
+#[test]
+fn executor_option_properties_helpers_preserve_call_site_locks() {
+    let root = rules_path(
+        "postgres-lock-inventory",
+        "fixture",
+        "executor-helper-option-properties",
+    );
+    let report = run_inventory(&root);
+    assert!(report.unanalyzed.is_empty(), "{:?}", report.unanalyzed);
+    let sites: Vec<_> = report
+        .sites
+        .iter()
+        .map(|site| (site.file.as_str(), site.line, site.category.as_str()))
+        .collect();
+    assert_eq!(
+        sites,
+        [
+            ("src/app.ts", 6, "for-update"),
+            ("src/app.ts", 19, "for-update"),
+            ("src/app.ts", 28, "for-update"),
+            ("src/app.ts", 29, "for-update"),
+            ("src/app.ts", 31, "for-update"),
+            ("src/app.ts", 32, "for-update"),
+            ("src/app.ts", 34, "for-update"),
+            ("src/app.ts", 35, "for-update"),
+        ]
+    );
+}
+
 fn run_inventory(
     root: &std::path::Path,
 ) -> no_mistakes::postgres_lock_inventory::LockInventoryReport {

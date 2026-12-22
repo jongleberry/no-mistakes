@@ -1,34 +1,94 @@
-use super::body::{summarize_function, BodySource, BodyWalker};
-use super::collect::summarize_expr_helper;
+use super::body::{summarize_function, BodySource, BodyWalker, ModuleContext, ScopeBinding};
+use super::model::{HelperCallee, InventoryHelper, InventoryHelpers};
 use super::sql_literal::{decl_start, static_sql_literal};
+use crate::fx::FxHashMap;
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    ArrowFunctionBody, ArrowFunctionExpression, BindingPattern, FormalParameters, Function,
-    Statement, VariableDeclaration, VariableDeclarationKind,
+    ArrowFunctionBody, ArrowFunctionExpression, BindingPattern, Expression, FormalParameters,
+    Function, Statement, VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_ast_visit::Visit;
+
+pub(super) fn summarize_expr_helper<'a>(
+    ctx: &ModuleContext<'a>,
+    init: &Expression<'a>,
+    enclosing: &[FxHashMap<String, ScopeBinding>],
+    out: &mut InventoryHelpers,
+) -> Option<InventoryHelper> {
+    match unwrap_ts_wrappers(init) {
+        Expression::ArrowFunctionExpression(arrow) => {
+            let body = if let Some(expr) = arrow.body.as_expression() {
+                BodySource::Expression(expr)
+            } else if let ArrowFunctionBody::FunctionBody(block) = &arrow.body {
+                BodySource::Block(&block.statements)
+            } else {
+                return None;
+            };
+            Some(summarize_function(ctx, &arrow.params, body, enclosing, out))
+        }
+        Expression::FunctionExpression(func) if !func.generator => {
+            let body = func.body.as_ref()?;
+            Some(summarize_function(
+                ctx,
+                &func.params,
+                BodySource::Block(&body.statements),
+                enclosing,
+                out,
+            ))
+        }
+        Expression::Identifier(target) => Some(InventoryHelper {
+            alias: Some(HelperCallee::Name(target.name.to_string())),
+            ..InventoryHelper::default()
+        }),
+        Expression::StaticMemberExpression(member) if !member.optional => {
+            let Expression::Identifier(ns) = unwrap_ts_wrappers(&member.object) else {
+                return None;
+            };
+            ctx.imported_namespaces
+                .contains(ns.name.as_str())
+                .then(|| InventoryHelper {
+                    alias: Some(HelperCallee::Member(
+                        ns.name.to_string(),
+                        member.property.name.to_string(),
+                    )),
+                    ..InventoryHelper::default()
+                })
+        }
+        _ => None,
+    }
+}
 
 impl<'a> BodyWalker<'a, '_> {
     pub(super) fn walk_statements(&mut self, stmts: &[Statement<'a>]) {
         for stmt in stmts {
             if let Statement::FunctionDeclaration(func) = stmt {
                 if !func.generator {
-                    if let (Some(id), Some(body)) = (func.id.as_ref(), func.body.as_ref()) {
-                        let start = decl_start(func);
-                        let nested = summarize_function(
-                            self.ctx,
-                            &func.params,
-                            BodySource::Block(&body.statements),
-                            self.out,
+                    if let (Some(id), Some(_)) = (func.id.as_ref(), func.body.as_ref()) {
+                        self.bind_in_scope(
+                            id.name.to_string(),
+                            ScopeBinding::LocalFn(decl_start(func)),
                         );
-                        self.out.scoped.insert(start, nested);
-                        if let Some(fns) = self.local_fns.last_mut() {
-                            fns.insert(id.name.to_string(), start);
-                        }
                     }
                 }
             }
         }
         for stmt in stmts {
+            if let Statement::FunctionDeclaration(func) = stmt {
+                if !func.generator {
+                    if let (Some(_), Some(body)) = (func.id.as_ref(), func.body.as_ref()) {
+                        let start = decl_start(func);
+                        let enclosing = self.enclosing_scopes();
+                        let nested = summarize_function(
+                            self.ctx,
+                            &func.params,
+                            BodySource::Block(&body.statements),
+                            &enclosing,
+                            self.out,
+                        );
+                        self.out.scoped.insert(start, nested);
+                    }
+                }
+            }
             self.visit_statement(stmt);
         }
     }
@@ -80,21 +140,22 @@ impl<'a> BodyWalker<'a, '_> {
                 }
                 if is_const {
                     if let BindingPattern::BindingIdentifier(id) = &declarator.id {
-                        if let Some(nested) = summarize_expr_helper(self.ctx, init, self.out) {
+                        let enclosing = self.enclosing_scopes();
+                        if let Some(nested) =
+                            summarize_expr_helper(self.ctx, init, &enclosing, self.out)
+                        {
                             let start = id.span.start;
                             self.out.scoped.insert(start, nested);
-                            if let Some(fns) = self.local_fns.last_mut() {
-                                fns.insert(id.name.to_string(), start);
-                            }
+                            self.bind_in_scope(id.name.to_string(), ScopeBinding::LocalFn(start));
                             self.visit_expression(init);
                             continue;
                         }
                         if let Some(sql) =
                             static_sql_literal(init, self.ctx.options, self.ctx.functions)
                         {
-                            if let Some(sqls) = self.local_sql.last_mut() {
-                                sqls.insert(id.name.to_string(), sql);
-                            }
+                            self.bind_in_scope(id.name.to_string(), ScopeBinding::Sql(sql));
+                            self.visit_expression(init);
+                            continue;
                         }
                     }
                 }

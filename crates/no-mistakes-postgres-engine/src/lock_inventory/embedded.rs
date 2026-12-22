@@ -1,5 +1,6 @@
 use super::{normalize_whitespace, sql_helper, FileInventory, Gap, LockHelperNames, Occurrence};
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind};
+use crate::fx::FxHashSet;
 use crate::statements::{SqlFactSite, SqlStatementFileFacts};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -17,6 +18,7 @@ pub fn record_embedded_calls(
     helpers: &LockHelperNames,
     reason_marker: Option<&str>,
     source: Option<&str>,
+    covered_helper_spans: Option<&FxHashSet<(u32, u32)>>,
 ) {
     for call in calls {
         let version_count = if call.variants.is_empty() {
@@ -27,7 +29,10 @@ pub fn record_embedded_calls(
         // Preparation emits one row per SQL-bearing version in call order.
         let (versions, remaining) = statements.split_at(version_count);
         statements = remaining;
-        if call.callback_transport || call.lock_helper_origin {
+        if call.callback_transport
+            || (call.lock_helper_origin
+                && covered_helper_spans.is_some_and(|spans| spans.contains(&call.execution_range)))
+        {
             continue;
         }
         let gap_fingerprint = embedded_gap_fingerprint(call, source, row);

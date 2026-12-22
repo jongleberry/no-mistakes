@@ -1,7 +1,7 @@
 use super::super::ScopeVisitor;
 use crate::embedded::EmbeddedSqlCall;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Expression, ObjectPropertyKind};
+use oxc_ast::ast::{CallExpression, Expression, IdentifierReference, ObjectPropertyKind};
 mod candidates;
 mod state;
 pub(super) use state::end_alias;
@@ -26,7 +26,7 @@ pub(super) fn annotate(
             if found.is_some() {
                 return Some(false);
             }
-            let Some(captured) = state::option(visitor, id) else {
+            let Some(captured) = option(visitor, id) else {
                 if call.arguments.len() == 2
                     && visitor.lookup(id.name.as_str()).is_some_and(|binding| {
                         !binding.initialized && binding.value_identity.is_some()
@@ -64,11 +64,17 @@ pub(super) fn annotate(
                 .borrow_mut()
                 .insert(span);
         }
-        state::copy(&selected, fact);
+        copy_transaction(&selected, fact);
         Some(true)
     } else {
         None
     }
+}
+
+fn copy_transaction(source: &EmbeddedSqlCall, target: &mut EmbeddedSqlCall) {
+    target.transaction_id = source.transaction_id;
+    target.transaction_line = source.transaction_line;
+    target.executor_transaction_known = source.executor_transaction_known;
 }
 
 pub(super) fn annotate_alias(
@@ -79,11 +85,57 @@ pub(super) fn annotate_alias(
     state::alias(visitor, receiver, fact)
 }
 
+fn option(visitor: &ScopeVisitor<'_>, id: &IdentifierReference<'_>) -> Option<EmbeddedSqlCall> {
+    if !visitor.executor_options.track_transaction_helpers {
+        return None;
+    }
+    let identity = visitor.lookup(id.name.as_str())?.value_identity?;
+    let captured = visitor.transaction_options.objects.get(&identity)?;
+    visitor
+        .transaction_options
+        .reads
+        .borrow_mut()
+        .insert(id.span.start);
+    captured.valid(visitor).then(|| {
+        let mut fact = EmbeddedSqlCall::default();
+        captured.apply(&mut fact);
+        fact
+    })
+}
+
+pub(in crate::embedded::walk) fn option_var(
+    visitor: &ScopeVisitor<'_>,
+    id: &IdentifierReference<'_>,
+) -> Option<(EmbeddedSqlCall, String)> {
+    if !visitor.executor_options.track_transaction_helpers {
+        return None;
+    }
+    let identity = visitor.lookup(id.name.as_str())?.value_identity?;
+    let (captured, property) = visitor
+        .transaction_options
+        .inventory_objects
+        .get(&identity)?;
+    captured.in_scope(visitor).then(|| {
+        let mut fact = EmbeddedSqlCall::default();
+        captured.apply(&mut fact);
+        (fact, property.clone())
+    })
+}
+
 pub(in crate::embedded::walk) fn receiver<'a>(
     visitor: &ScopeVisitor<'_>,
     expression: &'a Expression<'a>,
     properties: &[String],
 ) -> Option<Option<&'a Expression<'a>>> {
+    receiver_with_property(visitor, expression, properties)
+        .map(|entry| entry.map(|(_, value)| value))
+}
+
+pub(super) fn receiver_with_property<'a>(
+    visitor: &ScopeVisitor<'_>,
+    expression: &'a Expression<'a>,
+    properties: &[String],
+) -> Option<Option<(String, &'a Expression<'a>)>> {
     let Expression::ObjectExpression(object) = unwrap_ts_wrappers(expression) else {
         return (!matches!(
             unwrap_ts_wrappers(expression),
@@ -100,20 +152,18 @@ pub(in crate::embedded::walk) fn receiver<'a>(
             .key
             .static_name()
             .filter(|_| !property.key.is_computed())
+            .and_then(|name| name.as_str().map(str::to_owned))
         else {
             return Some(None);
         };
-        if !properties
-            .iter()
-            .any(|candidate| Some(candidate.as_str()) == name.as_str())
-        {
+        if !properties.iter().any(|candidate| candidate == &name) {
             continue;
         }
         if selected.is_some() {
             return Some(None);
         }
         selected = Some(match value_receiver(visitor, &property.value) {
-            Some(value) => Some(value),
+            Some(value) => Some((name, value)),
             None => return Some(None),
         });
     }

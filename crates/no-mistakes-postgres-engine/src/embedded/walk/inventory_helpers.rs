@@ -10,6 +10,7 @@ mod body;
 mod body_alias;
 mod body_calls;
 mod body_expr;
+mod body_options;
 mod body_stmts;
 mod collect;
 mod invocation;

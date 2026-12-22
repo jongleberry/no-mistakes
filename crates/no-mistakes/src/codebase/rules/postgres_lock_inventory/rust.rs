@@ -50,6 +50,7 @@ pub(super) fn scan(
         &options.helpers,
         options.reason().map(|(marker, _)| marker),
         Some(&source),
+        None,
     );
     if let Some((marker, _)) = options.reason() {
         if !row.sites.is_empty() {

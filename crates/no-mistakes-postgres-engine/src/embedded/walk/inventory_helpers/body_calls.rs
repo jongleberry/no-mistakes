@@ -1,9 +1,10 @@
 use super::body::BodyWalker;
 use super::body_alias::resolve_tracked_expr;
+use super::body_options::{walk_configured_executor_options, walk_options_object};
 use super::model::{ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
 use super::sql_literal::resolve_sql_arg;
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
-use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectExpression, ObjectPropertyKind};
+use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_ast_visit::{walk, Visit};
 
 pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<'a>) {
@@ -22,15 +23,10 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpressi
         walk::walk_arguments(walker, &call.arguments);
         return;
     }
-    if matches!(unwrap_ts_wrappers(&call.callee), Expression::Identifier(id) if id.name == "Boolean")
-        && call.arguments.len() == 1
-        && call
-            .arguments
-            .first()
-            .and_then(|arg| arg.as_expression())
-            .and_then(|expr| resolve_tracked_expr(walker, expr))
-            .is_some()
-    {
+    if walk_configured_executor_options(walker, call) {
+        return;
+    }
+    if is_builtin_boolean_test(walker, call) {
         return;
     }
     if is_callback_transport(walker, call) {
@@ -77,44 +73,6 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpressi
     }
 }
 
-fn walk_options_object<'a>(
-    walker: &mut BodyWalker<'a, '_>,
-    obj: &ObjectExpression<'a>,
-    arg_index: usize,
-    saw_spread: bool,
-    optional: bool,
-    callee: &Option<HelperCallee>,
-) {
-    for prop in &obj.properties {
-        if let ObjectPropertyKind::ObjectProperty(prop) = prop {
-            if let Some(tracked) = resolve_tracked_expr(walker, &prop.value) {
-                let static_key = prop
-                    .key
-                    .static_name()
-                    .filter(|_| !prop.key.is_computed())
-                    .and_then(|name| name.as_str().map(str::to_owned));
-                if !saw_spread && !optional {
-                    if let (Some(target_callee), Some(key)) = (callee.clone(), static_key) {
-                        walker.helper.effects.push(InventoryEffect::ForwardCall {
-                            origin: tracked.origin,
-                            callee: target_callee,
-                            target_slot: ExecutorSlot::OptionProperty(arg_index, key),
-                            passthrough_options: false,
-                        });
-                        continue;
-                    }
-                }
-                if prop.key.is_computed() {
-                    walker.visit_property_key(&prop.key);
-                }
-                walker.mark_unresolved(tracked.origin);
-                continue;
-            }
-        }
-        walk::walk_object_property_kind(walker, prop);
-    }
-}
-
 fn direct_sql_origin(
     walker: &BodyWalker<'_, '_>,
     callee: &Expression<'_>,
@@ -132,6 +90,18 @@ fn direct_sql_origin(
         }
     }
     None
+}
+
+fn is_builtin_boolean_test(walker: &BodyWalker<'_, '_>, call: &CallExpression<'_>) -> bool {
+    matches!(unwrap_ts_wrappers(&call.callee), Expression::Identifier(id) if id.name == "Boolean")
+        && walker.lookup_binding("Boolean").is_none()
+        && call.arguments.len() == 1
+        && call
+            .arguments
+            .first()
+            .and_then(|arg| arg.as_expression())
+            .and_then(|expr| resolve_tracked_expr(walker, expr))
+            .is_some()
 }
 
 fn resolve_helper_callee(
@@ -164,7 +134,7 @@ fn is_callback_transport(walker: &BodyWalker<'_, '_>, call: &CallExpression<'_>)
     };
     call.arguments.len() == 2
         && walker.ctx.scoped_factories.contains(name.name.as_str())
-        && !walker.is_shadowed_non_fn(name.name.as_str())
+        && walker.lookup_binding(name.name.as_str()).is_none()
         && call
             .arguments
             .first()

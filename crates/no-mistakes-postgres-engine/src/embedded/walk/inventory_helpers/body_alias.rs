@@ -1,25 +1,23 @@
-use super::body::{BodyWalker, TrackedBinding};
+use super::body::{BodyWalker, ScopeBinding, TrackedBinding};
 use super::model::ExecutorOrigin;
-use crate::fx::{FxHashMap, FxHashSet};
+use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, Expression};
 
 pub(super) fn bind_parameter(
     pattern: &BindingPattern<'_>,
     index: usize,
-    tracked: &mut FxHashMap<String, TrackedBinding>,
-    shadowed: &mut FxHashSet<String>,
+    scope: &mut FxHashMap<String, ScopeBinding>,
 ) {
     match pattern {
         BindingPattern::BindingIdentifier(id) => {
-            tracked.insert(
+            scope.insert(
                 id.name.to_string(),
-                TrackedBinding {
+                ScopeBinding::Tracked(TrackedBinding {
                     origin: ExecutorOrigin::Param(index),
                     callable_only: false,
-                },
+                }),
             );
-            shadowed.insert(id.name.to_string());
         }
         BindingPattern::ObjectPattern(obj) => {
             for prop in &obj.properties {
@@ -32,25 +30,27 @@ pub(super) fn bind_parameter(
                     continue;
                 };
                 if let BindingPattern::BindingIdentifier(id) = unwrap_pattern(&prop.value) {
-                    let name = id.name.to_string();
-                    tracked.insert(
-                        name.clone(),
-                        TrackedBinding {
+                    scope.insert(
+                        id.name.to_string(),
+                        ScopeBinding::Tracked(TrackedBinding {
                             origin: ExecutorOrigin::ParamProp(index, key),
                             callable_only: false,
-                        },
+                        }),
                     );
-                    shadowed.insert(name);
                 }
             }
-            if let Some(BindingPattern::BindingIdentifier(id)) =
-                obj.rest.as_ref().map(|rest| &rest.argument)
-            {
-                shadowed.insert(id.name.to_string());
-            }
+            super::super::resolve::for_each_bound_name(pattern, &mut |name| {
+                scope
+                    .entry(name.to_owned())
+                    .or_insert(ScopeBinding::Unknown);
+            });
         }
-        BindingPattern::AssignmentPattern(a) => bind_parameter(&a.left, index, tracked, shadowed),
-        BindingPattern::ArrayPattern(_) => {}
+        BindingPattern::AssignmentPattern(a) => bind_parameter(&a.left, index, scope),
+        BindingPattern::ArrayPattern(_) => {
+            super::super::resolve::for_each_bound_name(pattern, &mut |name| {
+                scope.insert(name.to_owned(), ScopeBinding::Unknown);
+            });
+        }
     }
 }
 
@@ -119,10 +119,7 @@ impl<'a> BodyWalker<'a, '_> {
                 let Some(tracked) = resolve_tracked_expr(self, init) else {
                     return false;
                 };
-                if let Some(scope) = self.tracked.last_mut() {
-                    scope.insert(id.name.to_string(), tracked);
-                }
-                self.record_shadowed_name(id.name.as_str());
+                self.bind_in_scope(id.name.to_string(), ScopeBinding::Tracked(tracked));
                 true
             }
             BindingPattern::ObjectPattern(obj) => {
@@ -145,18 +142,22 @@ impl<'a> BodyWalker<'a, '_> {
                         continue;
                     };
                     if let BindingPattern::BindingIdentifier(id) = unwrap_pattern(&prop.value) {
-                        if let Some(scope) = self.tracked.last_mut() {
-                            scope.insert(
-                                id.name.to_string(),
-                                TrackedBinding {
-                                    origin: ExecutorOrigin::ParamProp(param_idx, key),
-                                    callable_only: false,
-                                },
-                            );
-                        }
-                        self.record_shadowed_name(id.name.as_str());
+                        self.bind_in_scope(
+                            id.name.to_string(),
+                            ScopeBinding::Tracked(TrackedBinding {
+                                origin: ExecutorOrigin::ParamProp(param_idx, key),
+                                callable_only: false,
+                            }),
+                        );
                     }
                 }
+                super::super::resolve::for_each_bound_name(pattern, &mut |name| {
+                    if let Some(scope) = self.scopes.last_mut() {
+                        scope
+                            .entry(name.to_owned())
+                            .or_insert(ScopeBinding::Unknown);
+                    }
+                });
                 true
             }
             _ => false,
@@ -165,13 +166,7 @@ impl<'a> BodyWalker<'a, '_> {
 
     pub(super) fn record_shadowed_pattern(&mut self, pattern: &BindingPattern<'_>) {
         super::super::resolve::for_each_bound_name(pattern, &mut |name| {
-            self.record_shadowed_name(name);
+            self.bind_in_scope(name.to_owned(), ScopeBinding::Unknown);
         });
-    }
-
-    pub(super) fn record_shadowed_name(&mut self, name: &str) {
-        if let Some(shadowed) = self.shadowed_non_fns.last_mut() {
-            shadowed.insert(name.to_owned());
-        }
     }
 }

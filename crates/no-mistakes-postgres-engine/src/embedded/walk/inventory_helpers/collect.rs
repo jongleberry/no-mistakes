@@ -1,25 +1,25 @@
 use super::body::{summarize_function, BodySource, ModuleContext};
-use super::model::{HelperCallee, InventoryHelper, InventoryHelpers};
+use super::body_stmts::summarize_expr_helper;
+use super::model::{InventoryHelper, InventoryHelpers};
 use super::sql_literal::collect_const_sql;
 use crate::fx::FxHashMap;
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    ArrowFunctionBody, BindingPattern, Declaration, ExportDefaultDeclarationKind, Expression,
-    Function, Program, Statement, VariableDeclaration, VariableDeclarationKind,
+    BindingPattern, Declaration, ExportDefaultDeclarationKind, Function, Program, Statement,
+    VariableDeclaration, VariableDeclarationKind,
 };
 use std::collections::HashSet;
 
 pub(in crate::embedded::walk) fn collect<'a>(
     program: &'a Program<'a>,
-    enabled: bool,
     source: &'a str,
+    executor_bindings: &'a HashSet<String>,
     scoped_factories: &'a HashSet<String>,
     imported_namespaces: &'a crate::fx::FxHashSet<String>,
     options: &'a crate::EmbeddedSqlOptions,
     functions: &'a super::super::resolve::LocalFunctions,
 ) -> InventoryHelpers {
     let mut out = InventoryHelpers::default();
-    if !enabled {
+    if !options.track_transaction_helpers {
         return out;
     }
     let reassigned =
@@ -40,6 +40,7 @@ pub(in crate::embedded::walk) fn collect<'a>(
     }
     let ctx = ModuleContext {
         source,
+        executor_bindings,
         scoped_factories,
         imported_namespaces,
         options,
@@ -78,17 +79,30 @@ fn record_named_function<'a>(
     ctx: &ModuleContext<'a>,
     out: &mut InventoryHelpers,
 ) {
-    let Some(id) = func.id.as_ref() else {
-        return;
-    };
-    if func.generator || reassigned.contains(id.name.as_str()) {
-        return;
+    if let Some(id) = func
+        .id
+        .as_ref()
+        .filter(|id| !reassigned.contains(id.name.as_str()))
+    {
+        if let Some(helper) = summarize_fn_decl(func, ctx, out) {
+            out.top_level.insert(id.name.to_string(), helper);
+        }
     }
-    let Some(body) = func.body.as_ref() else {
-        return;
-    };
-    let helper = summarize_function(ctx, &func.params, BodySource::Block(&body.statements), out);
-    out.top_level.insert(id.name.to_string(), helper);
+}
+
+fn summarize_fn_decl<'a>(
+    func: &'a Function<'a>,
+    ctx: &ModuleContext<'a>,
+    out: &mut InventoryHelpers,
+) -> Option<InventoryHelper> {
+    let body = (!func.generator).then_some(func.body.as_ref()).flatten()?;
+    Some(summarize_function(
+        ctx,
+        &func.params,
+        BodySource::Block(&body.statements),
+        &[],
+        out,
+    ))
 }
 
 fn record_const_functions<'a>(
@@ -107,10 +121,11 @@ fn record_const_functions<'a>(
         if reassigned.contains(id.name.as_str()) {
             continue;
         }
-        let Some(init) = declarator.init.as_ref() else {
-            continue;
-        };
-        if let Some(helper) = summarize_expr_helper(ctx, init, out) {
+        if let Some(helper) = declarator
+            .init
+            .as_ref()
+            .and_then(|init| summarize_expr_helper(ctx, init, &[], out))
+        {
             out.top_level.insert(id.name.to_string(), helper);
         }
     }
@@ -124,74 +139,25 @@ fn record_default_export<'a>(
 ) {
     match decl {
         ExportDefaultDeclarationKind::FunctionDeclaration(func) => {
-            if func.generator {
-                return;
-            }
-            let Some(body) = func.body.as_ref() else {
+            let Some(helper) = summarize_fn_decl(func, ctx, out) else {
                 return;
             };
-            let helper =
-                summarize_function(ctx, &func.params, BodySource::Block(&body.statements), out);
-            if let Some(id) = func.id.as_ref() {
-                if !reassigned.contains(id.name.as_str()) {
-                    out.top_level.insert(id.name.to_string(), helper.clone());
-                }
+            if let Some(id) = func
+                .id
+                .as_ref()
+                .filter(|id| !reassigned.contains(id.name.as_str()))
+            {
+                out.top_level.insert(id.name.to_string(), helper.clone());
             }
             out.top_level.insert("default".to_owned(), helper);
         }
         _ => {
-            if let Some(expr) = decl.as_expression() {
-                if let Some(helper) = summarize_expr_helper(ctx, expr, out) {
-                    out.top_level.insert("default".to_owned(), helper);
-                }
+            if let Some(helper) = decl
+                .as_expression()
+                .and_then(|expr| summarize_expr_helper(ctx, expr, &[], out))
+            {
+                out.top_level.insert("default".to_owned(), helper);
             }
         }
-    }
-}
-
-pub(super) fn summarize_expr_helper<'a>(
-    ctx: &ModuleContext<'a>,
-    init: &Expression<'a>,
-    out: &mut InventoryHelpers,
-) -> Option<InventoryHelper> {
-    match unwrap_ts_wrappers(init) {
-        Expression::ArrowFunctionExpression(arrow) => {
-            let body = if let Some(expr) = arrow.body.as_expression() {
-                BodySource::Expression(expr)
-            } else if let ArrowFunctionBody::FunctionBody(block) = &arrow.body {
-                BodySource::Block(&block.statements)
-            } else {
-                return None;
-            };
-            Some(summarize_function(ctx, &arrow.params, body, out))
-        }
-        Expression::FunctionExpression(func) if !func.generator => {
-            let body = func.body.as_ref()?;
-            Some(summarize_function(
-                ctx,
-                &func.params,
-                BodySource::Block(&body.statements),
-                out,
-            ))
-        }
-        Expression::Identifier(target) => Some(InventoryHelper {
-            alias: Some(HelperCallee::Name(target.name.to_string())),
-            ..InventoryHelper::default()
-        }),
-        Expression::StaticMemberExpression(member) if !member.optional => {
-            if let Expression::Identifier(ns) = unwrap_ts_wrappers(&member.object) {
-                if ctx.imported_namespaces.contains(ns.name.as_str()) {
-                    return Some(InventoryHelper {
-                        alias: Some(HelperCallee::Member(
-                            ns.name.to_string(),
-                            member.property.name.to_string(),
-                        )),
-                        ..InventoryHelper::default()
-                    });
-                }
-            }
-            None
-        }
-        _ => None,
     }
 }

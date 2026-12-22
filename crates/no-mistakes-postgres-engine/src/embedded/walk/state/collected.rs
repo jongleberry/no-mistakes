@@ -76,7 +76,7 @@ pub(super) fn collect_functions<'a>(
 pub(super) fn collect_helpers<'a>(
     program: &'a oxc_ast::ast::Program<'a>,
     source: &'a str,
-    bindings: &std::collections::HashSet<String>,
+    bindings: &'a std::collections::HashSet<String>,
     scoped: &'a crate::embedded::scoped_bindings::ScopedExecutors,
     constant_namespaces: &'a crate::fx::FxHashSet<String>,
     options: &'a crate::embedded::EmbeddedSqlOptions,
@@ -87,8 +87,8 @@ pub(super) fn collect_helpers<'a>(
 ) {
     let inventory = super::super::inventory_helpers::collect(
         program,
-        options.track_transaction_helpers,
         source,
+        bindings,
         &scoped.factories,
         constant_namespaces,
         options,

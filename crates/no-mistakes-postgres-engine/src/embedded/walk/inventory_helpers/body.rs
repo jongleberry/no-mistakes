@@ -1,6 +1,6 @@
 use super::body_alias::bind_parameter;
 use super::model::{ExecutorOrigin, InventoryEffect, InventoryHelper, InventoryHelpers};
-use crate::fx::{FxHashMap, FxHashSet};
+use crate::fx::FxHashMap;
 use oxc_ast::ast::{BindingPattern, Expression, FormalParameters, Statement};
 use oxc_ast_visit::Visit;
 use std::collections::HashSet;
@@ -12,8 +12,9 @@ pub(super) enum BodySource<'b, 'a> {
 
 pub(super) struct ModuleContext<'a> {
     pub source: &'a str,
+    pub executor_bindings: &'a HashSet<String>,
     pub scoped_factories: &'a HashSet<String>,
-    pub imported_namespaces: &'a FxHashSet<String>,
+    pub imported_namespaces: &'a crate::fx::FxHashSet<String>,
     pub options: &'a crate::EmbeddedSqlOptions,
     pub functions: &'a super::super::resolve::LocalFunctions,
     pub module_sql: &'a FxHashMap<String, String>,
@@ -25,14 +26,20 @@ pub(super) struct TrackedBinding {
     pub callable_only: bool,
 }
 
+#[derive(Clone)]
+pub(super) enum ScopeBinding {
+    Tracked(TrackedBinding),
+    LocalFn(u32),
+    Sql(String),
+    Unknown,
+}
+
 pub(super) struct BodyWalker<'a, 'out> {
     pub ctx: &'a ModuleContext<'a>,
     pub out: &'out mut InventoryHelpers,
     pub helper: InventoryHelper,
-    pub tracked: Vec<FxHashMap<String, TrackedBinding>>,
-    pub local_fns: Vec<FxHashMap<String, u32>>,
-    pub local_sql: Vec<FxHashMap<String, String>>,
-    pub shadowed_non_fns: Vec<FxHashSet<String>>,
+    pub scopes: Vec<FxHashMap<String, ScopeBinding>>,
+    pub own_scope_index: usize,
     pub rest_name: Option<String>,
 }
 
@@ -40,26 +47,29 @@ pub(super) fn summarize_function<'a>(
     ctx: &ModuleContext<'a>,
     params: &FormalParameters<'a>,
     body: BodySource<'_, 'a>,
+    enclosing: &[FxHashMap<String, ScopeBinding>],
     out: &mut InventoryHelpers,
 ) -> InventoryHelper {
     let mut initial = FxHashMap::default();
-    let mut shadowed = FxHashSet::default();
     for (index, param) in params.items.iter().enumerate() {
-        bind_parameter(&param.pattern, index, &mut initial, &mut shadowed);
+        bind_parameter(&param.pattern, index, &mut initial);
     }
     let (rest_param, rest_name) = match &params.rest {
         Some(rest) => {
+            super::super::resolve::for_each_bound_name(&rest.rest.argument, &mut |name| {
+                initial.insert(name.to_owned(), ScopeBinding::Unknown);
+            });
             let name = match &rest.rest.argument {
-                BindingPattern::BindingIdentifier(id) => {
-                    shadowed.insert(id.name.to_string());
-                    Some(id.name.to_string())
-                }
+                BindingPattern::BindingIdentifier(id) => Some(id.name.to_string()),
                 _ => None,
             };
             (Some(params.items.len()), name)
         }
         None => (None, None),
     };
+    let own_scope_index = enclosing.len();
+    let mut scopes = enclosing.to_vec();
+    scopes.push(initial);
     let mut walker = BodyWalker {
         ctx,
         out,
@@ -67,10 +77,8 @@ pub(super) fn summarize_function<'a>(
             rest_param,
             ..InventoryHelper::default()
         },
-        tracked: vec![initial],
-        local_fns: vec![FxHashMap::default()],
-        local_sql: vec![FxHashMap::default()],
-        shadowed_non_fns: vec![shadowed],
+        scopes,
+        own_scope_index,
         rest_name,
     };
     for param in &params.items {
@@ -88,71 +96,77 @@ pub(super) fn summarize_function<'a>(
 
 impl BodyWalker<'_, '_> {
     pub(super) fn push_scope(&mut self) {
-        self.tracked.push(FxHashMap::default());
-        self.local_fns.push(FxHashMap::default());
-        self.local_sql.push(FxHashMap::default());
-        self.shadowed_non_fns.push(FxHashSet::default());
+        self.scopes.push(FxHashMap::default());
     }
 
     pub(super) fn pop_scope(&mut self) {
-        self.tracked.pop();
-        self.local_fns.pop();
-        self.local_sql.pop();
-        self.shadowed_non_fns.pop();
+        self.scopes.pop();
+    }
+
+    pub(super) fn bind_in_scope(&mut self, name: String, binding: ScopeBinding) {
+        if let Some(scope) = self.scopes.last_mut() {
+            scope.insert(name, binding);
+        }
+    }
+
+    pub(super) fn enclosing_scopes(&self) -> Vec<FxHashMap<String, ScopeBinding>> {
+        self.scopes
+            .iter()
+            .map(|scope| {
+                scope
+                    .iter()
+                    .map(|(name, binding)| {
+                        let mapped = match binding {
+                            ScopeBinding::Tracked(_) => ScopeBinding::Unknown,
+                            other => other.clone(),
+                        };
+                        (name.clone(), mapped)
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+
+    pub(super) fn lookup_binding(&self, name: &str) -> Option<&ScopeBinding> {
+        self.scopes.iter().rev().find_map(|scope| scope.get(name))
     }
 
     pub(super) fn lookup_tracked(&self, name: &str) -> Option<&TrackedBinding> {
-        for (tracked, shadowed) in self.tracked.iter().zip(&self.shadowed_non_fns).rev() {
-            if let Some(binding) = tracked.get(name) {
-                return Some(binding);
-            }
-            if shadowed.contains(name) {
-                return None;
-            }
+        match self.lookup_binding(name) {
+            Some(ScopeBinding::Tracked(binding)) => Some(binding),
+            _ => None,
         }
-        None
+    }
+
+    pub(super) fn lookup_local_fn(&self, name: &str) -> Option<u32> {
+        match self.lookup_binding(name) {
+            Some(ScopeBinding::LocalFn(start)) => Some(*start),
+            _ => None,
+        }
+    }
+
+    pub(super) fn is_shadowed_non_fn(&self, name: &str) -> bool {
+        !matches!(
+            self.lookup_binding(name),
+            None | Some(ScopeBinding::LocalFn(_))
+        )
     }
 
     pub(super) fn is_rest_name(&self, name: &str) -> bool {
         self.rest_name.as_deref() == Some(name)
             && !self
-                .shadowed_non_fns
+                .scopes
                 .iter()
-                .skip(1)
-                .any(|scope| scope.contains(name))
-    }
-
-    pub(super) fn lookup_local_fn(&self, name: &str) -> Option<u32> {
-        for (fns, shadowed) in self.local_fns.iter().zip(&self.shadowed_non_fns).rev() {
-            if let Some(&start) = fns.get(name) {
-                return Some(start);
-            }
-            if shadowed.contains(name) {
-                return None;
-            }
-        }
-        None
-    }
-
-    pub(super) fn is_shadowed_non_fn(&self, name: &str) -> bool {
-        for (fns, shadowed) in self.local_fns.iter().zip(&self.shadowed_non_fns).rev() {
-            if fns.contains_key(name) {
-                return false;
-            }
-            if shadowed.contains(name) {
-                return true;
-            }
-        }
-        false
+                .skip(self.own_scope_index + 1)
+                .any(|scope| scope.contains_key(name))
     }
 
     pub(super) fn lookup_sql(&self, name: &str) -> Option<String> {
-        self.local_sql
-            .iter()
-            .rev()
-            .find_map(|scope| scope.get(name))
-            .cloned()
-            .or_else(|| self.ctx.module_sql.get(name).cloned())
+        match self.lookup_binding(name) {
+            Some(ScopeBinding::Sql(sql)) => Some(sql.clone()),
+            Some(_) => None,
+            None => self.ctx.module_sql.get(name).cloned(),
+        }
     }
 
     pub(super) fn mark_unresolved(&mut self, origin: ExecutorOrigin) {

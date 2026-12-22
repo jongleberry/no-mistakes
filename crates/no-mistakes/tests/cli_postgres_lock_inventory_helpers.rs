@@ -202,10 +202,12 @@ fn destructured_and_unmodeled_parameter_patterns_never_drop_locks() {
         sites,
         [
             ("src/app.ts", 6, "for-update"),
-            ("src/app.ts", 77, "for-update"),
-            ("src/app.ts", 78, "for-update"),
-            ("src/app.ts", 79, "for-update"),
-            ("src/app.ts", 80, "for-update"),
+            ("src/app.ts", 92, "for-update"),
+            ("src/app.ts", 93, "for-update"),
+            ("src/app.ts", 94, "for-update"),
+            ("src/app.ts", 95, "for-update"),
+            ("src/app.ts", 96, "for-update"),
+            ("src/app.ts", 97, "for-update"),
         ]
     );
     let unanalyzed: Vec<_> = report
@@ -216,10 +218,11 @@ fn destructured_and_unmodeled_parameter_patterns_never_drop_locks() {
     assert_eq!(
         unanalyzed,
         [
-            ("src/app.ts", 81),
-            ("src/app.ts", 82),
-            ("src/app.ts", 83),
-            ("src/app.ts", 84),
+            ("src/app.ts", 98),
+            ("src/app.ts", 99),
+            ("src/app.ts", 100),
+            ("src/app.ts", 101),
+            ("src/app.ts", 102),
         ]
     );
 }

@@ -30,6 +30,19 @@ impl ExecutorOrigin {
             Self::Param(p) | Self::ParamProp(p, _) | Self::ParamUnmodeled(p) => *p,
         }
     }
+
+    pub fn member(&self, prop: &str, callable_only: bool) -> Option<(Self, bool)> {
+        match self {
+            Self::Param(idx) if !callable_only => {
+                Some((Self::ParamProp(*idx, prop.to_owned()), prop == "query"))
+            }
+            Self::ParamProp(_, _) if prop == "query" && !callable_only => {
+                Some((self.clone(), true))
+            }
+            Self::ParamUnmodeled(idx) => Some((Self::ParamUnmodeled(*idx), false)),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

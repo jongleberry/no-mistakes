@@ -66,44 +66,35 @@ pub(super) fn resolve_tracked_expr(
     walker: &BodyWalker<'_, '_>,
     expr: &Expression<'_>,
 ) -> Option<TrackedBinding> {
-    let expr = unwrap_ts_wrappers(expr);
-    match expr {
+    match unwrap_ts_wrappers(expr) {
         Expression::Identifier(id) => walker.lookup_tracked(id.name.as_str()).cloned(),
         Expression::StaticMemberExpression(member) if !member.optional => {
             let base = resolve_tracked_expr(walker, &member.object)?;
-            match base.origin {
-                ExecutorOrigin::Param(idx) if !base.callable_only => Some(TrackedBinding {
-                    origin: ExecutorOrigin::ParamProp(idx, member.property.name.to_string()),
-                    callable_only: member.property.name == "query",
-                }),
-                ExecutorOrigin::ParamProp(_, _)
-                    if member.property.name == "query" && !base.callable_only =>
-                {
-                    Some(TrackedBinding {
-                        origin: base.origin,
-                        callable_only: true,
-                    })
-                }
-                ExecutorOrigin::ParamUnmodeled(idx) => Some(TrackedBinding {
-                    origin: ExecutorOrigin::ParamUnmodeled(idx),
-                    callable_only: false,
-                }),
-                _ => None,
-            }
+            let (origin, callable_only) = base
+                .origin
+                .member(member.property.name.as_str(), base.callable_only)?;
+            Some(TrackedBinding {
+                origin,
+                callable_only,
+            })
         }
-        Expression::CallExpression(call) if !call.optional => {
-            let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee)
-            else {
-                return None;
-            };
-            if member.property.name != "bind" || member.optional {
-                return None;
-            }
-            let target = resolve_tracked_expr(walker, &member.object)?;
-            target.callable_only.then_some(target)
-        }
+        Expression::CallExpression(call) if !call.optional => resolve_tracked_bind(walker, call),
         _ => None,
     }
+}
+
+fn resolve_tracked_bind(
+    walker: &BodyWalker<'_, '_>,
+    call: &oxc_ast::ast::CallExpression<'_>,
+) -> Option<TrackedBinding> {
+    let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
+        return None;
+    };
+    if member.property.name != "bind" || member.optional {
+        return None;
+    }
+    let target = resolve_tracked_expr(walker, &member.object)?;
+    target.callable_only.then_some(target)
 }
 
 impl<'a> BodyWalker<'a, '_> {

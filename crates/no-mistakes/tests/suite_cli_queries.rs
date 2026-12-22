@@ -102,7 +102,7 @@ mod cli_test_plan_playwright_route_scope;
 #[path = "cli_workspace_tsconfig.rs"]
 mod cli_workspace_tsconfig;
 
-include!("suite_cli_test_plans.rs");
+include!("cli_queries_test_plans.rs");
 
 #[cfg(target_os = "linux")]
 #[path = "cli_lock_fallback.rs"]

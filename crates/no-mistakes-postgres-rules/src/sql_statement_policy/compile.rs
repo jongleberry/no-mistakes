@@ -45,11 +45,14 @@ pub fn compile_with_scope<S>(
         .as_ref()
         .map(plan_evidence::compile)
         .transpose()?;
+    let raw_sql_exempt_calls = super::raw_sql::compile_exempt_calls(&opts.raw_sql_exempt_calls)?;
     let scope = scope()?;
     let compiled = CompiledOptions {
         clauses,
         single_statement_transactions: opts.single_statement_transactions,
         plan_evidence,
+        report_raw_sql_literals: opts.report_raw_sql_literals,
+        raw_sql_exempt_calls,
         schema: PostgresSchemaOptions {
             sql_include: no_mistakes_postgres_sql::sql_include_policy::effective_sql_include(
                 &opts.sql_include,
@@ -62,11 +65,19 @@ pub fn compile_with_scope<S>(
             .iter()
             .map(|name| name.trim().to_ascii_lowercase())
             .collect(),
-        embedded: EmbeddedSqlOptions::configured(&opts.import_specifier, &opts.executor_names)
-            .with_extra_executor_names(opts.extra_executor_names.as_deref())
-            .with_exclude_executor_names(&opts.exclude_executor_names)
-            .with_scoped_executors(&opts.executor_factory_names, &opts.executor_type_names)
-            .with_trusted_sql_tags(&opts.trusted_sql_tags),
+        embedded: {
+            let embedded =
+                EmbeddedSqlOptions::configured(&opts.import_specifier, &opts.executor_names)
+                    .with_extra_executor_names(opts.extra_executor_names.as_deref())
+                    .with_exclude_executor_names(&opts.exclude_executor_names)
+                    .with_scoped_executors(&opts.executor_factory_names, &opts.executor_type_names)
+                    .with_trusted_sql_tags(&opts.trusted_sql_tags);
+            if opts.report_raw_sql_literals {
+                embedded.with_exact_constant_origins()
+            } else {
+                embedded
+            }
+        },
         fail_unanalyzable: no_mistakes_postgres_engine::rule_options::fail_unanalyzable_sql(
             RULE_ID,
             &opts.unanalyzable_sql,

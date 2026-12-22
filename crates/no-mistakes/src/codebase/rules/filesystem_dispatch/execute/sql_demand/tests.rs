@@ -200,3 +200,30 @@ rules:
         );
     }
 }
+
+#[test]
+fn raw_sql_literals_option_demands_included_typescript_without_executors() {
+    let repo = repository();
+    let root = repo.join("test-cases/rules/postgres-sql-statement-policy/fixture/issue-8496");
+    let broken = root.join("broken/unparseable.test.ts");
+    let off =
+        repo.join("test-cases/rules/postgres-sql-statement-policy/configs/issue-8496-off.yml");
+    let on =
+        repo.join("test-cases/rules/postgres-sql-statement-policy/configs/issue-8496-broken.yml");
+    assert!(outcome(
+        &root,
+        &off,
+        "postgres-sql-statement-policy",
+        vec![broken.clone()]
+    )
+    .is_empty());
+    let failures = outcome(
+        &root,
+        &on,
+        "postgres-sql-statement-policy",
+        vec![broken.clone()],
+    );
+    assert_eq!(failures.len(), 1);
+    assert_eq!(failures[0].consumer, "postgres-sql-statement-policy");
+    assert_eq!(failures[0].file.as_ref(), Some(&broken));
+}

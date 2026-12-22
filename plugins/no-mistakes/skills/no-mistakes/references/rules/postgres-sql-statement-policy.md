@@ -391,6 +391,65 @@ update on its own to avoid extra transaction commands when the wrapper has
 no separate purpose. Use the ordinary rule suppression directive on the
 opening statement for intentional exceptions.
 
+## Raw SQL literals in JS/TS files
+
+Set `reportRawSqlLiterals: true` to ban raw SQL literals in included
+JavaScript and TypeScript files even when the text never reaches a configured
+executor (for example, constants, object properties, return values, or
+arguments to local helpers). The option defaults to `false`.
+
+```yaml
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    include: ['**/*.test.ts']
+    options:
+      bannedStatements: []
+      reportRawSqlLiterals: true
+      rawSqlExemptCalls:
+        - name: expect
+        - module: '@example/sql-parser'
+          name: parseSql
+```
+
+When enabled, the rule inspects every runtime string literal, template literal,
+tagged template, and static `+` concatenation in included JS/TS files (excluding
+TypeScript type annotations, non-computed property keys, and module specifiers)
+using the project's PostgreSQL parser. Template interpolations (`${...}`) stand
+for one unknown value or identifier. Text that does not parse as one or more
+PostgreSQL statements stays quiet without an `unanalyzable` diagnostic.
+Non-PostgreSQL dialect forms accepted by `sqlparser` (`SELECT` without `FROM`
+projecting only bare identifiers or `*` such as `'Select a plan'`, bare `SHOW`,
+MySQL `EXPLAIN table`, parentheseless `CALL`, DuckDB `LOAD`) and single bare
+words without `;` or SQL comments (`'end'`, `'abort'`, `'begin'`, `'commit'`,
+`'rollback'`) stay quiet. Two-word valid PostgreSQL commands such as
+`'Reset password'` or `'Close dialog'` still parse as SQL; exempt their call
+via `rawSqlExemptCalls` or suppress the specific line.
+
+Each matching literal is reported once at its outermost expression with target
+`raw-sql-literal`. When executor checks also run and already report a finding
+whose byte offset falls inside that literal's span, the literal is not reported
+a second time. Included JS/TS files that fail to read or parse are reported in
+`incomplete` rather than skipped silently.
+
+`rawSqlExemptCalls` lists imported or global calls whose direct arguments (and
+fluent matcher chains rooted at an exempt call, such as
+`expect(captured).toContain(...)` or `expect(captured).not.toContain(...)`) are
+exempt:
+
+- With `module` set: matches named, aliased, default (`name: default` or
+  `name: default.equal`), namespace (`import * as ns; ns.parseSql(...)`), and
+  top-level CommonJS `require` imports from `module` or its subpaths.
+- With `module` omitted: matches an unshadowed global call path (including
+  `globalThis.<name>`). Shadowed local bindings or imports do not match.
+- Non-exempt calls, `new` expressions, functions, and classes nested inside an
+  exempt call reset exemption, so `expect(await helper('SELECT 1')).toBe(1)`
+  still reports `'SELECT 1'`.
+
+Use the ordinary rule directives (`no-mistakes-disable-next-line`,
+`no-mistakes-disable-line`, `no-mistakes-disable-file`) for intentional
+exceptions.
+
 ## Why and when
 
 Statement kinds come from SQL statements, not comment banners or identifiers

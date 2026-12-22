@@ -39,7 +39,16 @@ pub(crate) fn prepare_rule_sql_facts(
     let lock_inventory_helpers = lock_helper_paths(root, files, config, rule_ids)?;
     let low_plan = prepare_low_sql_plan(root, config, rule_ids)?;
     let low_sql = low_plan.is_some();
-    let mut selected = if profiles.is_empty() && !low_sql {
+    let mut raw_sql_plan = crate::codebase::check_facts::CheckFactPlan::default();
+    if rule_ids.contains(&"postgres-sql-statement-policy") {
+        crate::codebase::postgres::raw_sql_literals::configure_scans(
+            root,
+            config,
+            &mut raw_sql_plan,
+        )?;
+    }
+    let has_raw_sql = !raw_sql_plan.postgres_raw_sql_literal_scans.is_empty();
+    let mut selected = if profiles.is_empty() && !low_sql && !has_raw_sql {
         crate::codebase::postgres::postgres_sql_paths(
             root,
             files,
@@ -81,7 +90,7 @@ pub(crate) fn prepare_rule_sql_facts(
                         | "postgres-lock-written-rows-only"
                 )
             }),
-        postgres_exact_locations: exact_locations,
+        postgres_exact_locations: exact_locations || has_raw_sql,
         postgres_conflict_locations: conflict_locations,
         postgres_general_locations: general_locations,
         postgres_query_complexity: query_complexity,
@@ -121,6 +130,7 @@ pub(crate) fn prepare_rule_sql_facts(
         embedded_sql_options: profiles,
         embedded_sql_head_calls_only: head_calls_only,
         embedded_sql_rule_ids,
+        postgres_raw_sql_literal_scans: raw_sql_plan.postgres_raw_sql_literal_scans,
         postgres_schema_catalog_paths: migration_plan.postgres_schema_catalog_paths,
         ..Default::default()
     };

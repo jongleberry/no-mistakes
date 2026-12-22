@@ -14,6 +14,10 @@ export interface PostgresSqlStatementPolicyOptions {
   planEvidence?: PostgresQueryPlanEvidence;
   bannedClauses?: PostgresSqlStatementPolicyClause[];
   singleStatementTransactions?: boolean;
+  /** Report JS/TS string literals, template literals, tagged templates, and static concatenations whose text parses as SQL statements. Defaults to false. */
+  reportRawSqlLiterals?: boolean;
+  /** Imported or global calls whose direct arguments are exempt from `reportRawSqlLiterals`. */
+  rawSqlExemptCalls?: PostgresRawSqlExemptCall[];
   importSpecifier?: string;
   executorNames?: string[];
   extraExecutorNames?: string[];
@@ -55,4 +59,12 @@ export interface PostgresQueryPlanScenario {
   id: string;
   /** One PostgreSQL statement. Copy this text into the JSON plan artifact. */
   sql: string;
+}
+
+/** An imported or global call whose arguments are exempt from `reportRawSqlLiterals`. */
+export interface PostgresRawSqlExemptCall {
+  /** Module specifier (exact or subpath) for an imported call; omit for an unshadowed global call. */
+  module?: string;
+  /** Exported name (or dotted member path) when `module` is set, or global call path when omitted. */
+  name: string;
 }

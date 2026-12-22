@@ -2,5 +2,5 @@ rules:
   - rule: dynamodb-access-safety
     scope: repository
     options:
-      customWrappers:
-        - wrappedDynamo
+      warnings: advise
+      customWrappers: [wrappedDynamo, wrappedDynamoB]

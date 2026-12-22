@@ -22,6 +22,7 @@ pub struct PlaywrightFactPlan {
     config_files: Arc<crate::fx::PathSet>,
     source_plans: Vec<PlaywrightSourceFactPlan>,
     test_files_by_project: super::PlaywrightTestFilesByProject,
+    pub(crate) flow_packages: BTreeMap<PathBuf, std::collections::BTreeSet<String>>,
     flow_tests: Arc<crate::fx::PathSet>,
     test_files_by_settings: super::map::PlaywrightTestFilesBySettings,
     matcher_warnings: Arc<std::collections::BTreeMap<Option<String>, Vec<String>>>,

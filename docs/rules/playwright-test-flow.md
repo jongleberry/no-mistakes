@@ -9,6 +9,12 @@ needs an awaited user action, such as a click or fill. Mark navigation-only
 tests with the `@smoke` tag on the test or an enclosing Playwright describe
 suite.
 
+A shared fixture can wrap its registrar in a helper the check cannot trace.
+With `registrationPackages`, the named `test` export of a listed module
+counts as a registrar even through that wrapper. Its named `expect` export
+also counts as a Playwright assertion factory. Other imports still need
+the usual proof. An unresolved wrapper there leaves the flow incomplete.
+
 ## What it requires
 
 The check follows named imports and re-exports of a shared registrar derived
@@ -93,6 +99,8 @@ test("filters orders", async ({ page }) => {
 Use the
 [navigation assertion lint](../eslint-rules/playwright-assert-after-navigation.md)
 and [interaction lint](../eslint-rules/playwright-require-interaction.md) for
-plain tests with direct imports from `@playwright/test`.
+plain tests. Their `registrationPackages` list replaces the default test source.
+Include `@playwright/test` alongside fixture modules for mixed registrations.
+Direct named Playwright assertions remain available.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/playwright-test-flow.md).

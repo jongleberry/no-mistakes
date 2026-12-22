@@ -49,6 +49,10 @@ the default list containing `@playwright/test`. List modules exporting `test`.
 { "registrationPackages": ["@playwright/test", "browser-kit"] }
 ```
 
+Listed modules can supply both `test` and `expect` through renamed imports,
+namespace members or static `require` bindings. Direct named assertions from
+`@playwright/test` remain available. Fixture assertions do not affect which calls this lint checks.
+
 ## Fix
 
 Replace the Meta modifier with `ControlOrMeta`. Preserve other modifiers and options.

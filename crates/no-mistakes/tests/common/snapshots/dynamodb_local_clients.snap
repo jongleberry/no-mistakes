@@ -987,6 +987,838 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "dynamodb-access-safety",
           "sourceLine": "(this.client as DynamoDBClient).send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u17\" } } }));",
           "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources-js.cjs",
+          "line": 13,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pool.get(\"a\").send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"js1\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources-js.cjs",
+          "line": 14,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pool.get(\"b\").scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources-js.cjs",
+          "line": 15,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pool.get(\"b\").send(dynamicCmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources-js.cjs",
+          "line": 21,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "unknownClient.send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"js2\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources-js.cjs",
+          "line": 22,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "passThrough(unknownClient).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources-js.cjs",
+          "line": 23,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "passThrough(unknownClient).send(dynamicCmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources-js.cjs",
+          "line": 8,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromLocal.get(\"east\").scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 103,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "usedCmdMap.get(\"a\")!.send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"u\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 104,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "usedCmdMap.get(\"b\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 105,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "usedCmdMap.get(\"b\")!.send(dynamicCmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 109,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "usedDocMap.get(\"b\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 113,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "usedPaginateMap.get(\"b\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 117,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "usedInstanceofMap.get(\"b\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 124,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "usedForOfMap.get(\"b\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 128,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "passThrough(raw).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 129,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "passThrough(raw).query({ TableName: \"Books\", KeyConditionExpression: \"pk = :p\", Limit: 1 });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 130,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "passThrough(raw).send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"p1\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 131,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "passThrough(raw).send(dynamicCmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 132,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "passThrough(pool.get(\"east\")).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 133,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "passThrough(fromTypedEntries.get(\"east\")).send(dynamicCmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 134,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "passThrough(extClient).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 135,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "passThrough(rawUntyped as DynamoDBClient).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 145,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pickSecond(\"k\", raw).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 149,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pickCond(repo, raw).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 153,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pickCoalesce(raw, repo).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 156,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "withDefault(repo).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 162,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "withTemp(raw).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 166,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "chainedPt(raw).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 170,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "ptAlias(raw).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 174,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "void (async () => (await asyncPt(raw)).scan({ TableName: \"Books\" }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 177,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "typedParamPt(rawUntyped).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 180,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "typedRetPt(rawUntyped).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 183,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "destructuredPt({ db: raw }).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 186,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "restPt(raw).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 187,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "restPt(...extClients).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 202,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromBlockMap.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 206,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromPushed.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 209,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromLocalEntriesFn.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 211,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromInlineObjEntries.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 213,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromCallObjEntries.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 215,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromIdxRec.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 217,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromCastEntries.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 219,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromCondEntries.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 221,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromPtEntries.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 223,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "nsMap.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 225,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "unionMap.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 227,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "interMap.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 229,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "typeofExtMap.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 231,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "destructAliasPt({ db: raw }).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 232,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "restPt(...tupClients).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 235,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "mapAlias.send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"ma\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 237,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "passThrough(evPassArg).send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"ep1\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 238,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "passThrough(evPassArg).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 241,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "evVar.send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"ep2\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 242,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "passThrough(evPassArg2).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 244,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "unknownClientFn().send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"uf1\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 245,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "unknownClientFn().scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 246,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "passThrough(unknownClientFn()).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 248,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromPtVar.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 250,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "typedVar.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 252,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "destructDb.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 253,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "(rawUntyped satisfies DynamoDBClient).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 256,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "localTyped.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 261,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromFnExprMap.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 263,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromArrayFromSrc.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 265,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromTupleCast.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 267,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromUnionPairCast.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 272,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "usedValuesMap.get(\"b\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 274,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "usedNsCmdMap.get(\"a\")?.send(new DdbSdk.GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"ns\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 275,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "usedNsCmdMap.get(\"b\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 276,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "(<DynamoDBClient>rawUntyped).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 278,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "restTypedPt(rawUntyped as DynamoDBClient).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 283,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "retTypedLocal(rawUntyped).scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 285,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "makeFromSpread().scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 287,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "makeFromPtEv().scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 300,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "typeofCastClientMap.get(\"b\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 305,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "typeofAnnClientMap.get(\"b\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 310,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "typeofObjEntriesRealClients.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 36,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromTypedEntries.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 37,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromTypedEntries.get(\"east\")!.query({ TableName: \"Books\", KeyConditionExpression: \"pk = :p\", Limit: 1 });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 38,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromTypedEntries.get(\"east\")!.send(new GetItemCommand({ TableName: \"Books\", Key: { id: { S: \"m1\" } } }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 39,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromTypedEntries.get(\"east\")!.send(dynamicCmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 42,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromSpreadTyped.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 43,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromSpreadTyped.get(\"east\")!.send(dynamicCmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 46,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromIterable.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 49,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "typeArgMap.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 50,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "typeArgMap.get(\"east\")!.send(dynamicCmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 53,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "annMap.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 56,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "castMap.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 59,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "typeofMap.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 64,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromLocalEntries.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 65,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromLocalEntries.get(\"east\")!.send(dynamicCmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 68,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromSpreadLocal.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 71,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromMapped.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 72,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromMapped.get(\"east\")!.send(dynamicCmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 75,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromArrayFrom.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 78,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromObjEntriesLocal.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 81,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromObjEntriesTyped.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 84,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromMapEntries.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 87,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromMapSpread.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 90,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fromEntriesFn.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 94,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "escapedTyped.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 96,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "extPool.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "unknown-sources.ts",
+          "line": 97,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "extPool.get(\"east\")!.send(dynamicCmd);",
+          "target": "unanalyzable"
         }
       ],
       "warnings": []
@@ -1013,6 +1845,286 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 104,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "propOrRaw.east.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 114,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "propMaybeWrapToRaw.east?.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 120,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "propMaybeRawToWrap.east?.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 131,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "dynOverWrap.east.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 135,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "compOverWrap.east.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 140,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "nonClientToClient.east.send(dynamicCmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 141,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "nonClientToClient.east.send(new ScanCommand({ TableName: \"Books\" }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 146,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "typeofWrapMap.get(\"east\")!.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 15,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fbNullish.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 152,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "phNullAssign.east!.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 153,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "phNullAssign.east.scan({ TableName: \"Books\" });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 158,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "phNullCoalesce.east?.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 163,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "phUndefAssign.east!.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 168,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "phUndefCoalesce.east?.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 173,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "phCastAssign.east!.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 178,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "phCastCoalesce.east?.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 18,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fbNullish.send(dynamicCmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 203,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "phBusThenRaw.east.send(dynamicCmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 21,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fbOr.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 23,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fbOr.send(dynamicCmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 26,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fbWrapRaw.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 28,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fbWrapRaw.send(dynamicCmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 31,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fbDiffWrap.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 33,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fbDiffWrap.send(dynamicCmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 42,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "assignNullish.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 47,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "assignOr.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 52,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "assignRawOld.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 67,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "defaulted.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 73,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "repWrapToRaw.east.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 76,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "repWrapToRaw.east.send(dynamicCmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 80,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "repRawToWrap.east.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 83,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "repRawToWrap.east.send(dynamicCmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 87,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "repDiffWrap.east.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 89,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "repDiffWrap.east.send(dynamicCmd);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "fallbacks-and-writes.ts",
+          "line": 99,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "propNullishRaw.east.scan({ TableName: \"Books\" });",
+          "target": "scan"
+        },
         {
           "file": "wrapped.ts",
           "line": 16,

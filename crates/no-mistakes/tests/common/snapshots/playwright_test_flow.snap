@@ -1817,6 +1817,187 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "registration": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/origins.spec.ts",
+          "message": "test on line 10: could not resolve registrar `wrap` from `./adapter`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/origins.spec.ts",
+          "message": "test on line 6: could not resolve registrar `test` from `./providers`: the export is ambiguous across star re-exports"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/other.spec.ts",
+          "message": "test on line 10: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 12"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/other.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 7"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/poll.spec.ts",
+          "message": "test on line 3: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/poll.spec.ts",
+          "message": "test on line 9: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/shared.spec.ts",
+          "message": "test on line 14: could not resolve registrar `test` from `./fixture.js`: the registrar fixture initializer uses an unsupported wrapper"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unknown.spec.ts",
+          "message": "test on line 11: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 13"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unknown.spec.ts",
+          "message": "test on line 5: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 8"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/both.spec.ts",
+          "line": 3,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"catalog both preview\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/both.spec.ts",
+          "line": 4,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/start\");"
+        },
+        {
+          "file": "e2e/only-test.spec.ts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"catalog only-test preview\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/only-test.spec.ts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/start\");"
+        },
+        {
+          "file": "e2e/other.spec.ts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/start\");"
+        },
+        {
+          "file": "e2e/renamed.spec.ts",
+          "line": 3,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "run(\"catalog renamed preview\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/renamed.spec.ts",
+          "line": 4,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/start\");"
+        },
+        {
+          "file": "e2e/shared.spec.ts",
+          "line": 11,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"loads\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/shared.spec.ts",
+          "line": 12,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/\");"
+        },
+        {
+          "file": "e2e/shared.spec.ts",
+          "line": 24,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "extended(\"loads\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/shared.spec.ts",
+          "line": 25,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/\");"
+        },
+        {
+          "file": "e2e/shared.spec.ts",
+          "line": 7,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "run(\"opens\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/shared.spec.ts",
+          "line": 8,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/\");"
+        },
+        {
+          "file": "e2e/soft.spec.ts",
+          "line": 3,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"catalog soft preview\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/soft.spec.ts",
+          "line": 4,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/start\");"
+        },
+        {
+          "file": "e2e/unknown.spec.ts",
+          "line": 6,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/start\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
   "scoped_missing_test_dirs": {
     "exitCode": 1,
     "report": {

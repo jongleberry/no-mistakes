@@ -153,7 +153,10 @@ fn record_var_decl(
             for id in decl.id.get_binding_identifiers() {
                 let name = id.name.as_str().to_owned();
                 let bid = local_clients.binding_id(id.span.start);
-                client_vars.insert(name.clone(), ClientSlot::unrelated().with_binding(bid));
+                let slot = local_clients
+                    .resolved_client_slot(bid)
+                    .unwrap_or_else(|| ClientSlot::unrelated().with_binding(bid));
+                client_vars.insert(name.clone(), slot);
                 consts.insert(name, StaticExpr::Undefined);
             }
             continue;
@@ -162,16 +165,23 @@ fn record_var_decl(
             for id in decl.id.get_binding_identifiers() {
                 let name = id.name.as_str().to_owned();
                 let bid = local_clients.binding_id(id.span.start);
-                client_vars.insert(name.clone(), ClientSlot::unrelated().with_binding(bid));
+                let slot = local_clients
+                    .resolved_client_slot(bid)
+                    .unwrap_or_else(|| ClientSlot::unrelated().with_binding(bid));
+                client_vars.insert(name.clone(), slot);
                 consts.insert(name, StaticExpr::Dynamic);
             }
             continue;
         };
         let name = id.name.as_str().to_owned();
-        client_vars.insert(
-            name.clone(),
-            local_clients.eval_init_slot(imports, init, id.span.start),
-        );
+        let bid = local_clients.binding_id(id.span.start);
+        let mut slot = local_clients.eval_init_slot(imports, init, id.span.start);
+        if slot.state == local_clients::ClientValue::Unrelated {
+            if let Some(typed) = local_clients.resolved_client_slot(bid) {
+                slot = typed;
+            }
+        }
+        client_vars.insert(name.clone(), slot);
         consts.insert(name, capture_static_expr(init, consts));
     }
 }

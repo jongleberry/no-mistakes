@@ -213,7 +213,7 @@ Identify async operations by module `source` and export `name` in `asyncImports`
 ### `playwright-no-voided-locator`
 
 Opt-in. Reports Playwright locators discarded by `void` or a bare expression
-statement. This rule has no options. See [the rule reference](eslint-rules/playwright-no-voided-locator.md).
+statement. Use `registrationPackages` to select fixture modules. See [the rule reference](eslint-rules/playwright-no-voided-locator.md).
 
 ### `playwright-literals`
 
@@ -228,12 +228,16 @@ statement. This rule has no options. See [the rule reference](eslint-rules/playw
 
 ### `playwright-assert-after-navigation`
 
+`registrationPackages` selects exact registrar imports and defaults to `["@playwright/test"]`.
+
 Opt-in. Requires an awaited web-first assertion or URL wait after navigation
 in direct callbacks registered with the imported Playwright `test`.
 Use the [Rust check](../rules/playwright-test-flow.md) for shared fixtures and
 imported page objects. See the [ESLint rule](eslint-rules/playwright-assert-after-navigation.md).
 
 ### `playwright-require-interaction`
+
+`registrationPackages` selects exact registrar imports and defaults to `["@playwright/test"]`.
 
 Opt-in. Requires a user action in direct callbacks that call `page.goto`.
 Use `allowTags` to set the literal tags that opt out on tests or enclosing

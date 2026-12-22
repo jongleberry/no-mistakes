@@ -1,6 +1,7 @@
 "use strict";
 
 const { locatorParameter } = require("./test-parameter-types");
+const { registrationModules, registrationSchema } = require("./playwright-registration");
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { literalString } = require("./ast-property-name");
@@ -84,25 +85,13 @@ module.exports = rule(
   {
     type: "problem",
     docs: { description: "prefer portable Playwright key chords", recommended: false },
-    schema: [
-      {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          registrationPackages: {
-            type: "array",
-            items: { type: "string", minLength: 1 },
-            uniqueItems: true,
-          },
-        },
-      },
-    ],
+    schema: registrationSchema(),
     messages: { portable: "Use ControlOrMeta instead of Meta in portable Playwright shortcuts." },
   },
   (context) => {
     const suppressed = ruleSuppression(context, "playwright-no-meta-chord");
     if (suppressed.file) return {};
-    const modules = new Set(context.options[0]?.registrationPackages ?? ["@playwright/test"]);
+    const modules = registrationModules(context);
     const { extractCallTarget } = createBrowserBindings(context, modules, { navigation: true });
     const fixtures = new Map();
     const presses = [];

@@ -7,8 +7,8 @@ impl Collector<'_> {
     }
 
     fn record_assignment_write(&mut self, assign: &AssignmentExpression<'_>) {
-        let safe_op = is_safe_assign_op(assign.operator);
-        let value = lower_expr(&assign.right, self.imports, self.bindings);
+        let op = object_write_op(assign.operator);
+        let value = lower_expr(&assign.right, self.imports, self.bindings, &self.types);
         if let Some(id_start) = unwrapped_assign_id(&assign.left) {
             let bid = self.bid(id_start);
             self.assigned_values.entry(bid).or_default().push(value);
@@ -37,8 +37,7 @@ impl Collector<'_> {
                         ObjectWrite {
                             prop: Some(m.property.name.as_str().to_owned()),
                             value: Some(value),
-                            safe_op,
-                            is_delete: false,
+                            op,
                         },
                     );
                 }
@@ -50,8 +49,7 @@ impl Collector<'_> {
                         ObjectWrite {
                             prop: static_member_key(&m.expression),
                             value: Some(value),
-                            safe_op,
-                            is_delete: false,
+                            op,
                         },
                     );
                 }
@@ -69,8 +67,7 @@ impl Collector<'_> {
                         ObjectWrite {
                             prop: Some(m.property.name.as_str().to_owned()),
                             value: None,
-                            safe_op: false,
-                            is_delete: true,
+                            op: ObjectWriteOp::Unsafe,
                         },
                     );
                 }
@@ -99,10 +96,12 @@ impl Collector<'_> {
         for id in decl.id.get_binding_identifiers() {
             self.record_decl(id.span.start);
         }
+        self.record_var_type_hints(decl);
+        let ann = decl.type_annotation.as_ref().map(|a| &a.type_annotation);
         match (&decl.id, &decl.init) {
             (BindingPattern::BindingIdentifier(id), Some(init)) => {
                 let bid = self.bid(id.span.start);
-                self.record_init_candidate(bid, is_const, init);
+                self.record_init_candidate(bid, is_const, init, ann);
             }
             (BindingPattern::BindingIdentifier(id), None) => {
                 let bid = self.bid(id.span.start);
@@ -121,6 +120,17 @@ impl Collector<'_> {
             _ => {}
         }
         walk::walk_variable_declarator(self, decl);
+    }
+}
+
+fn object_write_op(op: oxc_syntax::operator::AssignmentOperator) -> ObjectWriteOp {
+    use oxc_syntax::operator::AssignmentOperator;
+    match op {
+        AssignmentOperator::Assign => ObjectWriteOp::Assign,
+        AssignmentOperator::LogicalNullish | AssignmentOperator::LogicalOr => {
+            ObjectWriteOp::Coalesce
+        }
+        _ => ObjectWriteOp::Unsafe,
     }
 }
 

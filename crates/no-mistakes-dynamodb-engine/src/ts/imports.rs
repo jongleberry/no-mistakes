@@ -16,7 +16,9 @@ pub struct TsDynamoImports {
     pub(super) possible_commands: FxHashSet<String>,
     pub has_sdk_import: bool,
     pub command_aliases: FxHashMap<String, DynamoOpKind>,
+    pub sdk_command_bindings: FxHashSet<u32>,
     pub paginator_aliases: FxHashMap<String, DynamoOpKind>,
+    pub sdk_paginator_bindings: FxHashSet<u32>,
     pub client_classes: FxHashSet<String>,
     pub sdk_client_bindings: FxHashSet<u32>,
     pub namespaces: FxHashSet<String>,
@@ -88,8 +90,10 @@ fn canonical_span(bindings: &FxHashMap<u32, u32>, start: u32) -> u32 {
 fn register_sdk_symbol(out: &mut TsDynamoImports, imported: &str, local: String, span: u32) {
     if let Some(op) = map_command_symbol(imported) {
         out.command_aliases.insert(local, op);
+        out.sdk_command_bindings.insert(span);
     } else if let Some(op) = map_paginator_symbol(imported) {
         out.paginator_aliases.insert(local, op);
+        out.sdk_paginator_bindings.insert(span);
     } else if super::metadata::is_non_item(imported) {
         out.metadata_commands.insert(local);
     } else if is_client_symbol(imported) {

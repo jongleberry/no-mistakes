@@ -55,7 +55,14 @@ impl<'a> TsCollector<'a> {
                 _ => continue,
             };
             let bid = self.local_clients.binding_id(local.span.start);
-            self.bind_client_var(local.name.as_str().to_owned(), slot.with_binding(bid));
+            let slot = if slot.state == ClientValue::Unrelated {
+                self.local_clients
+                    .resolved_client_slot(bid)
+                    .unwrap_or_else(|| slot.with_binding(bid))
+            } else {
+                slot.with_binding(bid)
+            };
+            self.bind_client_var(local.name.as_str().to_owned(), slot);
         }
     }
 

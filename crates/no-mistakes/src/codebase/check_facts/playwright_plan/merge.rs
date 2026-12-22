@@ -10,6 +10,9 @@ impl PlaywrightFactPlan {
         }
         self.regex_cache.extend(other.regex_cache);
         self.include_flow_tests(other.flow_tests.iter().cloned());
+        for (path, packages) in other.flow_packages {
+            self.flow_packages.entry(path).or_default().extend(packages);
+        }
         for (path, other_file) in other.files {
             let file = self
                 .files

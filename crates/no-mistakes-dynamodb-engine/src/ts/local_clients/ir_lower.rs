@@ -3,21 +3,22 @@ fn lower_chain(
     opt: bool,
     imports: &TsDynamoImports,
     bindings: &FxHashMap<u32, u32>,
+    types: &TypeIndex<'_>,
 ) -> ClientIr {
     match chain {
         ChainElement::TSNonNullExpression(n) => {
-            ClientIr::NonNull(Box::new(lower_expr(&n.expression, imports, bindings)))
+            ClientIr::NonNull(Box::new(lower_expr(&n.expression, imports, bindings, types)))
         }
         ChainElement::CallExpression(call) => {
-            lower_call(call, opt || call.optional, imports, bindings)
+            lower_call(call, opt || call.optional, imports, bindings, types)
         }
         ChainElement::StaticMemberExpression(m) => ClientIr::Member {
-            obj: Box::new(lower_expr(&m.object, imports, bindings)),
+            obj: Box::new(lower_expr(&m.object, imports, bindings, types)),
             key: Some(m.property.name.as_str().to_owned()),
             optional: opt || m.optional,
         },
         ChainElement::ComputedMemberExpression(m) => ClientIr::Member {
-            obj: Box::new(lower_expr(&m.object, imports, bindings)),
+            obj: Box::new(lower_expr(&m.object, imports, bindings, types)),
             key: static_member_key(&m.expression),
             optional: opt || m.optional,
         },
@@ -30,6 +31,7 @@ fn lower_call(
     optional: bool,
     imports: &TsDynamoImports,
     bindings: &FxHashMap<u32, u32>,
+    types: &TypeIndex<'_>,
 ) -> ClientIr {
     let callee = unwrap_keep_non_null(&call.callee);
     if let Expression::StaticMemberExpression(m) = callee {
@@ -45,7 +47,7 @@ fn lower_call(
                 if o.name == "Promise" && is_global_id(o, bindings))
         {
             if let Some(arg) = call.arguments.first().and_then(|a| a.as_expression()) {
-                return ClientIr::Await(Box::new(lower_expr(arg, imports, bindings)));
+                return ClientIr::Await(Box::new(lower_expr(arg, imports, bindings, types)));
             }
         }
         if m.property.name == "get" {
@@ -58,7 +60,23 @@ fn lower_call(
     }
     if let Expression::Identifier(id) = callee {
         if let Some(&callee) = bindings.get(&id.span.start) {
-            return ClientIr::CallIdent { callee, optional };
+            let args = call
+                .arguments
+                .iter()
+                .map(|a| match a {
+                    Argument::SpreadElement(sp) => {
+                        ClientIr::Spread(Box::new(lower_expr(&sp.argument, imports, bindings, types)))
+                    }
+                    other => other.as_expression().map_or(ClientIr::Other, |e| {
+                        lower_expr(e, imports, bindings, types)
+                    }),
+                })
+                .collect();
+            return ClientIr::CallIdent {
+                callee,
+                optional,
+                args,
+            };
         }
     }
     ClientIr::Other
@@ -68,6 +86,7 @@ fn lower_inline_obj(
     obj: &ObjectExpression<'_>,
     imports: &TsDynamoImports,
     bindings: &FxHashMap<u32, u32>,
+    types: &TypeIndex<'_>,
 ) -> ClientIr {
     let entries = obj
         .properties
@@ -75,16 +94,16 @@ fn lower_inline_obj(
         .map(|prop| match prop {
             ObjectPropertyKind::ObjectProperty(p) => InlineObjEntry::Prop {
                 key: prop_key_name(&p.key),
-                value: lower_expr(&p.value, imports, bindings),
+                value: lower_expr(&p.value, imports, bindings, types),
             },
             ObjectPropertyKind::SpreadProperty(sp) => {
-                InlineObjEntry::Spread(lower_expr(&sp.argument, imports, bindings))
+                InlineObjEntry::Spread(lower_expr(&sp.argument, imports, bindings, types))
             }
             ObjectPropertyKind::MethodProperty(m) if m.kind == ObjectMethodKind::Get => {
                 InlineObjEntry::Getter {
                     key: prop_key_name(&m.key),
                     returns: m.value.body.as_deref().map_or_else(Vec::new, |b| {
-                        collect_fn_return_exprs(b, imports, bindings)
+                        collect_fn_return_exprs(b, imports, bindings, types)
                     }),
                 }
             }

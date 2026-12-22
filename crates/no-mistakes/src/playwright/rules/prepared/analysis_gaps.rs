@@ -95,7 +95,7 @@ pub(super) fn record_config_gaps(
                     // flow rule can still narrow by its configured file scope.
                     match failure.consumer.as_str() {
                         PLAYWRIGHT_TEST_FLOW => flow_filters.is_none_or(|filters| {
-                            filters.iter().any(|filter| filter.is_match(path))
+                            filters.iter().any(|scope| scope.filter.is_match(path))
                         }),
                         PLAYWRIGHT_PREFER_TEST_ID_LOCATORS => true,
                         _ => roots.iter().any(|scope| path.starts_with(scope)),

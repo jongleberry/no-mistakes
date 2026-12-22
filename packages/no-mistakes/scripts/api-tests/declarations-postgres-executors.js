@@ -32,4 +32,9 @@ test("held client options expose configured pool sources and methods", () => {
     "rawQueryMethods",
   ])
     assert.ok(options.includes(`${name}?: string[];`), name);
+  assert.match(options, /export interface PostgresHeldClientImportedCallsTransactionFactory \{/);
+  assert.ok(
+    options.includes("transactionFactories?: PostgresHeldClientImportedCallsTransactionFactory[];"),
+  );
+  assert.ok(options.includes("endMethods?: string[];"));
 });

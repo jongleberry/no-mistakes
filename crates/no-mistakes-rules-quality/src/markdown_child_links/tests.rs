@@ -61,6 +61,7 @@ fn normalize_inside_rejects_paths_that_escape_the_root() {
 fn option_defaults_are_empty() {
     assert!(Options::default().groups.is_empty());
     assert!(Group::default().parents.is_empty());
+    assert!(!Group::default().require_whole_file);
     assert!(!Group::default().count_canonical_html_list_items);
 }
 

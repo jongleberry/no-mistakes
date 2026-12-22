@@ -1,6 +1,8 @@
+use super::factory_holds::{resolve_call_pools, resolve_factory_checkout};
 use super::helpers::HelperResolver;
 use super::model::{ArgExpr, CallSite, FileId, PoolId, ProjectProjection};
 use super::pools::{ExprResolution, PoolResolver};
+use super::summaries::SummaryIndex;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 /// A checkout alias: its name, declaring scope, and whether a nested block hides it.
@@ -16,27 +18,33 @@ pub(super) struct ResolvedCheckout {
     pub(super) hidden_scopes: Vec<Option<usize>>,
     pub(super) hold_start: u32,
     pub(super) hold_end: u32,
-    pub(super) pool_id: PoolId,
+    pub(super) pools: Vec<PoolId>,
+    pub(super) is_factory: bool,
 }
 
-pub(super) fn active_held_pools(
+#[derive(Default)]
+pub(super) struct HeldCallback {
+    pub(super) pools: FxHashSet<PoolId>,
+}
+
+pub(super) fn active_holds(
     site: &CallSite,
-    held_callbacks: &FxHashMap<u32, FxHashSet<PoolId>>,
+    held_callbacks: &FxHashMap<u32, HeldCallback>,
     held_checkouts: &[ResolvedCheckout],
-) -> Vec<PoolId> {
-    let mut pools: Vec<PoolId> = site
-        .caller_id
-        .and_then(|id| held_callbacks.get(&id))
-        .into_iter()
-        .flatten()
-        .copied()
-        .collect();
+) -> (bool, Vec<PoolId>) {
+    let mut active = false;
+    let mut pools = Vec::new();
+    if let Some(cb) = site.caller_id.and_then(|id| held_callbacks.get(&id)) {
+        active = true;
+        pools.extend(cb.pools.iter().copied());
+    }
     for c in held_checkouts {
         if c.owner == site.caller_id && site.offset >= c.hold_start && site.offset < c.hold_end {
-            pools.push(c.pool_id);
+            active = true;
+            pools.extend(c.pools.iter().copied());
         }
     }
-    pools
+    (active, pools)
 }
 
 pub(super) fn active_client_names(
@@ -49,7 +57,7 @@ pub(super) fn active_client_names(
         if checkout.owner == site.caller_id
             && site.offset >= checkout.hold_start
             && site.offset < checkout.hold_end
-            && pool.is_none_or(|pool| pool == checkout.pool_id)
+            && pool.is_none_or(|pool| checkout.pools.contains(&pool))
         {
             let visible = checkout.client_names.iter().zip(
                 checkout
@@ -77,13 +85,26 @@ pub(super) fn active_client_names(
 
 pub(super) fn collect_held_checkouts(
     project: &ProjectProjection,
+    helpers: &HelperResolver,
     pools: &PoolResolver<'_>,
+    summaries: &mut SummaryIndex<'_>,
     file_id: FileId,
 ) -> Vec<ResolvedCheckout> {
     let file = project.file(file_id);
     file.held_checkouts
         .iter()
         .filter_map(|checkout| {
+            if let Some(end_methods) = checkout.factory_end_methods.as_deref() {
+                return resolve_factory_checkout(
+                    project,
+                    helpers,
+                    pools,
+                    summaries,
+                    file_id,
+                    checkout,
+                    end_methods,
+                );
+            }
             let site = file
                 .call_sites
                 .iter()
@@ -108,7 +129,8 @@ pub(super) fn collect_held_checkouts(
                 hidden_scopes: checkout.hidden_scopes.clone(),
                 hold_start: checkout.hold_start,
                 hold_end: checkout.hold_end,
-                pool_id,
+                pools: vec![pool_id],
+                is_factory: false,
             })
         })
         .collect()
@@ -118,10 +140,11 @@ pub(super) fn collect_held_callbacks(
     project: &ProjectProjection,
     helpers: &HelperResolver,
     pools: &PoolResolver<'_>,
+    summaries: &mut SummaryIndex<'_>,
     file_id: FileId,
-) -> FxHashMap<u32, FxHashSet<PoolId>> {
+) -> FxHashMap<u32, HeldCallback> {
     let file = project.file(file_id);
-    let mut held: FxHashMap<u32, FxHashSet<PoolId>> = FxHashMap::default();
+    let mut held: FxHashMap<u32, HeldCallback> = FxHashMap::default();
     for site in &file.call_sites {
         let Some((pool_arg, ArgExpr::Callable(callback_id))) =
             transaction_arguments(project, helpers, pools, file_id, site)
@@ -131,9 +154,20 @@ pub(super) fn collect_held_callbacks(
         if file.generator_callables.contains(callback_id) {
             continue;
         }
-        if let ExprResolution::Pool(pool_id) = pools.resolve_expr(file_id, site.caller_id, pool_arg)
-        {
-            held.entry(*callback_id).or_default().insert(pool_id);
+        match pool_arg {
+            Some(pool_arg) => {
+                if let ExprResolution::Pool(pool_id) =
+                    pools.resolve_expr(file_id, site.caller_id, pool_arg)
+                {
+                    held.entry(*callback_id).or_default().pools.insert(pool_id);
+                }
+            }
+            None => {
+                let entry = held.entry(*callback_id).or_default();
+                entry
+                    .pools
+                    .extend(resolve_call_pools(pools, summaries, file_id, site, None));
+            }
         }
     }
     held
@@ -145,21 +179,21 @@ fn transaction_arguments<'a>(
     pools: &PoolResolver<'_>,
     file_id: FileId,
     site: &'a CallSite,
-) -> Option<(&'a ArgExpr, &'a ArgExpr)> {
+) -> Option<(Option<&'a ArgExpr>, &'a ArgExpr)> {
     if let ArgExpr::Member(receiver, method) = &site.callee_expr {
         if pools.options.transaction_methods.contains(method) && site.spread_at.is_none() {
-            return Some((receiver, site.arguments.last()?));
+            return Some((Some(receiver), site.arguments.last()?));
         }
     }
     let slots = helpers.resolve(project, file_id, site)?;
-    if site
-        .spread_at
-        .is_some_and(|s| s <= slots.callback_argument || s <= slots.pool_argument)
-    {
+    if site.spread_at.is_some_and(|s| {
+        s <= slots.callback_argument || slots.pool_argument.is_some_and(|p| s <= p)
+    }) {
         return None;
     }
-    Some((
-        site.arguments.get(slots.pool_argument)?,
-        site.arguments.get(slots.callback_argument)?,
-    ))
+    let pool = match slots.pool_argument {
+        Some(idx) => Some(site.arguments.get(idx)?),
+        None => None,
+    };
+    Some((pool, site.arguments.get(slots.callback_argument)?))
 }

@@ -1,3 +1,8 @@
+use super::factory_options::{compile_transaction_factories, compile_transaction_helpers};
+pub use super::factory_options::{
+    normalize_end_methods, CompiledTransactionFactory, TransactionFactoryOption,
+    DEFAULT_TRANSACTION_FACTORY_END_METHODS,
+};
 use super::RULE_ID;
 use anyhow::{bail, Result};
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -20,8 +25,8 @@ pub struct Options {
     pub checkout_methods: Vec<String>,
     pub transaction_methods: Vec<String>,
     pub raw_query_methods: Vec<String>,
-
     pub transaction_helpers: Vec<TransactionHelperOption>,
+    pub transaction_factories: Vec<TransactionFactoryOption>,
     pub extra_modules: Vec<String>,
     pub external_modules: Vec<String>,
     pub allow_modules: Vec<String>,
@@ -33,13 +38,14 @@ pub struct TransactionHelperOption {
     pub module: String,
     pub export: String,
     pub callback_argument: usize,
-    pub pool_argument: usize,
+    #[serde(default)]
+    pub pool_argument: Option<usize>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TransactionHelperSlots {
     pub callback_argument: usize,
-    pub pool_argument: usize,
+    pub pool_argument: Option<usize>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -55,8 +61,8 @@ pub struct CompiledOptions {
     pub checkout_methods: Vec<String>,
     pub transaction_methods: Vec<String>,
     pub raw_query_methods: Vec<String>,
-
     pub transaction_helpers: FxHashMap<(String, String), TransactionHelperSlots>,
+    pub transaction_factories: FxHashMap<(String, String), CompiledTransactionFactory>,
     pub pool_modules: FxHashSet<String>,
     pub external_modules: FxHashSet<String>,
     pub(super) bun_redis_external: bool,
@@ -100,50 +106,34 @@ impl CompiledOptions {
         module: &str,
         export: &str,
     ) -> Option<TransactionHelperSlots> {
-        let normalized = normalize_module_key(module);
-        self.transaction_helpers
-            .get(&(normalized.to_owned(), export.to_owned()))
-            .copied()
+        let key = (normalize_module_key(module).to_owned(), export.to_owned());
+        self.transaction_helpers.get(&key).copied()
+    }
+
+    pub fn lookup_transaction_factory(
+        &self,
+        module: &str,
+        export: &str,
+    ) -> Option<&CompiledTransactionFactory> {
+        let key = (normalize_module_key(module).to_owned(), export.to_owned());
+        self.transaction_factories.get(&key)
     }
 }
 
 pub fn compile_options(options: &Options) -> Result<CompiledOptions> {
-    let mut transaction_helpers = FxHashMap::default();
-    for entry in &options.transaction_helpers {
-        let module = entry.module.trim();
-        let export = entry.export.trim();
-        if module.is_empty() || export.is_empty() {
-            bail!("{RULE_ID}: options.transactionHelpers needs a non-empty module and export");
-        }
-        if entry.callback_argument == entry.pool_argument {
-            bail!(
-                "{RULE_ID}: options.transactionHelpers callbackArgument and poolArgument must be different for `{module}#{export}`"
-            );
-        }
-        let key = (normalize_module_key(module).to_owned(), export.to_owned());
-        let slots = TransactionHelperSlots {
-            callback_argument: entry.callback_argument,
-            pool_argument: entry.pool_argument,
-        };
-        if transaction_helpers.insert(key, slots).is_some() {
-            bail!("{RULE_ID}: options.transactionHelpers lists `{module}#{export}` more than once");
-        }
-    }
-
+    let transaction_helpers = compile_transaction_helpers(&options.transaction_helpers)?;
+    let transaction_factories = compile_transaction_factories(&options.transaction_factories)?;
     let mut pool_modules = FxHashSet::default();
     pool_modules.insert("pg".to_owned());
     for module in &options.extra_modules {
-        let trimmed = validate_module_entry(module, "extraModules")?;
-        pool_modules.insert(trimmed.to_owned());
+        pool_modules.insert(validate_module_entry(module, "extraModules")?.to_owned());
     }
-
     let mut external_modules: FxHashSet<String> = DEFAULT_EXTERNAL_MODULES
         .iter()
         .map(|s| (*s).to_owned())
         .collect();
     for module in &options.external_modules {
-        let trimmed = validate_module_entry(module, "externalModules")?;
-        external_modules.insert(trimmed.to_owned());
+        external_modules.insert(validate_module_entry(module, "externalModules")?.to_owned());
     }
     for pool_mod in &pool_modules {
         external_modules.remove(pool_mod);
@@ -174,15 +164,14 @@ pub fn compile_options(options: &Options) -> Result<CompiledOptions> {
             ExemptExternal::BunRedis => bun_redis_external = false,
         }
     }
-
     Ok(CompiledOptions {
         pool_constructors: options.pool_constructors.clone(),
         global_pools: options.global_pools.clone(),
         checkout_methods: options.checkout_methods.clone(),
         transaction_methods: options.transaction_methods.clone(),
         raw_query_methods: options.raw_query_methods.clone(),
-
         transaction_helpers,
+        transaction_factories,
         pool_modules,
         external_modules,
         bun_redis_external,

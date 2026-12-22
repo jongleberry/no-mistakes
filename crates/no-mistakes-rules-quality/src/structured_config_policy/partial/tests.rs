@@ -9,15 +9,32 @@ fn partial_mappings_keep_explicit_paths_without_assuming_inherited_values() {
     assert!(conditions_known(
         &partial,
         &[PolicyWhen {
-            key: "enabled".into()
+            key: "enabled".into(),
+            ..Default::default()
         }]
     ));
     assert!(!conditions_known(
         &partial,
         &[PolicyWhen {
-            key: "runtime.owner".into()
+            key: "runtime.owner".into(),
+            ..Default::default()
         }]
     ));
+    assert!(conditions_known(
+        &partial,
+        &[PolicyWhen {
+            key_path: vec!["enabled".into()],
+            ..Default::default()
+        }]
+    ));
+    assert!(!conditions_known(
+        &partial,
+        &[PolicyWhen {
+            key_path: vec!["runtime".into(), "owner".into()],
+            ..Default::default()
+        }]
+    ));
+    assert!(conditions_known(&partial, &[PolicyWhen::default()]));
     assert_eq!(
         key(partial.value(), "runtime.rows", Some(&partial))
             .flatten()

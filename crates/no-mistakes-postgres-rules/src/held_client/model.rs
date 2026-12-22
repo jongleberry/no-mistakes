@@ -82,6 +82,7 @@ pub struct HeldCheckout {
     pub connect_offset: u32,
     pub hold_start: u32,
     pub hold_end: u32,
+    pub factory_end_methods: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

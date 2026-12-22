@@ -7,11 +7,15 @@ A checked-out node-postgres client keeps one pooled connection until
 holds that connection for the whole round trip. Under load the pool runs out
 of connections and later checkouts wait.
 
-The rule is best effort on a single file. It reports only an awaited external
-call that sits in the same statement list as `const client = await pool.connect()`,
-before `client.release()`, with no branch, loop, `try`, or nested block between
-them. A call it cannot place on that straight line is skipped. Branches, loops,
-`try`/`finally`, and helpers belong to the Rust rule
+The rule is best effort on a single file. It reports awaited external calls
+while a client is held from a straight-line `const client = await pool.connect()`,
+a configured `checkoutHelpers` call (including when its pool is imported), a
+configured `transactionHelpers` callback, or a configured `transactionFactories`
+call (`await using` or plain `const`/`let`, ending on scope exit for
+`await using`, an awaited ending method defaulting to `commit`/`rollback`,
+`release()`, or the disposer). Queries on the returned transaction handle stay
+quiet; same-file helpers that await external calls are reported at the call site.
+Cross-file helpers, loops, and pool-level write tracking belong to the Rust rule
 [`postgres-held-client-imported-calls`](../rules/postgres-held-client-imported-calls.md).
 
 ## Disallowed
@@ -160,12 +164,12 @@ export async function publishOrder(id: string, audit: { flush(id: string): Promi
 
 ## Limits
 
-The rule follows directly awaited calls in a single statement list, including
-calls to a configured external import, methods on its directly constructed
-clients, and global `fetch`. It skips stored promises, helper bodies called
-from the checkout, and callbacks passed to transaction helpers. Use
+The rule follows directly awaited calls to global `fetch`, configured external
+imports, methods on directly constructed external clients, and same-file helpers
+called while a transaction handle or callback client is held. It skips stored
+promises, loops, and imported helper bodies (it does not read other files). Use
 [`postgres-held-client-imported-calls`](../rules/postgres-held-client-imported-calls.md)
-for control flow and helper analysis.
+for cross-module helper and pool-level write analysis.
 
 ## Related rules
 

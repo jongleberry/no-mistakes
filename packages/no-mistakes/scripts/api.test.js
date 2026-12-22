@@ -143,7 +143,11 @@ test("postgres eslint options name the unanalyzable policy", () => {
   );
   assert.match(
     declarations,
-    /export interface PostgresNoExternalCallWhileHoldingClientOptions \{[\s\S]*?allowModules\?: string\[\];[\s\S]*?allowReceivers\?: string\[\];[\s\S]*?extraModules\?: string\[\];[\s\S]*?externalModules\?: string\[\];[\s\S]*?poolFactories\?: string\[\];[\s\S]*?transactionHelpers\?: string\[\];/,
+    /export interface PostgresTransactionFactory \{[\s\S]*?module: string;[\s\S]*?export: string;[\s\S]*?endMethods\?: string\[\];[\s\S]*?poolArgument\?: number;/,
+  );
+  assert.match(
+    declarations,
+    /export interface PostgresNoExternalCallWhileHoldingClientOptions \{[\s\S]*?allowModules\?: string\[\];[\s\S]*?allowReceivers\?: string\[\];[\s\S]*?checkoutHelpers\?: string\[\];[\s\S]*?extraModules\?: string\[\];[\s\S]*?externalModules\?: string\[\];[\s\S]*?poolFactories\?: string\[\];[\s\S]*?transactionFactories\?: PostgresTransactionFactory\[\];[\s\S]*?transactionHelpers\?: string\[\];/,
   );
   assert.match(
     declarations,
@@ -160,6 +164,7 @@ test("postgres eslint options name the unanalyzable policy", () => {
     "PostgresNoExecutorAdapterOptions",
     "PostgresNoUnboundedQueryFanoutOptions",
     "PostgresPoolRequiresErrorListenerOptions",
+    "PostgresTransactionFactory",
     "PostgresNoExternalCallWhileHoldingClientOptions",
     "PostgresNoPoolQueryWhileHoldingClientOptions",
   ]) {

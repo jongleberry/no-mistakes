@@ -11,7 +11,7 @@ const { compileImportedCallTargets } = require("../src/rules/imported-call-optio
 
 describe("selector compile", () => {
   it("skips incomplete targets and rejects an uncompilable pattern", () => {
-    assert.deepEqual(compileCallSelectors({}), { globals: [], members: [] });
+    assert.deepEqual(compileCallSelectors({}), { globals: [], locals: [], members: [] });
     assert.deepEqual(
       compileCallSelectors({
         targets: [
@@ -33,10 +33,28 @@ describe("selector compile", () => {
             optionsPosition: 1,
             requiredProperties: ["signal"],
           },
+          {
+            globalNamePatterns: ["createResponse"],
+            localNamePatterns: ["createHelper"],
+            optionsPosition: 1,
+            requiredProperties: ["signal"],
+          },
+          {
+            localNamePatterns: ["createHelper"],
+            receiverPatterns: ["*.responses"],
+            calleeNamePatterns: ["create"],
+            optionsPosition: 1,
+            requiredProperties: ["signal"],
+          },
+          {
+            localNamePatterns: [""],
+            optionsPosition: 1,
+            requiredProperties: ["signal"],
+          },
           { receiverPatterns: ["*.responses"], optionsPosition: 1, requiredProperties: ["signal"] },
         ],
       }),
-      { globals: [], members: [] },
+      { globals: [], locals: [], members: [] },
     );
     const compiled = compileCallSelectors({
       targets: [
@@ -46,6 +64,11 @@ describe("selector compile", () => {
           requiredProperties: ["", "signal", "signal"],
           propertyMatch: "all",
           message: "Global needs signal",
+        },
+        {
+          localNamePatterns: ["createHelper"],
+          optionsPosition: 1,
+          requiredProperties: ["safety_identifier"],
         },
         {
           calleeNamePatterns: ["create"],
@@ -60,6 +83,8 @@ describe("selector compile", () => {
     assert.equal(compiled.globals[0].message, "Global needs signal");
     assert.deepEqual(compiled.globals[0].requiredProperties, ["signal"]);
     assert.equal(compiled.globals[0].globalNamePatterns.length, 2);
+    assert.equal(compiled.locals.length, 1);
+    assert.equal(compiled.locals[0].localNamePatterns.length, 1);
     assert.equal(compiled.members.length, 1);
     assert.equal(compiled.members[0].optionsPosition, 2);
     assert.equal(compiled.members[0].propertyMatch, "any");

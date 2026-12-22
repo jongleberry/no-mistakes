@@ -36,9 +36,23 @@ a single-file entry.
 `equals-file` compares a key to the same (or `fromKey`) value in another file
 relative to the repository root, using the same selectors as other assertions.
 The comparison file must stay inside the repository root after normalization;
-parse errors are reported on that referenced file. `when` skips the rest of a
-policy for a file unless each listed key is a non-empty array or non-empty
-string.
+parse errors are reported on that referenced file. `when` skips the rest of a policy for a file unless each listed condition
+matches. An existing dotted `key` condition keeps its meaning: it splits on `.`
+and requires a non-empty array or non-empty string. To match a key that contains
+literal `.` or wildcard characters (such as `"./*"` in `package.json` `exports`),
+use `keyPath` with an array of literal key segments instead of `key`. Add
+`kind: object` to require that the selected key is present with an object value
+(including `{}`). Setting both `key` and `keyPath`, omitting both, or passing an
+unrecognized `kind` is a configuration error.
+
+```yaml
+policies:
+  - files: ["packages/*/package.json"]
+    when:
+      - keyPath: [exports, "./*"]
+        kind: object
+    requiredKeys: [publishConfig.access]
+```
 
 `ancestor-override-subset` follows local `extends` chains (a string or an array
 of strings) relative to the declaring file, including dot-prefixed same-directory
@@ -132,8 +146,10 @@ Omitting `policies` or supplying an empty list selects no checks. Each policy ma
 set `files`, `requiredKeys`, `bannedKeys`, and `valueAssertions`; assertions
 support `boolean`, `positive-number`, `string-array`, `record-of-boolean`,
 `string-prefix`, `string-glob`, `not-single-file`, `equals`, `equals-file`,
-`object-shape`, and `ancestor-override-subset`. Array `match` defaults to `all`;
-`when` is optional. `ancestor-override-subset` key names default to `extends`,
+`object-shape`, and `ancestor-override-subset`. Array `match` defaults to `all`; `when` is optional and each entry specifies
+either `key` (dotted path) or `keyPath` (array of literal key segments) plus an
+optional `kind: object` (omitted requires a non-empty string or non-empty array).
+`ancestor-override-subset` key names default to `extends`,
 `overrides`, `files`, `excludeFiles`, and `rules`.
 
 Unknown fields in `policies` entries and their `valueAssertions` or `when`

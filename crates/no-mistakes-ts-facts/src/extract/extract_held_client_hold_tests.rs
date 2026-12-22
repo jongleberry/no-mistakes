@@ -168,6 +168,8 @@ fn extend_moves_every_active_hold_end() {
             connect_call_end: 2,
             start: 3,
             end: 4,
+            factory_end_methods: None,
+            scoped_id: None,
         },
         super::extract_held_client_hold::Hold {
             hidden: Vec::new(),
@@ -177,6 +179,8 @@ fn extend_moves_every_active_hold_end() {
             connect_call_end: 6,
             start: 7,
             end: 8,
+            factory_end_methods: None,
+            scoped_id: None,
         },
     ];
     super::extract_held_client_hold::extend(&mut active, 9);

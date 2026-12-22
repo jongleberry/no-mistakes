@@ -11,6 +11,8 @@ use oxc_span::GetSpan;
 
 pub(super) struct Flow<'a> {
     pub(super) checkout_methods: &'a [String],
+    pub(super) factory_end_groups: &'a [std::sync::Arc<[String]>],
+    pub(super) scope_ids: (u32, u32),
     pub(super) owner: Option<CallableId>,
     pub(super) out: &'a mut Vec<HeldClientCheckout>,
     pub(super) bindings: super::extract_held_client_block_scopes::Bindings,
@@ -81,11 +83,13 @@ impl Flow<'_> {
                 stmt.span().start
             };
             close_name(active, name, at, self.owner, self.out);
-            // The method runs after all stores. Only the receiver's checkout
-            // has been discharged if this invocation throws.
+            // Only the receiver's checkout is discharged if this call throws.
             if self.track_throws && !active.is_empty() {
                 exits.add(Exit::Throw, active, call.span.end);
             }
+            return true;
+        }
+        if self.try_factory_end(stmt, active, exits) {
             return true;
         }
         let initialized_guard = matches!(stmt, Statement::IfStatement(branch) if initialized_guard_read(&branch.test, active));
@@ -135,6 +139,7 @@ impl Flow<'_> {
         decl: &VariableDeclaration<'_>,
         exits: &mut Exits,
     ) {
+        let scoped = decl.kind.is_using();
         for (index, item) in decl.declarations.iter().enumerate() {
             if index > 0 && self.track_throws && declarator_may_throw(item) {
                 exits.add(Exit::Throw, active, item.span.start);
@@ -151,7 +156,7 @@ impl Flow<'_> {
                         self.object_constants.insert(id.name.to_string());
                     }
                 }
-                self.bind_declaration(&item.id, init, active, exits, end);
+                self.bind_declaration(&item.id, init, active, exits, end, scoped);
             } else {
                 extend(active, end);
             }

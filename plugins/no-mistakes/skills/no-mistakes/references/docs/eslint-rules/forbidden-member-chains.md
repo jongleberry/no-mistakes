@@ -13,6 +13,7 @@ configuration. The rule does not hardcode an API and does not read a call graph.
 ```ts
 records.entry;
 records.entry();
+caches.bucket.delete(id);
 other.panel.open;
 other.panel['open']();
 new other.drawer.toggle();
@@ -54,17 +55,23 @@ glob option.
 
 `chains` has at most 64 entries. Each entry requires `path` and `message`.
 `path` is a dotted string or an array of segments. A leading `*` segment, or
-`receiver: "*"`, means any receiver followed by the remaining segments. A named
-`receiver` is the explicit root and cancels a leading `*`. Array segments are
-literal property names, so a dot inside one segment is not a separator. At most
-16 segments are allowed. A named receiver counts as one, and it replaces a
-leading `*` instead of adding another segment. A leading `*` that stays a
-wildcard still counts toward the 16, so `*.` plus 15 segments is the longest
-path of that shape. `receiver: "*"` does not add a segment and may be followed
-by 16. The schema rejects an empty segment (`records..entry`), a `*` that is
-not the receiver (`records.*.entry`, a lone `*`, or a `*` later in an array),
-and a longer path. ESLint and oxlint report a configuration error instead of
-dropping the chain. A sibling chain in the same list does not run.
+`receiver: "*"`, means any receiver followed by the remaining segments. A
+middle `*` segment (such as `caches.*.delete` or `["caches", "*", "delete"]`)
+matches any single property segment at that position, including a dynamic
+computed key. A named `receiver` is the explicit root and cancels a leading `*`
+(so `{ receiver: "records", path: "*.entry" }` still means `records.entry`).
+Segments that only contain `*` as part of a longer name (such as `*panel.open`
+or `records.a*b.entry`) stay literal property names. Array segments are literal
+property names (other than exact `"*"` wildcards), so a dot inside one segment
+is not a separator. At most 16 segments are allowed. A named receiver counts as
+one, and it replaces a leading `*` instead of adding another segment. A leading
+`*` that stays a wildcard still counts toward the 16, so `*.` plus 15 segments
+is the longest path of that shape. `receiver: "*"` does not add a segment and
+may be followed by 16. The schema rejects an empty segment (`records..entry`),
+a chain of only wildcards (`*`, `*.*`, or `["*", "*"]`), a trailing `*` segment
+(`records.*` or `["entry", "*"]` with a named receiver), and a longer path.
+ESLint and oxlint report a configuration error instead of dropping the chain. A
+sibling chain in the same list does not run.
 
 ```js
 {
@@ -73,6 +80,7 @@ dropping the chain. A sibling chain in the same list does not run.
     'no-mistakes/forbidden-member-chains': ['error', {
       chains: [
         { path: 'records.entry', message: 'Use the entry helper.' },
+        { path: 'caches.*.delete', message: 'Use the cache invalidation helper.' },
         { path: '*.panel.open', message: 'Open the panel through the helper.' },
         {
           receiver: '*',

@@ -162,10 +162,10 @@ function resolveImportTarget(node, sourceCode) {
       target.node.type !== "ImportNamespaceSpecifier" &&
       target.node.type !== "TSImportEqualsDeclaration"
     ) {
-      const typedSource = target.parent?.source?.value;
-      const module =
-        staticImportSource(target) || (typeof typedSource === "string" ? typedSource : null);
-      return module ? { name: importSpecifierName(target.node) ?? "default", module } : null;
+      const module = staticImportSource(target) || target.parent?.source?.value;
+      return typeof module === "string"
+        ? { name: importSpecifierName(target.node) ?? "default", module }
+        : null;
     }
     const variable = binding?.defs.length === 1 ? binding.defs[0] : null;
     if (variable?.type !== "Variable" || isReassigned(node, scopeContext(sourceCode))) return null;
@@ -195,10 +195,9 @@ function resolveImportTarget(node, sourceCode) {
     const object = unwrapExpression(node.object);
     const name = memberPropertyName(node);
     if (!name) return null;
-    const required = requireSource(object, scopeContext(sourceCode));
-    if (required) return { name, module: required };
-    if (object?.type !== "Identifier") return null;
-    const module = namespaceModule(object, sourceCode);
+    const module =
+      requireSource(object, scopeContext(sourceCode)) ||
+      (object?.type === "Identifier" ? namespaceModule(object, sourceCode) : null);
     return module ? { name, module } : null;
   }
   return null;
@@ -208,6 +207,7 @@ module.exports = {
   frameworkModules,
   isFrameworkMockType,
   isFrameworkReceiver,
+  namespaceModule,
   patternExportName,
   referenceBinding,
   resolveImportTarget,

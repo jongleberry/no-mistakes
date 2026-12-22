@@ -20,10 +20,14 @@ vi.mock("@app/payments", () => ({ charge: vi.fn() }));
 // test/payments.test.ts
 import { vi } from "vitest";
 
-vi.mock("@app/payments", async () => ({
-  ...(await vi.importActual("@app/payments")),
-  charge: vi.fn(),
-}));
+async function preservePayments() {
+  return {
+    ...(await vi.importActual("@app/payments")),
+    charge: vi.fn(),
+  };
+}
+
+vi.mock("@app/payments", () => preservePayments());
 ```
 
 ## Options
@@ -35,7 +39,8 @@ The schema accepts an options object.
   rules: {
     "no-mistakes/module-mock-preserve-exports": ["error", {
       internalSpecifiers: ["@app/**"],
-      includePathPatterns: ["test/**"]
+      includePathPatterns: ["test/**"],
+      preservingHelpers: [{ source: "./icon-helpers", imported: "allIcons" }]
     }]
   }
 }
@@ -43,6 +48,15 @@ The schema accepts an options object.
 
 `internalSpecifiers`, `includePathPatterns`, and `excludePathPatterns` select
 applicable mocks; `baseline` provides temporary `[file, specifier]` allowances, and both values are strings.
+`preservingHelpers` lists imported helpers as objects with `source` and
+`imported` string properties (using `"default"` for default exports). A factory that returns or spreads a
+call to a configured helper (including aliased, namespace, default, CommonJS,
+and `const`-aliased bindings) is allowed without reading the imported file.
+Same-file `function` declarations and `const` function expressions are followed
+automatically when every return path plainly returns or spreads the real module
+(including when Vitest's `importOriginal` parameter is forwarded directly).
+Unconfigured imported helpers, reassigned helpers, and helpers that omit the
+real module stay reported as `preserve`.
 `unanalyzable` is `"finding"` or `"ignore"` and defaults to `"finding"`. A
 mock whose framework binding comes from a non-static `require` reports
 `unanalyzable`, including `.call` and a literal-array `.apply` on that mock.

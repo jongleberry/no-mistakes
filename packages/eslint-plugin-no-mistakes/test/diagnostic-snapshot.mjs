@@ -1,4 +1,6 @@
-import { getLinter, lint, linterCwd, plugin } from "./helpers.mjs";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { __dirname, getLinter, lint, linterCwd, plugin, runOxlint } from "./helpers.mjs";
 import {
   eslintFindings,
   relativeDiagnosticFile,
@@ -128,4 +130,24 @@ export function snapshotSuite(rule, languageOptions, suite) {
     }
   }
   return rows;
+}
+
+const snippetRoot = resolve(__dirname, "../../../test-cases/eslint-snippets/fixture");
+
+export function compareSnippetWithOxlint({ rule, dir, file, config, options }) {
+  const fullDir = resolve(snippetRoot, dir);
+  const fullPath = resolve(fullDir, file);
+  const source = readFileSync(fullPath, "utf8");
+  const eslint = pluginFindings(source, rule, options, `${dir}/${file}`);
+  const oxResult = runOxlint({ config: resolve(fullDir, config), files: [fullPath] });
+  if (oxResult.error) throw oxResult.error;
+  const oxlint = oxResult
+    .forFile(fullPath)
+    .map((diagnostic) => ({
+      code: diagnostic.code,
+      line: diagnostic.labels[0].span.line,
+      message: diagnostic.message,
+    }))
+    .sort((left, right) => left.line - right.line || left.message.localeCompare(right.message));
+  return { eslint, oxlint };
 }

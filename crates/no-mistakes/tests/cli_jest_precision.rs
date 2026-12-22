@@ -52,7 +52,11 @@ fn jest_dynamic_test_match_keeps_wider_selection_and_warns() {
     let plan = run_plan("jest-test-match-dynamic-negation", "src/shared.js");
     assert_eq!(
         selected(&plan),
-        vec!["src/app.test.js", "test-fixtures/maybe.test.js"]
+        vec![
+            "src/app.test.js",
+            "src/shared.js",
+            "test-fixtures/maybe.test.js"
+        ]
     );
     assert_eq!(plan["fallback_triggered"], true);
     assert!(!plan["warnings"].as_array().unwrap().is_empty());
@@ -138,4 +142,33 @@ fn jest_narrowed_roots_reinclude_naming_root_directory_keeps_test() {
     let plan = run_plan("jest-test-match-roots-reinclude", "src/shared.js");
     assert_eq!(selected(&plan), vec!["src/sub/keep.test.js"]);
     assert_eq!(plan["fallback_triggered"], false);
+}
+
+#[test]
+fn jest_default_extglob_test_match_selects_matching_tests_without_warning() {
+    let plan = run_plan("jest-test-match-extglob-default", "src/shared.js");
+    assert_eq!(
+        selected(&plan),
+        vec!["src/app.spec.js", "src/util.test.tsx"]
+    );
+    assert_eq!(plan["fallback_triggered"], false);
+    assert!(plan["warnings"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn jest_unsupported_extglob_widens_to_roots_with_warning() {
+    let plan = run_plan("jest-test-match-extglob-unsupported", "src/shared.js");
+    assert_eq!(selected(&plan), vec!["src/app.test.js", "src/shared.js"]);
+    assert!(!plan["warnings"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn jest_dynamic_positive_test_match_widens_to_roots_and_keeps_spec_file() {
+    let plan = run_plan("jest-test-match-dynamic-positive", "src/shared.js");
+    assert_eq!(
+        selected(&plan),
+        vec!["src/app.test.js", "src/feature.spec.js", "src/shared.js"]
+    );
+    assert_eq!(plan["fallback_triggered"], true);
+    assert!(!plan["warnings"].as_array().unwrap().is_empty());
 }

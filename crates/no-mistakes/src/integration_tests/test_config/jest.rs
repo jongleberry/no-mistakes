@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 
 mod ast;
 mod ast_extract;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod extglob_tests;
 mod json;
 pub(crate) mod mapper;
 mod matchers;
@@ -17,6 +19,8 @@ mod matrix_tests;
 mod precision_tests;
 mod projects;
 mod test_match;
+mod test_match_ordered;
+mod test_match_regex;
 mod test_match_syntax;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

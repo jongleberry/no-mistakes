@@ -87,22 +87,27 @@ fn jest_30_5_2_recorded_test_match_matrix_never_drops_a_test() {
     let raw = std::fs::read_to_string(fixture.join("jest-30.5.2-expected.json")).unwrap();
     let expected: serde_json::Value = serde_json::from_str(&raw).unwrap();
     let wider_with_warning: BTreeSet<&str> = [
-        "extglob_negation",
-        "extglob_plus_reinclude",
         "dollar_char_in_pattern",
         "caret_char_in_pattern",
         "quote_char_in_pattern",
         "hash_comment_leading_pattern",
         "brace_range_positive_reinclude",
+        "brace_nested_positive_reinclude",
         "char_class_negated_bang_and_caret",
+        "char_class_posix_reinclude",
         "escape_backslash_in_pattern",
         "windows_separator_in_negation",
         "doubled_bang_negation",
+        "extglob_negated_bang_alone",
+        "extglob_negated_bang_with_roots",
+        "extglob_nested_positive",
     ]
     .into_iter()
     .collect();
 
-    for case in expected["cases"].as_array().unwrap() {
+    let cases = expected["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 49);
+    for case in cases {
         let name = case["name"].as_str().unwrap();
         let (our_selected, jest_selected, warnings) = eval_recorded_case(case);
         let our_owned: BTreeSet<String> = our_selected.iter().map(|s| (*s).to_string()).collect();

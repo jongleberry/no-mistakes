@@ -21,8 +21,19 @@ mod tests;
 use no_mistakes_playwright::test_flow::evaluate::finding;
 pub use no_mistakes_playwright::test_flow::evaluate::RULE_ID;
 
-pub(super) type Filters = [Arc<RulePathFilter>];
-pub(super) type Scopes = BTreeMap<Option<String>, Vec<Arc<RulePathFilter>>>;
+#[derive(Default, serde::Deserialize)]
+#[serde(default, deny_unknown_fields, rename_all = "camelCase")]
+pub(crate) struct Options {
+    registration_packages: Vec<String>,
+}
+
+pub(super) struct Scope {
+    pub filter: RulePathFilter,
+    options: Options,
+}
+
+pub(super) type Filters = [Arc<Scope>];
+pub(super) type Scopes = BTreeMap<Option<String>, Vec<Arc<Scope>>>;
 
 pub(super) fn path_filters(root: &Path, config: &NoMistakesConfig) -> Result<Scopes> {
     let mut scopes = Scopes::new();
@@ -30,11 +41,10 @@ pub(super) fn path_filters(root: &Path, config: &NoMistakesConfig) -> Result<Sco
         let projects = projects_for_rule(config, rule);
         let mut effective_rule = rule.clone();
         effective_rule.tests.playwright = projects.iter().flatten().cloned().collect();
-        let filter = Arc::new(RulePathFilter::with_directory_scope(
-            root,
-            config,
-            &effective_rule,
-        )?);
+        let filter = Arc::new(Scope {
+            filter: RulePathFilter::with_directory_scope(root, config, &effective_rule)?,
+            options: rule.strict_rule_options::<Options>()?,
+        });
         for project in projects {
             scopes.entry(project).or_default().push(Arc::clone(&filter));
         }
@@ -49,12 +59,20 @@ pub(super) fn scope_tests(
     plan: &mut crate::codebase::check_facts::PlaywrightFactPlan,
 ) {
     if let Some(filters) = scopes.get(&settings.project) {
-        plan.include_flow_tests(
-            files
+        for scope in filters {
+            for file in files
                 .iter()
-                .filter(|file| filters.iter().any(|filter| filter.is_match(&file.path)))
-                .map(|file| file.path.clone()),
-        );
+                .filter(|file| scope.filter.is_match(&file.path))
+            {
+                plan.include_flow_tests([file.path.clone()]);
+                if !scope.options.registration_packages.is_empty() {
+                    plan.flow_packages
+                        .entry(file.path.clone())
+                        .or_default()
+                        .extend(scope.options.registration_packages.iter().cloned());
+                }
+            }
+        }
     }
 }
 
@@ -80,7 +98,7 @@ pub(crate) fn check_prepared(
         return Ok(Vec::new());
     }
     if let (Some(prepared), Some(graph)) = (prepared, graph) {
-        let modules = module::Modules::new(facts, graph, session);
+        let modules = module::Modules::new(facts, graph, session, &prepared.fact_plan);
         let mut findings = prepared
             .fact_plan
             .flow_tests()

@@ -159,12 +159,18 @@ neighboring statements. Lexical errors preserve the valid prefix and report the
 remaining invalid source. Diagnostics are not thrown as a single file-wide
 failure. Invalid API input still rejects the promise.
 
-Dollar-quoted and standard single-quoted `DO ... BEGIN ... END` bodies in the built-in `plpgsql`
+Dollar-quoted, standard single-quoted, and PostgreSQL `E` escape-string `DO ... BEGIN ... END` bodies in the built-in `plpgsql`
 language expose a `doBlock` fact. Its `bodySpan` identifies the original body;
 nested statements retain their original global source coordinates and lexical
-order. `bodyEncoding` identifies `dollarQuoted` or `singleQuoted`. A nested
+order. `bodyEncoding` identifies `dollarQuoted`, `singleQuoted`, or `escapedString`. A nested
 statement’s `sql` retains the original literal encoding; doubled quotes in a
-single-quoted body remain doubled in that source slice. Typed expression facts
+single-quoted body and escape sequences in an `E` string remain encoded in that source slice.
+Each statement parsed from a `doBlock` body also carries `decodedBody` (`PostgresSqlDecodedBodySlice`),
+giving its `sql` text and `span` as they appear in the decoded enclosing PL/pgSQL body
+(for example, `EXECUTE 'SELECT 1';` inside `DO 'BEGIN EXECUTE ''SELECT 1''; END'`).
+`decodedBody` is absent on top-level statements, on statements inside `literalExecute.statements`
+(whose `sql` and `span` already use `execute.decodedSql` coordinates), and when a body cannot be
+mapped to decoded coordinates. Typed expression facts
 contain the decoded SQL semantics, suitable for consumer replay policies. These are **procedural source occurrences**, never proof that a statement
 executes or a constraint is installed or validated. Consumers choose migration
 policy separately. Each distinct body owns one token inventory and each nested
@@ -244,8 +250,8 @@ and line comments ending in LF, CR, or CRLF, without shifting source spans. See
 the [PostgreSQL lexical rules](https://www.postgresql.org/docs/current/sql-syntax-lexical.html).
 A block the SQL parser already accepts keeps that statement completeness, including plain `BEGIN`/`END`
 DDL, and still lists static `dml` when it is present. Statement-level `DECLARE`, a body
-that does not start with `BEGIN`, other procedural languages, and escape-string DO bodies
-stay diagnostic. Ordinary syntax errors preserve
+that does not start with `BEGIN`, other procedural languages, Unicode escape (`U&`) DO bodies,
+and newline-continued string-literal DO bodies stay diagnostic. Ordinary syntax errors preserve
 parseable neighboring body statements. String function bodies remain opaque; SQL-language BEGIN ATOMIC declaration wrappers expose child source occurrences without implying execution.
 
 A parser compatibility normalization with a source boundary that cannot be

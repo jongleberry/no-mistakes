@@ -28,7 +28,7 @@ test("filters orders", async ({ page }) => {
 ```
 
 The lint analyzes inline callbacks containing direct call statements from a
-named `test` import in `@playwright/test`. It skips callbacks with declarations,
+named `test` import in a selected module. It skips callbacks with declarations,
 helper calls, branches, or computed keys. A reachable direct `beforeEach` or
 `beforeAll` registration in the enclosing suite or file exempts the test
 regardless of the hook's contents. A hook skipped by a literal condition,
@@ -38,10 +38,21 @@ such as `if (false) { test.describe("orders", registerOrders); }`.
 
 ## Options
 
+`registrationPackages` selects exact import specifiers for the named `test`
+export. It defaults to `["@playwright/test"]`. For example, use
+`["./fixture", "@suite/fixture", "@playwright/test"]` to include both
+shared modules and the SDK. The rule follows renamed imports and local
+`test.extend()` bindings without opening the imported module.
+
 `allowTags` lists tags that opt out of the check. It defaults to `["@smoke"]`.
 Use a tag in the test or suite title or in its `{ tag: ... }` details. Suite
 tags apply to tests registered through a locally named suite callback.
 Use `allowTags: []` to require interaction regardless of tags.
+
+Listed modules can supply both `test` and `expect` through renamed imports,
+namespace members or static `require` bindings. Direct named assertions from
+`@playwright/test` remain available. The lint recognizes `expect.soft`.
+Polling a URL string does not satisfy a web-first assertion.
 
 ## Fix
 

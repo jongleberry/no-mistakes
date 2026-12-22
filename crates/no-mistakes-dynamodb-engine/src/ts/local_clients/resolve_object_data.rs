@@ -1,47 +1,10 @@
-fn clone_init_props(props: &[ObjInitProp]) -> Vec<ObjInitProp> {
-    props
-        .iter()
-        .map(|p| match p {
-            ObjInitProp::Spread(ir) => ObjInitProp::Spread(ir.clone()),
-            ObjInitProp::Method { key, this_safe } => ObjInitProp::Method {
-                key: key.clone(),
-                this_safe: *this_safe,
-            },
-            ObjInitProp::Getter {
-                key,
-                returns,
-                this_safe,
-            } => ObjInitProp::Getter {
-                key: key.clone(),
-                returns: returns.clone(),
-                this_safe: *this_safe,
-            },
-            ObjInitProp::Setter { this_safe } => ObjInitProp::Setter {
-                this_safe: *this_safe,
-            },
-            ObjInitProp::Data {
-                key,
-                value,
-                this_safe_method,
-            } => ObjInitProp::Data {
-                key: key.clone(),
-                value: value.clone(),
-                this_safe_method: *this_safe_method,
-            },
-        })
-        .collect()
-}
-
-fn clone_writes(writes: &[ObjectWrite]) -> Vec<ObjectWrite> {
-    writes
-        .iter()
-        .map(|w| ObjectWrite {
-            prop: w.prop.clone(),
-            value: w.value.clone(),
-            safe_op: w.safe_op,
-            is_delete: w.is_delete,
-        })
-        .collect()
+fn combine_object_slot(existing: &ClientSlot, incoming: &ClientSlot, op: ObjectWriteOp) -> ClientSlot {
+    if op == ObjectWriteOp::Coalesce {
+        let after = existing.clone().coalesce(incoming.clone());
+        existing.clone().join(&after)
+    } else {
+        existing.clone().join(incoming)
+    }
 }
 
 fn downgrade_static_props(obj: &mut ResolvedObject) {
@@ -66,12 +29,11 @@ impl Resolver {
             if client_ish {
                 acc.obj.has_any_client = true;
                 acc.obj.static_non_client.clear();
+                acc.static_absent.clear();
                 if slot.state == ClientValue::Client {
                     merge_wrapper(&mut acc.wrapper_agree, slot.wrapper.clone());
                     for v in acc.obj.static_props.values_mut() {
-                        if v.state != ClientValue::Client || v.wrapper != slot.wrapper {
-                            *v = ClientSlot::unproven();
-                        }
+                        *v = v.clone().join(&slot);
                     }
                 } else {
                     acc.valid = false;
@@ -90,19 +52,68 @@ impl Resolver {
             acc.obj.has_any_client = true;
             merge_wrapper(&mut acc.wrapper_agree, slot.wrapper.clone());
             acc.obj.static_non_client.remove(k);
+            acc.static_absent.remove(k);
             acc.obj.static_props.insert(k.to_owned(), slot);
         } else {
             acc.obj.homogeneous = false;
             if client_ish {
                 acc.obj.has_any_client = true;
                 acc.obj.static_non_client.remove(k);
+                acc.static_absent.remove(k);
                 acc.obj
                     .static_props
                     .insert(k.to_owned(), ClientSlot::unproven());
             } else {
                 acc.obj.static_props.remove(k);
-                acc.obj.static_non_client.insert(k.to_owned());
+                if matches!(value, ClientIr::Absence) {
+                    acc.obj.static_non_client.remove(k);
+                    acc.static_absent.insert(k.to_owned());
+                } else {
+                    acc.static_absent.remove(k);
+                    acc.obj.static_non_client.insert(k.to_owned());
+                }
             }
+        }
+    }
+
+    fn apply_static_object_write(
+        &self,
+        k: &str,
+        val: &ClientIr,
+        slot: ClientSlot,
+        op: ObjectWriteOp,
+        acc: &mut ObjAcc,
+    ) {
+        if slot.state == ClientValue::Client {
+            acc.obj.has_any_client = true;
+            if acc.obj.static_non_client.remove(k) {
+                acc.obj.homogeneous = false;
+                acc.obj
+                    .static_props
+                    .insert(k.to_owned(), ClientSlot::unproven());
+            } else if let Some(existing) = acc.obj.static_props.get_mut(k) {
+                *existing = combine_object_slot(existing, &slot, op);
+                merge_wrapper(&mut acc.wrapper_agree, existing.wrapper.clone());
+            } else {
+                acc.static_absent.remove(k);
+                merge_wrapper(&mut acc.wrapper_agree, slot.wrapper.clone());
+                acc.obj
+                    .static_props
+                    .insert(k.to_owned(), ClientSlot::maybe_with_wrapper(slot.wrapper));
+            }
+            return;
+        }
+        acc.obj.homogeneous = false;
+        if acc.obj.static_props.contains_key(k) || slot.state != ClientValue::Unrelated {
+            acc.obj.has_any_client = true;
+            acc.static_absent.remove(k);
+            acc.obj.static_non_client.remove(k);
+            acc.obj
+                .static_props
+                .insert(k.to_owned(), ClientSlot::unproven());
+        } else if !matches!(val, ClientIr::Absence) {
+            acc.static_absent.remove(k);
+            acc.obj.static_non_client.insert(k.to_owned());
         }
     }
 
@@ -114,7 +125,7 @@ impl Resolver {
                 }
                 None => acc.safe_methods.clear(),
             }
-            if write.is_delete || !write.safe_op {
+            if write.op == ObjectWriteOp::Unsafe {
                 acc.obj.homogeneous = false;
                 match &write.prop {
                     Some(k) if acc.obj.static_props.contains_key(k) => {
@@ -133,33 +144,19 @@ impl Resolver {
                 continue;
             };
             let slot = self.eval_ir(val);
-            let client_ish = slot.state != ClientValue::Unrelated;
             if let Some(k) = &write.prop {
-                if slot.state == ClientValue::Client {
-                    acc.obj.has_any_client = true;
-                    merge_wrapper(&mut acc.wrapper_agree, slot.wrapper.clone());
-                    acc.obj.static_non_client.remove(k);
-                    acc.obj
-                        .static_props
-                        .entry(k.clone())
-                        .or_insert_with(|| ClientSlot::maybe_with_wrapper(slot.wrapper));
-                } else {
-                    acc.obj.homogeneous = false;
-                    if acc.obj.static_props.contains_key(k) || client_ish {
-                        acc.obj.has_any_client = true;
-                        acc.obj.static_non_client.remove(k);
-                        acc.obj
-                            .static_props
-                            .insert(k.clone(), ClientSlot::unproven());
-                    }
-                }
+                self.apply_static_object_write(k, val, slot, write.op, acc);
             } else if slot.state == ClientValue::Client {
                 acc.obj.has_dynamic_writes = true;
                 acc.obj.has_any_client = true;
                 acc.obj.static_non_client.clear();
-                merge_wrapper(&mut acc.wrapper_agree, slot.wrapper);
+                acc.static_absent.clear();
+                merge_wrapper(&mut acc.wrapper_agree, slot.wrapper.clone());
+                for v in acc.obj.static_props.values_mut() {
+                    *v = combine_object_slot(v, &slot, write.op);
+                }
             } else {
-                if client_ish {
+                if slot.state != ClientValue::Unrelated {
                     acc.obj.has_any_client = true;
                 }
                 acc.valid = false;

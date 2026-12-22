@@ -1,5 +1,7 @@
 # `no-mistakes check`
 
+Configured `playwright-test-flow` checks can recognize wrapped shared fixtures through `registrationPackages`. Unproven registrars still produce incomplete diagnostics.
+
 Repository checks surface policy violations across files. A finding identifies
 the rule and affected source. Advisory findings and incomplete analysis remain
 distinguishable from confirmed violations. Non-empty human output leads with

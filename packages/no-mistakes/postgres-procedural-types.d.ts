@@ -4,6 +4,18 @@ import type {
   PostgresSqlSpan,
   PostgresSqlStatement,
 } from "./postgres-source-types";
+/** Statement text and span in the decoded enclosing PL/pgSQL body.
+ * Present on statements parsed from a `doBlock` body (including inside
+ * `conditional` branches and nested wrappers). Absent on top-level statements,
+ * on statements inside `literalExecute.statements`, and when a body cannot be
+ * mapped to decoded coordinates. */
+export interface PostgresSqlDecodedBodySlice {
+  /** End-exclusive span in the decoded enclosing PL/pgSQL body. */
+  span: PostgresSqlSpan;
+  /** Statement text as it appears in the decoded enclosing PL/pgSQL body. */
+  sql: string;
+}
+
 /** Nested facts are procedural source occurrences, never guaranteed execution.
  * Supported nested ALTER TABLE constraints use the same typed operations as
  * top-level statements. Their spans retain original global source coordinates.

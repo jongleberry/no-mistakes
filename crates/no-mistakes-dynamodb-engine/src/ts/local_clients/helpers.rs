@@ -2,7 +2,6 @@ use super::{ClientSlot, ResolvedObject};
 use crate::ts::imports::{is_client_symbol, TsDynamoImports};
 use no_mistakes_ts_facts::ast::{js_literal, template_quasi_text};
 use oxc_ast::ast::{Expression, IdentifierReference, UnaryOperator};
-use oxc_syntax::operator::AssignmentOperator;
 use rustc_hash::FxHashMap;
 
 pub(in crate::ts) fn unwrap_keep_non_null<'s, 'a>(
@@ -44,15 +43,6 @@ pub(in crate::ts) fn is_absence_literal(
 ) -> bool {
     matches!(unwrap_keep_non_null(expr), Expression::NullLiteral(_))
         || is_global_undefined(expr, bindings)
-}
-
-pub(in crate::ts) fn is_safe_assign_op(op: AssignmentOperator) -> bool {
-    matches!(
-        op,
-        AssignmentOperator::Assign
-            | AssignmentOperator::LogicalNullish
-            | AssignmentOperator::LogicalOr
-    )
 }
 
 pub(in crate::ts) fn static_member_key(expr: &Expression<'_>) -> Option<String> {

@@ -10,6 +10,7 @@ impl Resolver {
         if let Some(target) = alias_target {
             if let Some(
                 res @ (ResolvedBinding::Factory(_)
+                | ResolvedBinding::PassThroughFactory { .. }
                 | ResolvedBinding::UnprovenFactory
                 | ResolvedBinding::UnprovenMap
                 | ResolvedBinding::UnprovenObject),
@@ -18,11 +19,28 @@ impl Resolver {
                 return res;
             }
         }
+        if self
+            .data
+            .typed_client_maps
+            .get(&bid)
+            .cloned()
+            .is_some_and(|h| self.hint_is_client(&h))
+        {
+            return ResolvedBinding::UnprovenMap;
+        }
         let slot = self.eval_ir(&value);
-        if slot.state == ClientValue::Unrelated {
-            ResolvedBinding::Unrelated
-        } else {
+        if slot.state != ClientValue::Unrelated {
             ResolvedBinding::Client(slot)
+        } else if self
+            .data
+            .typed_client_vars
+            .get(&bid)
+            .cloned()
+            .is_some_and(|h| self.hint_is_client(&h))
+        {
+            ResolvedBinding::Client(ClientSlot::unproven())
+        } else {
+            ResolvedBinding::Unrelated
         }
     }
 
@@ -34,9 +52,11 @@ impl Resolver {
     ) -> ResolvedBinding {
         if let Some(target) = alias_target {
             match self.resolve(target) {
-                Some(ResolvedBinding::Factory(_) | ResolvedBinding::UnprovenFactory) => {
-                    return ResolvedBinding::UnprovenFactory;
-                }
+                Some(
+                    ResolvedBinding::Factory(_)
+                    | ResolvedBinding::PassThroughFactory { .. }
+                    | ResolvedBinding::UnprovenFactory,
+                ) => return ResolvedBinding::UnprovenFactory,
                 Some(ResolvedBinding::Map(_) | ResolvedBinding::UnprovenMap) => {
                     return ResolvedBinding::UnprovenMap;
                 }
@@ -45,6 +65,15 @@ impl Resolver {
                 }
                 _ => {}
             }
+        }
+        if self
+            .data
+            .typed_client_maps
+            .get(&bid)
+            .cloned()
+            .is_some_and(|h| self.hint_is_client(&h))
+        {
+            return ResolvedBinding::UnprovenMap;
         }
         let assigned_fn = self
             .data
@@ -68,6 +97,12 @@ impl Resolver {
             || assigned_vals
                 .iter()
                 .any(|expr| self.eval_ir(expr).state != ClientValue::Unrelated)
+            || self
+                .data
+                .typed_client_vars
+                .get(&bid)
+                .cloned()
+                .is_some_and(|h| self.hint_is_client(&h))
         {
             ResolvedBinding::Client(ClientSlot::unproven())
         } else {

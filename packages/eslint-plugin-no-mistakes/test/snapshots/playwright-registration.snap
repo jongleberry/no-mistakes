@@ -1,0 +1,96 @@
+{
+  "playwright-assert-after-navigation": [
+    {
+      "column": 11,
+      "endColumn": 25,
+      "endLine": 8,
+      "file": "playwright-registration/shared.spec.ts",
+      "line": 8,
+      "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+      "messageId": "missingAssertion",
+      "ruleId": "no-mistakes/playwright-assert-after-navigation",
+      "severity": 2
+    },
+    {
+      "column": 9,
+      "endColumn": 23,
+      "endLine": 12,
+      "file": "playwright-registration/shared.spec.ts",
+      "line": 12,
+      "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+      "messageId": "missingAssertion",
+      "ruleId": "no-mistakes/playwright-assert-after-navigation",
+      "severity": 2
+    },
+    {
+      "column": 11,
+      "endColumn": 25,
+      "endLine": 25,
+      "file": "playwright-registration/shared.spec.ts",
+      "line": 25,
+      "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+      "messageId": "missingAssertion",
+      "ruleId": "no-mistakes/playwright-assert-after-navigation",
+      "severity": 2
+    }
+  ],
+  "playwright-require-interaction": [
+    {
+      "column": 3,
+      "endColumn": 5,
+      "endLine": 9,
+      "file": "playwright-registration/shared.spec.ts",
+      "line": 7,
+      "message": "This test navigates with page.goto but does not perform a user action. Add a click, fill, or other user action, or tag the test to opt out.",
+      "messageId": "missingAction",
+      "ruleId": "no-mistakes/playwright-require-interaction",
+      "severity": 2
+    },
+    {
+      "column": 1,
+      "endColumn": 3,
+      "endLine": 13,
+      "file": "playwright-registration/shared.spec.ts",
+      "line": 11,
+      "message": "This test navigates with page.goto but does not perform a user action. Add a click, fill, or other user action, or tag the test to opt out.",
+      "messageId": "missingAction",
+      "ruleId": "no-mistakes/playwright-require-interaction",
+      "severity": 2
+    },
+    {
+      "column": 3,
+      "endColumn": 5,
+      "endLine": 26,
+      "file": "playwright-registration/shared.spec.ts",
+      "line": 24,
+      "message": "This test navigates with page.goto but does not perform a user action. Add a click, fill, or other user action, or tag the test to opt out.",
+      "messageId": "missingAction",
+      "ruleId": "no-mistakes/playwright-require-interaction",
+      "severity": 2
+    }
+  ],
+  "playwright-no-voided-locator": [
+    {
+      "column": 3,
+      "endColumn": 30,
+      "endLine": 29,
+      "file": "playwright-registration/shared.spec.ts",
+      "line": 29,
+      "message": "Use this Playwright locator in an assertion or action, or remove it.",
+      "messageId": "discarded",
+      "ruleId": "no-mistakes/playwright-no-voided-locator",
+      "severity": 2
+    },
+    {
+      "column": 3,
+      "endColumn": 30,
+      "endLine": 35,
+      "file": "playwright-registration/shared.spec.ts",
+      "line": 35,
+      "message": "Use this Playwright locator in an assertion or action, or remove it.",
+      "messageId": "discarded",
+      "ruleId": "no-mistakes/playwright-no-voided-locator",
+      "severity": 2
+    }
+  ]
+}

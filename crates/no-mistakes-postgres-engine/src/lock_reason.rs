@@ -13,10 +13,10 @@ pub struct LockReasonSyntax {
     pub semicolons: Vec<u32>,
     pub declarations: crate::fx::FxHashMap<u32, u32>,
     pub call_ends: crate::fx::FxHashMap<u32, u32>,
-    /// Statement byte ranges sorted by start, for languages (Rust) whose
-    /// lock offsets are not keyed in `declarations` and `call_ends`.
+    /// TS statement ranges for ordering only.
+    pub ordering_statements: Vec<(u32, u32)>,
     pub statements: Vec<(u32, u32)>,
-    /// Offsets of nested block `{` (Rust), sorted; they end a lock's comment window.
+    /// Rust block openings truncate header comment windows.
     pub block_opens: Vec<u32>,
     /// Non-last sibling expressions (Rust): a lock's comment window ends at its own sibling.
     pub siblings: Vec<crate::prepared::rust_sql::call_sites::Sibling>,
@@ -115,12 +115,22 @@ impl Collector<'_> {
 
 impl<'a> Visit<'a> for Collector<'_> {
     fn visit_statement(&mut self, statement: &Statement<'a>) {
-        if let Some(end) = statement.span().end.checked_sub(1) {
-            if self.source.as_bytes().get(end as usize) == Some(&b';') {
-                self.syntax.semicolons.push(end);
-            }
+        let Span { start, end, .. } = statement.span();
+        let semi = end > start && self.source.as_bytes()[end as usize - 1] == b';';
+        if semi {
+            self.syntax.semicolons.push(end - 1);
         }
+        self.syntax
+            .ordering_statements
+            .push((start, end - u32::from(semi)));
         walk::walk_statement(self, statement);
+    }
+
+    fn visit_property_definition(&mut self, field: &oxc_ast::ast::PropertyDefinition<'a>) {
+        self.syntax
+            .ordering_statements
+            .push((field.span.start, field.span.end));
+        walk::walk_property_definition(self, field);
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {

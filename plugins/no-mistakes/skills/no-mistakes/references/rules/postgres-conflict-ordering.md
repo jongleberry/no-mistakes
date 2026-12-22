@@ -324,11 +324,10 @@ still fails closed. Make the statement static, use `unanalyzableSql: ignore`
 for a temporary scoped rollout exception, or add a SQL comment or a source block comment such as
 `/* deadlock-safe: single ordered source */` only when the ordering is
 enforced outside the analyzable statement. In TypeScript and Rust, place it
-directly above the statement for the first call, trailing the statement for
-the last call, or inside the intended call. It never transfers to a sibling
-or a nested function. A SQL marker applies only to alternatives containing it.
-Recovered dynamic SQL that is
-not an `INSERT` is still ignored.
+directly above the statement for the first outer call, after its final line
+for the outer call that finishes last, or inside the intended call. Nested
+calls need their own marker. A blank line or a function boundary ends the scope. A SQL marker applies only to alternatives containing it.
+The rule still ignores recovered dynamic SQL outside `INSERT` statements.
 
 Use `no-mistakes-disable-next-line postgres-conflict-ordering` or
 `no-mistakes-disable-line` for a one-off. Prefer repairing the writer or a

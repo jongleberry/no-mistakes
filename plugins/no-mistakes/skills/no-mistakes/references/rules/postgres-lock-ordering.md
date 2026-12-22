@@ -279,8 +279,10 @@ is decoded lossily, so a stray byte alone does not drop a file.
 With `importSpecifier: sqlx`, `.rs` files that `include` selects are checked per
 statement. In Rust and TypeScript, put a `/* deadlock-safe: reason */` block
 comment directly above the statement, inside the call, or trailing the statement.
-An above-statement marker applies only to the first executor, a trailing one
-only to the last. Neither reaches a nested function or another statement.
+A marker above a wrapped statement applies to the first outer executor.
+A trailing marker applies to the outer executor that finishes last. A nested
+executor needs its own marker. Neither placement crosses a function boundary
+or a blank line.
 Source `//` comments are not directives. SQL comments stay local to the
 alternatives containing them.
 `unanalyzableSql` decides what a gap costs, as it does for TypeScript: `fail`

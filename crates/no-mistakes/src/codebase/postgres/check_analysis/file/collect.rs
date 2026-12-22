@@ -1,4 +1,4 @@
-use super::{annotation, embedded, heads, sql_identifier, LockReasonSyntax, PostgresFileFacts};
+use super::{annotation, embedded, heads, sql_identifier, PostgresFileFacts};
 use crate::codebase::check_facts::{
     collect_with_postgres, CheckFactPlan, CheckFactVariant, CheckFileFacts,
 };
@@ -75,15 +75,7 @@ pub(crate) fn collect_program(
         {
             return FilePayload::new();
         }
-        let lock_reason_syntax = embedded_sql
-            .iter()
-            .flat_map(|(_, file)| &file.postgres_rule_ids)
-            .any(|id| {
-                id == "postgres-lock-reason"
-                    || id == "postgres-lock-ordering"
-                    || id == "postgres-conflict-ordering"
-            })
-            .then(|| LockReasonSyntax::collect(source, program));
+        let lock_reason_syntax = super::lock_syntax(&embedded_sql, source, program);
         let (ratchet_profiles, ratchet_calls) = ratchet_facts(
             root,
             path,
@@ -135,6 +127,7 @@ pub(crate) fn recover_program(input: FileInput<'_, '_>, recovery: RecoveryPath) 
         Some(&sql_identifier_syntax),
     );
     PostgresFileFacts {
+        lock_reason_syntax: super::lock_syntax(&embedded_sql, source, program),
         ratchet_profiles,
         ratchet_calls,
         embedded_sql,

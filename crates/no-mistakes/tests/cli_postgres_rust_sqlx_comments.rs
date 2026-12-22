@@ -225,3 +225,58 @@ fn ordering_directive_binding_snapshot() {
         }
     }
 }
+
+// Each source exercises above, inline, inside, trailing, blank gap and
+// intervening comment, in that order. Keep sibling calls on distinct lines.
+#[test]
+fn ordering_statement_waivers_snapshot() {
+    let expected: &[(&str, &[u64])] = &[
+        ("src/array.ts", &[7, 14, 21, 27, 36, 37, 46]),
+        ("src/assigned.ts", &[28]),
+        ("src/awaited.ts", &[23]),
+        ("src/callback.ts", &[6, 12, 24, 32, 40]),
+        ("src/chain.ts", &[31]),
+        ("src/closure.ts", &[6, 11, 21, 28, 35]),
+        ("src/exported.ts", &[19]),
+        ("src/field.ts", &[28]),
+        ("src/local.ts", &[]),
+        ("src/nested.ts", &[6, 12, 18, 24, 31, 32, 40]),
+        ("src/plain.ts", &[23]),
+        ("src/recovered.ts", &[6]),
+        ("src/returned.ts", &[32]),
+        ("src/unrelated.ts", &[5, 6]),
+        ("src/array.rs", &[5, 12, 19, 25, 34, 35, 44]),
+        ("src/assigned.rs", &[26]),
+        ("src/awaited.rs", &[21]),
+        ("src/callback.rs", &[4, 10, 22, 30, 38]),
+        ("src/chain.rs", &[33]),
+        ("src/closure.rs", &[4, 9, 19, 26, 33]),
+        ("src/exported.rs", &[26]),
+        ("src/field.rs", &[30]),
+        ("src/local.rs", &[]),
+        ("src/nested.rs", &[4, 10, 16, 22, 29, 30, 38]),
+        ("src/plain.rs", &[21]),
+        ("src/returned.rs", &[30]),
+    ];
+    for rule in ["postgres-lock-ordering", "postgres-conflict-ordering"] {
+        for lang in ["rs", "ts"] {
+            let name = format!("directive-statements-{lang}");
+            let root = rules_path(rule, "fixture", &name);
+            let report = assert_saved_fixture_report(
+                &format!("{rule}-{name}").replace('-', "_"),
+                &[("ordering", root.clone(), root.join(".no-mistakes.yml"))],
+                &[],
+                &[],
+            );
+            let found = findings(&report["ordering"]);
+            for &(file, lines) in expected.iter().filter(|(file, _)| file.ends_with(lang)) {
+                let actual: Vec<_> = found
+                    .iter()
+                    .filter(|(path, ..)| path == file)
+                    .map(|(_, line, _)| *line)
+                    .collect();
+                assert_eq!(actual, lines, "{rule}: {file}");
+            }
+        }
+    }
+}

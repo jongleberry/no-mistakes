@@ -313,6 +313,7 @@ fn postgres_rust_sqlx_conflicts_check_json_snapshot() {
         &[],
     );
     assert_eq!(report["low"]["report"]["rules"], serde_json::json!([]));
+    assert_eq!(report["low"]["report"]["advisories"], serde_json::json!([]));
     let result = &report["conflicts"]["report"];
     let isolated = &report["isolated"]["report"]["rules"];
     assert_eq!(isolated.as_array().unwrap().len(), 3);
@@ -325,6 +326,112 @@ fn postgres_rust_sqlx_conflicts_check_json_snapshot() {
             .filter(|item| item["rule"] == "postgres-conflict-ordering")
             .collect::<Vec<_>>())
     );
-    assert_eq!(result["rules"].as_array().unwrap().len(), 6);
-    assert_eq!(result["incomplete"].as_array().unwrap().len(), 2);
+    assert_eq!(result["rules"].as_array().unwrap().len(), 9);
+    assert!(result["rules"].as_array().unwrap().iter().any(|item| {
+        item["rule"] == "postgres-no-generated-column-writes"
+            && item["file"] == "src/input.rs"
+            && item["line"] == 4
+            && item["target"] == "unanalyzable"
+    }));
+    assert_eq!(result["advisories"].as_array().unwrap().len(), 2);
+    assert_eq!(result["incomplete"].as_array().unwrap().len(), 4);
+}
+
+#[test]
+fn postgres_rust_sqlx_provenance_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-no-generated-column-writes",
+        "fixture",
+        "rust-sqlx-provenance",
+    );
+    let report = assert_saved_fixture_report(
+        "postgres_rust_sqlx_provenance",
+        &[
+            ("max", root.clone(), root.join(".no-mistakes.yml")),
+            ("low", root.clone(), root.join("low.yml")),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(report["low"]["report"]["rules"], serde_json::json!([]));
+    assert_eq!(report["low"]["report"]["advisories"], serde_json::json!([]));
+    assert!(report["low"]["report"]["incomplete"].is_null());
+    let max = &report["max"]["report"];
+    let rules = max["rules"].as_array().unwrap();
+    assert_eq!(
+        rules
+            .iter()
+            .map(|f| (
+                f["rule"].as_str().unwrap(),
+                f["file"].as_str().unwrap(),
+                f["line"].as_u64().unwrap(),
+                f["target"].as_str().unwrap(),
+            ))
+            .collect::<Vec<_>>(),
+        [
+            (
+                "postgres-no-generated-column-writes",
+                "src/queries.rs",
+                2,
+                "created_at",
+            ),
+            (
+                "postgres-no-generated-column-writes",
+                "src/queries.rs",
+                4,
+                "computed_at",
+            ),
+            (
+                "postgres-no-generated-column-writes",
+                "src/queries.rs",
+                3,
+                "unanalyzable",
+            ),
+            (
+                "postgres-no-generated-column-writes",
+                "src/queries.rs",
+                8,
+                "unanalyzable",
+            ),
+        ]
+    );
+    let advisories = max["advisories"].as_array().unwrap();
+    assert_eq!(
+        advisories
+            .iter()
+            .map(|f| (
+                f["rule"].as_str().unwrap(),
+                f["file"].as_str().unwrap(),
+                f["line"].as_u64().unwrap(),
+                f["target"].as_str().unwrap(),
+            ))
+            .collect::<Vec<_>>(),
+        [
+            (
+                "postgres-json-relation-ids",
+                "src/queries.rs",
+                13,
+                "column:orders.details",
+            ),
+            (
+                "postgres-json-relation-ids",
+                "src/queries.rs",
+                15,
+                "column:missing.orders.details",
+            ),
+            (
+                "postgres-json-relation-ids",
+                "src/queries.rs",
+                16,
+                "table:missing.orders",
+            ),
+            (
+                "postgres-json-relation-ids",
+                "src/queries.rs",
+                18,
+                "column:missing.orders.extra",
+            ),
+        ]
+    );
+    assert_eq!(max["incomplete"].as_array().unwrap().len(), 2);
 }

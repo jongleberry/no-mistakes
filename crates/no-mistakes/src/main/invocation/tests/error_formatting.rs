@@ -41,6 +41,10 @@ fn error_formatting_subprocess_helper() {
     let error = anyhow::Error::new(FormattingError);
     let code = report_error(&error, &CliErrorOutput::new(false));
     assert_eq!(code, ExitCode::from(2));
+    #[expect(
+        clippy::exit,
+        reason = "The parent checks the CLI error status after formatting stderr"
+    )]
     std::process::exit(2);
 }
 
@@ -76,6 +80,10 @@ fn error_report_json_subprocess_helper() {
     assert_eq!(code, ExitCode::from(124));
     use std::io::Write;
     std::io::stdout().flush().unwrap();
+    #[expect(
+        clippy::exit,
+        reason = "The parent checks the timeout status after flushing JSON"
+    )]
     std::process::exit(124);
 }
 

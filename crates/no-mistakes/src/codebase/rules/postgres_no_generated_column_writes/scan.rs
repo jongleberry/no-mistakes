@@ -60,7 +60,13 @@ pub(super) fn scan(
             if !opts.includes_dml(root, path) {
                 continue;
             }
-            let profile = is_indexable(path).then_some(&opts.embedded);
+            let profile = (is_indexable(path)
+                || (opts.allow_rust
+                    && crate::codebase::postgres::prepared::rust_sql::supports(
+                        path,
+                        &opts.embedded,
+                    )))
+            .then_some(&opts.embedded);
             if profile.is_none() && path.extension().and_then(|ext| ext.to_str()) != Some("sql") {
                 continue;
             }

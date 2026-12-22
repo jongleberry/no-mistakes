@@ -234,12 +234,12 @@ fn lang_route_domain_helpers_cover_glob_aliases_and_handler_shapes() {
         &other,
         "App::UsersController"
     ));
-    assert!(super::import_reaches_module(
+    assert!(import_reaches_module(
         "controllers.views",
         "controllers.views",
         "UserView"
     ));
-    assert!(super::import_reaches_module(
+    assert!(import_reaches_module(
         "pkg/views",
         "other/views",
         "UserView"
@@ -278,4 +278,66 @@ fn lang_route_domain_helpers_cover_glob_aliases_and_handler_shapes() {
         super::route_handler_names("users#index"),
         vec!["UsersController".to_string()]
     );
+}
+
+fn import_reaches_module(import: &str, module: &str, reference: &str) -> bool {
+    let file = LangFileFacts {
+        imports: vec![import.into()],
+        ..Default::default()
+    };
+    super::ReferenceImports::new(&file).reaches(module, reference)
+}
+
+#[test]
+fn reference_imports_preserve_qualification_boundaries() {
+    assert!(import_reaches_module("a.b.c.d", "a.b", "other"));
+    assert!(!import_reaches_module("a.bc.d", "a.b", "other"));
+    assert!(import_reaches_module("a/b/c", "a", "b/c"));
+    assert!(!import_reaches_module("a/b/c", "a", "c"));
+    assert!(import_reaches_module("leaf", "other", "leaf"));
+    assert!(import_reaches_module(".", "..", "leaf"));
+}
+
+#[test]
+#[cfg(feature = "test-instrumentation")]
+fn reference_imports_visit_each_input_once_across_colliding_declarations() {
+    use crate::codebase::ts_source::{FileInventory, SourceStore};
+    let root = crate::codebase::ts_resolver::normalize_path(&fixture("reference-imports"));
+    let files = lang_files(&root);
+    let store = SourceStore::new(std::sync::Arc::new(FileInventory::from_paths(&files)));
+    let facts =
+        crate::codebase::lang_frontends::collect_rust_facts(&root, &files, &[".".into()], &store);
+    let budget: usize = facts
+        .files
+        .values()
+        .map(|file| file.imports.len() + file.path_modules.len())
+        .sum();
+    assert!(budget > 0);
+    for name in ["plant", "water", "gather"] {
+        assert_eq!(facts.declarations[name].len(), 2);
+    }
+    // Distinct kinds isolate references from explicit import edges.
+    super::IMPORT_VISITS.set(0);
+    let mut edges = Vec::new();
+    super::emit_lang_edges(
+        &facts,
+        EdgeKind::RustMod,
+        EdgeKind::RustUse,
+        &mut edges,
+        &PathInterner::new(),
+        None,
+    );
+    assert_eq!(super::IMPORT_VISITS.get(), budget);
+    let reference_count = |name: &str| {
+        edges
+            .iter()
+            .filter(|(from, to, kind)| {
+                *kind == EdgeKind::RustUse
+                    && from.as_file().is_some_and(|path| path.ends_with("caller.rs"))
+                    && to.as_file().is_some_and(|path| path.ends_with(name))
+            })
+            .count()
+    };
+    assert_eq!(reference_count("grove.rs"), 1);
+    assert_eq!(reference_count("meadow.rs"), 0);
 }

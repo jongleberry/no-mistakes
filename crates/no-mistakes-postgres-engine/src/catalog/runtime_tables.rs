@@ -92,7 +92,7 @@ impl SchemaCatalog {
 
     /// A declaration supplies only columns, and only for a name absent from the catalog.
     pub fn runtime_table_columns(&self, name: &str) -> Option<&[CatalogColumn]> {
-        if self.runtime_tables.0.is_empty() || self.relation(name).is_some() {
+        if self.runtime_tables.0.is_empty() || self.proven_relation(name).is_some() {
             return None;
         }
         self.runtime_table_shape(name)

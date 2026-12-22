@@ -1,0 +1,13 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "catalog_items": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "created_at": { "dataType": "timestamptz", "ordinalPosition": 2, "generated": "stored" },
+        "note": { "dataType": "text", "ordinalPosition": 3 }
+      }
+    }
+  }
+}

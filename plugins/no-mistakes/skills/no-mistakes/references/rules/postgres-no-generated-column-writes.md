@@ -1,5 +1,7 @@
 # `postgres-no-generated-column-writes`
 
+For Rust at max effort, set `importSpecifier: sqlx`, list SQLx functions in `executorNames`, and select Rust paths with `include` and `exclude`.
+
 After `ALTER TABLE public.items SET SCHEMA archive`, a write to the generated
 `archive.items.created_at` can newly report. Omit the assignment and update
 the source column to let PostgreSQL compute the value.
@@ -33,7 +35,12 @@ schema files that contain table DDL use the state immediately before each
 write. Other writes use the state after replaying the selected schema files.
 A catalog with a declared schema qualifies its bare table keys with that
 schema. Each canonical table identity must appear once. If the catalog
-omits its schema, a qualified migration matches only its own relation.
+omits its schema, a qualified write does not match that bare catalog entry.
+If a non-temporary qualified write misses exact lookup and matches an
+unqualified DDL table (with no catalog schema), a write that could assign a
+tracked generated or trigger-maintained column is reported through
+`unanalyzableSql`. Qualify the `CREATE TABLE`, supply `schemaCatalogPath` with
+a schema, or set `unanalyzableSql: ignore`.
 
 See [context and motivating cases](postgres-no-generated-column-writes-context.md).
 

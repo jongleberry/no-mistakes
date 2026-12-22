@@ -31,7 +31,13 @@ pub(crate) fn executor_call_at(
     callee: String,
     sql_index: usize,
 ) -> EmbeddedSqlCall {
-    let argument = crate::embedded::call_argument(call, sql_index);
+    let argument = crate::embedded::call_argument(call, sql_index).map(|arg| {
+        if sql_index == 0 {
+            crate::embedded::member_query_text(call).unwrap_or(arg)
+        } else {
+            arg
+        }
+    });
     if visitor.head_calls_only {
         return EmbeddedSqlCall {
             line: byte_offset_to_line(visitor.source, call.span.start as usize),

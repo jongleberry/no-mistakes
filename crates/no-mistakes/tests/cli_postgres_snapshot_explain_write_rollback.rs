@@ -6,6 +6,7 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     let example = rules_path(rule, "fixture", "example");
     let cases = rules_path(rule, "fixture", "cases");
     let utility = rules_path(rule, "fixture", "utility");
+    let embedded = rules_path(rule, "fixture", "embedded");
     let reports = assert_saved_fixture_report(
         "postgres_explain_write_rollback",
         &[
@@ -20,6 +21,16 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
                 cases.join(".no-mistakes.yml"),
             ),
             ("utility", utility, cases.join(".no-mistakes.yml")),
+            (
+                "embedded",
+                embedded.clone(),
+                embedded.join(".no-mistakes.yml"),
+            ),
+            (
+                "embedded_report",
+                embedded,
+                rules_path(rule, "configs", "embedded-unanalyzable-report.yml"),
+            ),
             (
                 "unanalyzable_report",
                 cases.clone(),
@@ -147,6 +158,32 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
         .is_empty());
     assert_eq!(reports["disabled"]["exitCode"], 0);
     assert_eq!(reports["no_rule"]["exitCode"], 0);
+    assert_eq!(reports["embedded"]["exitCode"], 1);
+    let embedded_rules = reports["embedded"]["report"]["rules"].as_array().unwrap();
+    let embedded_advisories = reports["embedded"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    let embedded_files: Vec<_> = embedded_rules
+        .iter()
+        .map(|f| (f["file"].as_str().unwrap(), f["target"].as_str().unwrap()))
+        .collect();
+    assert!(!embedded_files.iter().any(|(file, _)| *file == "src/quiet.ts"));
+    assert!(embedded_files.contains(&("src/literals.ts", "DELETE")));
+    assert!(embedded_files.contains(&("src/literals.ts", "UPDATE")));
+    assert!(embedded_files.contains(&("src/literals.ts", "INSERT")));
+    assert!(embedded_files.contains(&("src/object-arg.ts", "MERGE")));
+    assert!(embedded_files.contains(&("src/write-kinds.ts", "DELETE")));
+    assert!(embedded_files.contains(&("src/write-kinds.ts", "SELECT INTO")));
+    assert!(embedded_files.contains(&("src/write-kinds.ts", "CREATE TABLE AS")));
+    assert!(embedded_files.contains(&("src/probe.js", "DELETE")));
+    assert_eq!(embedded_advisories.len(), 3);
+    assert!(embedded_advisories
+        .iter()
+        .all(|item| item["file"] == "src/dynamic.ts" && item["target"] == "unanalyzable"));
+    let embedded_report_rules = reports["embedded_report"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(embedded_report_rules.len(), embedded_rules.len() + 3);
 }
 
 #[test]

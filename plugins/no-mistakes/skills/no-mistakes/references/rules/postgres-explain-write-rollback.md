@@ -2,23 +2,34 @@
 
 ## Why and when
 
-`EXPLAIN ANALYZE` executes the statement it measures. A script run with
-autocommit can persist a write, as can a script that explicitly commits its
-transaction. Use this opt-in rule for standalone PostgreSQL scripts where the
-transaction boundaries are visible in one file.
+`EXPLAIN ANALYZE` executes the statement it measures. A write statement run
+under autocommit, inside a transaction that commits, or inside a transaction
+that can exit without rolling back persists real data changes. Use this opt-in
+rule for standalone PostgreSQL scripts and for JavaScript/TypeScript files that
+pass SQL to configured executors.
 
 ## Options and defaults
 
-The rule is disabled until configured. Set `sqlInclude` to a nonempty list of
-SQL globs for standalone scripts that run in order on one connection with
-autocommit enabled and no caller-owned transaction. The rule's `include`,
-`exclude`, and target scope can narrow that selection.
+The rule is disabled until configured. Provide at least one scope:
+
+- `sqlInclude`: globs for standalone `.sql` scripts that run in order on one
+  connection with autocommit enabled and no caller-owned transaction.
+- Executor options for JavaScript/TypeScript embedded SQL (same options as the
+  other embedded PostgreSQL rules): `importSpecifier`, `executorNames`,
+  `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`,
+  `executorTypeNames`, `executorOptionProperties`, `executorOptions`,
+  `trustedSqlTags`, plus optional `include` / `exclude` globs.
+- `rollbackHelpers`: optional list of `{ module, export, callbackArgument? }`
+  entries (matching `transactionHelpers` in `postgres-held-client-imported-calls`,
+  with `callbackArgument` defaulting to `0`) naming imported helpers whose
+  inline callback runs inside a transaction that always rolls back.
 
 `options.unanalyzable` (`report`, `advise`, or `ignore`; default `advise`)
-controls candidate scripts that cannot be parsed completely, `EXPLAIN` plans whose
-execution options cannot be statically evaluated, `RELEASE SAVEPOINT` or
-`ROLLBACK TO SAVEPOINT` targeting an unknown savepoint, and dynamic read-only
-`SET` or `set_config(...)` arguments.
+controls standalone scripts that cannot be parsed completely, `EXPLAIN` plans
+whose execution options cannot be statically evaluated, `RELEASE SAVEPOINT` or
+`ROLLBACK TO SAVEPOINT` targeting an unknown savepoint, dynamic read-only
+`SET` or `set_config(...)` arguments, and embedded JS/TS SQL that cannot be
+statically read when its known prefix starts with `EXPLAIN`.
 
 ```yaml
 rules:
@@ -26,15 +37,33 @@ rules:
     scope: repository
     options:
       sqlInclude: [benchmarks/*.sql]
+      importSpecifier: "@acme/db"
+      executorFactoryNames: [getClient]
+      executorTypeNames: [PoolClient]
+      rollbackHelpers:
+        - module: "@acme/db/testing"
+          export: withRolledBackTransaction
+          callbackArgument: 0
       unanalyzable: advise
 ```
 
 ## What it catches/requires
 
 The rule reports an executing `EXPLAIN ANALYZE` or `EXPLAIN (ANALYZE TRUE)`
-of a direct or CTE `INSERT`, `UPDATE`, `DELETE`, or `MERGE` when it runs under
-autocommit or its transaction ends in `COMMIT`. The finding points to the
-outer `EXPLAIN` keyword. Plan-only EXPLAIN and read-only SELECT plans pass.
+of an `INSERT`, `UPDATE`, `DELETE`, `MERGE`, data-modifying CTE, `SELECT INTO`,
+or `CREATE TABLE AS` when it is not proven to roll back:
+
+- Standalone `.sql` files: reported when run under autocommit or when the
+  transaction ends in `COMMIT`. The finding points to the outer `EXPLAIN`
+  keyword.
+- Embedded JS/TS calls: reported unless the same executor starts a transaction
+  before the call and rolls it back afterwards on every path (including when
+  the query throws), or the call runs inside a configured `rollbackHelpers`
+  callback. A `COMMIT` (SQL `COMMIT`/`END` or `.commit()`) anywhere after the
+  write makes it unsafe.
+
+Plan-only `EXPLAIN`, `EXPLAIN (ANALYZE false)`, and `EXPLAIN ANALYZE` of
+read-only `SELECT` statements pass.
 
 ## Valid example
 
@@ -45,6 +74,16 @@ EXPLAIN ANALYZE UPDATE sample_jobs SET status = 'ready' WHERE id = 42;
 ROLLBACK;
 ```
 
+```ts
+// benchmarks/probe.ts
+await client.query("BEGIN");
+try {
+  await client.query("EXPLAIN ANALYZE DELETE FROM sample_jobs WHERE id = $1", [42]);
+} finally {
+  await client.query("ROLLBACK");
+}
+```
+
 ## Counterexample
 
 ```sql
@@ -52,50 +91,58 @@ ROLLBACK;
 EXPLAIN ANALYZE UPDATE sample_jobs SET status = 'ready' WHERE id = 42;
 ```
 
+```ts
+// benchmarks/probe.ts
+await write("EXPLAIN ANALYZE DELETE FROM sample_jobs");
+```
+
 ## Fix
 
-Run the write plan inside a transaction ending with `ROLLBACK`, or remove
-`ANALYZE` to get the plan without executing the write.
+Run the write plan inside a transaction that rolls back on every path (such as
+`BEGIN` ... `try { ... } finally { await client.query("ROLLBACK"); }` on the
+same executor, or a configured `rollbackHelpers` helper), or remove `ANALYZE`
+to inspect the plan without executing the write.
 
 ## Suppression
 
-Use `-- no-mistakes-disable-file postgres-explain-write-rollback` for a reviewed
-file exception. Use `-- no-mistakes-disable-line postgres-explain-write-rollback`
-on the outer `EXPLAIN` line or
-`-- no-mistakes-disable-next-line postgres-explain-write-rollback` immediately
-above it for one plan.
+- Standalone SQL: `-- no-mistakes-disable-file postgres-explain-write-rollback`,
+  `-- no-mistakes-disable-line postgres-explain-write-rollback`, or
+  `-- no-mistakes-disable-next-line postgres-explain-write-rollback`.
+- JS/TS: `// no-mistakes-disable-file postgres-explain-write-rollback`,
+  `// no-mistakes-disable-line postgres-explain-write-rollback`, or
+  `// no-mistakes-disable-next-line postgres-explain-write-rollback`.
 
 ## Analysis
 
+### Standalone SQL
+
 Before parsing a script for this rule, the check looks for the case-insensitive
 `EXPLAIN` keyword outside comments, string literals, and quoted identifiers.
-If tokenization succeeds and finds no keyword, the rule skips the script. Tokenization failures and incomplete parses of
-candidate scripts follow `options.unanalyzable`. Other configured SQL rules
-can still parse the same file.
-
-The rule can continue past recognized standalone utility statements such as
-`VACUUM (ANALYZE)` and `SET LOCAL XML OPTION DOCUMENT`. A `DO` block that
-requires parser recovery leaves transaction state unknown and follows
-`options.unanalyzable`.
+If tokenization succeeds and finds no keyword, the rule skips the script.
+Tokenization failures and incomplete parses of candidate scripts follow
+`options.unanalyzable`. Other configured SQL rules can still parse the same
+file.
 
 The rule reuses the check request's parsed SQL and tracks transaction state,
 nested savepoints (`SAVEPOINT`, `RELEASE SAVEPOINT`, and
 `ROLLBACK TO SAVEPOINT`), `SET` / `SET TRANSACTION` /
 `SET SESSION CHARACTERISTICS` read-only settings, and `set_config(...)` calls
 for `default_transaction_read_only` and `transaction_read_only` respecting
-`is_local` scoping. Enabling `transaction_read_only` mid-transaction prevents
-only subsequent writes without discarding earlier writes in the transaction.
-`RELEASE SAVEPOINT` keeps writes and settings pending for the enclosing
-transaction; `ROLLBACK` discards the transaction's pending writes and restores
-session read-only state, and `ROLLBACK TO SAVEPOINT` truncates writes and
-restores transaction and session read-only settings to the savepoint snapshot.
-Files that cannot be parsed completely, `EXPLAIN` plans with unknown or
-conflicting execution options, unknown savepoint targets, and dynamic read-only
-settings are routed through `options.unanalyzable` instead of passing silently.
-Embedded SQL, prepared statements, and indirect writes such as function bodies
-are outside its scope.
+`is_local` scoping.
 
-## Analysis
+### Embedded JS/TS
+
+Embedded analysis reuses the request's prepared embedded SQL facts with no
+second parse. Supported SQL argument forms include string literals, template
+literals, `const` bindings, and `client.query({ text: ... })` object
+arguments. Unreadable SQL follows `options.unanalyzable` only when its known
+part starts with `EXPLAIN`.
+
+Same-executor rollback tracking requires the same lexical executor binding to
+start a transaction (`BEGIN` / `START TRANSACTION`) before the write and roll
+it back (`ROLLBACK` / `ABORT` / `.rollback()`) on every exit path (normal,
+early `return`, and `throw`) with no `COMMIT` / `END` / `.commit()` after the
+write and no reassignment of the executor binding in between.
 
 ### Effort
 

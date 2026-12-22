@@ -120,6 +120,9 @@ pub struct EmbeddedSqlFileFacts {
     /// Every configured rule for this profile excluded the file.
     pub record_unproven_spans: bool,
     pub ratchet_unproven: Option<Vec<crate::embedded::UnprovenMemberQuery>>,
+    /// Per-call rollback context for `postgres-explain-write-rollback`, populated only when requested.
+    pub explain_write_rollback:
+        Vec<crate::explain_write_rollback::embedded::EmbeddedExplainRollback>,
 }
 
 // Fragment alternatives are internal provenance, so the legacy public debug

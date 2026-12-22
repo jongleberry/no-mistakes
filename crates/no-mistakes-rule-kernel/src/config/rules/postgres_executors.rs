@@ -46,6 +46,7 @@ pub const ALL_RULE_IDS: &[&str] = &[
     "postgres-idempotent-insert",
     "postgres-require-query-annotation",
     "postgres-sql-statement-policy",
+    "postgres-explain-write-rollback",
     "postgres-json-relation-ids",
     "postgres-grouping-not-aggregation",
 ];
@@ -120,6 +121,7 @@ pub const PREPARED_EMBEDDED_SQL_RULE_IDS: &[&str] = &[
     "postgres-no-unbounded-sql-identifier",
     "postgres-sql-shape-policy",
     "postgres-sql-statement-policy",
+    "postgres-explain-write-rollback",
     "postgres-no-generated-column-writes",
     "postgres-require-query-annotation",
     "postgres-json-relation-ids",

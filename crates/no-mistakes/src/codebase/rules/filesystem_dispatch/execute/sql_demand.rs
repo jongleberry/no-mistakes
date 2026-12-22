@@ -35,7 +35,9 @@ pub(super) fn files(
     for (ordinal, rule) in config.rule_applications(consumer).into_iter().enumerate() {
         if matches!(
             consumer,
-            "postgres-sql-statement-policy" | "postgres-catalog-counts"
+            "postgres-sql-statement-policy"
+                | "postgres-catalog-counts"
+                | "postgres-explain-write-rollback"
         ) {
             let scoped = NoMistakesConfig {
                 rules: vec![rule.clone()],

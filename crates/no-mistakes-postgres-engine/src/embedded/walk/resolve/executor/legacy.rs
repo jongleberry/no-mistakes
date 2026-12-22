@@ -10,7 +10,13 @@ pub(super) fn legacy_executor_call(
     sql_index: usize,
 ) -> EmbeddedSqlCall {
     let line = byte_offset_to_line(visitor.source, call.span.start as usize);
-    let Some(argument) = crate::embedded::call_argument(call, sql_index) else {
+    let Some(argument) = crate::embedded::call_argument(call, sql_index).map(|arg| {
+        if sql_index == 0 {
+            crate::embedded::member_query_text(call).unwrap_or(arg)
+        } else {
+            arg
+        }
+    }) else {
         return EmbeddedSqlCall {
             variants: Vec::new(),
             line,

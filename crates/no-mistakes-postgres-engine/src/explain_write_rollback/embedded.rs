@@ -1,0 +1,87 @@
+//! Embedded JavaScript/TypeScript EXPLAIN ANALYZE rollback analysis.
+//!
+//! Runs on the already-parsed OXC `Program` during embedded SQL fact
+//! collection (no second parse) and computes, for each executor call, whether
+//! it runs inside an active transaction on the same executor that rolls back
+//! on every path (including throws) or inside an enclosing helper callback.
+
+mod call;
+mod expr;
+mod flow;
+mod flow_control;
+mod helpers;
+mod loops;
+pub mod sql;
+mod state;
+
+use crate::embedded::EmbeddedSqlFileFacts;
+use crate::fx::FxHashMap;
+use oxc_ast::ast::Program;
+
+pub use sql::{analyze_sql, starts_with_explain, EmbeddedSqlExplainOutcome};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RollbackStatus {
+    /// Rolled back on every path (normal, return, throw) with no commit after.
+    RolledBack,
+    /// Not rolled back on every path, and no commit observed after.
+    Pending,
+    /// Committed on at least one reachable path after the write.
+    Committed,
+}
+
+impl RollbackStatus {
+    pub(crate) fn join(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::Committed, _) | (_, Self::Committed) => Self::Committed,
+            (Self::Pending, _) | (_, Self::Pending) => Self::Pending,
+            (Self::RolledBack, Self::RolledBack) => Self::RolledBack,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EnclosingRollbackHelper {
+    /// Raw import module specifier as written in this file.
+    pub specifier: String,
+    /// Imported export name (`"default"` for default imports, or named export).
+    pub export: String,
+    /// Zero-based argument index of the inline callback in the helper call.
+    pub callback_argument: usize,
+    /// Whether the executor matches the callback's parameter (or callback has no parameters).
+    pub executor_matches_callback: bool,
+    /// Post-call status inside the callback body (`Committed` if COMMIT ran after).
+    pub callback_status: RollbackStatus,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EmbeddedExplainRollback {
+    pub call_span: (u32, u32),
+    /// True when the same executor definitely started a transaction before this call.
+    pub in_transaction: bool,
+    /// Status of a write at this call across all subsequent paths in the enclosing function.
+    pub post_status: RollbackStatus,
+    /// Enclosing imported helper calls that execute this call inside an inline callback.
+    pub enclosing_helpers: Vec<EnclosingRollbackHelper>,
+    /// Leading SQL prefix when `call.sql_text` is `None` (e.g. `"EXPLAIN " + dynSql`).
+    pub dynamic_prefix: Option<String>,
+}
+
+pub fn collect(
+    program: &Program<'_>,
+    facts: &EmbeddedSqlFileFacts,
+) -> Vec<EmbeddedExplainRollback> {
+    let mut call_map = FxHashMap::default();
+    for (&span, call) in facts.call_spans.iter().zip(&facts.calls) {
+        call_map.insert(span, call);
+    }
+    for pending in &facts.pending_relative.calls {
+        if let Some(&span) = facts.pending_relative.call_spans.get(&pending.seq) {
+            call_map.entry(span).or_insert(&pending.call);
+        }
+    }
+    if call_map.is_empty() {
+        return Vec::new();
+    }
+    flow::analyze_program(program, &call_map)
+}

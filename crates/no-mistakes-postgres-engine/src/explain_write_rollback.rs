@@ -1,4 +1,5 @@
 //! Project writes from complete standalone programs using the prepared AST.
+pub mod embedded;
 mod literals;
 mod settings;
 mod transaction;

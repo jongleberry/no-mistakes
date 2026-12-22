@@ -67,7 +67,7 @@ pub(super) fn report_embedded_parse_failures(
     for failure in failures {
         let rule = &failure.application;
         let path = &failure.path;
-        if !config.rule_configured(&rule.rule)
+        if !super::rule_enabled(config, &rule.rule)
             || !files.contains(path)
             || selected_rule_files(root, config, rule, std::slice::from_ref(path))?.is_empty()
         {

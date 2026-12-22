@@ -12,7 +12,7 @@ pub(super) fn run(
     facts: Option<&no_mistakes::codebase::check_facts::CheckFactMap>,
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
-    if !enabled || !config.rule_configured(rules::github_actions_download_integrity::RULE_ID) {
+    if !enabled || !rules::rule_enabled(config, rules::github_actions_download_integrity::RULE_ID) {
         return super::csp_allowed_origins::run(
             root,
             config,

@@ -19,11 +19,9 @@ impl NoMistakesConfig {
     }
 
     pub fn rule_applications<'a>(&'a self, rule_id: &str) -> Vec<&'a RuleDef> {
-        self.rules
-            .iter()
-            .filter(move |rule| {
-                rule.enabled && rule.rule == rule_id && self.rule_has_effective_target(rule)
-            })
+        self.rule_application_entries(rule_id)
+            .into_iter()
+            .map(|(_, rule)| rule)
             .collect()
     }
 

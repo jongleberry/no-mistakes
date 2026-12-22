@@ -12,8 +12,8 @@ pub(super) fn run(
     facts: Option<&no_mistakes::codebase::check_facts::CheckFactMap>,
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
-    let run_safety = enabled && config.rule_configured(rules::DYNAMODB_ACCESS_SAFETY);
-    let run_budgets = enabled && config.rule_configured(rules::DYNAMODB_ACCESS_BUDGETS);
+    let run_safety = enabled && rules::rule_enabled(config, rules::DYNAMODB_ACCESS_SAFETY);
+    let run_budgets = enabled && rules::rule_enabled(config, rules::DYNAMODB_ACCESS_BUDGETS);
     if !run_safety && !run_budgets {
         return super::terraform::run(
             root,

@@ -166,3 +166,92 @@ export async function filteredInHelper(ids: string[]) {
     client.release();
   }
 }
+
+export async function filteredAfterInHelper(ids: string[]) {
+  const client = await pool.connect();
+  async function load() {
+    await Promise.all(ids.map((id) => pool.query(SELECT, [id])).filter(Boolean));
+  }
+  try {
+    await load();
+  } finally {
+    client.release();
+  }
+}
+
+export async function filteredAfter(ids: string[]) {
+  const client = await pool.connect();
+  try {
+    await Promise.all(ids.map((id) => pool.query(SELECT, [id])).filter(Boolean));
+  } finally {
+    client.release();
+  }
+}
+
+export async function flattened(ids: string[]) {
+  const client = await pool.connect();
+  try {
+    await Promise.all(ids.map((id) => [pool.query(SELECT, [id])]).flat());
+  } finally {
+    client.release();
+  }
+}
+
+export async function joinedWithMore(urls: string[], more: Promise<Response>[]) {
+  const client = await pool.connect();
+  try {
+    await Promise.all(urls.map((url) => fetch(url)).concat(more));
+  } finally {
+    client.release();
+  }
+}
+
+export async function arrayFromFiltered(ids: Set<string>) {
+  const client = await pool.connect();
+  try {
+    await Promise.all(Array.from(ids, (id) => pool.query(SELECT, [id])).filter(Boolean));
+  } finally {
+    client.release();
+  }
+}
+
+export async function firstOfTwoMappers(ids: string[]) {
+  const client = await pool.connect();
+  try {
+    await Promise.all(ids.map((id) => pool.query(SELECT, [id])).map((rows) => rows));
+  } finally {
+    client.release();
+  }
+}
+
+export async function secondOfTwoMappers(ids: string[]) {
+  const client = await pool.connect();
+  try {
+    await Promise.all(ids.map((id) => id.trim()).map((id) => pool.query(SELECT, [id])));
+  } finally {
+    client.release();
+  }
+}
+
+// Two mappers on one line are one finding.
+export async function bothMappers(ids: string[]) {
+  const client = await pool.connect();
+  try {
+    await Promise.all(ids.map((id) => pool.query(SELECT, [id])).map((rows) => pool.query(SELECT, [rows])));
+  } finally {
+    client.release();
+  }
+}
+
+async function loadTwice(ids: string[]) {
+  return Promise.all(ids.map((id) => pool.query(SELECT, [id])).map((rows) => rows));
+}
+
+export async function twoMappersInHelper(ids: string[]) {
+  const client = await pool.connect();
+  try {
+    await loadTwice(ids);
+  } finally {
+    client.release();
+  }
+}

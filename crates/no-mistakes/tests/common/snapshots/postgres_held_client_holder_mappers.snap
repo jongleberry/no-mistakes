@@ -135,6 +135,69 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.ts",
           "import": "Promise.all",
+          "line": 185,
+          "message": "This callback queries or connects on the held pool while a client from that pool is checked out. Use the checked-out client in the callback, or run it after the client is released.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Promise.all(ids.map((id) => pool.query(SELECT, [id])).filter(Boolean));",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "Promise.all",
+          "line": 194,
+          "message": "This callback queries or connects on the held pool while a client from that pool is checked out. Use the checked-out client in the callback, or run it after the client is released.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Promise.all(ids.map((id) => [pool.query(SELECT, [id])]).flat());",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "Promise.all",
+          "line": 203,
+          "message": "This callback performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Promise.all(urls.map((url) => fetch(url)).concat(more));",
+          "target": "external-call"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "Promise.all",
+          "line": 212,
+          "message": "This callback queries or connects on the held pool while a client from that pool is checked out. Use the checked-out client in the callback, or run it after the client is released.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Promise.all(Array.from(ids, (id) => pool.query(SELECT, [id])).filter(Boolean));",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "Promise.all",
+          "line": 221,
+          "message": "This callback queries or connects on the held pool while a client from that pool is checked out. Use the checked-out client in the callback, or run it after the client is released.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Promise.all(ids.map((id) => pool.query(SELECT, [id])).map((rows) => rows));",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "Promise.all",
+          "line": 230,
+          "message": "This callback queries or connects on the held pool while a client from that pool is checked out. Use the checked-out client in the callback, or run it after the client is released.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Promise.all(ids.map((id) => id.trim()).map((id) => pool.query(SELECT, [id])));",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "Promise.all",
+          "line": 240,
+          "message": "This callback queries or connects on the held pool while a client from that pool is checked out. Use the checked-out client in the callback, or run it after the client is released.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Promise.all(ids.map((id) => pool.query(SELECT, [id])).map((rows) => pool.query(SELECT, [rows])));",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "Promise.all",
           "line": 27,
           "message": "This callback queries or connects on the held pool while a client from that pool is checked out. Use the checked-out client in the callback, or run it after the client is released.",
           "rule": "postgres-held-client-imported-calls",
@@ -206,11 +269,29 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/reported.ts",
+          "import": "load",
+          "line": 176,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await load();",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/reported.ts",
           "import": "loadPresent",
           "line": 164,
           "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await loadPresent(ids);",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "loadTwice",
+          "line": 253,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await loadTwice(ids);",
           "target": "held-pool-query"
         },
         {
@@ -333,6 +414,69 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.ts",
           "import": "Promise.all",
+          "line": 185,
+          "message": "This callback queries or connects on the held pool while a client from that pool is checked out. Use the checked-out client in the callback, or run it after the client is released.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Promise.all(ids.map((id) => pool.query(SELECT, [id])).filter(Boolean));",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "Promise.all",
+          "line": 194,
+          "message": "This callback queries or connects on the held pool while a client from that pool is checked out. Use the checked-out client in the callback, or run it after the client is released.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Promise.all(ids.map((id) => [pool.query(SELECT, [id])]).flat());",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "Promise.all",
+          "line": 203,
+          "message": "This callback performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Promise.all(urls.map((url) => fetch(url)).concat(more));",
+          "target": "external-call"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "Promise.all",
+          "line": 212,
+          "message": "This callback queries or connects on the held pool while a client from that pool is checked out. Use the checked-out client in the callback, or run it after the client is released.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Promise.all(Array.from(ids, (id) => pool.query(SELECT, [id])).filter(Boolean));",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "Promise.all",
+          "line": 221,
+          "message": "This callback queries or connects on the held pool while a client from that pool is checked out. Use the checked-out client in the callback, or run it after the client is released.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Promise.all(ids.map((id) => pool.query(SELECT, [id])).map((rows) => rows));",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "Promise.all",
+          "line": 230,
+          "message": "This callback queries or connects on the held pool while a client from that pool is checked out. Use the checked-out client in the callback, or run it after the client is released.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Promise.all(ids.map((id) => id.trim()).map((id) => pool.query(SELECT, [id])));",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "Promise.all",
+          "line": 240,
+          "message": "This callback queries or connects on the held pool while a client from that pool is checked out. Use the checked-out client in the callback, or run it after the client is released.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await Promise.all(ids.map((id) => pool.query(SELECT, [id])).map((rows) => pool.query(SELECT, [rows])));",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "Promise.all",
           "line": 27,
           "message": "This callback queries or connects on the held pool while a client from that pool is checked out. Use the checked-out client in the callback, or run it after the client is released.",
           "rule": "postgres-held-client-imported-calls",
@@ -404,11 +548,29 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/reported.ts",
+          "import": "load",
+          "line": 176,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await load();",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/reported.ts",
           "import": "loadPresent",
           "line": 164,
           "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await loadPresent(ids);",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "loadTwice",
+          "line": 253,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await loadTwice(ids);",
           "target": "held-pool-query"
         }
       ],

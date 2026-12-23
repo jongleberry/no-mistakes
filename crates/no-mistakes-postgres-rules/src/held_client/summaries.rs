@@ -100,8 +100,7 @@ impl SummaryIndex<'_> {
                     self.track_allow_usage,
                 );
             }
-            if let Some(run) =
-                super::local_sites::callback_run(self.pools, key.file, site, waits_for_site)
+            for run in super::local_sites::callback_runs(self.pools, key.file, site, waits_for_site)
             {
                 let (effects, cycle) = self.callback_effects(run, synchronous, active);
                 hit_cycle |= cycle;

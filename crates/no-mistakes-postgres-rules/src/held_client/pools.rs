@@ -1,3 +1,4 @@
+use super::mappers::mapper_callback;
 use super::model::{ArgExpr, CallSite, CallableKey, FileId, ImportKind, PoolId, ProjectProjection};
 use super::options::CompiledOptions;
 use super::pool_ctor::resolves_to_pool_ctor;
@@ -23,8 +24,8 @@ pub(super) struct PoolResolver<'a> {
     pub(super) options: &'a CompiledOptions,
     pub(super) direct_pools: FxHashMap<(FileId, usize, &'a str), PoolId>,
     pub(super) calls_by_offset: FxHashMap<(FileId, u32), &'a CallSite>,
-    /// The last call of the chain at an offset: `.map(f)` in `ids.filter(Boolean).map(f)`.
-    pub(super) chains_by_offset: FxHashMap<(FileId, u32), &'a CallSite>,
+    /// Every mapper of the chain at an offset: `.map(f)` in `ids.map(f).filter(Boolean)`.
+    pub(super) mappers_by_offset: FxHashMap<(FileId, u32), Vec<&'a CallSite>>,
     params: FxHashMap<(FileId, usize, &'a str), (u32, usize)>,
     pub(super) aliases: FxHashMap<(FileId, usize, &'a str), &'a ArgExpr>,
     pub(super) export_cache: RefCell<FxHashMap<(FileId, String), ExportResolution>>,
@@ -35,7 +36,7 @@ impl<'a> PoolResolver<'a> {
     pub(super) fn build(project: &'a ProjectProjection, options: &'a CompiledOptions) -> Self {
         let mut direct_pools = FxHashMap::default();
         let mut calls_by_offset = FxHashMap::default();
-        let mut chains_by_offset = FxHashMap::<_, &CallSite>::default();
+        let mut mappers_by_offset = FxHashMap::<_, Vec<_>>::default();
         let mut params = FxHashMap::default();
         let mut aliases = FxHashMap::default();
 
@@ -60,11 +61,11 @@ impl<'a> PoolResolver<'a> {
             }
             for site in &file.call_sites {
                 calls_by_offset.insert((file_id, site.offset), site);
-                let last = chains_by_offset
-                    .entry((file_id, site.offset))
-                    .or_insert(site);
-                if last.end < site.end {
-                    *last = site;
+                if mapper_callback(site).is_some() {
+                    mappers_by_offset
+                        .entry((file_id, site.offset))
+                        .or_default()
+                        .push(site);
                 }
             }
             for p in &file.parameters {
@@ -80,7 +81,7 @@ impl<'a> PoolResolver<'a> {
             options,
             direct_pools,
             calls_by_offset,
-            chains_by_offset,
+            mappers_by_offset,
             params,
             aliases,
             export_cache: RefCell::new(FxHashMap::default()),

@@ -120,3 +120,18 @@ export async function filteredOnTheClient(ids: string[]) {
     client.release();
   }
 }
+
+export async function filteredAfterOnTheClient(ids: string[]) {
+  const client = await pool.connect();
+  async function load() {
+    await Promise.all(ids.map((id) => client.query(SELECT, [id])).filter(Boolean));
+  }
+  try {
+    await load();
+    await Promise.all(ids.map((id) => client.query(SELECT, [id])).filter(Boolean));
+    await Promise.all(ids.map((id) => [client.query(SELECT, [id])]).flat());
+    await Promise.all(ids.map((id) => id.trim()).map((id) => client.query(SELECT, [id])));
+  } finally {
+    client.release();
+  }
+}

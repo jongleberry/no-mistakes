@@ -5,9 +5,9 @@
 //! for each mapper the holder starts.
 
 use super::holds::{active_client_names, active_holds, HeldCallback, ResolvedCheckout};
-use super::local_sites::{callback_run, guard_suppresses};
+use super::local_sites::{callback_runs, guard_suppresses, CallbackRun};
 use super::local_sites_guards::Effect;
-use super::model::{CallSite, FileId, PoolId};
+use super::model::{ArgExpr, CallSite, FileId, PoolId};
 use super::pools::PoolResolver;
 use super::summaries::SummaryIndex;
 use super::{TARGET_EXTERNAL_CALL, TARGET_HELD_POOL_QUERY};
@@ -17,6 +17,18 @@ use rustc_hash::{FxHashMap, FxHashSet};
 const MSG_MAPPER_POOL: &str = "This callback queries or connects on the held pool while a client from that pool is checked out. Use the checked-out client in the callback, or run it after the client is released.";
 const MSG_MAPPER_EXTERNAL: &str = "This callback performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.";
 
+/// The function that `ids.map(f)` or `Array.from(ids, f)` runs for each item.
+pub(super) fn mapper_callback(site: &CallSite) -> Option<&ArgExpr> {
+    let ArgExpr::Member(receiver, method) = &site.callee_expr else {
+        return None;
+    };
+    match (receiver.as_ref(), method.as_str()) {
+        (_, "map") => site.arguments.first(),
+        (ArgExpr::Local { scope: 0, name }, "from") if name == "Array" => site.arguments.get(1),
+        _ => None,
+    }
+}
+
 pub(super) struct Holder<'a> {
     pub(super) file: FileId,
     pub(super) callbacks: &'a FxHashMap<u32, HeldCallback>,
@@ -24,7 +36,7 @@ pub(super) struct Holder<'a> {
 }
 
 impl Holder<'_> {
-    /// The findings for the mapper `site` runs. `joined` says that the holder waits for `site`.
+    /// The findings for the mappers `site` runs. `joined` says that the holder waits for `site`.
     /// `reported` holds the mapper calls already reported, because `Promise.all([a].map(f))`
     /// and its inner `[a].map(f)` both run `f`.
     pub(super) fn mapper_hits(
@@ -39,9 +51,32 @@ impl Holder<'_> {
             .caller_id
             .is_some_and(|id| self.callbacks.contains_key(&id));
         let waited = site.awaited || (in_callback && site.callback_join);
-        let Some(run) = callback_run(pools, self.file, site, waited) else {
-            return Vec::new();
-        };
+        let mut hits = Vec::new();
+        for run in callback_runs(pools, self.file, site, waited) {
+            for (target, body) in self.run_hits(pools, summaries, (site, joined), run, usage) {
+                let new = run
+                    .mapper
+                    .is_some_and(|mapper| reported.insert((mapper.end, target)));
+                // Two mappers of one chain are one finding at `site`.
+                if new && !hits.contains(&(target, body)) {
+                    hits.push((target, body));
+                }
+            }
+        }
+        hits
+    }
+
+    fn run_hits(
+        &self,
+        pools: &PoolResolver<'_>,
+        summaries: &mut SummaryIndex<'_>,
+        (site, joined): (&CallSite, bool),
+        run: CallbackRun<'_>,
+        usage: Option<&AllowUsage>,
+    ) -> Vec<(&'static str, &'static str)> {
+        let in_callback = site
+            .caller_id
+            .is_some_and(|id| self.callbacks.contains_key(&id));
         let Some(mapper) = run.mapper else {
             return Vec::new();
         };
@@ -85,7 +120,6 @@ impl Holder<'_> {
                 }
             }
         }
-        hits.retain(|(target, _)| reported.insert((mapper.end, target)));
         hits
     }
 }

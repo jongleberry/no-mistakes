@@ -162,7 +162,7 @@ fn postgres_held_client_holder_mappers_json_matches_snapshot() {
         findings.iter().filter(|f| f["file"] == file).count()
     };
     // One for each holder, and two for the one that runs its mapper twice.
-    assert_eq!(count("holder_mappers", "src/reported.ts"), 17);
+    assert_eq!(count("holder_mappers", "src/reported.ts"), 26);
     assert_eq!(count("holder_mappers", "src/transaction.ts"), 1);
     assert_eq!(count("holder_mappers", "src/quiet.ts"), 0);
     assert!(count("one_project", "src/reported.ts") > 0);

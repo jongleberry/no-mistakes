@@ -1,4 +1,5 @@
 use super::external::is_direct_external_call;
+use super::mappers::mapper_callback;
 use super::model::{
     ArgExpr, CallSite, CallableKey, FileId, FileProjection, PoolId, ProjectProjection,
 };
@@ -98,53 +99,61 @@ pub(super) struct CallbackRun<'a> {
     pub(super) mapper: Option<&'a CallSite>,
 }
 
-/// A callback runs either to its first suspension or through a promise join.
-pub(super) fn callback_run<'a>(
+/// The callbacks that a call runs, each to its first suspension or through a promise join.
+/// `Promise.all(ids.map(f).map(g))` runs two.
+pub(super) fn callback_runs<'a>(
     pools: &'a PoolResolver<'_>,
     file: FileId,
     site: &'a CallSite,
     joined: bool,
-) -> Option<CallbackRun<'a>> {
+) -> Vec<CallbackRun<'a>> {
     let ArgExpr::Member(receiver, method) = &site.callee_expr else {
-        return None;
+        return Vec::new();
+    };
+    let run = |callback, joined, mapper| {
+        Some(CallbackRun {
+            target: callback_target(pools, file, callback?)?,
+            joined,
+            mapper,
+        })
     };
     let receiver = argument(pools, file, receiver);
-    let (callback, joined, mapper) = match (receiver, method.as_str()) {
+    let single = match (receiver, method.as_str()) {
         (ArgExpr::Local { scope: 0, name }, "from") if name == "Array" => {
-            (site.arguments.get(1), false, Some(site))
+            run(site.arguments.get(1), false, Some(site))
         }
         (ArgExpr::Local { scope: 0, name }, "all" | "allSettled" | "race" | "any")
             if joined && name == "Promise" =>
         {
-            let ArgExpr::Call(offset) = argument(pools, file, site.arguments.first()?) else {
-                return None;
+            let tasks = site.arguments.first().map(|arg| argument(pools, file, arg));
+            let Some(ArgExpr::Call(offset)) = tasks else {
+                return Vec::new();
             };
-            let mapper = *pools.chains_by_offset.get(&(file, *offset))?;
-            let callback = match &mapper.callee_expr {
-                ArgExpr::Member(_, method) if method == "map" => mapper.arguments.first(),
-                ArgExpr::Member(receiver, method)
-                    if method == "from"
-                        && matches!(receiver.as_ref(), ArgExpr::Local { scope: 0, name } if name == "Array") =>
-                {
-                    mapper.arguments.get(1)
-                }
-                _ => None,
-            };
-            (
-                callback,
-                matches!(method.as_str(), "all" | "allSettled"),
-                Some(mapper),
-            )
+            let mappers = pools.mappers_by_offset.get(&(file, *offset));
+            let to_end = matches!(method.as_str(), "all" | "allSettled");
+            return mappers
+                .into_iter()
+                .flatten()
+                .filter_map(|&mapper| run(mapper_callback(mapper), to_end, Some(mapper)))
+                .collect();
         }
-        (_, "then" | "catch" | "finally") if joined => (site.arguments.first(), true, None),
+        (_, "then" | "catch" | "finally") if joined => run(site.arguments.first(), true, None),
         (
             ArgExpr::Array,
             "map" | "flatMap" | "forEach" | "filter" | "find" | "findIndex" | "findLast"
             | "findLastIndex" | "some" | "every" | "reduce" | "reduceRight" | "sort" | "toSorted",
-        ) => (site.arguments.first(), false, Some(site)),
-        _ => return None,
+        ) => run(site.arguments.first(), false, Some(site)),
+        _ => None,
     };
-    let target = match argument(pools, file, callback?) {
+    single.into_iter().collect()
+}
+
+fn callback_target(
+    pools: &PoolResolver<'_>,
+    file: FileId,
+    callback: &ArgExpr,
+) -> Option<CallableKey> {
+    let target = match argument(pools, file, callback) {
         ArgExpr::Callable(id) => CallableKey {
             file,
             callable_id: *id,
@@ -177,9 +186,5 @@ pub(super) fn callback_run<'a>(
     {
         return None;
     }
-    Some(CallbackRun {
-        target,
-        joined,
-        mapper,
-    })
+    Some(target)
 }

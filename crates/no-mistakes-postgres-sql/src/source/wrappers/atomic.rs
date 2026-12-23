@@ -1,7 +1,6 @@
 use super::{
-    atomic_child, complete, diagnostic, empty, finalize, keyword, semantics, span, Context,
-    Keyword, Parser, PostgresSqlExecution, PostgresSqlFunction, PostgresSqlStatementKind,
-    PostgresSqlWrapperKind, Token,
+    atomic_child, complete, diagnostic, empty, keyword, semantics, span, Context, Keyword, Parser,
+    PostgresSqlExecution, PostgresSqlFunction, PostgresSqlWrapperKind, Token,
 };
 mod boundary;
 pub(in crate::source) use boundary::catalog_end as catalog_atomic_end;
@@ -72,8 +71,9 @@ pub(super) fn collect(
                     ) {
                         Ok(mut child) => {
                             if let Some(function) = nested {
-                                child.facts = PostgresSqlStatementKind::CreateFunction { function };
-                                finalize(&mut child.facts, &child.span);
+                                wrapper.diagnostics.extend(atomic_child::attach(
+                                    &mut child, &statement, function, &tokens, context,
+                                ));
                             }
                             wrapper.statements.push(child);
                         }

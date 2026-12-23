@@ -132,6 +132,7 @@ fn finish_unknown_loop(
 
 pub(super) fn begin_stmt(ctx: &mut Ctx<'_>, label: OpenLabel) -> PostgresSqlProceduralOccurrence {
     let start = peek_index(ctx).unwrap_or(ctx.index);
+    let block = super::blocks::Open::at(ctx, start);
     eat_word(ctx, "BEGIN");
     let mut nested = walk_statements(ctx, Stop::Outer);
     if at_word(ctx, "EXCEPTION") {
@@ -141,10 +142,12 @@ pub(super) fn begin_stmt(ctx: &mut Ctx<'_>, label: OpenLabel) -> PostgresSqlProc
         nested.push(exception_handler(ctx, exception_at));
     }
     if at_plain_end(ctx) {
+        let closing = peek_index(ctx).unwrap_or(start);
         eat_word(ctx, "END");
         let close = cursor::eat_label(ctx);
         cursor::note_label(ctx, &label, close.as_ref());
         cursor::eat_semi(ctx);
+        block.close(ctx, closing);
         done(ctx, Kind::ControlFlow, start, nested)
     } else {
         done(ctx, Kind::Unknown, start, nested)

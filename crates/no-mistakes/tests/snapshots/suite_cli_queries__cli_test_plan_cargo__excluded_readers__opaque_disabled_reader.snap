@@ -76,7 +76,7 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
     }
   ],
   "fallback_triggered": true,
-  "fallback_reason": "`shared/tests/health.rs` contains unjudgeable Cargo syntax. Unaccounted changed files triggered selection of all eligible tests: shared/tests/disabled.rs",
+  "fallback_reason": "`shared/tests/health.rs` has an unresolved fixture read at line 4. Unaccounted changed files triggered selection of all eligible tests: shared/tests/disabled.rs",
   "execution_targets": [
     {
       "runner": "cargo",

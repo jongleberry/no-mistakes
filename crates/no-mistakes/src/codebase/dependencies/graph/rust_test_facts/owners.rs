@@ -7,31 +7,29 @@ use crate::fx::{FxHashMap, FxHashSet, PathSet};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
+mod records;
+pub(super) use records::TargetOwners;
+
 pub(super) fn find_owner<'a>(
     path: &'a Path,
-    target_owners: &'a FxHashMap<PathBuf, Option<PathBuf>>,
+    target_owners: &'a TargetOwners,
     crates: &FxHashMap<PathBuf, Package>,
 ) -> Option<&'a Path> {
-    if let Some(owner) = target_owners.get(path) {
-        return owner.as_deref();
+    if let Some(owners) = target_owners.files.get(path) {
+        return match owners.as_slice() {
+            [owner] => Some(owner),
+            _ => None,
+        };
     }
     path.ancestors()
         .find(|ancestor| crates.contains_key(*ancestor))
 }
 
-pub(super) fn record_owner(
-    owners: &mut FxHashMap<PathBuf, Option<PathBuf>>,
-    file: PathBuf,
-    owner: &Path,
-) {
-    owners
-        .entry(file)
-        .and_modify(|existing| {
-            if existing.as_deref() != Some(owner) {
-                *existing = None;
-            }
-        })
-        .or_insert_with(|| Some(owner.to_path_buf()));
+pub(super) fn record_owner(owners: &mut TargetOwners, file: PathBuf, owner: &Path) {
+    let recorded = owners.files.entry(file).or_default();
+    if !recorded.iter().any(|existing| existing == owner) {
+        recorded.push(owner.to_path_buf());
+    }
 }
 
 pub(super) struct OwnershipInput<'a, 'b> {
@@ -45,7 +43,7 @@ pub(super) struct OwnershipInput<'a, 'b> {
 
 pub(super) fn owned_files<'a>(
     input: OwnershipInput<'a, '_>,
-    owners: &mut FxHashMap<PathBuf, Option<PathBuf>>,
+    owners: &mut TargetOwners,
     sources: &SourceStore,
     plan_mode: bool,
 ) -> Vec<ParsedFile<'a>> {
@@ -90,7 +88,7 @@ pub(super) fn owned_files<'a>(
                 continue;
             };
             defines_format |= source.macro_defs.iter().any(|name| name == "format");
-            if source.macro_names.contains("format") {
+            if source.macro_names.contains_key("format") {
                 calls.push(file);
             }
             for declaration in &source.modules {
@@ -135,11 +133,22 @@ pub(super) fn owned_files<'a>(
         .iter()
         .filter_map(|file| {
             let mut parsed = parsed.remove(file.as_path())?;
-            let owner_dir = find_owner(file, owners, packages)?;
+            let Some(owner_dir) = find_owner(file, owners, packages) else {
+                if plan_mode {
+                    owners.record_shared(file, parsed.as_ref(), sources);
+                }
+                return None;
+            };
             let (dir, package) = packages.get_key_value(owner_dir)?;
             let owner = dir.as_path();
             if let Some(source) = parsed.as_mut() {
-                source.unjudgeable_test_macro |= shadowed.contains(file.as_path());
+                if shadowed.contains(file.as_path()) {
+                    source.unjudgeable_test_macro = true;
+                    let kind = syntax::macros::conditions::Kind::UnjudgeableMacro;
+                    source
+                        .why
+                        .note(kind, source.macro_names.get("format").copied());
+                }
             }
             if let Some(source) = parsed.as_mut().filter(|p| p.std_feature_cfg) {
                 // Only modern editions resolve absolute paths via the extern prelude.
@@ -154,7 +163,12 @@ pub(super) fn owned_files<'a>(
                 {
                     source.unjudgeable_test_macro = true;
                     source.unresolved_fixture_read = true;
+                    let kind = syntax::macros::conditions::Kind::UnjudgeableMacro;
+                    source.why.note(kind, None);
                 }
+            }
+            if plan_mode {
+                owners.record(file, parsed.as_ref(), sources);
             }
             Some((file, owner, parsed))
         })
@@ -168,6 +182,9 @@ fn parse(file: &Path, sources: &SourceStore) -> Option<syntax::Parsed> {
     let source = sources.read_path(file).ok()?;
     sources.record_rust_parse();
     let syntax = syn::parse_file(&source);
+    if let Err(error) = &syntax {
+        sources.record_rust_parse_error_line(file, error.span().start().line);
+    }
     if let Some(plan) = sources.rust_scans.get() {
         plan.project(file, syntax.as_ref());
     }

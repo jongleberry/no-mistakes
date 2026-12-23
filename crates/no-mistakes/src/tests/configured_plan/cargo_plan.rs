@@ -74,6 +74,9 @@ pub(super) fn cargo_fallback_selection(
         let deleted = deleted_files.contains(path);
         classify_cargo_trigger(&ctx, path, deleted, &mut global, &mut pkg_triggers);
     }
+    if !changed_files.is_empty() || !deleted_files.is_empty() {
+        ctx.shared_triggers(&mut pkg_triggers);
+    }
 
     if let Some(reason) = global.first() {
         let all_fallback = tests_or_entries_in_packages(facts, view, &view.configured_packages);

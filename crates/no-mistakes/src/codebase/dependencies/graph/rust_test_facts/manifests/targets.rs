@@ -38,7 +38,7 @@ impl Manifest {
     pub(in super::super) fn record_explicit_targets(
         &self,
         directory: &Path,
-        owners: &mut FxHashMap<PathBuf, Option<PathBuf>>,
+        owners: &mut super::super::owners::TargetOwners,
         external: &mut Vec<(PathBuf, PathBuf)>,
     ) {
         if self

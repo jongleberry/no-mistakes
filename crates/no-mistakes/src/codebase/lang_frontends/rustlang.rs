@@ -102,6 +102,9 @@ fn parse_rust_file(
         (loc.package, loc.package_root, loc.src_root, loc.module);
     sources.record_rust_parse();
     let syntax = syn::parse_file(&source);
+    if let Err(error) = &syntax {
+        sources.record_rust_parse_error_line(path, error.span().start().line);
+    }
     if let Some(plan) = sources.rust_scans.get() {
         plan.project(path, syntax.as_ref());
     }

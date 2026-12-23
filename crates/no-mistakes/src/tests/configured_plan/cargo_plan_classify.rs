@@ -74,11 +74,7 @@ pub(super) fn classify_cargo_trigger(
         || facts.unjudgeable_test_macro_files.contains(path)
         || facts.failed.contains(path)
     {
-        Some((
-            format!("`{rel}` contains unjudgeable Cargo syntax"),
-            format!("`{rel}` could not be parsed statically"),
-            false,
-        ))
+        Some(ctx.unjudgeable(path, &rel))
     } else if rel
         .split('/')
         .any(|segment| matches!(segment, "test-cases" | "fixtures"))

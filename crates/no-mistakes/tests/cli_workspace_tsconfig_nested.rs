@@ -45,9 +45,17 @@ fn nested_non_workspace_config_selects_vitest_tests() {
     );
 }
 
+type NestedDiscoveryCase = (
+    &'static str,
+    &'static str,
+    &'static [&'static str],
+    &'static [&'static str],
+    Option<&'static str>,
+);
+
 #[test]
 fn nested_discovery_case_matrix() {
-    let cases: &[(&str, &str, &[&str], &[&str], Option<&str>)] = &[
+    let cases: &[NestedDiscoveryCase] = &[
         (
             "nested-without-paths",
             "feature/importer.ts",

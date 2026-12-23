@@ -32,8 +32,10 @@ impl SharedTraversalContext {
             build_plan,
             session,
             framework_plan,
-            false,
-            false,
+            TraversalGraphOptions {
+                needs_reverse_graph: false,
+                covering_ownership: false,
+            },
         )
     }
 }

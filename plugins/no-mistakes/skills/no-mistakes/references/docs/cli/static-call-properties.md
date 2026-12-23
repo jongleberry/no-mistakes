@@ -28,10 +28,9 @@ With `=MODULE`, the callee must be bound to the export `NAME` of that module:
 - `import { Name }`, `import { Name as Alias }`, `ns.Name` and `ns['Name']` of
   `import * as ns`, `import ns = require()`, `await import()` or `require()`
   (including one made by `createRequire` of `module` or `node:module`), and
-  destructuring of any of those, nested patterns and rest bindings included. A
-  `require` that the file only declares (`declare const require`,
-  `declare function require`, also inside `declare global` or a namespace) is
-  still Node's.
+  destructuring of any of those, rest bindings included. A `require` that the
+  file only declares (`declare const require`, `declare function require`, also
+  inside `declare global` or a namespace) is still Node's.
 - A variable initialized from one of those, such as `const Alias = ns?.Name`.
 - Through parentheses, `as`, `!`, `satisfies`, type arguments, an optional chain,
   a comma expression or an assignment.

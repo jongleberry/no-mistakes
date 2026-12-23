@@ -163,7 +163,8 @@ false`. `limitPercent`, `limitFiles`, and `globalConfigFallback` conflict with
 this option. `entrypoints` also conflicts with it: direct-owner selection is
 bounded to changed files and one reverse canonical graph edge, so use
 `testsImpact()` for explicit entrypoint traversal. The returned warnings retain
-canonical graph diagnostics for dynamic resource calls in changed files, so
+canonical graph diagnostics for dynamic resource calls and globs that cannot be
+parsed in changed files, so
 incomplete reverse ownership is visible to API consumers.
 
 The TypeScript declaration models this as a discriminated option: direct-owner

@@ -52,8 +52,12 @@ fn normalize_glob_pattern(pattern: &str) -> String {
     normalized
 }
 
-/// `candidates` is in byte order.
-fn expand_resource_key(key: &ResourceResolutionKey, candidates: &[PathBuf]) -> Vec<PathBuf> {
+/// The targets of `key`, or `None` when its glob cannot be parsed. `candidates`
+/// is in byte order.
+fn expand_resource_key(
+    key: &ResourceResolutionKey,
+    candidates: &[PathBuf],
+) -> Option<Vec<PathBuf>> {
     matching_targets(key, key_candidates(key, candidates))
 }
 
@@ -83,7 +87,7 @@ fn literal_directory(pattern: &str) -> &str {
     literal.rfind('/').map_or("", |end| &literal[..=end])
 }
 
-fn matching_targets(key: &ResourceResolutionKey, candidates: &[PathBuf]) -> Vec<PathBuf> {
+fn matching_targets(key: &ResourceResolutionKey, candidates: &[PathBuf]) -> Option<Vec<PathBuf>> {
     let candidates = candidates.iter();
     let mut targets: Vec<_> = match key {
         ResourceResolutionKey::Exact(path) => {
@@ -93,22 +97,23 @@ fn matching_targets(key: &ResourceResolutionKey, candidates: &[PathBuf]) -> Vec<
             .filter(|candidate| candidate.parent() == Some(directory))
             .cloned()
             .collect(),
-        ResourceResolutionKey::Glob { cwd, pattern } => glob_targets(candidates, cwd, pattern),
+        ResourceResolutionKey::Glob { cwd, pattern } => glob_targets(candidates, cwd, pattern)?,
     };
     targets.sort();
     targets.dedup();
-    targets
+    Some(targets)
 }
 
-fn glob_targets(candidates: std::slice::Iter<'_, PathBuf>, cwd: &Path, pattern: &str) -> Vec<PathBuf> {
+fn glob_targets(
+    candidates: std::slice::Iter<'_, PathBuf>,
+    cwd: &Path,
+    pattern: &str,
+) -> Option<Vec<PathBuf>> {
     let mut builder = GlobBuilder::new(pattern);
     builder.literal_separator(true);
-    let Ok(glob) = builder.build() else {
-        return Vec::new();
-    };
-    let matcher = glob.compile_matcher();
+    let matcher = builder.build().ok()?.compile_matcher();
     let matches_absolute_path = Path::new(pattern).is_absolute();
-    candidates
+    let targets = candidates
         .filter(|candidate| {
             let target = if matches_absolute_path {
                 Some(candidate.as_path())
@@ -120,7 +125,8 @@ fn glob_targets(candidates: std::slice::Iter<'_, PathBuf>, cwd: &Path, pattern: 
             })
         })
         .cloned()
-        .collect()
+        .collect();
+    Some(targets)
 }
 
 /// Preserve the lexical path stored in the graph, but never permit a tracked

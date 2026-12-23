@@ -75,6 +75,36 @@ fn dynamic_resources_cannot_prove_an_allow_entry_unused() {
 }
 
 #[test]
+fn an_unsupported_glob_cannot_prove_an_allow_entry_unused() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/rules/unused-allow-unsupported-glob"),
+    );
+    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
+    let opts: Options = config.rules[0].try_rule_options().unwrap();
+    let tsconfig = resolve_tsconfig(&root, None).unwrap();
+    let files = crate::codebase::ts_source::discover_files(&root, &[]);
+    let sources = crate::codebase::rules::source_store_for_files(&files);
+    let unused_entries = |resources| {
+        let plan = GraphBuildPlan {
+            resources,
+            ..GraphBuildPlan::imports_and_workspace()
+        };
+        let graph = DepGraph::build_with_plan(&root, &tsconfig, plan).unwrap();
+        let scope = application_scope(None, None, Some(&sources));
+        let (findings, _) =
+            check_rule_application(&root, &config, &config.rules[0], &opts, &graph, scope).unwrap();
+        findings
+            .into_iter()
+            .filter_map(|finding| finding.target)
+            .collect::<Vec<_>>()
+    };
+    assert!(unused_entries(true).is_empty());
+    // A graph without resource edges never expands the glob.
+    assert_eq!(unused_entries(false), ["clean.ts"]);
+}
+
+#[test]
 fn dotnet_diagnostics_are_scoped_to_reachable_applications_and_edges() {
     let root = crate::codebase::ts_resolver::normalize_path(
         &Path::new(env!("CARGO_MANIFEST_DIR"))

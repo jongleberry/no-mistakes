@@ -1,5 +1,5 @@
 use crate::codebase::ts_resources::{
-    ResourceCall, ResourceCallKind, ResourcePath, ResourcePathBase,
+    ResourceCall, ResourceCallKind, ResourceDiagnosticKind, ResourcePath, ResourcePathBase,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -123,7 +123,7 @@ fn collect_timed_resource_edges(
         .collect::<Vec<_>>();
     unique_keys.sort();
     unique_keys.dedup();
-    let expansion_cache: HashMap<ResourceResolutionKey, Vec<PathBuf>> = unique_keys
+    let expansion_cache: HashMap<ResourceResolutionKey, Option<Vec<PathBuf>>> = unique_keys
         .into_par_iter()
         .map(|key| {
             let targets = expand_resource_key(&key, &candidates);
@@ -137,6 +137,15 @@ fn collect_timed_resource_edges(
         let targets = expansion_cache
             .get(&call.key)
             .expect("every collected resource key has a cached expansion");
+        // An unparsed glob may match any file, so it is unknown, not empty.
+        let Some(targets) = targets else {
+            diagnostics.push(ResourceGraphDiagnostic {
+                consumer: call.consumer,
+                kind: ResourceDiagnosticKind::UnsupportedPattern,
+                line: call.site.line,
+            });
+            continue;
+        };
         for target in targets {
             if call.eager {
                 eager.insert((
@@ -155,6 +164,8 @@ fn collect_timed_resource_edges(
                 .push(call.site.clone());
         }
     }
+    diagnostics.sort();
+    diagnostics.dedup();
     for sites in details.values_mut() {
         sites.sort();
         sites.dedup();

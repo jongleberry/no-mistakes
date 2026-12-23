@@ -8,8 +8,9 @@ use oxc_ast::AstKind;
 use oxc_semantic::{NodeId, Semantic, SymbolId};
 use oxc_span::GetSpan;
 
-/// Whether the array at `node` is a top-level `const` list, not exported,
-/// whose own uses cannot write a row or hand out anything a row holds.
+/// Whether the array at `node` is a top-level list, not exported, whose own
+/// uses cannot write a row or hand out anything a row holds. `let` passes too:
+/// reassigning the list is one of those uses, and is refused.
 pub(super) fn listed(semantic: &Semantic<'_>, mut node: NodeId) -> bool {
     loop {
         node = semantic.nodes().parent_id(node);
@@ -53,7 +54,8 @@ fn symbol(pattern: &BindingPattern<'_>) -> Option<SymbolId> {
     }
 }
 
-/// `list.find((row) => ..)` bound to a `const`, both reading rows only.
+/// `list.find((row) => ..)` bound to a name, both reading rows only. The name
+/// may be a `let`: reassigning it is not a read, and is refused.
 fn found(semantic: &Semantic<'_>, node: NodeId) -> bool {
     let (member, AstKind::StaticMemberExpression(find)) = parent(semantic, node) else {
         return false;

@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    include: ['issue-8663/literal-arms*.mts']
+    options:
+      importSpecifier: 'db'
+      schemaCatalogPath: issue-8663/schema.json
+      sqlIdentifierAssertions:
+        - { module: guards, name: oneOf, allowlistArgument: 1 }

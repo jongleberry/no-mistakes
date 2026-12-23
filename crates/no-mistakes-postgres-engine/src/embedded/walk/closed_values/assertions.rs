@@ -1,9 +1,8 @@
-use super::expression::{compatible, set_values};
+use super::expression::set_values;
 use super::{
-    byte_offset_to_line, expression, unwrap_ts_wrappers, Argument, Arm, CallExpression, Expression,
-    GetSpan, Node, ScopeVisitor, MAX_EMBEDDED_SQL_VARIANTS,
+    expression, unwrap_ts_wrappers, Argument, Arm, CallExpression, Expression, Node, ScopeVisitor,
+    MAX_EMBEDDED_SQL_VARIANTS,
 };
-use crate::embedded::helpers::{LiteralArg, SiteArg};
 
 pub(super) fn recover(
     visitor: &ScopeVisitor<'_>,
@@ -76,85 +75,5 @@ fn helper_values(
         return None;
     }
     let args = super::super::imported::clause_args(visitor, call)?;
-    let mut alternatives = vec![Expanded {
-        args,
-        choices: Vec::new(),
-        type_annotation: false,
-    }];
-    for (index, argument) in call.arguments.iter().enumerate() {
-        let argument = argument.as_expression()?;
-        let Some(values) = super::argument_values::of(visitor, argument, depth - 1) else {
-            continue;
-        };
-        alternatives = expand_argument(visitor, argument, index, alternatives, &values)?;
-    }
-    let mut arms = Vec::new();
-    for alternative in &alternatives {
-        for (text, provenance) in visitor
-            .functions
-            .identifier_clause_values(name, &alternative.args)?
-        {
-            let mut choices = alternative.choices.clone();
-            choices.push((u64::from(call.span.start) | (1 << 63), arms.len() as u32));
-            arms.push(Arm {
-                node: Node::Text(text),
-                choices,
-                root: None,
-                provenance,
-                type_annotation: alternative.type_annotation,
-            });
-        }
-    }
-    if arms.is_empty() {
-        return None;
-    }
-    Some(arms)
-}
-
-struct Expanded {
-    args: Vec<SiteArg>,
-    choices: Vec<(u64, u32)>,
-    /// An argument was expanded from a declared type, which proves nothing at
-    /// run time.
-    type_annotation: bool,
-}
-
-fn expand_argument(
-    visitor: &ScopeVisitor<'_>,
-    argument: &Expression<'_>,
-    index: usize,
-    alternatives: Vec<Expanded>,
-    values: &[Arm],
-) -> Option<Vec<Expanded>> {
-    let mut expanded = Vec::new();
-    for alternative in &alternatives {
-        for value in values {
-            if value.root.is_some() {
-                return None;
-            }
-            let Node::Text(text) = &value.node else {
-                return None;
-            };
-            if !compatible(&alternative.choices, &value.choices) {
-                continue;
-            }
-            let mut args = alternative.args.clone();
-            args[index] = SiteArg::Literal(LiteralArg {
-                text: text.clone(),
-                line: byte_offset_to_line(visitor.source, argument.span().start as usize),
-                origin: argument.span().start,
-            });
-            let mut choices = alternative.choices.clone();
-            choices.extend(&value.choices);
-            expanded.push(Expanded {
-                args,
-                choices,
-                type_annotation: alternative.type_annotation || value.type_annotation,
-            });
-        }
-    }
-    if expanded.len() > MAX_EMBEDDED_SQL_VARIANTS {
-        return None;
-    }
-    Some(expanded)
+    super::argument_values::helper_arms(visitor, call, name, args, depth)
 }

@@ -10,7 +10,9 @@ pub use joins::FragmentEdges;
 /// One `${…}` of a template.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct TemplateHole {
-    /// Every SQL text the expression can be is read somewhere in this file.
+    /// Every SQL text the expression can be is read somewhere in this file: a
+    /// trusted template or `""`, also behind a conditional, a `const` alias or
+    /// an `.append()` call.
     pub known_fragment: bool,
     /// How a known fragment meets the text around it.
     pub edges: FragmentEdges,
@@ -158,6 +160,17 @@ fn wildcard(tokens: &[Token]) -> bool {
     }
 }
 
+/// `AT TIME ZONE` takes one value. The type `timestamp with time zone` ends in
+/// the same words and takes none.
+fn at_time_zone(tokens: &[Token]) -> bool {
+    let is = |token: &Token, word: &str| {
+        matches!(token, Token::Word(found)
+        if found.quote_style.is_none() && found.value.eq_ignore_ascii_case(word))
+    };
+    matches!(tokens, [.., at, time, zone]
+        if is(at, "at") && is(time, "time") && is(zone, "zone"))
+}
+
 fn takes_value(before: &str, after: &str) -> bool {
     let (tokens, inside_quotes) = words(before);
     if inside_quotes || after.starts_with('.') {
@@ -168,7 +181,8 @@ fn takes_value(before: &str, after: &str) -> bool {
             if STATEMENT_AFTER.contains(&word.value.to_ascii_lowercase().as_str())),
         Some(Token::Word(word)) => {
             word.quote_style.is_none()
-                && VALUE_AFTER.contains(&word.value.to_ascii_lowercase().as_str())
+                && (VALUE_AFTER.contains(&word.value.to_ascii_lowercase().as_str())
+                    || at_time_zone(&tokens))
         }
         Some(Token::RParen | Token::RBracket | Token::Number(..)) => false,
         Some(

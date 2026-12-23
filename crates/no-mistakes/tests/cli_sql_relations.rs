@@ -63,6 +63,8 @@ fn rows(report: &serde_json::Value, key: &str, fields: &[&str]) -> Vec<String> {
 fn every_template_form_reports_its_relations_or_why_not() {
     let mut args = TAGS.to_vec();
     args.extend([
+        "commonjs/early-return.js",
+        "src/appended-fragments.ts",
         "src/appends.ts",
         "src/broken.ts",
         "src/clean.ts",

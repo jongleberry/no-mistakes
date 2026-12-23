@@ -85,6 +85,8 @@ impl RustCollector<'_> {
             ident.span().start().line,
             op,
         );
+        fact.judged_at_definition = self.calls_judged_fn(&name, &call.func);
+        fact.in_loop = self.loop_depth > 0;
         fact.via_wrapper = Some(name);
         self.finish_fact(fact, &[], false, None);
         let prev_ret = self.in_return_position;
@@ -163,13 +165,14 @@ impl RustCollector<'_> {
         chain: &[super::builder::ChainStep<'_>],
     ) -> Option<super::scope::LocalBuilderEntry> {
         let is_pag = chain.iter().any(|(m, _, _)| *m == "into_paginator");
-        if let Some((op, line)) = chain
+        if let Some((at, op, line)) = chain
             .iter()
-            .filter(|(_, args, _)| args.is_empty())
-            .find_map(|(m, _, l)| map_method_op(&m.to_string()).map(|op| (op, *l)))
+            .enumerate()
+            .filter(|(_, (_, args, _))| args.is_empty())
+            .find_map(|(at, (m, _, l))| map_method_op(&m.to_string()).map(|op| (at, op, *l)))
         {
             // Preserve an unverified builder across assignments until a terminal send.
-            let kind = if self.is_dynamo_client_receiver(root) {
+            let kind = if self.is_bound_client(root) || self.is_static_client(root, &chain[..at]) {
                 op
             } else {
                 DynamoOpKind::Unknown

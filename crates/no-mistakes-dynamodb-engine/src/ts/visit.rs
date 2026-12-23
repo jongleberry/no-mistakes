@@ -40,7 +40,8 @@ pub(super) struct TsCollector<'a> {
     pub(super) pending_label: Option<String>,
     pub(super) scope_stack: Vec<Span>,
     pub(super) wrapper_ops: FxHashMap<String, DynamoOpKind>,
-    pub(super) current_fn: Option<String>,
+    pub(super) current_fn: Option<(String, u32)>,
+    pub(super) judged: super::wrapper_calls::Judged,
     pub(super) current_class: Option<(u32, bool)>,
     pub(super) operations: super::operations::Operations,
     pub(super) factory_pairs: Vec<super::factories::Pair>,
@@ -51,7 +52,7 @@ impl<'a> Visit<'a> for TsCollector<'a> {
     fn visit_function(&mut self, func: &oxc_ast::ast::Function<'a>, flags: ScopeFlags) {
         let prev = self.current_fn.clone();
         if let Some(id) = &func.id {
-            self.current_fn = Some(id.name.as_str().to_owned());
+            self.current_fn = Some(self.function_name(id));
         }
         let propagate = self.immediate_callee_start.take() == Some(func.span.start);
         self.with_function_scope(func.id.is_some(), &func.params, propagate, |this| {

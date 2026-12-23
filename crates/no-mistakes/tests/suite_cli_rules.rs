@@ -502,6 +502,8 @@ mod cli_dynamodb_access_safety_snapshot;
 mod cli_dynamodb_budgets_snapshot;
 #[path = "cli_dynamodb_local_clients.rs"]
 mod cli_dynamodb_local_clients;
+#[path = "cli_dynamodb_rust_static_clients.rs"]
+mod cli_dynamodb_rust_static_clients;
 
 #[path = "cli_go_workspace.rs"]
 mod cli_go_workspace;

@@ -290,3 +290,57 @@ fn a_namespace_export_named_like_a_function_method_is_a_direct_call() {
         ],
     );
 }
+
+#[test]
+fn a_type_only_require_is_still_nodes_loader() {
+    let files = [
+        "const.ts",
+        "let.ts",
+        "var.ts",
+        "function.ts",
+        "exported.ts",
+        "global-var.ts",
+        "global-function.ts",
+        "namespace.ts",
+        "common.cts",
+        "created.mts",
+        "types.d.ts",
+        "local-const.ts",
+        "local-overload.ts",
+        "declared-over-local.ts",
+    ]
+    .map(|file| format!("src/ambient-require/{file}"));
+    let mut args: Vec<&str> = files.iter().map(String::as_str).collect();
+    args.extend(["--callee", "Setting=@app/settings", "--property", "key"]);
+    assert_rows("static_call_properties_ambient_require", &args);
+}
+
+#[test]
+fn a_nested_declaration_reads_what_the_assignment_reads() {
+    assert_rows(
+        "static_call_properties_nested",
+        &[
+            "src/nested.ts",
+            "--callee",
+            "Setting=@app/settings",
+            "--property",
+            "key",
+        ],
+    );
+}
+
+/// `cross-assigned.ts` doubles the work with every name if a trace is not kept.
+#[test]
+fn aliases_that_fill_each_other_are_traced_once() {
+    assert_rows(
+        "static_call_properties_cycles",
+        &[
+            "src/cycles.ts",
+            "src/cross-assigned.ts",
+            "--callee",
+            "Setting=@app/settings",
+            "--property",
+            "key",
+        ],
+    );
+}

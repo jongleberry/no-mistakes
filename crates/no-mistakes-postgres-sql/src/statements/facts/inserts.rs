@@ -1,6 +1,7 @@
 use super::super::value::PlaceholderPositions;
 use super::{insert, SqlInsertFact};
 use sqlparser::ast::{Query, SetExpr, Statement};
+use sqlparser::tokenizer::TokenWithSpan;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
 
@@ -9,6 +10,7 @@ pub(super) fn collect_query_inserts(
     query: &Query,
     insert_n: &mut usize,
     inserts: &mut Vec<SqlInsertFact>,
+    tokens: &[TokenWithSpan],
     placeholder_positions: PlaceholderPositions<'_>,
     policy_arbiters: &crate::fx::FxHashMap<
         sqlparser::tokenizer::Location,
@@ -22,6 +24,7 @@ pub(super) fn collect_query_inserts(
                 &cte.query,
                 insert_n,
                 inserts,
+                tokens,
                 placeholder_positions,
                 policy_arbiters,
             );
@@ -32,6 +35,7 @@ pub(super) fn collect_query_inserts(
         &query.body,
         insert_n,
         inserts,
+        tokens,
         placeholder_positions,
         policy_arbiters,
     );
@@ -42,6 +46,7 @@ fn collect_set_inserts(
     expr: &SetExpr,
     insert_n: &mut usize,
     inserts: &mut Vec<SqlInsertFact>,
+    tokens: &[TokenWithSpan],
     placeholder_positions: PlaceholderPositions<'_>,
     policy_arbiters: &crate::fx::FxHashMap<
         sqlparser::tokenizer::Location,
@@ -52,9 +57,13 @@ fn collect_set_inserts(
         SetExpr::Insert(statement) => {
             if matches!(statement, Statement::Insert(_)) {
                 *insert_n += 1;
-                if let Some(mut fact) =
-                    insert::from_statement_at(sources, statement, *insert_n, placeholder_positions)
-                {
+                if let Some(mut fact) = insert::from_statement_at(
+                    sources,
+                    statement,
+                    *insert_n,
+                    tokens,
+                    placeholder_positions,
+                ) {
                     if let Statement::Insert(insert) = statement {
                         insert::apply_policy_arbiter(insert, &mut fact, policy_arbiters);
                     }
@@ -67,6 +76,7 @@ fn collect_set_inserts(
             query,
             insert_n,
             inserts,
+            tokens,
             placeholder_positions,
             policy_arbiters,
         ),
@@ -76,6 +86,7 @@ fn collect_set_inserts(
                 left,
                 insert_n,
                 inserts,
+                tokens,
                 placeholder_positions,
                 policy_arbiters,
             );
@@ -84,6 +95,7 @@ fn collect_set_inserts(
                 right,
                 insert_n,
                 inserts,
+                tokens,
                 placeholder_positions,
                 policy_arbiters,
             );

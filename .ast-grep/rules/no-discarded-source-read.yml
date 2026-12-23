@@ -20,19 +20,42 @@ message: >-
 utils:
   source-read:
     kind: call_expression
-    has:
-      field: function
-      any:
-        - kind: field_expression
-          has: { field: field, regex: "^(read_path|read_source_path|read_source)$" }
-        - kind: scoped_identifier
-          has: { field: name, regex: "^(read_path|read_source_path|read_source)$" }
-        # `read(..).map(..)` still holds the read error. `.map_err(..)` does
-        # not follow: its closure sees the error and can report it.
-        - kind: field_expression
-          all:
-            - has: { field: value, matches: source-read }
-            - has: { field: field, regex: "^(map|and_then)$" }
+    # Each branch checks the method name before it follows the chain. The other
+    # order tries every call twice, which takes exponential time on a long chain.
+    any:
+      - has:
+          field: function
+          any:
+            - kind: field_expression
+              has: { field: field, regex: "^(read_path|read_source_path|read_source)$" }
+            - kind: scoped_identifier
+              has: { field: name, regex: "^(read_path|read_source_path|read_source)$" }
+            # `read(..).map(..)` still holds the read error.
+            - kind: field_expression
+              all:
+                - has: { field: field, regex: "^(map|and_then)$" }
+                - has: { field: value, matches: source-read }
+      # `.map_err(|_| ..)` loses it. A closure that sees the error can report it.
+      - all:
+          - has:
+              field: function
+              kind: field_expression
+              all:
+                - has: { field: field, regex: "^map_err$" }
+                - has: { field: value, matches: source-read }
+          - has: { field: arguments, has: { matches: ignores-error } }
+  # The first closure, `|_| ..`, also with a name such as `|_error|`.
+  ignores-error:
+    kind: closure_expression
+    nthChild: 1
+    regex: '^\|\s*_\w*\s*(:[^|]*)?\|'
+  failure:
+    any:
+      - regex: '^(return )?Err\('
+      - { kind: macro_invocation, regex: '^(anyhow::)?bail!' }
+      - { kind: expression_statement, has: { matches: failure } }
+      # A block whose last statement returns a failure.
+      - { kind: block, has: { nthChild: { position: 1, reverse: true }, matches: failure } }
   ok-of-read:
     all:
       - has: { field: pattern, regex: '^Ok\(' }
@@ -47,7 +70,7 @@ rule:
         all:
           - has: { field: value, matches: source-read }
           - has: { field: field, regex: "^(ok|unwrap_or_default|unwrap_or|map_or|is_ok_and)$" }
-    # `read(..).unwrap_or_else(|_| ..)`, also with a name such as `|_error|`
+    # `read(..).unwrap_or_else(|_| ..)`
     - kind: call_expression
       all:
         - has:
@@ -59,14 +82,13 @@ rule:
         - has:
             field: arguments
             has:
-              kind: closure_expression
-              nthChild: 1
-              regex: '^\|\s*_\w*\s*(:[^|]*)?\|'
+              matches: ignores-error
               # The closure returns a failure of its own.
               not: { regex: 'Err\(' }
     # `let Ok(text) = read(..) else { .. };`
     - kind: let_declaration
       matches: ok-of-read
+      not: { has: { field: alternative, matches: failure } }
     # `if let Ok(text) = read(..)`, also in a chain or in `while`.
     - kind: let_condition
       matches: ok-of-read
@@ -84,7 +106,7 @@ rule:
                   # The arm returns a failure of its own.
                   - all:
                       - has: { field: pattern, regex: '^(Err\(|_)' }
-                      - has: { field: value, regex: '^(return )?Err\(' }
+                      - has: { field: value, matches: failure }
 files:
   - "crates/*/src/**/*.rs"
 ignores:

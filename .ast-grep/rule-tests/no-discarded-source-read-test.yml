@@ -42,6 +42,50 @@ valid:
     fn facts(sources: &SourceStore, path: &Path) -> Result<Facts, String> {
         sources.read_path(path).map_or_else(|_| Err("cannot read".to_owned()), |text| Ok(parse(&text)))
     }
+  # The `else` block or the braced arm ends by returning a failure.
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Result<Facts> {
+        let Ok(text) = sources.read_path(path) else {
+            return Err(anyhow!("cannot read"));
+        };
+        Ok(parse(&text))
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path, gaps: &mut Gaps) -> Result<Facts> {
+        let Ok(text) = sources.read_path(path) else {
+            gaps.count += 1;
+            bail!("cannot read {}", path.display());
+        };
+        Ok(parse(&text))
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Result<Facts> {
+        match sources.read_path(path) {
+            Ok(text) => Ok(parse(&text)),
+            Err(_) => {
+                return Err(anyhow!("cannot read"));
+            }
+        }
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Result<Facts> {
+        match sources.read_path(path) {
+            Ok(text) => Ok(parse(&text)),
+            Err(_) => { Err(anyhow!("cannot read")) }
+        }
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Result<Facts> {
+        match sources.read_path(path) {
+            Ok(text) => Ok(parse(&text)),
+            Err(_) => anyhow::bail!("cannot read"),
+        }
+    }
+  # A replaced error that is still handled.
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Facts {
+        sources.read_path(path).map(|text| parse(&text)).map_err(|_| "cannot read").unwrap_or_else(|error| Facts::unread(error))
+    }
   # The error is recorded before it is dropped.
   - |
     fn facts(sources: &SourceStore, path: &Path, gaps: &mut Gaps) -> Option<Facts> {
@@ -194,6 +238,26 @@ invalid:
             Ok(facts) => facts,
             Err(_) => None,
         }
+    }
+  # A `map_err` closure that ignores the error keeps nothing of it.
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Option<Facts> {
+        parse(&sources.read_path(path).map_err(|_| ()).ok()?)
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Facts {
+        sources.read_path(path).map_err(|_error| "cannot read").map(|text| parse(&text)).unwrap_or_default()
+    }
+  # Only one path through the block returns a failure.
+  - |
+    fn facts(sources: &SourceStore, path: &Path, strict: bool) -> Result<Option<Facts>> {
+        let Ok(text) = sources.read_path(path) else {
+            if strict {
+                return Err(anyhow!("cannot read"));
+            }
+            return Ok(None);
+        };
+        Ok(Some(parse(&text)))
     }
   # A name for the ignored error.
   - |

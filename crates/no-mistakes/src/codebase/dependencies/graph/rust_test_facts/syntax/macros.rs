@@ -6,28 +6,18 @@ use syn::{visit, Expr, Pat, Token};
 pub(super) fn visit(visitor: &mut Parsed, invocation: &syn::Macro) {
     // Only complete parses prove that every argument was visited. A path
     // reference to the macro itself says nothing about its expansion.
-    let line = invocation.span().start().line;
+    let at = invocation.span().start();
     if !visit_arguments(visitor, invocation) {
         visitor.unjudgeable_test_macro = true;
-        visitor.uncertain(
-            super::super::RustUncertaintyKind::UnjudgeableTestMacro,
-            line,
-        );
+        visitor.uncertain(super::super::RustUncertaintyKind::UnjudgeableTestMacro, at);
     } else if let Some(name) = invocation.path.get_ident() {
         // A glob can shadow only an unqualified call in its lexical scope.
         if visitor.glob == super::imports::Glob::Unknown {
             visitor.unjudgeable_test_macro = true;
             visitor.unresolved_fixture_read = true;
-            visitor.uncertain(
-                super::super::RustUncertaintyKind::UnresolvedFixtureRead,
-                line,
-            );
-            visitor.uncertain(
-                super::super::RustUncertaintyKind::UnjudgeableTestMacro,
-                line,
-            );
+            visitor.uncertain(super::super::RustUncertaintyKind::UnjudgeableTestMacro, at);
         }
-        visitor.record_macro_name(name.to_string(), line);
+        visitor.record_macro_name(name.to_string(), at);
     }
 }
 
@@ -69,7 +59,7 @@ fn visit_arguments(visitor: &mut Parsed, invocation: &syn::Macro) -> bool {
             && matches!(predicate.value, Expr::Lit(syn::ExprLit { lit: syn::Lit::Str(_), attrs }) if attrs.is_empty())
         {
             visitor.std_feature_cfg = true;
-            visitor.std_feature_cfg_line = Some(invocation.span().start().line);
+            visitor.std_feature_cfg_at = Some(invocation.span().start());
             return true;
         }
         return false;
@@ -160,31 +150,22 @@ impl Parse for Matches {
 // block-local bindings, before trusting the standard argument grammar.
 pub(super) fn check_shadowing(parsed: &mut Parsed) {
     super::includes_fixtures::check_item_include(parsed);
-    let shadowed = parsed.macro_names.iter().find(|(name, _)| {
-        parsed
-            .bindings
-            .iter()
-            .map(|b| &b.name)
-            .chain(
-                parsed
-                    .blocks
-                    .iter()
-                    .flat_map(|b| b.bindings.iter().map(|b| &b.name)),
-            )
-            .chain(&parsed.macro_defs)
-            .any(|binding| binding == name)
-    });
-    if let Some((_, line)) = shadowed {
-        let line = *line;
+    let bindings = parsed.bindings.iter();
+    let blocks = parsed.blocks.iter().flat_map(|block| &block.bindings);
+    let bound: crate::fx::FxHashSet<&String> = bindings
+        .chain(blocks)
+        .map(|binding| &binding.name)
+        .chain(&parsed.macro_defs)
+        .collect();
+    let shadowed: Vec<_> = parsed
+        .macro_names
+        .iter()
+        .filter(|(name, _)| bound.contains(name))
+        .map(|(_, at)| *at)
+        .collect();
+    for at in shadowed {
         parsed.unjudgeable_test_macro = true;
         parsed.unresolved_fixture_read = true;
-        parsed.uncertain(
-            super::super::RustUncertaintyKind::UnresolvedFixtureRead,
-            line,
-        );
-        parsed.uncertain(
-            super::super::RustUncertaintyKind::UnjudgeableTestMacro,
-            line,
-        );
+        parsed.uncertain(super::super::RustUncertaintyKind::UnjudgeableTestMacro, at);
     }
 }

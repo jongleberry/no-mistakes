@@ -1,4 +1,3 @@
-use super::super::manifest_files::fixture_directory;
 use super::super::manifests::workspace_deps;
 use super::super::RustUncertaintyKind;
 use super::{declared_file, find_owner, parse, record_owner, syntax, OwnershipInput, ParsedFile};
@@ -7,14 +6,16 @@ use crate::fx::{FxHashMap, FxHashSet};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
+/// The scans of files that several packages compile.
+pub(in super::super) type SharedScans<'a> = FxHashMap<&'a PathBuf, Option<syntax::Parsed>>;
+
 pub(in super::super) fn owned_files<'a>(
     input: OwnershipInput<'a, '_>,
-    owners: &mut FxHashMap<PathBuf, Option<PathBuf>>,
+    owners: &mut FxHashMap<PathBuf, Vec<PathBuf>>,
     sources: &SourceStore,
     plan_mode: bool,
-) -> (Vec<ParsedFile<'a>>, super::UnownedScans) {
+) -> (Vec<ParsedFile<'a>>, SharedScans<'a>) {
     let OwnershipInput {
-        root,
         files,
         inventory,
         roots,
@@ -25,10 +26,7 @@ pub(in super::super) fn owned_files<'a>(
     let mut parsed: FxHashMap<&'a Path, Option<syntax::Parsed>> = files
         .par_iter()
         .filter(|file| file.extension().is_some_and(|ext| ext == "rs"))
-        .filter(|file| {
-            find_owner(file, owners, packages).is_some()
-                || (plan_mode && file.starts_with(root) && fixture_directory(root, file).is_none())
-        })
+        .filter(|file| find_owner(file, owners, packages).is_some())
         .map(|file| (file.as_path(), parse(file, sources)))
         .collect();
     let mut targets = external.to_vec();
@@ -99,14 +97,15 @@ pub(in super::super) fn owned_files<'a>(
             shadowed.extend(calls);
         }
     }
-    let mut unowned = FxHashMap::default();
+    let mut shared = SharedScans::default();
     let owned = files
         .iter()
         .filter_map(|file| {
             let mut parsed = parsed.remove(file.as_path())?;
             let Some(owner_dir) = find_owner(file, owners, packages) else {
-                if plan_mode && file.starts_with(root) && fixture_directory(root, file).is_none() {
-                    unowned.insert((*file).clone(), parsed);
+                // Several packages compile it, so no single one explains it.
+                if plan_mode && owners.get(file).is_some_and(|list| list.len() > 1) {
+                    shared.insert(file, parsed);
                 }
                 return None;
             };
@@ -115,8 +114,8 @@ pub(in super::super) fn owned_files<'a>(
             if let Some(source) = parsed.as_mut() {
                 if shadowed.contains(file.as_path()) {
                     source.unjudgeable_test_macro = true;
-                    if let Some(line) = source.macro_line("format") {
-                        source.uncertain(RustUncertaintyKind::UnjudgeableTestMacro, line);
+                    if let Some(at) = source.macro_at("format") {
+                        source.uncertain(RustUncertaintyKind::UnjudgeableTestMacro, at);
                     }
                 }
             }
@@ -131,14 +130,14 @@ pub(in super::super) fn owned_files<'a>(
                 {
                     source.unjudgeable_test_macro = true;
                     source.unresolved_fixture_read = true;
-                    if let Some(line) = source.std_feature_cfg_line {
-                        source.uncertain(RustUncertaintyKind::UnresolvedFixtureRead, line);
-                        source.uncertain(RustUncertaintyKind::UnjudgeableTestMacro, line);
+                    if let Some(at) = source.std_feature_cfg_at {
+                        source.uncertain(RustUncertaintyKind::UnresolvedFixtureRead, at);
+                        source.uncertain(RustUncertaintyKind::UnjudgeableTestMacro, at);
                     }
                 }
             }
             Some((file, owner, parsed))
         })
         .collect();
-    (owned, super::UnownedScans { files: unowned })
+    (owned, shared)
 }

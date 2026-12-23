@@ -8,37 +8,32 @@ use std::path::{Path, PathBuf};
 
 pub(super) fn find_owner<'a>(
     path: &'a Path,
-    target_owners: &'a FxHashMap<PathBuf, Option<PathBuf>>,
+    target_owners: &'a FxHashMap<PathBuf, Vec<PathBuf>>,
     crates: &FxHashMap<PathBuf, Package>,
 ) -> Option<&'a Path> {
-    if let Some(owner) = target_owners.get(path) {
-        return owner.as_deref();
+    if let Some(owners) = target_owners.get(path) {
+        // A file that several packages compile has no single owner.
+        return match owners.as_slice() {
+            [owner] => Some(owner),
+            _ => None,
+        };
     }
     path.ancestors()
         .find(|ancestor| crates.contains_key(*ancestor))
 }
 
 pub(super) fn record_owner(
-    owners: &mut FxHashMap<PathBuf, Option<PathBuf>>,
+    owners: &mut FxHashMap<PathBuf, Vec<PathBuf>>,
     file: PathBuf,
     owner: &Path,
 ) {
-    owners
-        .entry(file)
-        .and_modify(|existing| {
-            if existing.as_deref() != Some(owner) {
-                *existing = None;
-            }
-        })
-        .or_insert_with(|| Some(owner.to_path_buf()));
-}
-
-pub(super) struct UnownedScans {
-    pub(super) files: FxHashMap<PathBuf, Option<syntax::Parsed>>,
+    let recorded = owners.entry(file).or_default();
+    if !recorded.iter().any(|existing| existing == owner) {
+        recorded.push(owner.to_path_buf());
+    }
 }
 
 pub(super) struct OwnershipInput<'a, 'b> {
-    pub(super) root: &'a Path,
     pub(super) files: &'a [PathBuf],
     pub(super) inventory: &'a PathSet,
     pub(super) roots: &'b PathSet,

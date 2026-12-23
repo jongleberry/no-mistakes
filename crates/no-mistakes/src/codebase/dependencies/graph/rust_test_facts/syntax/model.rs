@@ -1,4 +1,7 @@
+use super::super::RustUncertaintyKind;
+use super::static_reads::StaticRead;
 use super::{Binding, IncludeDecl};
+use proc_macro2::LineColumn;
 use std::path::PathBuf;
 
 #[derive(Default)]
@@ -11,8 +14,8 @@ pub(crate) struct Parsed {
     pub(crate) has_macro_def: bool,
     pub(crate) has_macro_export: bool,
     pub(crate) unresolved_fixture_read: bool,
-    pub(crate) std_feature_cfg_line: Option<usize>,
-    pub(crate) item_include_line: Option<usize>,
+    pub(crate) std_feature_cfg_at: Option<LineColumn>,
+    pub(crate) item_include_at: Option<LineColumn>,
     pub(crate) unjudgeable_include: bool,
     pub(crate) unjudgeable_test_macro: bool,
     pub(crate) opaque_item: bool,
@@ -24,8 +27,15 @@ pub(crate) struct Parsed {
     pub(crate) inline_modules: Vec<(Vec<String>, String)>,
     pub(crate) types: Vec<(Vec<String>, String)>,
     pub(crate) bindings: Vec<Binding>,
-    pub(crate) macro_names: Vec<(String, usize)>,
-    pub(crate) uncertainties: Vec<super::super::RustUncertainty>,
+    pub(crate) macro_names: Vec<(String, LineColumn)>,
+    pub(crate) uncertainties: Vec<(RustUncertaintyKind, LineColumn)>,
+    pub(crate) static_reads: Vec<StaticRead>,
+    /// Places that could read a file.
+    pub(crate) may_read: Vec<LineColumn>,
+    /// The first string holding a path separator.
+    pub(crate) names_path: Option<LineColumn>,
+    /// A `macro_rules!` here may read a file wherever it expands.
+    pub(crate) reading_macro: bool,
     pub(crate) macro_defs: Vec<String>,
     pub(crate) item_include: bool,
     pub(crate) scope: Vec<String>,
@@ -39,28 +49,25 @@ pub(crate) struct Parsed {
 }
 
 impl Parsed {
-    pub(crate) fn uncertain(&mut self, kind: super::super::RustUncertaintyKind, line: usize) {
-        let uncertainty = super::super::RustUncertainty::at(kind, line);
-        if !self.uncertainties.contains(&uncertainty) {
-            self.uncertainties.push(uncertainty);
-        }
+    pub(crate) fn uncertain(&mut self, kind: RustUncertaintyKind, at: LineColumn) {
+        self.uncertainties.push((kind, at));
     }
 
-    pub(crate) fn record_macro_name(&mut self, name: String, line: usize) {
+    pub(crate) fn record_macro_name(&mut self, name: String, at: LineColumn) {
         if !self
             .macro_names
             .iter()
             .any(|(existing, _)| existing == &name)
         {
-            self.macro_names.push((name, line));
+            self.macro_names.push((name, at));
         }
     }
 
-    pub(crate) fn macro_line(&self, wanted: &str) -> Option<usize> {
+    pub(crate) fn macro_at(&self, wanted: &str) -> Option<LineColumn> {
         self.macro_names
             .iter()
             .find(|(name, _)| name == wanted)
-            .map(|(_, line)| *line)
+            .map(|(_, at)| *at)
     }
 }
 

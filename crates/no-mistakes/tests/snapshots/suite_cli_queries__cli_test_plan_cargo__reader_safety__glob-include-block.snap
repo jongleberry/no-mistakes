@@ -149,7 +149,7 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
   ],
   "warnings": [],
   "fallback_triggered": true,
-  "fallback_reason": "`macros/src/lib.rs` defines a macro at line 5; `tests/indirect.rs` has an unresolved fixture read at line 4; wider selection was retained because a changed file was not an owned Rust source",
+  "fallback_reason": "`macros/src/lib.rs` has an unresolved fixture read at line 6; `tests/indirect.rs` has an unresolved fixture read at line 4",
   "execution_targets": [
     {
       "runner": "cargo",

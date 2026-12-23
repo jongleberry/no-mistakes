@@ -1612,6 +1612,7 @@ dependencies = [
  "proc-macro2",
  "pulldown-cmark",
  "quick-xml 0.42.0",
+ "quote",
  "ra-ap-rustc_lexer",
  "rayon",
  "regex",

@@ -48,12 +48,11 @@ impl WorkspaceDepGraph {
         let mut graph = Self::default();
         let res = WorkspaceResolution::build(raw_manifests);
         graph.workspace_manifests = res.ws_manifests.clone();
-        graph.dependency_overrides |= res.unrepresented_patch_context();
         for (dir, raw) in raw_manifests {
             // Overrides can redirect version-only dependencies to local crates
             // without adding a path edge to the workspace graph.
             graph.dependency_overrides |=
-                raw.get("replace").is_some() || parse::unresolved_patch(raw);
+                raw.get("patch").is_some() || raw.get("replace").is_some();
             if let Some(ws) = raw.get("workspace") {
                 if parse::empty_virtual(raw, ws) {
                     graph

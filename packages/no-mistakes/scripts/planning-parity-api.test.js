@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const { execFile, execFileSync } = require("node:child_process");
 const { cp, mkdtemp, readFile, rm } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
-const { join } = require("node:path");
+const { dirname, join } = require("node:path");
 const { promisify } = require("node:util");
 const test = globalThis.test || require("node:test").test;
 
@@ -267,3 +267,26 @@ test("testsPlan traces scoped pytest fixtures", { skip: !compiled }, async () =>
   ]);
   assert.deepEqual(await selected("studio/conftest.py"), ["studio/test_fixture.py"]);
 });
+
+test(
+  "Node testsPlan matches the Cargo CLI on saved uncertain reads",
+  { skip: !compiled },
+  async () => {
+    const { testsPlan } = require("../index.js");
+    const { camelizeValue } = require("../planning-artifact-inputs");
+    const cli =
+      process.env.NO_MISTAKES_TEST_CLI_PATH ||
+      join(dirname(addonPath), process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
+    const workspace = join(repository, "test-cases/test-plan/cargo-workspace-plan/read-targets");
+    const changedFile = "core/src/price.rs";
+    const report = await testsPlan({
+      root: workspace,
+      framework: "cargo",
+      changedFiles: [changedFile],
+    });
+    const args = ["tests", "plan", "cargo", "--root", workspace, "--changed-file", changedFile];
+    const { stdout } = await execute(cli, [...args, "--format", "json"]);
+    assert.deepEqual(report, camelizeValue(JSON.parse(stdout)));
+    assert.equal(report.fallbackTriggered, true);
+  },
+);

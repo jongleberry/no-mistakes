@@ -11,15 +11,29 @@ pub(super) struct CargoTriggerContext<'a> {
     pub(super) traced: &'a HashSet<String>,
 }
 
+pub(super) mod narrowing;
 mod packages;
 mod reasons;
 pub(super) mod scope;
+pub(super) mod shared;
+mod uncertain;
+
+/// Why a file is classified.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Scan {
+    /// The change names it.
+    Changed,
+    /// It is unchanged and may read any file, so it keeps the wide result.
+    Unbounded,
+    /// It is unchanged and only its own package and dependents run it.
+    Bounded,
+}
 
 pub(super) fn classify_cargo_trigger(
     ctx: &CargoTriggerContext<'_>,
     path: &Path,
     deleted: bool,
-    scan_only: bool,
+    scan: Scan,
     full_suite_reasons: &mut Vec<String>,
     pkg_triggers: &mut BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
 ) {
@@ -31,7 +45,11 @@ pub(super) fn classify_cargo_trigger(
     } = *ctx;
     let rel = relative_path(root, path);
     let name = path.file_name().and_then(|n| n.to_str());
-    let owner = scope::crate_owner(facts, path);
+    let owner = if scan == Scan::Bounded {
+        scope::crate_owner(facts, path)
+    } else {
+        owner_pkg_dir(facts, view, path)
+    };
 
     if ctx.nested_workspace(path, owner.as_deref()) {
         return;
@@ -46,16 +64,10 @@ pub(super) fn classify_cargo_trigger(
         }
         return;
     }
-    if owner
-        .as_deref()
-        .is_some_and(|dir| !ctx.reaches_configured(dir))
-    {
-        return;
-    }
 
     if name == Some("Cargo.toml") {
         if let Some(pkg) = owner {
-            let deps = dependent_crates(ctx, &pkg, false);
+            let deps = facts.workspace_deps.transitive_dependents(&pkg);
             record_pkg_trigger(pkg_triggers, pkg, format!("`{rel}` manifest changed"), deps);
         }
         return;
@@ -71,7 +83,7 @@ pub(super) fn classify_cargo_trigger(
                 .is_some_and(|meta| meta.proc_macro || meta.build_script.as_deref() == Some(path))
     });
     let rebuild_change =
-        !scan_only && (requires_rebuild || facts.macro_export_files.contains(path));
+        scan == Scan::Changed && (requires_rebuild || facts.macro_export_files.contains(path));
     let reason = if rebuild_change {
         Some((
             format!("`{rel}` requires dependent crate rebuild"),
@@ -113,7 +125,11 @@ pub(super) fn classify_cargo_trigger(
     if let Some((pkg_reason, global_reason, self_only)) = reason {
         match owner {
             Some(pkg) => {
-                let list = dependent_crates(ctx, &pkg, self_only);
+                let list = if self_only {
+                    vec![pkg.clone()]
+                } else {
+                    facts.workspace_deps.transitive_dependents(&pkg)
+                };
                 record_pkg_trigger(pkg_triggers, pkg, pkg_reason, list);
             }
             None => full_suite_reasons.push(reasons::unknown_scope_reason(global_reason)),
@@ -121,19 +137,7 @@ pub(super) fn classify_cargo_trigger(
     }
 }
 
-fn dependent_crates(ctx: &CargoTriggerContext<'_>, pkg: &Path, self_only: bool) -> Vec<PathBuf> {
-    if self_only {
-        return vec![pkg.to_path_buf()];
-    }
-    if !ctx.facts.workspace_deps.dependency_overrides {
-        return ctx.facts.workspace_deps.transitive_dependents(pkg);
-    }
-    let mut out: Vec<_> = ctx.view.configured_packages.iter().cloned().collect();
-    out.sort();
-    out
-}
-
-fn record_pkg_trigger(
+pub(super) fn record_pkg_trigger(
     pkg_triggers: &mut BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
     pkg: PathBuf,
     reason: String,

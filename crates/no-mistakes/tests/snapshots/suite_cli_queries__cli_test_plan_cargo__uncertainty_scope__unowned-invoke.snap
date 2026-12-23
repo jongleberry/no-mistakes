@@ -1,5 +1,0 @@
----
-source: crates/no-mistakes/tests/cargo_uncertainty_scope.rs
-expression: reason
----
-`loose/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; no owning Cargo package is known, so the configured Cargo suite is selected

@@ -1,6 +1,6 @@
 use super::workspace_deps::parse::{
-    dep_entries, dep_entries_in, find_workspace_root, is_excluded, local_patches, parse_ws_dep,
-    resolve_dep_dirs, Patches, WorkspaceDep,
+    dep_entries_in, find_workspace_root, local_patches, parse_ws_dep, resolve_dep_dirs, Patches,
+    WorkspaceDep,
 };
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
@@ -31,7 +31,6 @@ pub(in super::super) struct WorkspaceResolution {
     pub(in super::super) ws_deps: FxHashMap<PathBuf, FxHashMap<String, WorkspaceDep>>,
     pub(in super::super) patches: FxHashMap<PathBuf, Patches>,
     pub(in super::super) name_to_dir: FxHashMap<String, Vec<PathBuf>>,
-    patch_context_unrepresented: bool,
 }
 
 impl WorkspaceResolution {
@@ -72,41 +71,13 @@ impl WorkspaceResolution {
         for dirs in name_to_dir.values_mut() {
             dirs.sort();
         }
-        let patch_context_unrepresented = patches.iter().any(|(root, patch_map)| {
-            patch_map.values().flatten().any(|target| {
-                let inside =
-                    target.strip_prefix(root).is_ok() && !is_excluded(root, target, &ws_excludes);
-                if inside {
-                    return false;
-                }
-                let Some(raw) = raw_manifests.get(target) else {
-                    return true;
-                };
-                dep_entries(raw).into_iter().any(|(alias, spec)| {
-                    let dep = parse_ws_dep(target, spec);
-                    if dep.path.is_some() {
-                        return false;
-                    }
-                    if spec.get("workspace").and_then(toml::Value::as_bool) == Some(true) {
-                        return true;
-                    }
-                    let name = dep.package.as_deref().unwrap_or(alias);
-                    patch_map.contains_key(name)
-                })
-            })
-        });
         Self {
             ws_manifests,
             ws_excludes,
             ws_deps,
             patches,
             name_to_dir,
-            patch_context_unrepresented,
         }
-    }
-
-    pub(in super::super) fn unrepresented_patch_context(&self) -> bool {
-        self.patch_context_unrepresented
     }
 
     pub(in super::super) fn resolve_section_aliases(

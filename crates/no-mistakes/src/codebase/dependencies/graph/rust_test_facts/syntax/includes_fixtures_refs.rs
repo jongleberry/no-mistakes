@@ -12,11 +12,11 @@ pub(in super::super::super) struct IncludeDecl {
     pub(in super::super::super) line: usize,
 }
 
-fn unresolved_read(parsed: &mut Parsed, line: usize) {
+fn unresolved_read(parsed: &mut Parsed, at: proc_macro2::LineColumn) {
     parsed.unresolved_fixture_read = true;
     parsed.uncertain(
         super::super::super::RustUncertaintyKind::UnresolvedFixtureRead,
-        line,
+        at,
     );
 }
 
@@ -30,7 +30,7 @@ pub(in super::super) fn record_method_chain(
     parsed: &mut Parsed,
     call: &syn::ExprMethodCall,
 ) -> bool {
-    let line = call.span().start().line;
+    let at = call.span().start();
     if call.method != "join" || call.args.len() != 1 {
         return false;
     }
@@ -40,7 +40,7 @@ pub(in super::super) fn record_method_chain(
     let base_call = match receiver {
         Expr::Call(base) if path_constructor(&base.func) && base.args.len() == 1 => base,
         _ => {
-            unresolved_read(parsed, line);
+            unresolved_read(parsed, at);
             return false;
         }
     };
@@ -48,13 +48,13 @@ pub(in super::super) fn record_method_chain(
     let manifest = is_manifest_env(root);
     if !manifest {
         let Some(base) = expr_lit_str(root) else {
-            unresolved_read(parsed, line);
+            unresolved_read(parsed, at);
             return false;
         };
         let path = super::portable_fixture_path(&base);
         let name = path.trim_start_matches("../");
         if !matches!(name, "fixtures" | "test-cases") && strip_dotdot_fixture(name).is_none() {
-            unresolved_read(parsed, line);
+            unresolved_read(parsed, at);
             return false;
         }
         args.push(root);
@@ -69,14 +69,14 @@ pub(in super::super) fn record_method_chain(
         .collect::<Option<Vec<_>>>()
     {
         if manifest {
-            push_manifest_fixture_ref(parsed, &parts, line);
+            push_manifest_fixture_ref(parsed, &parts, at);
         } else {
             record_literal(parsed, &super::portable_fixture_path(&parts.join("/")));
         }
     } else {
         // A computed component can replace or escape even a known prefix.
         // Keep prefix edges for explanations, never as proof of completeness.
-        unresolved_read(parsed, line);
+        unresolved_read(parsed, at);
         let prefix = args
             .iter()
             .map_while(|arg| expr_lit_str(arg))
@@ -119,7 +119,7 @@ fn join_chain(call: &syn::ExprMethodCall) -> (&Expr, Vec<&Expr>) {
     }
 }
 
-fn push_manifest_fixture_ref(parsed: &mut Parsed, parts: &[String], line: usize) {
+fn push_manifest_fixture_ref(parsed: &mut Parsed, parts: &[String], at: proc_macro2::LineColumn) {
     let combined = super::portable_fixture_path(&parts.join("/"));
     let stripped = combined.trim_start_matches("./");
     if let Some(repo_rel) = strip_dotdot_fixture(stripped) {
@@ -132,12 +132,12 @@ fn push_manifest_fixture_ref(parsed: &mut Parsed, parts: &[String], line: usize)
     {
         parsed.fixture_refs.push(format!("manifest:{stripped}"));
     } else {
-        unresolved_read(parsed, line);
+        unresolved_read(parsed, at);
     }
 }
 
 pub(in super::super) fn record_helper_call(parsed: &mut Parsed, call: &syn::ExprCall) {
-    let line = call.span().start().line;
+    let at = call.span().start();
     let Expr::Path(path) = &*call.func else {
         return;
     };
@@ -161,10 +161,10 @@ pub(in super::super) fn record_helper_call(parsed: &mut Parsed, call: &syn::Expr
             if matches!(name, "fixtures" | "test-cases") {
                 parsed.fixture_refs.push(format!("repo:{name}"));
             } else if strip_dotdot_fixture(name).is_none() {
-                unresolved_read(parsed, line);
+                unresolved_read(parsed, at);
             }
         } else if !matches!(arg, Expr::MethodCall(method) if method.method == "join") {
-            unresolved_read(parsed, line);
+            unresolved_read(parsed, at);
         }
     }
     match segs.as_slice() {
@@ -174,7 +174,7 @@ pub(in super::super) fn record_helper_call(parsed: &mut Parsed, call: &syn::Expr
                     .fixture_refs
                     .push(format!("repo:test-cases/codebase-analysis/{name}/fixture"));
             } else {
-                unresolved_read(parsed, line);
+                unresolved_read(parsed, at);
             }
         }
         [.., m, f] if m == "saved_fixture" && f == "materialize" && call.args.len() == 2 => {
@@ -185,7 +185,7 @@ pub(in super::super) fn record_helper_call(parsed: &mut Parsed, call: &syn::Expr
                     .fixture_refs
                     .push(format!("repo:fixtures/{cat}/{name}"));
             } else {
-                unresolved_read(parsed, line);
+                unresolved_read(parsed, at);
             }
         }
         _ => {}

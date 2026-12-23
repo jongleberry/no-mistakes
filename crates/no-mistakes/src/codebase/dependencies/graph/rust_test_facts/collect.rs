@@ -18,9 +18,8 @@ pub(crate) fn collect(
 ) -> (RustTestFacts, Vec<Edge>) {
     let mut facts = RustTestFacts::default();
     let mut prep = manifest_files::prepare(root, files, sources, plan_mode, &mut facts);
-    let (parsed, unowned) = owners::owned_files(
+    let (parsed, shared) = owners::owned_files(
         owners::OwnershipInput {
-            root,
             files,
             inventory: &prep.rust_inventory,
             roots: &prep.roots,
@@ -32,17 +31,9 @@ pub(crate) fn collect(
         sources,
         plan_mode,
     );
-    for (file, scan) in unowned.files {
-        if let Some(scan) = scan {
-            uncertainty::record_uncertain_scan(&mut facts, &file, &scan, None);
-        } else {
-            facts.failed.insert(file.clone());
-            uncertainty::record_parse_failure(
-                &mut facts,
-                &file,
-                sources.rust_parse_error_line(&file),
-            );
-        }
+    for (file, scan) in &shared {
+        let line = scan.is_none().then(|| sources.rust_parse_error_line(file));
+        uncertainty::record_shared_scan(&mut facts, file, scan.as_ref(), line.flatten());
     }
     let inventory: PathSet = parsed.iter().map(|(file, _, _)| (*file).clone()).collect();
     let mut test_roots = facts.explicit_tests.clone();
@@ -86,11 +77,9 @@ pub(crate) fn collect(
     for (file, _, parsed) in &parsed {
         let Some(parsed) = parsed else {
             facts.failed.insert((*file).clone());
-            uncertainty::record_parse_failure(
-                &mut facts,
-                file,
-                sources.rust_parse_error_line(file),
-            );
+            let failure = uncertainty::parse_failure(sources.rust_parse_error_line(file));
+            facts.uncertainties.insert((*file).clone(), vec![failure]);
+            facts.reading_macro_files.insert((*file).clone());
             continue;
         };
         if modules.test_module(file, parsed) {

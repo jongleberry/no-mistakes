@@ -13,7 +13,7 @@ pub(super) struct PreparedManifests {
     pub(super) rust_inventory: PathSet,
 }
 
-pub(super) fn fixture_directory<'a>(root: &Path, path: &'a Path) -> Option<&'a Path> {
+fn fixture_directory<'a>(root: &Path, path: &'a Path) -> Option<&'a Path> {
     let directory = path.strip_prefix(root).ok()?.parent()?;
     let top = directory.components().next()?.as_os_str();
     (top == "fixtures" || top == "test-cases").then_some(directory)
@@ -185,8 +185,8 @@ pub(super) fn prepare(
 impl PreparedManifests {
     pub(super) fn dependencies(&self, root: &Path, sources: &SourceStore) -> WorkspaceDepGraph {
         let mut graph = WorkspaceDepGraph::collect(&self.raw, &self.crates, &self.rust_inventory);
-        let external = super::cargo_config::overrides(root, self.raw.keys(), sources);
-        graph.dependency_overrides |= external;
+        graph.dependency_overrides |=
+            super::cargo_config::overrides(root, self.raw.keys(), sources);
         graph
     }
 }

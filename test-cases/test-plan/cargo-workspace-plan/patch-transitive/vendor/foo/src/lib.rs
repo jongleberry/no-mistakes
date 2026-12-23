@@ -1,3 +1,3 @@
 pub fn go() {
-    bar::read()
+    mid::go()
 }

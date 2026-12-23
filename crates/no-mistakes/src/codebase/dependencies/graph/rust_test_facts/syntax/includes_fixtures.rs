@@ -33,15 +33,15 @@ pub(super) fn check_item_include(parsed: &mut Parsed) {
     {
         parsed.opaque_item = true;
         parsed.unjudgeable_test_macro = true;
-        if let Some(line) = parsed.item_include_line {
-            parsed.uncertain(RustUncertaintyKind::UnjudgeableTestMacro, line);
+        if let Some(at) = parsed.item_include_at {
+            parsed.uncertain(RustUncertaintyKind::UnjudgeableTestMacro, at);
         }
     }
 }
 
 // syn leaves macro_rules! bodies as token trees. An include in a nested
 // expansion reads relative to the invocation, not necessarily this file.
-fn contains_include(tokens: proc_macro2::TokenStream) -> Option<usize> {
+fn contains_include(tokens: proc_macro2::TokenStream) -> Option<proc_macro2::LineColumn> {
     use proc_macro2::TokenTree;
     use syn::ext::IdentExt;
     tokens.into_iter().find_map(|token| match token {
@@ -52,20 +52,20 @@ fn contains_include(tokens: proc_macro2::TokenStream) -> Option<usize> {
                 "include" | "include_str" | "include_bytes"
             ) =>
         {
-            Some(name.span().start().line)
+            Some(name.span().start())
         }
         _ => None,
     })
 }
 
 pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
-    let line = item.mac.span().start().line;
+    let at = item.mac.span().start();
     if item.ident.is_some() && item.mac.path.is_ident("macro_rules") {
         parsed.has_macro_def = true;
-        parsed.uncertain(RustUncertaintyKind::MacroDefinition, line);
-        if let Some(include_line) = contains_include(item.mac.tokens.clone()) {
+        parsed.uncertain(RustUncertaintyKind::MacroDefinition, at);
+        if let Some(include_at) = contains_include(item.mac.tokens.clone()) {
             parsed.unresolved_fixture_read = true;
-            parsed.uncertain(RustUncertaintyKind::UnresolvedFixtureRead, include_line);
+            parsed.uncertain(RustUncertaintyKind::UnresolvedFixtureRead, include_at);
         }
         if item.attrs.iter().any(|a| a.path().is_ident("macro_export")) {
             parsed.has_macro_export = true;
@@ -75,7 +75,7 @@ pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
     if standard_name(&item.mac).is_some_and(|name| name == "include") {
         if item.mac.path.is_ident("include") {
             parsed.item_include = true;
-            parsed.item_include_line.get_or_insert(line);
+            parsed.item_include_at.get_or_insert(at);
         }
         record_include(parsed, &item.mac);
         if !could_shadow_include(parsed, &item.mac) {
@@ -86,11 +86,11 @@ pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
     // Recognizing a macro name does not establish what its expansion reads.
     parsed.opaque_item = true;
     parsed.unjudgeable_test_macro = true;
-    parsed.uncertain(RustUncertaintyKind::UnjudgeableTestMacro, line);
+    parsed.uncertain(RustUncertaintyKind::UnjudgeableTestMacro, at);
 }
 
 pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
-    let line = mac.span().start().line;
+    let at = mac.span().start();
     let last = standard_name(mac).map(ToString::to_string);
     let shadowed = could_shadow_include(parsed, mac);
     if shadowed
@@ -101,8 +101,8 @@ pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
     {
         parsed.unjudgeable_test_macro = true;
         parsed.unresolved_fixture_read = true;
-        parsed.uncertain(RustUncertaintyKind::UnresolvedFixtureRead, line);
-        parsed.uncertain(RustUncertaintyKind::UnjudgeableTestMacro, line);
+        parsed.uncertain(RustUncertaintyKind::UnresolvedFixtureRead, at);
+        parsed.uncertain(RustUncertaintyKind::UnjudgeableTestMacro, at);
     }
     match last.as_deref() {
         Some("include") => record_include(parsed, mac),
@@ -119,7 +119,7 @@ pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro) {
                     .push(format!("{certainty}{prefix}{path}"));
             } else {
                 parsed.unresolved_fixture_read = true;
-                parsed.uncertain(RustUncertaintyKind::UnresolvedFixtureRead, line);
+                parsed.uncertain(RustUncertaintyKind::UnresolvedFixtureRead, at);
             }
         }
         _ => {}
@@ -144,9 +144,6 @@ fn record_include(parsed: &mut Parsed, mac: &Macro) {
         });
     } else {
         parsed.unjudgeable_include = true;
-        parsed.uncertain(
-            RustUncertaintyKind::UnjudgeableInclude,
-            mac.span().start().line,
-        );
+        parsed.uncertain(RustUncertaintyKind::UnjudgeableInclude, mac.span().start());
     }
 }

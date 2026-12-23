@@ -90,22 +90,6 @@ pub(in super::super::super) fn dep_entries_in<'a>(
 
 pub(in super::super::super) type Patches = FxHashMap<String, Vec<PathBuf>>;
 
-// Only path patches are represented as local dependency edges. Any other
-// patch spelling can hide a dependency rewrite Cargo performs later.
-pub(in super::super::super) fn unresolved_patch(raw: &toml::Value) -> bool {
-    raw.get("patch")
-        .and_then(toml::Value::as_table)
-        .into_iter()
-        .flat_map(toml::map::Map::values)
-        .any(|source| {
-            source.as_table().is_none_or(|entries| {
-                entries
-                    .values()
-                    .any(|spec| spec.get("path").and_then(toml::Value::as_str).is_none())
-            })
-        })
-}
-
 // Cargo selects a compatible version and source at resolution time. Keep every
 // local candidate for reverse reachability when we cannot make that choice.
 pub(in super::super::super) fn local_patches(root: &Path, raw: &toml::Value) -> Patches {

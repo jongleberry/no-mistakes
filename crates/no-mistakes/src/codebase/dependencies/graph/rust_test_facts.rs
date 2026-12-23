@@ -24,12 +24,12 @@ pub use manifests::workspace_deps::{RustManifestTarget, RustPackageMeta, Workspa
 use manifests::Package;
 pub(crate) use target_roots::{cargo_target_roots, CargoTargetRoots};
 pub use test_modules::RustTestModuleTarget;
-pub use uncertainty::{RustUncertainty, RustUncertaintyKind};
+pub use uncertainty::{RustUncertainty, RustUncertaintyKind, RustUncertaintyReach};
 
 #[derive(Default)]
 pub struct RustTestFacts {
     crates: FxHashMap<PathBuf, Package>,
-    target_owners: FxHashMap<PathBuf, Option<PathBuf>>,
+    target_owners: FxHashMap<PathBuf, Vec<PathBuf>>,
     explicit_tests: PathSet,
     test_only_modules: PathSet,
     test_helpers: PathSet,
@@ -43,7 +43,14 @@ pub struct RustTestFacts {
     pub unresolved_fixture_readers: std::collections::BTreeSet<PathBuf>,
     pub unjudgeable_include_files: PathSet,
     pub unjudgeable_test_macro_files: PathSet,
+    /// Uncertain constructs in files that one package owns.
     pub uncertainties: FxHashMap<PathBuf, Vec<RustUncertainty>>,
+    /// The same for files that several packages compile.
+    pub shared_uncertainties: FxHashMap<PathBuf, Vec<RustUncertainty>>,
+    /// Statically written reads: the files read and the line of each read.
+    pub static_reads: FxHashMap<PathBuf, Vec<(PathBuf, usize)>>,
+    /// Files whose macros may read a file wherever they expand.
+    pub reading_macro_files: std::collections::BTreeSet<PathBuf>,
     pub computed_fixture_readers: FxHashMap<PathBuf, PathSet>,
     pub harness_containers: PathSet,
     pub test_module_targets: FxHashMap<PathBuf, Vec<RustTestModuleTarget>>,
@@ -59,6 +66,10 @@ pub(crate) struct InlineTest {
 impl RustTestFacts {
     pub fn owner<'a>(&'a self, path: &'a Path) -> Option<&'a Path> {
         owners::find_owner(path, &self.target_owners, &self.crates)
+    }
+    /// Every package known to compile a file that has no single owner.
+    pub(crate) fn shared_owners(&self, path: &Path) -> &[PathBuf] {
+        self.target_owners.get(path).map_or(&[], Vec::as_slice)
     }
     pub(crate) fn explicit_test(&self, path: &Path) -> bool {
         self.explicit_tests.contains(path)

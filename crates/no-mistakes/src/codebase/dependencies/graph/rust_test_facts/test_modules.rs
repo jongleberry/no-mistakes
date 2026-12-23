@@ -65,7 +65,7 @@ pub(super) fn populate(
         return;
     }
     collect_test_module_targets(facts, packages, modules);
-    record_file_flags(facts, modules);
+    record_file_flags(facts, packages, modules, (root, files));
     facts.computed_fixture_readers = fixtures::emit_special_rust_edges(
         &facts.harness_containers,
         modules,

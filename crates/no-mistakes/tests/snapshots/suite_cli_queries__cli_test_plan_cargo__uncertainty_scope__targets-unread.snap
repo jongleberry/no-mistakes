@@ -1,0 +1,52 @@
+---
+source: crates/no-mistakes/tests/cargo_uncertainty_scope.rs
+expression: "selection(\"read-targets\", file)"
+---
+{
+  "files": [
+    "core/tests/core.rs",
+    "wide/alias/tests/t.rs",
+    "wide/argument/tests/t.rs",
+    "wide/attribute/tests/t.rs",
+    "wide/computed/tests/t.rs",
+    "wide/consumer/tests/t.rs",
+    "wide/custom/tests/t.rs",
+    "wide/directory/tests/t.rs",
+    "wide/exists/tests/t.rs",
+    "wide/generated/tests/t.rs",
+    "wide/glob/tests/t.rs",
+    "wide/leaving/tests/t.rs",
+    "wide/manifest_dir/tests/t.rs",
+    "wide/missing/tests/t.rs",
+    "wide/nested/tests/t.rs",
+    "wide/options/tests/t.rs",
+    "wide/process/tests/t.rs",
+    "wide/shadowed/tests/t.rs",
+    "wide/stored/tests/t.rs",
+    "wide/symlink/tests/t.rs",
+    "wide/typed/tests/t.rs"
+  ],
+  "reasons": [
+    "`wide/alias/tests/t.rs` may read a file Cargo cannot resolve at line 7",
+    "`wide/argument/tests/t.rs` may read a file Cargo cannot resolve at line 3",
+    "`wide/attribute/tests/t.rs` may read a file Cargo cannot resolve at line 2",
+    "`wide/computed/tests/t.rs` has an unresolved fixture read at line 5",
+    "`wide/consumer/tests/t.rs` contains a macro invocation Cargo cannot judge statically at line 3",
+    "`wide/custom/tests/t.rs` has an unresolved fixture read at line 7",
+    "`wide/directory/tests/t.rs` has an unresolved fixture read at line 3",
+    "`wide/exists/tests/t.rs` has an unresolved fixture read at line 5",
+    "`wide/generated/tests/t.rs` has an include Cargo cannot resolve at line 1",
+    "`wide/glob/tests/t.rs` has an unresolved fixture read at line 6",
+    "`wide/leaving/tests/t.rs` may read a file Cargo cannot resolve at line 3",
+    "`wide/manifest_dir/tests/t.rs` may read a file Cargo cannot resolve at line 3",
+    "`wide/missing/tests/t.rs` has an unresolved fixture read at line 3",
+    "`wide/nested/tests/t.rs` may read a file Cargo cannot resolve at line 3",
+    "`wide/options/tests/t.rs` may read a file Cargo cannot resolve at line 5",
+    "`wide/process/tests/t.rs` may read a file Cargo cannot resolve at line 4",
+    "`wide/shadowed/tests/t.rs` has an unresolved fixture read at line 9",
+    "`wide/stored/tests/t.rs` has an unresolved fixture read at line 4",
+    "`wide/symlink/tests/t.rs` has an unresolved fixture read at line 3",
+    "`wide/typed/tests/t.rs` may read a file Cargo cannot resolve at line 1",
+    "wider selection was retained because a macro in `macros/src/lib.rs` may read a file"
+  ]
+}

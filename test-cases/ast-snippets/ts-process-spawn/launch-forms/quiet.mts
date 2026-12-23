@@ -1,0 +1,46 @@
+import { exec, execFile, spawn, spawnSync } from "node:child_process";
+
+declare const args: string[];
+declare const flags: string[];
+declare const code: string;
+declare const script: string;
+declare const cmd: string;
+declare const dir: string;
+declare const bunExe: () => string;
+
+spawn("git", ["add", "s/q-git.mjs"]);
+spawn("node", ["-e", code]);
+spawn("node", ["-e", "s/q-eval.mjs"]);
+spawn("node", ["-p", "s/q-print.mjs"]);
+spawn("node", ["--eval=1", "s/q-eval-attached.mjs"]);
+spawn("tsx", ["--print", "s/q-tsx-print.mjs"]);
+spawn("node", [script, "s/q-dynamic.mjs"]);
+spawn("node", args);
+spawn(cmd, ["s/q-command.mjs"]);
+spawn("node", [...flags, "s/q-spread.mjs"]);
+execFile("node", [...flags, "s/q-exec-file-spread.mjs"]);
+spawnSync("node", [`${dir}s/q-template.mjs`]);
+spawn("node", ["run", "s/q-node-run.mjs"]);
+spawn("bun", ["run", "build"]);
+spawn("deno", ["s/q-deno.mjs"]);
+spawn("playwright", ["s/q-playwright.mjs"]);
+spawn("bash", ["-c", "s/q-inline.sh"]);
+spawn("sh", ["-lc", "s/q-cluster.sh"]);
+spawn("eslint", ["s/q-eslint.mjs"]);
+spawn("npx", ["electron", "s/q-electron.mjs"]);
+spawn("node", ["s/does-not-exist.mjs"]);
+spawn("node", ["--env-file", "s/q-env-file.mjs"]);
+exec("node --env-file s/q-env-exec.mjs");
+exec("node --title s/q-title.mjs");
+exec("node -e s/q-exec-eval.mjs");
+exec("node --eval=1 s/q-exec-eval-attached.mjs");
+
+Bun.spawn(["git", "add", "s/q-bun-git.mjs"]);
+Bun.spawn(["eslint", "s/q-bun-eslint.mjs"]);
+Bun.spawn(["prettier", "s/q-bun-prettier.mjs"]);
+Bun.spawn(["rm", "s/q-bun-rm.mjs"]);
+Bun.spawn(["bun", script, "s/q-bun-dynamic.mjs"]);
+Bun.spawn([bunExe(), script, "s/q-bun-exe-dynamic.mjs"]);
+Bun.spawn(["node", "-e", "s/q-bun-eval.mjs"]);
+Bun.spawn(["node", "run", "s/q-bun-node-run.mjs"]);
+Bun.spawn(["bun", "run", "build"]);

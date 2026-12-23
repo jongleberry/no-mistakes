@@ -1,0 +1,22 @@
+declare const bunExe: () => string;
+declare const flags: string[];
+declare const dir: string;
+
+Bun.spawn(["bunx", "tsx", "s/b-bunx.mjs"]);
+Bun.spawn(["pnpm", "tsx", "s/b-pnpm.mjs"]);
+Bun.spawn(["yarn", "tsx", "s/b-yarn.mjs"]);
+Bun.spawn(["ts-node", "s/b-ts-node.mjs"]);
+Bun.spawn(["bash", "s/b-deploy.sh"]);
+Bun.spawn(["deno", "run", "s/b-deno.mjs"]);
+Bun.spawn([bunExe(), "s/b-bun-exe.mjs"]);
+Bun.spawn([bunExe(), "test", "--timeout", "5000", "s/b-exe.test.mjs"]);
+Bun.spawn(["node", ...flags, "s/b-after-spread.mjs"]);
+Bun.spawn(["bun", "run", "s/b-bun-run.mjs"]);
+Bun.spawn(["tsx", "watch", "s/b-tsx-watch.mjs"]);
+Bun.spawn(["bun", "test", "s/b-bun.test.mjs"]);
+Bun.spawn(["node", "--check", "s/b-checked.mjs"]);
+Bun.spawn([process.execPath, "s/b-exec-path.mjs"]);
+Bun.spawn(["bash", "-c", "s/b-inline-path.sh"]);
+Bun.spawn(["node", `${dir}s/b-template.mjs`]);
+Bun.spawnSync({ cmd: ["bun", "--preload", "./s/b-preload.mjs", "s/b-main.mjs"] });
+Bun.spawn(["s/b-direct.sh", "s/q-argument.mjs"]);

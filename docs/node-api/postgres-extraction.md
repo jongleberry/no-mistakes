@@ -125,7 +125,11 @@ Text with several statements is `write` if any writes, `read` only if all are
 reads, and otherwise `unknown`. Incomplete text that ends with `;` can be
 followed by another statement, so it is not `read`.
 
-A CTE list is unresolved when a placeholder stands where a CTE, its name or\n`AS` belongs. A placeholder inside a body that starts with `SELECT`, `TABLE` or\n`VALUES`, such as a bound value, does not change the answer.\n\nA `SELECT` with an unresolved tail is `read`. An `INTO`, or a further statement,
+A CTE list is unresolved when a placeholder stands where a CTE, its name or
+`AS` belongs. A placeholder inside a body that starts with `SELECT`, `TABLE` or
+`VALUES`, such as a bound value, does not change the answer.
+
+A `SELECT` with an unresolved tail is `read`. An `INTO`, or a further statement,
 inside the unresolved part cannot be seen. The classification is about syntax:
 a function called by a `SELECT` can still write.
 

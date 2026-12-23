@@ -20,7 +20,7 @@ pub(super) struct Traces {
     changed: bool,
 }
 
-impl<'a> Bindings<'_, 'a> {
+impl Bindings<'_, '_> {
     /// The origin of `symbol`, which `trace` reads from what it is bound to.
     pub(super) fn traced(
         &mut self,

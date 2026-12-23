@@ -7,7 +7,7 @@ use oxc_ast::ast::{
     Argument, ArrayExpressionElement, BindingIdentifier, ChainElement, ConditionalExpression,
     Expression, LogicalExpression, ObjectExpression, ObjectPropertyKind,
 };
-use oxc_syntax::operator::LogicalOperator;
+use oxc_syntax::operator::{BinaryOperator, LogicalOperator};
 
 fn intact_first(keys: impl Iterator<Item = ReturnCursor>) -> Option<ReturnCursor> {
     keys.min_by_key(|key| key.possibly_stripped)
@@ -49,6 +49,9 @@ impl FlowIndex {
             Expression::LogicalExpression(expr) => self.carried_logical(expr, input),
             Expression::ConditionalExpression(expr) => self.carried_conditional(expr, input),
             Expression::TemplateLiteral(template) => self.carried_inputs(&template.expressions),
+            Expression::BinaryExpression(expr) if expr.operator == BinaryOperator::Addition => {
+                self.carried_inputs([&expr.left, &expr.right])
+            }
             Expression::CallExpression(call) => self.carried_call(&call.callee, &call.arguments),
             Expression::NewExpression(new) => self.carried_call(&new.callee, &new.arguments),
             Expression::ChainExpression(chain) => match &chain.expression {

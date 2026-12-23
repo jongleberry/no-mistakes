@@ -92,6 +92,11 @@ export async function templateLiteral() {
   return { items: res.Items, cursor: `v1.${encode(res.LastEvaluatedKey)}` };
 }
 
+export async function concatenated() {
+  const res = await client.send(query);
+  return { items: res.Items, cursor: "v1." + encode(res.LastEvaluatedKey) };
+}
+
 export async function awaitedCall(seal) {
   const res = await client.send(query);
   return { items: res.Items, cursor: (await seal(res.LastEvaluatedKey)) as string };

@@ -127,7 +127,7 @@ impl Reading {
         let text = match syn::Lit::new(literal.clone()) {
             syn::Lit::Str(text) => text.value(),
             syn::Lit::ByteStr(bytes) => String::from_utf8_lossy(&bytes.value()).into(),
-            syn::Lit::CStr(text) => text.value().to_string_lossy().into(),
+            syn::Lit::CStr(text) => String::from_utf8_lossy(text.value().to_bytes()).into(),
             _ => return,
         };
         let at = literal.span().start();

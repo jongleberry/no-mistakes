@@ -6,6 +6,7 @@ use std::path::Path;
 pub(crate) struct ExceptionAudit {
     pub(crate) audit: AllowAudit,
     selectors: Vec<String>,
+    files: Vec<String>,
     universe: Option<std::sync::Arc<Vec<std::path::PathBuf>>>,
     checked: dashmap::DashSet<std::path::PathBuf>,
 }
@@ -25,9 +26,33 @@ impl ExceptionAudit {
         Self {
             audit,
             selectors: selectors.to_vec(),
+            files: Vec::new(),
             universe,
             checked: dashmap::DashSet::new(),
         }
+    }
+
+    /// Entries that name a file are also stale when that file is proven missing.
+    pub(crate) fn new_files(
+        root: &Path,
+        config: &NoMistakesConfig,
+        rule: &RuleDef,
+        sources: &SourceStore,
+        option: &str,
+        entries: impl IntoIterator<Item = (String, String)>,
+    ) -> Self {
+        let (selectors, files): (Vec<_>, Vec<_>) = entries.into_iter().unzip();
+        let count = selectors.len();
+        Self {
+            audit: AllowAudit::new_files(root, config, rule, Some(sources), option, count),
+            files,
+            ..Self::new(root, config, rule, sources, option, &selectors)
+        }
+    }
+
+    pub(crate) fn in_baseline(mut self, root: &Path, file: &str, sources: &SourceStore) -> Self {
+        self.audit = self.audit.in_baseline(root, file, sources);
+        self
     }
 
     pub(crate) fn checked(&self, path: &Path) {
@@ -100,7 +125,7 @@ impl ExceptionAudit {
             .chain(omitted)
             .filter(|path| domain(path) && in_scope(path))
             .collect();
-        Ok(self.audit.finish(
+        Ok(self.audit.finish_files(
             |index| {
                 let mut matched = false;
                 for path in &candidates {
@@ -113,6 +138,7 @@ impl ExceptionAudit {
                 }
                 matched
             },
+            |index| self.files.get(index).cloned().unwrap_or_default(),
             |index| self.selectors[index].clone(),
         ))
     }

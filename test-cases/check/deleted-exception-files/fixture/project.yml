@@ -1,0 +1,43 @@
+version: 2
+reportUnusedAllowEntries: report
+tests:
+  vitest: { configs: [vitest.config.ts] }
+  playwright: { configs: [playwright.config.ts] }
+projects:
+  app: { root: packages/app }
+rules:
+  - rule: complexity
+    projects: [app]
+    options:
+      max: 3
+      fileMax: 3
+      baselineFile: complexity.json
+      exceptions:
+        - { file: src/gone.ts, symbol: format, max: 9, reason: vendored }
+  - rule: crap
+    projects: [app]
+    options:
+      max: 3
+      lcovFiles: [coverage/lcov.info]
+      baselineFile: crap.json
+      exceptions:
+        - { file: src/gone.ts, symbol: format, max: 9, reason: vendored }
+  - rule: duplication
+    projects: [app]
+    options:
+      minLines: 5
+      minTokens: 40
+      baselineFile: duplication.json
+  - rule: test-no-retries
+    projects: [app]
+    options:
+      allowlist:
+        - { path: tests/flaky.test.ts, reason: vendor sandbox }
+        - { path: tests/checkout.test.ts, reason: vendor sandbox }
+        - { path: "tests/old-*.test.ts", reason: vendor sandbox }
+  - rule: playwright-no-serial
+    projects: [app]
+    options:
+      allowlist:
+        - { path: e2e/checkout.spec.ts, reason: shared account }
+        - { path: e2e/login.spec.ts, reason: shared account }

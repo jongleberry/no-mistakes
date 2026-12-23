@@ -19,12 +19,22 @@ impl MissingFiles {
         rule: &RuleDef,
         sources: Option<&SourceStore>,
     ) -> Option<Self> {
-        if config.missing_allow_audit_scope_incomplete
-            || config.effective_unused_allow_policy(rule) == DisableDirectivePolicy::Ignore
-        {
+        if config.effective_unused_allow_policy(rule) == DisableDirectivePolicy::Ignore {
             return None;
         }
-        let sources = sources.filter(|sources| sources.inventory_is_complete())?;
+        Self::complete(root, config, rule, sources?)
+    }
+
+    /// The proof itself, for stale rows that no `reportUnusedAllowEntries` policy governs.
+    pub(crate) fn complete(
+        root: &Path,
+        config: &NoMistakesConfig,
+        rule: &RuleDef,
+        sources: &SourceStore,
+    ) -> Option<Self> {
+        if config.missing_allow_audit_scope_incomplete || !sources.inventory_is_complete() {
+            return None;
+        }
         let mut inferred = sources.inferred_roots_for_projects(
             root,
             rule.projects

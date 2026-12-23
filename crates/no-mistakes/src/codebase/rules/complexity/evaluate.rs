@@ -6,9 +6,11 @@ use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::{bail, Result};
+mod deleted;
 mod rust_input;
+use deleted::deleted_rows;
 use no_mistakes_rule_kernel::baseline::{read_baseline_with, BaselineIndex, InvalidBaseline};
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::file_diagnostics::{sorted, AnalysisDiagnostics};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::source_access::{read_failure, unanalyzable_source};
 use no_mistakes_rules_quality::complexity::{
@@ -46,12 +48,13 @@ pub fn diagnostics_prepared(
         sources,
         session,
         defer_suppression,
-        |app| check_application(&normalized_root, app, facts, sources),
+        |app| check_application(&normalized_root, config, app, facts, sources),
     )
 }
 
-pub(super) fn check_application(
+fn check_application(
     root: &Path,
+    config: &NoMistakesConfig,
     app: Application<'_>,
     facts: Option<&CheckFactMap>,
     sources: &SourceStore,
@@ -95,16 +98,19 @@ pub(super) fn check_application(
         app.filter
             .is_match(&crate::config::resolve(root, Path::new(rel)))
     };
-    Ok(evaluate(EvaluateRequest {
+    let mut output = evaluate(EvaluateRequest {
         files: &inputs,
         options: &app.options,
         baseline: &baseline,
         file_totals: baseline_doc.as_ref().map(|doc| &doc.totals),
         baseline_file: app.options.baseline_file.as_deref(),
         unanalyzable_policy: app.unanalyzable,
-        custom_message: app.message,
+        custom_message: app.rule.message.as_deref(),
         in_scope: &in_scope,
-    }))
+    });
+    let deleted = deleted_rows(root, config, &app, sources, baseline_doc.as_ref());
+    output.findings.extend(deleted);
+    Ok(sorted(output))
 }
 
 pub(in crate::codebase::rules) fn collect_inputs(

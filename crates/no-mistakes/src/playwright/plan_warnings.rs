@@ -109,7 +109,7 @@ pub fn push_edge_warning(
 }
 
 /// Surface only resource diagnostics that belong to a changed file or an
-/// already-selected graph path. Dynamic calls deliberately have no graph edge,
+/// already-selected graph path. Unresolved calls deliberately have no graph edge,
 /// so they are warnings rather than a fallback signal.
 pub fn push_resource_diagnostics(
     graph: &DepGraph,
@@ -126,23 +126,36 @@ pub fn push_resource_diagnostics(
         .filter(|diagnostic| diagnostic.consumer == normalized)
     {
         let line = u32::try_from(diagnostic.line).unwrap_or(u32::MAX);
-        let (kind, what, fix) = match diagnostic.kind {
-            no_mistakes::codebase::ts_resources::ResourceDiagnosticKind::DynamicPath => {
-                ("dynamic-resource-path", "path", "use a literal path")
-            }
+        let (kind, what, problem, fix) = match diagnostic.kind {
+            no_mistakes::codebase::ts_resources::ResourceDiagnosticKind::DynamicPath => (
+                "dynamic-resource-path",
+                "Dynamic filesystem resource path",
+                "resolved statically",
+                "use a literal path",
+            ),
             no_mistakes::codebase::ts_resources::ResourceDiagnosticKind::DynamicPattern => (
                 "dynamic-resource-pattern",
-                "pattern",
+                "Dynamic filesystem resource pattern",
+                "resolved statically",
                 "use a literal glob pattern",
             ),
-            no_mistakes::codebase::ts_resources::ResourceDiagnosticKind::DynamicCwd => {
-                ("dynamic-resource-cwd", "cwd", "use a literal cwd")
-            }
+            no_mistakes::codebase::ts_resources::ResourceDiagnosticKind::DynamicCwd => (
+                "dynamic-resource-cwd",
+                "Dynamic filesystem resource cwd",
+                "resolved statically",
+                "use a literal cwd",
+            ),
+            no_mistakes::codebase::ts_resources::ResourceDiagnosticKind::UnsupportedPattern => (
+                "unsupported-resource-pattern",
+                "Filesystem glob pattern",
+                "parsed, so the files it reads are unknown",
+                "correct its brackets, braces and ranges, write a literal `[` as `[[]`,",
+            ),
         };
         let warning = Warning {
             r#type: kind.to_string(),
             message: format!(
-                "Dynamic filesystem resource {what} in `{relative}` at line {line} cannot be resolved statically; {fix} or configure a test target trigger."
+                "{what} in `{relative}` at line {line} cannot be {problem}; {fix} or configure a test target trigger."
             ),
             file: relative.clone(),
             line: Some(line),

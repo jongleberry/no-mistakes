@@ -1,0 +1,12 @@
+version: 2
+rules:
+  - rule: structured-config-policy
+    scope: repository
+    options:
+      policies:
+        - files: ["dotted/*"]
+          valueAssertions:
+            - key: settings
+              kind: object-shape
+              requiredValues:
+                "a.b": 1

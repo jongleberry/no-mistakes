@@ -416,6 +416,16 @@ fn require_storybook_stories_rendered_imports_json_matches_snapshot() {
                 fix("alias-issue"),
                 cfg("alias-issue.yml"),
             ),
+            (
+                "workspace_namespace_import",
+                fix("workspace-namespace-import"),
+                cfg("rendered-imports.yml"),
+            ),
+            (
+                "workspace_mocks",
+                fix("workspace-mocks"),
+                cfg("rendered-imports.yml"),
+            ),
         ],
     );
 }

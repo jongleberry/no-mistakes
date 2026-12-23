@@ -8,7 +8,7 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         config,
         rule,
         shared,
-        resolver,
+        resolvers,
         inferred_roots,
         defer_suppression,
         sources,
@@ -62,7 +62,7 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         project_root,
         shared,
         &stories,
-        resolver,
+        resolvers.story,
         Some(&catalog_sources),
     );
     let (mut incomplete, mut story_errors) =
@@ -77,12 +77,12 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
     );
     unanalyzable.append(&mut story_errors);
     let mut namespace_findings =
-        namespace_import_findings(root, project_root, shared, &story_files, resolver);
+        namespace_import_findings(root, project_root, shared, &story_files, resolvers.story);
     let direct = directly_covered_components(
         project_root,
         shared,
         &story_files,
-        resolver,
+        resolvers,
         &all_component_keys,
         Some(&catalog_sources),
     );
@@ -95,7 +95,7 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
             shared,
             &direct,
             (&component_keys, &all_component_keys),
-            resolver,
+            resolvers.component,
             Some(&catalog_sources),
         )
     };
@@ -115,7 +115,7 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         dynamic_or_mock_boundary_files(
             project_root,
             shared,
-            resolver,
+            resolvers.story,
             needs_boundary.then_some(&catalog_sources),
         )
     };

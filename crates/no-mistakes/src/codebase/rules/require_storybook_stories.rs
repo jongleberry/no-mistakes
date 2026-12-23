@@ -136,12 +136,15 @@ fn check_with_facts_and_catalog(
         session,
     );
     let workspace = session.workspace(root);
-    let resolver = crate::codebase::ts_resolver::WorkspaceFallbackResolver::new(&scoped, &workspace, &visible_files);
+    let fallback = crate::codebase::ts_resolver::WorkspaceFallbackResolver::new(&scoped, &workspace, &visible_files);
     runner::check_with_resolver(
         root,
         config,
         shared,
-        &resolver,
+        types::Resolvers {
+            story: &scoped,
+            component: &fallback,
+        },
         inferred_roots,
         false,
         sources,

@@ -1,4 +1,6 @@
-use super::{runner::check_diagnostics_with_resolver, CheckFactMap, NoMistakesConfig};
+use super::{
+    runner::check_diagnostics_with_resolver, types::Resolvers, CheckFactMap, NoMistakesConfig,
+};
 use crate::codebase::analysis_session::AnalysisSession;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use crate::codebase::ts_resolver::{
@@ -43,12 +45,15 @@ fn check_with_optional_inferred(input: PreparedStorybookCheck<'_>) -> Result<Ana
     let scoped =
         ScopedImportResolver::new_in_session(prepared_tsconfig_catalog, &visible_files, session);
     let workspace = session.workspace(root);
-    let resolver = WorkspaceFallbackResolver::new(&scoped, &workspace, &visible_files);
+    let fallback = WorkspaceFallbackResolver::new(&scoped, &workspace, &visible_files);
     check_diagnostics_with_resolver(
         root,
         config,
         shared,
-        &resolver,
+        Resolvers {
+            story: &scoped,
+            component: &fallback,
+        },
         inferred_roots,
         defer_suppression,
         (sources, Some(session)),

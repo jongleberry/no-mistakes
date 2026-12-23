@@ -1,8 +1,9 @@
 //! npm range match between a dependency and the workspace package it names.
+//!
+//! `nodejs-semver` reads the npm range grammar. The `semver` crate reads
+//! Cargo's, where a bare `1.2.3` means `^1.2.3` and `^v1.0.0` is an error.
 
-use semver::{Comparator, Op, Version, VersionReq};
-
-const OPERATORS: [&str; 7] = [">=", "<=", ">", "<", "=", "^", "~"];
+use nodejs_semver::{Range, Version};
 
 /// Whether `version` satisfies the npm `range`, so npm, Yarn or pnpm
 /// `linkWorkspacePackages` links the workspace package. `*` also accepts a
@@ -16,49 +17,8 @@ pub(super) fn version_satisfies(range: &str, version: &str) -> bool {
     let Ok(version) = Version::parse(version) else {
         return false;
     };
-    is_any(range)
-        || range
-            .split("||")
-            .filter_map(clause)
-            .any(|clause| clause.matches(&version))
-}
-
-fn is_any(token: &str) -> bool {
-    matches!(token, "*" | "x" | "X")
-}
-
-fn clause(text: &str) -> Option<VersionReq> {
-    let text = text.trim();
-    if let Some((low, high)) = text.split_once(" - ") {
-        return Some(VersionReq {
-            comparators: vec![
-                comparator(&format!(">={}", low.trim()))?,
-                comparator(&format!("<={}", high.trim()))?,
-            ],
-        });
-    }
-    let mut comparators = Vec::new();
-    let mut tokens = text.split_whitespace();
-    while let Some(token) = tokens.next() {
-        if is_any(token) {
-            continue;
-        }
-        comparators.push(if OPERATORS.contains(&token) {
-            comparator(&format!("{token}{}", tokens.next()?))?
-        } else {
-            comparator(token)?
-        });
-    }
-    Some(VersionReq { comparators })
-}
-
-/// Cargo reads a bare `1.2.3` as `^1.2.3`; npm reads it as exactly `1.2.3`.
-fn comparator(text: &str) -> Option<Comparator> {
-    let mut comparator = Comparator::parse(text).ok()?;
-    if comparator.op == Op::Caret && !text.starts_with('^') {
-        comparator.op = Op::Exact;
-    }
-    Some(comparator)
+    matches!(range, "*" | "x" | "X")
+        || Range::parse(range).is_ok_and(|range| range.satisfies(&version))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

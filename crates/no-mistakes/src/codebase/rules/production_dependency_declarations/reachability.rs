@@ -1,8 +1,9 @@
 //! Intra-package "production reachable" file closure.
 //!
 //! Seeds from files outside the package that import one of its files by
-//! package name or subpath (excluding test-only importers), then follows
-//! relative and self-reference imports that stay inside the package.
+//! package name, subpath or tsconfig alias (excluding test-only importers),
+//! then follows relative, self-reference and tsconfig `paths` or `baseUrl`
+//! imports that stay inside the package.
 
 use super::{discovery, specifier};
 use crate::codebase::dependencies::extract::ImportKind;

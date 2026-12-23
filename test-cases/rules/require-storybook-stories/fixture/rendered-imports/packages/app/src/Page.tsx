@@ -1,9 +1,10 @@
 import { Dialog } from "@vendor/dialog";
 import { Panel } from "@acme/ui";
 import { Aliased } from "@/Aliased";
+import Banner from "@/banner";
 import DefaultAliased from "@/DefaultAliased";
 import * as Kit from "@/kit";
-import { Avatar, Renamed, Starred } from "@/widgets";
+import { Avatar, Imported, Renamed, Starred, StatusBadge } from "@/widgets";
 import { Legacy } from "@/legacy.js";
 import Logo from "@/logo.svg";
 import { Emitted } from "./Emitted.js";
@@ -17,11 +18,14 @@ export function Page({ typed }: { typed?: typeof OnlyTyped }) {
       <Relative />
       <Emitted />
       <Aliased />
+      <Banner />
       <DefaultAliased />
       <Kit.Member />
       <Avatar />
+      <Imported />
       <Renamed />
       <Starred />
+      <StatusBadge />
       <Tag />
       <Panel />
       <Legacy />

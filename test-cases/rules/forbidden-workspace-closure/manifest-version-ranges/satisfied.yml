@@ -14,4 +14,7 @@ rules:
         - "@acme/star"
         - "@acme/equals"
         - "@acme/prerelease"
+        - "@acme/v-caret"
+        - "@acme/v-equals"
+        - "@acme/tilde-greater"
       forbidden: ["@acme/secret"]

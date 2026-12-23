@@ -12,8 +12,8 @@ either finding means the import resolves in development only and throws
 
 "Production-reachable" is computed structurally, not by filename: a file is
 reachable if an external package imports it (directly or through a chain of
-relative/self-reference imports), unless every external importer matches
-`testFilePatterns`. Package-internal tooling that nothing outside the package
+relative, self-reference or tsconfig alias imports), unless every external
+importer matches `testFilePatterns`. Package-internal tooling that nothing outside the package
 imports is out of scope. `import type` specifiers are exempt, since
 `verbatimModuleSyntax` erases them before runtime. Computed `import()` /
 `require()` specifiers (identifiers, interpolations, concatenation) are not

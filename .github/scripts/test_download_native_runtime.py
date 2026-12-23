@@ -477,7 +477,6 @@ class NativeRuntimeDownloadTests(RetryTimeoutTestMixin, unittest.TestCase):
                 "Download native-runtime",
                 "Download Linux runtime",
                 "Download Linux runtime",
-                "Download Linux runtime",
             ],
         )
         floor = download.OVERALL_SECONDS + STEP_MARGIN_SECONDS

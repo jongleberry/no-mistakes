@@ -515,60 +515,6 @@ test("split PR archives validate both groups and retain distinct profile identit
     );
   }));
 
-test("filtered split coverage shards skip empty shards cleanly and emit filtered-packages.json", () =>
-  scenario(({ bundle, input, env }) => {
-    const splitEnv = {
-      ...env,
-      COVERAGE_SPLIT: "true",
-      INTEGRATION_SHARDS: "1",
-      CARGO_TEST_PLAN_FILTER: "!package(=no-mistakes)",
-    };
-    for (const group of ["lib", "integration"]) {
-      const folder = join(bundle, `rust-coverage-build-${group}`);
-      const groupEnv = { ...splitEnv, COVERAGE_GROUP: group };
-      archive(folder, groupEnv, (args) => {
-        copyFileSync(join(fixtures, "archive.fixture"), args[args.indexOf("--archive-file") + 1]);
-        return 0;
-      });
-      const outDir = join(input, `rust-coverage-shard-${group}-1`);
-      const status = shard(
-        folder,
-        outDir,
-        1,
-        1,
-        groupEnv,
-        (args, runnerEnv) => {
-          assert.equal(group, "lib");
-          copyFileSync(join(fixtures, "profile.fixture"), runnerEnv.LLVM_PROFILE_FILE);
-          copyFileSync(
-            join(fixtures, "references.fixture"),
-            runnerEnv.INSTA_SNAPSHOT_REFERENCES_FILE,
-          );
-          return 0;
-        },
-        () => (group === "integration" ? null : ["--filterset", "all()"]),
-      );
-      assert.equal(status, 0);
-      const manifest = JSON.parse(readFileSync(join(outDir, "result.json"), "utf8"));
-      assert.deepEqual(manifest.filteredPackages, ["no-mistakes"]);
-      assert.equal(Boolean(manifest.empty), group === "integration");
-    }
-    rmSync(join(input, "rust-coverage-shard-integration-1", "profiles"), {
-      recursive: true,
-      force: true,
-    });
-    collect(bundle, input, 1, splitEnv);
-    assert.deepEqual(JSON.parse(readFileSync(join(input, "filtered-packages.json"), "utf8")), [
-      "no-mistakes",
-    ]);
-    rmSync(env.CARGO_LLVM_COV_TARGET_DIR, { recursive: true, force: true });
-    rmSync(join(input, "rust-coverage-shard-lib-1", "profiles"), {
-      recursive: true,
-      force: true,
-    });
-    assert.throws(() => collect(bundle, input, 1, splitEnv), /Shard lib-1:/);
-  }));
-
 test("split restore checks both staged archives before publishing files", async (t) => {
   const root = mkdtempSync(join(tmpdir(), "nm-split-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));

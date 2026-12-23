@@ -95,7 +95,6 @@ jobs:
       rust-dynamodb: ${{ steps.rust-paths.outputs.rust-dynamodb != 'false' }}
       rust-napi: ${{ steps.rust-paths.outputs.rust-napi != 'false' }}
       rust-ts-facts: ${{ steps.rust-paths.outputs.rust-ts-facts != 'false' }}
-      rust-base-sha: ${{ steps.diff-base.outputs.rust-base-sha }}
 
     steps:
       - name: Checkout
@@ -2647,66 +2646,6 @@ jobs:
         if: ${{ (failure()) && steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 2
         run: bash .github/scripts/rust-disk-usage.sh "Rust coverage build failure" target
-
-  # Advisory: no job waits for this plan, and the Rust shards run every test.
-  rust-test-plan:
-    name: Plan Rust core tests
-    needs: [changes, linux-runtime]
-    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.rust == 'true' && (needs.linux-runtime.result == 'success' || (needs.linux-runtime.result == 'skipped' && needs.changes.outputs.docs-only == 'true')) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 14
-    outputs:
-      active: ${{ steps.plan.outputs.active }}
-      lib-filter: ${{ steps.plan.outputs.lib-filter }}
-      integration-filter: ${{ steps.plan.outputs.integration-filter }}
-      fallback-reason: ${{ steps.plan.outputs.fallback-reason }}
-    steps:
-      - name: Checkout
-        if: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.changes.outputs.rust-coverage-core == 'true' && needs.linux-runtime.result == 'success' }}
-        timeout-minutes: 4
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Install ast-grep
-        if: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.changes.outputs.rust-coverage-core == 'true' && needs.linux-runtime.result == 'success' }}
-        timeout-minutes: 3
-        uses: ./.github/actions/install-ast-grep
-      - name: Download Linux runtime
-        if: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.changes.outputs.rust-coverage-core == 'true' && needs.linux-runtime.result == 'success' }}
-        timeout-minutes: 6
-        env:
-          NATIVE_RUNTIME_RUN_ID: ${{ needs.linux-runtime.outputs.artifact-run-id }}
-          GH_TOKEN: ${{ github.token }}
-        run: python3 .github/scripts/download-native-runtime.py linux-runtime-cli
-      - name: Plan Cargo test selection
-        id: plan
-        timeout-minutes: 3
-        shell: bash
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          COVERAGE_CORE: ${{ needs.changes.outputs.rust-coverage-core }}
-          LINUX_RUNTIME_RESULT: ${{ needs.linux-runtime.result }}
-          BASE_SHA: ${{ needs.changes.outputs.rust-base-sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          set -euo pipefail
-          if [[ ( "$EVENT_NAME" != pull_request && "$EVENT_NAME" != merge_group ) || "$COVERAGE_CORE" != true || "$LINUX_RUNTIME_RESULT" != success ]]; then
-            {
-              echo "active=false"
-              echo "lib-filter="
-              echo "integration-filter="
-              echo "fallback-reason=skipped"
-            } >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          chmod +x target/debug/no-mistakes
-          node .github/scripts/rust-cargo-test-plan.mts \
-            --event "$EVENT_NAME" \
-            --base "$BASE_SHA" \
-            --head "$HEAD_SHA" \
-            --cli target/debug/no-mistakes \
-            --github-output "$GITHUB_OUTPUT"
 
   rust-coverage-shards:
     name: Rust coverage shard${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && ' lib' || '' }} (${{ matrix.shard }}/${{ strategy.job-total }})

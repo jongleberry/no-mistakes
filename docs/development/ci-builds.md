@@ -114,15 +114,11 @@ The current validation graph is organized as follows:
   The integration shards start as soon as integration compilation finishes
   instead of waiting for the library build. Every shard runs its archive's full
   test suite.
-  When `rust-coverage-core` is `true` on
-  `pull_request` or `merge_group`, the advisory `rust-test-plan` job runs
-  [`.github/scripts/rust-cargo-test-plan.mts`](../../.github/scripts/rust-cargo-test-plan.mts)
-  using the Linux CLI artifact from `linux-runtime` (`no-mistakes tests plan cargo`)
-  and logs which `no-mistakes` targets it would select. No job waits for it.
-  Shards used to wait and apply its filter, but none of 76 sampled runs
-  ([#8608](https://github.com/jongleberry/no-mistakes/issues/8608)) narrowed the
-  suite, while the wait put `linux-runtime` and the planner on the critical path.
-  Apply a plan to shards again only when its measured saving exceeds that wait.
+  CI runs every test in the selected crates, because test planning never
+  narrowed this repository.
+  Planning in CI is worth trying again when the planner can bound what each file
+  read can open, or when many crates have no file reader in their dependencies
+  ([#8560](https://github.com/jongleberry/no-mistakes/issues/8560)).
   Split archives use the Nextest case times of at least two seconds in the
   [timing fixture](../../.github/scripts/fixtures/rust-coverage-timings.json):
   the slower of the two attempts of pull-request run 51212860732. The one set of

@@ -1,4 +1,5 @@
-use super::super::{value_at_key, AssertionKind, ValueAssertion};
+use super::super::keys::{listed_value, literal_value};
+use super::super::{AssertionKind, ValueAssertion};
 use globset::Glob;
 use serde_yaml::Value;
 
@@ -81,21 +82,31 @@ fn object_shape_violation(value: &Value, assertion: &ValueAssertion) -> Option<S
     if !matches!(value, Value::Mapping(_)) {
         return Some("must be an object".to_string());
     }
-    for key in &assertion.required_keys {
-        if value_at_key(value, key).is_none() {
-            return Some(format!("must contain object key `{key}`"));
+    let dotted = |key: &String| (key.clone(), listed_value(value, key));
+    let literal = |keys: &[String]| (format!("{keys:?}"), literal_value(value, keys));
+    let required = assertion.required_keys.iter().map(dotted);
+    let required_paths = assertion.required_key_paths.iter();
+    for (label, found) in required.chain(required_paths.map(|keys| literal(keys))) {
+        if found.is_none() {
+            return Some(format!("must contain object key `{label}`"));
         }
     }
-    for key in &assertion.forbidden_keys {
-        if value_at_key(value, key).is_some() {
-            return Some(format!("must not contain object key `{key}`"));
+    let forbidden = assertion.forbidden_keys.iter().map(dotted);
+    let forbidden_paths = assertion.forbidden_key_paths.iter();
+    for (label, found) in forbidden.chain(forbidden_paths.map(|keys| literal(keys))) {
+        if found.is_some() {
+            return Some(format!("must not contain object key `{label}`"));
         }
     }
-    for (key, expected) in &assertion.required_values {
-        match value_at_key(value, key) {
+    let values = assertion.required_values.iter();
+    let values = values.map(|(key, expected)| (dotted(key), expected));
+    let value_paths = assertion.required_value_paths.iter();
+    let value_paths = value_paths.map(|path| (literal(&path.key_path), &path.value));
+    for ((label, found), expected) in values.chain(value_paths) {
+        match found {
             Some(actual) if actual == expected => {}
-            Some(_) => return Some(format!("must contain `{key}` with the configured value")),
-            None => return Some(format!("must contain object key `{key}`")),
+            Some(_) => return Some(format!("must contain `{label}` with the configured value")),
+            None => return Some(format!("must contain object key `{label}`")),
         }
     }
     None

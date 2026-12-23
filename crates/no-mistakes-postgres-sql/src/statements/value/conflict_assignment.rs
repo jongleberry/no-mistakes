@@ -1,7 +1,13 @@
 use super::{from_expr_at, PlaceholderPositions};
 use crate::idents::{ident_key, object_name_ident};
-use crate::statement_facts::SqlAssignmentFact;
-use sqlparser::ast::{Assignment, AssignmentTarget, Expr};
+use crate::statement_facts::{SqlAssignmentFact, SqlValueForm};
+use sqlparser::ast::{
+    Assignment, AssignmentTarget, Expr, FunctionArg, FunctionArgExpr, FunctionArguments,
+    ObjectName, ObjectNamePart,
+};
+use sqlparser::tokenizer::TokenWithSpan;
+mod target_part;
+use target_part::target_part;
 
 pub(in crate::statements) fn overwritten_columns(assignment: &Assignment) -> Vec<String> {
     match (&assignment.target, &assignment.value) {
@@ -35,26 +41,98 @@ fn overwritten_column(column: &sqlparser::ast::ObjectName, value: &Expr) -> Opti
     (ident_key(qualifier) == "excluded" && ident_key(source) == name).then_some(name)
 }
 
+/// One fact for each assignment. A `(a, b[…]) = (x, y)` list with a subscript
+/// is judged column by column; without one it stays one fact for the whole list.
 pub(in crate::statements) fn from_assignment_at(
     assignment: &Assignment,
+    tokens: &[TokenWithSpan],
     positions: PlaceholderPositions<'_>,
-) -> SqlAssignmentFact {
-    SqlAssignmentFact {
-        column: assignment_column(&assignment.target),
-        form: from_expr_at(&assignment.value, positions),
+) -> Vec<SqlAssignmentFact> {
+    let (names, listed) = match &assignment.target {
+        AssignmentTarget::ColumnName(name) => (std::slice::from_ref(name), false),
+        AssignmentTarget::Tuple(names) => (names.as_slice(), true),
+    };
+    let parts: Vec<_> = names
+        .iter()
+        .map(|name| target_part(name.0.first(), tokens, positions))
+        .collect();
+    let split = listed && parts.iter().any(Option::is_some);
+    names
+        .iter()
+        .zip(parts)
+        .take(if split { names.len() } else { 1 })
+        .enumerate()
+        .map(|(index, (name, part))| {
+            // PostgreSQL qualifies no SET target, so a dotted name selects a field.
+            let column = name
+                .0
+                .first()
+                .and_then(ObjectNamePart::as_ident)
+                .map(ident_key)
+                .unwrap_or_default();
+            let item = split
+                .then(|| row_item(&assignment.value, index, names.len()))
+                .flatten();
+            let mut form = from_expr_at(item.unwrap_or(&assignment.value), positions);
+            // Otherwise only a sub-SELECT can fill a column list.
+            if split && item.is_none() && form != SqlValueForm::Subquery {
+                form = SqlValueForm::Other;
+            }
+            if part.is_some() {
+                form = without_self(form, &column);
+            }
+            SqlAssignmentFact { column, form, part }
+        })
+        .collect()
+}
+
+/// The element of a `(…)` or `ROW(…)` value that lines up with one listed column.
+fn row_item(value: &Expr, index: usize, width: usize) -> Option<&Expr> {
+    match crate::idents::unwrap_expr(value) {
+        Expr::Tuple(items) if items.len() == width => items.get(index),
+        Expr::Function(function) if is_row(&function.name) => {
+            let FunctionArguments::List(list) = &function.args else {
+                return None;
+            };
+            match list.args.get(index) {
+                Some(FunctionArg::Unnamed(FunctionArgExpr::Expr(item)))
+                    if list.args.len() == width =>
+                {
+                    Some(item)
+                }
+                _ => None,
+            }
+        }
+        _ => None,
     }
 }
 
-fn assignment_column(target: &AssignmentTarget) -> String {
-    match target {
-        AssignmentTarget::ColumnName(name) => column_name(name),
-        AssignmentTarget::Tuple(names) => names
-            .first()
-            .map(column_name)
-            .unwrap_or_else(|| "?".to_string()),
+fn is_row(name: &ObjectName) -> bool {
+    matches!(name.0.as_slice(), [ObjectNamePart::Identifier(ident)]
+        if ident.quote_style.is_none() && ident.value.eq_ignore_ascii_case("row"))
+}
+
+/// Writing part of a column from the column itself is not a self-assignment:
+/// a slice of itself can shift elements on every replay.
+fn without_self(form: SqlValueForm, column: &str) -> SqlValueForm {
+    let each = |args: Vec<SqlValueForm>| {
+        args.into_iter()
+            .map(|arg| without_self(arg, column))
+            .collect()
+    };
+    match form {
+        SqlValueForm::SelfRef { column: name } if name.eq_ignore_ascii_case(column) => {
+            SqlValueForm::Other
+        }
+        SqlValueForm::Coalesce { args } => SqlValueForm::Coalesce { args: each(args) },
+        SqlValueForm::Greatest { args } => SqlValueForm::Greatest { args: each(args) },
+        SqlValueForm::Least { args } => SqlValueForm::Least { args: each(args) },
+        form => form,
     }
 }
 
 pub(in crate::statements) fn column_name(name: &sqlparser::ast::ObjectName) -> String {
     object_name_ident(name).map(ident_key).unwrap_or_default()
 }
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod tests;

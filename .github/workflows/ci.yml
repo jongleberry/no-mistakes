@@ -384,6 +384,10 @@ jobs:
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 3
         run: node .github/scripts/node-test-lcov.mts run scripts -- '.github/scripts/**/*.test.mts'
+      - name: Test Rust selectors
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 3
+        run: node .github/scripts/node-test-lcov.mts run rust-selectors --suite rust-selectors -- .github/scripts/ci-rust-selectors.test.mts
       - name: Test Cargo archive guard
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
@@ -2103,9 +2107,8 @@ jobs:
           NO_MISTAKES_CLI_BIN: ${{ github.workspace }}/target/debug/no-mistakes
         run: node .github/scripts/smoke.mts macos cli-rust
 
-
   crate-tests:
-    name: Rust crate tests
+    name: Rust crate tests (${{ matrix.group }})
     needs: changes
     if: >-
       ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') &&
@@ -2127,6 +2130,12 @@ jobs:
            needs.changes.outputs.rust-ts-facts == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Two runners halve the job. Each step keeps its own `cargo test -p` command:
+    # one combined invocation would unify third-party features across crates.
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [analysis, rules]
     steps:
       - name: Checkout
         timeout-minutes: 5
@@ -2150,44 +2159,44 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Test the TS facts crate
         id: ts-facts
-        if: ${{ !cancelled() && needs.changes.outputs.rust-ts-facts == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'analysis' && needs.changes.outputs.rust-ts-facts == 'true' }}
         timeout-minutes: 7
         run: |
           cargo test --locked -p no-mistakes-ts-facts
           cargo test --locked -p no-mistakes-ts-facts --features test-instrumentation
       - name: Test the rule kernel crate
         id: rule-kernel
-        if: ${{ !cancelled() && needs.changes.outputs.rust-rule-kernel == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-rule-kernel == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-rule-kernel
       - name: Test the invocation crate
         id: invocation
-        if: ${{ !cancelled() && needs.changes.outputs.rust-invocation == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-invocation == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-invocation --lib --test windows_job_object
       - name: Test the coverage crate
         id: coverage
-        if: ${{ !cancelled() && needs.changes.outputs.rust-coverage == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-coverage == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-coverage
       - name: Test the lockfile crate
         id: lockfile
-        if: ${{ !cancelled() && needs.changes.outputs.rust-lockfile == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-lockfile == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-lockfile
       - name: Test the metrics and quality crates
         id: complexity
-        if: ${{ !cancelled() && needs.changes.outputs.rust-complexity == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-complexity == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-metrics -p no-mistakes-rules-quality
       - name: Test the GitHub Actions rules crate
         id: actions-rules
-        if: ${{ !cancelled() && github.event_name != 'merge_group' && needs.changes.outputs.rust-actions-rules == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && github.event_name != 'merge_group' && needs.changes.outputs.rust-actions-rules == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-rules-actions
       - name: Test the PostgreSQL and TS analysis crates
         id: postgres
-        if: ${{ !cancelled() && needs.changes.outputs.rust-postgres == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'analysis' && needs.changes.outputs.rust-postgres == 'true' }}
         timeout-minutes: 10
         run: >-
           cargo test --locked --no-fail-fast
@@ -2197,37 +2206,37 @@ jobs:
           -p no-mistakes-postgres-rules
       - name: Test the queue rules crate
         id: queues-rules
-        if: ${{ !cancelled() && needs.changes.outputs.rust-queues-rules == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-queues-rules == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-rules-queues
       - name: Test the Playwright and Next.js rules crate
         id: playwright
-        if: ${{ !cancelled() && needs.changes.outputs.rust-playwright == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-playwright == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-playwright
       - name: Test the impacted-checks planning crate
         id: impacted-checks
-        if: ${{ !cancelled() && needs.changes.outputs.rust-impacted-checks == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-impacted-checks == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-impacted-checks
       - name: Test the workflow topology crate
         id: workflow-topology
-        if: ${{ !cancelled() && needs.changes.outputs.rust-workflow-topology == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-workflow-topology == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-workflow-topology
       - name: Test the tsconfig gate rules crate
         id: tsconfig-gate
-        if: ${{ !cancelled() && needs.changes.outputs.rust-tsconfig-gate == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-tsconfig-gate == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-rules-tsconfig-gate
       - name: Test the testing rules crate
         id: testing-rules
-        if: ${{ !cancelled() && needs.changes.outputs.rust-testing-rules == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-testing-rules == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-rules-testing
       - name: Test the DynamoDB engine crate
         id: dynamodb
-        if: ${{ !cancelled() && needs.changes.outputs.rust-dynamodb == 'true' }}
+        if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-dynamodb == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-dynamodb-engine
 
@@ -2790,6 +2799,9 @@ jobs:
       - name: Start isolated PostgreSQL for catalog fixtures
         timeout-minutes: 5
         uses: ./.github/actions/start-test-postgres
+      - name: Start dotnet before the tests
+        timeout-minutes: 3
+        uses: ./.github/actions/warm-dotnet
       - name: Run Rust tests for coverage
         timeout-minutes: 8
         env:
@@ -3304,7 +3316,7 @@ jobs:
         run: bash .github/scripts/rust-disk-usage.sh "Rust merge-queue integration build failure" target/merge-queue/target
 
   rust-tests-merge-group:
-    name: Rust tests (lib, merge queue, ${{ matrix.shard }}/3)
+    name: Rust tests (lib, merge queue, ${{ matrix.shard }}/4)
     needs: [changes, rust-tests-merge-group-build]
     if: ${{ github.event_name != 'pull_request' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true' }}
     runs-on: ubuntu-latest
@@ -3312,7 +3324,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - name: Checkout
         timeout-minutes: 5
@@ -3344,7 +3356,7 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target/merge-queue/target
           MERGE_QUEUE_GROUP: lib
-        run: node .github/scripts/rust-merge-queue-shards.mts shard target/merge-queue-bundle ${{ matrix.shard }} 3
+        run: node .github/scripts/rust-merge-queue-shards.mts shard target/merge-queue-bundle ${{ matrix.shard }} 4
       - name: Diagnose Rust disk usage after failure
         if: ${{ failure() }}
         timeout-minutes: 2
@@ -3386,6 +3398,9 @@ jobs:
       - name: Start isolated PostgreSQL for catalog fixtures
         timeout-minutes: 5
         uses: ./.github/actions/start-test-postgres
+      - name: Start dotnet before the tests
+        timeout-minutes: 3
+        uses: ./.github/actions/warm-dotnet
       - name: Run Rust tests
         timeout-minutes: 15
         env:

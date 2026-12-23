@@ -1,0 +1,1205 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "include-exclude": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "repro-8614/src/repro.rs",
+          "line": 11,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pub async fn scan() { let _ = client().scan().table_name(\"t\").send().await; }",
+          "target": "scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "repro-8614": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/repro.rs",
+          "line": 11,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pub async fn scan() { let _ = client().scan().table_name(\"t\").send().await; }",
+          "target": "scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "static-clients": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "repro-8614/src/repro.rs",
+          "line": 11,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pub async fn scan() { let _ = client().scan().table_name(\"t\").send().await; }",
+          "target": "scan"
+        },
+        {
+          "file": "src/accessors.rs",
+          "line": 14,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = client().scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/accessors.rs",
+          "line": 15,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = borrowed(holder).scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/accessors.rs",
+          "line": 16,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = owned().scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/accessors.rs",
+          "line": 17,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = qualified().scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/accessors.rs",
+          "line": 18,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = connected().await.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/accessors.rs",
+          "line": 19,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = client().clone().scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/accessors.rs",
+          "line": 20,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = self::client().scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/accessors.rs",
+          "line": 23,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = client.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/foreign.rs",
+          "line": 10,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = ONCE.get().unwrap().scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/foreign.rs",
+          "line": 11,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = http().scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/foreign.rs",
+          "line": 19,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = OWN.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/foreign.rs",
+          "line": 28,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = CUSTOM.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/foreign.rs",
+          "line": 37,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = HTTP.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/foreign.rs",
+          "line": 9,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = HTTP.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/lazy.rs",
+          "line": 15,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/lazy.rs",
+          "line": 17,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = RENAMED.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/lazy.rs",
+          "line": 18,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = ALIASED.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/lazy.rs",
+          "line": 19,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = TYPED_INIT.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/lazy.rs",
+          "line": 20,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = BORROWED.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/lazy.rs",
+          "line": 21,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY_BORROWED.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/lazy.rs",
+          "line": 22,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = (*LAZY).scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/lazy.rs",
+          "line": 23,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = (&*LAZY).scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/lazy.rs",
+          "line": 24,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.clone().scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/lazy.rs",
+          "line": 25,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = self::LAZY.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/lazy.rs",
+          "line": 34,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = inferred.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/lazy.rs",
+          "line": 35,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = borrowed.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/lazy.rs",
+          "line": 36,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = cloned.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/lazy.rs",
+          "line": 40,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let request = LAZY.scan().table_name(\"t\"); // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/lazy.rs",
+          "line": 46,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/lazy.rs",
+          "line": 55,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/lazy.rs",
+          "line": 61,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LOCAL.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/lazy.rs",
+          "line": 68,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LATER.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/lazy.rs",
+          "line": 75,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/lazy.rs",
+          "line": 79,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "archive_all().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/modules.rs",
+          "line": 18,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = db::INNER.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/modules.rs",
+          "line": 19,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = db::inner().scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/modules.rs",
+          "line": 20,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = IMPORTED.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/modules.rs",
+          "line": 21,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = inner().scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/modules.rs",
+          "line": 22,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = GLOBBED.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/modules.rs",
+          "line": 23,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = ONCE.get().unwrap().scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/modules.rs",
+          "line": 31,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = GLOBBED.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/modules.rs",
+          "line": 32,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = super::GLOBBED.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/modules.rs",
+          "line": 33,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = IMPORTED.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/modules.rs",
+          "line": 39,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LOCAL_NAME.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/once.rs",
+          "line": 10,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = ONCE.get().unwrap().scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/once.rs",
+          "line": 11,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = ONCE.get().expect(\"initialised at start\").scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/once.rs",
+          "line": 12,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = ONCE.get().unwrap().clone().scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/once.rs",
+          "line": 13,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = (&ONCE).get().unwrap().scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/once.rs",
+          "line": 14,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = CELL.get().unwrap().scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/once.rs",
+          "line": 15,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = TOKIO.get().unwrap().scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/once.rs",
+          "line": 20,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = ONCE.get_or_init(build).scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/once.rs",
+          "line": 21,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = CELL.get_or_init(build).scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/once.rs",
+          "line": 22,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = TOKIO.get_or_init(|| async { build() }).await.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/once.rs",
+          "line": 28,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = client.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/once.rs",
+          "line": 30,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = initialised.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/once.rs",
+          "line": 36,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = client.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/once.rs",
+          "line": 47,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = CELL.get().unwrap().scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/once.rs",
+          "line": 60,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = CELL.get().unwrap().scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/once.rs",
+          "line": 61,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = QUALIFIED.get().unwrap().scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/shadowed.rs",
+          "line": 15,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowed.rs",
+          "line": 16,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = client().scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowed.rs",
+          "line": 21,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowed.rs",
+          "line": 24,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowed.rs",
+          "line": 27,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowed.rs",
+          "line": 30,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowed.rs",
+          "line": 34,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowed.rs",
+          "line": 39,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowed.rs",
+          "line": 44,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowed.rs",
+          "line": 50,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowed.rs",
+          "line": 55,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = client().scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowed.rs",
+          "line": 60,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowed.rs",
+          "line": 65,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowed.rs",
+          "line": 72,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowed.rs",
+          "line": 77,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = client().scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowed.rs",
+          "line": 8,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowed.rs",
+          "line": 85,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowed.rs",
+          "line": 9,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = client().scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowed.rs",
+          "line": 92,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shadowed.rs",
+          "line": 94,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/shadowed.rs",
+          "line": 95,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = client().scan().table_name(\"t\").send().await; // scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 104,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = STORE.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 118,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = STORE.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 37,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = ALIASED.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 38,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = SHARED.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 39,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = MAYBE.as_ref().unwrap().scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 40,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = THIRD_PARTY.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 41,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = GENERATED.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 42,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = PER_THREAD.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 43,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = IMPORTED.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 44,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = crate::unrecognized::LAZY.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 45,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = crate::shared::client().scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 46,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = imported_client().scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 47,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = optional().unwrap().scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 48,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = fallible()?.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 49,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = generic().scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 50,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = opaque().scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 51,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = either().scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 52,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = Repository::associated().scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 53,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = repository.method().scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 54,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = super::LAZY.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 58,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = ONCE.get()?.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 59,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = ONCE.get().cloned().unwrap().scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 60,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = ONCE.get().map(identity).unwrap().scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 61,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = ONCE.get_or_try_init(try_build)?.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 62,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LazyLock::force(&LAZY).scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 63,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.as_ref().scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 64,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = ONCE.unwrap().scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 70,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = early.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 73,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = matched.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 78,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = looped.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 81,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = wrong.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 89,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = (if flag { &*PRIMARY } else { &*LAZY }).scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 90,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = { &*PRIMARY }.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 91,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = BOTH[0].scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 92,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = Arc::new(PRIMARY.clone()).scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unrecognized.rs",
+          "line": 94,
+          "message": "Cannot verify dynamodb-access-safety: unresolved DynamoDB send receiver or command. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = chained.scan().table_name(\"t\").send().await; // unresolved",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "typescript-only": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "wrapper-callers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/callers.rs",
+          "line": 16,
+          "message": "DynamoDB item/key on table `t` omits required tenant key attribute `tenantId`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.get_item().table_name(\"t\").key(\"id\", AttributeValue::S(tenant())).send().await; // report: missing-tenant-key",
+          "target": "missing-tenant-key"
+        },
+        {
+          "file": "src/callers.rs",
+          "line": 19,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.scan().table_name(\"t\").send().await; // report: scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/callers.rs",
+          "line": 33,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "scan_all().await; // report: scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/callers.rs",
+          "line": 38,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "read_param(client).await; // report: per-row-read",
+          "target": "per-row-read"
+        },
+        {
+          "file": "src/callers.rs",
+          "line": 41,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "audited().await; // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callers.ts",
+          "line": 14,
+          "message": "DynamoDB item/key on table `t` omits required tenant key attribute `tenantId`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new GetItemCommand({ TableName: 't', Key: { id: { S: id } } })) // report: missing-tenant-key",
+          "target": "missing-tenant-key"
+        },
+        {
+          "file": "src/callers.ts",
+          "line": 17,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new ScanCommand({ TableName: 't' })) // report: scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/callers.ts",
+          "line": 31,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await scanAll() // report: scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/callers.ts",
+          "line": 34,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await read(each) // report: per-row-read",
+          "target": "per-row-read"
+        },
+        {
+          "file": "src/callers.ts",
+          "line": 36,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await audited(id) // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callers.ts",
+          "line": 37,
+          "message": "DynamoDB item/key on table `t` omits required tenant key attribute `tenantId`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await forward(new GetItemCommand({ TableName: 't', Key: { id: { S: id } } })) // report: missing-tenant-key",
+          "target": "missing-tenant-key"
+        },
+        {
+          "file": "src/callers.ts",
+          "line": 38,
+          "message": "DynamoDB item/key on table `t` omits required tenant key attribute `tenantId`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await read(new GetItemCommand({ TableName: 't', Key: { id: { S: id } } })) // report: missing-tenant-key",
+          "target": "missing-tenant-key"
+        },
+        {
+          "file": "src/names.rs",
+          "line": 27,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fetch().await; // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/names.rs",
+          "line": 35,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fetch().await; // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/names.rs",
+          "line": 40,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fetch().await; // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/names.rs",
+          "line": 45,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fetch().await; // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/names.rs",
+          "line": 50,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fetch().await; // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/names.rs",
+          "line": 55,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "load().await; // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/names.rs",
+          "line": 59,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pick(client).await; // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/names.ts",
+          "line": 16,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await fetch(id) // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/names.ts",
+          "line": 20,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await fetch(id) // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/names.ts",
+          "line": 23,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await swapped(id) // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/names.ts",
+          "line": 24,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await twice(id) // report: unanalyzable",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

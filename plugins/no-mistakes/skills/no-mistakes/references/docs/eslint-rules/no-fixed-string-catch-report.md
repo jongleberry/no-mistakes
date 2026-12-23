@@ -91,6 +91,11 @@ The rule is opt-in and has no built-in reporters. An omitted or empty
     matches a static member path on that imported binding.
 - `message`: optional fallback report text when a reporter entry has no
   `message`.
+- `checkReporterArguments` (default `false`): report a reporter call whose own
+  arguments are all fixed strings, even when the catch block logs, inspects or
+  rethrows the error. A call that gets the error, its message or any other value
+  that is not a fixed string stays allowed. To fix a finding in this mode, pass
+  the error or its message to the reporter call itself.
 - `checkedPathPatterns`: limits checking to matching repo-relative paths.
 - `allowedPathPatterns`: skips matching repo-relative paths.
 

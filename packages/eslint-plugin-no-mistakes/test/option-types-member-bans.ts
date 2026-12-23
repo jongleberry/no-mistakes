@@ -72,6 +72,7 @@ export const reporter: CatchReporterSelector = {
 export const catchOptions: NoFixedStringCatchReportOptions = {
   reporters: ["toast.error", { callee: ["*.reportError"] }, reporter],
   checkedPathPatterns: ["src/**"],
+  checkReporterArguments: true,
 };
 export const invalidCatchReporter: NoFixedStringCatchReportOptions = {
   // @ts-expect-error Reporter entry must match CatchReporterSelector.

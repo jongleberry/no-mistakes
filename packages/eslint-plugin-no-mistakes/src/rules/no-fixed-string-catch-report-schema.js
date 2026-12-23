@@ -53,6 +53,7 @@ const schema = [
         },
       },
       message: messageSchema,
+      checkReporterArguments: { type: "boolean" },
       checkedPathPatterns: patternList,
       allowedPathPatterns: patternList,
     },

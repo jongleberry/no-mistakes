@@ -42,6 +42,30 @@ valid:
     fn facts(sources: &SourceStore, path: &Path) -> Result<Facts, String> {
         sources.read_path(path).map_or_else(|_| Err("cannot read".to_owned()), |text| Ok(parse(&text)))
     }
+  # The error is recorded before it is dropped.
+  - |
+    fn facts(sources: &SourceStore, path: &Path, gaps: &mut Gaps) -> Option<Facts> {
+        let source = sources.read_path(path).map_err(|error| gaps.unread(path, &error)).ok()?;
+        parse(&source)
+    }
+  # A mapped read whose failure is returned or reported.
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Result<Facts> {
+        sources.read_path(path).map(|source| parse(&source))
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Result<Facts> {
+        Ok(sources.read_path(path).map(|source| parse(&source))?)
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Facts {
+        sources.read_path(path).map(|source| parse(&source)).unwrap_or_else(|error| Facts::unread(error))
+    }
+  # Only the closure for the text ignores its argument.
+  - |
+    fn message(sources: &SourceStore, path: &Path) -> Option<String> {
+        sources.read_path(path).map_or_else(|error| Some(error.to_string()), |_text| None)
+    }
   # Whether the file can be read is the answer.
   - |
     fn exists(sources: &SourceStore, path: &Path) -> bool {
@@ -53,6 +77,10 @@ valid:
         reread_source(sources, path).map_or(1, |source| line_at(&source, offset))
     }
   # Not a source read.
+  - |
+    fn port(value: &str) -> Option<Port> {
+        value.parse().map(Port).ok()
+    }
   - |
     fn port(value: &str) -> Option<u16> {
         value.parse().ok()
@@ -132,5 +160,58 @@ invalid:
         match sources.read_path(path) {
             Ok(source) => parse(&source),
             _ => None,
+        }
+    }
+  # One step between the read and the discarded error.
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Option<Facts> {
+        sources.read_path(path).map(|text| parse(&text)).ok()
+    }
+  - |
+    fn uses_sql(sources: &SourceStore, path: &Path) -> bool {
+        sources
+            .read_source_path(path)
+            .map(|text| text.contains("sql"))
+            .unwrap_or(false)
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Option<Facts> {
+        sources.read_path(path).and_then(|text| parse(&text)).ok()
+    }
+  - |
+    fn lines(sources: &SourceStore, path: &Path) -> usize {
+        sources.read_path(path).map(|text| text.to_string()).map(|text| text.len()).unwrap_or_default()
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path) {
+        if let Ok(facts) = sources.read_path(path).map(|text| parse(&text)) {
+            store(facts);
+        }
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Option<Facts> {
+        match sources.read_path(path).map(|text| parse(&text)) {
+            Ok(facts) => facts,
+            Err(_) => None,
+        }
+    }
+  # A name for the ignored error.
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Facts {
+        parse(&sources.read_source_path(path).unwrap_or_else(|_error| Arc::from("")))
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Facts {
+        parse(&sources.read_source_path(path).unwrap_or_else(|_: io::Error| Arc::from("")))
+    }
+  - |
+    fn lines(sources: &SourceStore, path: &Path) -> usize {
+        sources.read_source_path(path).map_or_else(|_error| 0, |source| source.lines().count())
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Option<Facts> {
+        match sources.read_path(path) {
+            Ok(source) => parse(&source),
+            Err(_error) => None,
         }
     }

@@ -8,8 +8,8 @@ use anyhow::Result;
 use no_mistakes_postgres_engine::lock_inventory::{
     build_report, reasons, record_embedded_calls, record_sql_statement, FileInventory, Occurrence,
 };
-use rayon::prelude::*;
 use no_mistakes_rule_kernel::source_access::reread_source;
+use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
 mod gaps;

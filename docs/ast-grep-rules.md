@@ -399,7 +399,10 @@ let source = match sources.read_source_path(path) {
 The rule covers `.ok()`, `.unwrap_or(..)`, `.unwrap_or_default()`, `.map_or(..)`,
 `.is_ok_and(..)`, `.unwrap_or_else(|_| ..)`, `let Ok(..) = .. else`,
 `if let Ok(..)`, `while let Ok(..)`, and a `match` in which no arm binds the
-error. A closure or arm that returns an `Err` of its own passes, because the
+error. A name such as `|_error|` is the same as `|_|`. Steps through `.map(..)`
+and `.and_then(..)` do not hide the read, because the error passes through them.
+`.map_err(..)` ends the search: its closure sees the error and can report it.
+A closure or arm that returns an `Err` of its own passes, because the
 failure is still reported. `.is_ok()` and `.is_err()` pass too: there, whether
 the file can be read is the answer.
 

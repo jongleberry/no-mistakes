@@ -25,6 +25,12 @@ utils:
           has: { field: field, regex: "^(read_path|read_source_path|read_source)$" }
         - kind: scoped_identifier
           has: { field: name, regex: "^(read_path|read_source_path|read_source)$" }
+        # `read(..).map(..)` still holds the read error. `.map_err(..)` does
+        # not follow: its closure sees the error and can report it.
+        - kind: field_expression
+          all:
+            - has: { field: value, matches: source-read }
+            - has: { field: field, regex: "^(map|and_then)$" }
   ok-of-read:
     all:
       - has: { field: pattern, regex: '^Ok\(' }
@@ -39,7 +45,7 @@ rule:
         all:
           - has: { field: value, matches: source-read }
           - has: { field: field, regex: "^(ok|unwrap_or_default|unwrap_or|map_or|is_ok_and)$" }
-    # `read(..).unwrap_or_else(|_| ..)`
+    # `read(..).unwrap_or_else(|_| ..)`, also with a name such as `|_error|`
     - kind: call_expression
       all:
         - has:
@@ -52,7 +58,8 @@ rule:
             field: arguments
             has:
               kind: closure_expression
-              regex: '^\|_\|'
+              nthChild: 1
+              regex: '^\|\s*_\w*\s*(:[^|]*)?\|'
               # The closure returns a failure of its own.
               not: { regex: 'Err\(' }
     # `let Ok(text) = read(..) else { .. };`

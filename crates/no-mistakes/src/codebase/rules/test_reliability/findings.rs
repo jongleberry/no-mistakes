@@ -4,8 +4,8 @@ use crate::codebase::ts_source::has_disable_file_comment;
 use crate::fx::FxHashSet;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rules_testing::test_reliability::{finding_details, unresolved_binding_message};
 use no_mistakes_rule_kernel::source_access::reread_source;
+use no_mistakes_rules_testing::test_reliability::{finding_details, unresolved_binding_message};
 use std::path::{Path, PathBuf};
 
 pub(super) struct RuleContext<'a> {

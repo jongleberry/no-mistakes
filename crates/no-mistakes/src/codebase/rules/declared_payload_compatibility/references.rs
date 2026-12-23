@@ -1,7 +1,7 @@
 use super::{document::Documents, schema, DeclaredPayloadSchema};
 use crate::codebase::ts_source::SourceStore;
-use serde_json::Value;
 use no_mistakes_rule_kernel::source_access::reread_source;
+use serde_json::Value;
 use std::collections::BTreeSet;
 use std::path::{Component, Path};
 use std::sync::Arc;

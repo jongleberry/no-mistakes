@@ -1,6 +1,7 @@
 //! A local list of imported records needs importer proof from files outside the
 //! rule's `include`, even when nothing else asks for it.
-use super::*;
+use super::tests::{collect_single, prepared};
+use super::{eligible, PathBuf};
 
 #[test]
 fn a_record_list_lookup_collects_importer_evidence_outside_include() {

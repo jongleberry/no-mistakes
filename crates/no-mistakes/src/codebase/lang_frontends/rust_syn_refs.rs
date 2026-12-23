@@ -183,3 +183,7 @@ fn record_new(references: &mut FxHashSet<String>, name: &str) {
 fn is_colon(tree: &TokenTree) -> bool {
     matches!(tree, TokenTree::Punct(p) if p.as_char() == ':')
 }
+
+#[cfg(test)]
+#[path = "rust_syn_refs_tests.rs"]
+mod tests;

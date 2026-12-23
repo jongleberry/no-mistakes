@@ -12,26 +12,27 @@ pub(super) struct Candidate {
 
 pub(super) fn candidates(tokens: &[TokenWithSpan]) -> Vec<Candidate> {
     let mut found = Vec::new();
-    let mut brackets = 0_usize;
-    let mut previous: Option<&Token> = None;
+    // For each open `[`, whether it indexes a value, as in `tags[:n]`.
+    let mut subscripts = Vec::new();
+    // Whether the token before this one ends a value. A marker after a value
+    // is an operator or a separator: `geom @box`, `json_object('k':v)`.
+    let mut operand = false;
     let mut index = 0;
     while let Some(token) = tokens.get(index) {
         index += 1;
         let start = match &token.token {
             Token::Whitespace(_) => continue,
             Token::LBracket => {
-                brackets += 1;
+                subscripts.push(operand);
                 None
             }
             Token::RBracket => {
-                brackets = brackets.saturating_sub(1);
+                subscripts.pop();
                 None
             }
-            Token::AtSign => Some(token.span.start),
-            // `a[lo:hi]` is an array slice, not a parameter called `hi`.
-            Token::Colon if brackets == 0 || !previous.is_some_and(ends_operand) => {
-                Some(token.span.start)
-            }
+            Token::AtSign if !operand => Some(token.span.start),
+            // In a subscript, a colon separates the bounds of a slice.
+            Token::Colon if !operand && subscripts.last() != Some(&true) => Some(token.span.start),
             // The tokenizer joins `>=@min` into one operator. PostgreSQL has
             // no `>=@`, so the parameter starts at the `@`.
             Token::CustomBinaryOperator(operator) if ends_in_marker(operator) => Some(Location {
@@ -40,29 +41,33 @@ pub(super) fn candidates(tokens: &[TokenWithSpan]) -> Vec<Candidate> {
             }),
             _ => None,
         };
-        previous = Some(&token.token);
+        operand = ends_operand(&token.token);
         let Some(start) = start else {
             continue;
         };
-        let Some(mut name) = tokens.get(index).and_then(name_part) else {
+        let Some(name) = tokens.get(index).and_then(name_part) else {
             continue;
         };
-        let mut end = tokens[index].span.end;
-        previous = Some(&tokens[index].token);
-        index += 1;
-        // A dot is part of the name: `@p.id` is one parameter.
-        while let Some([dot, next]) = tokens.get(index..index + 2) {
-            let Some(part) = name_part(next).filter(|_| dot.token == Token::Period) else {
-                break;
-            };
-            name.push('.');
-            name.push_str(&part);
-            end = next.span.end;
-            index += 2;
+        // `@abs(x)` and `@t.amount` apply the absolute value operator.
+        if matches!(
+            next_significant(&tokens[index + 1..]),
+            Some(Token::LParen | Token::Period)
+        ) {
+            continue;
         }
+        let end = tokens[index].span.end;
+        operand = true;
+        index += 1;
         found.push(Candidate { start, end, name });
     }
     found
+}
+
+fn next_significant(tokens: &[TokenWithSpan]) -> Option<&Token> {
+    tokens
+        .iter()
+        .map(|token| &token.token)
+        .find(|token| !matches!(token, Token::Whitespace(_)))
 }
 
 /// The token right after a marker, when it can be a parameter name.
@@ -90,7 +95,15 @@ fn ends_in_marker(operator: &str) -> bool {
 fn ends_operand(token: &Token) -> bool {
     match token {
         Token::Word(word) => word.quote_style.is_some() || word.keyword == Keyword::NoKeyword,
-        Token::Number(..) | Token::SingleQuotedString(_) | Token::RParen | Token::RBracket => true,
+        Token::Number(..)
+        | Token::Placeholder(_)
+        | Token::SingleQuotedString(_)
+        | Token::EscapedStringLiteral(_)
+        | Token::NationalStringLiteral(_)
+        | Token::UnicodeStringLiteral(_)
+        | Token::DollarQuotedString(_)
+        | Token::RParen
+        | Token::RBracket => true,
         _ => false,
     }
 }

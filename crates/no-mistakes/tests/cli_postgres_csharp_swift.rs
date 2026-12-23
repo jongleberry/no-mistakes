@@ -264,7 +264,7 @@ fn postgres_csharp_npgsql_parameters_bounded_check_json_snapshot() {
     assert_named_parameters_match_positional(
         "postgres_csharp_npgsql_parameters_bounded",
         "postgres-bounded-statements",
-        &[43, 45, 47, 49, 52, 56],
+        &[43, 45, 47, 49, 52, 56, 83, 85, 89, 92],
     );
 }
 

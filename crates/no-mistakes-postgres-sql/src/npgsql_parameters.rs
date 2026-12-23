@@ -27,15 +27,18 @@ pub struct Widening {
     pub added: u32,
 }
 
-/// Returns `None` when the SQL stays as written: it has no named parameter, it
-/// already has `$n` parameters (it is then treated as positional), or it cannot
-/// be tokenized.
+/// Returns `None` when the SQL stays as written: it has no named parameter, or
+/// it cannot be tokenized.
 ///
-/// A `$n` shorter than its name is padded with spaces, so later columns stay.
+/// Numbers start after the highest `$n` already in the text. A `$n` shorter
+/// than its name is padded with spaces, so later columns stay.
 #[must_use]
 pub fn npgsql_positional_parameters(sql: &str) -> Option<PositionalSql> {
+    if !sql.contains(['@', ':']) {
+        return None;
+    }
     let (tokens, error) = lex_postgres_tokens(sql);
-    if error.is_some() || tokens.iter().any(is_positional) {
+    if error.is_some() {
         return None;
     }
     let found = candidates(&tokens);
@@ -43,6 +46,11 @@ pub fn npgsql_positional_parameters(sql: &str) -> Option<PositionalSql> {
         return None;
     }
 
+    let highest = tokens
+        .iter()
+        .filter_map(positional_number)
+        .max()
+        .unwrap_or(0);
     let mut numbers = HashMap::new();
     let mut output = String::with_capacity(sql.len());
     let mut widened = Vec::new();
@@ -53,7 +61,7 @@ pub fn npgsql_positional_parameters(sql: &str) -> Option<PositionalSql> {
         let start = byte_offset(&mut chars, &mut at, parameter.start)?;
         let end = byte_offset(&mut chars, &mut at, parameter.end)?;
         // Names that differ only in case share one number.
-        let next = numbers.len() + 1;
+        let next = highest.saturating_add(numbers.len() as u64 + 1);
         let number = *numbers.entry(parameter.name.to_lowercase()).or_insert(next);
         let positional = format!("${number}");
         let width = sql[start..end].chars().count();
@@ -75,11 +83,12 @@ pub fn npgsql_positional_parameters(sql: &str) -> Option<PositionalSql> {
     })
 }
 
-fn is_positional(token: &TokenWithSpan) -> bool {
-    matches!(&token.token, Token::Placeholder(text)
-    if text.strip_prefix('$').is_some_and(|number| {
-        !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit())
-    }))
+/// The `n` of a `$n` token.
+fn positional_number(token: &TokenWithSpan) -> Option<u64> {
+    let Token::Placeholder(text) = &token.token else {
+        return None;
+    };
+    text.strip_prefix('$')?.parse().ok()
 }
 
 /// Byte offset of a token location. Locations must be asked for in order.

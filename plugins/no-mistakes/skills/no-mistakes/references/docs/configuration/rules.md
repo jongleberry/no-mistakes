@@ -1239,14 +1239,16 @@ including `CreateCommand`, `BeginTransaction` / `BeginTransactionAsync`,
 initializers, and `CommandText` / `Connection` / `Transaction` assignments.
 
 Npgsql's named parameters are read as bound values: this check counts `@name`
-and `:name` as positional `$n` parameters. It gives names that differ only in
-case the same number, and takes a dot as part of a name. So `WHERE id = @id`
-matches a key like `WHERE id = $1`, and findings keep their source lines. Strings, comments, quoted names, operators such as
+and `:name` as positional `$n` parameters, numbered after any `$n` already in
+the text. It gives names that differ only in case the same number. So
+`WHERE id = @id` matches a key like `WHERE id = $1`, and findings keep their
+source lines. Strings, comments, quoted names, operators such as
 `@>`, `<@`, `@@` and `@?`, `::` casts, `:=`, and array slices such as `a[lo:hi]`
-stay as written. A statement that already uses `$n` is treated as positional and
-left unchanged. The marker must touch the name. This check reads `x<@max` as the
-`<@` operator, so write `x < @max`. It counts every other `@name` as a
-parameter, so write the absolute value operator with a space (`@ balance`).
+stay as written. So does a marker that follows a column or a value
+(`geom @box`, `json_object('k':v)`), and a name followed by `(` or `.`
+(`@abs(x)`, `@t.amount`). The marker must touch the name. This check reads
+`x<@max` as the `<@` operator, so write `x < @max`. Elsewhere `@delta` counts as
+a parameter, so write the absolute value operator with a space (`@ delta`).
 
 Literal analysis requires a proven Npgsql connection or data source. A transaction
 may be omitted, explicitly null, or a proven `NpgsqlTransaction`. Configured

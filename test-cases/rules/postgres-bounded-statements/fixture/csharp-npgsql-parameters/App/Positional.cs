@@ -3,7 +3,7 @@ using Npgsql;
 // Named.cs and Positional.cs hold the same statements on the same lines.
 public class Positional
 {
-    public async Task Run(NpgsqlConnection db)
+    public async Task Run(NpgsqlConnection db, NpgsqlDataSource source)
     {
         // Keyed, so clean.
         await using var at = new NpgsqlCommand("DELETE FROM orders WHERE id = $1", db);
@@ -58,5 +58,38 @@ SET title = $1", db);
             WHERE title = $2
             """, db);
         await rawAll.ExecuteNonQueryAsync();
+
+        // Keyed, so clean.
+        await using var reversed = new NpgsqlCommand("DELETE FROM orders WHERE $1 = id", db);
+        await reversed.ExecuteNonQueryAsync();
+        await using var list = new NpgsqlCommand("DELETE FROM orders WHERE id IN ($1, $2)", db);
+        await list.ExecuteNonQueryAsync();
+        await using var same = new NpgsqlCommand("DELETE FROM orders WHERE id >= $1 AND id <= $1", db);
+        await same.ExecuteNonQueryAsync();
+        await using var sameColon = new NpgsqlCommand("DELETE FROM orders WHERE id >= $1 AND id <= $1", db);
+        await sameColon.ExecuteNonQueryAsync();
+        await using var third = new NpgsqlCommand(@"DELETE FROM orders
+WHERE title = $1
+  AND id = $2", db);
+        await third.ExecuteNonQueryAsync();
+        await using var letters = new NpgsqlCommand("DELETE FROM orders WHERE title = 'é' AND id = $1", db);
+        await letters.ExecuteNonQueryAsync();
+        await using var mixed = new NpgsqlCommand("DELETE FROM orders WHERE title = $1 AND id = $2", db);
+        await mixed.ExecuteNonQueryAsync();
+        await using var created = source.CreateCommand("DELETE FROM orders WHERE id = $1");
+        await created.ExecuteNonQueryAsync();
+
+        // Not keyed, or banned, so reported.
+        await using var title = new NpgsqlCommand("DELETE FROM orders WHERE title = $1", db);
+        await title.ExecuteNonQueryAsync();
+        await using var open = new NpgsqlCommand("DELETE FROM orders WHERE id >= $1 AND id <= $2", db);
+        await open.ExecuteNonQueryAsync();
+        await using var second = new NpgsqlCommand("""
+            DELETE FROM orders WHERE id = $1;
+            DELETE FROM orders WHERE title = $2
+            """, db);
+        await second.ExecuteNonQueryAsync();
+        await using var skip = new NpgsqlCommand("SELECT id FROM orders ORDER BY id LIMIT 10 OFFSET $1", db);
+        await skip.ExecuteNonQueryAsync();
     }
 }

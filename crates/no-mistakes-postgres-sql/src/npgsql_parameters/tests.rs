@@ -49,7 +49,12 @@ fn names_become_padded_positional_parameters() {
         ("LIMIT @limit OFFSET @offset", "LIMIT $1     OFFSET $2     "),
         ("a>@x AND b>=@y AND c<>@z", "a>$1 AND b>=$2 AND c<>$3"),
         ("data->>@key", "data->>$1  "),
-        ("id = @p.id", "id = $1   "),
+        ("@id = id", "$1  = id"),
+        ("id IN (@a, @b)", "id IN ($1, $2)"),
+        ("id >= @a AND id <= @a", "id >= $1 AND id <= $1"),
+        // Numbers start after the highest `$n` in the text.
+        ("id = $1 AND t = @t", "id = $1 AND t = $2"),
+        ("(@b, $7, :B)", "($8, $7, $8)"),
         ("id = @número", "id = $1     "),
         ("title = 'é@x' AND id = @id", "title = 'é@x' AND id = $1 "),
         ("x = ARRAY[:a, :b]", "x = ARRAY[$1, $2]"),
@@ -75,8 +80,13 @@ fn other_uses_of_the_markers_stay() {
         "x = a::text",
         "f(x := y)",
         "x = a[1:2] AND y = a[lo:hi]",
-        // Positional mode, and input the tokenizer rejects.
-        "id = $1 AND t = @t",
+        "x = tags[:n] AND y = a[b[1]][:n]",
+        "x = arr[x::int:y]",
+        "geom @box",
+        "json_object('k':v)",
+        "x = @abs(x) AND y = @ delta AND z = @t.amount",
+        "id = $1",
+        // The tokenizer rejects this.
         "id = @id AND t = 'open",
     ] {
         assert_eq!(npgsql_positional_parameters(sql), None, "{sql}");

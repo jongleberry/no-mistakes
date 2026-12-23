@@ -12,14 +12,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "issue-8585/demo.mts",
-          "line": 7,
-          "message": "issue-8585/demo.mts:7: executed SQL is not statically recoverable for statement policy",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return read(`SELECT id FROM retained_${target.name} LIMIT $1`,[1])",
-          "target": "unanalyzable-sql"
-        },
-        {
           "file": "issue-8590/demo.mts",
           "line": 5,
           "message": "new PostgreSQL lock site (for-no-key-update, 4ad4ff4c7069be12829032d9d7383278#1). Remove the lock or record the reviewed site in the baseline",
@@ -120,8 +112,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "name": "postgresql-rules",
           "rules": [
-            "postgres-lock-inventory",
-            "postgres-sql-statement-policy"
+            "postgres-lock-inventory"
           ]
         }
       ],
@@ -196,6 +187,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "name": "imported-constants"
           },
           "evidence": "exhaustive-union",
+          "file": "issue-8585/demo.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            230,
+            289
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "evidence": "exhaustive-union",
           "file": "issue-8590/demo.mts",
           "profile": {
             "executorFactoryNames": [],
@@ -217,39 +238,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             439
           ],
           "status": "proven-clear",
-          "subcheck": "statement:ALTER SYSTEM"
-        },
-        {
-          "advisory": false,
-          "application": {
-            "index": 0,
-            "name": "imported-constants"
-          },
-          "file": "issue-8585/demo.mts",
-          "knownPrefix": "SELECT id FROM retained_sql_placeholder_1 LIMIT $1",
-          "profile": {
-            "executorFactoryNames": [],
-            "executorNames": [
-              "query",
-              "read",
-              "write"
-            ],
-            "executorTypeNames": [
-              "QueryExecutor",
-              "TransactionQuery"
-            ],
-            "importSpecifier": "db",
-            "trustedSqlTags": []
-          },
-          "residualReasons": [
-            "opaque-sql-tail"
-          ],
-          "rule": "postgres-sql-statement-policy",
-          "span": [
-            230,
-            289
-          ],
-          "status": "abstain",
           "subcheck": "statement:ALTER SYSTEM"
         },
         {
@@ -652,14 +640,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "issue-8584/origins.mts:9: executed SQL is not statically recoverable for statement policy",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "export function spreadUnproven() { const q = buildSpread(); return read(q.text, q.values) }",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "issue-8585/demo.mts",
-          "line": 7,
-          "message": "issue-8585/demo.mts:7: executed SQL is not statically recoverable for statement policy",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return read(`SELECT id FROM retained_${target.name} LIMIT $1`,[1])",
           "target": "unanalyzable-sql"
         },
         {
@@ -1230,6 +1210,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             400,
             422
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8585/demo.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            230,
+            289
           ],
           "status": "proven-clear",
           "subcheck": "statement:ALTER SYSTEM"
@@ -2835,39 +2845,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             882,
             904
-          ],
-          "status": "abstain",
-          "subcheck": "statement:ALTER SYSTEM"
-        },
-        {
-          "advisory": false,
-          "application": {
-            "index": 0,
-            "name": "imported-constants"
-          },
-          "file": "issue-8585/demo.mts",
-          "knownPrefix": "SELECT id FROM retained_sql_placeholder_1 LIMIT $1",
-          "profile": {
-            "executorFactoryNames": [],
-            "executorNames": [
-              "query",
-              "read",
-              "write"
-            ],
-            "executorTypeNames": [
-              "QueryExecutor",
-              "TransactionQuery"
-            ],
-            "importSpecifier": "db",
-            "trustedSqlTags": []
-          },
-          "residualReasons": [
-            "opaque-sql-tail"
-          ],
-          "rule": "postgres-sql-statement-policy",
-          "span": [
-            230,
-            289
           ],
           "status": "abstain",
           "subcheck": "statement:ALTER SYSTEM"

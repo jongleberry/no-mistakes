@@ -1,0 +1,258 @@
+rules:
+  - name: derived-bare-and
+    rule: postgres-required-predicates
+    scope: repository
+    include: ['truthy/derived-bare-and.mts']
+    options:
+      importSpecifier: 'db'
+      relations:
+        - table: derived_bare_and_a
+          require: [probe IS NULL]
+        - table: derived_bare_and_b
+          require: [probe IS NULL]
+        - table: derived_bare_and_c
+          require: [probe IS NULL]
+        - table: derived_bare_and_e
+          require: [probe IS NULL]
+  - name: derived-bare
+    rule: postgres-required-predicates
+    scope: repository
+    include: ['truthy/derived-bare.mts']
+    options:
+      importSpecifier: 'db'
+      relations:
+        - table: derived_bare_a
+          require: [probe IS NULL]
+        - table: derived_bare_b
+          require: [probe IS NULL]
+        - table: derived_bare_c
+          require: [probe IS NULL]
+        - table: derived_bare_e
+          require: [probe IS NULL]
+  - name: derived-set
+    rule: postgres-required-predicates
+    scope: repository
+    include: ['truthy/derived-set.mts']
+    options:
+      importSpecifier: 'db'
+      relations:
+        - table: derived_set_a
+          require: [probe IS NULL]
+        - table: derived_set_b
+          require: [probe IS NULL]
+        - table: derived_set_c
+          require: [probe IS NULL]
+        - table: derived_set_e
+          require: [probe IS NULL]
+  - name: derived-unset
+    rule: postgres-required-predicates
+    scope: repository
+    include: ['truthy/derived-unset.mts']
+    options:
+      importSpecifier: 'db'
+      relations:
+        - table: derived_unset_a
+          require: [probe IS NULL]
+        - table: derived_unset_b
+          require: [probe IS NULL]
+        - table: derived_unset_c
+          require: [probe IS NULL]
+        - table: derived_unset_e
+          require: [probe IS NULL]
+  - name: lacking-set
+    rule: postgres-required-predicates
+    scope: repository
+    include: ['truthy/lacking-set.mts']
+    options:
+      importSpecifier: 'db'
+      relations:
+        - table: lacking_set_a
+          require: [probe IS NULL]
+        - table: lacking_set_d
+          require: [probe IS NULL]
+  - name: lacking-unset
+    rule: postgres-required-predicates
+    scope: repository
+    include: ['truthy/lacking-unset.mts']
+    options:
+      importSpecifier: 'db'
+      relations:
+        - table: lacking_unset_a
+          require: [probe IS NULL]
+        - table: lacking_unset_d
+          require: [probe IS NULL]
+  - name: literal-bare-and
+    rule: postgres-required-predicates
+    scope: repository
+    include: ['truthy/literal-bare-and.mts']
+    options:
+      importSpecifier: 'db'
+      relations:
+        - table: literal_bare_and_a
+          require: [probe IS NULL]
+        - table: literal_bare_and_b
+          require: [probe IS NULL]
+        - table: literal_bare_and_c
+          require: [probe IS NULL]
+        - table: literal_bare_and_d
+          require: [probe IS NULL]
+  - name: literal-bare
+    rule: postgres-required-predicates
+    scope: repository
+    include: ['truthy/literal-bare.mts']
+    options:
+      importSpecifier: 'db'
+      relations:
+        - table: literal_bare_a
+          require: [probe IS NULL]
+        - table: literal_bare_b
+          require: [probe IS NULL]
+        - table: literal_bare_c
+          require: [probe IS NULL]
+        - table: literal_bare_d
+          require: [probe IS NULL]
+  - name: literal-set
+    rule: postgres-required-predicates
+    scope: repository
+    include: ['truthy/literal-set.mts']
+    options:
+      importSpecifier: 'db'
+      relations:
+        - table: literal_set_a
+          require: [probe IS NULL]
+        - table: literal_set_b
+          require: [probe IS NULL]
+        - table: literal_set_c
+          require: [probe IS NULL]
+        - table: literal_set_d
+          require: [probe IS NULL]
+  - name: literal-unset
+    rule: postgres-required-predicates
+    scope: repository
+    include: ['truthy/literal-unset.mts']
+    options:
+      importSpecifier: 'db'
+      relations:
+        - table: literal_unset_a
+          require: [probe IS NULL]
+        - table: literal_unset_b
+          require: [probe IS NULL]
+        - table: literal_unset_c
+          require: [probe IS NULL]
+        - table: literal_unset_d
+          require: [probe IS NULL]
+  - name: local-bare-and
+    rule: postgres-required-predicates
+    scope: repository
+    include: ['truthy/local-bare-and.mts']
+    options:
+      importSpecifier: 'db'
+      relations:
+        - table: local_bare_and_a
+          require: [probe IS NULL]
+        - table: local_bare_and_b
+          require: [probe IS NULL]
+        - table: local_bare_and_c
+          require: [probe IS NULL]
+        - table: local_bare_and_d
+          require: [probe IS NULL]
+  - name: local-bare
+    rule: postgres-required-predicates
+    scope: repository
+    include: ['truthy/local-bare.mts']
+    options:
+      importSpecifier: 'db'
+      relations:
+        - table: local_bare_a
+          require: [probe IS NULL]
+        - table: local_bare_b
+          require: [probe IS NULL]
+        - table: local_bare_c
+          require: [probe IS NULL]
+        - table: local_bare_d
+          require: [probe IS NULL]
+  - name: local-bool
+    rule: postgres-required-predicates
+    scope: repository
+    include: ['truthy/local-bool.mts']
+    options:
+      importSpecifier: 'db'
+      relations:
+        - table: local_bool_a
+          require: [probe IS NULL]
+        - table: local_bool_b
+          require: [probe IS NULL]
+  - name: local-set
+    rule: postgres-required-predicates
+    scope: repository
+    include: ['truthy/local-set.mts']
+    options:
+      importSpecifier: 'db'
+      relations:
+        - table: local_set_a
+          require: [probe IS NULL]
+        - table: local_set_b
+          require: [probe IS NULL]
+        - table: local_set_c
+          require: [probe IS NULL]
+        - table: local_set_d
+          require: [probe IS NULL]
+  - name: local-text
+    rule: postgres-required-predicates
+    scope: repository
+    include: ['truthy/local-text.mts']
+    options:
+      importSpecifier: 'db'
+      relations:
+        - table: local_text_a
+          require: [probe IS NULL]
+        - table: local_text_b
+          require: [probe IS NULL]
+  - name: local-unset
+    rule: postgres-required-predicates
+    scope: repository
+    include: ['truthy/local-unset.mts']
+    options:
+      importSpecifier: 'db'
+      relations:
+        - table: local_unset_a
+          require: [probe IS NULL]
+        - table: local_unset_b
+          require: [probe IS NULL]
+        - table: local_unset_c
+          require: [probe IS NULL]
+        - table: local_unset_d
+          require: [probe IS NULL]
+  - name: object-set
+    rule: postgres-required-predicates
+    scope: repository
+    include: ['truthy/object-set.mts']
+    options:
+      importSpecifier: 'db'
+      relations:
+        - table: object_set_a
+          require: [probe IS NULL]
+        - table: object_set_b
+          require: [probe IS NULL]
+  - name: object-unset
+    rule: postgres-required-predicates
+    scope: repository
+    include: ['truthy/object-unset.mts']
+    options:
+      importSpecifier: 'db'
+      relations:
+        - table: object_unset_a
+          require: [probe IS NULL]
+        - table: object_unset_b
+          require: [probe IS NULL]
+  - name: strings-field
+    rule: postgres-required-predicates
+    scope: repository
+    include: ['truthy/strings-field.mts']
+    options:
+      importSpecifier: 'db'
+      relations:
+        - table: strings_a
+          require: [probe IS NULL]
+        - table: strings_b
+          require: [probe IS NULL]

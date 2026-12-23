@@ -114,7 +114,11 @@ pub(super) fn contributes_sql(expr: &Expr) -> bool {
             contributes_sql(a) || contributes_sql(b)
         }
         Expr::Object(entries) => entries.iter().any(|entry| match entry {
-            Entry::Prop(key, value) => key == "text" && contributes_sql(value),
+            // A join is SQL only as a builder's own `text`; elsewhere it is
+            // an ordinary list of words.
+            Entry::Prop(key, value) => {
+                key == "text" && (matches!(value, Expr::Join(..)) || contributes_sql(value))
+            }
             Entry::Spread(value) => contributes_sql(value),
         }),
         _ => false,

@@ -12,18 +12,47 @@ pub(in crate::embedded::walk) struct List {
     pub find: Option<super::pending_find::Find>,
     pub guards: Vec<super::DomainGuard>,
     pub predicates: Vec<super::filters::Predicate>,
+    /// The rows of a local list of imported records; `name` is then local.
+    pub records: Vec<super::records::Record>,
 }
 
 impl List {
+    /// Every member of the imported `name`, as one kind of use reads it.
+    pub(super) fn of(name: &str, kind: ImportKind) -> Self {
+        Self {
+            name: name.to_owned(),
+            kind,
+            find: None,
+            guards: Vec::new(),
+            predicates: vec![],
+            records: vec![],
+        }
+    }
+
     pub(in crate::embedded::walk) fn resolve(
         &self,
         imports: &ImportedLiterals,
     ) -> Option<Vec<String>> {
         if let Some(find) = &self.find {
-            return find.resolve(imports.finds.get(&self.name)?, &self.guards);
+            if self.records.is_empty() {
+                return find.resolve(imports.finds.get(&self.name)?, &self.guards);
+            }
+            // A guard on an unknown value must not drop its row.
+            let hidden = |key: &str| self.records.iter().any(|r| r.hides(key, imports));
+            if self.guards.iter().any(|guard| hidden(&guard.key)) {
+                return None;
+            }
+            let rows: Vec<_> = self.records.iter().map(|r| r.row(imports)).collect();
+            return find.resolve(&rows, &self.guards);
+        }
+        if self.predicates.iter().any(|p| p.reads_field()) {
+            return None;
         }
         let mut values = imports.get(&self.name, self.kind)?.to_vec();
-        values.retain(|v| self.predicates.iter().all(|predicate| predicate.matches(v)));
+        values.retain(|v| {
+            let item = |field: &str| field.is_empty().then_some(v.as_str());
+            self.predicates.iter().all(|p| p.keeps(&item))
+        });
         if values.is_empty() {
             return None;
         }
@@ -74,13 +103,7 @@ impl ScopeVisitor<'_> {
                 let name = id.name.as_str();
                 (self.domain_scope(name).is_none_or(|s| s == 0)
                     && self.domains().import_names.contains(name))
-                .then(|| List {
-                    name: name.to_owned(),
-                    kind: ImportKind::Key,
-                    find: None,
-                    guards: Vec::new(),
-                    predicates: vec![],
-                })
+                .then(|| List::of(name, ImportKind::Key))
             }
             TSType::TSIndexedAccessType(i)
                 if matches!(i.index_type, TSType::TSNumberKeyword(_)) =>
@@ -100,13 +123,10 @@ impl ScopeVisitor<'_> {
                     return None;
                 }
                 pending.filtered.get(name).cloned().or_else(|| {
-                    self.domains().import_names.contains(name).then(|| List {
-                        name: name.to_owned(),
-                        kind: ImportKind::Query,
-                        find: None,
-                        guards: Vec::new(),
-                        predicates: vec![],
-                    })
+                    self.domains()
+                        .import_names
+                        .contains(name)
+                        .then(|| List::of(name, ImportKind::Query))
                 })
             }
             _ => None,

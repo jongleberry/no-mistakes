@@ -26,6 +26,7 @@ use oxc_syntax::number::ToJsString;
 mod logic;
 mod finite_member;
 pub(super) mod optional;
+mod strings;
 mod value_text;
 pub(in crate::embedded::walk::variants) fn recover(visitor: &ScopeVisitor<'_>, template: &TemplateLiteral<'_>, depth: u8, constraints: &[(u64, u32)], mode: ClauseMode) -> Option<Vec<Recovered>> {
     if depth == 0 || effects::mutates_captured_fragment(visitor, template) { return None; }
@@ -177,6 +178,7 @@ fn scope_index(visitor: &ScopeVisitor<'_>, name: &str) -> Option<usize> {
 
 fn call_clause(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>, call: &oxc_ast::ast::CallExpression<'_>, line: u32) -> Option<Vec<Recovered>> {
     if let Some(sql) = visitor.closed_join(call) { return text(visitor, expr, sql, line); }
+    if let Some(values) = visitor.subset_join(expr) { return super::super::super::limit::bounded(values); }
     let oxc_ast::ast::Expression::Identifier(name) = unwrap_ts_wrappers(&call.callee) else { return None };
     if call.optional || visitor.shadowed_locally(name.name.as_str()) { return None; }
     if visitor.imported_names.contains(name.name.as_str()) {

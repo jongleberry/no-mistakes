@@ -1,5 +1,6 @@
 mod catalog;
 mod gaps;
+mod generated;
 mod inheritance_order;
 use crate::schema_state::events::SqlQualifiedName;
 use crate::schema_state::model::{OpaqueSchemaStatement, SchemaCoverageCategory, SchemaProvenance};
@@ -10,9 +11,11 @@ pub(super) use gaps::{
     mark_index_removal_gap, mark_non_primary_constraint_gap, mark_resolved_gap,
     record_query_catalog_gap,
 };
+pub(super) use generated::{changed_by_opaque, lose_generated_columns};
 pub(in crate::schema_state::replay) use inheritance_order::{
     descendant_closure, drop_descendant_closure, inheritance_order,
 };
+use std::collections::BTreeSet;
 
 mod unsupported_ddl;
 use unsupported_ddl::unanalyzable_categories;
@@ -57,7 +60,8 @@ pub(super) fn apply_unanalyzable(
         super::indexes_sequences::opaque_index(state, &index, &reason, provenance);
         return;
     }
-    poison_all_defined(state, &categories, &reason, provenance);
+    let changed = generated::changed_by_unread(state, stmt, search_path_unknown);
+    poison_relations(state, &categories, &reason, provenance, changed.as_ref());
     if routine_drop {
         state.record_routine_inventory_drop(stmt.restricted_routine_schemas.clone());
     }
@@ -132,10 +136,27 @@ pub(super) fn poison_all_defined(
     reason: &str,
     provenance: &SchemaProvenance,
 ) {
+    poison_relations(state, categories, reason, provenance, None);
+}
+
+/// `changed` lists the tables that may get other generated columns; `None` is every table.
+pub(super) fn poison_relations(
+    state: &mut SchemaState,
+    categories: &[SchemaCoverageCategory],
+    reason: &str,
+    provenance: &SchemaProvenance,
+    changed: Option<&BTreeSet<(String, String)>>,
+) {
     if !categories.is_empty() {
-        for rel in state.relations.values_mut() {
+        for (key, rel) in &mut state.relations {
+            let keeps_generated = changed.is_some_and(|changed| !changed.contains(key));
             for category in categories {
-                rel.mark_mutation_unknown(*category, reason, provenance);
+                if keeps_generated && *category == SchemaCoverageCategory::Columns {
+                    rel.coverage
+                        .mark_columns_unknown_keeping_generated(reason, provenance);
+                } else {
+                    rel.mark_mutation_unknown(*category, reason, provenance);
+                }
             }
         }
         if categories.contains(&SchemaCoverageCategory::Indexes) {

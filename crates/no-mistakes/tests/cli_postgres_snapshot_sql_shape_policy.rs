@@ -465,7 +465,7 @@ fn postgres_sql_shape_policy_upsert_overwrites_all_check_json_snapshot() {
 }
 
 #[test]
-fn postgres_sql_shape_policy_tuple_facts_keep_legacy_assignments() {
+fn postgres_sql_shape_policy_tuple_facts_name_every_column() {
     use no_mistakes::codebase::postgres::statements::extract_sql_statement_facts;
     use no_mistakes::codebase::postgres::SqlValueForm;
 
@@ -481,9 +481,21 @@ fn postgres_sql_shape_policy_tuple_facts_keep_legacy_assignments() {
         .find(|insert| insert.line == 35)
         .unwrap();
     let conflict = tuple.on_conflict.as_ref().unwrap();
-    assert_eq!(conflict.assignments.len(), 1);
-    assert_eq!(conflict.assignments[0].column, "user_id");
-    assert_eq!(conflict.assignments[0].form, SqlValueForm::Other);
+    let assignments: Vec<_> = conflict
+        .assignments
+        .iter()
+        .map(|fact| (fact.column.as_str(), fact.form.clone()))
+        .collect();
+    let excluded = |column: &str| SqlValueForm::Excluded {
+        column: column.to_string(),
+    };
+    assert_eq!(
+        assignments,
+        [
+            ("user_id", excluded("user_id")),
+            ("item_id", excluded("item_id"))
+        ]
+    );
     assert_eq!(tuple.overwritten_columns, ["user_id", "item_id"]);
 }
 

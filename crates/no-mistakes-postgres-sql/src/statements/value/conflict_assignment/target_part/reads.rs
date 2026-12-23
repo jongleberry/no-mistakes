@@ -82,7 +82,7 @@ fn leaf(
         _ => {
             // The volatility check reads calls, so find the ones inside first.
             volatile_calls::within(expr, positions, &mut |name| {
-                found.push(SqlSubscriptRead::Volatile { name })
+                found.push(SqlSubscriptRead::Volatile { name });
             });
             unproven(expr)
         }

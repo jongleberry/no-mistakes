@@ -139,12 +139,12 @@ pub(crate) fn collect_xcode_packages(
             manifest_paths,
             local_package_paths: parsed.local_package_paths,
             local_package_bindings: parsed.local_package_bindings,
-            products: BTreeMap::new(),
             targets: parsed.targets,
             xcode: Some(SwiftXcodeOrigin {
                 project_path: parsed.project_path,
                 bindings: vec![binding],
             }),
+            ..Default::default()
         });
     }
 

@@ -9,8 +9,11 @@ var search = "Search"
 #if os(Linux)
 let storage = "FileStorage"
 #else
-let storage = "KeychainStorage"
+let wishlist = "Wishlist", storage = "KeychainStorage"
 #endif
+let block = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+let wide = block + block
+let wider = "\(wide)\(wide)"
 
 enum Names {
     static let cart = "Cart"
@@ -18,6 +21,12 @@ enum Names {
 
 func feature(_ login: String) -> Target {
     .target(name: login, dependencies: ["Core"])
+}
+
+var extra: [Target] = []
+do {
+    let login = "LoginKit"
+    extra.append(.target(name: login))
 }
 
 let package = Package(
@@ -38,6 +47,8 @@ let package = Package(
         .target(name: Names.cart, dependencies: ["Core"]),
         .target(name: "Re" + "ports", dependencies: ["Core"]),
         .target(name: prefix - login, dependencies: ["Core"]),
+        .target(name: wishlist, dependencies: ["Core"]),
+        .target(name: wider, dependencies: ["Core"]),
         .target(name: "Shared", path: login),
         feature("Cart"),
     ]

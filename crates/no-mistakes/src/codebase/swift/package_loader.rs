@@ -1,5 +1,5 @@
 use super::manifest::{
-    expand_constants, parse_local_package_bindings, parse_local_package_paths,
+    expand_constants, has_unread_products, parse_local_package_bindings, parse_local_package_paths,
     parse_manifest_products, parse_manifest_targets,
 };
 use super::manifest_files::{
@@ -131,12 +131,14 @@ fn parse_package_at_root(
             (t.name.clone(), t)
         })
         .collect();
+    let products = parse_manifest_products(&source);
     Some(SwiftPackageFacts {
         package_root,
         manifest_paths,
         local_package_paths: parse_local_package_paths(&source),
         local_package_bindings: parse_local_package_bindings(&source),
-        products: parse_manifest_products(&source),
+        has_unread_products: has_unread_products(&source, products.len()),
+        products,
         targets,
         xcode: None,
     })

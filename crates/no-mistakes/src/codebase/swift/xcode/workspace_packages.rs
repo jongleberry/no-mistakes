@@ -58,7 +58,7 @@ fn product_links(
             let found = candidates(project, target, product, &scope);
             let problem = match found.as_deref() {
                 None => continue,
-                Some([]) if by_name && scope.values().any(|pkg| pkg.products.is_empty()) => {
+                Some([]) if by_name && scope.values().any(|pkg| pkg.has_unread_products) => {
                     "is not in a local package that could be read. Write the product names and targets of each `Package.swift` as literals"
                 }
                 Some([_, _, ..]) => "is offered by more than one local package, so all of them are linked. Rename one of the products",
@@ -106,22 +106,25 @@ fn candidates(
             .any(|own| own == identity);
         return (!referenced).then(|| matching(&|root, _| package_identity(root) == *identity));
     }
+    if project.targets.contains_key(product) {
+        return None;
+    }
     let own_roots = project.local_package_roots();
+    let by_product = matching(&|_, package| package.products.contains_key(product));
+    if by_product.iter().any(|root| !own_roots.contains(root)) {
+        return Some(by_product);
+    }
     let own_offers = own_roots.iter().any(|root| {
         scope.get(root).is_some_and(|package| {
             package.products.contains_key(product) || package.targets.contains_key(product)
         })
     });
-    if own_offers || project.targets.contains_key(product) {
+    if own_offers {
         return None;
-    }
-    let by_product = matching(&|_, package| package.products.contains_key(product));
-    if !by_product.is_empty() {
-        return Some(by_product);
     }
     // A product whose declaration could not be read is usually named like its target.
     Some(matching(&|_, package| {
-        package.targets.contains_key(product)
+        package.has_unread_products && package.targets.contains_key(product)
     }))
 }
 

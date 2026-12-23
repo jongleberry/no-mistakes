@@ -11,6 +11,8 @@ pub(crate) struct SwiftPackageFacts {
     pub local_package_paths: Vec<String>,
     pub local_package_bindings: BTreeMap<String, String>,
     pub products: BTreeMap<String, Vec<String>>,
+    /// The manifest can offer products that `products` does not hold.
+    pub has_unread_products: bool,
     pub targets: BTreeMap<String, SwiftTargetFacts>,
     pub xcode: Option<super::xcode::SwiftXcodeOrigin>,
 }

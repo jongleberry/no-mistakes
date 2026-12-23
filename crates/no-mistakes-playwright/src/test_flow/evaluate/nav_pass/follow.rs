@@ -1,0 +1,82 @@
+use super::call::returned_value;
+use super::expr::{carries_fixture, check_unknown_args};
+use super::{NavCount, NavFrame, NavPass, NavValue};
+use crate::test_flow::evaluate::helpers::{
+    self, bind, impl_helper_value, Arguments, MAX_DEPTH, UNAWAITED,
+};
+use crate::test_flow::evaluate::MAX_OBJECT_EXPANSIONS;
+use crate::test_flow::{Function, Value};
+use std::{path::Path, sync::Arc};
+
+impl_helper_value!(NavValue<'_>, carries_fixture);
+
+impl<'a> NavPass<'a, '_, '_> {
+    /// A call of a plain identifier or import that was handed a fixture.
+    pub(super) fn call_function(
+        &mut self,
+        frame: &NavFrame<'a>,
+        callee: &Value,
+        mut args: Arguments<'_, NavValue<'a>>,
+        line: u32,
+    ) -> Result<(NavValue<'a>, NavCount), &'static str> {
+        let (name, target) = helpers::resolve(self.modules, frame.file, callee);
+        let result = match (name.clone(), target) {
+            (Some(name), Some(target)) => target.and_then(|target| {
+                helpers::with_records(args.values, &mut args.evaluated, |value| {
+                    Ok(self.eval_value(frame, value, line)?.0)
+                })?;
+                self.follow(frame, (name, target), &args, line)
+            }),
+            _ => {
+                check_unknown_args(&args.evaluated).map(|()| (NavValue::Other, NavCount::Exact(0)))
+            }
+        };
+        result.inspect_err(|_| self.note_call(name.as_ref()))
+    }
+
+    fn follow(
+        &mut self,
+        frame: &NavFrame<'a>,
+        (name, (file, function)): (Arc<str>, (&'a Path, &'a Function)),
+        args: &Arguments<'_, NavValue<'a>>,
+        line: u32,
+    ) -> Result<(NavValue<'a>, NavCount), &'static str> {
+        let params = bind(&function.params, &args.evaluated)?;
+        if frame.depth >= MAX_DEPTH {
+            return Err("exceeded the helper nesting limit");
+        }
+        if self.object_expansions >= MAX_OBJECT_EXPANSIONS {
+            return Err("exceeded the helper expansion limit");
+        }
+        self.object_expansions += 1;
+        let constants = self.modules.const_strings(file).into_iter().flatten();
+        let mut child = NavFrame {
+            file,
+            bindings: constants
+                .map(|(&id, text)| (id, NavValue::Text(text.clone())))
+                .chain(params)
+                .collect(),
+            object: None,
+            call_line: Some(line),
+            depth: frame.depth + 1,
+            helper: Some(name.clone()),
+        };
+        let outcome = self
+            .run_block(&mut child, &function.body)
+            .map_err(|(_, reason)| reason)
+            .inspect_err(|_| self.note_call(Some(&name)))?;
+        let count = outcome.counts.max_any();
+        if count != NavCount::Exact(0) {
+            if !args.awaited {
+                return Err(UNAWAITED);
+            }
+            self.helpers.insert(name);
+        }
+        let returned = match returned_value(&outcome) {
+            Ok(value) => value,
+            Err(false) => NavValue::Other,
+            Err(true) => return Err("could not resolve a consistent return value from the helper"),
+        };
+        Ok((returned, count))
+    }
+}

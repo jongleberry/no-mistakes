@@ -96,6 +96,8 @@ mod cli_tests_plan_timings;
 mod cli_tests_targets_json_workspace;
 #[path = "cli_jest_projects.rs"]
 mod cli_jest_projects;
+#[path = "cli_jest_project_forms.rs"]
+mod cli_jest_project_forms;
 #[path = "cli_jest_precision.rs"]
 mod cli_jest_precision;
 #[path = "cli_vitest_config_extends.rs"]

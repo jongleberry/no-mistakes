@@ -262,6 +262,25 @@ project's `roots`. Dynamic or unresolved Jest setup declarations emit warnings
 and trigger conservative project-bounded fallback. Jest does not copy Vitest
 `setupFiles` / `globalSetup` edges.
 
+`projects` entries are read as Jest reads them:
+
+- An inline project's `rootDir`, relative or starting with `<rootDir>`, is read
+  from the folder of the config file that lists the project. So is the
+  `rootDir` of an inline project that sets none.
+- A config listed as a project is one project: its own `projects` are ignored.
+  An entry that names the listing config, such as `'<rootDir>'` or `'.'`, adds
+  that config once as a project.
+- A listed config with its own `projects` runs through the listing config with
+  `--selectProjects`, because `--config` on it would run its `projects`. Give it
+  a `displayName` so the command can select it.
+- A folder entry uses its `jest.config.*`, or else its `package.json`. A
+  `package.json` whose `jest` key is absent or `null` gives a project with
+  default options and that folder as `rootDir`.
+
+An entry that cannot be resolved, or a `package.json` that cannot be read or
+parsed, warns `Cannot resolve all Jest projects or matchers`. The other
+projects are still planned.
+
 ```yaml
 tests:
   jest:

@@ -7,6 +7,10 @@ Node projects declare their test files through include patterns. Bun projects
 can use a configured Bun TOML file to scope tests and preload dependencies.
 Neither runner is selected by an import alone.
 
+Jest `projects` are read as Jest reads them, so a plan does not silently lose the
+tests of a project that Jest would run. As in Jest, the list is expanded once: the
+`projects` of a config that is itself listed as a project are ignored.
+
 A supported Playwright matcher can confirm inclusion in a mixed list. An
 unknown exclusion makes the remaining selection provisional.
 

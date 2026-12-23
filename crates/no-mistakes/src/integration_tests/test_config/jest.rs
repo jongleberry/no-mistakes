@@ -2,8 +2,7 @@ use crate::fx::PathSet;
 use crate::integration_tests::project_config::ConfigProjectInput;
 use crate::integration_tests::types::{ConfigProject, DeclaredDeadlines, VitestSetupDependency};
 use anyhow::Result;
-use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 mod ast;
 mod ast_extract;
@@ -17,6 +16,7 @@ mod materialize;
 mod matrix_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod precision_tests;
+mod project_paths;
 mod projects;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod spelling_tests;
@@ -55,30 +55,23 @@ pub(in crate::integration_tests) fn parse_config_input(
     input: &ConfigProjectInput<'_>,
     visible_files: Option<&PathSet>,
 ) -> Result<Vec<ConfigProject>> {
-    let mut visited = BTreeSet::new();
-    parse_config_with_visited(input, visible_files, &mut visited, None)
+    parse_config(input, visible_files, None)
 }
 
-pub(super) fn parse_config_with_visited(
-    input: &ConfigProjectInput<'_>,
-    visible_files: Option<&PathSet>,
-    visited: &mut BTreeSet<PathBuf>,
-    parent: Option<(&JestRawOptions, &Path, &Path)>,
-) -> Result<Vec<ConfigProject>> {
-    let normalized = crate::codebase::ts_resolver::normalize_path(input.path);
-    if !visited.insert(normalized.clone()) {
-        return Ok(Vec::new());
-    }
-    let result = parse_config_body(input, visible_files, visited, parent);
-    visited.remove(&normalized);
-    result
+/// The config that lists the one being read in its `projects`.
+struct ParentConfig<'a> {
+    options: &'a JestRawOptions,
+    raw: &'a str,
+    path: &'a Path,
+    root_dir: &'a Path,
 }
 
-fn parse_config_body(
+/// Jest expands `projects` once, so a config read as a project is one project with its
+/// other options, whatever its own `projects` says.
+fn parse_config(
     input: &ConfigProjectInput<'_>,
     visible_files: Option<&PathSet>,
-    visited: &mut BTreeSet<PathBuf>,
-    parent: Option<(&JestRawOptions, &Path, &Path)>,
+    parent: Option<&ParentConfig<'_>>,
 ) -> Result<Vec<ConfigProject>> {
     let parse_path = if input.path.extension().is_some() {
         input.path.to_path_buf()
@@ -96,24 +89,22 @@ fn parse_config_body(
             },
         )??
     };
-    if let Some((parent_options, parent_path, parent_root_dir)) = parent {
+    // `--config` on a project file that has `projects` would run those instead of it.
+    let mut run_config = None;
+    if let Some(parent) = parent {
         materialize::inherit_root_options(
             &mut options,
-            parent_options,
-            parent_path,
-            parent_root_dir,
+            parent.options,
+            parent.path,
+            parent.root_dir,
         );
+        if options.projects.as_ref().is_some_and(|own| !own.is_empty()) {
+            run_config = Some(parent.raw);
+        }
+    } else if let Some(entries) = options.projects.clone() {
+        return projects::resolve_project_entries(input, &options, &entries, visible_files);
     }
-    if let Some(entries) = options.projects.clone() {
-        return projects::resolve_project_entries(
-            input,
-            &options,
-            &entries,
-            visible_files,
-            visited,
-        );
-    }
-    Ok(vec![materialize::materialize_project(
+    let mut project = materialize::materialize_project(
         materialize::MaterializeContext {
             root: input.root,
             raw_config: input.raw,
@@ -122,7 +113,11 @@ fn parse_config_body(
             resolver: input.resolver,
         },
         options,
-    )?])
+    )?;
+    if let Some(raw) = run_config {
+        project.config = Some(raw.to_string());
+    }
+    Ok(vec![project])
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

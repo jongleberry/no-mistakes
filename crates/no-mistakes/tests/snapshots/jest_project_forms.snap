@@ -1,0 +1,299 @@
+---
+source: crates/no-mistakes/tests/cli_jest_project_forms.rs
+---
+[
+  {
+    "case": "inline-root-dir .no-mistakes.yml packages/a/sum.js",
+    "selected": [
+      {
+        "test_file": "packages/a/sum.test.js",
+        "runs": [
+          "--config jest.config.js --selectProjects a --runTestsByPath packages/a/sum.test.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "inline-root-dir outside.yml packages/a/sum.js",
+    "selected": [
+      {
+        "test_file": "packages/a/sum.test.js",
+        "runs": [
+          "--config config/jest.config.js --selectProjects a --runTestsByPath packages/a/sum.test.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "root-project .no-mistakes.yml src/sum.js",
+    "selected": [
+      {
+        "test_file": "src/sum.test.js",
+        "runs": [
+          "--config jest.config.js src/sum.test.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "root-project .no-mistakes.yml examples/a/sum.js",
+    "selected": [
+      {
+        "test_file": "examples/a/sum.test.js",
+        "runs": [
+          "--config examples/a/jest.config.js --selectProjects example-a --runTestsByPath examples/a/sum.test.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "package-folders .no-mistakes.yml packages/a/sum.js",
+    "selected": [
+      {
+        "test_file": "packages/a/sum.test.js",
+        "runs": [
+          "--config packages/a/package.json packages/a/sum.test.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "package-folders glob-files.yml packages/a/sum.js",
+    "selected": [
+      {
+        "test_file": "packages/a/sum.test.js",
+        "runs": [
+          "--config packages/a/package.json packages/a/sum.test.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "dot .no-mistakes.yml src/sum.js",
+    "selected": [
+      {
+        "test_file": "src/sum.test.js",
+        "runs": [
+          "--config jest.config.js src/sum.test.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "both .no-mistakes.yml src/sum.js",
+    "selected": [
+      {
+        "test_file": "src/sum.test.js",
+        "runs": [
+          "--config jest.config.js --selectProjects root --runTestsByPath src/sum.test.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "both .no-mistakes.yml setup.js",
+    "selected": [
+      {
+        "test_file": "src/other.test.js",
+        "runs": [
+          "--config jest.config.js --selectProjects root --runTestsByPath src/other.test.js"
+        ]
+      },
+      {
+        "test_file": "src/sum.test.js",
+        "runs": [
+          "--config jest.config.js --selectProjects root --runTestsByPath src/sum.test.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "nested-self .no-mistakes.yml packages/a/sum.js",
+    "selected": [
+      {
+        "test_file": "packages/a/sum.test.js",
+        "runs": [
+          "--config jest.config.js --selectProjects a --runTestsByPath packages/a/sum.test.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "nested-self .no-mistakes.yml setup.js",
+    "selected": [
+      {
+        "test_file": "packages/a/sum.test.js",
+        "runs": [
+          "--config jest.config.js --selectProjects a --runTestsByPath packages/a/sum.test.js"
+        ]
+      },
+      {
+        "test_file": "packages/b/sum.test.js",
+        "runs": [
+          "--config packages/b/jest.config.js --selectProjects b --runTestsByPath packages/b/sum.test.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "package-folders .no-mistakes.yml packages/b/sum.js",
+    "selected": [
+      {
+        "test_file": "packages/b/sum.test.js",
+        "runs": [
+          "--config packages/b/package.json packages/b/sum.test.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "cycle .no-mistakes.yml two/sum.js",
+    "selected": [
+      {
+        "test_file": "two/sum.test.js",
+        "runs": [
+          "--config one/jest.config.js --selectProjects two --runTestsByPath two/sum.test.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "own-projects .no-mistakes.yml packages/a/sum.js",
+    "selected": [
+      {
+        "test_file": "packages/a/sum.test.js",
+        "runs": [
+          "--config jest.config.js --selectProjects a --runTestsByPath packages/a/sum.test.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "parent-root-dir .no-mistakes.yml packages/a/sum.js",
+    "selected": [
+      {
+        "test_file": "packages/a/sum.test.js",
+        "runs": [
+          "--config jest.config.js --selectProjects a --runTestsByPath packages/a/sum.test.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "parent-root-dir .no-mistakes.yml src/setup.js",
+    "selected": [
+      {
+        "test_file": "packages/a/sum.test.js",
+        "runs": [
+          "--config jest.config.js --selectProjects a --runTestsByPath packages/a/sum.test.js"
+        ]
+      },
+      {
+        "test_file": "packages/b/sum.test.js",
+        "runs": [
+          "--config jest.config.js --selectProjects b --runTestsByPath packages/b/sum.test.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "parent-root-dir roots.yml packages/a/sum.js",
+    "selected": [
+      {
+        "test_file": "packages/a/sum.test.js",
+        "runs": [
+          "--config roots.config.js --selectProjects a --runTestsByPath packages/a/sum.test.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "mixed .no-mistakes.yml src/sum.js",
+    "selected": [
+      {
+        "test_file": "src/sum.test.js",
+        "runs": [
+          "--config jest.config.js src/sum.test.js"
+        ]
+      }
+    ],
+    "warnings": [
+      [
+        "test-config-fallback",
+        "jest.config.js"
+      ]
+    ],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": true
+  },
+  {
+    "case": "malformed .no-mistakes.yml packages/ok/sum.js",
+    "selected": [
+      {
+        "test_file": "packages/ok/sum.test.js",
+        "runs": [
+          "--config packages/ok/package.json packages/ok/sum.test.js"
+        ]
+      }
+    ],
+    "warnings": [
+      [
+        "test-config-fallback",
+        "packages/broken/package.json"
+      ]
+    ],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": true
+  }
+]

@@ -204,3 +204,12 @@ jobs:
       - name: same-finding-on-the-line-of-a-trap-action
         run: |
           trap 'timeout 5 tar --verbose -xf a.tar' EXIT; timeout 5 ls
+      - name: append-assignment-before
+        run: |
+          FOO+=x timeout 5 tar --verbose -xf a.tar
+      - name: heredoc-builtins-in-wrapped-shell
+        run: |
+          timeout 5 bash -c 'cat <<END
+          $(kill -TERM 1)
+          $(echo ok)
+          END'

@@ -26,6 +26,7 @@ pub use lexical_bindings::{
 pub use parse_count::ParseCountRegistry;
 #[cfg(any(test, feature = "parse-count"))]
 pub use parse_count::{begin_parse_count, begin_parse_count_this_thread, finish_parse_count};
+pub use parsed_cache::offset::current_diagnostic_offset;
 pub use parsed_cache::{legacy_symbols_share_standard_parse, ParsedProgramCache};
 
 thread_local! {

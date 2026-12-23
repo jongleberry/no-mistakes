@@ -1,0 +1,11 @@
+# .oxlintrc.arguments.json arguments-invalid.ts
+eslint
+  8: 'toast.error' gets only fixed strings in this catch block. Pass the caught error or its message to this call.
+  13: 'toast.error' gets only fixed strings in this catch block. Pass the caught error or its message to this call.
+  20: 'toast.error' gets only fixed strings in this catch block. Pass the caught error or its message to this call.
+  25: 'toast.error' gets only fixed strings in this catch block. Pass the caught error or its message to this call.
+oxlint
+  8: 'toast.error' gets only fixed strings in this catch block. Pass the caught error or its message to this call.
+  13: 'toast.error' gets only fixed strings in this catch block. Pass the caught error or its message to this call.
+  20: 'toast.error' gets only fixed strings in this catch block. Pass the caught error or its message to this call.
+  25: 'toast.error' gets only fixed strings in this catch block. Pass the caught error or its message to this call.

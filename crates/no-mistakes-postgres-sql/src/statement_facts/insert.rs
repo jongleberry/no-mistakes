@@ -52,6 +52,9 @@ pub enum SqlConflictArbiter {
 pub struct SqlAssignmentFact {
     pub column: String,
     pub form: SqlValueForm,
+    /// The subscripts and slice bounds of a target that writes part of the
+    /// column (empty for a field alone); `None` when it writes the whole column.
+    pub part: Option<Vec<SqlValueForm>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

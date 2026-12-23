@@ -57,9 +57,8 @@ fn emit_lang_edges(
                 push_file_edges(edges, &file.path, &scoped, import_kind, interner);
             }
         }
-        if !file.resolved_imports.is_empty() {
-            let targets: std::collections::BTreeSet<_> =
-                file.resolved_imports.iter().cloned().collect();
+        for targets in [&file.resolved_imports, &file.named_imports] {
+            let targets: std::collections::BTreeSet<_> = targets.iter().cloned().collect();
             push_file_edges(edges, &file.path, &targets, import_kind, interner);
         }
         references.emit(source, edges);

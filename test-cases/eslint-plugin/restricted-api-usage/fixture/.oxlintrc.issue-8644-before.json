@@ -1,0 +1,33 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": {
+    "correctness": "off"
+  },
+  "rules": {
+    "no-mistakes/restricted-api-usage": [
+      "error",
+      {
+        "includeTypeImports": true,
+        "targets": [
+          {
+            "source": "left-pad",
+            "importedNamePattern": ".*"
+          },
+          {
+            "source": "acorn",
+            "importedNamePattern": ".*",
+            "allImportDeclarations": true
+          },
+          {
+            "propertyNamePattern": "^LIMITER_"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -14,8 +14,35 @@ pub(super) fn judge(
         ) {
             return Some(message);
         }
+        if let Some(message) = assignment.part.iter().flatten().find_map(|subscript| {
+            judge_subscript(
+                &assignment.column,
+                subscript,
+                check_convergence,
+                check_volatility,
+            )
+        }) {
+            return Some(message);
+        }
     }
     None
+}
+
+/// A subscript is judged as a value is, except that no reference to the target
+/// row is stable: the update can change what it reads.
+fn judge_subscript(
+    column: &str,
+    form: &SqlValueForm,
+    check_convergence: bool,
+    check_volatility: bool,
+) -> Option<String> {
+    let label = format!("{column} subscript");
+    match form {
+        SqlValueForm::SelfRef { column: name } if check_convergence => Some(format!(
+            "{label} reads {name} from the target row, so a replay can write a different element"
+        )),
+        form => judge_form(&label, form, check_convergence, check_volatility),
+    }
 }
 
 fn judge_form(

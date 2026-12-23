@@ -231,6 +231,9 @@ jobs:
       - name: Start isolated PostgreSQL for catalog fixtures
         timeout-minutes: 5
         uses: ./.github/actions/start-test-postgres
+      - name: Start dotnet before the tests
+        timeout-minutes: 3
+        uses: ./.github/actions/warm-dotnet
       - name: Run Rust tests
         timeout-minutes: 15
         env:

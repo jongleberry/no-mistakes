@@ -72,6 +72,8 @@ pub(super) fn assignment_targets(tokens: &[TokenWithSpan], code: &[usize]) -> Ve
     }
     let mut parens = 0usize;
     let mut brackets = 0usize;
+    // Inside a `(a, b) = …` target list.
+    let mut listed = token(tokens, code, start + 1) == Some(&Token::LParen);
     for at in start + 1..code.len() {
         let next = token(tokens, code, at);
         if parens == 0 && brackets == 0 {
@@ -81,13 +83,27 @@ pub(super) fn assignment_targets(tokens: &[TokenWithSpan], code: &[usize]) -> Ve
             }) {
                 break;
             }
-            if next == Some(&Token::Comma) && identifier(tokens, code, at + 1) {
-                names.push(at + 1);
+            if next == Some(&Token::Comma) {
+                listed = token(tokens, code, at + 1) == Some(&Token::LParen);
+                if identifier(tokens, code, at + 1) {
+                    names.push(at + 1);
+                }
             }
+        }
+        if listed
+            && parens == 1
+            && brackets == 0
+            && matches!(next, Some(Token::LParen | Token::Comma))
+            && identifier(tokens, code, at + 1)
+        {
+            names.push(at + 1);
         }
         match next {
             Some(Token::LParen) => parens += 1,
-            Some(Token::RParen) if parens > 0 => parens -= 1,
+            Some(Token::RParen) if parens > 0 => {
+                parens -= 1;
+                listed &= parens > 0;
+            }
             Some(Token::LBracket) => brackets += 1,
             Some(Token::RBracket) if brackets > 0 => brackets -= 1,
             _ => {}

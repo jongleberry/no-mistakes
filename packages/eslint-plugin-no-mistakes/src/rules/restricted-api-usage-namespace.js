@@ -2,19 +2,17 @@
 
 const { memberPropertyName, resolveVariable } = require("./async-target-bindings");
 const { reexportVisitor } = require("./restricted-api-usage-declarations");
-const { targetMatchesSource } = require("./restricted-api-usage-sources");
+const { specifierValue } = require("./restricted-api-usage-sources");
 const {
   insideImportEquals,
   isReference,
   isTypePosition,
   isWriteTarget,
-  literalString,
   matches,
   namespaceBinding,
   patternKey,
   patternLocal,
   resultDiscarded,
-  unwrapExpression,
   unwrapValueForwarding,
 } = require("./restricted-api-usage-namespace-helpers");
 
@@ -25,23 +23,29 @@ function namespaceVisitors({
   bindings,
   suppressed,
   includeTypeImports = false,
+  foldConstants = false,
+  reportComputed,
 }) {
-  const hasImportTargets = targets.some((t) => t.imported || t.source !== undefined);
+  const hasImportTargets = targets.some((t) => t.imported || t.matchesSource);
   const bindingOf = (expr, allowTypeOnly = false) =>
-    namespaceBinding(expr, context, bindings, { includeTypeImports, allowTypeOnly });
+    namespaceBinding(expr, context, bindings, {
+      includeTypeImports,
+      allowTypeOnly,
+      foldConstants,
+    });
   const remember = (id, source, name, typeOnly = false) =>
     bindings.set(resolveVariable(id, context), { source, name, typeOnly });
   function reportUnanalyzable(node, source) {
     if (
       !suppressed(node) &&
-      targets.some((t) => t.imported && (t.source === undefined || targetMatchesSource(t, source)))
+      targets.some((t) => t.imported && (!t.matchesSource || t.matchesSource(source)))
     ) {
       context.report({ node, messageId: "unanalyzable", data: { name: source } });
     }
   }
   function sourceLoad(node, source) {
     for (const target of targets) {
-      if (target.source !== undefined && targetMatchesSource(target, source)) {
+      if (target.matchesSource?.(source)) {
         report(
           node,
           target,
@@ -53,8 +57,9 @@ function namespaceVisitors({
   }
   const reexport = reexportVisitor({ targets, report, includeTypeImports });
   function dynamicSource(node, source) {
-    const value = literalString(unwrapExpression(source));
+    const value = specifierValue(source, context, foldConstants);
     if (value !== null) sourceLoad(node, value);
+    else reportComputed?.(node, source);
   }
   function member(node) {
     const binding = bindingOf(node.object);

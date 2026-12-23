@@ -28,6 +28,10 @@ await expect(redraw()).rejects.toThrow();
 expect(() => JSON.parse("{")).toThrow();
 ```
 
+A project with many async exports, imported through many specifiers, can
+identify them by pattern. A pattern entry needs both a source and a name, so
+one broad pattern cannot cover everything by accident.
+
 This opt-in check recognizes local async functions and explicitly identified
 module exports, including renamed imports and namespace members. It considers
 direct calls and simple callbacks with a single call or return. It skips

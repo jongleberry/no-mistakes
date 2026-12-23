@@ -7,7 +7,7 @@ const EXPECTED_IMPORTS: usize = 66;
 const EXPECTED_ENQUEUES: usize = 7;
 const EXPECTED_WORKERS: usize = 6;
 const EXPECTED_ROUTES: usize = 89;
-const EXPECTED_EDGES: usize = 473;
+const EXPECTED_EDGES: usize = 474;
 const EXPECTED_QUEUE_EDGES: usize = 266;
 const EXPECTED_GLOB_MATCHES: usize = 263;
 

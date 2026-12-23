@@ -1,0 +1,8 @@
+exports:
+  ./a: ./b.js
+deps:
+  lodash.get: "4"
+items:
+  "[]": 1
+list:
+  "0": 1

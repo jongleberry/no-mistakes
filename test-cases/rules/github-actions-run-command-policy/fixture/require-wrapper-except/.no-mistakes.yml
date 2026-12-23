@@ -1,0 +1,9 @@
+rules:
+  - rule: github-actions-run-command-policy
+    scope: repository
+    message: Bound every command with timeout.
+    options:
+      shellFiles: [scripts/launchers.sh]
+      requireWrapper:
+        command: timeout
+        except: [[sudo], [xargs], [bash], [git, status]]

@@ -240,6 +240,7 @@
   "GithubActionsRunCommandForbiddenPattern",
   "GithubActionsRunCommandPolicy",
   "GithubActionsRunCommandPolicyOptions",
+  "GithubActionsRunCommandRequireWrapper",
   "GithubActionsRunnerLabelRestriction",
   "GithubActionsRunnerPolicyOptions",
   "GithubActionsStepTimeoutsActionCap",

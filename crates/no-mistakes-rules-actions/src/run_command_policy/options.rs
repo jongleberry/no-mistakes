@@ -10,6 +10,15 @@ pub struct Options {
     pub commands: Vec<CommandPolicyOption>,
     pub include: Vec<String>,
     pub shell_files: Vec<String>,
+    pub require_wrapper: Option<RequireWrapperOption>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RequireWrapperOption {
+    pub command: String,
+    #[serde(default)]
+    pub except: Vec<Vec<String>>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -55,14 +64,23 @@ pub struct CompiledOptions {
     pub(crate) commands: Vec<CompiledPolicy>,
     pub include: Vec<String>,
     pub shell_files: Vec<String>,
+    pub(crate) require_wrapper: Option<CompiledWrapper>,
 }
 
 impl CompiledOptions {
-    pub fn has_commands(&self) -> bool {
-        !self.commands.is_empty()
+    pub fn has_checks(&self) -> bool {
+        !self.commands.is_empty() || self.require_wrapper.is_some()
     }
 }
 
+pub(crate) struct CompiledWrapper {
+    pub(crate) command: String,
+    /// Policies with a command and no argument checks, so `except` matches
+    /// exactly the way `commands[].command` does.
+    pub(crate) except: Vec<CompiledPolicy>,
+}
+
+#[derive(Default)]
 pub(crate) struct CompiledPolicy {
     pub(crate) command: Vec<String>,
     pub(crate) label: String,

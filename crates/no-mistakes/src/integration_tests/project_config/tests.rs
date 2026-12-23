@@ -187,6 +187,7 @@ fn default_vitest_discovery_includes_workspace_and_projects_configs() {
     );
 }
 
+#[cfg(feature = "test-instrumentation")]
 #[test]
 fn a_framework_without_configs_builds_no_resolver() {
     use crate::codebase::ts_resolver::catalog_membership_work::WORK;

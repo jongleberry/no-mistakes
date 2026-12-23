@@ -77,3 +77,11 @@ func readsPlainRowsAfterLeaseClean(pool: PostgresClient, rows: [Int]) async thro
         try await Courier.send()
     }
 }
+
+func queriesOnLease(pool: PostgresClient) async throws {
+    do {
+        try await pool.leaseConnection().query("select 1")
+    } catch {
+        try await Courier.send() // reported: external-call
+    }
+}

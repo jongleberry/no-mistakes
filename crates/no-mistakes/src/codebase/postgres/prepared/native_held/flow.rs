@@ -12,7 +12,7 @@ mod summary;
 mod summary_state;
 mod try_stmt;
 use calls::{dedup_sites, eval_call, record_pool_conflict};
-use control::{eval_block, Engine, FlowOut, Throws};
+use control::{eval_block, Engine, FlowOut, Mode, Throws};
 use exits::merge_opt_state;
 use scoped::{
     eval_copy, eval_create_closed, eval_open_closed, eval_pool_query, eval_scoped_acquire,
@@ -25,7 +25,10 @@ pub(super) fn analyze(lang: NativeLang, module: &ModuleIr) -> Vec<Site> {
     let mut base = State::default();
     let mut sites = Vec::new();
     let mut direct = Direct {
-        lang,
+        mode: Mode {
+            lang,
+            cleaning_up: false,
+        },
         sites: &mut sites,
     };
     let _ = eval_block(&mut direct, &module.init, &mut base, false, None);
@@ -52,15 +55,15 @@ pub(super) fn analyze(lang: NativeLang, module: &ModuleIr) -> Vec<Site> {
 
 /// Follows one function and records the calls made while a checkout may be held.
 struct Direct<'a> {
-    lang: NativeLang,
+    mode: Mode,
     sites: &'a mut Vec<Site>,
 }
 
 impl Engine for Direct<'_> {
     type S = State;
 
-    fn lang(&self) -> NativeLang {
-        self.lang
+    fn mode(&mut self) -> &mut Mode {
+        &mut self.mode
     }
 
     fn step(
@@ -70,7 +73,7 @@ impl Engine for Direct<'_> {
         scoped_checkouts: &mut Vec<usize>,
         throws: Throws<'_, State>,
     ) -> FlowOut<State> {
-        let lang = self.lang;
+        let lang = self.mode.lang;
         let sites = &mut *self.sites;
         match stmt {
             StmtIr::NewPool { binding } | StmtIr::OpaquePool { binding } => {

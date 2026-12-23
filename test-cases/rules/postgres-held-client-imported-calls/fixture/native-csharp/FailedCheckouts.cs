@@ -79,4 +79,42 @@ public class FailedCheckouts
             await Courier.SendAsync(); // reported: external-call
         }
     }
+
+    public async Task CommandOnCheckout(NpgsqlDataSource pool)
+    {
+        try
+        {
+            (await pool.OpenConnectionAsync()).CreateCommand("select 1");
+        }
+        catch (NpgsqlException)
+        {
+            await Courier.SendAsync(); // reported: external-call
+        }
+    }
+
+    public async Task<object> ReturnedCommandOnCheckout(NpgsqlDataSource pool)
+    {
+        try
+        {
+            return (await pool.OpenConnectionAsync()).CreateCommand("select 1");
+        }
+        catch (NpgsqlException)
+        {
+            await Courier.SendAsync(); // reported: external-call
+            throw;
+        }
+    }
+
+    public async Task<OrderStore> CheckoutPassedToConstructor(NpgsqlDataSource pool)
+    {
+        try
+        {
+            return new OrderStore(await pool.OpenConnectionAsync());
+        }
+        catch (NpgsqlException)
+        {
+            await Courier.SendAsync(); // reported: external-call
+            throw;
+        }
+    }
 }

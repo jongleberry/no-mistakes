@@ -9,6 +9,7 @@ mod exprs;
 mod nil_checks;
 mod paths;
 mod receivers;
+mod returns;
 mod stmts;
 mod switches;
 mod types;

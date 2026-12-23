@@ -1,6 +1,6 @@
 //! Same-file helper summary collection for native held-client flow.
 use super::super::model::{FuncIr, NativeLang, StmtIr};
-use super::control::{eval_block, finish_scope, Engine, FlowOut, Throws};
+use super::control::{eval_block, finish_scope, Engine, FlowOut, Mode, Throws};
 use super::exits::{merge_opt_state, release_scoped};
 use super::state::{HandleTarget, HelperSummary, ParamKey};
 use super::summary_state::{record_keys, summarize_call, SummaryState};
@@ -35,7 +35,10 @@ pub(super) fn summarize_helpers(
             }
             let mut summary = HelperSummary::default();
             let mut engine = Summary {
-                lang,
+                mode: Mode {
+                    lang,
+                    cleaning_up: false,
+                },
                 known: &map,
                 out: &mut summary,
             };
@@ -60,7 +63,7 @@ pub(super) fn summarize_helpers(
 
 /// Records what a helper does with its parameters and with module pools.
 struct Summary<'a> {
-    lang: NativeLang,
+    mode: Mode,
     known: &'a BTreeMap<String, HelperSummary>,
     out: &'a mut HelperSummary,
 }
@@ -68,8 +71,8 @@ struct Summary<'a> {
 impl Engine for Summary<'_> {
     type S = SummaryState;
 
-    fn lang(&self) -> NativeLang {
-        self.lang
+    fn mode(&mut self) -> &mut Mode {
+        &mut self.mode
     }
 
     fn step(

@@ -2,7 +2,7 @@
 use super::super::model::{push_binding_fallback, StmtIr};
 use super::control::{binding_kind, extract_guard, extract_repeat_while, extract_switch};
 use super::exprs::{extract_expr, nav_path};
-use super::helpers::extract_scope;
+use super::helpers::{catches_everything, extract_scope};
 use super::{find_child, find_descendant, SwiftCtx};
 use tree_sitter::Node;
 
@@ -91,8 +91,7 @@ fn extract_do(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
                 .map(|s| extract_scope(s, ctx))
                 .unwrap_or_default();
             handlers.push(hbody);
-            catches_all |= child.child_by_field_name("error").is_none()
-                && find_child(child, "where_clause").is_none();
+            catches_all |= catches_everything(child);
         }
     }
     let do_block = StmtIr::Block {

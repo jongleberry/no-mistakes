@@ -79,6 +79,7 @@ pub(super) fn extract_expr(
         }));
     } else if let Expr::Attribute(a) = &*call.func {
         extract_expr(&a.value, None, BindingKind::Unknown, ctx, out);
+        out.push(StmtIr::MayThrow);
         if ctx.has_driver_import()
             && (a.attr.as_str() == "getconn" || (a.attr.as_str() == "acquire" && awaited))
         {

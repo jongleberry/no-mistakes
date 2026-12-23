@@ -2,7 +2,7 @@
 use super::super::model::{push_binding_fallback, BindingKind, StmtIr};
 use super::super::null_check::push_branch;
 use super::super::try_body::lower_try_body;
-use super::conditional::null_check;
+use super::conditional::{catches_everything, null_check};
 use super::exprs::{extract_expr, recv_name};
 use super::with_stmt::extract_with;
 use super::PyCtx;
@@ -47,8 +47,8 @@ fn extract_stmt(stmt: &Stmt, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
         Stmt::For(f) => extract_for(f, ctx, out),
         Stmt::While(w) => extract_while(w, ctx, out),
         Stmt::Try(t) => extract_try(t, ctx, out),
-        Stmt::Return(r) => extract_exit(r.value.as_deref(), ctx, out),
-        Stmt::Raise(r) => extract_exit(r.exc.as_deref(), ctx, out),
+        Stmt::Return(r) => extract_exit(r.value.as_deref(), StmtIr::Return, ctx, out),
+        Stmt::Raise(r) => extract_exit(r.exc.as_deref(), StmtIr::Throw, ctx, out),
         Stmt::Pass(_)
         | Stmt::Break(_)
         | Stmt::Continue(_)
@@ -85,11 +85,11 @@ fn extract_assert(a: &ruff_python_ast::StmtAssert, ctx: &PyCtx, out: &mut Vec<St
     }
 }
 
-fn extract_exit(expr: Option<&ruff_python_ast::Expr>, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
+fn extract_exit(expr: Option<&Expr>, exit: StmtIr, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
     if let Some(e) = expr {
         extract_expr(e, None, BindingKind::Unknown, ctx, out);
     }
-    out.push(StmtIr::Return);
+    out.push(exit);
 }
 
 fn extract_if(i: &ruff_python_ast::StmtIf, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
@@ -170,11 +170,13 @@ fn extract_try(t: &ruff_python_ast::StmtTry, ctx: &PyCtx, out: &mut Vec<StmtIr>)
         extract_stmt(stmt, ctx, body);
     });
     let mut handlers = Vec::new();
+    let mut catches_all = false;
     for handler in &t.handlers {
         let ExceptHandler::ExceptHandler(h) = handler;
         let mut hbody = Vec::new();
         extract_stmts(&h.body, ctx, &mut hbody);
         handlers.push(hbody);
+        catches_all |= catches_everything(h.type_.as_deref());
     }
     let mut else_body = Vec::new();
     extract_stmts(&t.orelse, ctx, &mut else_body);
@@ -183,7 +185,7 @@ fn extract_try(t: &ruff_python_ast::StmtTry, ctx: &PyCtx, out: &mut Vec<StmtIr>)
     out.push(StmtIr::Try {
         body,
         handlers,
-        catches_all: false,
+        catches_all,
         end_can_throw,
         else_body,
         finally_body,

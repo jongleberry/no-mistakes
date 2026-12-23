@@ -128,6 +128,9 @@ fn extract_unwrapped(
             }));
         } else {
             lower_dynamic_nav(callee_node, line, closure, ctx, out);
+            if ctx.in_try {
+                out.push(StmtIr::MayThrow);
+            }
         }
     } else if callee_node.kind() == "simple_identifier" {
         let name = ctx.text(callee_node).to_owned();

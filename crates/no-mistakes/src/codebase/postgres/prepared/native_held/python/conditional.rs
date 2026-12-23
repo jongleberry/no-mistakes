@@ -60,3 +60,14 @@ pub(super) fn null_check(test: &Expr, ctx: &PyCtx) -> Option<NullCheck> {
         }),
     }
 }
+
+/// Whether an `except` clause for this type takes every error: a bare `except`, `Exception` or
+/// `BaseException`, alone or in a tuple.
+pub(super) fn catches_everything(handled: Option<&Expr>) -> bool {
+    match handled {
+        None => true,
+        Some(Expr::Name(name)) => matches!(name.id.as_str(), "Exception" | "BaseException"),
+        Some(Expr::Tuple(types)) => types.iter().any(|ty| catches_everything(Some(ty))),
+        Some(_) => false,
+    }
+}

@@ -137,7 +137,7 @@ pub(super) fn eval_scoped_acquire(
     else {
         return FlowOut::normal();
     };
-    let (lang, sites) = (direct.lang, &mut *direct.sites);
+    let (lang, sites) = (direct.mode.lang, &mut *direct.sites);
     let Some(target) = resolve_acquire_pool(lang, *line, callee, pool, st, sites) else {
         let out = eval_block(direct, body, st, true, throws);
         return finish_scope(out, *propagates_return, st);

@@ -386,12 +386,19 @@ checkout held until its scope exits. Every deferred body runs there, last-in,
 first-out, so a `defer courier.Send(ctx)` registered after `defer conn.Release()`
 sends while the connection is still held. Registered before the checkout, it runs
 after the release and stays quiet. A deferred call on a type the file does not
-declare, such as `defer tracer.Begin(ctx).End()`, stays quiet too.
+declare, such as `defer tracer.Begin(ctx).End()`, stays quiet too. A Go
+`defer func() { if err != nil { tx.Rollback(ctx) } }()` ends the hold on a return that
+is known to set `err`, such as `return err` inside `if err != nil`. After `return nil`
+the transaction is still open.
 
 An error can skip a release. When a query throws between the checkout and
 `close()`, the `catch` block starts with the connection still held, even if both
 sit in a nested block, branch or loop. A `defer`, `using`, `with` or `finally`
-that releases on the way out keeps the handler clean. When the checkout is the last
+that releases on the way out keeps the handler clean. So does an inner handler that
+releases, if it takes every error (`except Exception`, `catch (Exception)`,
+`catch let error`); one for a single error type lets the others past with the
+connection held. Calls that a handler or `finally` makes before its release, such as
+logging or a rollback, are taken to succeed. When the checkout is the last
 thing in the `try` body that can fail, the handler starts without a connection. In
 Swift only code marked `try` can throw. A release that itself fails still ends the
 hold.

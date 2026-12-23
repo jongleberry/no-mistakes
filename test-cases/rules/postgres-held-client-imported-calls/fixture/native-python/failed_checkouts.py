@@ -90,3 +90,24 @@ def finally_after_checkout(pool: ConnectionPool):
     finally:
         courier.send()  # reported: external-call
     pool.putconn(conn)
+
+
+def query_on_checkout(pool: ConnectionPool):
+    try:
+        pool.getconn().execute("select 1")
+    except Exception:
+        courier.send()  # reported: external-call
+
+
+def returned_query_on_checkout(pool: ConnectionPool):
+    try:
+        return pool.getconn().execute("select 1")
+    except Exception:
+        courier.send()  # reported: external-call
+
+
+async def awaited_query_on_checkout(pool: ConnectionPool):
+    try:
+        await (await pool.acquire()).execute("select 1")
+    except Exception:
+        await courier.send()  # reported: external-call

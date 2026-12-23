@@ -2,7 +2,7 @@
 use super::super::model::BindingKind;
 use super::super::null_check::NullCheck;
 use super::helpers::member_path;
-use super::CsCtx;
+use super::{find_child, CsCtx};
 use tree_sitter::Node;
 
 pub(super) fn classify_type(ty: &str, ctx: &CsCtx<'_>) -> BindingKind {
@@ -156,4 +156,13 @@ pub(super) fn null_check(node: Node<'_>, ctx: &CsCtx<'_>) -> Option<NullCheck> {
         name: member_path(name, ctx)?,
         true_when_set,
     })
+}
+
+/// Whether a `catch` clause takes every error: no `when` filter, and no type or `Exception`.
+pub(super) fn catches_everything(clause: Node<'_>, ctx: &CsCtx<'_>) -> bool {
+    let handled = find_child(clause, "catch_declaration")
+        .and_then(|declaration| declaration.child_by_field_name("type"))
+        .map(|ty| ctx.text(ty));
+    find_child(clause, "catch_filter_clause").is_none()
+        && matches!(handled, None | Some("Exception" | "System.Exception"))
 }

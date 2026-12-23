@@ -32,6 +32,8 @@ pub(super) struct Deferrals {
     pub(super) pending: Vec<Deferred>,
     /// Whether one of them is running. There an undeclared name is no evidence of a pool.
     pub(super) running: bool,
+    /// A name that the return leaving the scope is known to set, such as Go's `err`.
+    pub(super) returns_set: Option<String>,
 }
 
 /// The deferred bodies and held checkouts of one path into a join.
@@ -101,7 +103,9 @@ pub(super) fn join_handles<H>(
 pub(super) fn run_deferred<E: Engine>(engine: &mut E, st: &mut E::S) {
     let outer = std::mem::replace(&mut st.deferred_mut().running, true);
     let pending = std::mem::take(&mut st.deferred_mut().pending);
+    let set = st.deferred_mut().returns_set.take();
     for entry in pending.into_iter().rev() {
+        st.deferred_mut().returns_set.clone_from(&set);
         let before = entry.ends.is_some().then(|| st.held_mut().clone());
         let out = eval_block(engine, &entry.body, st, true, None);
         finish_scope(out, false, st);
@@ -111,6 +115,7 @@ pub(super) fn run_deferred<E: Engine>(engine: &mut E, st: &mut E::S) {
             }
         }
     }
+    st.deferred_mut().returns_set = None;
     st.deferred_mut().running = outer;
 }
 

@@ -1,6 +1,9 @@
 //! Language-agnostic IR for native held PostgreSQL client analysis.
 use std::rc::Rc;
 
+mod binding;
+pub(super) use binding::{push_binding_fallback, BindingKind};
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum NativeLang {
     Go,
@@ -132,6 +135,10 @@ pub(crate) enum StmtIr {
     Absent {
         handle: String,
     },
+    /// The return that follows leaves with `name` set, which the deferred bodies can see.
+    ReturnsSet {
+        name: String,
+    },
     /// Runs `body` when the enclosing `defer` scope exits.
     Defer {
         body: Rc<[StmtIr]>,
@@ -171,29 +178,9 @@ pub(crate) enum StmtIr {
         line: usize,
         callee: String,
     },
-    /// A Swift `throw` or code marked `try`: an error can leave the state from before it.
+    /// An error can leave the state from before this point.
     MayThrow,
+    /// A Python `raise` or C# `throw`: an error always leaves here.
+    Throw,
     Return,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum BindingKind {
-    Pool,
-    NonPool,
-    Unknown,
-}
-
-pub(super) fn push_binding_fallback(
-    target: Option<String>,
-    kind: BindingKind,
-    out: &mut Vec<StmtIr>,
-) {
-    if let Some(binding) = target {
-        let stmt = match kind {
-            BindingKind::Pool => StmtIr::OpaquePool { binding },
-            BindingKind::NonPool => StmtIr::NonPool { binding },
-            BindingKind::Unknown => StmtIr::Clobber { binding },
-        };
-        out.push(stmt);
-    }
 }

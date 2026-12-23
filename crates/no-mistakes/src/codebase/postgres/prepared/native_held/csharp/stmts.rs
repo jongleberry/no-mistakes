@@ -85,7 +85,10 @@ pub(super) fn extract_stmt(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<St
             if let Some(expr) = node.named_child(0) {
                 extract_expr(expr, None, false, None, ctx, out);
             }
-            out.push(StmtIr::Return);
+            out.push(match node.kind() {
+                "throw_statement" => StmtIr::Throw,
+                _ => StmtIr::Return,
+            });
         }
         _ => extract_fallback_stmt(node, ctx, out),
     }

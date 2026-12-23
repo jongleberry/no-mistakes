@@ -8,10 +8,6 @@ use super::using_stmt::extract_lambda_expr;
 use super::CsCtx;
 use tree_sitter::Node;
 
-pub(super) fn lower_arg_effects_pub(call: Node<'_>, ctx: &CsCtx<'_>, out: &mut Vec<StmtIr>) {
-    lower_arg_effects(call, ctx, out);
-}
-
 pub(super) fn extract_expr(
     expr: Node<'_>,
     target: Option<String>,
@@ -55,6 +51,9 @@ pub(super) fn extract_expr(
     let mut cur = expr.walk();
     for child in expr.named_children(&mut cur) {
         extract_expr(child, None, false, None, ctx, out);
+    }
+    if expr.kind().ends_with("object_creation_expression") {
+        out.push(StmtIr::MayThrow);
     }
     let mut kind = binding_kind(ty, ctx);
     if kind == BindingKind::Unknown {
@@ -163,6 +162,7 @@ fn extract_invocation(
         } else if func.kind() == "member_access_expression" {
             if let Some(inner) = func.child_by_field_name("expression") {
                 extract_expr(inner, None, false, None, ctx, out);
+                out.push(StmtIr::MayThrow);
             }
             if ctx.has_driver_import() {
                 if let Some(m) = func.child_by_field_name("name").map(|n| ctx.text(n)) {
@@ -179,7 +179,7 @@ fn extract_invocation(
     push_binding_fallback(target, binding_kind(ty, ctx), out);
 }
 
-fn lower_arg_effects(call: Node<'_>, ctx: &CsCtx<'_>, out: &mut Vec<StmtIr>) {
+pub(super) fn lower_arg_effects(call: Node<'_>, ctx: &CsCtx<'_>, out: &mut Vec<StmtIr>) {
     let Some(list) = call.child_by_field_name("arguments") else {
         return;
     };

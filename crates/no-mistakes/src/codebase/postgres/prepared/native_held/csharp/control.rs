@@ -2,6 +2,7 @@
 use super::super::model::{BindingKind, StmtIr};
 use super::exprs::extract_expr;
 use super::stmts::{extract_block, extract_stmt, extract_stmt_or_block, extract_try_body};
+use super::types::catches_everything;
 use super::{find_child, CsCtx};
 use tree_sitter::Node;
 
@@ -165,13 +166,12 @@ pub(super) fn extract_lock(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<St
 pub(super) fn extract_try(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {
     let (body, end_can_throw) = extract_try_body(node, ctx);
     let mut handlers = Vec::new();
+    let mut catches_all = false;
     let mut cur = node.walk();
     for child in node.named_children(&mut cur) {
         if child.kind() == "catch_clause" {
-            if let Some(block) = child
-                .child_by_field_name("body")
-                .or_else(|| find_child(child, "block"))
-            {
+            catches_all |= catches_everything(child, ctx);
+            if let Some(block) = child.child_by_field_name("body") {
                 handlers.push(extract_block(block, ctx));
             }
         }
@@ -190,7 +190,7 @@ pub(super) fn extract_try(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<Stm
         out.push(StmtIr::Try {
             body,
             handlers,
-            catches_all: false,
+            catches_all,
             end_can_throw,
             else_body: Vec::new(),
             finally_body,

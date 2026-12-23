@@ -2,6 +2,7 @@
 use super::super::model::{NativeLang, StmtIr};
 use super::exits::{leave_scope, merge_opt_state, run_deferred, Deferrals, Deferred};
 use super::state::HandleTarget;
+use super::try_stmt::may_throw;
 use std::collections::BTreeMap;
 
 pub(super) trait FlowState: Clone {
@@ -15,9 +16,15 @@ pub(super) trait FlowState: Clone {
 /// Collects the states an error can carry out of a statement. `None` when no handler needs them.
 pub(super) type Throws<'a, S> = Option<&'a mut Option<S>>;
 
+pub(super) struct Mode {
+    pub(super) lang: NativeLang,
+    /// Whether an error handler or a `finally` body is running.
+    pub(super) cleaning_up: bool,
+}
+
 pub(super) trait Engine {
     type S: FlowState;
-    fn lang(&self) -> NativeLang;
+    fn mode(&mut self) -> &mut Mode;
     /// Evaluates a statement that `eval_stmt` does not handle for every engine.
     fn step(
         &mut self,
@@ -72,7 +79,7 @@ pub(super) fn eval_block<E: Engine>(
     let mut out = FlowOut::normal();
     for stmt in stmts {
         let track = throws.is_some();
-        let mut raised = (track && may_throw(engine.lang(), stmt)).then(|| st.clone());
+        let mut raised = (track && may_throw(engine.mode(), stmt)).then(|| st.clone());
         let step = eval_stmt(engine, stmt, st, &mut scoped, track.then_some(&mut raised));
         if let (Some(acc), Some(mut state)) = (throws.as_deref_mut(), raised) {
             leave_scope(engine, &mut state, &scoped, outer_deferred.as_ref());
@@ -93,25 +100,6 @@ pub(super) fn eval_block<E: Engine>(
     out
 }
 
-/// Whether an error can leave the state from before `stmt`. Swift marks each throwing call with
-/// `try`. Elsewhere any call or computed value can throw; a compound statement throws through its
-/// parts, and a release that fails is still taken to end the hold.
-fn may_throw(lang: NativeLang, stmt: &StmtIr) -> bool {
-    match stmt {
-        StmtIr::MayThrow => true,
-        StmtIr::Release { .. }
-        | StmtIr::Absent { .. }
-        | StmtIr::Copy { .. }
-        | StmtIr::Defer { .. }
-        | StmtIr::Block { .. }
-        | StmtIr::Branch { .. }
-        | StmtIr::Loop { .. }
-        | StmtIr::Try { .. }
-        | StmtIr::Return => false,
-        _ => lang != NativeLang::Swift,
-    }
-}
-
 fn eval_stmt<E: Engine>(
     engine: &mut E,
     stmt: &StmtIr,
@@ -127,11 +115,20 @@ fn eval_stmt<E: Engine>(
             }
             FlowOut::normal()
         }
+        StmtIr::ReturnsSet { name } => {
+            st.deferred_mut().returns_set = Some(name.clone());
+            FlowOut::normal()
+        }
         StmtIr::Defer { body } => {
             st.deferred_mut().pending.push(Deferred::new(body));
             FlowOut::normal()
         }
-        StmtIr::Return => {
+        // The enclosing `try` already has the state that the error carries.
+        StmtIr::Throw if throws.is_some() => FlowOut {
+            fell_through: false,
+            returns: None,
+        },
+        StmtIr::Throw | StmtIr::Return => {
             let mut returned = st.clone();
             run_deferred(engine, &mut returned);
             FlowOut {
@@ -161,9 +158,12 @@ fn eval_branch<E: Engine>(
     mut throws: Throws<'_, E::S>,
 ) -> FlowOut<E::S> {
     let base = st.clone();
+    let set = st.deferred_mut().returns_set.clone();
+    // An arm that starts with a name absent does not run when the return set that name.
+    let runs = |arm: &&Vec<StmtIr>| !matches!(arm.first(), Some(StmtIr::Absent { handle }) if Some(handle) == set.as_ref());
     let mut joined = None;
     let mut returns = None;
-    for arm in arms {
+    for arm in arms.iter().filter(runs) {
         let mut branch = base.clone();
         let out = eval_block(engine, arm, &mut branch, false, throws.as_deref_mut());
         merge_opt_state(&mut returns, out.returns);

@@ -41,10 +41,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         ref request,
     } = input;
     let runtime_tables = RuntimeTablePatterns::compile(&config.postgres_catalog.runtime_tables)?;
-    if request.connection_env.is_none()
-        && config.postgres_catalog.allow.is_empty()
-        && applications(config).next().is_none()
-    {
+    if request.asks_for_nothing(config) {
         return Ok(None);
     }
     let mut reports = report::new_reports(&config.postgres_catalog.allow)?;
@@ -109,8 +106,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         if gaps_only {
             scope.migrations = options.write_migrations();
         }
-        let replay_only = live.is_none() && scope.path.is_empty() && !scope.migrations.is_empty();
-        let migrations = scope.migrations.clone();
+        let migrations = replay::migrations(live.is_some(), &scope);
         let patterns = gaps::migration_patterns(rule, live.is_some(), &scope);
         let selected = projections.prepare(scope, project_input, facts, &mut reports)?;
         gaps::collect(
@@ -134,16 +130,15 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             &mut projections,
             &mut reports,
         );
-        if replay_only {
-            let replayed = selected.as_deref().map(|key| &*projections.primary[key]);
-            if let Some(finding) = replay::finding(&input, rule, replayed, schema, &migrations)? {
-                // The finding replaces the warning that only said the rule was skipped.
-                if offline {
-                    reports.warnings = skip_warnings;
-                }
-                unresolved.insert(finding);
-            }
-        }
+        let request = replay::Request {
+            input: &input,
+            rule,
+            schema,
+            migrations,
+            replayed: selected.as_deref().map(|key| &*projections.primary[key]),
+            before_skip: offline.then_some(skip_warnings),
+        };
+        replay::report(request, &mut reports, &mut unresolved)?;
         scope::report_projected_storage(
             &input,
             &effective.rules[index],

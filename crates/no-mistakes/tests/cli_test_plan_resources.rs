@@ -1,6 +1,7 @@
 use crate::gitignore_fixture;
 
-use std::path::PathBuf;
+use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn bin() -> PathBuf {
@@ -153,4 +154,154 @@ fn plan_does_not_warn_about_a_parsed_or_uncalled_glob() {
         assert_eq!(selected.len(), 1, "{plan:#?}");
         assert_eq!(selected[0]["test_file"], "accepted.test.ts");
     }
+}
+
+fn run(root: &Path, args: &[&str]) -> Value {
+    let output = Command::new(bin())
+        .args(args)
+        .arg("--root")
+        .arg(root)
+        .args(["--jobs", "1", "--json"])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{args:?}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+fn selected(plan: &Value) -> Vec<&str> {
+    plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect()
+}
+
+fn body_resources() -> tempfile::TempDir {
+    gitignore_fixture::materialize_saved("../test-plan/test-body-resources")
+}
+
+fn plan_change(root: &Path, framework: &str, changed: &str) -> Value {
+    run(
+        root,
+        &["tests", "plan", framework, "--changed-file", changed],
+    )
+}
+
+#[test]
+fn data_file_read_in_a_test_body_selects_every_reader() {
+    let fixture = body_resources();
+    let plan = plan_change(fixture.path(), "vitest", "data/shared.json");
+    assert_eq!(
+        selected(&plan),
+        ["src/shared-body.test.ts", "src/shared-module.test.ts"],
+        "{plan:#}"
+    );
+    assert_eq!(plan["warnings"], json!([]));
+    assert_eq!(
+        plan["selected_tests"][0]["reasons"][0]["via_details"][0]["call_sites"],
+        json!([{ "call_kind": "read-file-sync", "line": 5 }])
+    );
+
+    let plan = plan_change(fixture.path(), "playwright", "data/shared.json");
+    assert_eq!(selected(&plan), ["e2e/order.spec.ts"], "{plan:#}");
+
+    let plan = plan_change(fixture.path(), "vitest", "data/server.json");
+    assert_eq!(selected(&plan), ["src/server.test.ts"], "{plan:#}");
+}
+
+#[test]
+fn every_module_level_callback_form_links_the_files_it_reads() {
+    let fixture = body_resources();
+    let report = run(
+        fixture.path(),
+        &[
+            "dependencies",
+            "src/forms.test.ts",
+            "--relationship",
+            "resource",
+        ],
+    );
+    let files: Vec<_> = report["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|file| file["path"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        files,
+        [
+            "data/array-argument.json",
+            "data/arrow.json",
+            "data/async.json",
+            "data/conditional-argument.json",
+            "data/describe.json",
+            "data/directory/order.json",
+            "data/early-return.json",
+            "data/function.json",
+            "data/globbed/order.json",
+            "data/hook.json",
+            "data/local-helper.json",
+            "data/nested.json",
+            "data/options.json",
+            "data/reference.json",
+            "data/url.json",
+            "data/wrapped.json",
+        ]
+    );
+}
+
+/// These forms have no edge inside an exported function either, so module
+/// level keeps the same result.
+#[test]
+fn named_function_and_object_property_callbacks_stay_reported_as_unaccounted() {
+    let fixture = body_resources();
+    for changed in ["data/named-function.json", "data/object-argument.json"] {
+        let plan = plan_change(fixture.path(), "vitest", changed);
+        assert_eq!(selected(&plan), [""; 0], "{plan:#}");
+        assert_eq!(plan["unaccounted_changed_files"], json!([changed]));
+    }
+}
+
+#[test]
+fn uncalled_reads_in_a_test_file_stay_unlinked() {
+    let fixture = body_resources();
+    let plan = plan_change(fixture.path(), "vitest", "data/uncalled.json");
+    assert_eq!(selected(&plan), [""; 0], "{plan:#}");
+    assert_eq!(
+        plan["unaccounted_changed_files"],
+        json!(["data/uncalled.json"])
+    );
+}
+
+#[test]
+fn an_unresolved_call_in_a_test_body_keeps_the_file_wide_link() {
+    let fixture = body_resources();
+    let plan = plan_change(fixture.path(), "vitest", "data/unknown-call.json");
+    assert_eq!(selected(&plan), ["src/unknown-call.test.ts"], "{plan:#}");
+}
+
+#[test]
+fn dynamic_reads_in_a_selected_test_body_are_reported() {
+    let fixture = body_resources();
+    let plan = plan_change(fixture.path(), "vitest", "src/dynamic.test.ts");
+    let warnings: Vec<_> = plan["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|warning| (warning["type"].as_str().unwrap(), warning["line"].as_u64()))
+        .collect();
+    assert_eq!(
+        warnings,
+        [
+            ("dynamic-resource-path", Some(6)),
+            ("dynamic-resource-path", Some(10)),
+        ]
+    );
+    let plan = plan_change(fixture.path(), "vitest", "src/shared-body.test.ts");
+    assert_eq!(plan["warnings"], json!([]));
 }

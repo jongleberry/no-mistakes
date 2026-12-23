@@ -424,6 +424,21 @@ function can reach it, or the enclosing block uses `eval`, `with`, or
 `.length` does not. When the analyzer cannot prove the closure is never
 called, the edge stays.
 
+The same holds for a closure at module level, so a test that reads a data file
+inside its own body depends on that file:
+
+```ts
+test("order has an id", () => {
+  const order = JSON.parse(readFileSync("data/order.json", "utf8"));
+  expect(order.id).toBe(1);
+});
+```
+
+A function in the file that nothing calls adds no edge, unless a closure or
+function that can run makes a call the analyzer cannot resolve, such as
+`loaders[name]()` or `makeLoader().load()`. Any function in the file could be its
+target, so all literal reads in the file count.
+
 Computed paths, patterns, or cwd values intentionally produce no edge. Test
 planning reports a source-location warning (`dynamic-resource-path`,
 `dynamic-resource-pattern`, or `dynamic-resource-cwd`) when that call is on a

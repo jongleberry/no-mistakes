@@ -163,6 +163,15 @@ impl DepGraph {
         self.traversal_edges().reverse().contains_key(node)
     }
 
+    /// The external modules that some file imports, in unspecified order.
+    pub(crate) fn imported_modules(&self) -> impl Iterator<Item = (&NodeId, &str)> {
+        let nodes = self.traversal_edges().reverse().keys();
+        nodes.filter_map(|node| match node {
+            NodeId::Module(specifier) => Some((node, &**specifier)),
+            _ => None,
+        })
+    }
+
     pub fn all_files(&self) -> impl Iterator<Item = &NodeId> {
         self.traversal_edges().forward().keys()
     }

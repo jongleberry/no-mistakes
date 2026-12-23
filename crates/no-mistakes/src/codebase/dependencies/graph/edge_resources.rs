@@ -15,6 +15,7 @@ struct ResolvedResourceCall {
     key: ResourceResolutionKey,
     site: ResourceCallSite,
     eager: bool,
+    module_closure: bool,
 }
 
 /// Produce canonical consumer → resource edges using only the prepared tracked
@@ -40,11 +41,14 @@ fn collect_timed_resource_edges(
             if file_facts.resource_calls.is_empty() && file_facts.resource_diagnostics.is_empty() {
                 return (Vec::new(), Vec::new());
             }
-            // Start from exported and factory-reached scopes. When any reached
+            // Start from exported scopes and module-level callbacks. When any reached
             // scope makes an unresolved call, keep the file-wide fallback so
             // sibling classes constructed through that call are never omitted;
             // narrowing applies only when reached scopes have no unknown calls.
-            let reachable = import_scopes(file_facts, ImportRoots::Exported);
+            let reachable = import_scopes(file_facts, ImportRoots::Resource);
+            let exported = std::cell::OnceCell::new();
+            let exported =
+                || exported.get_or_init(|| import_scopes(file_facts, ImportRoots::Exported));
             let diagnostics = file_facts
                 .resource_diagnostics
                 .iter()
@@ -55,6 +59,11 @@ fn collect_timed_resource_edges(
                     consumer: consumer.clone(),
                     kind: diagnostic.kind,
                     line: diagnostic.line,
+                    module_closure: !resource_diagnostic_is_reachable(
+                        diagnostic,
+                        file_facts,
+                        exported(),
+                    ),
                 })
                 .collect();
             let evaluation = std::cell::OnceCell::new();
@@ -70,6 +79,11 @@ fn collect_timed_resource_edges(
                                 .get_or_init(|| import_scopes(file_facts, ImportRoots::Evaluation))
                                 .contains(&id)
                         }),
+                    // Only an unparsed glob turns into a diagnostic.
+                    module_closure: matches!(
+                        call.kind,
+                        ResourceCallKind::Glob | ResourceCallKind::GlobSync
+                    ) && !resource_is_reachable(call, file_facts, exported()),
                     key: resource_resolution_key(root, consumer, call),
                     site: ResourceCallSite {
                         call_kind: match call.kind {
@@ -103,6 +117,7 @@ fn collect_timed_resource_edges(
             && left.key == right.key
             && left.site == right.site
             && left.eager == right.eager
+            && left.module_closure == right.module_closure
     });
     diagnostics.sort();
     diagnostics.dedup();
@@ -143,6 +158,7 @@ fn collect_timed_resource_edges(
                 consumer: call.consumer,
                 kind: ResourceDiagnosticKind::UnsupportedPattern,
                 line: call.site.line,
+                module_closure: call.module_closure,
             });
             continue;
         };

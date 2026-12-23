@@ -1,0 +1,48 @@
+lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    devDependencies:
+      '@acme/matchers':
+        specifier: 2.0.1
+        version: 2.0.1
+
+  packages/app:
+    dependencies:
+      zod:
+        specifier: 3.25.0
+        version: 3.25.0
+      zod-extra:
+        specifier: 1.0.0
+        version: 1.0.0
+
+  packages/legacy:
+    dependencies:
+      zod:
+        specifier: 3.22.0
+        version: 3.22.0
+
+packages:
+
+  '@acme/matchers@2.0.1':
+    resolution: {integrity: sha512-matchers-201}
+
+  zod-extra@1.0.0:
+    resolution: {integrity: sha512-extra-100}
+
+  zod@3.22.0:
+    resolution: {integrity: sha512-zod-3220}
+
+  zod@3.25.0:
+    resolution: {integrity: sha512-zod-3250}
+
+snapshots:
+
+  '@acme/matchers@2.0.1': {}
+
+  zod-extra@1.0.0: {}
+
+  zod@3.22.0: {}
+
+  zod@3.25.0: {}

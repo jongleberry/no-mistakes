@@ -27,14 +27,11 @@ impl Selectors<'_> {
         if policy == DisableDirectivePolicy::Ignore {
             return Vec::new();
         }
-        let (checked, missing, has_dotnet_errors) = scope;
+        let (checked, missing, has_unknown_edges) = scope;
         let Some(sources) = sources else {
             return Vec::new();
         };
-        if graph.parse_errors().next().is_some()
-            || !graph.resource_diagnostics().is_empty()
-            || has_dotnet_errors
-        {
+        if graph.parse_errors().next().is_some() || has_unknown_edges {
             return Vec::new();
         }
         let target_files = graph

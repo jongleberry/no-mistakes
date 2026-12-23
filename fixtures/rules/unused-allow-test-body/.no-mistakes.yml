@@ -1,0 +1,21 @@
+rules:
+  # `source.ts` never reaches the test, so its stale entry is certain.
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: [src/source.ts]
+      relationships: [import, resource]
+      forbiddenFiles: [src/target.ts, src/clean.ts]
+      exceptions:
+        - roots: [src/source.ts]
+          allowedFiles: [src/target.ts, src/clean.ts]
+  # The test body may read any file, so its entry cannot be called stale.
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: [src/reader.test.ts]
+      relationships: [import, resource]
+      forbiddenFiles: [src/clean.ts]
+      exceptions:
+        - roots: [src/reader.test.ts]
+          allowedFiles: [src/clean.ts]

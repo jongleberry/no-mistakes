@@ -76,13 +76,26 @@ impl super::PreparedSqlFragment {
     ) -> usize {
         source.zip(position).map_or_else(
             || {
-                let below = line.saturating_sub(1);
-                self.line as usize + below.min(self.lines_below(source))
+                let counted = line.min(self.lines_below(source).saturating_add(1));
+                self.line.saturating_sub(1) as usize + counted
             },
             |(source, position)| {
                 no_mistakes_ts_analysis::text::byte_offset_to_line(source, position) as usize
             },
         )
+    }
+
+    pub fn fragment_source_position(
+        &self,
+        source: Option<&str>,
+        site: SqlFactSite,
+    ) -> Option<usize> {
+        self.physical_sites.get(&site).copied().or_else(|| {
+            let position = self.statements.variant_locations.as_ref()?.position(site)?;
+            self.origin
+                .as_ref()?
+                .position(source?, position.sql_line, position.sql_column)
+        })
     }
 
     /// How far below its first line the fragment's argument reaches. Text that

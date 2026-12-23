@@ -6,8 +6,11 @@ use oxc_ast::ast::{
 };
 use oxc_span::GetSpan;
 
+mod bindings;
 mod hoist;
 mod namespace;
+pub(super) use bindings::invalidate_vars;
+use bindings::{clear_binding, var_scope};
 pub(in crate::embedded::walk) use hoist::hoist_vars;
 pub use hoist::hoisted_names;
 pub(in crate::embedded::walk) use namespace::bind_query_property;
@@ -170,37 +173,4 @@ pub(super) fn record_declarator(
             init_name,
         );
     }
-}
-
-pub(super) fn invalidate_vars(pattern: &BindingPattern<'_>, visitor: &mut ScopeVisitor<'_>) {
-    for_each_bound_name(pattern, &mut |name| {
-        let index = var_scope(visitor, name);
-        if let Some(binding) = visitor.scopes[index].get_mut(name) {
-            clear_binding(binding);
-        }
-        visitor.clear_builder_fragment(index, name);
-    });
-}
-
-fn var_scope(visitor: &ScopeVisitor<'_>, name: &str) -> usize {
-    let owner = visitor.var_scopes.last().copied().unwrap_or(0);
-    // A simple catch parameter may legally share a hoisted var name. Its
-    // initializer assigns the catch binding, leaving the outer var alone.
-    (owner..visitor.scopes.len())
-        .rev()
-        .find(|&index| visitor.scopes[index].contains_key(name))
-        .unwrap_or(owner)
-}
-
-fn clear_binding(binding: &mut BindingState) {
-    binding.value_identity = None;
-    binding.executor_alias = None;
-    binding.initialized = true;
-    binding.sql = None;
-    binding.sql_builder = false;
-    binding.sql_source_positions.clear();
-    binding.condition_key = None;
-    binding.variants = None;
-    binding.builder_identity = None;
-    binding.kind = EmbeddedSqlKind::Dynamic;
 }

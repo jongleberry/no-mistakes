@@ -13,24 +13,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "package.json",
-          "line": 1,
+          "line": 2,
           "message": "package.json: \"a\": \"file:../a\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "\"dependencies\": {\"a\": \"file:../a\"},"
         },
         {
           "file": "package.json",
-          "line": 1,
+          "line": 3,
           "message": "package.json: \"b\": \"link:../b\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "\"devDependencies\": {\"b\": \"link:../b\"},"
         },
         {
           "file": "package.json",
-          "line": 1,
+          "line": 4,
           "message": "package.json: \"c\": \"git+https://github.com/x/y\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "\"peerDependencies\": {\"c\": \"git+https://github.com/x/y\"},"
         }
       ],
       "skills": [
@@ -152,31 +152,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "package.json",
-          "line": 1,
+          "line": 10,
           "message": "package.json: \"top-file\": \"file:../vendor/top-file\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "\"top-file\": \"file:../vendor/top-file\","
         },
         {
           "file": "package.json",
-          "line": 1,
-          "message": "package.json: \"top-git\": \"github:example/top-git\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
-          "rule": "package-json-registry-only",
-          "sourceLine": "{"
-        },
-        {
-          "file": "package.json",
-          "line": 1,
+          "line": 17,
           "message": "package.json: \"ws-link\": \"link:../local-util\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "\"ws-link\": \"link:../local-util\""
         },
         {
           "file": "package.json",
-          "line": 1,
+          "line": 21,
           "message": "package.json: \"ws-url\": \"https://example.invalid/pkg.tgz\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
           "rule": "package-json-registry-only",
-          "sourceLine": "{"
+          "sourceLine": "\"ws-url\": \"https://example.invalid/pkg.tgz\""
+        },
+        {
+          "file": "package.json",
+          "line": 6,
+          "message": "package.json: \"top-git\": \"github:example/top-git\" is not allowed (only npm registry / workspace: / catalog: / npm: aliases permitted)",
+          "rule": "package-json-registry-only",
+          "sourceLine": "\"top-git\": \"github:example/top-git\""
         }
       ],
       "skills": [

@@ -61,15 +61,15 @@ pub fn evaluate_with_diagnostic_filter(
             if saved.is_some() && input.unanalyzable.is_empty() {
                 let candidate = score.map(|score| (function, score));
                 let best = stale.entry(key).or_insert(candidate);
-                *best = best.zip(candidate).map(|(left, right)| {
-                    if left.1 > right.1
-                        || (left.1 == right.1 && left.0.start_line <= right.0.start_line)
-                    {
-                        left
-                    } else {
-                        right
-                    }
-                });
+                *best = best.zip(candidate).map(
+                    |(left, right)| {
+                        if left.1 >= right.1 {
+                            left
+                        } else {
+                            right
+                        }
+                    },
+                );
             }
         }
     }

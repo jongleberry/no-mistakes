@@ -9611,7 +9611,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/page.tsx",
           "line": 4,
-          "message": "selector [data-testid=\"commit\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [data-testid=\"commit\"] is duplicated at web/app/page.tsx:5; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button id=\"save\" data-testid=\"commit\">Save</button>",
           "target": "data-testid=commit"
@@ -9619,7 +9619,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/page.tsx",
           "line": 4,
-          "message": "selector [id=\"save\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [id=\"save\"] is duplicated at web/app/page.tsx:5; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id=\"save\" data-testid=\"commit\">Save</button>",
           "target": "id=save"
@@ -9627,7 +9627,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/page.tsx",
           "line": 5,
-          "message": "selector [data-testid=\"commit\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [data-testid=\"commit\"] is duplicated at web/app/page.tsx:4; Playwright selectors must be unique",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button id=\"save\" data-testid=\"commit\">Save again</button>",
           "target": "data-testid=commit"
@@ -9635,7 +9635,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/page.tsx",
           "line": 5,
-          "message": "selector [id=\"save\"] is duplicated; Playwright selectors must be unique",
+          "message": "selector [id=\"save\"] is duplicated at web/app/page.tsx:4; Playwright selectors must be unique",
           "rule": "playwright-unique-html-ids",
           "sourceLine": "<button id=\"save\" data-testid=\"commit\">Save again</button>",
           "target": "id=save"

@@ -311,10 +311,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-relational-storage compositePrimaryKeys entry: ^does_not_exist_.*/.id$",
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/composite-primary-keys.yml",
+          "line": 22,
+          "message": "stale postgres-relational-storage compositePrimaryKeys entry: column:post_tags.post_id; nothing needs it, so remove the entry",
           "rule": "postgres-relational-storage",
+          "sourceLine": "- object: column:post_tags.post_id",
+          "target": "column:post_tags.post_id"
+        },
+        {
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/composite-primary-keys.yml",
+          "line": 24,
+          "message": "stale postgres-relational-storage compositePrimaryKeys entry: column:events.id; nothing needs it, so remove the entry",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "- object: column:events.id",
+          "target": "column:events.id"
+        },
+        {
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/composite-primary-keys.yml",
+          "line": 26,
+          "message": "stale postgres-relational-storage compositePrimaryKeys entry: column:control.work_key; nothing needs it, so remove the entry",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "- object: column:control.work_key",
+          "target": "column:control.work_key"
+        },
+        {
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/composite-primary-keys.yml",
+          "line": 28,
+          "message": "stale postgres-relational-storage compositePrimaryKeys entry: ^does_not_exist_.*/.id$; nothing needs it, so remove the entry",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "- pattern: ^does_not_exist_.*\\.id$",
           "target": "^does_not_exist_.*/.id$"
         },
         {
@@ -431,14 +456,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.sql",
-          "line": 22,
-          "message": "schema.sql: stale postgres-relational-storage compositePrimaryKeys entry: column:post_tags.post_id",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "post_id uuid REFERENCES posts (id),",
-          "target": "column:post_tags.post_id"
-        },
-        {
-          "file": "schema.sql",
           "line": 47,
           "message": "schema.sql: column:post_likes.actor_id: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
           "rule": "postgres-relational-storage",
@@ -479,27 +496,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "schema.sql",
-          "line": 6,
-          "message": "schema.sql: stale postgres-relational-storage compositePrimaryKeys entry: column:control.work_key",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "CREATE TABLE control (work_key text);",
-          "target": "column:control.work_key"
-        },
-        {
-          "file": "schema.sql",
           "line": 63,
           "message": "schema.sql: column:dropped_reference.post_id: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
           "rule": "postgres-relational-storage",
           "sourceLine": "post_id uuid,",
           "target": "column:dropped_reference.post_id"
-        },
-        {
-          "file": "schema.sql",
-          "line": 72,
-          "message": "schema.sql: stale postgres-relational-storage compositePrimaryKeys entry: column:events.id",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "id uuid DEFAULT uuidv7(),",
-          "target": "column:events.id"
         },
         {
           "file": "schema.sql",
@@ -843,10 +844,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-relational-storage encodedIdNamePatterns entry: ^unused_id$",
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/encoded-name-patterns.yml",
+          "line": 12,
+          "message": "stale postgres-relational-storage encodedIdNamePatterns entry: ^unused_id$; nothing needs it, so remove the entry",
           "rule": "postgres-relational-storage",
+          "sourceLine": "- pattern: ^unused_id$",
           "target": "^unused_id$"
         },
         {
@@ -1162,11 +1164,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.sql",
-          "line": 3,
-          "message": "schema.sql: stale postgres-relational-storage aliases entry: column:sessions.token",
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/opaque-alias.yml",
+          "line": 12,
+          "message": "stale postgres-relational-storage aliases entry: column:sessions.token; nothing needs it, so remove the entry",
           "rule": "postgres-relational-storage",
-          "sourceLine": "token uuid GENERATED ALWAYS AS ('00000000-0000-0000-0000-000000000000'::uuid) STORED,",
+          "sourceLine": "- object: column:sessions.token",
           "target": "column:sessions.token"
         }
       ],
@@ -1221,24 +1223,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-relational-storage aliases entry: ^missing_audit_.*/.target_id$",
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/pattern-exceptions.yml",
+          "line": 11,
+          "message": "stale postgres-relational-storage aliases entry: ^missing_audit_.*/.target_id$; nothing needs it, so remove the entry",
           "rule": "postgres-relational-storage",
+          "sourceLine": "- pattern: ^missing_audit_.*\\.target_id$",
           "target": "^missing_audit_.*/.target_id$"
         },
         {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-relational-storage opaqueIds entry: /.unused_token$",
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/pattern-exceptions.yml",
+          "line": 18,
+          "message": "stale postgres-relational-storage opaqueIds entry: /.unused_token$; nothing needs it, so remove the entry",
           "rule": "postgres-relational-storage",
+          "sourceLine": "- pattern: \\.unused_token$",
           "target": "/.unused_token$"
         },
         {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-relational-storage opaqueJson entry: ^missing_.*/.payload$",
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/pattern-exceptions.yml",
+          "line": 23,
+          "message": "stale postgres-relational-storage opaqueJson entry: ^missing_.*/.payload$; nothing needs it, so remove the entry",
           "rule": "postgres-relational-storage",
+          "sourceLine": "- pattern: ^missing_.*\\.payload$",
           "target": "^missing_.*/.payload$"
         }
       ],
@@ -1417,10 +1422,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-relational-storage sharedPrimaryKeys entry: ^does_not_exist_.*/.id$",
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/shared-primary-keys.yml",
+          "line": 14,
+          "message": "stale postgres-relational-storage sharedPrimaryKeys entry: column:ordered_items.id; nothing needs it, so remove the entry",
           "rule": "postgres-relational-storage",
+          "sourceLine": "- object: column:ordered_items.id",
+          "target": "column:ordered_items.id"
+        },
+        {
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/shared-primary-keys.yml",
+          "line": 16,
+          "message": "stale postgres-relational-storage sharedPrimaryKeys entry: ^does_not_exist_.*/.id$; nothing needs it, so remove the entry",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "- pattern: ^does_not_exist_.*\\.id$",
           "target": "^does_not_exist_.*/.id$"
         },
         {
@@ -1430,14 +1444,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-relational-storage",
           "sourceLine": "id uuid PRIMARY KEY DEFAULT custom_uuid()",
           "target": "column:unrecognized_defaults.id"
-        },
-        {
-          "file": "schema.sql",
-          "line": 18,
-          "message": "schema.sql: stale postgres-relational-storage sharedPrimaryKeys entry: column:ordered_items.id",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "id uuid PRIMARY KEY DEFAULT uuidv7()",
-          "target": "column:ordered_items.id"
         },
         {
           "file": "schema.sql",
@@ -1481,43 +1487,52 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-relational-storage opaqueIds entry: column:orders.missing",
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/stale.yml",
+          "line": 10,
+          "message": "stale postgres-relational-storage opaqueIds entry: column:orders.missing; nothing needs it, so remove the entry",
           "rule": "postgres-relational-storage",
+          "sourceLine": "- object: column:orders.missing",
           "target": "column:orders.missing"
         },
         {
-          "file": "schema.sql",
-          "line": 2,
-          "message": "schema.sql: stale postgres-relational-storage opaqueIds entry: column:orders.id",
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/stale.yml",
+          "line": 12,
+          "message": "stale postgres-relational-storage opaqueIds entry: column:orders.customer_id; nothing needs it, so remove the entry",
           "rule": "postgres-relational-storage",
-          "sourceLine": "id uuid,",
+          "sourceLine": "- object: column:orders.customer_id",
+          "target": "column:orders.customer_id"
+        },
+        {
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/stale.yml",
+          "line": 14,
+          "message": "stale postgres-relational-storage opaqueIds entry: column:orders.id; nothing needs it, so remove the entry",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "- object: column:orders.id",
           "target": "column:orders.id"
         },
         {
-          "file": "schema.sql",
-          "line": 3,
-          "message": "schema.sql: stale postgres-relational-storage aliases entry: column:orders.customer_id",
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/stale.yml",
+          "line": 16,
+          "message": "stale postgres-relational-storage opaqueIds entry: column:orders.coupon_ids; nothing needs it, so remove the entry",
           "rule": "postgres-relational-storage",
-          "sourceLine": "customer_id uuid,",
-          "target": "column:orders.customer_id"
+          "sourceLine": "- object: column:orders.coupon_ids",
+          "target": "column:orders.coupon_ids"
         },
         {
-          "file": "schema.sql",
-          "line": 3,
-          "message": "schema.sql: stale postgres-relational-storage opaqueIds entry: column:orders.customer_id",
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/stale.yml",
+          "line": 19,
+          "message": "stale postgres-relational-storage opaqueJson entry: column:orders.title; nothing needs it, so remove the entry",
           "rule": "postgres-relational-storage",
-          "sourceLine": "customer_id uuid,",
-          "target": "column:orders.customer_id"
-        },
-        {
-          "file": "schema.sql",
-          "line": 4,
-          "message": "schema.sql: stale postgres-relational-storage opaqueJson entry: column:orders.title",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "title text,",
+          "sourceLine": "- object: column:orders.title",
           "target": "column:orders.title"
+        },
+        {
+          "file": "<repo>/test-cases/rules/postgres-relational-storage/configs/stale.yml",
+          "line": 22,
+          "message": "stale postgres-relational-storage aliases entry: column:orders.customer_id; nothing needs it, so remove the entry",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "- object: column:orders.customer_id",
+          "target": "column:orders.customer_id"
         },
         {
           "file": "schema.sql",
@@ -1531,14 +1546,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "schema.sql",
           "line": 6,
           "message": "schema.sql: column:orders.coupon_ids: reviewed relational storage",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "coupon_ids uuid[],",
-          "target": "column:orders.coupon_ids"
-        },
-        {
-          "file": "schema.sql",
-          "line": 6,
-          "message": "schema.sql: stale postgres-relational-storage opaqueIds entry: column:orders.coupon_ids",
           "rule": "postgres-relational-storage",
           "sourceLine": "coupon_ids uuid[],",
           "target": "column:orders.coupon_ids"

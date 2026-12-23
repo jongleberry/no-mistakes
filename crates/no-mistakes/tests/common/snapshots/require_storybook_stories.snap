@@ -100,11 +100,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "components/Missing.tsx",
-          "line": 1,
+          "file": "<repo>/test-cases/rules/require-storybook-stories/configs/allow-opt-outs.yml",
+          "line": 13,
           "message": "Storybook component opt-out `components/Missing.tsx#Missing` must include a reason.",
           "rule": "require-storybook-stories",
-          "sourceLine": "export function Missing() {",
+          "sourceLine": "\"components/Missing.tsx#Missing\": \"\"",
           "target": "components/Missing.tsx#Missing"
         }
       ],

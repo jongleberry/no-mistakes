@@ -376,7 +376,7 @@ rules:
 - file: .no-mistakes.yml
   import: public.samples.magnitude
   line: 9
-  message: 'stale postgres-generated-column-predicates extraGeneratedColumns entry: public.samples.magnitude'
+  message: 'stale postgres-generated-column-predicates extraGeneratedColumns entry: public.samples.magnitude; the catalog already lists the column as generated, so remove the entry'
   rule: postgres-generated-column-predicates
   target: magnitude
 - file: db/filter.sql

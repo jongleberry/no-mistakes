@@ -1,3 +1,4 @@
+use crate::codebase::ts_resolver::normalize_path;
 use std::path::{Path, PathBuf};
 
 /// Path selected by the config loader.
@@ -17,8 +18,10 @@ impl PartialEq for LoadedConfigPath {
 
 impl LoadedConfigPath {
     pub(crate) fn relative_to(&self, root: &Path) -> Option<String> {
-        self.0
-            .as_deref()
-            .map(|path| crate::codebase::ts_source::relative_slash_path(root, path))
+        // `--config a/../b.yml` must name the same file as a directive scan of `b.yml`.
+        let root = normalize_path(root);
+        self.0.as_deref().map(|path| {
+            crate::codebase::ts_source::relative_slash_path(&root, &normalize_path(path))
+        })
     }
 }

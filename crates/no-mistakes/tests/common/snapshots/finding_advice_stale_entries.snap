@@ -1,0 +1,188 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "web/components/Legacy.tsx",
+          "line": 1,
+          "message": "directive for `require-storybook-stories` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file require-storybook-stories: removed with the next release",
+          "target": "require-storybook-stories"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "stale": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "require-storybook-stories",
+          "line": 80,
+          "message": "stale require-storybook-stories allowComponents entry `web/components/Card.tsx#Card` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "allowComponents: { 'web/components/Card.tsx#Card': '' }",
+          "target": "web/components/Card.tsx#Card"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "job inventory mismatch: .github/workflows/ci.yml: expected build, old, got build; if the workflow is right, update its `jobInventory` entry, otherwise restore its jobs",
+          "rule": "workflow-topology-policy",
+          "sourceLine": "name: CI"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 10,
+          "message": "stale postgres-array-columns allow entry: column:users.old_tags; nothing needs it, so remove the entry",
+          "rule": "postgres-array-columns",
+          "sourceLine": "- object: 'column:users.old_tags'",
+          "target": "column:users.old_tags"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 16,
+          "message": "stale postgres-relational-storage opaqueJson entry: column:posts.gone; nothing needs it, so remove the entry",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "- object: 'column:posts.gone'",
+          "target": "column:posts.gone"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 23,
+          "message": "stale postgres-fk-index allowedColumns entry: posts.missing_id; nothing needs it, so remove the entry",
+          "rule": "postgres-fk-index",
+          "sourceLine": "- posts.missing_id",
+          "target": "posts.missing_id"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 24,
+          "message": "stale postgres-fk-index allowedTables entry: ghosts; nothing needs it, so remove the entry",
+          "rule": "postgres-fk-index",
+          "sourceLine": "allowedTables: [ghosts]",
+          "target": "ghosts"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 30,
+          "message": "stale postgres-redundant-index allowedIndexes entry: idx_gone; nothing needs it, so remove the entry",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "- idx_gone",
+          "target": "idx_gone"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 36,
+          "message": "stale postgres-no-add-column allowedMigrations entry: db/migrations/001.sql:posts:old_col:text:true:<none>; nothing needs it, so remove the entry",
+          "rule": "postgres-no-add-column",
+          "sourceLine": "- path: db/migrations/001.sql",
+          "target": "db/migrations/001.sql:posts:old_col:text:true:<none>"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 46,
+          "message": "stale github-actions-step-timeouts allow entry: .github/workflows/ci.yml#build#old; nothing needs it, so remove the entry",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- step: '.github/workflows/ci.yml#build#old'",
+          "target": ".github/workflows/ci.yml#build#old"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 48,
+          "message": "malformed github-actions-step-timeouts allow selector: malformed; expected file#job#step",
+          "rule": "github-actions-step-timeouts",
+          "sourceLine": "- step: 'malformed'",
+          "target": "malformed"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 55,
+          "message": "stale github-actions-job-timeouts allow entry: .github/workflows/ci.yml#old; nothing needs it, so remove the entry",
+          "rule": "github-actions-job-timeouts",
+          "sourceLine": "- job: '.github/workflows/ci.yml#old'",
+          "target": ".github/workflows/ci.yml#old"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 67,
+          "message": "stale exceptions entry for `list` in `src/q.ts`: cyclomatic complexity 1 is already within threshold 10; remove the entry",
+          "rule": "complexity",
+          "sourceLine": "- { file: src/q.ts, symbol: list, max: 20, reason: legacy }",
+          "target": "stale-baseline"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 73,
+          "message": "stale tsconfig-file-coverage auxiliaryConfigs entry: tsconfig.gone.json; nothing needs it, so remove the entry",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "- { path: tsconfig.gone.json, reason: old tool }",
+          "target": "tsconfig.gone.json"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 73,
+          "message": "tsconfig.gone.json: auxiliary tsconfig basename must be tsconfig.dependency-cruiser.json",
+          "rule": "tsconfig-file-coverage",
+          "sourceLine": "- { path: tsconfig.gone.json, reason: old tool }",
+          "target": "tsconfig.gone.json"
+        },
+        {
+          "file": ".no-mistakes.yml",
+          "line": 80,
+          "message": "Storybook component opt-out `web/components/Card.tsx#Card` must include a reason.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "allowComponents: { 'web/components/Card.tsx#Card': '' }",
+          "target": "web/components/Card.tsx#Card"
+        },
+        {
+          "file": "web/components/Card.tsx",
+          "line": 1,
+          "message": "React component `Card` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function Card() { return <div />; }",
+          "target": "components/Card.tsx#Card"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-job-timeouts",
+            "github-actions-step-timeouts",
+            "workflow-topology-policy"
+          ]
+        },
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns",
+            "postgres-fk-index",
+            "postgres-no-add-column",
+            "postgres-redundant-index",
+            "postgres-relational-storage"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

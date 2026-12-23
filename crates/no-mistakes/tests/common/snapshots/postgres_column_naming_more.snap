@@ -294,10 +294,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-column-naming requireForeignKey exempt entry: ^only_on_link",
+          "file": "<repo>/test-cases/rules/postgres-column-naming/configs/ignore-link.yml",
+          "line": 19,
+          "message": "stale postgres-column-naming foreignKeys.requireForeignKey.exempt entry: ^only_on_link; nothing needs it, so remove the entry",
           "rule": "postgres-column-naming",
+          "sourceLine": "- namePattern: '^only_on_link'",
           "target": "^only_on_link"
         }
       ],
@@ -880,10 +881,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-column-naming requireForeignKey exempt entry: ^cursor_",
+          "file": "<repo>/test-cases/rules/postgres-column-naming/configs/cursor-exempt.yml",
+          "line": 14,
+          "message": "stale postgres-column-naming foreignKeys.requireForeignKey.exempt entry: ^cursor_; nothing needs it, so remove the entry",
           "rule": "postgres-column-naming",
+          "sourceLine": "- namePattern: '^cursor_'",
           "target": "^cursor_"
         }
       ],
@@ -908,10 +910,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-column-naming requireForeignKey exempt entry: ^cursor_",
+          "file": "<repo>/test-cases/rules/postgres-column-naming/configs/cursor-exempt.yml",
+          "line": 14,
+          "message": "stale postgres-column-naming foreignKeys.requireForeignKey.exempt entry: ^cursor_; nothing needs it, so remove the entry",
           "rule": "postgres-column-naming",
+          "sourceLine": "- namePattern: '^cursor_'",
           "target": "^cursor_"
         }
       ],
@@ -936,10 +939,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: stale postgres-column-naming requireForeignKey exempt entry: ^never$",
+          "file": "<repo>/test-cases/rules/postgres-column-naming/configs/never-exempt.yml",
+          "line": 14,
+          "message": "stale postgres-column-naming foreignKeys.requireForeignKey.exempt entry: ^never$; nothing needs it, so remove the entry",
           "rule": "postgres-column-naming",
+          "sourceLine": "- namePattern: '^never$'",
           "target": "^never$"
         }
       ],

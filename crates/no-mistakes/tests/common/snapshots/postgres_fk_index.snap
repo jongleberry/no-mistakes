@@ -323,10 +323,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "comments.missing_id",
-          "line": 1,
-          "message": "stale postgres-fk-index allowedColumns entry: comments.missing_id",
+          "file": "<repo>/test-cases/rules/postgres-fk-index/configs/stale-column.yml",
+          "line": 7,
+          "message": "stale postgres-fk-index allowedColumns entry: comments.missing_id; nothing needs it, so remove the entry",
           "rule": "postgres-fk-index",
+          "sourceLine": "allowedColumns: [comments.missing_id]",
           "target": "comments.missing_id"
         }
       ],
@@ -351,10 +352,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "missing",
-          "line": 1,
-          "message": "stale postgres-fk-index allowedTables entry: missing",
+          "file": "<repo>/test-cases/rules/postgres-fk-index/configs/stale-tables.yml",
+          "line": 7,
+          "message": "stale postgres-fk-index allowedTables entry: missing; nothing needs it, so remove the entry",
           "rule": "postgres-fk-index",
+          "sourceLine": "allowedTables: [missing]",
           "target": "missing"
         }
       ],

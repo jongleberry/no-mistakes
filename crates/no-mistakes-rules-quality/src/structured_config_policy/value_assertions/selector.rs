@@ -78,32 +78,38 @@ fn step_part<'a>(
     next: &mut Vec<Option<Selected<'a>>>,
     has_missing: &mut bool,
 ) {
-    let child = selected.and_then(|Selected { at, value }| match part {
-        Part::Each => None.or_else(|| {
-            let items = value.as_sequence()?;
+    let child = match (part, selected) {
+        (
+            Part::Each,
+            Some(Selected {
+                at,
+                value: Value::Sequence(items),
+            }),
+        ) => {
             next.extend(items.iter().enumerate().map(|(index, value)| {
                 let at = at.clone().index(index);
                 Some(Selected { at, value })
             }));
-            Some(None)
-        }),
-        Part::Index(index) => value.as_sequence()?.get(*index).map(|value| {
+            return;
+        }
+        (
+            Part::Index(index),
             Some(Selected {
-                at: at.index(*index),
-                value,
-            })
-        }),
-        Part::Name(name) => value.get(name).map(|value| {
-            Some(Selected {
-                at: at.key(*name),
-                value,
-            })
-        }),
-    });
+                at,
+                value: Value::Sequence(items),
+            }),
+        ) => {
+            let at = at.index(*index);
+            items.get(*index).map(|value| Selected { at, value })
+        }
+        (Part::Name(name), Some(Selected { at, value })) => {
+            let at = at.key(*name);
+            value.get(name).map(|value| Selected { at, value })
+        }
+        _ => None,
+    };
     match child {
-        Some(Some(child)) => next.push(Some(child)),
-        // `[]` already pushed every item.
-        Some(None) => {}
+        Some(child) => next.push(Some(child)),
         None => push_missing(skip_missing, next, has_missing),
     }
 }

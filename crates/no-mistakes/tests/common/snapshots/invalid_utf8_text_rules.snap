@@ -31,16 +31,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".no-mistakes.yml",
-          "line": 1,
-          "message": ".no-mistakes.yml: contains banned substring \"legacy API\"",
-          "rule": "doc-consistency",
-          "sourceLine": "rules:"
-        },
-        {
           "file": "GUIDE.md",
           "line": 1,
-          "message": "GUIDE.md: contains banned substring \"legacy API\"",
+          "message": "GUIDE.md: contains banned substring \"legacy API\" on line 4",
           "rule": "doc-consistency"
         },
         {
@@ -187,7 +180,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "scripts/deploy",
           "line": 1,
-          "message": "scripts/deploy: shellcheck found issues (run shellcheck manually for details)",
+          "message": "scripts/deploy: shellcheck found 1 issue: line 3 SC2115 (warning) Use \"${var:?}\" to ensure this never expands to / .",
           "rule": "shellcheck-runner"
         }
       ],

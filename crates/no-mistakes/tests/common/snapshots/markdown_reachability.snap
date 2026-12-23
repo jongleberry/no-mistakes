@@ -24,11 +24,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "deep.md",
+          "file": "baseline.json",
           "line": 1,
-          "message": "stale baseline entry: references a deleted or excluded Markdown file",
+          "message": "stale baseline entry for deep.md: the file is deleted or excluded; remove the entry",
           "rule": "markdown-reachability",
-          "sourceLine": "ok"
+          "sourceLine": "{\"deep.md\":{\"state\":\"depth\",\"depth\":2}}"
         }
       ],
       "warnings": []
@@ -44,11 +44,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "deep.md",
+          "file": "baseline.json",
           "line": 1,
-          "message": "stale baseline entry: baseline does not match current depth",
+          "message": "stale baseline entry for deep.md: the entry does not match the current state, depth 2; link the file from an index and remove the entry, or correct it",
           "rule": "markdown-reachability",
-          "sourceLine": "ok"
+          "sourceLine": "{\"deep.md\":{\"state\":\"unreachable\"}}"
         }
       ],
       "warnings": []
@@ -64,11 +64,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "CLAUDE.md",
+          "file": "baseline.json",
           "line": 1,
-          "message": "stale baseline entry: references a deleted or excluded Markdown file",
+          "message": "stale baseline entry for CLAUDE.md: the file is deleted or excluded; remove the entry",
           "rule": "markdown-reachability",
-          "sourceLine": "ok"
+          "sourceLine": "{\"CLAUDE.md\":{\"state\":\"unreachable\"}}"
         }
       ],
       "warnings": []
@@ -259,10 +259,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "../external-project/stale.md",
+          "file": "baseline.json",
           "line": 1,
-          "message": "stale baseline entry: references a deleted or excluded Markdown file",
-          "rule": "markdown-reachability"
+          "message": "stale baseline entry for ../external-project/stale.md: the file is deleted or excluded; remove the entry",
+          "rule": "markdown-reachability",
+          "sourceLine": "{\"stale.md\":{\"state\":\"unreachable\"}}"
         }
       ],
       "warnings": []
@@ -508,11 +509,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "domain/guide.md",
+          "file": "baseline.json",
           "line": 1,
-          "message": "stale baseline entry: is reachable; remove its baseline entry",
+          "message": "stale baseline entry for domain/guide.md: the file is reachable; remove the entry",
           "rule": "markdown-reachability",
-          "sourceLine": "# Guide"
+          "sourceLine": "{ \"domain/guide.md\": { \"state\": \"depth\", \"depth\": 2 }, \"domain/deeper/deep.md\": { \"state\": \"depth\", \"depth\": 4 } }"
         }
       ],
       "warnings": []

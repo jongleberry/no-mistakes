@@ -15,6 +15,7 @@ impl ModuleLiterals {
             .keys()
             .chain(module.forwards.keys())
             .collect();
+        let closed = super::derived_rows::closed(&module, program, source);
         let mut found = BTreeMap::new();
         for name in names {
             for kind in [
@@ -24,8 +25,11 @@ impl ModuleLiterals {
                 ImportKind::Find,
                 ImportKind::Const,
                 ImportKind::Catalog,
+                ImportKind::Record,
             ] {
-                if let Some(literals) = super::literals(&module, source, name, kind) {
+                if let Some(literals) =
+                    super::literals(&module, source, name, kind, closed.as_ref())
+                {
                     found.insert((name.clone(), kind), literals);
                 }
             }
@@ -75,7 +79,10 @@ impl ModuleLiterals {
 fn is_own_list(kind: ImportKind, literals: &ExportedLiterals) -> Option<bool> {
     match (kind, literals) {
         (ImportKind::Filter | ImportKind::Find, ExportedLiterals::Values(_)) => Some(true),
-        (ImportKind::Find | ImportKind::Catalog, ExportedLiterals::Rows(_)) => Some(false),
+        (
+            ImportKind::Find | ImportKind::Catalog | ImportKind::Record,
+            ExportedLiterals::Rows(_),
+        ) => Some(false),
         _ => None,
     }
 }

@@ -1,4 +1,8 @@
 impl GraphBuildPlan {
+    pub(super) fn collects_language_frontends(&self) -> bool {
+        self.language_frontends || self.queues || self.routes
+    }
+
     pub fn include(&mut self, other: Self) {
         self.include_call_analysis(other);
         self.imports |= other.imports;

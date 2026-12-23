@@ -189,6 +189,8 @@ pub(super) fn collect(
 }
 
 mod literal_support;
+#[cfg(test)]
+mod record_list_tests;
 pub(super) mod seeds;
 #[cfg(test)]
 mod tests;

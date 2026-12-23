@@ -42,8 +42,10 @@ pub(super) fn project(
                         Some((request.clone(), found))
                     })
                     .collect();
-                if !found.is_empty() {
-                    pending.push((path.to_path_buf(), profile, found));
+                // A record list keeps its literal fields when nothing resolves.
+                let records = demand.requests.iter().any(|r| r.kind == ImportKind::Record);
+                if records || !found.is_empty() {
+                    pending.push((path.to_path_buf(), profile, records, found));
                 }
             }
         }
@@ -51,11 +53,14 @@ pub(super) fn project(
     let support = &support.facts;
     let mut string_lists = BTreeMap::<PathBuf, BTreeSet<String>>::new();
     let mut object_lists = BTreeMap::<PathBuf, BTreeSet<String>>::new();
-    for (_, _, found) in &pending {
+    for (_, _, _, found) in &pending {
         for (request, found) in found {
             let lists = match (request.kind, &found.resolved) {
                 (ImportKind::Filter | ImportKind::Find, Resolved::Values(_)) => &mut string_lists,
-                (ImportKind::Find | ImportKind::Catalog, Resolved::Rows(_)) => &mut object_lists,
+                (
+                    ImportKind::Find | ImportKind::Catalog | ImportKind::Record,
+                    Resolved::Rows(_),
+                ) => &mut object_lists,
                 _ => continue,
             };
             for (module, name) in found.modules() {
@@ -76,9 +81,9 @@ pub(super) fn project(
     } else {
         written_exporters(files, sources, support, &object_lists, false, &resolve)
     };
-    for (path, profile, found) in pending {
+    for (path, profile, records, found) in pending {
         let literals = build_literals(found, &written_strings, &written_objects);
-        if !literals.is_empty() {
+        if records || !literals.is_empty() {
             if let Some((_, facts)) = files
                 .get_mut(&path)
                 .and_then(|file| file.postgres_if_present_mut())
@@ -118,7 +123,9 @@ fn build_literals(
             {
                 literals.insert(&request, values);
             }
-            (ImportKind::Find | ImportKind::Catalog, Resolved::Rows(rows)) if unwritten_objects => {
+            (ImportKind::Find | ImportKind::Catalog | ImportKind::Record, Resolved::Rows(rows))
+                if unwritten_objects =>
+            {
                 literals.insert_rows(&request, rows);
             }
             _ => {}

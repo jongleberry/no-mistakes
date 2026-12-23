@@ -39,6 +39,8 @@ mod cli_pkgcfg_snapshot_package_json_workspace_coverage;
 mod cli_pkgcfg_snapshot_pnpm_overrides_ban;
 #[path = "cli_pkgcfg_snapshot_pnpm_release_age_policy.rs"]
 mod cli_pkgcfg_snapshot_pnpm_release_age_policy;
+#[path = "cli_pkgcfg_snapshot_rust_names.rs"]
+mod cli_pkgcfg_snapshot_rust_names;
 #[path = "cli_pkgcfg_snapshot_tsconfig_alias_folder_mapping.rs"]
 mod cli_pkgcfg_snapshot_tsconfig_alias_folder_mapping;
 #[path = "cli_pkgcfg_snapshot_tsconfig_file_coverage.rs"]

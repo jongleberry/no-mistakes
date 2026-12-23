@@ -1,20 +1,22 @@
 use super::{
     alias::{self, check_aliases},
-    alias_sql::has_uuid_generator,
     compile::Compiled,
     findings::{self, RawColumn, StaleContext},
-    types::{self, Policy},
+    identifier::{self, resolve_identifier_policy},
+    text::Policy,
+    types,
 };
 use no_mistakes_postgres_engine::{CatalogColumn, CatalogTable, SchemaCatalog};
 use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 use std::collections::{BTreeMap, BTreeSet};
 
-struct ScanState {
+pub(super) struct ScanState {
     raw: BTreeMap<String, RawColumn>,
     unresolved: BTreeSet<String>,
     unknown_ids: BTreeSet<String>,
-    unresolved_shared_pks: BTreeSet<String>,
+    pub(super) unresolved_shared_pks: BTreeSet<String>,
+    pub(super) unresolved_composite_pks: BTreeSet<String>,
     used_name_patterns: Vec<bool>,
 }
 
@@ -50,6 +52,7 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec
                 unresolved: &state.unresolved,
                 unknown_ids: &state.unknown_ids,
                 unresolved_shared_pks: &state.unresolved_shared_pks,
+                unresolved_composite_pks: &state.unresolved_composite_pks,
                 used_name_patterns: &state.used_name_patterns,
             },
             &path,
@@ -66,6 +69,7 @@ fn raw_columns(compiled: &Compiled, catalog: &SchemaCatalog) -> ScanState {
         unresolved: BTreeSet::new(),
         unknown_ids: BTreeSet::new(),
         unresolved_shared_pks: BTreeSet::new(),
+        unresolved_composite_pks: BTreeSet::new(),
         used_name_patterns: vec![false; compiled.encoded_name_patterns.len()],
     };
     for table in catalog.logical_tables() {
@@ -93,6 +97,7 @@ fn scan_column(
         {
             state.unresolved_shared_pks.insert(object.clone());
         }
+        identifier::defer_composite(compiled, catalog, table, column, &object, state);
         mark_name_patterns(compiled, &column.name, &mut state.used_name_patterns);
         state.unresolved.insert(object);
         return;
@@ -126,50 +131,6 @@ fn scan_column(
             policy,
         },
     );
-}
-
-fn resolve_identifier_policy(
-    compiled: &Compiled,
-    catalog: &SchemaCatalog,
-    table: &CatalogTable,
-    column: &CatalogColumn,
-    object: &str,
-    policy: Policy,
-    state: &mut ScanState,
-) -> Option<Policy> {
-    if !matches!(policy, Policy::Identifier(_)) {
-        return Some(policy);
-    }
-    if compiled.check_shared_primary_keys
-        && alias::is_sole_primary_key(table, &column.name)
-        && types::is_scalar_uuid(&column.data_type)
-    {
-        if constraints_uncertain(catalog, table, column) {
-            state.unresolved_shared_pks.insert(object.to_string());
-            return None;
-        }
-        return (!alias::is_foreign_key(table, &column.name) && !has_uuid_generator(column))
-            .then_some(Policy::SharedPrimaryKey);
-    }
-    let exempt = constraints_uncertain(catalog, table, column)
-        || alias::is_identity(&column.identity)
-        || alias::is_primary_key(table, &column.name)
-        || alias::is_foreign_key(table, &column.name);
-    (!exempt).then_some(policy)
-}
-
-fn constraints_uncertain(
-    catalog: &SchemaCatalog,
-    table: &CatalogTable,
-    column: &CatalogColumn,
-) -> bool {
-    !catalog.shape_category_known(&table.name, Category::Constraints)
-        || catalog
-            .skipped()
-            .dropped_foreign_key(&table.name, &column.name)
-        || catalog
-            .skipped()
-            .dropped_primary_key_column(&table.name, &column.name)
 }
 
 fn mark_name_patterns(compiled: &Compiled, column_name: &str, used: &mut [bool]) -> bool {

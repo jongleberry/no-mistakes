@@ -5,6 +5,8 @@ use super::{
 use finish::Element;
 use oxc_ast::ast::{BinaryExpression, BinaryOperator};
 use oxc_ast_visit::{walk, Visit};
+mod callbacks;
+mod copies;
 mod finds;
 mod finish;
 mod reads;
@@ -17,17 +19,21 @@ pub(super) struct Uses {
     pub(super) strings: FxHashSet<String>,
     shadows: shadows::Shadows,
     locals: Vec<(String, u32, u32, u32)>,
+    /// `const copy = list.filter(..)`, checked like `locals`.
+    copies: Vec<(String, u32, u32, u32)>,
+    callbacks: callbacks::Callbacks,
     pub(super) safe: FxHashSet<u32>,
     elements: Vec<Element>,
     pub(super) references: FxHashMap<String, std::collections::BTreeSet<u32>>,
     tagged_reads: FxHashMap<u32, Option<String>>,
     field_reads: FxHashSet<u32>,
     pub(super) unsafe_names: FxHashSet<String>,
-    pub(super) guards: FxHashMap<u32, u32>,
+    pub(super) guards: FxHashMap<u32, std::ops::Range<u32>>,
 }
 impl<'a> Visit<'a> for Uses {
     fn enter_node(&mut self, kind: oxc_ast::AstKind<'a>) {
         self.shadows.enter(kind);
+        self.callbacks.enter(kind);
     }
     // Strict comparisons read their operands without passing them to user code.
     fn visit_binary_expression(&mut self, expression: &BinaryExpression<'a>) {
@@ -126,6 +132,7 @@ impl<'a> Visit<'a> for Uses {
     }
     fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
         self.safe.extend(super::derived::join_root_start(call));
+        self.note_list_call(call);
         walk::walk_call_expression(self, call);
     }
     fn visit_ts_type_query(&mut self, _: &TSTypeQuery<'a>) {}
@@ -140,6 +147,7 @@ impl<'a> Visit<'a> for Uses {
                     if let BindingPattern::BindingIdentifier(id) = &d.id {
                         if decl.kind.is_const() {
                             self.indexed_choice(d.init.as_ref(), id, stmts);
+                            self.note_copy(d.init.as_ref(), id, stmts);
                         }
                         if d.type_annotation.is_some() {
                             self.locals.push((
@@ -155,8 +163,9 @@ impl<'a> Visit<'a> for Uses {
         }
         let found = self.elements.len();
         for pair in stmts.windows(2) {
-            if let Some((start, check, end)) = find::guard(&pair[0], &pair[1]) {
-                self.guards.insert(start, end);
+            if let Some((start, check, range)) = find::guard(&pair[0], &pair[1]) {
+                self.guards.insert(start, range);
+                self.note_indexed_row(&pair[0], check, stmts);
                 if let Statement::VariableDeclaration(decl) = &pair[0] {
                     let d = &decl.declarations[0];
                     if let (

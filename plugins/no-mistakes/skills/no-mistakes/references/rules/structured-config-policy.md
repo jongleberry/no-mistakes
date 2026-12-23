@@ -54,6 +54,50 @@ policies:
     requiredKeys: [publishConfig.access]
 ```
 
+### Keys that contain a dot
+
+A dotted string splits on `.`, so `a.b` always means key `b` inside key `a`.
+To name a key that contains `.`, list the literal keys. Each entry is one key:
+`[]` and digits are ordinary names there, not wildcards or indexes.
+
+| Option | Dotted form | Literal form |
+| --- | --- | --- |
+| assertion | `key` | `keyPath: [exports, "./a"]` |
+| `equals-file` source | `fromKey` | `fromKeyPath: [exports, "./a"]` |
+| `object-shape` | `requiredKeys` | `requiredKeyPaths: [["a.b"]]` |
+| `object-shape` | `forbiddenKeys` | `forbiddenKeyPaths: [["a.b"]]` |
+| `object-shape` | `requiredValues` | `requiredValuePaths: [{keyPath: ["a.b"], value: 1}]` |
+| policy | `requiredKeys` | `requiredKeyPaths: [[exports, "./a"]]` |
+| policy | `bannedKeys` | `bannedKeyPaths: [[exports, "a.b"]]` |
+
+Setting both `key` and `keyPath` or both `fromKey` and `fromKeyPath`, setting
+`keyPath` on `ancestor-override-subset`, listing an empty literal path, or
+omitting `value` from a `requiredValuePaths` entry is a configuration error.
+`value: null` asks for a null value. Findings print a literal path as
+`["exports", "./a"]`.
+
+An assertion with neither `key` nor `keyPath` checks nothing, except that
+`equals-file` reports the missing key. So does an assertion with no `kind`.
+
+In `requiredKeys`, `forbiddenKeys`, `requiredValues`, and `bannedKeys`, a name
+with an empty segment (`./a`, `.`, `a..b`) is read as a dotted path first and,
+when that path is absent, as one literal key. So this passes on
+`{"exports": {"./a": null}}`:
+
+```yaml
+valueAssertions:
+  - key: exports
+    kind: object-shape
+    requiredValues:
+      "./a": null
+```
+
+A name without an empty segment, such as `a.b`, is only ever a path. `key` and
+`fromKey` have no literal fallback; use `keyPath` and `fromKeyPath`. The key
+names `extendsKey`, `overridesKey`, and `rulesKey` are dotted paths at the top
+of a config and have no literal form. Inside an override entry, `filesKey`,
+`excludeFilesKey`, and `rulesKey` are already literal.
+
 `ancestor-override-subset` follows local `extends` chains (a string or an array
 of strings) relative to the declaring file, including dot-prefixed same-directory
 configs such as `.oxlintrc.base.json`. Package specifiers are skipped; blank,
@@ -143,7 +187,8 @@ restated on the nested config are findings.
 ## Options and defaults
 
 Omitting `policies` or supplying an empty list selects no checks. Each policy may
-set `files`, `requiredKeys`, `bannedKeys`, and `valueAssertions`; assertions
+set `files`, `requiredKeys`, `bannedKeys`, `requiredKeyPaths`, `bannedKeyPaths`,
+and `valueAssertions`; assertions
 support `boolean`, `positive-number`, `string-array`, `record-of-boolean`,
 `string-prefix`, `string-glob`, `not-single-file`, `equals`, `equals-file`,
 `object-shape`, and `ancestor-override-subset`. Array `match` defaults to `all`; `when` is optional and each entry specifies

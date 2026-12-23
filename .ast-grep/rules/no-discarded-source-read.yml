@@ -1,0 +1,92 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ast-grep/ast-grep/main/schemas/rule.json
+#
+# A read that fails and is thrown away removes the file from the result with no
+# diagnostic (#8770). `clippy::unused_result_ok` does not see this: the value of
+# `.ok()` is used, and only the error is lost.
+#
+# Pre-push and CI turn this rule off in the blanket scan and run
+# `.ast-grep/check-count-baselines.py` against a shrink-only baseline.
+id: no-discarded-source-read
+language: rust
+severity: error
+message: >-
+  This throws away a read error, so an unreadable file can drop out of the
+  result with no diagnostic. Match on the error and report the file, or return
+  the error. If this run already read the file, or another read reports its
+  failure, use `reread_source`. For language source, prefer `read_source_path`:
+  it decodes invalid UTF-8 instead of failing.
+utils:
+  source-read:
+    kind: call_expression
+    has:
+      field: function
+      any:
+        - kind: field_expression
+          has: { field: field, regex: "^(read_path|read_source_path|read_source)$" }
+        - kind: scoped_identifier
+          has: { field: name, regex: "^(read_path|read_source_path|read_source)$" }
+  ok-of-read:
+    all:
+      - has: { field: pattern, regex: '^Ok\(' }
+      - has: { field: value, matches: source-read }
+rule:
+  any:
+    # `read(..).ok()` and the other methods that keep only the text.
+    - kind: call_expression
+      has:
+        field: function
+        kind: field_expression
+        all:
+          - has: { field: value, matches: source-read }
+          - has: { field: field, regex: "^(ok|unwrap_or_default|unwrap_or|map_or|is_ok_and)$" }
+    # `read(..).unwrap_or_else(|_| ..)`
+    - kind: call_expression
+      all:
+        - has:
+            field: function
+            kind: field_expression
+            all:
+              - has: { field: value, matches: source-read }
+              - has: { field: field, regex: "^(unwrap_or_else|map_or_else)$" }
+        - has:
+            field: arguments
+            has:
+              kind: closure_expression
+              regex: '^\|_\|'
+              # The closure returns a failure of its own.
+              not: { regex: 'Err\(' }
+    # `let Ok(text) = read(..) else { .. };`
+    - kind: let_declaration
+      matches: ok-of-read
+    # `if let Ok(text) = read(..)`, also in a chain or in `while`.
+    - kind: let_condition
+      matches: ok-of-read
+    # `match read(..)` in which no arm binds the error.
+    - kind: match_expression
+      all:
+        - has: { field: value, matches: source-read }
+        - not:
+            has:
+              field: body
+              has:
+                kind: match_arm
+                any:
+                  - has: { field: pattern, regex: '^Err\((ref )?[a-z]' }
+                  # The arm returns a failure of its own.
+                  - all:
+                      - has: { field: pattern, regex: '^(Err\(|_)' }
+                      - has: { field: value, regex: '^(return )?Err\(' }
+files:
+  - "crates/*/src/**/*.rs"
+ignores:
+  # The optional-read helpers this rule points to.
+  - "crates/no-mistakes-rule-kernel/src/source_access.rs"
+  # Keep crates/no-mistakes/src/tests/** (production `tests` CLI command modules) in scope.
+  - "crates/*/src/?*/**/tests/**"
+  - "crates/no-mistakes-napi/src/tests/**"
+  - "crates/*/src/**/*_tests.rs"
+  - "crates/*/src/**/*_tests/**"
+  - "crates/*/src/**/tests_*.rs"
+  - "crates/*/src/**/tests.rs"
+  - "crates/*/src/**/test_support/**"
+  - "crates/*/src/**/test_support.rs"

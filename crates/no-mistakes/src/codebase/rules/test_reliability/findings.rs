@@ -5,6 +5,7 @@ use crate::fx::FxHashSet;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_testing::test_reliability::{finding_details, unresolved_binding_message};
+use no_mistakes_rule_kernel::source_access::reread_source;
 use std::path::{Path, PathBuf};
 
 pub(super) struct RuleContext<'a> {
@@ -149,10 +150,8 @@ pub(in crate::codebase::rules::test_reliability) fn unreadable(
     message: String,
 ) -> Result<Vec<RuleFinding>> {
     let message = format!("{message}. Repair this file so {id} can verify its test settings.");
-    if inputs
-        .sources
-        .read_path(path)
-        .is_ok_and(|source| has_disable_file_comment(&source, id))
+    if reread_source(inputs.sources, path)
+        .is_some_and(|source| has_disable_file_comment(&source, id))
     {
         return Ok(vec![RuleFinding {
             rule: id.into(),

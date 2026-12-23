@@ -255,7 +255,7 @@ test("main checks the whole tree even when a pending quality run was replaced", 
   assert.equal(baselines.if, undefined);
   assert.deepEqual(baselines.run.trim().split("\n"), [
     "python3 .ast-grep/check-inline-fixture-writes.py --require-empty-baseline",
-    "python3 .ast-grep/check-raw-path-strings.py",
+    "python3 .ast-grep/check-count-baselines.py",
     "node .github/scripts/test-correspondence-baseline.mts",
   ]);
 });

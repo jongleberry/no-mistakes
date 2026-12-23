@@ -3,7 +3,7 @@
 # Raw path string conversions (`to_string_lossy`, `replace('\\', "/")`,
 # `MAIN_SEPARATOR`, and `Path::join` on repository-relative strings) belong in
 # the platform crate (`crates/no-mistakes-invocation`) behind `RepoPath` (#5824).
-# Pre-push and CI run `.ast-grep/check-raw-path-strings.py` against a shrink-only
+# Pre-push and CI run `.ast-grep/check-count-baselines.py` against a shrink-only
 # baseline so existing sites can only decrease.
 id: no-raw-path-string-outside-platform-crate
 language: rust

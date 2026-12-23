@@ -34,20 +34,21 @@ time, rather than as a new native Rust-source `no-mistakes` rule.
   baseline. Keep the file empty; it cannot grow again.
 - `.ast-grep/check-inline-fixture-writes.py` — gates the fixture-write ban.
 - `.ast-grep/raw-path-string-baseline.txt` — shrink-only `<path> <count>` baseline for raw path string handling outside `no-mistakes-invocation`.
-- `.ast-grep/check-raw-path-strings.py` — gates `no-raw-path-string-outside-platform-crate` against the baseline.
+- `.ast-grep/discarded-source-read-baseline.txt` — shrink-only `<path> <count>` baseline for discarded source read errors.
+- `.ast-grep/check-count-baselines.py` — gates `no-raw-path-string-outside-platform-crate` and `no-discarded-source-read` against their baselines.
 
 Run locally:
 
 ```sh
 ast-grep test --skip-snapshot-tests
-ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg --off=no-raw-path-string-outside-platform-crate
+ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg --off=no-raw-path-string-outside-platform-crate --off=no-discarded-source-read
 python3 .ast-grep/check-inline-fixture-writes.py --base origin/main
-python3 .ast-grep/check-raw-path-strings.py --base origin/main
+python3 .ast-grep/check-count-baselines.py --base origin/main
 ```
 
 All rules use `severity: error`, so a plain `ast-grep scan` exits non-zero on
-any finding. Pre-push and CI turn the two inline fixture-write rules off in
-that scan. The checker above is what fails a new violation. Pass the pull
+any finding. Pre-push and CI turn the rules that have a
+baseline off in that scan. The checkers above are what fail a new violation. Pass the pull
 request's base commit, or `FETCH_HEAD` after the pre-push fetch of `main`. The
 first revision that adds the baseline skips the shrink check because the file
 is absent at that base. An empty file is an existing baseline, not an absent
@@ -169,7 +170,8 @@ Four narrow rules protect the shared analysis boundary:
 - `no-direct-source-read` covers the TS/JS shared-fact directories, all
   `codebase/queries` source consumers, the demand-driven import traversal,
   shared traversal fact seeder, and prepared integration-runner config readers,
-  and requires the canonical `SourceStore::read_path` gateway.
+  and requires the canonical `SourceStore` gateway: `read_source_path` for
+  language source, `read_path` for a strict format.
   It deliberately does not flag Markdown, YAML, lockfile, or other document
   readers.
 - `no-direct-oxc-parser` blocks new OXC parser construction outside the TS
@@ -369,13 +371,43 @@ is typed or constructed as `RepoPath` or a URL type, plus direct
 not raw `Path` joins. A same-name closure parameter that is not typed as
 `RepoPath` or a URL type shadows that positive evidence inside the closure.
 Pre-push and CI turn this rule off in the blanket `ast-grep scan` and run
-`.ast-grep/check-raw-path-strings.py` against
+`.ast-grep/check-count-baselines.py` against
 `.ast-grep/raw-path-string-baseline.txt`, which can only shrink per file count.
 
 Fix: represent repository-relative paths with `no_mistakes_invocation::RepoPath`
 and convert to/from OS paths at I/O boundaries using `RepoPath::from_os_path`,
 `RepoPath::to_os_path`, `RepoPath::relative_os_display`, or
 `RepoPath::slash_os_display`.
+
+### `no-discarded-source-read`
+
+Flags a read (`read_path`, `read_source_path`, `read_source`) whose error is
+thrown away. The file then disappears from the result, and a user sees an
+incomplete answer that looks complete. That was the most frequent defect of two
+months that a static check could have stopped (#8770), and
+`clippy::unused_result_ok` does not see it, because the text itself is used.
+
+```rust
+let source = sources.read_path(path).ok()?; // flagged: the error is lost
+
+let source = match sources.read_source_path(path) {
+    Ok(source) => source,
+    Err(error) => return Err(read_failure(root, path, rule, &error)),
+};
+```
+
+The rule covers `.ok()`, `.unwrap_or(..)`, `.unwrap_or_default()`, `.map_or(..)`,
+`.is_ok_and(..)`, `.unwrap_or_else(|_| ..)`, `let Ok(..) = .. else`,
+`if let Ok(..)`, `while let Ok(..)`, and a `match` in which no arm binds the
+error. A closure or arm that returns an `Err` of its own passes, because the
+failure is still reported. `.is_ok()` and `.is_err()` pass too: there, whether
+the file can be read is the answer.
+
+Two helpers in `no-mistakes-rule-kernel` return no error on purpose.
+`reread_source` is for text this run already read, or whose failure another read
+reports. `read_language_source` is for the rules that document skipping an
+unreadable file. A read error stored in a variable first, or hidden behind
+another function that returns `Option`, is not seen.
 
 ## Adding more rules of this shape
 
@@ -394,7 +426,7 @@ and convert to/from OS paths at I/O boundaries using `RepoPath::from_os_path`,
    later match, so leave every other call site caught.
 5. `ast-grep scan` is already wired into `.husky/pre-push` and into the
    `ast-analysis` job in `.github/workflows/ci.yml`. A new rule under
-   `.ast-grep/rules/` is picked up by that scan. The inline fixture-write and
-   raw-path-string rules are the exception: the scan turns them off and
+   `.ast-grep/rules/` is picked up by that scan. The inline fixture-write,
+   raw-path-string and discarded-read rules are the exception: the scan turns them off and
    `.ast-grep/check-inline-fixture-writes.py` /
-   `.ast-grep/check-raw-path-strings.py` enforce their shrink-only baselines.
+   `.ast-grep/check-count-baselines.py` enforce their shrink-only baselines.

@@ -1,0 +1,136 @@
+id: no-discarded-source-read
+valid:
+  # The failure is reported.
+  - |
+    fn facts(sources: &SourceStore, path: &Path, gaps: &mut Gaps) -> Option<Facts> {
+        match sources.read_source_path(path) {
+            Ok(source) => parse(&source),
+            Err(error) => {
+                gaps.unread(path, &error);
+                None
+            }
+        }
+    }
+  # The failure is returned.
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Result<Facts> {
+        Ok(parse(&sources.read_source_path(path)?))
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Result<Facts, String> {
+        let source = sources.read_path(path).map_err(|_| "cannot read".to_owned())?;
+        Ok(parse(&source))
+    }
+  # One arm reports the failure when the file was asked for.
+  - |
+    fn facts(sources: &SourceStore, path: &Path, selected: bool) -> Option<Facts> {
+        match sources.read_source_path(path) {
+            Ok(source) => parse(&source),
+            Err(error) if selected => Some(Facts::unread(error)),
+            Err(_) => None,
+        }
+    }
+  # The arm or closure returns a failure of its own.
+  - |
+    fn unique(sources: &SourceStore, path: &Path) -> Result<bool, ()> {
+        match sources.read_source_path(path) {
+            Ok(_) => Ok(true),
+            Err(_) => return Err(()),
+        }
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Result<Facts, String> {
+        sources.read_path(path).map_or_else(|_| Err("cannot read".to_owned()), |text| Ok(parse(&text)))
+    }
+  # Whether the file can be read is the answer.
+  - |
+    fn exists(sources: &SourceStore, path: &Path) -> bool {
+        sources.read_source_path(path).is_ok()
+    }
+  # The helper for text that this run already read.
+  - |
+    fn line(sources: &SourceStore, path: &Path, offset: usize) -> usize {
+        reread_source(sources, path).map_or(1, |source| line_at(&source, offset))
+    }
+  # Not a source read.
+  - |
+    fn port(value: &str) -> Option<u16> {
+        value.parse().ok()
+    }
+invalid:
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Option<Facts> {
+        let source = sources.read_path(path).ok()?;
+        parse(&source)
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Option<Facts> {
+        SourceStore::read_source_path(sources, path).ok().map(parse)
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Facts {
+        parse(&sources.read_source_path(path).unwrap_or_default())
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Facts {
+        parse(&sources.read_source_path(path).unwrap_or(Arc::from("")))
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Facts {
+        parse(&sources.read_source_path(path).unwrap_or_else(|_| Arc::from("")))
+    }
+  - |
+    fn lines(sources: &SourceStore, path: &Path) -> usize {
+        sources.read_source_path(path).map_or(0, |source| source.lines().count())
+    }
+  - |
+    fn lines(sources: &SourceStore, path: &Path) -> usize {
+        sources.read_source_path(path).map_or_else(|_| 0, |source| source.lines().count())
+    }
+  - |
+    fn uses_sql(sources: &SourceStore, path: &Path) -> bool {
+        sources
+            .read_source_path(path)
+            .is_ok_and(|source| source.contains("sql"))
+    }
+  - |
+    fn facts(session: &AnalysisSession, paths: &[PathBuf]) {
+        for path in paths {
+            let Ok(source) = session.read_source(path) else {
+                continue;
+            };
+            parse(&source);
+        }
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path) {
+        if let Ok(source) = sources.read_path(path) {
+            parse(&source);
+        }
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path, enabled: bool) {
+        if enabled && let Ok(source) = sources.read_path(path) {
+            parse(&source);
+        }
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path) {
+        while let Ok(source) = sources.read_path(path) {
+            parse(&source);
+        }
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Option<Facts> {
+        match sources.read_path(path) {
+            Ok(source) => parse(&source),
+            Err(_) => None,
+        }
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Option<Facts> {
+        match sources.read_path(path) {
+            Ok(source) => parse(&source),
+            _ => None,
+        }
+    }

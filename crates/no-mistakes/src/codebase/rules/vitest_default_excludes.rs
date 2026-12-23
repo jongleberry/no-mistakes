@@ -11,6 +11,7 @@ pub(crate) use no_mistakes_rules_testing::vitest_default_excludes::{
 };
 pub use no_mistakes_rules_testing::vitest_default_excludes::RULE_ID;
 use rayon::prelude::*;
+use no_mistakes_rule_kernel::source_access::reread_source;
 use std::{
     collections::BTreeSet,
     path::{Path, PathBuf},
@@ -78,7 +79,7 @@ fn check_application(
         anyhow::bail!("{RULE_ID}: missing prepared facts for {file}");
     };
     if let Some(message) = &file_facts.parse_error {
-        if sources.read_source_path(&app.path).is_ok_and(|source| {
+        if reread_source(sources, &app.path).is_some_and(|source| {
             crate::codebase::ts_source::has_disable_file_comment(&source, RULE_ID)
         }) {
             return Ok(Vec::new());

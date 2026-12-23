@@ -3517,10 +3517,10 @@ jobs:
             BASE_SHA=""
           fi
           printf 'base-sha=%s\n' "$BASE_SHA" >> "$GITHUB_OUTPUT"
-          ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg --off=no-raw-path-string-outside-platform-crate
+          ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg --off=no-raw-path-string-outside-platform-crate --off=no-discarded-source-read
           python3 .ast-grep/check-inline-fixture-writes.py "${baseline_args[@]}"
 
-      - name: Verify raw path string baseline
+      - name: Verify violation count baselines
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-only != 'true' }}
         timeout-minutes: 2
         env:
@@ -3537,7 +3537,7 @@ jobs:
             fi
             baseline_args=(--base "$BASE_SHA")
           fi
-          python3 .ast-grep/check-raw-path-strings.py "${baseline_args[@]}"
+          python3 .ast-grep/check-count-baselines.py "${baseline_args[@]}"
 
       - name: Verify test correspondence baseline
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-only != 'true' }}

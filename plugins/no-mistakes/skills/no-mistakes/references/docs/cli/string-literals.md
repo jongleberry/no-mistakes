@@ -9,8 +9,13 @@ no-mistakes string-literals src/menu.tsx --prefix nav. --prefix settings. --form
 ```
 
 At least one `FILE` is required, relative to `--root` (default: the current
-directory) or absolute. To read what a route loads, pass the paths from
-`no-mistakes dependencies <entry> --format paths`.
+directory) or absolute. To read what a route loads, pass the entry file and the
+paths from `no-mistakes dependencies <entry> --format paths`, which does not list
+the entry itself:
+
+```sh
+no-mistakes string-literals app/page.tsx $(no-mistakes dependencies app/page.tsx --format paths) --format json
+```
 
 ## Filters
 
@@ -54,6 +59,9 @@ Line breaks in a template are `\n`.
 
 Do not treat a value as absent from a listed file. The command exits 0 either
 way, so check `partial`.
+
+A `.js` file that contains JSX is not read: it is listed in `incompleteFiles` with
+`parse-error`. Give the file the `.jsx` or `.tsx` extension.
 
 ## What is a value
 

@@ -40,7 +40,7 @@ pub(crate) fn failure_facts(
 
 pub(crate) fn ts_facts(
     plan: &CheckFactPlan,
-    source: Option<std::sync::Arc<str>>,
+    (path, source): (&std::path::Path, Option<std::sync::Arc<str>>),
     parsed_source: &str,
     program: &oxc_ast::ast::Program<'_>,
     parse_error: String,
@@ -51,6 +51,12 @@ pub(crate) fn ts_facts(
             program,
         ))
     });
+    let static_calls = crate::codebase::ts_source::facts::static_calls::for_plan(
+        plan.graph,
+        &plan.graph_context,
+        path,
+        program,
+    );
     if !(plan.imports
         || plan.graph.imports
         || plan.graph.function_calls
@@ -60,6 +66,7 @@ pub(crate) fn ts_facts(
             parse_error: Some(parse_error),
             source,
             string_literals,
+            static_calls,
             ..Default::default()
         };
     }
@@ -68,6 +75,7 @@ pub(crate) fn ts_facts(
         parse_error: Some(parse_error),
         source,
         string_literals,
+        static_calls,
         imports: import_facts.imports,
         instance_field_imports: import_facts.instance_field_imports,
         callback_arguments: import_facts.callback_arguments,

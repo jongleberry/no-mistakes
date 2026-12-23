@@ -36,3 +36,9 @@ impl TsFactSlot {
         }
     }
 }
+
+impl std::fmt::Debug for TsFactMap {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.debug_map().entries(self.iter()).finish()
+    }
+}

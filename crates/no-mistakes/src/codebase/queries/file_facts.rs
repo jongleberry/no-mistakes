@@ -1,0 +1,102 @@
+//! The queries that read a list of named TS/JS files share their path
+//! normalization and their reporting of files that could not be read.
+
+use super::render::{render, resolve_format, Report};
+use crate::cli::Format;
+use crate::codebase::dependencies::extract::is_indexable;
+use crate::codebase::dependencies::graph::TsFactLookup;
+use crate::codebase::import_usages::paths::normalize_input_path;
+use crate::codebase::ts_source::facts::TsFileFacts;
+use crate::codebase::ts_source::relative_slash_path;
+use anyhow::{ensure, Result};
+use is_terminal::IsTerminal;
+use serde::Serialize;
+use std::collections::BTreeSet;
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+/// The validated root and files of one request.
+pub(super) fn named_files(
+    files: &[PathBuf],
+    root: Option<&Path>,
+    cwd: &Path,
+) -> Result<(PathBuf, Vec<PathBuf>)> {
+    ensure!(!files.is_empty(), "files must contain at least one path");
+    ensure!(
+        files.iter().all(|file| !file.as_os_str().is_empty()),
+        "files must not contain an empty path"
+    );
+    // Absolute, so that rows stay root-relative under `--root .` too.
+    let root = root.unwrap_or(cwd);
+    let root = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(cwd, root));
+    let mut files: Vec<_> = files
+        .iter()
+        .map(|file| normalize_input_path(file, &root, cwd))
+        .collect();
+    files.sort();
+    files.dedup();
+    Ok((root, files))
+}
+
+/// Call `rows` with the facts of each readable file, in root-relative path
+/// order, and return `(file, reason, message)` for every gap.
+pub(super) fn for_each_file(
+    root: &Path,
+    files: &[PathBuf],
+    facts: &dyn TsFactLookup,
+    what: &str,
+    mut rows: impl FnMut(&str, &TsFileFacts) -> bool,
+) -> Vec<(String, &'static str, String)> {
+    let mut files: Vec<_> = files
+        .iter()
+        .map(|path| (relative_slash_path(root, path), path))
+        .collect();
+    files.sort();
+    let mut incomplete = Vec::new();
+    for (file, path) in files {
+        if !is_indexable(path) {
+            let message = "Only TS and JS source files are read".to_string();
+            incomplete.push((file, "unsupported-file", message));
+            continue;
+        }
+        let Some(facts) = facts.get_ts_facts(path) else {
+            let message = "Prepared source facts are unavailable".to_string();
+            incomplete.push((file, "missing-facts", message));
+            continue;
+        };
+        // A recovered parse still reports what it found, beside the reason.
+        if let Some(error) = &facts.operational_error {
+            incomplete.push((file.clone(), "operational-error", error.clone()));
+        } else if let Some(error) = &facts.parse_error {
+            incomplete.push((file.clone(), "parse-error", error.clone()));
+        }
+        if !rows(&file, facts) && facts.operational_error.is_none() {
+            let message = format!("{what} were not collected");
+            incomplete.push((file, "missing-facts", message));
+        }
+    }
+    incomplete
+}
+
+/// Write a finished report in the requested or terminal-appropriate format.
+pub(super) fn print<R: Report + Serialize>(
+    report: &R,
+    json: bool,
+    format: Option<Format>,
+) -> Result<ExitCode> {
+    let format = resolve_format(json, format, io::stdout().is_terminal());
+    render(report, format, &mut io::stdout().lock())?;
+    Ok(ExitCode::SUCCESS)
+}
+
+/// The `paths` format: each file with a row, once.
+pub(super) fn write_paths<'a>(
+    w: &mut dyn Write,
+    files: impl Iterator<Item = &'a String>,
+) -> io::Result<()> {
+    for path in BTreeSet::from_iter(files) {
+        writeln!(w, "{path}")?;
+    }
+    Ok(())
+}

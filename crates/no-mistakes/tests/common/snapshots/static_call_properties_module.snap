@@ -1,0 +1,40 @@
+---
+source: crates/no-mistakes/tests/cli_static_call_properties.rs
+expression: "stable.join(\"\\n\")"
+---
+src/created-require.mjs:6 Setting key "created-require"
+src/default-import.ts:8 Setting key [unresolved-callee]
+src/default-import.ts:9 Setting key [unresolved-callee]
+src/imported.ts:18 Setting key "named"
+src/imported.ts:19 Setting key "alias"
+src/imported.ts:20 Setting key "quoted-import"
+src/imported.ts:21 Setting key "namespace"
+src/imported.ts:22 Setting key "namespace-computed"
+src/imported.ts:23 Setting key "namespace-optional"
+src/imported.ts:24 Setting key "namespace-optional-wrapped"
+src/imported.ts:25 Setting key "import-equals"
+src/imported.ts:26 Setting key "entity-alias"
+src/imported.ts:27 Setting key "require-member"
+src/imported.ts:28 Setting key "require-destructured"
+src/imported.ts:29 Setting key "require-defaulted"
+src/imported.ts:30 Setting key "require-property"
+src/imported.ts:31 Setting key "const-alias"
+src/imported.ts:32 Setting key "namespace-destructured"
+src/imported.ts:33 Setting key "dynamic-import"
+src/imported.ts:34 Setting key "dynamic-destructured"
+src/imported.ts:35 Setting key "sequence"
+src/imported.ts:36 Setting key "cast-callee"
+src/imported.ts:37 Setting key "instantiated"
+src/uncertain.ts:12 Setting key [unresolved-callee]
+src/uncertain.ts:13 Setting key [unresolved-callee]
+src/uncertain.ts:14 Setting key [unresolved-callee]
+src/uncertain.ts:15 Setting key [unresolved-callee]
+src/uncertain.ts:16 Setting key [unresolved-callee]
+src/uncertain.ts:17 Setting key [unresolved-callee]
+src/uncertain.ts:18 Setting key [indirect-call]
+src/uncertain.ts:19 Setting key [indirect-call]
+src/uncertain.ts:20 Setting key [indirect-call]
+src/uncertain.ts:24 Setting key "assigned-callee"
+src/uncertain.ts:25 Setting key [unresolved-callee]
+src/uncertain.ts:26 Setting key "optional-computed"
+src/unmatched.ts:12 Setting key "optional-call"

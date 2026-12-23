@@ -41,9 +41,10 @@ report the package-level cycle path.
 
 ## Options and defaults
 
-`dependencyTypes` selects dependency fields. When omitted or empty it is
-`dependencies`, `devDependencies`, `peerDependencies`, and
-`optionalDependencies`. `allowlist` defaults to empty and may hold documented
+`dependencyTypes` selects dependency fields: `dependencies`,
+`devDependencies`, `peerDependencies`, and `optionalDependencies`. Any other
+name is a configuration error. When omitted or empty, all four are checked.
+`allowlist` defaults to empty and may hold documented
 intentional cycles.
 
 ## Valid example

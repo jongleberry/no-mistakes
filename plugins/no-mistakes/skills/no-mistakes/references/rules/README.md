@@ -18,7 +18,7 @@ rules:
 Counterexample:
 
 ```yaml
-# Does nothing useful because the rule has no effective target.
+# Warns and never runs because it has no target.
 rules:
   - rule: unique-exports
 ```

@@ -15,6 +15,7 @@ mod patterns;
 mod strings;
 mod strip;
 mod test_targets;
+pub(super) use test_targets::unknown_projects;
 
 const DEFAULT_FORBIDDEN_MODULES: &[&str] = &["msw", "nock", "sinon"];
 
@@ -64,6 +65,7 @@ fn candidate_files(
     target_roots: &[PathBuf],
     rule: &RuleDef,
 ) -> Vec<PathBuf> {
+    let test_targets = has_test_target(rule).then(|| test_targets::load(root, config, rule));
     all_files
         .iter()
         .filter(|path| {
@@ -72,11 +74,10 @@ fn candidate_files(
             } else {
                 super::file_allowed_by_roots_and_skip(root, skip, path, target_roots)
             };
-            if has_test_target(rule) {
-                allowed_by_scope && test_targets::selected_match(root, config, rule, path)
-            } else {
-                allowed_by_scope
-            }
+            allowed_by_scope
+                && test_targets.as_ref().is_none_or(|targets| {
+                    test_targets::selected_match(root, config, targets, path)
+                })
         })
         .cloned()
         .collect()

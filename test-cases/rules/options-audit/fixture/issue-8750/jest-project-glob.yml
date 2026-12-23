@@ -1,0 +1,5 @@
+tests:
+  jest:
+    projects:
+      unit:
+        include: ["src/{a,b"]

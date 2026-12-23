@@ -188,3 +188,5 @@ pub(super) fn application_errors(
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod unknown_key_tests;

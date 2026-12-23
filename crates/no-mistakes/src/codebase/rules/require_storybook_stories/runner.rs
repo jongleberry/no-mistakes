@@ -14,10 +14,18 @@ use crate::codebase::rules::{
 };
 use no_mistakes_rule_kernel::finding::sort_findings;
 use crate::codebase::ts_resolver::{normalize_path, ImportResolution};
-use crate::config::v2::schema::NoMistakesConfig;
+use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
 use anyhow::{bail, Result};
 use std::collections::HashSet;
 use std::path::Path;
+
+pub(in crate::codebase::rules) fn validate_target(rule: &RuleDef) -> Result<()> {
+    if rule.projects.len() != 1 || rule.applies_to_repository() {
+        bail!("{RULE_ID} requires exactly one project target; list one name in `projects` and remove `scope`");
+    }
+    Ok(())
+}
+
 pub(super) fn check_diagnostics_with_resolver(
     root: &Path,
     config: &NoMistakesConfig,
@@ -34,9 +42,7 @@ pub(super) fn check_diagnostics_with_resolver(
     let root = normalize_path(root);
     let mut diagnostics = AnalysisDiagnostics::default();
     for rule in config.rule_applications(RULE_ID) {
-        if rule.projects.len() != 1 || rule.applies_to_repository() {
-            bail!("{RULE_ID} requires exactly one project target");
-        }
+        validate_target(rule)?;
         let Some(project) = config.projects.get(&rule.projects[0]) else {
             continue;
         };

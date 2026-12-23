@@ -42,6 +42,7 @@ mod sql_glob_rules;
 mod standalone_migration;
 mod suppression;
 pub(crate) mod target_roots;
+mod target_warnings;
 mod validate_options;
 mod variant_findings;
 mod vitest_project_catalog;

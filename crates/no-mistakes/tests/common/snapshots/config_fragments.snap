@@ -19,7 +19,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "- gone/**/*.ts"
         }
       ],
-      "warnings": []
+      "warnings": [
+        ".no-mistakes/rules/policies.yml:1: rules[1] (production-dependency-declarations) has no target, so it never runs; add `scope: repository` or `projects`",
+        ".no-mistakes/rules/policies.yml:5: rules[2] (unique-exports) has no target, so it never runs; add `scope: repository` or `projects`"
+      ]
     }
   },
   "single": {

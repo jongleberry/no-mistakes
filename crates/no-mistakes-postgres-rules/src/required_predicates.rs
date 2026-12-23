@@ -30,7 +30,7 @@ struct CompiledRelation {
 }
 
 #[derive(Deserialize, Default, Clone)]
-#[serde(default, rename_all = "camelCase")]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct PartitionExemption {
     pub table: String,
     pub reason: String,

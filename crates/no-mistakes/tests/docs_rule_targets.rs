@@ -1,0 +1,91 @@
+use super::docs_rule_snippet_execution::docs_rule_snippets::fences;
+use no_mistakes::config::v2::NoMistakesConfig;
+use serde_yaml::{Mapping, Value};
+use std::path::{Path, PathBuf};
+
+/// Shown on purpose as an entry that never runs.
+const COUNTEREXAMPLE: &str = "never runs because it has no target";
+
+fn markdown_files(dir: &Path, files: &mut Vec<PathBuf>) {
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            markdown_files(&path, files);
+        } else if path.extension().is_some_and(|extension| extension == "md") {
+            files.push(path);
+        }
+    }
+}
+
+/// Entries of a full configuration example that have no effective target.
+/// Projects that the example only names count as declared.
+fn untargeted_entries(code: &str) -> Vec<String> {
+    let Ok(Value::Mapping(mut document)) = serde_yaml::from_str::<Value>(code) else {
+        return Vec::new();
+    };
+    let Some(Value::Sequence(rules)) = document.get("rules").cloned() else {
+        return Vec::new();
+    };
+    let projects: Mapping = rules
+        .iter()
+        .filter_map(|rule| rule.get("projects")?.as_sequence())
+        .flatten()
+        .map(|name| (name.clone(), Value::Mapping(Mapping::new())))
+        .collect();
+    document.insert("projects".into(), Value::Mapping(projects));
+    document.retain(|key, _| matches!(key.as_str(), Some("projects" | "tests" | "rules")));
+    rules
+        .into_iter()
+        .filter_map(|rule| {
+            if rule.get("file").is_some() {
+                return None; // a finding in a sample report
+            }
+            let id = rule.get("rule")?.as_str()?.to_string();
+            document.insert("rules".into(), Value::Sequence(vec![rule.clone()]));
+            let config: NoMistakesConfig =
+                serde_yaml::from_value(Value::Mapping(document.clone())).ok()?;
+            let enabled = config.rules[0].enabled;
+            (enabled && !config.rule_configured(&id)).then_some(id)
+        })
+        .collect()
+}
+
+#[test]
+fn documented_rule_entries_have_a_target() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut files = Vec::new();
+    markdown_files(&root.join("plugins/no-mistakes/skills"), &mut files);
+    markdown_files(&root.join("docs/rules"), &mut files);
+    files.sort();
+    let mut checked = 0;
+    let mut untargeted = Vec::new();
+    for file in files {
+        let body = std::fs::read_to_string(&file).unwrap();
+        for (_, code) in fences(&body) {
+            if code.contains(COUNTEREXAMPLE) {
+                continue;
+            }
+            checked += usize::from(code.contains("rule:"));
+            let page = file.strip_prefix(&root).unwrap().display().to_string();
+            untargeted.extend(
+                untargeted_entries(&code)
+                    .into_iter()
+                    .map(|rule| format!("{page}: {rule}")),
+            );
+        }
+    }
+    assert!(checked > 200, "only {checked} examples were found");
+    assert!(
+        untargeted.is_empty(),
+        "examples whose entry never runs:\n{}",
+        untargeted.join("\n")
+    );
+}
+
+#[test]
+fn an_example_entry_without_a_target_is_found() {
+    let untargeted = "rules:\n  - rule: unique-exports\n    include: [\"src/**\"]\n";
+    assert_eq!(untargeted_entries(untargeted), ["unique-exports"]);
+    let targeted = "rules:\n  - rule: unique-exports\n    projects: [web]\n";
+    assert!(untargeted_entries(targeted).is_empty());
+}

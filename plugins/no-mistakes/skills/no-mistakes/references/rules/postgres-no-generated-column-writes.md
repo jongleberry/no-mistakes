@@ -79,6 +79,7 @@ Each `extraGeneratedColumns` entry accepts only `table` and `column`.
 ```yaml
 rules:
   - rule: postgres-no-generated-column-writes
+    scope: repository
     options:
       importSpecifier: "@app/db"
       sqlInclude: ["db/**/*.sql"]

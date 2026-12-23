@@ -30,6 +30,22 @@ YAML merge keys (`<<: *base`) are not supported on rule entries: `<<` is
 rejected as an unknown key, and the error adds a hint to write the shared keys
 out on each entry instead.
 
+### Targets
+
+A rule entry runs only when it has a target: `scope: repository`, or
+`projects`. A few rules also accept `tests.vitest` or `tests.playwright`, and
+Playwright rules can take their target from `tests.playwright.apps`. `include`
+and `exclude` narrow a target; they do not create one. An enabled entry without
+a target never runs, and `check` prints a warning that names the entry and what
+to add. The warning alone does not fail the check:
+
+```text
+.no-mistakes.yml:2: rules[0] (unique-exports) has no target, so it never runs;
+add `scope: repository` or `projects`
+```
+
+Set `enabled: false` to keep an entry that should not run.
+
 ### Severity
 
 `severity: error | advisory` defaults to `error`, which fails `check` when the
@@ -139,6 +155,7 @@ single-export pattern, the rule reports nothing.
 ```yaml
 rules:
   - rule: no-single-enqueue-in-loop
+    scope: repository
     options:
       singleExportPattern: "^enqueue[A-Z]"
       bulkExportPattern: "^enqueueBulk"

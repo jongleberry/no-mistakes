@@ -5,8 +5,7 @@ Enforces source/test correspondence for Vitest projects.
 ```yaml
 rules:
   - rule: vitest-test-correspondence
-    tests:
-      vitest: [unit]
+    scope: repository
     options:
       duplicateStemGroup: exact
 ```

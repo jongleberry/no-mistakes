@@ -192,7 +192,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ]
         }
       ],
-      "warnings": []
+      "warnings": [
+        ".no-mistakes.yml:2: rules[0] (github-actions-job-timeouts) has no target, so it never runs; add `scope: repository` or `projects`"
+      ]
     }
   }
 }

@@ -7,7 +7,7 @@ selector extraction.
 
 Test and runner mappings reject unknown keys when any command loads the
 configuration. The loader also validates fixture registry and always-include
-globs. Playwright route coverage sources require nonempty `include`, `routes`,
+globs, and the `include` and `exclude` globs of runner projects. Playwright route coverage sources require nonempty `include`, `routes`,
 and `helpers` lists and valid include globs, including sources declared per app.
 
 For opt-in canonical route credit from registered Vitest integration tests, see

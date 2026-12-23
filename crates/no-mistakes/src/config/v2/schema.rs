@@ -28,6 +28,7 @@ mod project_postgres;
 mod react_traits;
 pub use react_traits::ReactTraitsConfig;
 mod rule_targets;
+pub(crate) use rule_targets::supported_test_targets;
 mod tests_config;
 pub use effects::{EffectKindConfig, EffectReturnedMemberConfig, EffectTargetConfig};
 pub use infra_config::{InfraConfig, TerraformConfig, TerraformTestConvention};

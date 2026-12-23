@@ -25,6 +25,20 @@ fn rule_supports_playwright_test_targets(rule_id: &str) -> bool {
     )
 }
 
+/// The `tests` selectors that give `rule_id` a target.
+pub(crate) fn supported_test_targets(rule_id: &str) -> Vec<&'static str> {
+    [
+        ("tests.vitest", rule_supports_vitest_test_targets(rule_id)),
+        (
+            "tests.playwright",
+            rule_supports_playwright_test_targets(rule_id),
+        ),
+    ]
+    .into_iter()
+    .filter_map(|(selector, supported)| supported.then_some(selector))
+    .collect()
+}
+
 fn rule_supports_playwright_apps_fanout(rule_id: &str) -> bool {
     matches!(
         rule_id,

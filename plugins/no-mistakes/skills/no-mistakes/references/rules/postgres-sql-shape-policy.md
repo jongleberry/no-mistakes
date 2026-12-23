@@ -489,6 +489,7 @@ such as `public.event_types`.
 ```yaml
 rules:
   - rule: postgres-sql-shape-policy
+    scope: repository
     options:
       importSpecifier: "@example/db"
       bannedShapes: [lookup-insert-before-read]

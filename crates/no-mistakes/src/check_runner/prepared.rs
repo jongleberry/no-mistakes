@@ -52,6 +52,9 @@ pub fn prepare_from_shared(
         &root_paths,
         &sources,
     )?;
+    let targets =
+        no_mistakes::codebase::rules::target_warnings(root, &config, &root_paths, &sources);
+    config.analysis_warnings.extend(targets);
     if config.baseline_ratchet.is_some() {
         config.delegate_sql_gaps_to_baseline()?;
     }

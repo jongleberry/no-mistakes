@@ -198,13 +198,13 @@ fn selected_test_target_match_handles_playwright_excludes_and_empty_policies() {
     assert!(test_targets::selected_match(
         &root,
         &config,
-        &rule,
+        &test_targets::load(&root, &config, &rule),
         &root.join("tests/e2e/login.test.mts")
     ));
     assert!(!test_targets::selected_match(
         &root,
         &config,
-        &rule,
+        &test_targets::load(&root, &config, &rule),
         &root.join("tests/e2e/skip/login.test.mts")
     ));
 }
@@ -243,13 +243,13 @@ fn selected_test_target_match_falls_back_when_named_policy_has_no_include() {
     assert!(test_targets::selected_match(
         &root,
         &config,
-        &rule,
+        &test_targets::load(&root, &config, &rule),
         &root.join("src/example.test.mts")
     ));
     assert!(!test_targets::selected_match(
         &root,
         &config,
-        &rule,
+        &test_targets::load(&root, &config, &rule),
         &root.join("src/example.mts")
     ));
 }
@@ -270,7 +270,7 @@ fn selected_test_target_match_does_not_fallback_for_missing_target_name() {
     assert!(!test_targets::selected_match(
         &root,
         &config,
-        &rule,
+        &test_targets::load(&root, &config, &rule),
         &root.join("src/example.test.mts")
     ));
 }

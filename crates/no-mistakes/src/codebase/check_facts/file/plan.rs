@@ -140,7 +140,13 @@ pub(super) fn requires_parse(
         || plan.nextjs_caching_low
         || plan.storybook
         || plan.server_route_client_boundary
-        || !plan.graph.is_empty()
+        // Only the files `sqlRelations` names need a parse for it.
+        || !TsFactPlan {
+            sql_relations: false,
+            ..plan.graph
+        }
+        .is_empty()
+        || (plan.graph.sql_relations && plan.graph_context.sql_relation_targets.contains_key(path))
         || plan
             .forbidden_call_arguments
             .as_ref()

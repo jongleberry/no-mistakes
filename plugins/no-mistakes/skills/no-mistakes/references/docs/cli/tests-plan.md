@@ -892,13 +892,16 @@ even when another spec reaches the changed backend through a static call.
 
 `playwright-navigation-unresolved` identifies a `goto` call that a discovered spec
 reaches, directly or through a page object, fixture or helper, with a URL that
-static code does not define. The plan reports it only when a page of the app uses a
-changed file and the plan does not select the spec. The message names up to three
-specs. Fix the call, or run the named specs too:
+static code does not define, or defines only in part. The plan reports it only when
+a page the call can open uses a changed file and the plan does not select the spec.
+The message names up to three specs. Fix the call, or run the named specs too:
 
 - Pass a root-relative path (`/settings`) as a string literal, a `const`, a member
-  of a route object, or the result of a function that returns one. A template can
-  hold unknown parts (`/users/${id}`), but not an unknown start (`${base}/users`).
+  of a route object, or the result of a function that returns one. Do not start a
+  template with an unknown part (`${base}/users`).
+- An unknown segment (`/settings/${tab}`) links the spec to a dynamic page such as
+  `/settings/[tab]`. A static page such as `/settings/billing` gives the warning
+  instead, because `tab` can be `billing`. Pass each static path as a literal.
 - Write a relative path such as `./settings` as a root-relative one.
 - Keep route constants in the repository. The graph does not read `node_modules`.
 

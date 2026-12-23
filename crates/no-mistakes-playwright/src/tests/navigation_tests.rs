@@ -35,6 +35,23 @@ const EXPECTED: &[(&str, &[&str], &[&str])] = &[
         &[],
     ),
     ("page-object-declared-type", &["/settings"], &[]),
+    // Each instance keeps the path its constructor passed to a base class.
+    ("path-in-base-class", &["/members"], &[]),
+    ("path-in-nested-object", &["/invites/start"], &[]),
+    ("path-of-one-instance", &["/terms"], &[]),
+    ("path-of-recursive-class", &["/folder/child"], &[]),
+    ("path-of-many-instances", &["/last"], &[]),
+    ("path-in-module-variable", &["/current"], &[]),
+    // The package can call every method of the created page, and can return that
+    // page or one of its own.
+    (
+        "path-of-declared-type",
+        &["/registered", "/registered/start"],
+        &["pages/path-pages.ts:26"],
+    ),
+    // A function creates these objects, so they share its parameters.
+    ("path-shared-by-mixin", &["/guide", "/tour"], &[]),
+    ("path-shared-by-factory", &["/guide", "/tour"], &[]),
     // Fixtures: only the ones the test uses count, and automatic ones.
     ("fixture-page-object", &["/settings"], &[]),
     ("fixture-navigates", &["/inbox"], &[]),

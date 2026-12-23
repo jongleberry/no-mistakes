@@ -1,5 +1,5 @@
 use super::{Arguments, Cell, Evaluator, Receiver, Site, TextId, Value, Values};
-use crate::navigation::ir::{Class, Text};
+use crate::navigation::ir::{Class, Member, Text};
 
 impl<'m> Evaluator<'m> {
     fn class(&self, (file, class): Site) -> &'m Class {
@@ -28,6 +28,7 @@ impl<'m> Evaluator<'m> {
     }
 
     fn bases(&mut self, class: Site) -> Values {
+        let class = self.declared_class(class);
         match self.class(class).heritage {
             Some(heritage) => self.eval(class.0, heritage),
             None => Values::default(),
@@ -48,8 +49,7 @@ impl<'m> Evaluator<'m> {
                 let named =
                     member.name == Text::ANY_MEMBER || self.text_id(class.0, member.name) == name;
                 if named && member.is_static == is_static {
-                    let function = (class.0, member.function);
-                    values.extend(&self.read_method(function, member.getter, receiver));
+                    values.extend(&self.read_method(class, member, receiver));
                 }
             }
             if !values.is_empty() {
@@ -73,16 +73,16 @@ impl<'m> Evaluator<'m> {
         for class in self.ancestry(class).0 {
             for member in &self.class(class).members {
                 if member.is_static == is_static {
-                    let function = (class.0, member.function);
-                    values.extend(&self.read_method(function, member.getter, receiver));
+                    values.extend(&self.read_method(class, member, receiver));
                 }
             }
         }
         values
     }
 
-    fn read_method(&mut self, function: Site, getter: bool, receiver: Receiver) -> Values {
-        if getter {
+    fn read_method(&mut self, class: Site, member: &Member, receiver: Receiver) -> Values {
+        let function = self.own_function(class, member.function, receiver);
+        if member.getter {
             self.invoke(function, receiver, &Arguments::unknown())
         } else {
             Values::one(Value::Function(function, receiver))
@@ -102,13 +102,24 @@ impl<'m> Evaluator<'m> {
         }
     }
 
-    pub(super) fn construct(&mut self, classes: &Values, arguments: &Arguments) -> Values {
+    /// `creator` is the `new` expression, when the analysis sees one.
+    pub(super) fn construct(
+        &mut self,
+        classes: &Values,
+        arguments: &Arguments,
+        creator: Option<Site>,
+    ) -> Values {
         let mut instances = Values::default();
         for class in classes.iter() {
             instances.insert(match class {
                 Value::Class(class) => {
-                    self.run_constructor(class, Receiver::Instance(class), arguments);
-                    Value::Instance(class)
+                    let instance = self.instance(class, creator);
+                    if creator.is_some() {
+                        let instance = Values::one(Value::Instance(instance));
+                        self.add(Cell::Instances(class), &instance);
+                    }
+                    self.run_constructor(class, Receiver::Instance(instance), arguments);
+                    Value::Instance(instance)
                 }
                 _ => Value::Unknown,
             });
@@ -124,9 +135,11 @@ impl<'m> Evaluator<'m> {
     fn run_constructor(&mut self, class: Site, receiver: Receiver, arguments: &Arguments) {
         for class in self.ancestry(class).0 {
             let lowered = self.class(class);
-            self.invoke((class.0, lowered.instance), receiver, arguments);
+            let fields = self.own_function(class, lowered.instance, receiver);
+            self.invoke(fields, receiver, arguments);
             if let Some(constructor) = lowered.constructor {
-                self.invoke((class.0, constructor), receiver, arguments);
+                let constructor = self.own_function(class, constructor, receiver);
+                self.invoke(constructor, receiver, arguments);
                 return;
             }
         }

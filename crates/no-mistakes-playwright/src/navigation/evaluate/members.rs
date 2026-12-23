@@ -12,9 +12,10 @@ impl<'m> Evaluator<'m> {
                 values.extend(&self.cell(Cell::Field(receiver, ANY_MEMBER)));
             }
             values.extend(&match object {
-                Value::Instance(class) => {
+                Value::Instance(instance) => {
+                    let class = self.class_of(instance);
                     let mut members =
-                        self.class_member(class, name, false, Receiver::Instance(class));
+                        self.class_member(class, name, false, Receiver::Instance(instance));
                     members.extend(&values);
                     self.add_field_type(&mut members, class, name);
                     members

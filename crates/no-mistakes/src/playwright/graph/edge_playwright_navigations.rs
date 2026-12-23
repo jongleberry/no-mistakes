@@ -5,8 +5,12 @@ use crate::playwright::analysis::{
     test_occurrence_edges::reached_route_edges,
     types::Edge,
 };
+use crate::playwright::routes::Route;
+use no_mistakes_invocation::RepoPath;
 use no_mistakes_playwright::navigation::{evaluate, FileNavigation, NavigationModules};
+use no_mistakes_playwright::url::normalize_url;
 use rayon::prelude::*;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -32,33 +36,63 @@ impl NavigationModules for Navigations<'_> {
 }
 
 impl Navigations<'_> {
-    /// `pages` gives the pages of the app. Only a navigation whose URL is not
-    /// readable needs them.
+    /// `with_layouts` adds the layouts around some pages. Only a navigation whose
+    /// URL is not readable needs them.
     pub(super) fn collect(
         &self,
         test_files: &[DiscoveredTestFile],
-        pages: impl FnOnce() -> Arc<Vec<PathBuf>>,
+        routes: &[Route],
+        with_layouts: impl Fn(Vec<PathBuf>) -> Arc<Vec<PathBuf>>,
     ) -> (Vec<Edge>, Vec<UnreadNavigation>) {
         let reached: Vec<_> = test_files
             .par_iter()
             .map(|test_file| {
-                let found = evaluate(&test_file.path, self);
-                let edges = reached_route_edges(test_file, self.context, found.urls);
-                (edges, found.unreadable)
+                let mut found = evaluate(&test_file.path, self);
+                let urls = std::mem::take(&mut found.urls);
+                let edges = reached_route_edges(test_file, self.context, urls);
+                (edges, found)
             })
             .collect();
         let mut edges = Vec::new();
         let mut unread = Vec::new();
-        let pages = std::cell::LazyCell::new(pages);
-        for (test_file, (reached, unreadable)) in test_files.iter().zip(reached) {
+        let every_page = std::cell::LazyCell::new(|| {
+            with_layouts(routes.iter().map(|route| route.file.clone()).collect())
+        });
+        // Many specs open the same pattern.
+        let mut unlinked = HashMap::new();
+        for (test_file, (reached, found)) in test_files.iter().zip(reached) {
             edges.extend(reached);
-            unread.extend(unreadable.into_iter().map(|(file, line)| UnreadNavigation {
-                spec: test_file.path.clone(),
-                file,
-                line,
-                pages: Arc::clone(&pages),
-            }));
+            let mut add = |file, line, pages: &Arc<Vec<PathBuf>>| {
+                unread.push(UnreadNavigation {
+                    spec: test_file.path.clone(),
+                    file,
+                    line,
+                    pages: Arc::clone(pages),
+                });
+            };
+            for (file, line) in found.unreadable {
+                add(file, line, &every_page);
+            }
+            for (url, file, line) in found.partial {
+                let Some(url) = normalize_url(&url, &test_file.base_urls()) else {
+                    continue;
+                };
+                let pages = unlinked
+                    .entry(url)
+                    .or_insert_with_key(|url| with_layouts(self.unlinked_pages(url)));
+                if !pages.is_empty() {
+                    add(file, line, pages);
+                }
+            }
         }
         (edges, unread)
+    }
+
+    fn unlinked_pages(&self, url: &str) -> Vec<PathBuf> {
+        let routes = self.context.route_index.unlinked(url);
+        let files = routes.iter().map(|route| route.route_file.as_str());
+        files
+            .map(|file| RepoPath::resolve_os_path(self.context.root, file))
+            .collect()
     }
 }

@@ -40,6 +40,11 @@ impl Evaluator<'_> {
         values
     }
 
+    pub(super) fn new_array(&mut self, site: Site, items: &Values) -> Values {
+        self.add(Cell::Items(site), items);
+        Values::one(Value::Array(site))
+    }
+
     /// The items of each array.
     pub(super) fn items(&mut self, arrays: &Values) -> Values {
         let mut values = Values::default();
@@ -89,7 +94,10 @@ impl Evaluator<'_> {
             }
         }
         values.extend(&match object {
-            Value::Instance(class) => self.class_members(class, false, Receiver::Instance(class)),
+            Value::Instance(instance) => {
+                let class = self.class_of(instance);
+                self.class_members(class, false, Receiver::Instance(instance))
+            }
             Value::Class(class) => self.class_members(class, true, Receiver::Class(class)),
             Value::Object(object) => self.object_members(object),
             Value::Array(_) => self.items(&Values::one(object)),

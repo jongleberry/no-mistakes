@@ -1797,7 +1797,7 @@ changed server files outside that closure do not emit
 HTTP client export, including the exported variable that holds a named function
 expression. Named imports stay precise when the importing client also calls a
 backend route. The plan can also report `playwright-navigation-unresolved` for a
-`goto` call whose URL is not readable. See [backend changes in Playwright plans](cli/tests-plan.md#backend-changes-in-playwright-plans).
+`goto` call whose URL is not readable, or only in part. See [backend changes in Playwright plans](cli/tests-plan.md#backend-changes-in-playwright-plans).
 
 `testsImpact()` includes the same `test-config-fallback` diagnostic in `warnings`
 when unresolved Vitest setup adds a test to the impact report, or when a Vitest

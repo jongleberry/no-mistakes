@@ -38,15 +38,19 @@ impl Evaluator<'_> {
         let this = match receiver {
             Receiver::None => None,
             Receiver::Class(class) => Some(Value::Class(class)),
-            Receiver::Instance(class) => Some(Value::Instance(class)),
+            Receiver::Instance(instance) => Some(Value::Instance(instance)),
             Receiver::Object(object) => Some(Value::Object(object)),
         };
-        if let Some(this) = this {
-            self.add(Cell::This(function), &Values::one(this));
-        }
-        for index in 0..facts.functions[id as usize] {
-            let values = arguments.get(index as usize);
-            self.add(Cell::Parameter(function, index), &values);
+        // A module variable that this function writes reads the original file.
+        let origin = self.files[file as usize].origin;
+        for file in std::iter::once(file).chain((origin != file).then_some(origin)) {
+            if let Some(this) = this {
+                self.add(Cell::This((file, id)), &Values::one(this));
+            }
+            for index in 0..facts.functions[id as usize] {
+                let values = arguments.get(index as usize);
+                self.add(Cell::Parameter((file, id), index), &values);
+            }
         }
         let mut values = Values::default();
         let returns = entries(&facts.returns, id);
@@ -146,11 +150,6 @@ impl Evaluator<'_> {
         Values::one(Value::Unknown)
     }
 
-    pub(super) fn new_array(&mut self, site: Site, items: &Values) -> Values {
-        self.add(Cell::Items(site), items);
-        Values::one(Value::Array(site))
-    }
-
     pub(super) fn call_functions(&mut self, functions: &Values, arguments: &Arguments) -> Values {
         let mut values = Values::default();
         for function in functions.iter() {
@@ -188,7 +187,7 @@ impl Evaluator<'_> {
                 continue;
             }
             if matches!(value, Value::Class(_)) {
-                let instance = self.construct(&values, &Arguments::unknown());
+                let instance = self.construct(&values, &Arguments::unknown(), None);
                 self.escape(&instance);
             }
             let members = self.members_of(&values);

@@ -12,6 +12,7 @@ mod classes;
 mod collections;
 mod expressions;
 mod fixtures;
+mod instances;
 mod members;
 mod modules;
 mod navigations;
@@ -35,6 +36,8 @@ pub struct Navigations {
     pub urls: BTreeSet<String>,
     /// The file and line of each `goto` with an argument that is not readable.
     pub unreadable: BTreeSet<(PathBuf, u32)>,
+    /// Each of `urls` with an unknown part, with the file and line of its `goto`.
+    pub partial: BTreeSet<(String, PathBuf, u32)>,
 }
 
 /// Follow `spec` through its calls, imports, classes and fixtures.
@@ -56,6 +59,10 @@ pub fn evaluate(spec: &Path, modules: &dyn NavigationModules) -> Navigations {
 struct File<'m> {
     path: PathBuf,
     facts: &'m FileNavigation,
+    /// The file this is a copy of, or the file itself.
+    origin: FileId,
+    /// The instance this copy runs for.
+    owner: Option<instances::InstanceId>,
     imports: FxHashMap<TextId, Option<FileId>>,
     /// The evaluator's id of each text of the file, once it is needed.
     texts: Vec<TextId>,
@@ -91,6 +98,7 @@ struct Evaluator<'m> {
     modules: &'m dyn NavigationModules,
     files: Vec<File<'m>>,
     file_ids: FxHashMap<PathBuf, Option<FileId>>,
+    instances: instances::Instances,
     texts: Vec<Cow<'m, str>>,
     text_ids: FxHashMap<Cow<'m, str>, TextId>,
     /// Values that writes, calls and fixtures accumulate. They only grow.
@@ -121,6 +129,7 @@ impl<'m> Evaluator<'m> {
             modules,
             files: Vec::new(),
             file_ids: fx_map(),
+            instances: instances::Instances::default(),
             texts: Vec::new(),
             text_ids: fx_map(),
             cells: fx_map(),

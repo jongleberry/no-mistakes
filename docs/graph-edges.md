@@ -471,7 +471,9 @@ await new SettingsPage(page).open(); // -> app/settings/page.tsx, not billing
 
 The graph follows calls to imported helpers, page-object methods (also inherited
 ones), `test.extend` fixtures the test uses or that run automatically, and
-constants. Only the functions a spec calls count. When the graph cannot tell which
+constants. Only the functions a spec calls count. Each page object keeps its own
+constructor arguments, so two page objects that pass different paths to one base
+class link to different pages. When the graph cannot tell which
 function runs, such as `settings[method]()`, it links all candidates, because an
 extra test costs less than a missing one. Skipped tests and `afterEach` or
 `afterAll` hooks add no edge. The

@@ -1,3 +1,4 @@
+use super::instances::InstanceId;
 use crate::navigation::ir::ExprId;
 
 pub(super) type FileId = u32;
@@ -8,8 +9,8 @@ pub(super) type Site = (FileId, ExprId);
 /// The module id of Playwright's own test package.
 pub(super) const PLAYWRIGHT: FileId = FileId::MAX;
 
-/// One thing a value can be. An object, a class instance and an array stand for
-/// every value their source creates.
+/// One thing a value can be. An object and an array stand for every value their
+/// source creates, and an instance for every one its `new` expression creates.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(super) enum Value {
     Unknown,
@@ -17,7 +18,7 @@ pub(super) enum Value {
     Text(TextId),
     Function(Site, Receiver),
     Class(Site),
-    Instance(Site),
+    Instance(InstanceId),
     Object(Site),
     Array(Site),
     Module(FileId),
@@ -50,7 +51,7 @@ pub(super) enum TestCall {
 pub(super) enum Receiver {
     None,
     Class(Site),
-    Instance(Site),
+    Instance(InstanceId),
     Object(Site),
 }
 
@@ -59,6 +60,8 @@ pub(super) enum Cell {
     Parameter(Site, u32),
     This(Site),
     Field(Receiver, TextId),
+    /// The instances of a class that code the analysis sees creates.
+    Instances(Site),
     /// Items of an array that a call created.
     Items(Site),
     /// The test objects an `extend` or `mergeTests` call starts from.

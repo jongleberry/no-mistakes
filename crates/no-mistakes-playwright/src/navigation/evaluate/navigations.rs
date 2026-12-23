@@ -19,6 +19,9 @@ impl Evaluator<'_> {
     pub(super) fn navigations(&self) -> Navigations {
         let mut found = Navigations::default();
         for (&(file, call), urls) in &self.navigations {
+            let origin = self.files[file as usize].origin;
+            let path = &self.files[origin as usize].path;
+            let lines = entries(&self.facts(file).lines, call);
             let mut readable = !urls.is_empty();
             for url in urls.iter() {
                 let Value::Text(text) = url else {
@@ -30,14 +33,18 @@ impl Evaluator<'_> {
                     readable = false;
                 } else if is_candidate_url(text) {
                     found.urls.insert(text.to_owned());
+                    if text.contains(UNREADABLE_PART) {
+                        let calls = lines.clone();
+                        found
+                            .partial
+                            .extend(calls.map(|line| (text.to_owned(), path.clone(), line)));
+                    }
                 } else if !has_scheme(text) {
                     // A relative URL depends on a base the analysis may not know.
                     readable = false;
                 }
             }
             if !readable {
-                let path = &self.files[file as usize].path;
-                let lines = entries(&self.facts(file).lines, call);
                 found
                     .unreadable
                     .extend(lines.map(|line| (path.clone(), line)));

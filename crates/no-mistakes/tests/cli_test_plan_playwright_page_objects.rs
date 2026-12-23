@@ -72,7 +72,7 @@ fn the_layout_selects_every_spec_and_reports_the_one_it_cannot_link() {
         report["warnings"],
         json!([{
             "type": "playwright-navigation-unresolved",
-            "message": "Cannot read the URL passed to this `goto`, so the plan may be missing `e2e/start.spec.ts`. Pass a root-relative path as a string literal or a constant that static code defines.",
+            "message": "Cannot read the whole URL passed to this `goto`, so the plan may be missing `e2e/start.spec.ts`. Pass a root-relative path as a string literal or a constant that static code defines.",
             "file": "e2e/support/navigation.ts",
             "line": 8,
         }])
@@ -93,6 +93,47 @@ fn an_unreadable_navigation_is_quiet_when_it_cannot_change_the_plan() {
         ["e2e/reports.spec.ts", "e2e/start.spec.ts"]
     );
     assert_eq!(report["warnings"], json!([]));
+}
+
+#[test]
+fn each_page_object_keeps_the_path_it_gives_its_base_class() {
+    // One `app` fixture builds every page object.
+    for (page, specs) in [
+        ("app/settings/page.tsx", &["e2e/settings.spec.ts"][..]),
+        ("app/billing/page.tsx", &["e2e/billing.spec.ts"]),
+        ("app/terms/page.tsx", &["e2e/terms.spec.ts"]),
+        ("app/privacy/page.tsx", &[]),
+        // The `[id]` page is the only one that `/team/${id}` can open.
+        ("app/team/[id]/page.tsx", &["e2e/team.spec.ts"]),
+    ] {
+        let report = plan_for("playwright-page-objects-paths", ".no-mistakes.yml", page);
+        assert_eq!(selected(&report), specs, "{page}");
+        assert_eq!(report["warnings"], json!([]), "{page}");
+    }
+}
+
+#[test]
+fn a_partly_unknown_path_warns_about_the_static_page_it_can_open() {
+    let report = plan_for(
+        "playwright-page-objects-paths",
+        ".no-mistakes.yml",
+        "app/settings/billing/page.tsx",
+    );
+    assert_eq!(selected(&report), Vec::<&str>::new());
+    let warnings: Vec<_> = report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|warning| (warning["file"].as_str().unwrap(), &warning["line"]))
+        .collect();
+    // `/settings/${tab}` in a page object and in a spec.
+    assert_eq!(
+        warnings,
+        [
+            ("e2e/support/pages.ts", &json!(23)),
+            ("e2e/tab-in-spec.spec.ts", &json!(4)),
+        ]
+    );
 }
 
 #[test]

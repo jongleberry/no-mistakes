@@ -38,7 +38,7 @@ impl Evaluator<'_> {
             Expr::New(callee, arguments) => {
                 let classes = self.eval(file, callee);
                 let arguments = self.arguments(file, arguments);
-                self.construct(&classes, &arguments)
+                self.construct(&classes, &arguments, Some((file, id)))
             }
             Expr::Call(callee, arguments) => self.call((file, id), callee, arguments),
             Expr::Member(object, name) => {
@@ -91,6 +91,7 @@ impl Evaluator<'_> {
     }
 
     fn variable(&mut self, file: FileId, variable: VariableId) -> Values {
+        let file = self.variable_file(file, variable);
         self.memoized(Memo::Variable((file, variable)), |evaluator| {
             let facts = evaluator.facts(file);
             let definitions = entries(&facts.definitions, variable);
@@ -115,10 +116,12 @@ impl Evaluator<'_> {
         }
         for target in self.eval(target.0, target.1).iter() {
             match target {
-                Value::Class(_) => {
-                    let instance =
-                        self.construct(&Values::one(target), &super::Arguments::unknown());
-                    values.extend(&instance);
+                // The value can be an instance the spec creates elsewhere, or one
+                // that the analysis does not see.
+                Value::Class(class) => {
+                    let unknown = super::Arguments::unknown();
+                    values.extend(&self.construct(&Values::one(target), &unknown, None));
+                    values.extend(&self.cell(Cell::Instances(class)));
                 }
                 Value::PageType => {
                     values.insert(Value::Page);
@@ -175,7 +178,7 @@ impl Evaluator<'_> {
 pub(super) fn receiver(value: Value) -> Option<Receiver> {
     match value {
         Value::Class(site) => Some(Receiver::Class(site)),
-        Value::Instance(site) => Some(Receiver::Instance(site)),
+        Value::Instance(instance) => Some(Receiver::Instance(instance)),
         Value::Object(site) => Some(Receiver::Object(site)),
         _ => None,
     }

@@ -29,6 +29,8 @@ pub struct FileNavigation {
     pub(super) classes: Vec<Class>,
     /// Each value a variable can hold, sorted by variable.
     pub(super) definitions: Vec<(VariableId, ExprId)>,
+    /// The variables that no function owns, in order.
+    pub(super) module_variables: Vec<VariableId>,
     /// The class or type a declaration names, for a value nothing else proves.
     pub(super) variable_types: Vec<(VariableId, ExprId)>,
     /// The line of each `goto` call, sorted by call.
@@ -105,6 +107,8 @@ pub(super) enum Key {
 #[derive(Debug, Default)]
 pub(super) struct Class {
     pub heritage: Option<ExprId>,
+    /// Whether a function creates the class.
+    pub nested: bool,
     pub constructor: Option<FunctionId>,
     /// Holds the instance field initializers.
     pub instance: FunctionId,

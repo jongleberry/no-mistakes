@@ -51,6 +51,7 @@ impl<'m> Evaluator<'m> {
 
     /// The evaluator's id of a text of this file.
     pub(super) fn text_id(&mut self, file: FileId, text: Text) -> TextId {
+        let file = self.files[file as usize].origin;
         let known = self.files[file as usize].texts[text.0 as usize];
         if known != MISSING {
             return known;

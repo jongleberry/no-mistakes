@@ -119,6 +119,9 @@ impl<'s> Lowerer<'s> {
         let variable = *self.bindings.entry((scope, name)).or_insert(next);
         if variable == next {
             self.variables += 1;
+            if scope == 0 || self.context.function == MODULE {
+                self.file.module_variables.push(variable);
+            }
         }
         if scope == self.context.export_scope {
             self.declared.push(name);

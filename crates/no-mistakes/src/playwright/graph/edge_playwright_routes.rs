@@ -20,7 +20,7 @@ mod playwright_navigations;
 #[path = "edge_playwright_route_layouts.rs"]
 mod playwright_route_layouts;
 pub(crate) use playwright_route_layouts::collect_layout_chain_files_from_file_set;
-use playwright_route_layouts::{app_pages, route_and_layout_edges};
+use playwright_route_layouts::{route_and_layout_edges, with_layouts};
 
 /// Build Playwright route-test edges for every resolved frontend app.
 /// `prepared_settings` empty means no app was prepared (e.g. an unprepared
@@ -166,8 +166,8 @@ fn collect_playwright_route_edges_for_settings(
             imports,
             context: &test_analysis,
         };
-        let pages = || app_pages(&routes, &frontend_root, &all_file_set);
-        let reached = navigations.collect(&test_files, pages);
+        let pages = |pages| with_layouts(pages, &frontend_root, &all_file_set);
+        let reached = navigations.collect(&test_files, &routes, pages);
         test_edges.extend(reached.0);
         unread = reached.1;
     }

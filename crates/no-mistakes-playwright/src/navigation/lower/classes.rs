@@ -1,5 +1,5 @@
 use super::Lowerer;
-use crate::navigation::ir::{Class as Lowered, ClassId, Expr, ExprId, Member, Text};
+use crate::navigation::ir::{Class as Lowered, ClassId, Expr, ExprId, Member, Text, MODULE};
 use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
 use oxc_ast::ast::{
     Class, ClassElement, Expression, MethodDefinition, MethodDefinitionKind, PropertyKey,
@@ -16,6 +16,7 @@ impl<'a> Lowerer<'_> {
         let id = self.file.classes.len() as ClassId;
         self.file.classes.push(Lowered {
             heritage,
+            nested: self.context.function != MODULE,
             ..Lowered::default()
         });
         self.in_scope(|lowerer| {

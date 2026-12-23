@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 const NAMED_SPECS: usize = 3;
 
 /// Report each navigation whose URL is not readable, when it can be the reason
-/// that the plan leaves out a spec. That needs a changed file that some page of
-/// the spec's app uses.
+/// that the plan leaves out a spec. That needs a changed file that some page the
+/// navigation can open uses.
 pub(crate) fn for_selection(
     root: &Path,
     graph: &DepGraph,
@@ -65,7 +65,7 @@ fn warning(file: String, line: u32, specs: &BTreeSet<String>) -> Warning {
     Warning {
         r#type: "playwright-navigation-unresolved".into(),
         message: format!(
-            "Cannot read the URL passed to this `goto`, so the plan may be missing {names}. Pass a root-relative path as a string literal or a constant that static code defines."
+            "Cannot read the whole URL passed to this `goto`, so the plan may be missing {names}. Pass a root-relative path as a string literal or a constant that static code defines."
         ),
         file,
         line: Some(line),

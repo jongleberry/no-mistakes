@@ -1,7 +1,6 @@
 use super::state::MISSING;
 use super::values::{TestCall, PLAYWRIGHT};
 use super::{Evaluator, File, FileId, Memo, PathBuf, TextId, Value, Values, MODULE};
-use no_mistakes_ts_facts::fx::fx_map;
 
 impl Evaluator<'_> {
     /// Load a file and run its top-level code, as importing it does.
@@ -10,14 +9,13 @@ impl Evaluator<'_> {
             return *id;
         }
         let id = self.modules.facts(&path).map(|facts| {
+            let id = self.files.len() as FileId;
             self.files.push(File {
                 path: path.clone(),
-                facts,
-                imports: fx_map(),
                 texts: vec![MISSING; facts.text_count()],
-                results: vec![MISSING; facts.expressions.len()],
+                ..File::new(id, facts)
             });
-            (self.files.len() - 1) as FileId
+            id
         });
         self.file_ids.insert(path, id);
         if let Some(id) = id {
@@ -35,6 +33,7 @@ impl Evaluator<'_> {
         if matches!(name, "@playwright/test" | "playwright/test") {
             return Some(PLAYWRIGHT);
         }
+        let importer = self.files[importer as usize].origin;
         let file = &self.files[importer as usize];
         if let Some(target) = file.imports.get(&specifier) {
             return *target;

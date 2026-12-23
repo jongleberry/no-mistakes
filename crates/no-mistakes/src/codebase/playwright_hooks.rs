@@ -68,13 +68,13 @@ pub(crate) struct PlaywrightRouteEdges {
     pub(crate) unread: Vec<UnreadNavigation>,
 }
 
-/// A navigation a spec reaches but whose URL is not readable.
+/// A navigation a spec reaches but whose URL is not readable, or only in part.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct UnreadNavigation {
     pub(crate) spec: PathBuf,
     pub(crate) file: PathBuf,
     pub(crate) line: u32,
-    /// The pages and layouts of the app the spec tests.
+    /// The pages and layouts the navigation can open without a link to them.
     pub(crate) pages: Arc<Vec<PathBuf>>,
 }
 

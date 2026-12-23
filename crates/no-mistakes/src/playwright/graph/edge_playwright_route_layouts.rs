@@ -1,5 +1,4 @@
 use super::{Edge, EdgeKind, NodeId, PathInterner};
-use crate::playwright::routes::Route;
 use rayon::prelude::*;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -29,21 +28,17 @@ pub(crate) fn collect_layout_chain_files_from_file_set(
     layout_files
 }
 
-/// Every page of an app, with the layouts around it.
-pub(super) fn app_pages(
-    routes: &[Route],
+/// These pages, with the layouts around each.
+pub(super) fn with_layouts(
+    mut pages: Vec<PathBuf>,
     frontend_root: &Path,
     all_files: &HashSet<PathBuf>,
 ) -> Arc<Vec<PathBuf>> {
-    let mut pages = Vec::new();
-    for route in routes {
-        pages.extend(collect_layout_chain_files_from_file_set(
-            &route.file,
-            frontend_root,
-            all_files,
-        ));
-        pages.push(route.file.clone());
-    }
+    let layouts: Vec<_> = pages
+        .iter()
+        .flat_map(|page| collect_layout_chain_files_from_file_set(page, frontend_root, all_files))
+        .collect();
+    pages.extend(layouts);
     pages.sort_unstable();
     pages.dedup();
     Arc::new(pages)

@@ -2,9 +2,12 @@ use crate::download_integrity::words::{self, Word};
 use crate::run_command_policy::matcher;
 use tree_sitter::Node;
 
+mod redirects;
 mod value;
 
-/// The words of one `command` node, without its assignments and redirects.
+pub(super) use redirects::words as redirected;
+
+/// The words of one `command` node, without its assignments and redirect targets.
 pub(super) struct Words {
     pub(super) words: Vec<Word>,
     pub(super) dynamic: Vec<bool>,
@@ -22,7 +25,12 @@ impl Words {
         let mut cursor = node.walk();
         let mut parts: Vec<Node<'_>> = node.child_by_field_name("name").into_iter().collect();
         parts.extend(node.children_by_field_name("argument", &mut cursor));
-        for part in parts {
+        parts.extend(redirected(node));
+        parts.sort_by_key(Node::start_byte);
+        for part in parts
+            .into_iter()
+            .filter(|part| !names_descriptor(*part, source))
+        {
             out.push(part, source, line_offset);
         }
         out
@@ -64,4 +72,12 @@ impl Words {
     pub(super) fn value(&self, index: usize) -> Option<&str> {
         self.values.get(index)?.as_deref()
     }
+}
+
+/// `{fd}` in `{fd}>log` names the variable that gets the descriptor.
+fn names_descriptor(node: Node<'_>, source: &str) -> bool {
+    let text = &source[node.byte_range()];
+    text.starts_with('{')
+        && text.ends_with('}')
+        && source[node.end_byte()..].starts_with(['<', '>'])
 }

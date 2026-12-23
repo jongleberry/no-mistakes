@@ -1,7 +1,7 @@
 //! Shells: a program like any other, whose `-c` script can also be read.
 
 use super::resolve::Run;
-use super::{scan_at, Hit, MAX_NESTED_DEPTH};
+use super::{scan_at, unwrapped, Hit, MAX_NESTED_DEPTH};
 use std::collections::BTreeSet;
 
 /// Where a shell call takes its commands from.
@@ -20,7 +20,7 @@ const STDIN: &str = "its script comes from standard input, which is not read";
 
 impl Run<'_, '_> {
     pub(super) fn shell(&self, index: usize, name: &str, hits: &mut Vec<Hit>) {
-        let before = hits.len();
+        let before = unwrapped(hits);
         let unread = |reason: String, hits: &mut Vec<Hit>| {
             let word = &self.words.words[index];
             self.script.report(word, Some(reason), hits);
@@ -45,7 +45,7 @@ impl Run<'_, '_> {
             }
             Source::File | Source::Nothing => {}
         }
-        if hits.len() == before {
+        if unwrapped(hits) == before {
             self.external(index, None, hits);
         }
     }

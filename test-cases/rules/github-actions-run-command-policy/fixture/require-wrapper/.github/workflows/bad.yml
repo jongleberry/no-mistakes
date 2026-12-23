@@ -206,3 +206,13 @@ jobs:
       - name: time-assignment
         run: |
           time CI=1 make build
+      - name: redirect-words
+        run: |
+          exec 2>&1 node server.js
+          command 2>/dev/null tar -xf a.tar
+      - name: unparsed-script
+        run: |
+          bash -c 'if'
+      - name: lookup
+        run: |
+          command -p curl -f x

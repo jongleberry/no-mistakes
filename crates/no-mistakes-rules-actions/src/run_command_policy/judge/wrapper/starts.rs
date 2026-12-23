@@ -2,7 +2,7 @@
 
 use super::launchers::{Launcher, Step};
 use super::resolve::Run;
-use super::Hit;
+use super::{unwrapped, Hit};
 use crate::download_integrity::words::is_assignment;
 
 impl Run<'_, '_> {
@@ -29,8 +29,8 @@ impl Run<'_, '_> {
                 continue;
             }
             match launcher.step(text) {
-                // `command -v name` only looks the name up.
-                Step::Option(_) if name == "command" && matches!(text, "-v" | "-V") => return,
+                // `command -v name`, also as `-pv`, only looks the name up.
+                Step::Option(_) if name == "command" && text.contains(['v', 'V']) => return,
                 Step::Option(width) => next += width,
                 Step::Command => break,
                 Step::Unknown => {
@@ -44,7 +44,7 @@ impl Run<'_, '_> {
             }
         }
         let starts = next < self.words.words.len();
-        let before = hits.len();
+        let before = unwrapped(hits);
         if starts {
             let shell = keyword || matches!(name, "command" | "builtin");
             self.at(next, shell, keyword, hits);
@@ -55,7 +55,7 @@ impl Run<'_, '_> {
         let bare = !starts && !keyword && !matches!(name, "command" | "builtin" | "exec");
         if bare {
             self.external(index, None, hits);
-        } else if own_work && hits.len() == before {
+        } else if own_work && unwrapped(hits) == before {
             let reason = "it runs outside the wrapper even when the command it starts does not";
             self.external(index, Some(reason), hits);
         }

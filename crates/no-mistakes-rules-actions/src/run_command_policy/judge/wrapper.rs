@@ -98,6 +98,13 @@ fn scan_at(
     }
 }
 
+/// Findings only: a diagnostic does not show that anything was reported.
+fn unwrapped(hits: &[Hit]) -> usize {
+    hits.iter()
+        .filter(|hit| matches!(hit.kind, HitKind::Unwrapped { .. }))
+        .count()
+}
+
 fn unparsed(line: usize) -> Hit {
     unanalyzable(
         line,

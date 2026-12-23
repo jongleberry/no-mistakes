@@ -234,3 +234,15 @@ jobs:
       - name: time-assignment
         run: |
           time CI=1 timeout 600 make build
+      - name: redirect-words
+        run: |
+          exec >build.log 2>&1
+          exec 3>&-
+          timeout 60 curl -f x >out 2>&1
+          timeout 5 a | timeout 5 tee >log out
+      - name: unparsed-script
+        run: |
+          timeout 60 bash -c 'if'
+      - name: lookup
+        run: |
+          command -pv curl

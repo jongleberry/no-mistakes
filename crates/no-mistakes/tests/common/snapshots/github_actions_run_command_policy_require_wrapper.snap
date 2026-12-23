@@ -7,6 +7,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": ".github/workflows/bad.yml",
+          "line": 215,
+          "message": ".github/workflows/bad.yml:215: job `build` step 48 could not be fully parsed as Bash, so some commands may not have been checked against `requireWrapper`. Fix or simplify the shell syntax in this step.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash -c 'if'",
+          "target": "unanalyzable"
+        },
+        {
           "file": ".github/workflows/limits.yml",
           "line": 19,
           "message": ".github/workflows/limits.yml:19: job `build` step 4 could not be fully parsed as Bash, so some commands may not have been checked against `requireWrapper`. Fix or simplify the shell syntax in this step.",
@@ -467,6 +475,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-run-command-policy",
           "sourceLine": "time CI=1 make build",
           "target": "make"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 211,
+          "message": ".github/workflows/bad.yml:211: job `build` step 47 runs `node` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "exec 2>&1 node server.js",
+          "target": "node"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 212,
+          "message": ".github/workflows/bad.yml:212: job `build` step 47 runs `tar` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "command 2>/dev/null tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 215,
+          "message": ".github/workflows/bad.yml:215: job `build` step 48 runs `bash` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash -c 'if'",
+          "target": "bash"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 218,
+          "message": ".github/workflows/bad.yml:218: job `build` step 49 runs `curl` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "command -p curl -f x",
+          "target": "curl"
         },
         {
           "file": ".github/workflows/bad.yml",

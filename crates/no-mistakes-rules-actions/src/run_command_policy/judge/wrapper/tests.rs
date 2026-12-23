@@ -103,3 +103,5 @@ fn trap_actions_see_later_functions_and_time_takes_assignments() {
         ("time FOO=1 make", &["make"]),
     ]);
 }
+
+mod redirects;

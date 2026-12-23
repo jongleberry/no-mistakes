@@ -1,4 +1,5 @@
 use super::super::operands::descend;
+use super::words::redirected;
 use std::collections::BTreeSet;
 use tree_sitter::Node;
 
@@ -33,6 +34,7 @@ impl Functions {
             }
             if node.kind() == "unset_command" {
                 removed.extend(node.named_children(&mut cursor).map(text));
+                removed.extend(redirected(node).into_iter().map(text));
             }
             let mut children = Vec::new();
             descend(node, &mut children);

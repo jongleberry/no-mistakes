@@ -42,7 +42,7 @@ export interface GithubActionsRunCommandRequireWrapper {
 }
 
 export interface GithubActionsRunCommandPolicyOptions {
-  /** Command policies to enforce. Defaults to [] (opt-in, reports nothing). */
+  /** Command policies to enforce. Defaults to []; nothing is reported unless this or `requireWrapper` is set. */
   commands?: GithubActionsRunCommandPolicy[];
   /** Require every external command to run under a wrapper. Defaults to off. */
   requireWrapper?: GithubActionsRunCommandRequireWrapper;

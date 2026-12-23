@@ -28,12 +28,14 @@ name is part of the file name: `./Button.client` is `Button.client.tsx`, never
 `Button.tsx`.
 
 Barrel files are followed, through `export { X } from`, `export * from`, and an
-import that is exported again. A barrel can also be the target.
+import that is exported again. A barrel can also be the target. When a barrel
+exports a namespace by name (`export * as ui from`), `<ui.Button>` counts for
+`Button` and `<ui.Card>` does not.
 
 An import that resolves to no file is not listed. `resolve-check` shows those.
 
-The Node API `tsconfig` option forces one tsconfig for every importing file. The
-CLI has no flag for it.
+The Node API `tsconfig` option forces one tsconfig for every importing file, and
+a missing or invalid file rejects the call. The CLI has no flag for it.
 
 ## Options
 
@@ -66,7 +68,8 @@ CLI has no flag for it.
 ```
 
 - `component` is the export name in the module the callsite's file imports from,
-  so a barrel that renames an export reports the new name.
+  so a barrel that renames an export reports the new name. Through a namespace,
+  it is the member: `Button` for `<ui.Button>`.
 - `props` lists the named JSX attributes passed at the callsite, in source order.
 - `hasSpread` is `true` when the callsite spreads props (`{...rest}`), so `props`
   may be incomplete.

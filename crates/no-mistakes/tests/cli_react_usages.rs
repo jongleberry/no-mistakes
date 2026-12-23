@@ -82,6 +82,9 @@ fn react_usages_follows_aliases_workspace_packages_and_barrels() {
             "src/Button.stories.tsx",
             "src/Button.test.tsx",
             "src/Emitted.tsx",
+            "src/JsxEmitted.tsx",
+            "src/NsButton.tsx",
+            "src/NsReboundButton.tsx",
             "src/ViaBarrel.tsx",
             "src/ViaLoop.tsx",
             "src/ViaNamespace.tsx",
@@ -97,6 +100,8 @@ fn react_usages_follows_aliases_workspace_packages_and_barrels() {
         defaults,
         [
             "src/DefaultAlias.tsx",
+            "src/NsCard.tsx",
+            "src/NsReboundCard.tsx",
             "src/ViaBarrel.tsx",
             "src/ViaRebound.tsx"
         ]

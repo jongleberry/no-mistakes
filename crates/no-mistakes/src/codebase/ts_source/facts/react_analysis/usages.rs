@@ -8,6 +8,9 @@ pub struct RawCallsite {
     /// path for a component declared in it.
     pub module: PathBuf,
     pub exported_name: String,
+    /// The `Card` of `<ui.Card>`, used when `ui` turns out to be a namespace
+    /// that the imported module exports by name.
+    pub member: Option<String>,
     pub line: usize,
     pub props: Vec<String>,
     pub has_spread: bool,

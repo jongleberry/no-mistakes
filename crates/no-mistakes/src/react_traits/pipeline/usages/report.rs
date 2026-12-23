@@ -1,7 +1,7 @@
 //! Match each scanned file's imports and render sites against the target.
 
 use super::link::Linker;
-use crate::codebase::ts_source::facts::react_analysis::usages::UsageFileFacts;
+use crate::codebase::ts_source::facts::react_analysis::usages::{RawCallsite, UsageFileFacts};
 use crate::imports::relative_string;
 use crate::react_traits::report::types::Callsite;
 use rayon::prelude::*;
@@ -47,26 +47,31 @@ fn file_matches(
     let callsites = facts
         .callsites
         .iter()
-        .filter(|callsite| {
-            if callsite.module == file {
-                return super::helpers::same_path(file, linker.target)
-                    && super::helpers::callsite_symbol_matches(
-                        &callsite.exported_name,
-                        linker.symbol,
-                    );
-            }
-            callsite
-                .module
-                .to_str()
-                .is_some_and(|specifier| linker.renders(specifier, &callsite.exported_name, file))
-        })
-        .map(|callsite| Callsite {
-            file: relative_string(root, file),
-            line: callsite.line,
-            component: callsite.exported_name.clone(),
-            props: callsite.props.clone(),
-            has_spread: callsite.has_spread,
+        .filter_map(|callsite| {
+            Some(Callsite {
+                file: relative_string(root, file),
+                line: callsite.line,
+                component: component(file, callsite, linker)?,
+                props: callsite.props.clone(),
+                has_spread: callsite.has_spread,
+            })
         })
         .collect();
     (callsites, importer)
+}
+
+/// The export of the target that a render site names, when it renders it.
+fn component(file: &Path, callsite: &RawCallsite, linker: &Linker<'_>) -> Option<String> {
+    let name = &callsite.exported_name;
+    if callsite.module == file {
+        let local = super::helpers::same_path(file, linker.target)
+            && super::helpers::callsite_symbol_matches(name, linker.symbol);
+        return local.then(|| name.clone());
+    }
+    let member = callsite.member.as_deref();
+    let through_namespace = linker.renders(callsite.module.to_str()?, name, member, file)?;
+    Some(match member {
+        Some(member) if through_namespace => member.to_string(),
+        _ => name.clone(),
+    })
 }

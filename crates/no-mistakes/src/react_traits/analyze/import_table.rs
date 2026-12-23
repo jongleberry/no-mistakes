@@ -24,18 +24,6 @@ pub(crate) struct ImportTables {
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
 
-pub(crate) fn build_import_table(abs_path: &Path, program: &Program<'_>) -> ImportTable {
-    build_import_tables(abs_path, program, None).resolved
-}
-
-pub(crate) fn build_import_table_from_visible(
-    abs_path: &Path,
-    program: &Program<'_>,
-    visible_files: &crate::fx::PathSet,
-) -> ImportTable {
-    build_import_tables(abs_path, program, Some(visible_files)).resolved
-}
-
 pub(crate) fn build_import_tables(
     abs_path: &Path,
     program: &Program<'_>,

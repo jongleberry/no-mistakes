@@ -22,11 +22,15 @@ fn run_usages_from_visible(
         .iter()
         .map(|path| crate::codebase::ts_resolver::normalize_path(path))
         .collect();
+    let dataset = session.dataset(&root);
+    let workspace = dataset.workspace();
     let catalog = match tsconfig {
-        None => crate::codebase::ts_resolver::TsConfigCatalog::from_visible(
+        None => crate::codebase::ts_resolver::TsConfigCatalog::from_visible_and_sources_with_workspace(
             &root,
             std::slice::from_ref(&root),
             visible_paths,
+            &dataset.sources_for(&root),
+            &workspace,
         ),
         Some(path) => {
             let forced = session.tsconfig(&root, Some(path))?;
@@ -55,6 +59,10 @@ fn run_usages_from_visible(
         .collect();
     // A barrel outside the scanned files is read when an import reaches it.
     let symbols = |path: &Path| -> Symbols {
+        // A hit takes a shared lock; only a miss takes the exclusive one.
+        if let Some(symbols) = parsed.get(path) {
+            return symbols.clone();
+        }
         parsed
             .entry(path.to_path_buf())
             .or_insert_with(|| scan_file(path, sources).map(|(_, symbols)| symbols))
@@ -66,11 +74,12 @@ fn run_usages_from_visible(
             &graph_files,
             session,
         ),
-        workspace: &session.workspace(&root),
+        workspace: &workspace,
         files: &graph_files,
         symbols: &symbols,
         target: &target_abs,
         symbol: symbol.as_deref(),
+        answers: Default::default(),
     };
     let facts: Vec<_> = facts.iter().map(|(file, facts)| (*file, facts)).collect();
     let (callsites, importer_files) = report::matches(&root, &facts, &linker);

@@ -8,7 +8,10 @@ use crate::react_traits::analyze::import_table::ImportTable;
 use crate::react_traits::analyze::jsx_resolve::{
     attribute_name, collect_local_components, element_root_and_suffix, resolve_target,
 };
-use oxc_ast::ast::{JSXAttributeItem, JSXOpeningElement, Program};
+use oxc_ast::ast::{
+    JSXAttributeItem, JSXElementName, JSXMemberExpression, JSXMemberExpressionObject,
+    JSXOpeningElement, Program,
+};
 use oxc_ast_visit::{walk, Visit};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -44,6 +47,7 @@ impl<'a> Visit<'a> for CallsiteVisitor<'a> {
                 self.callsites.push(RawCallsite {
                     module: resolved_path,
                     exported_name,
+                    member: first_member(&elem.name),
                     line,
                     props,
                     has_spread,
@@ -51,6 +55,20 @@ impl<'a> Visit<'a> for CallsiteVisitor<'a> {
             }
         }
         walk::walk_jsx_opening_element(self, elem);
+    }
+}
+
+/// The property written right after the root: `Card` in `<ui.Card.Header>`.
+fn first_member(name: &JSXElementName<'_>) -> Option<String> {
+    fn first(member: &JSXMemberExpression<'_>) -> String {
+        match &member.object {
+            JSXMemberExpressionObject::MemberExpression(object) => first(object),
+            _ => member.property.name.to_string(),
+        }
+    }
+    match name {
+        JSXElementName::MemberExpression(member) => Some(first(member)),
+        _ => None,
     }
 }
 

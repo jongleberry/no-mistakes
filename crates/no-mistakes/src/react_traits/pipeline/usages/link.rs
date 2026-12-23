@@ -13,6 +13,10 @@ use std::sync::Arc;
 /// be read or parsed.
 pub(super) type SymbolSource<'a> = dyn Fn(&Path) -> Option<Arc<FileSymbols>> + Sync + 'a;
 
+/// Finished walks, so a barrel is walked once per module, export name,
+/// namespace member and match kind.
+pub(super) type Answers = dashmap::DashMap<(PathBuf, String, Option<String>, bool), Option<bool>>;
+
 pub(super) struct Linker<'a> {
     pub(super) resolver: ScopedImportResolver<'a>,
     pub(super) workspace: &'a IndexedWorkspaceMap,
@@ -21,6 +25,7 @@ pub(super) struct Linker<'a> {
     /// Canonical path of the target file.
     pub(super) target: &'a Path,
     pub(super) symbol: Option<&'a str>,
+    pub(super) answers: Answers,
 }
 
 type Seen = HashSet<(PathBuf, String)>;
@@ -37,58 +42,92 @@ impl Linker<'_> {
     }
 
     /// Whether `from` rendering `name` out of `specifier` renders the target.
-    pub(super) fn renders(&self, specifier: &str, name: &str, from: &Path) -> bool {
-        self.leads(specifier, name, from, false, &mut Seen::new())
+    /// `member` is the `Card` of `<name.Card>`. It is followed when a barrel
+    /// exports `name` as a namespace, and `Some(true)` says that it was.
+    pub(super) fn renders(
+        &self,
+        specifier: &str,
+        name: &str,
+        member: Option<&str>,
+        from: &Path,
+    ) -> Option<bool> {
+        self.answer(specifier, name, member, from, false)
     }
 
     /// Whether `from` binding `name` from `specifier` imports the target. A
     /// namespace (`*`) imports every export.
     pub(super) fn imports(&self, specifier: &str, name: &str, from: &Path) -> bool {
-        self.leads(specifier, name, from, true, &mut Seen::new())
+        self.answer(specifier, name, None, from, true).is_some()
+    }
+
+    fn answer(
+        &self,
+        specifier: &str,
+        name: &str,
+        member: Option<&str>,
+        from: &Path,
+        namespace_counts: bool,
+    ) -> Option<bool> {
+        let file = self.module(specifier, from)?;
+        let member_key = member.map(str::to_string);
+        let key = (file, name.to_string(), member_key, namespace_counts);
+        if let Some(answer) = self.answers.get(&key) {
+            return *answer;
+        }
+        let mut seen = Seen::new();
+        let answer = self.leads(specifier, name, member, from, namespace_counts, &mut seen);
+        self.answers.insert(key, answer);
+        answer
     }
 
     fn leads(
         &self,
         specifier: &str,
         name: &str,
+        member: Option<&str>,
         from: &Path,
         namespace_counts: bool,
         seen: &mut Seen,
-    ) -> bool {
-        let Some(file) = self.module(specifier, from) else {
-            return false;
-        };
+    ) -> Option<bool> {
+        // A render site uses one export of a namespace, not all of them.
+        if name == "*" && !namespace_counts {
+            return self
+                .leads(specifier, member?, None, from, false, seen)
+                .map(|_| true);
+        }
+        let file = self.module(specifier, from)?;
         if super::helpers::same_path(&file, self.target) {
             let matching = if namespace_counts {
                 super::helpers::importer_symbol_matches
             } else {
                 super::helpers::callsite_symbol_matches
             };
-            return matching(name, self.symbol);
+            return matching(name, self.symbol).then_some(false);
         }
         if !seen.insert((file.clone(), name.to_string())) {
-            return false;
+            return None;
         }
-        let Some(symbols) = (self.symbols)(&file) else {
-            return false;
-        };
+        let symbols = (self.symbols)(&file)?;
         if name == "*" {
-            return symbols.exports.iter().any(|export| {
-                forwarded(&symbols, export).is_some_and(|(source, imported)| {
-                    self.leads(source, imported, &file, namespace_counts, seen)
-                })
+            return symbols.exports.iter().find_map(|export| {
+                let (source, imported) = forwarded(&symbols, export)?;
+                self.leads(source, imported, member, &file, namespace_counts, seen)
             });
         }
         if let Some(export) = find_export(&symbols, name) {
-            return forwarded(&symbols, export).is_some_and(|(source, imported)| {
-                self.leads(source, imported, &file, namespace_counts, seen)
-            });
+            let (source, imported) = forwarded(&symbols, export)?;
+            return self.leads(source, imported, member, &file, namespace_counts, seen);
         }
-        name != "default"
-            && star_sources(&symbols).any(|source| {
-                self.provides(source, name, &file, &mut Seen::new())
-                    && self.leads(source, name, &file, namespace_counts, seen)
-            })
+        if name == "default" {
+            return None;
+        }
+        let through_star = star_sources(&symbols).find_map(|source| {
+            if !self.provides(source, name, &file, &mut Seen::new()) {
+                return None;
+            }
+            self.leads(source, name, member, &file, namespace_counts, seen)
+        });
+        through_star
     }
 
     /// Whether the module exports `name`, so an `export *` of it forwards it.

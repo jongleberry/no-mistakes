@@ -83,6 +83,7 @@ pub fn run_usages_with_loaded_config_and_facts(
         symbols: &symbols,
         target: &target_abs,
         symbol: symbol.as_deref(),
+        answers: Default::default(),
     };
     let (callsites, importers) = super::report::matches(&root, &facts, &linker);
     let prop_types = include.prop_types.then(|| {

@@ -1,6 +1,10 @@
-use super::build_import_table;
+use super::{build_import_tables, ImportTable};
 use crate::ast;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+
+fn build_import_table(path: &Path, program: &oxc_ast::ast::Program<'_>) -> ImportTable {
+    build_import_tables(path, program, None).resolved
+}
 
 fn fixture_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))

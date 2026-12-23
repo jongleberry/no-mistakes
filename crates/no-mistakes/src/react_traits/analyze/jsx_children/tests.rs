@@ -1,12 +1,16 @@
 use super::jsx_element_child;
 use crate::ast;
-use crate::react_traits::analyze::import_table::{build_import_table, ImportTable};
+use crate::react_traits::analyze::import_table::{build_import_tables, ImportTable};
 use crate::react_traits::analyze::jsx_resolve::collect_local_components;
 use oxc_ast::ast::Program;
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::Span;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+
+fn build_import_table(path: &Path, program: &Program<'_>) -> ImportTable {
+    build_import_tables(path, program, None).resolved
+}
 
 struct JsxChildrenVisitor<'a> {
     import_table: &'a ImportTable,

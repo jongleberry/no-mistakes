@@ -1,4 +1,19 @@
 #[test]
+fn react_usages_rejects_a_missing_or_invalid_tsconfig() {
+    let root = category_fixture("react-traits-usages", "imports");
+    for tsconfig in ["no-such-tsconfig.json", "src/Button.tsx"] {
+        let options = json!({
+            "root": root,
+            "target": "src/Button.tsx#Button",
+            "tsconfig": tsconfig
+        });
+        let result =
+            crate::react_usages_json_impl(crate::options::test_json_arg(options.to_string()));
+        assert!(result.is_err(), "{tsconfig} must reject the call");
+    }
+}
+
+#[test]
 fn prepared_react_usages_resolve_imports_like_standalone() {
     for (fixture_name, target, tsconfig) in [
         ("imports", "src/Button.tsx#Button", None),

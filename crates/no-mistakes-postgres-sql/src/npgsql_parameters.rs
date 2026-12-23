@@ -11,7 +11,7 @@ use std::collections::HashMap;
 mod candidates;
 use candidates::candidates;
 
-/// SQL as Npgsql sends it.
+/// SQL with its named parameters made positional.
 #[derive(Debug, PartialEq, Eq)]
 pub struct PositionalSql {
     pub sql: String,
@@ -28,8 +28,8 @@ pub struct Widening {
 }
 
 /// Returns `None` when the SQL stays as written: it has no named parameter, it
-/// already has `$n` parameters (Npgsql then runs in positional mode), or it
-/// cannot be tokenized.
+/// already has `$n` parameters (it is then treated as positional), or it cannot
+/// be tokenized.
 ///
 /// A `$n` shorter than its name is padded with spaces, so later columns stay.
 #[must_use]
@@ -52,7 +52,7 @@ pub fn npgsql_positional_parameters(sql: &str) -> Option<PositionalSql> {
     for parameter in found {
         let start = byte_offset(&mut chars, &mut at, parameter.start)?;
         let end = byte_offset(&mut chars, &mut at, parameter.end)?;
-        // Npgsql matches parameter names without regard to case.
+        // Names that differ only in case share one number.
         let next = numbers.len() + 1;
         let number = *numbers.entry(parameter.name.to_lowercase()).or_insert(next);
         let positional = format!("${number}");

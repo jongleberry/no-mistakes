@@ -1,4 +1,4 @@
-//! Which tokens Npgsql reads as a named parameter.
+//! Which tokens count as an Npgsql named parameter.
 
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Location, Token, TokenWithSpan};
@@ -33,7 +33,7 @@ pub(super) fn candidates(tokens: &[TokenWithSpan]) -> Vec<Candidate> {
                 Some(token.span.start)
             }
             // The tokenizer joins `>=@min` into one operator. PostgreSQL has
-            // no `>=@`, and Npgsql finds the parameter at the `@`.
+            // no `>=@`, so the parameter starts at the `@`.
             Token::CustomBinaryOperator(operator) if ends_in_marker(operator) => Some(Location {
                 line: token.span.end.line,
                 column: token.span.end.column - 1,
@@ -50,7 +50,7 @@ pub(super) fn candidates(tokens: &[TokenWithSpan]) -> Vec<Candidate> {
         let mut end = tokens[index].span.end;
         previous = Some(&tokens[index].token);
         index += 1;
-        // Npgsql takes a dot as part of the name.
+        // A dot is part of the name: `@p.id` is one parameter.
         while let Some([dot, next]) = tokens.get(index..index + 2) {
             let Some(part) = name_part(next).filter(|_| dot.token == Token::Period) else {
                 break;

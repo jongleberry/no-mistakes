@@ -889,6 +889,11 @@ test("relational storage options export named type and column exception contract
   assert.match(declarations, /checkJson\?: boolean;/);
   assert.match(declarations, /checkSharedPrimaryKeys\?: boolean;/);
   assert.match(declarations, /sharedPrimaryKeys\?: PostgresRelationalStorageExceptionEntry\[\];/);
+  assert.match(declarations, /checkCompositePrimaryKeys\?: boolean;/);
+  assert.match(
+    declarations,
+    /compositePrimaryKeys\?: PostgresRelationalStorageExceptionEntry\[\];/,
+  );
   assert.match(declarations, /type: string;/);
   assert.match(declarations, /object: string;/);
   assert.match(declarations, /pattern: string;/);

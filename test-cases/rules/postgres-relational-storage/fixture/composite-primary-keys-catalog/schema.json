@@ -1,0 +1,22 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "memberships": {
+      "columns": {
+        "team_id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "user_id": { "dataType": "uuid", "ordinalPosition": 2 },
+        "id": { "dataType": "uuid", "ordinalPosition": 3, "defaultExpression": "uuidv7()" }
+      },
+      "primaryKey": { "columns": ["team_id", "user_id", "id"] },
+      "foreignKeys": {
+        "memberships_team_fkey": {
+          "columns": ["team_id"],
+          "referencedTable": "teams",
+          "referencedColumns": ["id"],
+          "validated": true
+        }
+      }
+    }
+  }
+}

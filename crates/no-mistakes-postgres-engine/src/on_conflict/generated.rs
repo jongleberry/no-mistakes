@@ -23,10 +23,7 @@ pub fn unchecked_without_tables(
             .chain(&file.dynamic_execute_inserts)
             .filter(|insert| insert.executed && !insert.guarded_select)
             .filter_map(|insert| insert.on_conflict.as_ref())
-            .any(|conflict| {
-                conflict.action == SqlOnConflictAction::DoUpdate
-                    && !matches!(conflict.arbiter, SqlConflictArbiter::Unknown)
-            })
+            .any(|conflict| conflict.action == SqlOnConflictAction::DoUpdate)
 }
 
 pub(super) fn judge(

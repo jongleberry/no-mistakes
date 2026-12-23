@@ -383,6 +383,7 @@ fn postgres_idempotent_insert_empty_replay_check_json_snapshot() {
         "conditional",
         "other-schema",
         "sql-only",
+        "unknown-arbiter",
         "typescript-only",
         "project",
         "created",

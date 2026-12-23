@@ -1,4 +1,5 @@
 use super::CatalogObjectRef;
+mod generated;
 mod migration;
 use migration::MigrationLocations;
 use no_mistakes_postgres_sql::{SchemaProvenance, SchemaRelationKind};
@@ -14,6 +15,7 @@ pub(super) struct CatalogLocations {
     pub(super) unique_indexed_columns: BTreeMap<String, std::collections::BTreeSet<String>>,
     migration_view_indexes: BTreeMap<String, std::collections::BTreeSet<String>>,
     pub(super) unknown_columns: std::collections::BTreeSet<String>,
+    generated_columns: BTreeMap<String, generated::ReplayedGenerated>,
     pub(super) unknown_triggers: std::collections::BTreeSet<String>,
     pub(super) shape: super::migration_shape::MigrationLocations,
     pub(super) views: BTreeMap<String, usize>,

@@ -1,3 +1,4 @@
+mod generated;
 mod partitions;
 
 use super::{CategoryCoverage, SchemaCoverageCategory, SchemaProvenance};
@@ -28,6 +29,8 @@ pub struct RelationCoverage {
     index_removals_only: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     non_primary_constraints_preserved: bool,
+    #[serde(skip)]
+    generated: generated::GeneratedColumns,
 }
 
 fn proven_comments() -> CategoryCoverage {
@@ -48,6 +51,7 @@ impl RelationCoverage {
             primary_key_preserved: false,
             index_removals_only: false,
             non_primary_constraints_preserved: false,
+            generated: Default::default(),
         }
     }
 
@@ -139,6 +143,9 @@ impl RelationCoverage {
         if category == SchemaCoverageCategory::Indexes {
             self.index_removals_only = false;
         }
+        if category == SchemaCoverageCategory::Columns {
+            self.lose_generated_columns(provenance);
+        }
         let slot = self.slot_mut(category);
         // A mutation invalidates pre-mutation evidence. Keep the first gap's provenance
         // for migration-path filtering. The opaque statement records its own location.
@@ -155,15 +162,6 @@ impl RelationCoverage {
         if slot.has_proven_partition_links() || slot.allows_only_removal() {
             *slot = unknown_coverage(reason, provenance, mutation);
         }
-    }
-
-    pub(crate) fn force_unknown(
-        &mut self,
-        category: SchemaCoverageCategory,
-        reason: &str,
-        provenance: &SchemaProvenance,
-    ) {
-        *self.slot_mut(category) = unknown_coverage(reason, provenance, false);
     }
 
     fn slot_mut(&mut self, category: SchemaCoverageCategory) -> &mut CategoryCoverage {

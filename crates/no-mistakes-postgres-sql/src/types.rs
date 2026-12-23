@@ -9,7 +9,7 @@ pub use table_events::{SqlCreationNamespace, SqlTableSchemaEvent};
 mod schema_file;
 pub use schema_file::{
     SqlColumnMetadata, SqlCreateTableMetadata, SqlDeclaredIdentifier, SqlSchemaFileFacts,
-    SqlUnanalyzableStatement,
+    SqlUnanalyzableStatement, SqlUnreadColumnScope,
 };
 
 use std::fmt;

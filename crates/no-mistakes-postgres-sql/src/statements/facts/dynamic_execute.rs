@@ -130,6 +130,7 @@ fn unrecovered_execute(
         drop_routine: false,
         restricted_routine_schemas: None::<(Option<String>, BTreeSet<String>)>,
         preserves_table_presence: false,
+        column_scope: Default::default(),
     }
 }
 

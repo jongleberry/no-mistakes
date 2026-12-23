@@ -108,3 +108,6 @@ forms:
   - { script: "bash --norc -euo pipefail -c 'tar boom'", found: ["bash: --norc", "tar: boom"] }
   - { script: "bash --norc +o posix -c 'tar ok'", found: ["bash: --norc"] }
   - { script: "bash --norc +m -c 'tar boom'", found: ["bash: --norc", "tar: boom"] }
+  # The shell stops with a usage error, so the string never runs.
+  - { script: "bash -e -c --norc 'tar boom'", found: ["bash: --norc"] }
+  - { script: "zsh --norc -c 'tar boom'", found: [] }

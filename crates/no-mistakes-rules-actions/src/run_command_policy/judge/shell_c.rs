@@ -60,6 +60,7 @@ fn shell_script<'a>(name: &str, words: &'a [Word], at: usize) -> Option<ShellScr
         return None;
     }
     let (mut index, mut command, mut judge_shell) = (at + 1, false, false);
+    let mut short = false;
     while let Some(word) = words.get(index) {
         let text = word.text.as_str();
         match text {
@@ -67,6 +68,7 @@ fn shell_script<'a>(name: &str, words: &'a [Word], at: usize) -> Option<ShellScr
                 index += 1;
                 break;
             }
+            _ if rejects(name, text, short) => return None,
             "--command" => command = true,
             "--rcfile" => index += 1,
             "--init-file" => {
@@ -75,6 +77,7 @@ fn shell_script<'a>(name: &str, words: &'a [Word], at: usize) -> Option<ShellScr
             }
             _ if text.starts_with("--") => {}
             _ if text.len() > 1 && text.starts_with(['-', '+']) => {
+                short = true;
                 command |= text.starts_with('-') && flags(name, text).contains('c');
                 let values = option_names(name, text);
                 let lone = matches!(text, "-o" | "-O");
@@ -90,6 +93,19 @@ fn shell_script<'a>(name: &str, words: &'a [Word], at: usize) -> Option<ShellScr
         operand,
         judge_shell,
     })
+}
+
+/// The shell stops with a usage error on this long option and runs nothing:
+/// Bash takes long options only before the short ones, and zsh has none of
+/// Bash's own.
+fn rejects(name: &str, text: &str, short: bool) -> bool {
+    match name {
+        "zsh" => matches!(
+            text,
+            "--rcfile" | "--init-file" | "--norc" | "--noprofile" | "--posix"
+        ),
+        _ => short && text.len() > 2 && text.starts_with("--"),
+    }
 }
 
 /// The flag letters of a cluster. zsh reads the rest of one after `o` as the

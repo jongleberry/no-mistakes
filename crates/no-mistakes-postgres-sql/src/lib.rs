@@ -29,6 +29,8 @@ pub mod lock_inventory;
 pub mod locking;
 pub mod migration;
 pub mod migration_order;
+#[doc(hidden)]
+pub mod npgsql_parameters;
 pub mod numeric_literal;
 pub mod offset;
 pub mod order;

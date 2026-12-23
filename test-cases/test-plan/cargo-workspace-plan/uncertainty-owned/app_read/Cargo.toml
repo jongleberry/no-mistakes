@@ -1,0 +1,8 @@
+[package]
+name = "app_read"
+version = "0.1.0"
+edition = "2021"
+
+
+[dependencies]
+upstream_read = { path = "../upstream_read" }

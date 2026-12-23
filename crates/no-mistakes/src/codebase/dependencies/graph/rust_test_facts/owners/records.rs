@@ -1,0 +1,87 @@
+//! What the ownership pass keeps about each file: the packages that compile it
+//! and why it cannot be judged statically.
+use super::super::syntax::{self, macros::conditions::Kind};
+use super::super::RustTestFacts;
+use crate::codebase::ts_source::SourceStore;
+use crate::fx::FxHashMap;
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+
+#[derive(Default)]
+pub(in super::super) struct TargetOwners {
+    pub(in super::super) files: FxHashMap<PathBuf, Vec<PathBuf>>,
+    /// Uncertain files that several packages compile.
+    shared: BTreeSet<PathBuf>,
+    why: FxHashMap<PathBuf, (Kind, Option<usize>)>,
+}
+
+impl TargetOwners {
+    pub(super) fn record(
+        &mut self,
+        file: &Path,
+        parsed: Option<&syntax::Parsed>,
+        sources: &SourceStore,
+    ) {
+        let why = match parsed {
+            Some(parsed) => parsed.why.get(),
+            None => Some((Kind::ParseFailure, sources.rust_parse_error_line(file))),
+        };
+        if let Some(why) = why {
+            self.why.insert(file.to_path_buf(), why);
+        }
+    }
+
+    /// A file that several packages compile has no single owner, so it is kept
+    /// apart when it cannot be judged statically.
+    pub(super) fn record_shared(
+        &mut self,
+        file: &Path,
+        parsed: Option<&syntax::Parsed>,
+        sources: &SourceStore,
+    ) {
+        let shared = self.files.get(file).is_some_and(|owners| owners.len() > 1);
+        let uncertain = parsed.is_none_or(|parsed| {
+            parsed.unresolved_fixture_read
+                || parsed.unjudgeable_test_macro
+                || parsed.unjudgeable_include
+        });
+        if shared && uncertain {
+            self.shared.insert(file.to_path_buf());
+            self.record(file, parsed, sources);
+        }
+    }
+}
+
+impl RustTestFacts {
+    /// What keeps `path` from being judged statically, as the rest of a
+    /// sentence that starts with the file name.
+    pub fn condition(&self, path: &Path) -> Option<String> {
+        let include = self.unjudgeable_include_files.contains(path);
+        let why = self.target_owners.why.get(path).copied();
+        // An include that resolves to no file is found after the parse.
+        let why = why.filter(|(kind, _)| !(include && *kind == Kind::MacroDefinition));
+        let Some((kind, line)) = why else {
+            return include.then(|| "has an include Cargo cannot resolve".to_string());
+        };
+        let what = match kind {
+            Kind::UnjudgeableMacro => "contains a macro invocation Cargo cannot judge statically",
+            Kind::UnjudgeableInclude => "has an include Cargo cannot resolve",
+            Kind::UnresolvedRead => "has an unresolved fixture read",
+            Kind::ParseFailure => "could not be parsed statically",
+            Kind::MacroDefinition => "defines a macro",
+        };
+        Some(match line {
+            Some(line) => format!("{what} at line {line}"),
+            None => what.to_string(),
+        })
+    }
+
+    /// Each uncertain file that several packages compile, with those packages.
+    pub fn shared_uncertain_files(&self) -> impl Iterator<Item = (&Path, &[PathBuf])> {
+        let owners = &self.target_owners;
+        owners.shared.iter().filter_map(|file| {
+            let packages = owners.files.get(file)?;
+            Some((file.as_path(), packages.as_slice()))
+        })
+    }
+}

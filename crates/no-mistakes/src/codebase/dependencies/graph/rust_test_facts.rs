@@ -30,7 +30,7 @@ pub use test_modules::RustTestModuleTarget;
 #[derive(Default)]
 pub struct RustTestFacts {
     crates: FxHashMap<PathBuf, Package>,
-    target_owners: FxHashMap<PathBuf, Option<PathBuf>>,
+    target_owners: owners::TargetOwners,
     explicit_tests: PathSet,
     test_only_modules: PathSet,
     test_helpers: PathSet,

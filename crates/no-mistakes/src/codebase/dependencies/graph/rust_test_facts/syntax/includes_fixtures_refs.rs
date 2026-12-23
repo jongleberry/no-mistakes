@@ -30,7 +30,7 @@ pub(in super::super) fn record_method_chain(
     let base_call = match receiver {
         Expr::Call(base) if path_constructor(&base.func) && base.args.len() == 1 => base,
         _ => {
-            parsed.unresolved_fixture_read = true;
+            parsed.unresolved_read(call);
             return false;
         }
     };
@@ -38,13 +38,13 @@ pub(in super::super) fn record_method_chain(
     let manifest = is_manifest_env(root);
     if !manifest {
         let Some(base) = expr_lit_str(root) else {
-            parsed.unresolved_fixture_read = true;
+            parsed.unresolved_read(call);
             return false;
         };
         let path = super::portable_fixture_path(&base);
         let name = path.trim_start_matches("../");
         if !matches!(name, "fixtures" | "test-cases") && strip_dotdot_fixture(name).is_none() {
-            parsed.unresolved_fixture_read = true;
+            parsed.unresolved_read(call);
             return false;
         }
         args.push(root);
@@ -59,14 +59,14 @@ pub(in super::super) fn record_method_chain(
         .collect::<Option<Vec<_>>>()
     {
         if manifest {
-            push_manifest_fixture_ref(parsed, &parts);
+            push_manifest_fixture_ref(parsed, &parts, call);
         } else {
             record_literal(parsed, &super::portable_fixture_path(&parts.join("/")));
         }
     } else {
         // A computed component can replace or escape even a known prefix.
         // Keep prefix edges for explanations, never as proof of completeness.
-        parsed.unresolved_fixture_read = true;
+        parsed.unresolved_read(call);
         let prefix = args
             .iter()
             .map_while(|arg| expr_lit_str(arg))
@@ -109,7 +109,7 @@ fn join_chain(call: &syn::ExprMethodCall) -> (&Expr, Vec<&Expr>) {
     }
 }
 
-fn push_manifest_fixture_ref(parsed: &mut Parsed, parts: &[String]) {
+fn push_manifest_fixture_ref(parsed: &mut Parsed, parts: &[String], at: &syn::ExprMethodCall) {
     let combined = super::portable_fixture_path(&parts.join("/"));
     let stripped = combined.trim_start_matches("./");
     if let Some(repo_rel) = strip_dotdot_fixture(stripped) {
@@ -122,7 +122,7 @@ fn push_manifest_fixture_ref(parsed: &mut Parsed, parts: &[String]) {
     {
         parsed.fixture_refs.push(format!("manifest:{stripped}"));
     } else {
-        parsed.unresolved_fixture_read = true;
+        parsed.unresolved_read(at);
     }
 }
 
@@ -150,10 +150,10 @@ pub(in super::super) fn record_helper_call(parsed: &mut Parsed, call: &syn::Expr
             if matches!(name, "fixtures" | "test-cases") {
                 parsed.fixture_refs.push(format!("repo:{name}"));
             } else if strip_dotdot_fixture(name).is_none() {
-                parsed.unresolved_fixture_read = true;
+                parsed.unresolved_read(call);
             }
         } else if !matches!(arg, Expr::MethodCall(method) if method.method == "join") {
-            parsed.unresolved_fixture_read = true;
+            parsed.unresolved_read(call);
         }
     }
     match segs.as_slice() {
@@ -163,7 +163,7 @@ pub(in super::super) fn record_helper_call(parsed: &mut Parsed, call: &syn::Expr
                     .fixture_refs
                     .push(format!("repo:test-cases/codebase-analysis/{name}/fixture"));
             } else {
-                parsed.unresolved_fixture_read = true;
+                parsed.unresolved_read(call);
             }
         }
         [.., m, f] if m == "saved_fixture" && f == "materialize" && call.args.len() == 2 => {
@@ -174,7 +174,7 @@ pub(in super::super) fn record_helper_call(parsed: &mut Parsed, call: &syn::Expr
                     .fixture_refs
                     .push(format!("repo:fixtures/{cat}/{name}"));
             } else {
-                parsed.unresolved_fixture_read = true;
+                parsed.unresolved_read(call);
             }
         }
         _ => {}

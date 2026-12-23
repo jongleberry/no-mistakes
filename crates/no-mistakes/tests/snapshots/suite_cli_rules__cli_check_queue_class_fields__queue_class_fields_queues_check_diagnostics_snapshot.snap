@@ -1,0 +1,470 @@
+---
+source: crates/no-mistakes/tests/cli_check_queue_class_fields.rs
+expression: "serde_json::to_string_pretty(&report).unwrap()"
+---
+{
+  "findings": [
+    {
+      "kind": "invalid-job-id",
+      "file": "src/forms.ts",
+      "line": 71,
+      "queueFile": null,
+      "queueName": null,
+      "job": "one",
+      "message": "custom jobId contains ':'; use '-' or '_' as the separator"
+    },
+    {
+      "kind": "invalid-job-id",
+      "file": "src/statics.ts",
+      "line": 31,
+      "queueFile": null,
+      "queueName": null,
+      "job": "one",
+      "message": "custom jobId contains ':'; use '-' or '_' as the separator"
+    },
+    {
+      "kind": "invalid-job-id",
+      "file": "src/wrapped.ts",
+      "line": 9,
+      "queueFile": null,
+      "queueName": null,
+      "job": "one",
+      "message": "custom jobId contains ':'; use '-' or '_' as the separator"
+    },
+    {
+      "kind": "job-state-as-record",
+      "file": "src/forms.ts",
+      "line": 20,
+      "queueFile": "src/forms.ts",
+      "queueName": "constructed",
+      "job": null,
+      "message": "failed or completed queue listing feeds add/addBulk/retry; select pending work from the database instead",
+      "severity": "advisory"
+    },
+    {
+      "kind": "job-state-as-record",
+      "file": "src/forms.ts",
+      "line": 33,
+      "queueFile": "src/forms.ts",
+      "queueName": "private-name",
+      "job": null,
+      "message": "queue job state from getJob() guards retry/remove/add; read durable work state from the database instead",
+      "severity": "advisory"
+    },
+    {
+      "kind": "job-state-as-record",
+      "file": "src/module-control.ts",
+      "line": 11,
+      "queueFile": "src/module-control.ts",
+      "queueName": "module-control",
+      "job": null,
+      "message": "queue job state from getJob() guards retry/remove/add; read durable work state from the database instead",
+      "severity": "advisory"
+    },
+    {
+      "kind": "job-state-as-record",
+      "file": "src/orders.service.ts",
+      "line": 12,
+      "queueFile": "src/orders.service.ts",
+      "queueName": "orders",
+      "job": null,
+      "message": "queue job state from getJob() guards retry/remove/add; read durable work state from the database instead",
+      "severity": "advisory"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/defaults.ts",
+      "line": 3,
+      "queueFile": "src/defaults.ts",
+      "queueName": "defaults-control",
+      "job": null,
+      "message": "defaultJobOptions keeps removeOnComplete, removeOnFail without a bound"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/defaults.ts",
+      "line": 8,
+      "queueFile": "src/defaults.ts",
+      "queueName": "defaults-object",
+      "job": null,
+      "message": "defaultJobOptions keeps removeOnComplete, removeOnFail without a bound"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/defaults.ts",
+      "line": 14,
+      "queueFile": "src/defaults.ts",
+      "queueName": "defaults-field",
+      "job": null,
+      "message": "defaultJobOptions keeps removeOnComplete, removeOnFail without a bound"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/defaults.ts",
+      "line": 19,
+      "queueFile": "src/defaults.ts",
+      "queueName": "defaults-export",
+      "job": null,
+      "message": "defaultJobOptions keeps removeOnComplete, removeOnFail without a bound"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/forms.ts",
+      "line": 13,
+      "queueFile": "src/forms.ts",
+      "queueName": "constructed",
+      "job": "one",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/forms.ts",
+      "line": 15,
+      "queueFile": "src/forms.ts",
+      "queueName": "constructed",
+      "job": null,
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/forms.ts",
+      "line": 20,
+      "queueFile": "src/forms.ts",
+      "queueName": "constructed",
+      "job": "one",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/forms.ts",
+      "line": 28,
+      "queueFile": "src/forms.ts",
+      "queueName": "private-name",
+      "job": "one",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/forms.ts",
+      "line": 41,
+      "queueFile": "src/forms.ts",
+      "queueName": "late-name",
+      "job": "optional",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/forms.ts",
+      "line": 42,
+      "queueFile": "src/forms.ts",
+      "queueName": "late-name",
+      "job": "asserted",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/forms.ts",
+      "line": 43,
+      "queueFile": "src/forms.ts",
+      "queueName": "late-name",
+      "job": "cast",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/forms.ts",
+      "line": 55,
+      "queueFile": "src/forms.ts",
+      "queueName": "alias-target",
+      "job": "arrow",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/forms.ts",
+      "line": 63,
+      "queueFile": "src/forms.ts",
+      "queueName": "constructed",
+      "job": "parent",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/module-control.ts",
+      "line": 6,
+      "queueFile": "src/module-control.ts",
+      "queueName": "module-control",
+      "job": "create",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/orders.service.ts",
+      "line": 7,
+      "queueFile": "src/orders.service.ts",
+      "queueName": "orders",
+      "job": "create",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/statics.ts",
+      "line": 8,
+      "queueFile": "src/statics.ts",
+      "queueName": "static-field",
+      "job": "static",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/statics.ts",
+      "line": 18,
+      "queueFile": "src/statics.ts",
+      "queueName": "private-side",
+      "job": "reported",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/statics.ts",
+      "line": 27,
+      "queueFile": "src/statics.ts",
+      "queueName": "local-alias",
+      "job": "one",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/statics.ts",
+      "line": 31,
+      "queueFile": "src/statics.ts",
+      "queueName": "local-alias",
+      "job": "one",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/unresolved.ts",
+      "line": 42,
+      "queueFile": null,
+      "queueName": null,
+      "job": "two",
+      "message": "unbounded job retention: removeOnComplete kept without a bound"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/wrapped.ts",
+      "line": 9,
+      "queueFile": "src/wrapped.ts",
+      "queueName": "wrapped",
+      "job": "one",
+      "message": "unbounded job retention: removeOnComplete kept without a bound"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/forms.ts",
+      "line": 28,
+      "queueFile": "src/forms.ts",
+      "queueName": "private-name",
+      "job": "one",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/forms.ts",
+      "line": 41,
+      "queueFile": "src/forms.ts",
+      "queueName": "late-name",
+      "job": "optional",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/forms.ts",
+      "line": 42,
+      "queueFile": "src/forms.ts",
+      "queueName": "late-name",
+      "job": "asserted",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/forms.ts",
+      "line": 43,
+      "queueFile": "src/forms.ts",
+      "queueName": "late-name",
+      "job": "cast",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/forms.ts",
+      "line": 55,
+      "queueFile": "src/forms.ts",
+      "queueName": "alias-target",
+      "job": "arrow",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/forms.ts",
+      "line": 71,
+      "queueFile": "src/forms.ts",
+      "queueName": "job-ids",
+      "job": "one",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/statics.ts",
+      "line": 8,
+      "queueFile": "src/statics.ts",
+      "queueName": "static-field",
+      "job": "static",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/statics.ts",
+      "line": 18,
+      "queueFile": "src/statics.ts",
+      "queueName": "private-side",
+      "job": "reported",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/statics.ts",
+      "line": 27,
+      "queueFile": "src/statics.ts",
+      "queueName": "local-alias",
+      "job": "one",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/statics.ts",
+      "line": 31,
+      "queueFile": "src/statics.ts",
+      "queueName": "local-alias",
+      "job": "one",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/wrapped.ts",
+      "line": 9,
+      "queueFile": "src/wrapped.ts",
+      "queueName": "wrapped",
+      "job": "one",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/wrapped.ts",
+      "line": 14,
+      "queueFile": "src/wrapped.ts",
+      "queueName": "wrapped",
+      "job": "two",
+      "message": "static queue producer has no matching worker"
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "file": "src/forms.ts",
+      "line": 14,
+      "message": "debounce-ttl was not judged because deduplication options are not statically known"
+    },
+    {
+      "severity": "warning",
+      "file": "src/forms.ts",
+      "line": 14,
+      "message": "unbounded-job-retention was not judged for call options because a required retention value is not statically known"
+    },
+    {
+      "severity": "warning",
+      "file": "src/typed.ts",
+      "line": 7,
+      "message": "dynamic or unresolved queue producer"
+    },
+    {
+      "severity": "warning",
+      "file": "src/typed.ts",
+      "line": 7,
+      "message": "unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known"
+    },
+    {
+      "severity": "warning",
+      "file": "src/typed.ts",
+      "line": 13,
+      "message": "dynamic or unresolved queue producer"
+    },
+    {
+      "severity": "warning",
+      "file": "src/unresolved.ts",
+      "line": 12,
+      "message": "dynamic or unresolved queue producer"
+    },
+    {
+      "severity": "warning",
+      "file": "src/unresolved.ts",
+      "line": 12,
+      "message": "unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known"
+    },
+    {
+      "severity": "warning",
+      "file": "src/unresolved.ts",
+      "line": 21,
+      "message": "job-state-as-record was not judged because the queue receiver did not resolve"
+    },
+    {
+      "severity": "warning",
+      "file": "src/unresolved.ts",
+      "line": 25,
+      "message": "dynamic or unresolved queue producer"
+    },
+    {
+      "severity": "warning",
+      "file": "src/unresolved.ts",
+      "line": 25,
+      "message": "unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known"
+    },
+    {
+      "severity": "warning",
+      "file": "src/unresolved.ts",
+      "line": 33,
+      "message": "dynamic or unresolved queue producer"
+    },
+    {
+      "severity": "warning",
+      "file": "src/unresolved.ts",
+      "line": 33,
+      "message": "unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known"
+    },
+    {
+      "severity": "warning",
+      "file": "src/unresolved.ts",
+      "line": 41,
+      "message": "dynamic or unresolved queue producer"
+    },
+    {
+      "severity": "warning",
+      "file": "src/unresolved.ts",
+      "line": 42,
+      "message": "dynamic or unresolved queue producer"
+    },
+    {
+      "severity": "warning",
+      "file": "src/unresolved.ts",
+      "line": 51,
+      "message": "dynamic or unresolved queue producer"
+    },
+    {
+      "severity": "warning",
+      "file": "src/unresolved.ts",
+      "line": 51,
+      "message": "unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known"
+    }
+  ]
+}

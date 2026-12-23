@@ -33,6 +33,7 @@ include!("context/command_reports.rs");
 include!("context/api.rs");
 include!("context/api_reports.rs");
 include!("context/string_literals.rs");
+include!("context/static_call_properties.rs");
 include!("context/scope_helpers.rs");
 include!("context/plan_helpers.rs");
 include!("context/target_helpers.rs");
@@ -63,6 +64,9 @@ mod mixed_catalog_batch_tests;
 
 use super::report_adapter::{json_raw_report, json_raw_text};
 
+#[cfg(test)]
+#[path = "context/static_call_properties_tests.rs"]
+mod static_call_properties_tests;
 #[cfg(test)]
 #[path = "context/string_literals_tests.rs"]
 mod string_literals_tests;

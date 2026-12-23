@@ -5,7 +5,7 @@ Two suites share this directory. They answer one question each:
 - **Tool skill** (`plugins/no-mistakes/skills/no-mistakes`, 80 cases, 27 of them held out): does an
   agent reach for the skill on the questions it answers (and stay away from the
   ones it does not), and is the **plan** it writes better for having loaded it?
-- **Rules plugin** (`plugins/no-mistakes-rules`, 75 cases): does the topic skill
+- **Rules plugin** (`plugins/no-mistakes-rules`, 85 cases): does the topic skill
   load for ordinary work in its area, and does the answer follow the rule
   (write, review, and exception cases) when it does?
 
@@ -36,6 +36,8 @@ the run started, so runs started on the evening of 2026-12-17 Pacific read
 Main's commits between `0c81310299` and `fa70eb31b7` changed eight bundled
 tool-skill references (under `references/rules/` and
 `references/docs/`); no row was re-measured after them.
+The `react` and `playwright` rows describe the skills before their 2026-12-23
+keyboard, focus and axe rules; **not re-measured**.
 
 ### Tool skill (`no-mistakes`)
 
@@ -579,8 +581,8 @@ that says "use `rg` here, the graph won't help" is ideal.
 
 The `rules` flow covers `plugins/no-mistakes-rules`. Definitions live in
 `rules_cases.py`; `generate.py` emits each as `rules-<topic>-<slug>/`. All
-sixteen topics have cases: 71 between them (`postgresql` fourteen, `testing`
-nine, `queue` and `playwright` six each, `react`, `github-actions` and
+sixteen topics have cases: 81 between them (`postgresql` fourteen, `testing`
+nine, `queue` six, `react` thirteen, `playwright` eight, `github-actions` and
 `code-hygiene` five each,
 `dependency`, `infra`, `rollout` and `typescript` three each, `native-app`,
 `observability`, `rust` and `security` two each, `integrations` one),
@@ -673,12 +675,22 @@ One line per rules case:
 | `react-review-loaded-count-as-total` | flags a loaded-row count shown as the total of a paged list (added 2026-12-19) |
 | `react-review-page-role-mismatch` | flags a page gated on different roles than the API it reads (added 2026-12-19) |
 | `react-review-colliding-draft-keys` | flags sibling keys that collide for several unsaved drafts (added 2026-12-11, harder; ceiling at `runs: 3`) |
+| `react-review-radio-change-vote` | flags a vote cast from a radio group's change event, which arrow keys fire (added 2026-12-23, not measured) |
+| `react-exception-radio-fills-form` | leaves a radio group that only fills in a form (added 2026-12-23, not measured) |
+| `react-review-offscreen-panel-focus` | flags controls still focusable in a drawer moved off screen (added 2026-12-23, not measured) |
+| `react-review-removed-focused-row` | flags focus lost when the focused row is removed (added 2026-12-23, not measured) |
+| `react-review-cleared-draft-on-send` | flags typed text cleared before the server accepts it (added 2026-12-23, not measured) |
+| `react-review-single-key-shortcut` | flags a window shortcut on one letter with no typing guard or off switch (added 2026-12-23, not measured) |
+| `react-review-color-only-inline-link` | flags a link in a sentence told apart only by color (added 2026-12-23, not measured) |
+| `react-review-floating-button-covers-link` | flags a fixed button covering the last links of a page (added 2026-12-23, not measured) |
 | `playwright-write-response-wait` | creates the response wait for the `PUT` before the click and checks its 200; asserts the toast with auto-waiting `expect` |
 | `playwright-write-click-before-hydration` | waits for the app's hydration signal before clicking a server-rendered control (added 2026-12-11, harder; ceiling at `runs: 3`) |
 | `playwright-review-shared-cached-page-seed` | flags a `beforeEach` that seeds a cached page another spec reads (added 2026-12-17) |
 | `playwright-review-clock-blamed-seed-flake` | does not accept a PR that blames the UTC day for a spec seeding a row behind a shared list cache (added 2026-12-17, from a real flake) |
 | `playwright-write-overflow-long-content` | seeds a long unbroken string, URL, or wide table before asserting no horizontal overflow (added 2026-12-19) |
 | `playwright-exception-unique-uncached-seed` | leaves per-test seeding read through a unique, uncached page (added 2026-12-17) |
+| `playwright-review-axe-mid-transition` | flags an axe scan taken while a theme transition runs (added 2026-12-23, not measured) |
+| `playwright-review-color-scheme-stored-theme` | flags `emulateMedia` used to switch a stored theme (added 2026-12-23, not measured) |
 | `security-write-image-proxy` | blocks internal addresses and re-validates redirects (SSRF) |
 | `security-review-sign-in-creates-account` | flags a sign-in code endpoint that creates an account for an unknown email (added 2026-12-11, harder; ceiling at `runs: 3`) |
 | `rollout-review-unflagged-entry-point` | flags a nightly job that reaches the flagged pricing without reading the flag |

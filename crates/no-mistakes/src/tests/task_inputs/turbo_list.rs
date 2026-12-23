@@ -17,7 +17,7 @@ pub(super) fn task_inputs(
     task_name: &str,
     warnings: &mut Vec<Warning>,
 ) -> InputList {
-    match task.get("inputs") {
+    let mut list = match task.get("inputs") {
         // An empty list means the default: every file in the package.
         Some(value) if !value.as_array().is_some_and(Vec::is_empty) => {
             input_list(value, file, &format!("tasks.{task_name}.inputs"), warnings)
@@ -26,7 +26,17 @@ pub(super) fn task_inputs(
             strings: vec!["$TURBO_DEFAULT$".to_string()],
             unreadable: false,
         },
+    };
+    // Turbo hashes the whole package for `""` here, so it is not skipped like a blank entry
+    // elsewhere.
+    for entry in list.strings.iter_mut().filter(|entry| entry.is_empty()) {
+        warnings.push(unanalyzable_warning(
+            file,
+            format!("an empty task input in `{file}` names every package file; selecting them"),
+        ));
+        "**".clone_into(entry);
     }
+    list
 }
 
 pub(super) fn input_list(

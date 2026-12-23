@@ -82,14 +82,9 @@ pub(super) fn task_sets(
         ));
         return Vec::new();
     };
-    let mut list = task_inputs(task, file, &spec.task, warnings);
-    if reset {
-        // There is nothing to extend, and Turbo reads an empty list as the default.
-        list.strings.retain(|entry| entry != "$TURBO_EXTENDS$");
-        if list.strings.is_empty() && !list.unreadable {
-            list.strings.push("$TURBO_DEFAULT$".to_string());
-        }
-    }
+    // After `"extends": false` there is no parent, and Turbo then reads `$TURBO_EXTENDS$` as
+    // the default.
+    let list = task_inputs(task, file, &spec.task, warnings);
     let parent = parent
         .filter(|_| list.strings.iter().any(|s| s.contains("$TURBO_EXTENDS$")))
         .map(|root| task_inputs(root, root_file, &spec.task, warnings));

@@ -89,6 +89,8 @@ Turbo globs are read with `wax`, the parser Turbo uses, relative to
   inputs. An exclusion that names them warns.
 - Omitted or empty `inputs` means every file in the project. Exclusions alone
   select nothing but those package files.
+- `$TURBO_EXTENDS$` with no parent `inputs` to extend is read as
+  `$TURBO_DEFAULT$`.
 - With `packageConfig`, a task without `inputs` inherits the root task's, and
   `"extends": false` inherits nothing. If the file `extends` anything besides
   `//` and the task neither sets its own `inputs` nor `"extends": false`, every
@@ -125,7 +127,7 @@ What happens to an entry that cannot be read exactly. Each case warns
 | Nx string that is no named input and starts with neither token | Every file | Ignored |
 | Nx `.` or `..` segment | Resolved | Ignored |
 | Turbo input object, or a package config that `extends` another package | Every file | - |
-| `""` or a lone `!` | Skipped | Skipped |
+| `""` or a lone `!` | Skipped. In Turbo task `inputs`, `""` is every package file, as Turbo reads it | Skipped |
 | Surrounding whitespace | Trimmed | Ignored |
 
 To fix a warning, rewrite the entry with `*`, `**`, `{a,b}` or `[ab]` under the

@@ -311,3 +311,8 @@ checks:
       fileArgs: none
       taskInputs:
         - turbo: { task: padded, projectRoot: "apps/web" }
+    - name: blank-excluded
+      command: ["echo", "blank-excluded"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: blank-excluded, projectRoot: "apps/web" }

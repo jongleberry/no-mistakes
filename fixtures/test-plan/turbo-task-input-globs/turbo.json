@@ -326,6 +326,12 @@
       "inputs": [
         " src/a.ts "
       ]
+    },
+    "blank-excluded": {
+      "inputs": [
+        "",
+        "!src/one"
+      ]
     }
   }
 }

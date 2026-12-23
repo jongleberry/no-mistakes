@@ -4,6 +4,8 @@ expression: "selections(\"turbo-task-input-globs\")"
 ---
 apps/web/README.md
   absolute
+  blank-excluded
+  blank-only
   default
   default-excluded-dir
   default-excluded-joined
@@ -13,6 +15,7 @@ apps/web/README.md
   empty
   extends-false
   extends-false-only
+  extends-false-token
   extends-no-parent
   negated-package-json
   root-token-bare
@@ -25,6 +28,7 @@ apps/web/package.json
   bang-only
   bare-dir
   blank
+  blank-excluded
   blank-only
   brace-empty
   braces
@@ -83,6 +87,8 @@ apps/web/package.json
   wax-syntax
 apps/web/docs/guide.md
   absolute
+  blank-excluded
+  blank-only
   default-excluded-dir
   default-excluded-joined
   default-excluded-root-dir
@@ -91,6 +97,7 @@ apps/web/docs/guide.md
   empty
   extends-false
   extends-false-only
+  extends-false-token
   extends-no-parent
   negated-package-json
   root-token-bare
@@ -102,6 +109,8 @@ apps/web/src/a.ts
   at-group
   bang-only
   blank
+  blank-excluded
+  blank-only
   brace-empty
   braces
   class
@@ -148,6 +157,8 @@ apps/web/src/a.ts
 apps/web/src/a.spec.ts
   absolute
   at-group
+  blank-excluded
+  blank-only
   brace-empty
   default
   default-excluded-dir
@@ -158,6 +169,7 @@ apps/web/src/a.spec.ts
   empty
   extends-false
   extends-false-only
+  extends-false-token
   extends-no-parent
   globstar
   globstar-joined
@@ -183,6 +195,8 @@ apps/web/src/a.spec.ts
 apps/web/src/.hidden.ts
   absolute
   at-group
+  blank-excluded
+  blank-only
   brace-empty
   default
   default-excluded-dir
@@ -193,6 +207,7 @@ apps/web/src/.hidden.ts
   empty
   extends-false
   extends-false-only
+  extends-false-token
   extends-no-parent
   globstar
   globstar-joined
@@ -220,6 +235,7 @@ apps/web/src/one/b.ts
   absolute
   at-group
   bare-dir
+  blank-only
   brace-empty
   braces
   default
@@ -231,6 +247,7 @@ apps/web/src/one/b.ts
   empty
   extends-false
   extends-false-only
+  extends-false-token
   extends-no-parent
   globstar
   globstar-joined
@@ -255,6 +272,7 @@ apps/web/src/one/two/c.ts
   absolute
   at-group
   bare-dir
+  blank-only
   brace-empty
   default
   default-excluded-dir
@@ -265,6 +283,7 @@ apps/web/src/one/two/c.ts
   empty
   extends-false
   extends-false-only
+  extends-false-token
   extends-no-parent
   globstar
   globstar-joined
@@ -288,6 +307,8 @@ apps/web/src/one/two/c.ts
 apps/web/src/(one)/d.ts
   absolute
   at-group
+  blank-excluded
+  blank-only
   brace-empty
   default
   default-excluded-dir
@@ -298,6 +319,7 @@ apps/web/src/(one)/d.ts
   empty
   extends-false
   extends-false-only
+  extends-false-token
   extends-no-parent
   globstar
   globstar-joined
@@ -355,8 +377,10 @@ shared/web/conf.json
 warnings
   Turbo documents `package.json` and `turbo.json` as inputs no exclusion removes; still selecting them
   `"extends": false` removes task `extends-false-only` from `apps/web/turbo.json`; selecting the package's files
+  `$TURBO_EXTENDS$` in `apps/web/turbo.json` has no parent task inputs to extend; selecting the package's files
   `$TURBO_EXTENDS$` in `turbo.json` has no parent task inputs to extend; selecting the package's files
   `apps/web/turbo-shared.json` extends other package configurations, which are not read; selecting every file for task `shared-inherited`
+  an empty task input in `turbo.json` names every package file; selecting them
   cannot evaluate task input glob `src/!(a).ts`: Turbo's glob parser (`wax`) rejects it; ignoring the exclusion
   cannot evaluate task input glob `src/!(a).ts`: Turbo's glob parser (`wax`) rejects it; selecting everything under `apps/web/src`
   cannot evaluate task input glob `src/(one)/**`: Turbo's glob parser (`wax`) rejects it; ignoring the exclusion

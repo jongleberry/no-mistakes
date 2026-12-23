@@ -34,7 +34,9 @@ in opener order, including when a single line opens several. If a delimiter is
 missing, the rule still reports completed loops before the unfinished body.
 A redirect and its target are not part of the command, wherever they are
 written, so `until 2>/dev/null gh run view 123` polls. A target that runs a
-command, such as `<<<"$(gh run view 123)"`, is still read.
+command substitution, such as `<<<"$(gh run view 123)"`, is still read. A
+command inside a process-substitution target, such as `> >(gh run view 123)`,
+is not read.
 
 These forms are silent:
 

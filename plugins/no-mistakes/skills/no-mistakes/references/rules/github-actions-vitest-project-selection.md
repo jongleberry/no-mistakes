@@ -43,7 +43,9 @@ the script body is not in the workflow. Leading assignments, the shell words
 The rule skips text inside here-documents, including when a line opens several.
 If a closing delimiter is missing, the rule still checks earlier invocations.
 Redirects such as `>test.log` or `2>&1` and their targets are not arguments, so
-they are never a positional file, and flags after them still count.
+they are never a positional file, and flags after them still count. The
+exception is a target that holds a command substitution, such as
+`>"$(mktemp)"`: it is kept as an argument, so that invocation is not judged.
 
 A positional test file is a finding for a configured project selected with
 `--project` or `--project=<name>`. The same file is a finding when the command

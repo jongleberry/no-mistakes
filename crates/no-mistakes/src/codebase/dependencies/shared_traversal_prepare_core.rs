@@ -136,7 +136,7 @@ impl SharedTraversalContext {
             bounded_seed_diagnostics: HashMap::new(),
             candidate_inventory_applied: false,
             escape_universe: None,
-            graph_cache: SharedBuildCache::default(),
+            graph_cache: std::sync::Arc::new(SharedBuildCache::default()),
             symbol_index_cache: SharedBuildCache::default(),
             import_resolution_cache: Default::default(),
             traversal_results: std::sync::Mutex::new(HashMap::new()),
@@ -144,6 +144,7 @@ impl SharedTraversalContext {
             live_lazy_facts: dashmap::DashMap::new(),
             provenance_by_canonical: std::sync::OnceLock::new(),
             analysis_generation: 0,
+            facts_revision: 0,
             graph_builds: 0,
             symbol_index_builds: 0,
         })

@@ -102,8 +102,8 @@ paths are walked. CLI `--format paths` remains the line-oriented listing.
 Without `--tsconfig`, every valid git-visible `tsconfig.json` joins the
 automatic catalog. A `jsconfig.json` joins when no visible `tsconfig.json`
 shares its directory, and project references add their referenced configs. The resolver uses the nearest ancestor config whose `files`,
-`include`, and `exclude` cover each importing file; if none covers it, no
-project tsconfig is used. `--tsconfig <FILE>` instead forces one config across
+`include`, and `exclude` cover each importing file; if none covers it, the
+nearest valid ancestor config is used. `--tsconfig <FILE>` instead forces one config across
 the request; use it to reproduce a legacy single-config result or to debug an
 alias.
 

@@ -79,8 +79,8 @@ cover each importing file, walking upward through ancestor configs.
 Project-referenced configs can also own files their project covers. Every valid
 git-visible `tsconfig.json` participates. A `jsconfig.json` participates when no
 visible `tsconfig.json` shares its directory, project references add their
-configs, and no project tsconfig is used when none covers the file. Other
-symbol/query and rule projections keep their rooted automatic catalogs. Set
+configs. When no config covers a file, the nearest valid ancestor config is
+used. Other symbol/query and rule projections keep their rooted automatic catalogs. Set
 `tsconfig` only to force that one config for the entire request; this preserves
 the previous single-config behavior for debugging and compatibility.
 

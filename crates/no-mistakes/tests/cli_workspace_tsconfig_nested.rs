@@ -154,7 +154,13 @@ fn nested_discovery_case_matrix() {
             &[],
             Some("tsconfig.json"),
         ),
-        ("js-default", "feature/importer.js", &[], &["@root"], None),
+        (
+            "js-default",
+            "feature/importer.js",
+            &["src/root.ts"],
+            &[],
+            Some("tsconfig.json"),
+        ),
         (
             "jsconfig",
             "both/importer.ts",
@@ -174,7 +180,14 @@ fn nested_discovery_case_matrix() {
             "feature/importer.ts",
             &[],
             &["@root"],
-            None,
+            Some("feature/tsconfig.json"),
+        ),
+        (
+            "covering-beats-nearest-uncovered",
+            "feature/importer.ts",
+            &["src/root.ts"],
+            &[],
+            Some("tsconfig.json"),
         ),
         (
             "invalid-workspace",
@@ -188,7 +201,7 @@ fn nested_discovery_case_matrix() {
             "shared/importer.ts",
             &[],
             &["@shared"],
-            None,
+            Some("tsconfig.json"),
         ),
         (
             "solution-references",

@@ -14,8 +14,8 @@ pub struct TraverseArgs {
 
     /// Path to tsconfig.json for path alias resolution.
     /// If omitted, each importing file uses the nearest visible config whose
-    /// files/include/exclude cover it; otherwise no project tsconfig.
-    /// Pass this only to force one config for the whole request.
+    /// files/include/exclude cover it. If none covers it, the nearest valid
+    /// ancestor config is used. Pass this only to force one config for the whole request.
     #[arg(long, value_name = "FILE")]
     pub tsconfig: Option<PathBuf>,
 

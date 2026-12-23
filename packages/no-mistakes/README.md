@@ -174,7 +174,8 @@ and Node lock/timeout failures reject the returned Promise.
 Dependency traversal and test-planning resolution is per workspace by
 default: when `tsconfig` is omitted, each import uses the nearest visible
 config whose `files`, `include`, and `exclude` cover its importing file,
-including referenced projects. Other query and rule projections keep their
+including referenced projects. If no config covers the file, the nearest valid
+ancestor config is used. Other query and rule projections keep their
 rooted automatic catalogs. This keeps conflicting package aliases isolated
 while shared code can still select all importing tests. Pass `tsconfig`
 explicitly to force one config for a whole invocation when debugging or

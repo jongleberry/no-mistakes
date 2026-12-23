@@ -162,6 +162,12 @@ fn covering_catalog_indexes_scan_only_configs_by_owning_directory() {
     assert!(catalog
         .ownership_by_dir
         .contains_key(&real_path(&nested_dir).unwrap()));
+    assert!(catalog
+        .fallback_by_dir
+        .contains_key(&real_path(&root).unwrap()));
+    assert!(catalog
+        .fallback_by_dir
+        .contains_key(&real_path(&nested_dir).unwrap()));
     assert_eq!(
         catalog.provenance_for(&importer).config,
         Some(nested_config)

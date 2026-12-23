@@ -159,7 +159,7 @@ fn sibling_tsconfig_precedes_jsconfig_in_visible_discovery() {
 }
 
 #[test]
-fn only_covering_ownership_drops_the_legacy_uncovered_nearest_fallback() {
+fn covering_ownership_falls_back_to_the_nearest_visible_nested_config() {
     let root = nested_discovery_fixture("no-covering-config");
     let importer = root.join("feature/importer.ts");
     let visible = visible(
@@ -181,5 +181,8 @@ fn only_covering_ownership_drops_the_legacy_uncovered_nearest_fallback() {
         legacy.provenance_for(&importer).config,
         Some(root.join("tsconfig.json"))
     );
-    assert_eq!(covering.provenance_for(&importer).config, None);
+    assert_eq!(
+        covering.provenance_for(&importer).config,
+        Some(root.join("feature/tsconfig.json"))
+    );
 }

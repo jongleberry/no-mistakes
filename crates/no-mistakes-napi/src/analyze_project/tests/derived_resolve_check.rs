@@ -346,6 +346,34 @@ fn derived_resolve_check_honors_an_explicit_tsconfig() {
     assert_eq!(standalone["results"][0]["imports"][0]["status"], "external");
 }
 
+#[test]
+fn derived_resolve_check_uses_the_dependency_covering_tsconfig() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/tsconfig/nested-discovery/covering-beats-nearest-uncovered"),
+    );
+    let output = analyze_project_json_impl(crate::options::test_json_arg(
+        json!({"root": root, "reports": [
+            {"type":"dependencies","id":"closure","files":["feature/importer.ts"],"relationships":["import-static"]},
+            {"type":"resolveCheckDependencies","dependencyReportIds":["closure"]}
+        ]}).to_string(),
+    ))
+    .unwrap();
+    let value: Value = serde_json::from_str(&output).unwrap();
+    assert_eq!(
+        value["reports"][0]["result"]["tsconfig_provenance"][0]["config"],
+        "tsconfig.json",
+        "{value}"
+    );
+    let result = value["reports"][1]["result"]["results"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|result| result["file"] == "feature/importer.ts")
+        .unwrap();
+    assert_eq!(result["imports"][0]["status"], "resolved", "{result}");
+}
+
 fn derived_resolve_fact_parity_root() -> String {
     no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))

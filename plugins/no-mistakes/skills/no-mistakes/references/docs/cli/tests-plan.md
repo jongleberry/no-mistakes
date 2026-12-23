@@ -467,8 +467,8 @@ import with the nearest valid visible config whose `files`, `include`, and
 Project-referenced configs can also own files their project covers. Every valid
 git-visible `tsconfig.json` participates. A `jsconfig.json` participates when no
 visible `tsconfig.json` shares its directory, project references add their
-configs, and no project tsconfig is used when none covers the file. A shared
-project change can therefore select tests from every workspace that actually
+configs. When no config covers a file, the nearest valid ancestor config is
+used. A shared project change can therefore select tests from every workspace that actually
 imports it, even when their path aliases conflict. Supplying `--tsconfig <FILE>`
 forces one config for the whole plan and is intended as a debugging or
 compatibility override.

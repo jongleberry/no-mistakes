@@ -47,7 +47,7 @@ impl PreparedScopePlan {
             })
             .flatten();
         if incomplete_value_flow {
-            let mut plan = graph_build_plan(&self.options)?;
+            let mut plan = graph_build_plan(&self.demand_options)?;
             if let Some(partial) = partial_check_plan {
                 plan.include(partial);
             }
@@ -60,35 +60,6 @@ impl PreparedScopePlan {
             && graph_fact_files
                 .iter()
                 .all(|path| traversal_graph.contains_visible(path));
-        if self
-            .check
-            .as_ref()
-            .and_then(SharedCheckContext::graph_plan)
-            .is_some()
-            && check_shares_traversal_graph_universe
-        {
-            self.traversal
-                .prepare_canonical_graph_with_check_facts(&graph_facts)?;
-        }
-        let reuse_calls = if self.ordinary_calls.is_some() && self.traversal.build_plan().calls {
-            Some(self.traversal.graph_shared()?)
-        } else {
-            None
-        };
-        let ordinary_calls = self
-            .ordinary_calls
-            .take()
-            .map(|calls| {
-                let reuse = reuse_calls.as_ref().map(|graph| {
-                    (
-                        self.traversal.graph_files(),
-                        self.traversal.tsconfig_catalog(),
-                        graph.clone(),
-                    )
-                });
-                calls.materialize(self.traversal.prepared_facts(), reuse)
-            })
-            .transpose()?;
         let server = has_server_report(&self.options).then(|| {
             no_mistakes::server_routes::prepare_analysis_with_shared_facts_and_session(
                 &self.root,
@@ -101,7 +72,8 @@ impl PreparedScopePlan {
         });
         Ok(PreparedScope {
             options: self.options,
-            ordinary_calls,
+            ordinary_call_plan: self.ordinary_calls,
+            ordinary_calls: None,
             traversal: self.traversal,
             facts,
             check_facts,

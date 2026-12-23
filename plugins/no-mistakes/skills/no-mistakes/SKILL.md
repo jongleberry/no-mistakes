@@ -70,7 +70,8 @@ context, option propagation, and safe command execution.
 - Pass `--root <workspace>` explicitly. For `dependencies`, `dependents`/`related`,
   and `tests plan` in normal monorepos omit `--tsconfig` so each importing file
   uses the nearest valid visible `tsconfig.json`/`jsconfig.json` whose `files`,
-  `include`, and `exclude` cover it. Other analyses keep their command-specific
+  `include`, and `exclude` cover it. When no config covers the file, the nearest
+  valid ancestor config is used. Other analyses keep their command-specific
   resolver scope. Pass a package tsconfig only to force one resolver for
   debugging or a deliberately scoped request.
 - Static literals produce the strongest results. `no-mistakes resolve-check` reports computed

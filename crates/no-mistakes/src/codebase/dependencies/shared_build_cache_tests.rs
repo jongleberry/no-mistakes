@@ -1,21 +1,41 @@
 use super::*;
 
 #[test]
-fn graph_universe_key_uses_frozen_identity_not_path_clones() {
+fn graph_universe_key_shares_identity_only_after_an_exact_universe_match() {
     let a = PathBuf::from("/repo/a.ts");
     let b = PathBuf::from("/repo/b.ts");
-    let files = graph::GraphFiles::from_files(vec![b, a]);
+    let files = graph::GraphFiles::from_files(vec![b, a.clone()]);
 
-    let first = GraphFileUniverseKey::new(&files, 0);
-    let second = GraphFileUniverseKey::new(&files, 0);
+    let first = GraphFileUniverseKey::new(&files, 0, 0);
+    let second = GraphFileUniverseKey::new(&files, 0, 0);
     assert_eq!(first, second);
-    assert_ne!(GraphFileUniverseKey::new(&files, 0), GraphFileUniverseKey::new(&files, 1));
-
-    let rebuilt = graph::GraphFiles::from_files(files.all().to_vec());
     assert_ne!(
-        GraphFileUniverseKey::new(&files, 0),
-        GraphFileUniverseKey::new(&rebuilt, 0),
-        "independently constructed universes must not share a cache key"
+        GraphFileUniverseKey::new(&files, 0, 0),
+        GraphFileUniverseKey::new(&files, 1, 0)
+    );
+    assert_ne!(
+        GraphFileUniverseKey::new(&files, 0, 0),
+        GraphFileUniverseKey::new(&files, 0, 1),
+        "lazy facts are a resolver input even when the file universe is unchanged"
+    );
+
+    let mut rebuilt = graph::GraphFiles::from_files(files.all().to_vec());
+    assert_ne!(
+        GraphFileUniverseKey::new(&files, 0, 0),
+        GraphFileUniverseKey::new(&rebuilt, 0, 0),
+        "independently constructed copies must not share a key before exact comparison"
+    );
+    assert!(files.same_universe_content(&rebuilt));
+    rebuilt.share_universe_identity_from(&files);
+    assert_eq!(
+        GraphFileUniverseKey::new(&files, 0, 0),
+        GraphFileUniverseKey::new(&rebuilt, 0, 0),
+        "the cache-sharing proof explicitly joins one universe identity cohort"
+    );
+    let changed = graph::GraphFiles::from_files(vec![a]);
+    assert_ne!(
+        GraphFileUniverseKey::new(&files, 0, 0),
+        GraphFileUniverseKey::new(&changed, 0, 0)
     );
 }
 
@@ -30,6 +50,7 @@ fn graph_universe_key_constructor_does_not_clone_path_lists() {
     assert!(!constructor.contains("to_vec()"));
     assert!(!constructor.contains(".sort("));
     assert!(constructor.contains("universe_identity"));
+    assert!(!constructor.contains("content_fingerprint"));
 }
 
 #[test]

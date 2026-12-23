@@ -24,7 +24,7 @@ shares its directory, and project references add their referenced configs.
 These commands select the nearest valid visible config whose `files`, `include`,
 and `exclude` cover each importing source file, walking upward through ancestor
 configs; project-referenced configs can also own files their project covers. If
-none covers it, no project tsconfig is used. An import crossing a project
+none covers it, the nearest valid ancestor config is used. An import crossing a project
 boundary continues with the target file's own config. Conflicting aliases
 therefore do not leak between packages. Other symbol/query and rule projections
 keep the rooted automatic catalog described in their own references.

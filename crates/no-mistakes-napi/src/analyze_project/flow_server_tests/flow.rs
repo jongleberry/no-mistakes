@@ -190,3 +190,46 @@ fn analyze_project_splits_covering_dependencies_from_legacy_flow_resolution() {
         "{flow}"
     );
 }
+
+#[test]
+fn covering_scope_split_does_not_add_a_second_fact_parse() {
+    let fixture = no_mistakes::test_support::materialize_saved_fixture(&nested_discovery_fixture());
+    let root = fixture.path().canonicalize().unwrap();
+    let run = |reports: Value| {
+        no_mistakes::ast::begin_parse_count(&root);
+        analyze_project_json_impl(crate::options::test_json_arg(
+            json!({ "root": root, "reports": reports }).to_string(),
+        ))
+        .unwrap();
+        no_mistakes::ast::finish_parse_count(&root)
+    };
+    let legacy_reports = json!([
+        { "type": "resolveCheck", "files": ["it/a.test.mts"] },
+        {
+            "type": "flow",
+            "target": "it/a.test.mts",
+            "direction": "deps",
+            "depth": 1,
+            "relationships": ["import"]
+        },
+        { "type": "check" }
+    ]);
+    let mut mixed_reports = legacy_reports.as_array().unwrap().clone();
+    mixed_reports.insert(
+        0,
+        json!({
+            "type": "dependencies",
+            "files": ["it/a.test.mts"],
+            "relationships": ["import"]
+        }),
+    );
+
+    let legacy = run(legacy_reports);
+    let mixed = run(Value::Array(mixed_reports));
+
+    assert!(!legacy.is_empty(), "fixture files must be parsed");
+    assert_eq!(
+        mixed, legacy,
+        "the covering dependencies scope must join the same batched fact pass"
+    );
+}

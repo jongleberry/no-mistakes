@@ -109,6 +109,8 @@ mod cli_workspace_tsconfig;
 mod cli_workspace_tsconfig_covering;
 #[path = "cli_workspace_tsconfig_nested.rs"]
 mod cli_workspace_tsconfig_nested;
+#[path = "cli_workspace_tsconfig_uncovered.rs"]
+mod cli_workspace_tsconfig_uncovered;
 
 include!("cli_queries_test_plans.rs");
 

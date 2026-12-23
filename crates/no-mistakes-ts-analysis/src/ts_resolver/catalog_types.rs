@@ -48,6 +48,7 @@ pub struct TsConfigProvenance {
 pub struct TsConfigCatalog {
     configs: Vec<CatalogConfig>,
     ownership_by_dir: crate::fx::FxHashMap<PathBuf, Vec<usize>>,
+    fallback_by_dir: crate::fx::FxHashMap<PathBuf, Vec<usize>>,
     unrestricted_ownership: Vec<usize>,
     broken_dirs: Vec<PathBuf>,
     empty: TsConfig,
@@ -58,22 +59,31 @@ pub struct TsConfigCatalog {
     runtime_diagnostics_gate: Mutex<()>,
 }
 
-fn ownership_indexes(
-    configs: &[CatalogConfig],
-) -> (crate::fx::FxHashMap<PathBuf, Vec<usize>>, Vec<usize>) {
-    let mut by_dir = crate::fx::fx_map_with_capacity(configs.len());
-    let mut unrestricted = Vec::new();
+struct OwnershipIndexes {
+    ownership_by_dir: crate::fx::FxHashMap<PathBuf, Vec<usize>>,
+    fallback_by_dir: crate::fx::FxHashMap<PathBuf, Vec<usize>>,
+    unrestricted_ownership: Vec<usize>,
+}
+
+fn ownership_indexes(configs: &[CatalogConfig]) -> OwnershipIndexes {
+    let mut ownership_by_dir = crate::fx::fx_map_with_capacity(configs.len());
+    let mut fallback_by_dir = crate::fx::fx_map_with_capacity(configs.len());
+    let mut unrestricted_ownership = Vec::new();
     for (index, config) in configs.iter().enumerate() {
+        fallback_by_dir
+            .entry(config.matcher.real_dir.clone())
+            .or_insert_with(Vec::new)
+            .push(index);
         if config.ancestor_only {
-            by_dir
+            ownership_by_dir
                 .entry(config.matcher.real_dir.clone())
                 .or_insert_with(Vec::new)
                 .push(index);
         } else {
-            unrestricted.push(index);
+            unrestricted_ownership.push(index);
         }
     }
-    (by_dir, unrestricted)
+    OwnershipIndexes { ownership_by_dir, fallback_by_dir, unrestricted_ownership }
 }
 
 struct CatalogConfig {

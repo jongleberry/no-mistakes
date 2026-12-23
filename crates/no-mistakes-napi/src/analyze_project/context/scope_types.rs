@@ -5,6 +5,7 @@ struct PreparedPlaywrightView {
 
 struct PreparedScope {
     options: AnalyzeProjectOptions,
+    ordinary_call_plan: Option<no_mistakes::codebase::queries::call_sites::prepared::OrdinaryCallSitesPlan>,
     ordinary_calls: Option<no_mistakes::codebase::queries::call_sites::prepared::OrdinaryCallSites>,
     traversal: SharedTraversalContext,
     facts: no_mistakes::codebase::check_facts::CheckFactMap,
@@ -29,7 +30,7 @@ struct PreparedScope {
 fn uses_covering_ownership(request: &AnalyzeReportRequest) -> bool {
     matches!(
         request.report_type.as_str(),
-        "dependencies" | "dependents" | "related"
+        "dependencies" | "dependents" | "related" | "resolveCheckDependencies"
     )
 }
 
@@ -46,6 +47,7 @@ struct ScopeFactPlan {
 
 struct PreparedScopePlan {
     options: AnalyzeProjectOptions,
+    demand_options: AnalyzeProjectOptions,
     ordinary_calls: Option<no_mistakes::codebase::queries::call_sites::prepared::OrdinaryCallSitesPlan>,
     root: PathBuf,
     traversal: SharedTraversalContext,

@@ -24,7 +24,7 @@ pub struct SharedTraversalContext {
         HashMap<BoundedImportKey, Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>>,
     candidate_inventory_applied: bool,
     escape_universe: Option<graph::GraphFiles>,
-    graph_cache: SharedBuildCache<EffectiveGraphPlanKey, graph::DepGraph>,
+    graph_cache: std::sync::Arc<SharedBuildCache<EffectiveGraphPlanKey, graph::DepGraph>>,
     symbol_index_cache: SharedBuildCache<GraphFileUniverseKey, graph::SymbolIndex>,
     import_resolution_cache: crate::codebase::ts_resolver::ImportResolutionCache,
     traversal_results: TraversalResultCache,
@@ -33,6 +33,7 @@ pub struct SharedTraversalContext {
         dashmap::DashMap<PathBuf, std::sync::Arc<crate::codebase::ts_source::facts::TsFileFacts>>,
     provenance_by_canonical: std::sync::OnceLock<HashMap<PathBuf, PathBuf>>,
     analysis_generation: u64,
+    facts_revision: u64,
     pub graph_builds: usize,
     pub symbol_index_builds: usize,
 }
@@ -73,6 +74,28 @@ impl SharedTraversalContext {
 
     pub fn workspace(&self) -> &crate::codebase::workspace_resolution::IndexedWorkspaceMap {
         self.prepared_graph.workspace()
+    }
+
+    /// Share canonical graph construction only after the sibling projections
+    /// are proven to resolve every indexable importer identically.
+    pub fn share_graph_cache_if_equivalent(&mut self, other: &Self) {
+        if self.root == other.root
+            && self
+                .graph_files
+                .same_universe_content(&other.graph_files)
+            && self.tsconfig_catalog.resolution_projection_equivalent(
+                &other.tsconfig_catalog,
+                self.graph_files.indexable(),
+            )
+        {
+            self.graph_files.share_universe_identity_from(&other.graph_files);
+            self.graph_cache = std::sync::Arc::clone(&other.graph_cache);
+        }
+    }
+
+    #[doc(hidden)]
+    pub fn graph_cache_identity(&self) -> usize {
+        std::sync::Arc::as_ptr(&self.graph_cache) as usize
     }
 }
 

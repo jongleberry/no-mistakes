@@ -1,12 +1,14 @@
 #[derive(Clone, Debug)]
 struct GraphFileUniverseKey {
     generation: u64,
+    facts_revision: u64,
     universe: std::sync::Arc<()>,
 }
 
 impl PartialEq for GraphFileUniverseKey {
     fn eq(&self, other: &Self) -> bool {
         self.generation == other.generation
+            && self.facts_revision == other.facts_revision
             && std::sync::Arc::ptr_eq(&self.universe, &other.universe)
     }
 }
@@ -16,18 +18,21 @@ impl Eq for GraphFileUniverseKey {}
 impl std::hash::Hash for GraphFileUniverseKey {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         self.generation.hash(state);
+        self.facts_revision.hash(state);
         std::sync::Arc::as_ptr(&self.universe).hash(state);
     }
 }
 
 impl GraphFileUniverseKey {
-    fn new(files: &graph::GraphFiles, generation: u64) -> Self {
+    fn new(files: &graph::GraphFiles, generation: u64, facts_revision: u64) -> Self {
         Self {
             generation,
+            facts_revision,
             universe: std::sync::Arc::clone(files.universe_identity()),
         }
     }
 }
+
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 struct EffectiveGraphPlanKey {
@@ -36,10 +41,15 @@ struct EffectiveGraphPlanKey {
 }
 
 impl EffectiveGraphPlanKey {
-    fn new(plan: graph::GraphBuildPlan, files: &graph::GraphFiles, generation: u64) -> Self {
+    fn new(
+        plan: graph::GraphBuildPlan,
+        files: &graph::GraphFiles,
+        generation: u64,
+        facts_revision: u64,
+    ) -> Self {
         Self {
             plan,
-            files: GraphFileUniverseKey::new(files, generation),
+            files: GraphFileUniverseKey::new(files, generation, facts_revision),
         }
     }
 }
@@ -50,6 +60,7 @@ type SharedBuildResult<V> =
 struct SharedBuildCache<K, V> {
     entries: std::sync::Mutex<HashMap<K, SharedBuildResult<V>>>,
     builds: std::sync::atomic::AtomicUsize,
+    generation: std::sync::atomic::AtomicU64,
 }
 
 impl<K, V> Default for SharedBuildCache<K, V> {
@@ -57,6 +68,7 @@ impl<K, V> Default for SharedBuildCache<K, V> {
         Self {
             entries: std::sync::Mutex::new(HashMap::new()),
             builds: std::sync::atomic::AtomicUsize::new(0),
+            generation: std::sync::atomic::AtomicU64::new(0),
         }
     }
 }
@@ -93,15 +105,17 @@ impl<K: Eq + std::hash::Hash, V> SharedBuildCache<K, V> {
         ))
     }
 
-    fn clear(&self) {
-        self.entries
-            .lock()
-            .expect("shared build cache is poisoned")
-            .clear();
-    }
-
     fn build_count(&self) -> usize {
         self.builds.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    fn generation(&self) -> u64 {
+        self.generation.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    fn bump_generation(&self) {
+        self.generation
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     }
 }
 

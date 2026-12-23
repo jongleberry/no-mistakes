@@ -233,7 +233,7 @@ outside the listed roots.
 
 In a TypeScript/JavaScript workspace, omit `tsconfig` so `tests plan` follows
 the nearest ancestor config whose `files`, `include`, and `exclude` cover each
-importing file; if none covers it, no project tsconfig is used. Passing
+importing file; if none covers it, the nearest valid ancestor config is used. Passing
 `tsconfig` deliberately forces a single config for the whole plan.
 
 Read a plan by group: `direct` holds changed tests and tests one import hop

@@ -60,7 +60,7 @@ fn omitted_tsconfig_help_uses_the_covering_config() {
         let help = help_text(&[command, "--help"]);
         assert!(
             help.contains(
-                "each importing file uses the nearest visible config whose files/include/exclude cover it; otherwise no project tsconfig"
+                "each importing file uses the nearest visible config whose files/include/exclude cover it, or the nearest valid ancestor config when none covers it"
             ),
             "{command}:\n{help}"
         );

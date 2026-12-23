@@ -1,8 +1,8 @@
 impl TsConfigCatalog {
     /// Build the nearest-covering catalog used by dependency traversal and
     /// test planning. Unlike the legacy automatic catalog, every valid visible
-    /// primary config participates and a file without covering config uses no
-    /// project tsconfig.
+    /// primary config participates; when no config covers a file, ownership
+    /// falls back to the nearest valid config above it.
     #[doc(hidden)]
     pub fn from_visible_and_sources_covering(
         root: &Path,

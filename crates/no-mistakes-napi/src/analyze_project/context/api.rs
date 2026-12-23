@@ -38,6 +38,7 @@ impl AnalyzeProjectContext {
             EffectiveScopeKey,
             (EffectiveScope, Vec<AnalyzeReportRequest>),
         >::new();
+        let mut sibling_reports = HashMap::<EffectiveScopeKey, Vec<AnalyzeReportRequest>>::new();
         for request in options
             .reports
             .iter()
@@ -62,6 +63,12 @@ impl AnalyzeProjectContext {
             let raw_key = raw.key.clone();
             let effective = raw.normalize_automatic_paths(&visible_paths)?;
             scope_aliases.insert(raw_key, effective.key.clone());
+            let mut sibling_key = effective.key.clone();
+            sibling_key.covering_ownership = false;
+            sibling_reports
+                .entry(sibling_key)
+                .or_default()
+                .push(request.clone());
             grouped
                 .entry(effective.key.clone())
                 .or_insert_with(|| (effective, Vec::new()))
@@ -98,10 +105,43 @@ impl AnalyzeProjectContext {
                 filters: options.filters.clone(),
                 reports,
             };
+            let mut sibling_key = key.clone();
+            sibling_key.covering_ownership = false;
+            let demand_options = AnalyzeProjectOptions {
+                root: scoped_options.root.clone(),
+                tsconfig: scoped_options.tsconfig.clone(),
+                config: scoped_options.config.clone(),
+                filters: options.filters.clone(),
+                reports: sibling_reports
+                    .get(&sibling_key)
+                    .cloned()
+                    .expect("sibling scope demand is grouped"),
+            };
             scope_plans.push((
                 key,
-                PreparedScopePlan::prepare(&scoped_options, visible_paths, session.clone())?,
+                PreparedScopePlan::prepare(
+                    &scoped_options,
+                    &demand_options,
+                    visible_paths,
+                    session.clone(),
+                )?,
             ));
+        }
+        let mut sibling_scope_indexes = HashMap::<EffectiveScopeKey, usize>::new();
+        for index in 0..scope_plans.len() {
+            let mut sibling_key = scope_plans[index].0.clone();
+            sibling_key.covering_ownership = false;
+            let Some(&sibling_index) = sibling_scope_indexes.get(&sibling_key) else {
+                sibling_scope_indexes.insert(sibling_key, index);
+                continue;
+            };
+            let (previous_entries, current_entries) = scope_plans.split_at_mut(index);
+            let sibling = &previous_entries[sibling_index];
+            let current = &mut current_entries[0];
+            current
+                .1
+                .traversal
+                .share_graph_cache_if_equivalent(&sibling.1.traversal);
         }
         let fact_requests = scope_plans
             .iter()
@@ -125,6 +165,10 @@ impl AnalyzeProjectContext {
             scopes.insert(key, plan.materialize(facts, supplemental, call_site_facts)?);
         }
         for scope in scopes.values_mut() {
+            scope.materialize_ordinary_call_sites()?;
+        }
+        for scope in scopes.values_mut() {
+            scope.seed_shared_check_canonical_graph()?;
             scope.seed_import_only_dependency_graph()?;
             scope.seed_canonical_graph_if_needed()?;
             scope.seed_symbol_dependent_traversals()?;
@@ -139,36 +183,4 @@ impl AnalyzeProjectContext {
             scope_aliases,
         })
     }
-}
-
-fn shares_batch_ignore_scope(
-    master_root: &std::path::Path,
-    report_root: &std::path::Path,
-    master_snapshot: &no_mistakes::codebase::ts_source::VisiblePathSnapshot,
-) -> bool {
-    if report_root == master_root {
-        return true;
-    }
-    if !report_root.starts_with(master_root) {
-        return false;
-    }
-    if master_snapshot.git_index_available_for(master_root) {
-        return true;
-    }
-    if !master_snapshot.has_visited_dir(report_root) {
-        return false;
-    }
-    // Standalone non-Git discovery sets `parents(false)`, so ignore files on
-    // ancestors between `master_root` and `report_root` do not apply to a
-    // report rooted at `report_root`.
-    report_root
-        .ancestors()
-        .skip(1)
-        .take_while(|dir| dir.starts_with(master_root))
-        .all(|dir| !has_local_ignore_file(dir))
-}
-
-fn has_local_ignore_file(dir: &std::path::Path) -> bool {
-    no_mistakes_invocation::RepoPath::resolve_os_path(dir, ".gitignore").exists()
-        || no_mistakes_invocation::RepoPath::resolve_os_path(dir, ".ignore").exists()
 }

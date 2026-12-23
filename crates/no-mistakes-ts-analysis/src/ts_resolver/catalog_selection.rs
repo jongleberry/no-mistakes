@@ -28,23 +28,26 @@ impl TsConfigCatalog {
                 Some(index)
             }
             Some(_) => None,
-            None if self.covering_ownership => None,
             None => self.nearest_fallback(&importing_file),
         }
     }
 
     fn nearest_fallback(&self, file: &Path) -> Option<usize> {
-        let valid = self
-            .configs
-            .iter()
-            .enumerate()
-            .filter(|(_, config)| file.starts_with(&config.matcher.real_dir))
-            .collect::<Vec<_>>();
-        let valid_depth = valid.iter().map(|(_, config)| config.matcher.ownership_depth()).max();
-        if valid_depth.is_none_or(|depth| self.blocked_by_broken_boundary(file, depth)) {
-            return None;
+        for dir in file.ancestors() {
+            let Some(indexes) = self.fallback_by_dir.get(dir) else {
+                continue;
+            };
+            let valid = indexes
+                .iter()
+                .map(|index| (*index, &self.configs[*index]))
+                .collect::<Vec<_>>();
+            let depth = valid.first().map(|(_, config)| config.matcher.ownership_depth());
+            if depth.is_none_or(|depth| self.blocked_by_broken_boundary(file, depth)) {
+                return None;
+            }
+            return self.deepest_unique(file, &valid);
         }
-        self.deepest_unique(file, &valid)
+        None
     }
 
     fn deepest_unique(&self, file: &Path, matches: &[(usize, &CatalogConfig)]) -> Option<usize> {

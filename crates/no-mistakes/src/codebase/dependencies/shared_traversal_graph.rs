@@ -51,6 +51,7 @@ impl SharedTraversalContext {
                 &self.fact_context,
                 &sources,
             );
+        let has_collected = !collected.is_empty();
         self.facts
             .get_or_insert_with(|| {
                 crate::codebase::ts_source::facts::TsFactMap::from_iter_with_plan(
@@ -59,6 +60,9 @@ impl SharedTraversalContext {
                 )
             })
             .extend(collected);
+        if has_collected {
+            self.facts_revision = self.facts_revision.wrapping_add(1);
+        }
     }
 
     pub fn prepare_canonical_graph_with_check_facts(
@@ -69,7 +73,8 @@ impl SharedTraversalContext {
         let key = EffectiveGraphPlanKey::new(
             self.build_plan,
             &self.graph_files,
-            self.analysis_generation,
+            self.graph_cache.generation(),
+            self.facts_revision,
         );
         let graph = self.graph_cache.get_or_build(key, || {
             build_canonical_graph(CanonicalGraphBuild {
@@ -112,11 +117,11 @@ impl SharedTraversalContext {
         self.bounded_lazy_import_graphs.clear();
         self.bounded_seed_diagnostics.clear();
         self.analysis_generation = self.analysis_generation.wrapping_add(1);
+        self.graph_cache.bump_generation();
+        self.symbol_index_cache.bump_generation();
         if let Some(facts) = &mut self.facts {
             facts.bump_playwright_scan_generation();
         }
-        self.graph_cache.clear();
-        self.symbol_index_cache.clear();
         self.traversal_results
             .lock()
             .expect("traversal result cache is poisoned")

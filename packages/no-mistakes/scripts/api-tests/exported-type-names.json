@@ -656,6 +656,8 @@
   "SqlRuleApplication",
   "SqlVerdictStatus",
   "StringLiteral",
+  "StringLiteralsIncompleteFile",
+  "StringLiteralsIncompleteReason",
   "StringLiteralsOptions",
   "StringLiteralsResult",
   "SuppressedFinding",

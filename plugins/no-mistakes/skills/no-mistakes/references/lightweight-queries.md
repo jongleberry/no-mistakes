@@ -3,9 +3,10 @@
 Short-form queries for one file that skip structural-question formulation. Reach
 for these when the question is local ("what imports this file?", "is this export
 used?") and a full `dependents` traversal is more setup than the answer needs.
-`importers`, `exports-of`, `dead-exports`, `call-sites`, `resolve-check`,
-`import-usages`, and `string-literals` emit JSON on a non-TTY (or with `--json`) and accept `--root`,
-`--tsconfig`, `--format`, and `--json`. `effects` accepts those flags but stays
+`importers`, `exports-of`, `dead-exports`, `call-sites`, `resolve-check`, and
+`import-usages` emit JSON on a non-TTY (or with `--json`) and accept `--root`,
+`--tsconfig`, `--format`, and `--json`. `string-literals` does the same with
+`--root`, `--format`, and `--json`, and has no `--tsconfig`. `effects` accepts those flags but stays
 `human` when piped unless you pass `--format json` or `--json`.
 `registry-extension` has no `--tsconfig` and prints human output even when
 piped, so pass `--json` or `--format json`.

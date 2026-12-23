@@ -27,7 +27,7 @@ fn stdout(output: &Output) -> String {
     String::from_utf8(output.stdout.clone()).expect("stdout should be utf8")
 }
 
-const FILES: [&str; 19] = [
+const FILES: [&str; 20] = [
     "src/ambient.d.ts",
     "src/broken.ts",
     "src/comments.ts",
@@ -35,6 +35,7 @@ const FILES: [&str; 19] = [
     "src/escapes.ts",
     "src/included.tsx",
     "src/loader-assigned.js",
+    "src/loader-cast.ts",
     "src/loader-default.mjs",
     "src/loader-imported.mjs",
     "src/loader-local.ts",
@@ -68,9 +69,20 @@ fn every_position_reports_or_omits_its_value() {
 
 #[test]
 fn json_rows_carry_file_line_and_value_and_every_gap() {
-    let report: serde_json::Value =
-        serde_json::from_str(&stdout(&run(&["src/broken.ts", "missing.ts", "--json"]))).unwrap();
+    let args = [
+        "src/broken.ts",
+        "src/loader-local.ts",
+        "missing.ts",
+        "--json",
+    ];
+    let report: serde_json::Value = serde_json::from_str(&stdout(&run(&args))).unwrap();
 
+    // `broken.ts` fails past recovery, so every row is from the file that parses.
+    let row = |line: u32, value: &str| serde_json::json!({ "file": "src/loader-local.ts", "line": line, "value": value });
+    assert_eq!(
+        report["literals"],
+        serde_json::json!([row(3, "registry.name"), row(4, "registry.lookup")])
+    );
     assert_eq!(report["partial"], true);
     let gaps = report["incompleteFiles"].as_array().unwrap();
     assert_eq!(gaps[0]["file"], "missing.ts");

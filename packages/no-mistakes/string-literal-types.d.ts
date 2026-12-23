@@ -1,5 +1,4 @@
 import type { WithInvocationOptions, WithInvocationResult } from "./invocation-types";
-import type { QueryDiagnostics } from "./query-types";
 
 export interface StringLiteralsOptions {
   /** A nonempty list of TS/JS files, relative to `root` or absolute. */
@@ -25,12 +24,25 @@ export interface StringLiteral {
   value: string;
 }
 
-/**
- * `incompleteFiles` lists every requested file that was not fully read, with
- * `partial: true`. Their values may be missing from `literals`.
- */
-export interface StringLiteralsResult extends QueryDiagnostics {
+export type StringLiteralsIncompleteReason =
+  | "operational-error"
+  | "parse-error"
+  | "missing-facts"
+  | "unsupported-file";
+
+export interface StringLiteralsIncompleteFile {
+  /** Root-relative requested file. */
+  file: string;
+  reason: StringLiteralsIncompleteReason;
+  message: string;
+}
+
+export interface StringLiteralsResult {
   literals: StringLiteral[];
+  /** True when `incompleteFiles` is not empty. */
+  partial: boolean;
+  /** Requested files that were not fully read. Their values may be missing from `literals`. */
+  incompleteFiles: StringLiteralsIncompleteFile[];
 }
 
 /** Return the static string values in the given TS/JS files asynchronously. */

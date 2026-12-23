@@ -63,7 +63,11 @@ impl Require {
         let BindingPattern::BindingIdentifier(id) = &declarator.id else {
             return false;
         };
-        let Some(Expression::CallExpression(call)) = &declarator.init else {
+        let init = declarator
+            .init
+            .as_ref()
+            .map(Expression::get_inner_expression);
+        let Some(Expression::CallExpression(call)) = init else {
             return false;
         };
         id.name == "require"

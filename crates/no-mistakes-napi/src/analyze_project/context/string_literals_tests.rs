@@ -20,6 +20,7 @@ fn query() -> Value {
             "playwright.config.ts",
             "../external/outside.ts",
             "missing.ts",
+            ".no-mistakes.yml",
         ],
         "pattern": r"nav\..+",
         "prefixes": ["nav."],
@@ -93,6 +94,7 @@ fn the_report_matches_the_standalone_query_alone_and_in_a_batch() {
     assert_eq!(
         gaps,
         [
+            (".no-mistakes.yml", "unsupported-file"),
             ("missing.ts", "operational-error"),
             ("src/broken.ts", "parse-error"),
             ("src/recovered.ts", "parse-error")

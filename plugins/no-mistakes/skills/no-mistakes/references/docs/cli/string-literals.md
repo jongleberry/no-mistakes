@@ -70,8 +70,9 @@ Excluded: comments, JSX text, regular expressions, directives such as
   export names, `import x = require('x')`, a static `import('x')` or
   `require('x')` and import attributes. A specifier inside a larger expression,
   such as `import(flag ? './a' : './b')`, is listed.
-- `require('x')` stays listed in a file that binds or assigns `require` itself,
-  unless it is Node's `createRequire`.
+- `require('x')` stays listed in a file that binds `require` itself, or assigns
+  it, unless it is Node's `createRequire`. The shorthand object assignment
+  `({ require } = deps)` is not seen as an assignment.
 - Type-only positions: literal types, type arguments, interface and type alias
   members, `declare` statements and fields, `declare module` / `declare global`,
   and every `.d.ts` file.

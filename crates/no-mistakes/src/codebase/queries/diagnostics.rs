@@ -4,7 +4,7 @@ use serde::Serialize;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
-/// Collection gaps in the requested reverse scan, not a soundness guarantee.
+/// Collection gaps in the requested files or scan, not a soundness guarantee.
 #[derive(Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct QueryDiagnostics {

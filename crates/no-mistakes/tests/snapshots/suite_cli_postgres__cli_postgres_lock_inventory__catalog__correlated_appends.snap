@@ -189,10 +189,22 @@ expression: "String::from_utf8(one).unwrap()"
       "file": "runs.ts",
       "line": 105,
       "category": "for-update"
+    },
+    {
+      "key": "3ebfa020419e1a77f060902f81b877e7#1",
+      "file": "with.js",
+      "line": 9,
+      "category": "for-update"
+    },
+    {
+      "key": "ff62e683c6ae05ecc1cd25d7e1baa8ec#1",
+      "file": "with.js",
+      "line": 20,
+      "category": "for-update"
     }
   ],
   "counts": {
-    "for-update": 31
+    "for-update": 33
   },
   "unanalyzed": [
     {
@@ -469,6 +481,18 @@ expression: "String::from_utf8(one).unwrap()"
       "key": "92e35f73513c43c4d0f194ce0b33466d#1",
       "file": "runs.ts",
       "line": 105,
+      "category": "for-update"
+    },
+    {
+      "key": "3ebfa020419e1a77f060902f81b877e7#1",
+      "file": "with.js",
+      "line": 9,
+      "category": "for-update"
+    },
+    {
+      "key": "ff62e683c6ae05ecc1cd25d7e1baa8ec#1",
+      "file": "with.js",
+      "line": 20,
       "category": "for-update"
     }
   ],

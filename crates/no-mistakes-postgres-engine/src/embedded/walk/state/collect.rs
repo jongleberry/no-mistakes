@@ -53,6 +53,7 @@ pub(crate) fn collect_calls<'a>(
         exited_functions: Default::default(),
         stable_primitives: Default::default(),
         stable_tests: Default::default(),
+        with_depth: 0,
         const_bind_origins: Default::default(),
         stable_parameter_fields: Default::default(),
         scalar_literals: Default::default(),

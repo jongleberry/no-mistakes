@@ -37,6 +37,9 @@ impl ScopeVisitor<'_> {
 
     /// The declaration behind `name` when it is a `const` or a stable parameter.
     fn stable_declaration(&self, name: &str) -> Option<(u32, bool)> {
+        if self.with_depth > 0 {
+            return None;
+        }
         let binding = self.binding(name)?;
         let declaration = binding.value_identity?.get() - 1;
         let parameter = self.stable_tests.contains(&declaration);

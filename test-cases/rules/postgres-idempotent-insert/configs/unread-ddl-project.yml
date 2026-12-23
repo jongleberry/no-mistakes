@@ -1,0 +1,11 @@
+version: 2
+projects:
+  app:
+    include: ["src/**/*.ts", "sql/labels_*.sql"]
+    postgres:
+      sqlInclude: ["migrations/*.sql", "sql/labels_*.sql"]
+      executors:
+        importSpecifier: "@example/db"
+rules:
+  - rule: postgres-idempotent-insert
+    projects: [app]

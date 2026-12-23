@@ -141,8 +141,9 @@ The current validation graph is organized as follows:
   its source filter for `crates/no-mistakes/src/tests/`.
   To refresh the fixture, use
   `gh run view <run-id> --job <shard-job-id> --log` for all shards and
-  record the 90 slowest passing cases per group in milliseconds, keyed by
-  Nextest binary ID and test name. The report checks
+  record every passing case of at least two seconds per group in milliseconds,
+  keyed by Nextest binary ID and test name, and set `sourceRun` to the run. Use
+  the shards of one merge-queue run or `workflow_dispatch`. The report checks
   each shard against its own archive, combines the two binary inventories, and
   exports patch LCOV from both groups. Documentation tests run independently with their own ordinary Cargo
   cache, so they cannot rebuild an uninstrumented library on the coverage
@@ -491,8 +492,9 @@ expands transitive reverse dependencies from the Cargo manifests, and gates
 both `napi-tests` and the per-crate steps inside `crate-tests` (`Rust crate tests`,
 which restores the shared `linux-runtime-v1` dependency cache and runs the
 selected non-NAPI suites—`ts-facts`, `rule-kernel`, `invocation`, `coverage`,
-`lockfile`, `complexity`, `actions-rules`, `postgres`, and `queues-rules`—bottom-up in the
-workspace dependency graph) on their crates being selected.
+`lockfile`, `complexity`, `actions-rules`, `postgres`, `queues-rules`,
+`playwright`, `impacted-checks`, `workflow-topology`, `tsconfig-gate`,
+`testing-rules`, and `dynamodb`—bottom-up in the workspace dependency graph) on their crates being selected.
 
 `crate-tests` is a two-leg matrix, because its sequential steps ran almost as
 long as the whole merge-queue run. `analysis` runs the TS facts and PostgreSQL
@@ -1700,9 +1702,9 @@ locks the base wiring, the fail-open inputs, the gate skips, and the parity of
 the backstop matrix with the queue matrix.
 
 The merge-queue Rust pipeline builds one verified nextest archive per target group
-and splits execution across weighted shards (`3` for `lib` and `5` for
-`integration`). Previously each of the 7 shard runners compiled independently from
-shared caches; building once per group eliminates 6 redundant Rust compilations
+and splits execution across weighted shards (`4` for `lib` and `5` for
+`integration`). Previously each shard runner compiled independently from
+shared caches; building once per group eliminates the redundant Rust compilations
 while splitting the longer integration suite across 5 balanced shards.
 `Tests with coverage` waits for both producers and both shard matrices.
 

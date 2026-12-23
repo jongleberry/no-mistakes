@@ -1,0 +1,12 @@
+version: 2
+postgresCatalog:
+  sqlInclude: ["migration/**/*.sql"]
+rules:
+  # no-mistakes-disable-next-line postgres-sql-shape-policy: no schema in this repo yet
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      sqlInclude: ["queries/**/*.sql"]
+      bannedShapes: [updated-at-sweep, vacuous-not-null-or]

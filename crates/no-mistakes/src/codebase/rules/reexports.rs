@@ -83,7 +83,9 @@ pub(crate) use super::target_roots::{
 pub(crate) use super::variant_findings::{index_sql_variants, VariantFindingDedup};
 pub(crate) use super::{
     catalog_rule::run_catalog_rule,
-    prepared_postgres_scan::collect_prepared_sql_inputs,
+    prepared_postgres_scan::{
+        collect_prepared_sql_inputs, prepared_statements, ts_and_rust_sql_files,
+    },
     simple_schema_rule::{collect_schema_facts_with_stale_audit, run_simple_schema_rule},
     sort_findings::sort_findings,
     sql_glob_rules::run_sql_rule_with_glob_filters,

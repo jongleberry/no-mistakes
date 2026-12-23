@@ -3,6 +3,8 @@
 //! A config with no loaded path stays `.no-mistakes.yml:1`. Programmatic
 //! values must not borrow a neighboring file on disk.
 
+mod rule_line;
+
 use crate::codebase::rules::RuleFinding;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::source_locations::{ConfigLocations, ConfigPath};

@@ -33,11 +33,6 @@ export async function comparedKey() {
   return { items: res.Items, more: res.LastEvaluatedKey !== undefined };
 }
 
-export async function memberOfKey() {
-  const res = await client.send(query);
-  return { items: res.Items, last: res.LastEvaluatedKey?.pk };
-}
-
 export async function unrelatedFlag(flag) {
   const res = await client.send(query);
   return { items: res.Items, cursor: flag ? encode(res.LastEvaluatedKey) : undefined };
@@ -136,4 +131,58 @@ export async function positionalWithoutKey(buildPage) {
 export async function positionalBoolean(buildPage) {
   const res = await client.send(query);
   return buildPage(res.Items, Boolean(res.LastEvaluatedKey));
+}
+
+export async function flagOrNull(flag) {
+  const res = await client.send(query);
+  return { items: res.Items, cursor: flag ? encode(res.LastEvaluatedKey) : null };
+}
+
+export async function onlySaysMore() {
+  const res = await client.send(query);
+  return { items: res.Items, cursor: res.LastEvaluatedKey ? "more" : null };
+}
+
+export async function andTrue() {
+  const res = await client.send(query);
+  return { items: res.Items, more: res.LastEvaluatedKey && true };
+}
+
+export async function constOnlyLogged() {
+  const res = await client.send(query);
+  const next = encode(res.LastEvaluatedKey);
+  console.log(next);
+  return { items: res.Items };
+}
+
+export async function earlyReturnWithoutKey() {
+  const res = await client.send(query);
+  if (res.Count === 0) {
+    return { items: res.Items };
+  }
+  return { items: res.Items, next: res.LastEvaluatedKey };
+}
+
+export async function overwrittenBySpread() {
+  const res = await client.send(query);
+  return { items: res.Items, next: res.LastEvaluatedKey, ...{ next: null } };
+}
+
+export async function nestedOverwrittenBySpread() {
+  const res = await client.send(query);
+  return { items: res.Items, page: { next: res.LastEvaluatedKey, ...{ next: null } } };
+}
+
+export async function pageCursorDeleted() {
+  const res = await client.send(query);
+  const page = { items: res.Items, cursor: res.LastEvaluatedKey };
+  delete page.cursor;
+  return page;
+}
+
+export async function pageCursorOverwritten() {
+  const res = await client.send(query);
+  const page = { items: res.Items, cursor: res.LastEvaluatedKey };
+  page.cursor = undefined;
+  return page;
 }

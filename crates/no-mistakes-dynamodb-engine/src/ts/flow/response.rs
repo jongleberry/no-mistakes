@@ -1,12 +1,9 @@
 use super::super::{control_flow::name, literals::unwrap_ast};
 use crate::flow_index::{subset_mask, Binding, FlowIndex, CURSOR, ITEMS, KEYS};
-use oxc_ast::ast::{
-    AssignmentExpression, AssignmentTarget, Expression, FormalParameters, VariableDeclaration,
-    VariableDeclarationKind,
-};
+use oxc_ast::ast::{AssignmentExpression, AssignmentTarget, Expression, FormalParameters};
 use oxc_ast_visit::Visit;
 
-fn mask(field: &str) -> u8 {
+pub(super) fn mask(field: &str) -> u8 {
     match field {
         "LastEvaluatedKey" => CURSOR,
         _ => subset_mask(field),
@@ -14,31 +11,6 @@ fn mask(field: &str) -> u8 {
 }
 
 impl FlowIndex {
-    pub(super) fn remember_constants(&mut self, decl: &VariableDeclaration<'_>) {
-        if decl.kind != VariableDeclarationKind::Const {
-            return;
-        }
-        for var in &decl.declarations {
-            for id in var.id.get_binding_identifiers() {
-                if matches!(self.binding(id.name.as_str()), Some(Binding::Token(_))) {
-                    self.returnable_cursor_aliases.insert(id.span.start, None);
-                }
-            }
-            let (Some(id), Some(value)) = (var.id.get_binding_identifier(), &var.init) else {
-                continue;
-            };
-            self.remember_carried_key(id, value);
-            let binding = match unwrap_ast(value) {
-                Expression::StringLiteral(key) => {
-                    Binding::PropertyKey(mask(key.value.as_str().unwrap_or_default()))
-                }
-                Expression::NumericLiteral(_) => Binding::NumericConstant,
-                _ => continue,
-            };
-            self.bind_value(id.name.to_string(), Some(binding));
-        }
-    }
-
     fn computed(&self, expr: &Expression<'_>) -> Option<u8> {
         match unwrap_ast(expr) {
             Expression::StringLiteral(key) => Some(mask(key.value.as_str().unwrap_or_default())),
@@ -82,6 +54,9 @@ impl FlowIndex {
     }
 
     pub(super) fn delete_field(&mut self, expr: &Expression<'_>) -> bool {
+        if let Some(member) = unwrap_ast(expr).as_member_expression() {
+            self.forget_carried_alias(member);
+        }
         match unwrap_ast(expr) {
             Expression::StaticMemberExpression(m) => {
                 self.visit_expression(&m.object);
@@ -98,6 +73,9 @@ impl FlowIndex {
     }
 
     pub(super) fn replace_field(&mut self, expr: &AssignmentExpression<'_>) -> bool {
+        if let Some(member) = expr.left.as_member_expression() {
+            self.forget_carried_alias(member);
+        }
         let (object, field, computed) = match &expr.left {
             AssignmentTarget::StaticMemberExpression(m) => {
                 (&m.object, mask(&m.property.name), None)

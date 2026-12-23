@@ -182,3 +182,101 @@ export async function positionalEncoded(buildPage) {
   const res = await client.send(query);
   return buildPage(res.Items, res.LastEvaluatedKey ? encode(res.LastEvaluatedKey) : undefined);
 }
+
+export async function memberOfKey() {
+  const res = await client.send(query);
+  return { items: res.Items, cursor: res.LastEvaluatedKey?.pk };
+}
+
+export async function orAbsentBare() {
+  const res = await client.send(query);
+  return { items: res.Items, cursor: res.LastEvaluatedKey || null };
+}
+
+export async function orEmpty() {
+  const res = await client.send(query);
+  return { items: res.Items, cursor: res.LastEvaluatedKey ?? "" };
+}
+
+export async function pageConst() {
+  const res = await client.send(query);
+  const page = { items: res.Items, cursor: res.LastEvaluatedKey };
+  return page;
+}
+
+export async function coalescedConst() {
+  const res = await client.send(query);
+  const next = res.LastEvaluatedKey ?? null;
+  return { items: res.Items, next };
+}
+
+export async function loopCopiedCursor() {
+  let cursor;
+  const items = [];
+  do {
+    const res = await client.send(
+      new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor }),
+    );
+    items.push(...res.Items);
+    const next = res.LastEvaluatedKey ?? undefined;
+    cursor = next;
+  } while (cursor);
+  return items;
+}
+
+export async function bracedGuard() {
+  const res = await client.send(query);
+  let next;
+  if (res.LastEvaluatedKey) {
+    next = res.LastEvaluatedKey;
+  }
+  return { items: res.Items, next };
+}
+
+export async function bracedEncodedGuard() {
+  const res = await client.send(query);
+  let next;
+  if (res.LastEvaluatedKey) {
+    next = encode(res.LastEvaluatedKey);
+  }
+  return { items: res.Items, next };
+}
+
+export async function conditionalSpread() {
+  const res = await client.send(query);
+  const next = res.LastEvaluatedKey;
+  return { items: res.Items, ...(next && { next }) };
+}
+
+export async function tuple() {
+  const res = await client.send(query);
+  return [res.Items, res.LastEvaluatedKey];
+}
+
+export async function nested() {
+  const res = await client.send(query);
+  return { items: res.Items, page: { next: res.LastEvaluatedKey } };
+}
+
+export async function wholeConditional() {
+  const res = await client.send(query);
+  return res.LastEvaluatedKey
+    ? { items: res.Items, next: encode(res.LastEvaluatedKey) }
+    : { items: res.Items };
+}
+
+export async function constructedPage(Page) {
+  const res = await client.send(query);
+  return new Page(res.Items, res.LastEvaluatedKey);
+}
+
+export async function moreAndNext() {
+  const res = await client.send(query);
+  return { items: res.Items, hasMore: !!res.LastEvaluatedKey, next: encode(res.LastEvaluatedKey) };
+}
+
+export async function twoResponses() {
+  const first = await client.send(query);
+  const second = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :two" }));
+  return { items: first.Items, more: second.Items, next: encode([first.LastEvaluatedKey, second.LastEvaluatedKey]) };
+}

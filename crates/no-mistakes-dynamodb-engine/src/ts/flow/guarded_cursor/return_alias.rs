@@ -42,7 +42,14 @@ impl FlowIndex {
         {
             return None;
         }
-        let Statement::ExpressionStatement(assignment) = &branch.consequent else {
+        let consequent = match &branch.consequent {
+            Statement::BlockStatement(block) => match block.body.as_slice() {
+                [only] => only,
+                _ => return None,
+            },
+            other => other,
+        };
+        let Statement::ExpressionStatement(assignment) = consequent else {
             return None;
         };
         let Expression::AssignmentExpression(assignment) = unwrap_ast(&assignment.expression)
@@ -52,7 +59,6 @@ impl FlowIndex {
         let response = cursor_receiver(&branch.test)?;
         if !assignment.operator.is_assign()
             || assignment.left.get_identifier_name()? != alias.name.as_str()
-            || cursor_receiver(&assignment.right)? != response
         {
             return None;
         }
@@ -83,6 +89,11 @@ impl FlowIndex {
         let Binding::Call(call) = self.binding(response)? else {
             return None;
         };
+        // The assigned value may encode the key, but must carry this one.
+        let keys = self.carried(&assignment.right);
+        if keys.is_empty() || keys.iter().any(|key| key.call != call) {
+            return None;
+        }
         let cursor = self.ts_response_field(call, "LastEvaluatedKey")?;
         self.bind_value(alias.name.to_string(), Some(cursor));
         self.returnable_cursor_aliases

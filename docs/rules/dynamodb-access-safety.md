@@ -141,16 +141,21 @@ On TypeScript reads, inspecting or logging a continuation key still leaves
 the items unpaginated. A returned continuation key or a cursor carried into
 the next request provides evidence that the result can be continued.
 
-API code usually encodes the key before returning it, so a returned value
-computed from the key counts too. For example,
+API code rarely returns the key as it is, so the key counts as returned when
+the returned value is built from it: encoded, inside an object or array, or
+passed to the function whose result is returned. The value must hold the key
+whenever there is one, so a condition on the key itself is fine and a condition
+on anything else is not. For example,
 `cursor: res.LastEvaluatedKey ? encode(res.LastEvaluatedKey) : undefined`
-lets the caller continue. `more: Boolean(res.LastEvaluatedKey)` does not: the
-caller learns that there is more but cannot ask for it, so the finding stays.
+lets the caller continue. `Boolean(key)`, `!!key` and comparisons only say that
+there is more, so the finding stays.
 
 A returned call or `new` that receives the key counts too, such as
 `return Response.json({ items: res.Items, cursor: res.LastEvaluatedKey })`.
 The check does not read what the called function does with the key, so one that
-discards it is not reported.
+discards it is not reported. It also does not look inside a function that
+receives the whole response, such as `cursorOf(res)`, or follow the key through
+`{ ...res, Items: mapped }`; both are reported.
 
 A recognized command alone cannot establish a DynamoDB operation. For example,
 `logger.send(new ScanCommand(input))` produces an unresolved diagnostic, while

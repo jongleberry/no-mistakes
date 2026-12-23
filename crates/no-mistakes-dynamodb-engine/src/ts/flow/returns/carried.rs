@@ -1,56 +1,37 @@
-//! Which continuation key a value hands to whoever receives it.
+//! Which continuation keys a value hands to whoever receives it.
 
-use super::super::super::literals::unwrap_ast;
+use super::super::super::literals::{prop_key_name, unwrap_ast};
 use super::cursor::ReturnCursor;
 use crate::flow_index::FlowIndex;
 use oxc_ast::ast::{
-    Argument, ArrayExpressionElement, BindingIdentifier, ChainElement, ConditionalExpression,
-    Expression, LogicalExpression, ObjectExpression, ObjectPropertyKind,
+    Argument, ArrayExpressionElement, ChainElement, ConditionalExpression, Expression,
+    LogicalExpression, ObjectExpression, ObjectPropertyKind,
 };
 use oxc_syntax::operator::{BinaryOperator, LogicalOperator};
 
-fn intact_first(keys: impl Iterator<Item = ReturnCursor>) -> Option<ReturnCursor> {
-    keys.min_by_key(|key| key.possibly_stripped)
+// The last writer of each property name, so a later one replaces its keys.
+type Entries = Vec<(Option<String>, Vec<ReturnCursor>)>;
+
+// A property that cannot be named may replace any earlier one.
+fn may_overwrite(entries: &mut Entries) {
+    for key in entries.iter_mut().flat_map(|(_, keys)| keys) {
+        key.possibly_stripped = true;
+    }
 }
 
 impl FlowIndex {
-    pub(super) fn capture_return_cursor(&self, value: &Expression<'_>) -> Option<ReturnCursor> {
-        self.carried(value, false)
-    }
-
-    /// Keep a `const` whose value was computed from the key: returning it
-    /// later returns the key, even if the response has changed since.
-    pub(in crate::ts::flow) fn remember_carried_key(
-        &mut self,
-        id: &BindingIdentifier<'_>,
-        value: &Expression<'_>,
-    ) {
-        let position = id.span.start;
-        if self.returnable_cursor_aliases.contains_key(&position) {
-            return;
-        }
-        if let Some(key) = self.capture_return_cursor(value) {
-            if !key.possibly_stripped {
-                self.returnable_cursor_aliases
-                    .insert(position, Some(key.call));
-            }
-        }
-    }
-
-    // `input` marks a value that a call receives. Only there does a container
-    // hand the key on: a returned object is judged property by property.
-    fn carried(&self, value: &Expression<'_>, input: bool) -> Option<ReturnCursor> {
+    pub(in crate::ts::flow) fn carried(&self, value: &Expression<'_>) -> Vec<ReturnCursor> {
         if self.key_call(value).is_some() {
-            return self.bare_key(value);
+            return self.bare_key(value).into_iter().collect();
         }
         match unwrap_ast(value) {
-            Expression::TSTypeAssertion(assertion) => self.carried(&assertion.expression, input),
-            Expression::AwaitExpression(wait) => self.carried(&wait.argument, input),
-            Expression::LogicalExpression(expr) => self.carried_logical(expr, input),
-            Expression::ConditionalExpression(expr) => self.carried_conditional(expr, input),
-            Expression::TemplateLiteral(template) => self.carried_inputs(&template.expressions),
+            Expression::TSTypeAssertion(assertion) => self.carried(&assertion.expression),
+            Expression::AwaitExpression(wait) => self.carried(&wait.argument),
+            Expression::LogicalExpression(expr) => self.carried_logical(expr),
+            Expression::ConditionalExpression(expr) => self.carried_conditional(expr),
+            Expression::TemplateLiteral(template) => self.carried_all(&template.expressions),
             Expression::BinaryExpression(expr) if expr.operator == BinaryOperator::Addition => {
-                self.carried_inputs([&expr.left, &expr.right])
+                self.carried_all([&expr.left, &expr.right])
             }
             Expression::CallExpression(call) => self.carried_call(&call.callee, &call.arguments),
             Expression::NewExpression(new) => self.carried_call(&new.callee, &new.arguments),
@@ -58,90 +39,112 @@ impl FlowIndex {
                 ChainElement::CallExpression(call) => {
                     self.carried_call(&call.callee, &call.arguments)
                 }
-                _ => None,
+                other => other
+                    .as_member_expression()
+                    .map_or_else(Vec::new, |member| self.key_member(member)),
             },
-            Expression::ObjectExpression(object) if input => self.carried_object(object),
-            Expression::ArrayExpression(array) if input => {
-                intact_first(array.elements.iter().filter_map(|element| match element {
-                    ArrayExpressionElement::SpreadElement(spread) => {
-                        self.carried(&spread.argument, true)
-                    }
-                    other => self.carried(other.as_expression()?, true),
-                }))
+            Expression::ObjectExpression(object) => {
+                let mut entries = Entries::new();
+                self.object_entries(object, &mut entries);
+                entries.into_iter().flat_map(|(_, keys)| keys).collect()
             }
-            _ => None,
+            Expression::ArrayExpression(array) => array
+                .elements
+                .iter()
+                .flat_map(|element| match element {
+                    ArrayExpressionElement::SpreadElement(spread) => self.carried(&spread.argument),
+                    other => other
+                        .as_expression()
+                        .map_or_else(Vec::new, |item| self.carried(item)),
+                })
+                .collect(),
+            other => other
+                .as_member_expression()
+                .map_or_else(Vec::new, |member| self.key_member(member)),
         }
     }
 
-    fn carried_inputs<'e, 'a: 'e>(
+    fn carried_all<'e, 'a: 'e>(
         &self,
-        inputs: impl IntoIterator<Item = &'e Expression<'a>>,
-    ) -> Option<ReturnCursor> {
-        intact_first(
-            inputs
-                .into_iter()
-                .filter_map(|input| self.carried(input, true)),
-        )
+        parts: impl IntoIterator<Item = &'e Expression<'a>>,
+    ) -> Vec<ReturnCursor> {
+        parts
+            .into_iter()
+            .flat_map(|part| self.carried(part))
+            .collect()
     }
 
-    fn carried_object(&self, object: &ObjectExpression<'_>) -> Option<ReturnCursor> {
-        self.carried_inputs(object.properties.iter().filter_map(|entry| match entry {
-            ObjectPropertyKind::ObjectProperty(prop) => Some(&prop.value),
-            ObjectPropertyKind::SpreadProperty(spread) => Some(&spread.argument),
-            ObjectPropertyKind::MethodProperty(_) => None,
-        }))
+    fn object_entries(&self, object: &ObjectExpression<'_>, entries: &mut Entries) {
+        for entry in &object.properties {
+            let (key, value) = match entry {
+                ObjectPropertyKind::SpreadProperty(spread) => {
+                    if let Expression::ObjectExpression(source) = unwrap_ast(&spread.argument) {
+                        self.object_entries(source, entries);
+                        continue;
+                    }
+                    (None, Some(&spread.argument))
+                }
+                ObjectPropertyKind::ObjectProperty(prop) => {
+                    (prop_key_name(&prop.key), Some(&prop.value))
+                }
+                ObjectPropertyKind::MethodProperty(method) => (prop_key_name(&method.key), None),
+            };
+            match &key {
+                Some(name) => entries.retain(|(other, _)| other.as_ref() != Some(name)),
+                None => may_overwrite(entries),
+            }
+            if let Some(value) = value {
+                entries.push((key, self.carried(value)));
+            }
+        }
     }
 
     // A call hands on what it receives. A function that only closes over the
     // key is not an argument that carries it.
-    fn carried_call(
-        &self,
-        callee: &Expression<'_>,
-        arguments: &[Argument<'_>],
-    ) -> Option<ReturnCursor> {
+    fn carried_call(&self, callee: &Expression<'_>, args: &[Argument<'_>]) -> Vec<ReturnCursor> {
         let callee = unwrap_ast(callee);
         if self.timers.global(callee, "Boolean") {
-            return None;
+            return Vec::new();
         }
         let receiver = callee.as_member_expression().map(|member| member.object());
-        let arguments = arguments.iter().filter_map(|argument| match argument {
+        let args = args.iter().filter_map(|argument| match argument {
             Argument::SpreadElement(spread) => Some(&spread.argument),
             other => other.as_expression(),
         });
-        self.carried_inputs(receiver.into_iter().chain(arguments))
+        self.carried_all(receiver.into_iter().chain(args))
     }
 
-    fn carried_logical(&self, expr: &LogicalExpression<'_>, input: bool) -> Option<ReturnCursor> {
-        if expr.operator == LogicalOperator::And {
-            let key = self.carried(&expr.right, input)?;
-            return (self.presence_test(&expr.left) == Some((key.call, true))).then_some(key);
+    fn carried_logical(&self, expr: &LogicalExpression<'_>) -> Vec<ReturnCursor> {
+        // `||` and `??` keep a present key, whatever replaces a missing one.
+        if expr.operator != LogicalOperator::And {
+            return self.carried(&expr.left);
         }
-        // An absence literal can replace a missing key without changing a
-        // key that was present.
-        self.absence_literal(&expr.right)
-            .then(|| self.carried(&expr.left, input))
-            .flatten()
+        let tested = self.presence_test(&expr.left);
+        let mut keys = self.carried(&expr.right);
+        keys.retain(|key| tested == Some((key.call, true)));
+        keys
     }
 
-    fn carried_conditional(
-        &self,
-        expr: &ConditionalExpression<'_>,
-        input: bool,
-    ) -> Option<ReturnCursor> {
-        let then = self.carried(&expr.consequent, input);
-        let other = self.carried(&expr.alternate, input);
-        match (then, other) {
-            (Some(then), Some(other)) => (then.call == other.call).then_some(ReturnCursor {
-                call: then.call,
-                possibly_stripped: then.possibly_stripped || other.possibly_stripped,
-            }),
-            (Some(key), None) => (self.absence_literal(&expr.alternate)
-                && self.presence_test(&expr.test) == Some((key.call, true)))
-            .then_some(key),
-            (None, Some(key)) => (self.absence_literal(&expr.consequent)
-                && self.presence_test(&expr.test) == Some((key.call, false)))
-            .then_some(key),
-            (None, None) => None,
+    // A key must be there whenever its response has one: in both arms, or in
+    // the arm that a test of that same key picks when it is present.
+    fn carried_conditional(&self, expr: &ConditionalExpression<'_>) -> Vec<ReturnCursor> {
+        let then = self.carried(&expr.consequent);
+        let other = self.carried(&expr.alternate);
+        let tested = self.presence_test(&expr.test);
+        let mut keys = Vec::new();
+        for key in &then {
+            if let Some(twin) = other.iter().find(|twin| twin.call == key.call) {
+                keys.push(ReturnCursor {
+                    call: key.call,
+                    possibly_stripped: key.possibly_stripped || twin.possibly_stripped,
+                });
+            } else if tested == Some((key.call, true)) {
+                keys.push(*key);
+            }
         }
+        keys.extend(other.into_iter().filter(|key| {
+            tested == Some((key.call, false)) && then.iter().all(|twin| twin.call != key.call)
+        }));
+        keys
     }
 }

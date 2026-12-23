@@ -3,7 +3,7 @@
 use super::super::super::{control_flow::name, literals::unwrap_ast};
 use super::cursor::ReturnCursor;
 use crate::flow_index::{Binding, FlowIndex, CURSOR};
-use oxc_ast::ast::Expression;
+use oxc_ast::ast::{Expression, MemberExpression};
 use oxc_syntax::operator::{BinaryOperator, UnaryOperator};
 
 fn key_object<'s, 'a>(expr: &'s Expression<'a>) -> Option<&'s Expression<'a>> {
@@ -71,6 +71,23 @@ impl FlowIndex {
                 .any(|scope| scope.get(id.name.as_str()) == Some(&(position as usize)))
                 .then_some((call, true)),
         }
+    }
+
+    // A field of the key itself, such as `key?.id`. A field of a value that
+    // was only computed from the key is something else.
+    pub(super) fn key_member(&self, member: &MemberExpression<'_>) -> Vec<ReturnCursor> {
+        let object = member.object();
+        let is_key = key_object(object).is_some()
+            || matches!(unwrap_ast(object), Expression::Identifier(id)
+            if self.timers.declaration(id).is_some_and(|position| {
+                self.returnable_cursor_aliases.get(&position) == Some(&None)
+            }));
+        if is_key && self.key_call(object).is_some() {
+            return self.bare_key(object).into_iter().collect();
+        }
+        unwrap_ast(object)
+            .as_member_expression()
+            .map_or_else(Vec::new, |member| self.key_member(member))
     }
 
     pub(super) fn bare_key(&self, expr: &Expression<'_>) -> Option<ReturnCursor> {

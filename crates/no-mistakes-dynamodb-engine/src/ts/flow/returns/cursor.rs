@@ -5,9 +5,9 @@ use oxc_syntax::operator::LogicalOperator;
 use rustc_hash::FxHashSet;
 
 #[derive(Clone, Copy)]
-pub(super) struct ReturnCursor {
-    pub(super) call: usize,
-    pub(super) possibly_stripped: bool,
+pub(in crate::ts::flow) struct ReturnCursor {
+    pub(in crate::ts::flow) call: usize,
+    pub(in crate::ts::flow) possibly_stripped: bool,
 }
 
 impl FlowIndex {
@@ -70,10 +70,12 @@ impl FlowIndex {
         properties: impl Iterator<Item = &'a ReturnProperty>,
     ) {
         let (intact, uncertain): (Vec<_>, Vec<_>) = properties
-            .filter_map(|property| {
-                let mut cursor = property.cursor?;
-                cursor.possibly_stripped |= property.uncertain;
-                Some(cursor)
+            .flat_map(|property| {
+                property.cursors.iter().map(move |cursor| {
+                    let mut cursor = *cursor;
+                    cursor.possibly_stripped |= property.uncertain;
+                    cursor
+                })
             })
             .partition(|cursor| !cursor.possibly_stripped);
         for cursor in intact {

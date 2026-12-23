@@ -31,3 +31,10 @@ export async function viaPageEvent(page) {
   const other = await page.context().waitForEvent('page');
   await other.goto('/room?x=1');
 }
+
+export async function eventByName(page, name, first) {
+  if (first) {
+    return page.waitForEvent(name);
+  }
+  return page.waitForEvent(name);
+}

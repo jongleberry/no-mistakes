@@ -1885,6 +1885,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/hidden.spec.ts",
+          "message": "test on line 35: could not resolve a consistent return value from the helper at the statement on line 36, in the call to `eventByName`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/hidden.spec.ts",
+          "message": "test on line 35: could not resolve the Playwright event name at the statement on line 36, in the call to `eventByName`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/hidden.spec.ts",
           "message": "test on line 4: the helper has a statement the check cannot follow at the statement on line 5, in the call to `spread`"
         },
         {
@@ -3790,6 +3800,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/hidden.spec.ts",
           "message": "test on line 31: the helper takes a page, frame, or locator the check does not track at the statement on line 32, in the call to `viaPageEvent`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/hidden.spec.ts",
+          "message": "test on line 35: could not resolve the Playwright event name at the statement on line 36, in the call to `eventByName`"
         },
         {
           "consumer": "playwright-test-flow",

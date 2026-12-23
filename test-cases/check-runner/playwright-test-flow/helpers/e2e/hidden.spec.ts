@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { spread, thrown, loopDefault, plainThrow, viaOpener, viaContextPages, viaPageEvent } from '../helpers/hidden';
+import { spread, thrown, loopDefault, plainThrow, viaOpener, viaContextPages, viaPageEvent, eventByName } from '../helpers/hidden';
 
 test('arguments', async ({ page, context }) => {
   await spread(page);
@@ -30,4 +30,9 @@ test('context pages', async ({ page, context }) => {
 
 test('page from a context event', async ({ page, context }) => {
   await viaPageEvent(page);
+});
+
+test('unresolved event returned from a branch', async ({ page }) => {
+  const opened = await eventByName(page, process.env.EVENT, process.env.FIRST);
+  await opened.goto('/a?x=1');
 });

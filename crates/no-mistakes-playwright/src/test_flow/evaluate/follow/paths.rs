@@ -66,6 +66,11 @@ impl<'a> Frame<'a> {
                     if container_fixture(&value) {
                         return Err("could not establish which value the helper returns");
                     }
+                    // The branches' values are dropped, so an unresolved event
+                    // would no longer be reported where the caller uses it.
+                    if matches!(value, Runtime::UnknownEvent) {
+                        return Err("could not resolve the Playwright event name");
+                    }
                 }
                 Statement::ReturnVoid => {}
                 Statement::If {

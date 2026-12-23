@@ -1,6 +1,9 @@
 use super::check_json_case::case;
 use super::check_json_snapshot::assert_saved_fixture;
 
+#[path = "cli_rrb_snapshot_playwright/registrars.rs"]
+mod registrars;
+
 type Case = (&'static str, std::path::PathBuf, std::path::PathBuf);
 
 fn c(label: &'static str, dir: &str, config: &str) -> Case {
@@ -103,6 +106,26 @@ fn playwright_test_flow_json_matches_snapshot() {
     super::check_json_snapshot::assert_saved_fixture_checked(
         "playwright_test_flow",
         &[
+            c(
+                "helpers_issue",
+                "playwright-test-flow/helpers",
+                ".no-mistakes-issue.yml",
+            ),
+            c(
+                "helpers",
+                "playwright-test-flow/helpers",
+                ".no-mistakes.yml",
+            ),
+            c(
+                "helpers_default",
+                "playwright-test-flow/helpers",
+                ".no-mistakes-default.yml",
+            ),
+            c(
+                "helpers_scoped",
+                "playwright-test-flow/helpers",
+                ".no-mistakes-scoped.yml",
+            ),
             c(
                 "selection",
                 "playwright-selection/fixture",

@@ -23,6 +23,8 @@ complete catalog falls back to no-catalog mode. When both the catalog and
 selected SQL describe a table, the complete catalog wins for table/column facts
 and seeds baseline triggers ahead of positioned SQL trigger and inline table
 events.
+Without any `schemaCatalogPath`, table, constraint and trigger facts come from
+the `postgresCatalog.sqlInclude` (or project) migrations.
 `sqlInclude` defaults to `**/*.sql`. `scanEmbedded` defaults to `true`.
 `checkConvergence`, `checkVolatility`, `checkArbiter`, `checkTriggers`, and
 `checkGenerated` default to `true`. `replaySafeTriggerFunctions` defaults to

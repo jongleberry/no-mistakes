@@ -1,0 +1,262 @@
+---
+source: crates/no-mistakes/tests/cli_task_input_globs.rs
+expression: "selections(\"nx-task-input-globs\")"
+---
+apps/web/README.md
+  bare-token
+  builtin-default
+  named-not-list
+  negated-only
+  undefined-named
+  unnamed-excluded-only
+  unprefixed
+apps/web/package.json
+  bare-token
+  builtin-default
+  json-object
+  named-not-list
+  negated-only
+  undefined-named
+  unnamed-excluded-only
+  unprefixed
+apps/web/docs/guide.md
+  bare-token
+  builtin-default
+  cross-project-object
+  named-not-list
+  negated-only
+  undefined-named
+  unnamed-excluded-only
+  unprefixed
+  unreadable
+apps/web/src/a.ts
+  at-group
+  at-group-dir-negated
+  bang-only
+  bare-token
+  blank
+  brace-empty
+  braces
+  builtin-default
+  class
+  cross-project
+  dot-segment
+  dot-segment-negated
+  extglob
+  extglob-negated
+  fileset-object
+  globstar
+  globstar-prefix
+  input-object
+  invalid
+  named-not-list
+  negated
+  negated-dir
+  negated-first
+  negated-trailing-slash
+  number-entry
+  padded
+  padded-exclusion
+  posix-class
+  question
+  runtime-object
+  star
+  star-group
+  undefined-named
+  unnamed-excluded-only
+  unprefixed
+  unprefixed-negated
+  unreadable
+  unreadable-negated
+  workspace-scope
+apps/web/src/a.spec.ts
+  at-group-dir-negated
+  bare-token
+  brace-empty
+  builtin-default
+  dot-segment-negated
+  extglob
+  globstar
+  globstar-prefix
+  invalid
+  named-not-list
+  negated-dir
+  negated-trailing-slash
+  padded-exclusion
+  posix-class
+  star
+  star-group
+  undefined-named
+  unnamed-excluded-only
+  unprefixed
+  unprefixed-negated
+  unreadable
+  unreadable-negated
+  workspace-scope
+apps/web/src/.hidden.ts
+  at-group-dir-negated
+  bare-token
+  builtin-default
+  dot-segment-negated
+  dotfile
+  extglob
+  extglob-negated
+  globstar
+  globstar-prefix
+  invalid
+  named-not-list
+  negated
+  negated-dir
+  negated-first
+  negated-trailing-slash
+  padded-exclusion
+  posix-class
+  star
+  star-group
+  undefined-named
+  unnamed-excluded-only
+  unprefixed
+  unprefixed-negated
+  unreadable
+  unreadable-negated
+  workspace-scope
+apps/web/src/one/b.ts
+  at-group-dir-negated
+  bare-dir
+  bare-token
+  braces
+  builtin-default
+  dot-segment-negated
+  extglob-negated
+  globstar
+  globstar-prefix
+  group
+  invalid
+  named-not-list
+  negated
+  negated-first
+  negated-star
+  padded-exclusion
+  posix-class
+  star-group
+  trailing-slash
+  undefined-named
+  unnamed-excluded-only
+  unprefixed
+  unprefixed-negated
+  unreadable
+  unreadable-negated
+  workspace-scope
+apps/web/src/one/two/c.ts
+  at-group-dir-negated
+  bare-dir
+  bare-token
+  builtin-default
+  dot-segment-negated
+  extglob-negated
+  globstar
+  globstar-prefix
+  group
+  invalid
+  named-not-list
+  negated
+  negated-first
+  negated-star
+  padded-exclusion
+  posix-class
+  star-group
+  trailing-slash
+  undefined-named
+  unnamed-excluded-only
+  unprefixed
+  unprefixed-negated
+  unreadable
+  unreadable-negated
+  workspace-scope
+apps/web/src/(one)/d.ts
+  at-group-dir-negated
+  bare-token
+  builtin-default
+  dot-segment-negated
+  escaped-dir
+  extglob-negated
+  globstar
+  globstar-prefix
+  group
+  invalid
+  named-not-list
+  negated
+  negated-dir
+  negated-first
+  negated-star
+  negated-trailing-slash
+  padded-exclusion
+  posix-class
+  star-group
+  undefined-named
+  unnamed-excluded-only
+  unprefixed
+  unprefixed-negated
+  unreadable
+  unreadable-negated
+  workspace-scope
+apps/[id]/page.ts
+  bracket-root
+  named-not-list
+  undefined-named
+  unnamed-excluded-only
+  unprefixed
+shared/env/root.env
+  named-not-list
+  project-name-unnamed
+  undefined-named
+  unnamed-excluded
+  unnamed-excluded-only
+  unprefixed
+  workspace
+  workspace-negated-only
+  workspace-scope
+shared/env/nested/deep.env
+  named-not-list
+  project-name-unnamed
+  undefined-named
+  unnamed-excluded
+  unnamed-excluded-only
+  unprefixed
+  workspace
+  workspace-negated-only
+  workspace-scope
+shared/web/conf.json
+  named-not-list
+  project-name
+  project-name-unnamed
+  undefined-named
+  unnamed-excluded
+  unnamed-excluded-only
+  unprefixed
+  workspace-negated-only
+warnings
+  Nx hashes only some fields of `{projectRoot}/package.json` in `apps/web/project.json`; selecting on any change to it
+  Nx input `!src/a.ts` in `apps/web/project.json` is not a named input and does not start with `{projectRoot}/` or `{workspaceRoot}/`; ignoring the exclusion
+  Nx input `!{projectRoot}/src/../src/a.ts` in `apps/web/project.json` has a `.` or `..` segment; ignoring the exclusion
+  Nx input `!{workspaceRoot}/shared/{projectName}/**` in `apps/unnamed/project.json` names `{projectName}` in a project without a `name`; ignoring the exclusion
+  Nx input `broken` in `apps/web/project.json` is not a named input and does not start with `{projectRoot}/` or `{workspaceRoot}/`; selecting every file
+  Nx input `production` in `apps/web/project.json` is not a named input and does not start with `{projectRoot}/` or `{workspaceRoot}/`; selecting every file
+  Nx input `src/*.ts` in `apps/web/project.json` is not a named input and does not start with `{projectRoot}/` or `{workspaceRoot}/`; selecting every file
+  Nx input `{projectRoot}/../web/src/a.ts` in `apps/web/project.json` has a `.` or `..` segment; resolving it
+  Nx input `{workspaceRoot}/shared/{projectName}/**` in `apps/unnamed/project.json` names `{projectName}` in a project without a `name`; matching any name
+  cannot evaluate task input glob `docs/{1..3}.md`: a brace range is not supported; selecting everything under `apps/web/docs`
+  cannot evaluate task input glob `src/!(a).ts`: a negated `!(...)` group is not supported; ignoring the exclusion
+  cannot evaluate task input glob `src/!(a).ts`: a negated `!(...)` group is not supported; selecting everything under `apps/web/src`
+  cannot evaluate task input glob `src/*(a).ts`: a `*(...)` group is not supported; selecting everything under `apps/web/src`
+  cannot evaluate task input glob `src/[[:alpha:]].ts`: a POSIX character class is not supported; selecting everything under `apps/web/src`
+  cannot evaluate task input glob `src/[a.ts`: error parsing glob 'apps/web/src/[a.ts': unclosed character class; missing ']'; selecting everything under `apps/web/src`
+  expected array for `namedInputs.broken` in `apps/web/project.json`
+  ignoring blank task input pattern `!`
+  ignoring blank task input pattern ``
+  ignoring the exclusion with surrounding whitespace `!{projectRoot}/src/a.ts `
+  ignoring the whitespace around task input pattern ` {projectRoot}/src/a.ts `
+  unsupported Nx input entry `42` in `apps/web/project.json`
+  unsupported Nx input object (fileset, dependencies) in `apps/web/project.json`
+  unsupported Nx input object (runtime) in `apps/web/project.json`
+  unsupported cross-project Nx input `^default` in `apps/web/project.json`

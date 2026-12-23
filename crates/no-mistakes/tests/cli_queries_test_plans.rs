@@ -44,6 +44,8 @@ mod cli_test_plan_selector_grouping;
 mod cli_test_plan_swift_native_fallback;
 #[path = "cli_test_plan_swift_native_source.rs"]
 mod cli_test_plan_swift_native_source;
+#[path = "cli_task_input_globs.rs"]
+mod cli_task_input_globs;
 #[path = "cli_test_plan_task_inputs.rs"]
 mod cli_test_plan_task_inputs;
 #[path = "cli_test_plan_targeted_triggers.rs"]

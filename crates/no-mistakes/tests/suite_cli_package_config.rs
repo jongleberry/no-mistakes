@@ -6,6 +6,8 @@ mod check_json_snapshot;
 // `cli_rrb_snapshot_` here without compiling `suite_cli_rules`.
 #[path = "common/check_json_case.rs"]
 mod check_json_case;
+#[path = "common/saved_fixture.rs"]
+mod saved_fixture;
 
 #[path = "cli_pkgcfg_snapshot_config_path_references.rs"]
 mod cli_pkgcfg_snapshot_config_path_references;

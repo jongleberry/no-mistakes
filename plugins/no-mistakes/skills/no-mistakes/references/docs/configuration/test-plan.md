@@ -278,6 +278,9 @@ testPlan:
         targets: [api]
 ```
 
+Globs match as each tool matches them; see
+[How task input globs match](checks.md#how-task-input-globs-match).
+
 When `taskInputs` is omitted, no Turbo or Nx files are read. Missing or
 malformed config files, missing tasks/targets, cyclic `namedInputs`, and
 unsupported input entries emit `task-input-unanalyzable` warnings in the plan

@@ -16,6 +16,7 @@ fn findings(file: &SqlStatementFileFacts) -> Vec<(usize, String)> {
             check_triggers: true,
             check_generated: true,
             trigger_writes: &[],
+            replays: None,
         },
     )
 }

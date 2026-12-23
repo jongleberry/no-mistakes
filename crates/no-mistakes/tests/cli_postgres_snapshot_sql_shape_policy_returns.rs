@@ -389,3 +389,13 @@ fn postgres_sql_shape_policy_returns_check_json_snapshot() {
     });
     assert_saved_fixture("postgres_sql_shape_policy_returns", &cases);
 }
+
+#[test]
+fn postgres_sql_shape_policy_returned_markup_check_json_snapshot() {
+    let root = rules_path("postgres-sql-shape-policy", "fixture", "returned-markup");
+    let config = root.join(".no-mistakes.yml");
+    assert_saved_fixture(
+        "postgres_sql_shape_policy_returned_markup",
+        &[("returned_markup", root, config)],
+    );
+}

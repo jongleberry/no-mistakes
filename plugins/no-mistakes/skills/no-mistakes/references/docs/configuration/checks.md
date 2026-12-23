@@ -70,15 +70,86 @@ checks:
             projectRoot: apps/api         # optional: defaults to project.json root or parent dir
 ```
 
+#### How task input globs match
+
+Both tools: `*` and `?` stay within one path segment, `**` crosses segments
+(`**/x` also matches `x` at the base), `{a,b}` and `[ab]` work, dotfiles match
+like other files, `!` exclusions apply whatever their order, and an input with
+no wildcard names a file or a directory with everything under it.
+
+Turbo globs are read with `wax`, the parser Turbo uses, relative to
+`projectRoot`:
+
+- Without `$TURBO_DEFAULT$`, an exclusion also excludes everything under what it
+  matches (`!src/*` drops all of `src/`), and `**.ts` is read as `**/*.ts`.
+- With `$TURBO_DEFAULT$`, Turbo applies an exclusion as written to the project's
+  files: `!src/*` drops only the files directly in `src/`, and `!src` or `!src/`
+  drops nothing. Write `!src/**`.
+- `package.json`, `turbo.json` and `turbo.jsonc` in the project are always
+  inputs. An exclusion that names them warns.
+- Omitted or empty `inputs` means every file in the project. Exclusions alone
+  select nothing but those package files.
+- `$TURBO_EXTENDS$` with no parent `inputs` to extend is read as
+  `$TURBO_DEFAULT$`.
+- With `packageConfig`, a task without `inputs` inherits the root task's, and
+  `"extends": false` inherits nothing. If the file `extends` anything besides
+  `//` and the task neither sets its own `inputs` nor `"extends": false`, every
+  file is selected: other packages' `turbo.json` files are not read.
+- `{1..3}` is the text `1..3`, and `$`, `<...>` and `(?i)` are wildcards or
+  flags, as in Turbo. These do not warn.
+- Turbo rejects, and these warn: `!(...)`, `*(...)`, `@(...)`, `+(...)`,
+  `[[:alpha:]]`, `{,a}`, unescaped `(`, `)` or `,` (outside braces), a
+  repetition with `:`, and with `$TURBO_DEFAULT$` an exclusion with `**` inside
+  a segment (`!**.ts`).
+
+Nx:
+
+- `{projectRoot}` and `{workspaceRoot}` filesets are matched apart: an exclusion
+  in one does not remove files the other selects.
+- A group of exclusions alone selects every other file in its scope.
+- `{projectName}` is the `name` in `project.json`. Without one, an inclusion
+  matches any name, an exclusion is ignored, and both warn.
+- `default` with no definition is `{projectRoot}/**/*`.
+- `@(a|b)`, `+(a|b)`, `?(a)` and `(a|b)` work, each matching once, as in Nx's
+  default spec-file exclusion. A segment holding one is a pattern, so it never
+  stands for a directory's contents.
+- `!(...)`, `*(...)`, `{1..3}` and `[[:alpha:]]` are valid in Nx but are not
+  evaluated: these warn.
+
+What happens to an entry that cannot be read exactly. Each case warns
+(`task-input-unanalyzable`):
+
+| Entry | Inclusion | Exclusion |
+| --- | --- | --- |
+| A glob the tool rejects or that is not evaluated | Every file under its leading literal directories | Ignored |
+| Turbo: a rejected path without wildcards, such as `(marketing)` or `a,b.ts` | Read as that path (no warning with `$TURBO_DEFAULT$`, where Turbo hashes it) | Ignored |
+| Unknown `$TURBO_*` token, Turbo path starting with `/` | Every file | Ignored |
+| Nx string that is no named input and starts with neither token | Every file | Ignored |
+| Nx `.` or `..` segment | Resolved | Ignored |
+| Turbo input object, or a package config that `extends` another package | Every file | - |
+| `""` or a lone `!` | Skipped. In Turbo task `inputs`, `""` is every package file, as Turbo reads it | Skipped |
+| Surrounding whitespace | Trimmed | Ignored |
+
+To fix a warning, rewrite the entry with `*`, `**`, `{a,b}` or `[ab]` under the
+tool's tokens.
+
+One case is not widened. Nx inputs from dependency projects (`^default`,
+`{ "input": ..., "projects": ... }`, `"dependencies": true`) are dropped with a
+warning, so a change there does not select the check. Add those paths to the
+command's `include`.
+
+#### What is read
+
 Turbo resolves `globalDependencies` and `tasks.<task>.inputs` (including
 `$TURBO_DEFAULT$`, `$TURBO_ROOT$/...`, `$TURBO_EXTENDS$`, and `!` exclusions).
 Nx resolves `namedInputs` (merged from `nx.json` and `project.json`),
 `targetDefaults`, and `project.json` `targets.<target>.inputs` (including
-`{workspaceRoot}`, `{projectRoot}`, `{ "fileset": "..." }`, and `!` exclusions).
+`{workspaceRoot}`, `{projectRoot}`, `{ "fileset": "..." }`, `{ "input": "..." }`,
+`{ "json": "..." }`, and `!` exclusions).
 Missing or malformed config files, missing tasks/targets, cyclic `namedInputs`,
-and unsupported entries (such as unknown `$TURBO_*$` tokens, `^` cross-project
-inputs, or `env`/`runtime` input objects) emit `task-input-unanalyzable`
-warnings instead of being skipped silently.
+and unsupported entries (such as `^` cross-project inputs, or `env`/`runtime`
+input objects, which name no file) emit `task-input-unanalyzable` warnings
+instead of being skipped silently.
 Use `entrypoints` for custom verification shards or non-test runner scripts that
 should run whenever any imported module or tracked resource changes:
 

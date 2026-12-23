@@ -1,5 +1,6 @@
 use super::{expr::carries_fixture, NavCount, NavFrame, NavObject, NavPass, NavValue};
 use crate::schema::ImportRef;
+use crate::test_flow::evaluate::helpers::MAX_DEPTH;
 use crate::test_flow::evaluate::MAX_OBJECT_EXPANSIONS;
 use crate::test_flow::Value;
 use no_mistakes_ts_facts::fx::FxHashMap;
@@ -39,6 +40,10 @@ impl<'a> NavPass<'a, '_, '_> {
                     "could not resolve a member of a container holding a Playwright fixture",
                 );
             }
+            NavValue::Record(record) => (
+                record.get(name).unwrap_or(NavValue::Other),
+                NavCount::Exact(0),
+            ),
             NavValue::UnknownEvent => (NavValue::UnknownEvent, NavCount::Exact(0)),
             NavValue::Page(id) if name == "keyboard" => {
                 (NavValue::Keyboard(id), NavCount::Exact(0))
@@ -101,7 +106,7 @@ impl<'a> NavPass<'a, '_, '_> {
         object: Rc<NavObject<'a>>,
         line: u32,
     ) -> Result<NavFrame<'a>, &'static str> {
-        if frame.depth >= 16 {
+        if frame.depth >= MAX_DEPTH {
             return Err("exceeded the page-object nesting limit");
         }
         if self.object_expansions >= MAX_OBJECT_EXPANSIONS {
@@ -122,6 +127,7 @@ impl<'a> NavPass<'a, '_, '_> {
             object: Some(object),
             call_line: Some(line),
             depth: frame.depth + 1,
+            helper: frame.helper.clone(),
         })
     }
 }

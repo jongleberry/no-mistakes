@@ -1,5 +1,8 @@
 use super::Options;
-use no_mistakes_postgres_engine::{SqlStatementFileFacts, SqlTriggerFact};
+use no_mistakes_postgres_engine::{
+    on_conflict::unchecked_without_tables, SqlSchemaFileFacts, SqlStatementFileFacts,
+    SqlTriggerFact,
+};
 
 pub struct Policy {
     pub(super) scan_embedded: bool,
@@ -32,6 +35,14 @@ impl From<&Options> for Policy {
 impl Policy {
     pub fn scans_embedded(&self) -> bool {
         self.scan_embedded
+    }
+    /// Whether the enabled generated-arbiter check says nothing about an upsert in `file`.
+    pub fn leaves_generated_unchecked(
+        &self,
+        file: &SqlStatementFileFacts,
+        schema: &[SqlSchemaFileFacts],
+    ) -> bool {
+        self.check_generated && unchecked_without_tables(file, schema)
     }
     pub fn checks(&self) -> Vec<String> {
         let mut checks = vec!["replay-guard".to_string()];

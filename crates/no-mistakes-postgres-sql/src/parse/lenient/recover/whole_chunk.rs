@@ -27,18 +27,7 @@ fn atomic_procedure(tokens: &[TokenWithSpan]) -> Option<Statement> {
         .filter(|at| !matches!(tokens[*at].token, Token::Whitespace(_)))
         .take(4)
         .collect();
-    let word = |at: usize, value: &str| {
-        matches!(code.get(at).map(|at| &tokens[*at].token), Some(Token::Word(word))
-            if word.quote_style.is_none() && word.value.eq_ignore_ascii_case(value))
-    };
-    let kind = if word(1, "OR") && word(2, "REPLACE") {
-        3
-    } else {
-        1
-    };
-    if !(word(0, "CREATE") && word(kind, "PROCEDURE")) {
-        return None;
-    }
+    let kind = crate::source::procedure_keyword(tokens, &code)?;
     let mut function = tokens.to_vec();
     function[code[kind]].token = Token::make_keyword("FUNCTION");
     if kind == 3 {
@@ -54,10 +43,7 @@ fn atomic_procedure(tokens: &[TokenWithSpan]) -> Option<Statement> {
         return None;
     };
     // Clauses only a function may carry leave the procedure invalid.
-    let procedural = function.return_type.is_none()
-        && function.behavior.is_none()
-        && function.called_on_null.is_none()
-        && function.parallel.is_none();
+    let procedural = crate::source::procedural_header(&function);
     let Some(CreateFunctionBody::BeginAtomic(body)) = function.function_body else {
         return None;
     };

@@ -1,0 +1,12 @@
+---
+source: crates/no-mistakes/tests/cli_static_call_properties.rs
+expression: "stable.join(\"\\n\")"
+---
+src/cross-assigned.ts:121 Setting key [unresolved-callee]
+src/cross-assigned.ts:122 Setting key [unresolved-callee]
+src/cycles.ts:6 Setting key [unresolved-callee]
+src/cycles.ts:7 Setting key [unresolved-callee]
+src/cycles.ts:14 Setting key [unresolved-callee]
+src/cycles.ts:15 Setting key [unresolved-callee]
+src/cycles.ts:21 Setting key [unresolved-callee]
+src/cycles.ts:22 Setting key [unresolved-callee]

@@ -370,3 +370,39 @@ fn postgres_idempotent_insert_recovered_expression_still_fails() {
         "{report}"
     );
 }
+
+/// A replay that proves no table is reported once for the rule, not skipped.
+#[test]
+fn postgres_idempotent_insert_empty_replay_check_json_snapshot() {
+    let root = super::check_json_snapshot::rules_path("postgres-idempotent-insert", "fixture", "replay-empty");
+    let cases = [
+        "unmatched",
+        "no-create",
+        "dropped",
+        "unreadable",
+        "conditional",
+        "other-schema",
+        "sql-only",
+        "unknown-arbiter",
+        "typescript-only",
+        "project",
+        "created",
+        "selected-table",
+        "no-setting",
+        "saved-catalog",
+        "check-generated-off",
+        "no-upsert-include",
+        "no-upsert-exclude",
+        "project-no-upsert",
+    ]
+    .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
+    let suppressed = super::check_json_snapshot::rules_path(
+        "postgres-idempotent-insert",
+        "fixture",
+        "replay-empty-suppressed",
+    );
+    let config = suppressed.join(".no-mistakes.yml");
+    let mut cases = cases.to_vec();
+    cases.push(("suppressed", suppressed, config));
+    super::check_json_snapshot::assert_saved_fixture("postgres_idempotent_insert_empty_replay", &cases);
+}

@@ -82,8 +82,8 @@ a complete `no-mistakes postgres catalog` snapshot (`coverage: "complete"`,
 never produces a clean result. When `schemaCatalogPath` is inherited from
 `projects.<name>.postgres.schemaCatalogPath` and is not a valid complete
 catalog (for example an ordering-only catalog configured for ordering rules),
-this rule falls back to its no-catalog behavior instead of failing. Without a
-complete catalog, behavior is unchanged.
+this rule runs without catalog facts instead of failing, and replays no
+migrations.
 When both the complete catalog and selected SQL describe a table, the complete
 catalog wins for table and generated-column facts (because historical `CREATE
 TABLE` migrations selected by `sqlInclude` do not reflect later `ALTER TABLE`
@@ -192,6 +192,82 @@ explicit proof failure. This conservative result may include an unrelated assign
 simplify the expression or use a rule suppression when you have verified its
 safety.
 
+## Table facts and named constraints
+
+Without `schemaCatalogPath`, the rule replays the migrations selected by
+`postgresCatalog.sqlInclude` (or the project's `postgres.sqlInclude`). Only new
+tables declared in the rule's `sqlInclude` files are added to them: a column
+such a file adds to a migration table is not applied. An unqualified
+table means `public` unless `postgresCatalog.schema` says otherwise; with a
+schema set, `app.t` and `t` name one table. A temporary table hides every other
+table of its name for later inserts in the same file.
+
+When the facts come from migrations, a query file finds tables and constraints
+declared in any selected file, whatever their paths; with a saved catalog, a
+table must come from the catalog or from a file that sorts earlier.
+A `.sql` file that creates or alters a table that is not
+temporary is a schema script: it sees constraints from itself (above the insert)
+and from files that sort before it, as a migration does. Indexing or altering a
+temporary table does not make a file a schema script. Files sort by directory
+and then version number, so `V2` comes before `V10`. Trigger history, described
+above, still sorts by plain path.
+
+With `unanalyzable: error`, a gap in the replayed migrations is a blocking
+`PostgreSQL schema replay could not verify postgres-idempotent-insert` finding.
+Rewrite the statement as static DDL or supply `schemaCatalogPath`.
+
+A file that the replay itself includes is checked without the replayed facts,
+from the statements of the selected files. Keep query files out of
+`postgresCatalog.sqlInclude`, or they are treated as migrations.
+
+- `generated arbiters were not checked: replaying the migrations ... proves no
+  table`: the rule has `DO UPDATE` upserts, but the replay and the selected files
+  declare no table, so none of them had the generated-arbiter check. It is one
+  finding for the whole rule, on the rule's config entry. Check that
+  `postgresCatalog.sqlInclude` (or the project's `postgres.sqlInclude`) matches
+  the migrations that create the tables, that those `CREATE TABLE` statements
+  are unconditional, and that `postgresCatalog.schema` names their schema.
+  Otherwise set `schemaCatalogPath`. Suppress it with a
+  `# no-mistakes-disable-next-line postgres-idempotent-insert: reason` comment
+  above the rule entry, or set `checkGenerated: false`.
+- `target table t is missing from schema facts`: add the migration that creates
+  `t` to `postgresCatalog.sqlInclude`, or set `postgresCatalog.schema` when the
+  table is not in `public`.
+- `cannot prove source columns of generated arbiter behind constraint c`: the
+  table has generated columns (or unknown columns) and `c` is not a unique,
+  primary key or index-backed constraint the facts name. Declare `c` with an
+  explicit name in the migrations, or name the columns: `ON CONFLICT (a, b)`.
+- `cannot prove source columns of generated arbiter id`: the migrations hold an
+  `ALTER TABLE` form the replay cannot read. Use a saved catalog
+  (`schemaCatalogPath`) or suppress with a reason.
+
+A `CREATE TEMP TABLE` hides the catalog table of the same name for unqualified
+or `pg_temp.` inserts later in the same SQL file, until `DROP TABLE` or
+`DISCARD`. With `ON COMMIT DROP` it needs an open `BEGIN`.
+
+## `DO` blocks and `EXECUTE`
+
+| Form inside a literal `DO` body                        | Result                                   |
+| ------------------------------------------------------ | ---------------------------------------- |
+| `INSERT ...`                                           | checked                                  |
+| `EXECUTE '...'`, `E'...'`, `$q$...$q$`                 | checked, with or without `USING`, `INTO` |
+| `EXECUTE ('...')`, `EXECUTE '...' \|\| '...'`            | reported: statement cannot be analyzed   |
+| `EXECUTE format('INSERT ...', ...)`                    | reported: cannot be proven replay-safe   |
+| `EXECUTE 'INSERT ...' \|\| name`                        | reported: statement cannot be analyzed   |
+| `EXECUTE name` filled by a literal in the same body    | the literal is checked                   |
+| `EXECUTE name` filled at runtime, such as `SELECT INTO` | not analyzed                             |
+
+Runtime concatenation is not analyzed. Rewrite a `format(...)` insert as a
+static statement, with values passed as parameters:
+
+```sql
+-- instead of: EXECUTE format('INSERT INTO items (id) VALUES (%L)', item_id);
+INSERT INTO items (id) VALUES (item_id) ON CONFLICT (id) DO NOTHING;
+```
+
+When the table name really varies, write one static `INSERT` per table, or
+suppress the finding with a reason.
+
 ## Options and defaults
 
 See [options and executor configuration](postgres-idempotent-insert-options.md).
@@ -227,7 +303,7 @@ Use `DO NOTHING`, `WHERE NOT EXISTS`, `SET col = EXCLUDED.col`, or
 For `col subscript ...` findings, address the element with a literal or an
 `EXCLUDED` column (`SET col[EXCLUDED.position] = EXCLUDED.value`) or assign the
 whole column. A `(a, col[1]) = (...)` list is judged column by column; a list
-without a subscript is judged as one value, so write `a = x, b = y` instead.
+without a subscript or a field is judged as one value, so write `a = x, b = y` instead.
 
 ## Analysis
 

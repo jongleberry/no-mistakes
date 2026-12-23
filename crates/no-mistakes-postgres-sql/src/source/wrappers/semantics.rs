@@ -17,6 +17,7 @@ pub(in crate::source) fn finalize(facts: &mut PostgresSqlStatementKind, span: &P
     let wrapper = match facts {
         PostgresSqlStatementKind::Wrapper { wrapper } => wrapper,
         PostgresSqlStatementKind::CreateFunction { function } => &mut function.wrapper,
+        PostgresSqlStatementKind::CreateProcedure { procedure } => &mut procedure.wrapper,
         PostgresSqlStatementKind::Insert { insert } => {
             insert.span = Some(span.clone());
             return;

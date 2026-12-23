@@ -1,0 +1,38 @@
+---
+source: crates/no-mistakes/tests/cli_static_call_properties.rs
+expression: "stable.join(\"\\n\")"
+---
+src/indirect.ts:6 default key [indirect-call]
+src/indirect.ts:7 default key [indirect-call]
+src/indirect.ts:8 default key [indirect-call]
+src/indirect.ts:9 default key [indirect-call]
+src/indirect.ts:10 default key [indirect-call]
+src/indirect.ts:11 default key [indirect-call]
+src/indirect.ts:12 default key [indirect-call]
+src/indirect.ts:13 default key [indirect-call]
+src/indirect.ts:14 Setting key [indirect-call]
+src/module-object.mjs:6 Setting key "module-object-require"
+src/reached.ts:14 Setting key "optional-alias"
+src/reached.ts:15 Setting key "optional-asserted-alias"
+src/reached.ts:16 Setting key "comma-alias"
+src/reached.ts:17 Setting key "assignment-alias"
+src/reached.ts:18 Setting key "optional-asserted"
+src/reached.ts:19 Setting key "rest-require"
+src/reached.ts:20 Setting key [unresolved-callee]
+src/reached.ts:21 Setting key "optional-require"
+src/reached.ts:22 Setting key [imported-value]
+src/reassigned.ts:32 Setting key "never-reassigned"
+src/reassigned.ts:33 Setting key [unresolved-callee]
+src/reassigned.ts:34 Setting key [unresolved-callee]
+src/reassigned.ts:35 Setting key [unresolved-callee]
+src/reassigned.ts:36 Setting key [unresolved-callee]
+src/reassigned.ts:37 Setting key [unresolved-callee]
+src/reassigned.ts:38 Setting key [unresolved-callee]
+src/reassigned.ts:39 Setting key [unresolved-callee]
+src/reassigned.ts:40 Setting key [unresolved-callee]
+src/reassigned.ts:41 Setting key [unresolved-callee]
+src/reassigned.ts:42 Setting key [unresolved-callee]
+src/reassigned.ts:43 Setting key [unresolved-callee]
+src/reassigned.ts:44 Setting key [unresolved-callee]
+src/reassigned.ts:45 Setting key [unresolved-callee]
+src/untraced.ts:9 Setting key [indirect-call]

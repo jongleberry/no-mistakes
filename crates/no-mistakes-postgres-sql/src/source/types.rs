@@ -160,6 +160,10 @@ pub enum PostgresSqlStatementKind {
     CreateFunction {
         function: PostgresSqlFunction,
     },
+    /// A procedure with a `BEGIN ATOMIC` body; it shares the function facts.
+    CreateProcedure {
+        procedure: PostgresSqlFunction,
+    },
     Drop {
         drop: PostgresSqlDrop,
     },

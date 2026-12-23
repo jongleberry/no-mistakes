@@ -304,7 +304,7 @@ fn recovered_parse_error_facts_retain_callable_aliases() {
             },
             ..CheckFactPlan::default()
         },
-        None,
+        (std::path::Path::new("aliases.ts"), None),
         source,
         &parsed.program,
         "synthetic recoverable parse error".to_string(),

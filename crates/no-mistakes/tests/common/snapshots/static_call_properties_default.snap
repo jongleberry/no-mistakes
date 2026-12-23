@@ -1,0 +1,7 @@
+---
+source: crates/no-mistakes/tests/cli_static_call_properties.rs
+expression: "stable.join(\"\\n\")"
+---
+src/default-import.ts:6 default key "default-import"
+src/default-import.ts:7 default key "default-named"
+src/default-import.ts:8 default key "required-module"

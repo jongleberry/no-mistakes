@@ -66,7 +66,22 @@ fn collect_file_facts_unchecked(
         Err(err) => return Some(super::file_parse_error::read_facts(root, path, plan, err)),
     };
     if plan.production_import_paths.contains(path) {
-        return production_imports::collect(
+        return production_imports::collect_variants(
+            session,
+            root,
+            path,
+            plan,
+            playwright,
+            source,
+            retain_parse,
+        );
+    }
+    // The historical symbols parse reads everything but .tsx and .jsx as plain
+    // .ts. Query facts need the parse the extension asks for, so take both.
+    let query = plan.graph.string_literals || plan.graph.static_calls;
+    let normalized = crate::codebase::ts_resolver::normalize_path(path);
+    if query && plan.legacy_symbol_paths.contains(&normalized) {
+        return production_imports::collect_variants(
             session,
             root,
             path,

@@ -1,0 +1,1187 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "cases": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 215,
+          "message": ".github/workflows/bad.yml:215: job `build` step 48 could not be fully parsed as Bash, so some commands may not have been checked against `requireWrapper`. Fix or simplify the shell syntax in this step.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash -c 'if'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/limits.yml",
+          "line": 19,
+          "message": ".github/workflows/limits.yml:19: job `build` step 4 could not be fully parsed as Bash, so some commands may not have been checked against `requireWrapper`. Fix or simplify the shell syntax in this step.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "curl -fO https://example.com/a",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 10,
+          "message": ".github/actions/probe/action.yml:10: composite step 1 runs `curl` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "curl -O https://example.com/file",
+          "target": "curl"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 100,
+          "message": ".github/workflows/bad.yml:100: job `build` step 22 runs `make` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "time make build",
+          "target": "make"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 103,
+          "message": ".github/workflows/bad.yml:103: job `build` step 23 runs `tail` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "tail -f app.log",
+          "target": "tail"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 106,
+          "message": ".github/workflows/bad.yml:106: job `build` step 24 runs `tar` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash -c 'tar -xf a.tar'",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 109,
+          "message": ".github/workflows/bad.yml:109: job `build` step 25 runs `bash` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash -c 'timeout 5 tar -xf a.tar'",
+          "target": "bash"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 112,
+          "message": ".github/workflows/bad.yml:112: job `build` step 26 runs `bash` outside `timeout`: the script passed to `bash -c` cannot be read. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash -c \"$SCRIPT\"",
+          "target": "bash"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 113,
+          "message": ".github/workflows/bad.yml:113: job `build` step 26 runs `bash` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash ./build.sh",
+          "target": "bash"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 116,
+          "message": ".github/workflows/bad.yml:116: job `build` step 27 runs `hostname` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 bash -c \"echo $(hostname)\"",
+          "target": "hostname"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 119,
+          "message": ".github/workflows/bad.yml:119: job `build` step 28 runs `find` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "find . -name '*.log' | xargs -0 -n1 rm",
+          "target": "find"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 119,
+          "message": ".github/workflows/bad.yml:119: job `build` step 28 runs `rm` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "find . -name '*.log' | xargs -0 -n1 rm",
+          "target": "rm"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 12,
+          "message": ".github/workflows/bad.yml:12: job `build` step 2 runs `grep` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 cat names.txt | grep prod",
+          "target": "grep"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 120,
+          "message": ".github/workflows/bad.yml:120: job `build` step 28 runs `xargs` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "xargs -a list.txt",
+          "target": "xargs"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 123,
+          "message": ".github/workflows/bad.yml:123: job `build` step 29 runs `xargs` outside `timeout`: it runs outside the wrapper even when the command it starts does not. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 cat list | xargs timeout 5 rm",
+          "target": "xargs"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 126,
+          "message": ".github/workflows/bad.yml:126: job `build` step 30 runs `cat` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "cat <<EOF > notes.txt",
+          "target": "cat"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 127,
+          "message": ".github/workflows/bad.yml:127: job `build` step 30 runs `date` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "built $(date)",
+          "target": "date"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 130,
+          "message": ".github/workflows/bad.yml:130: job `build` step 30 runs `bash` outside `timeout`: its script comes from standard input, which is not read. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash <<'EOF'",
+          "target": "bash"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 135,
+          "message": ".github/workflows/bad.yml:135: job `build` step 31 runs `/bin/printf` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "/bin/printf ready",
+          "target": "/bin/printf"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 136,
+          "message": ".github/workflows/bad.yml:136: job `build` step 31 runs `test` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "env test -f a",
+          "target": "test"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 137,
+          "message": ".github/workflows/bad.yml:137: job `build` step 31 runs `kill` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "sudo kill 1",
+          "target": "kill"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 140,
+          "message": ".github/workflows/bad.yml:140: job `build` step 32 runs `eval` outside `timeout`: `eval` runs text that cannot be checked. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "eval \"$SETUP\"",
+          "target": "eval"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 141,
+          "message": ".github/workflows/bad.yml:141: job `build` step 32 runs `source` outside `timeout`: the commands in the sourced file are not checked. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "source ./env.sh",
+          "target": "source"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 142,
+          "message": ".github/workflows/bad.yml:142: job `build` step 32 runs `.` outside `timeout`: the commands in the sourced file are not checked. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": ". \"$HOME/.cargo/env\"",
+          "target": "."
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 143,
+          "message": ".github/workflows/bad.yml:143: job `build` step 32 runs `mapfile` outside `timeout`: its `-C` command cannot be checked. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "mapfile -C show lines",
+          "target": "mapfile"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 146,
+          "message": ".github/workflows/bad.yml:146: job `build` step 33 runs `rm` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "trap 'rm -rf \"$tmp\"' EXIT",
+          "target": "rm"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 147,
+          "message": ".github/workflows/bad.yml:147: job `build` step 33 runs `trap` outside `timeout`: its action cannot be read. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "trap \"$CLEANUP\" INT",
+          "target": "trap"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 15,
+          "message": ".github/workflows/bad.yml:15: job `build` step 3 runs `curl` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "curl -fO https://example.com/a && tar -xf a || rm -f a",
+          "target": "curl"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 15,
+          "message": ".github/workflows/bad.yml:15: job `build` step 3 runs `rm` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "curl -fO https://example.com/a && tar -xf a || rm -f a",
+          "target": "rm"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 15,
+          "message": ".github/workflows/bad.yml:15: job `build` step 3 runs `tar` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "curl -fO https://example.com/a && tar -xf a || rm -f a",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 150,
+          "message": ".github/workflows/bad.yml:150: job `build` step 34 runs `$TOOL` outside `timeout`: the command name is only known at run time. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "$TOOL run",
+          "target": "$TOOL"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 151,
+          "message": ".github/workflows/bad.yml:151: job `build` step 34 runs `\"${BIN}/lint\"` outside `timeout`: the command name is only known at run time. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "\"${BIN}/lint\" .",
+          "target": "\"${BIN}/lint\""
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 152,
+          "message": ".github/workflows/bad.yml:152: job `build` step 34 runs `${{ inputs.command }}` outside `timeout`: the command name is only known at run time. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "${{ inputs.command }}",
+          "target": "${{ inputs.command }}"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 153,
+          "message": ".github/workflows/bad.yml:153: job `build` step 34 runs `$GITHUB_ACTION_PATH/build.sh` outside `timeout`: the command name is only known at run time. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "$GITHUB_ACTION_PATH/build.sh",
+          "target": "$GITHUB_ACTION_PATH/build.sh"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 156,
+          "message": ".github/workflows/bad.yml:156: job `build` step 35 runs `env` outside `timeout`: cannot tell which command `env` starts after its option `--split-string=tar -xf a`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "env --split-string='tar -xf a'",
+          "target": "env"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 157,
+          "message": ".github/workflows/bad.yml:157: job `build` step 35 runs `xargs` outside `timeout`: cannot tell which command `xargs` starts after its option `--replace`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "xargs --replace rm",
+          "target": "xargs"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 160,
+          "message": ".github/workflows/bad.yml:160: job `build` step 36 runs `git` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "git -C app status",
+          "target": "git"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 161,
+          "message": ".github/workflows/bad.yml:161: job `build` step 36 runs `git` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "git push",
+          "target": "git"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 162,
+          "message": ".github/workflows/bad.yml:162: job `build` step 36 runs `git` outside `timeout`: its subcommand `$VERB` is only known at run time, so `except` cannot match it. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "git $VERB",
+          "target": "git"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 166,
+          "message": ".github/workflows/bad.yml:166: job `build` step 37 runs `tar` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "tar -xf out.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 169,
+          "message": ".github/workflows/bad.yml:169: job `build` step 38 runs `grep` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "if ! { grep -q a f && true; }; then",
+          "target": "grep"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 170,
+          "message": ".github/workflows/bad.yml:170: job `build` step 38 runs `make` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "make x",
+          "target": "make"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 175,
+          "message": ".github/workflows/bad.yml:175: job `build` step 39 runs `date` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "built $(date) on `hostname`",
+          "target": "date"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 175,
+          "message": ".github/workflows/bad.yml:175: job `build` step 39 runs `hostname` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "built $(date) on `hostname`",
+          "target": "hostname"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 176,
+          "message": ".github/workflows/bad.yml:176: job `build` step 39 runs `nproc` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "sum $((1 + $(nproc)))",
+          "target": "nproc"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 179,
+          "message": ".github/workflows/bad.yml:179: job `build` step 39 runs `whoami` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "$(whoami)",
+          "target": "whoami"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 18,
+          "message": ".github/workflows/bad.yml:18: job `build` step 4 runs `git` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "echo \"sha=$(git rev-parse HEAD)\" >> \"$GITHUB_OUTPUT\"",
+          "target": "git"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 183,
+          "message": ".github/workflows/bad.yml:183: job `build` step 40 runs `trap` outside `timeout`: its action cannot be read. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "trap \"rm -rf $tmp\" EXIT",
+          "target": "trap"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 185,
+          "message": ".github/workflows/bad.yml:185: job `build` step 40 runs `name` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "$(name)",
+          "target": "name"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 19,
+          "message": ".github/workflows/bad.yml:19: job `build` step 4 runs `cat` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "version=`cat VERSION`",
+          "target": "cat"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 191,
+          "message": ".github/workflows/bad.yml:191: job `build` step 41 runs `serve` outside `timeout`: the script defines a function of this name, but not certainly before this call. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "serve",
+          "target": "serve"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 194,
+          "message": ".github/workflows/bad.yml:194: job `build` step 42 runs `curl` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash -euo pipefail -c 'curl -f x'",
+          "target": "curl"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 195,
+          "message": ".github/workflows/bad.yml:195: job `build` step 42 runs `make` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash --noprofile --norc -c 'make x'",
+          "target": "make"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 198,
+          "message": ".github/workflows/bad.yml:198: job `build` step 43 runs `rm` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "trap \"echo \\\"cleaning up\\\"; rm -f lock\" EXIT",
+          "target": "rm"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 199,
+          "message": ".github/workflows/bad.yml:199: job `build` step 43 runs `make` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash -c \"echo \\\"go\\\"; make x\"",
+          "target": "make"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 202,
+          "message": ".github/workflows/bad.yml:202: job `build` step 44 runs `make` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "sudo env \"PATH=$PATH\" make build",
+          "target": "make"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 205,
+          "message": ".github/workflows/bad.yml:205: job `build` step 45 runs `teardown` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "trap 'teardown; exit 1' EXIT",
+          "target": "teardown"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 208,
+          "message": ".github/workflows/bad.yml:208: job `build` step 46 runs `make` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "time CI=1 make build",
+          "target": "make"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 211,
+          "message": ".github/workflows/bad.yml:211: job `build` step 47 runs `node` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "exec 2>&1 node server.js",
+          "target": "node"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 212,
+          "message": ".github/workflows/bad.yml:212: job `build` step 47 runs `tar` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "command 2>/dev/null tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 215,
+          "message": ".github/workflows/bad.yml:215: job `build` step 48 runs `bash` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash -c 'if'",
+          "target": "bash"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 218,
+          "message": ".github/workflows/bad.yml:218: job `build` step 49 runs `curl` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "command -p curl -f x",
+          "target": "curl"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 22,
+          "message": ".github/workflows/bad.yml:22: job `build` step 5 runs `date` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 60 tar -cf \"out-$(date +%s).tar\" dist",
+          "target": "date"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 25,
+          "message": ".github/workflows/bad.yml:25: job `build` step 6 runs `sort` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 diff expected <(sort actual)",
+          "target": "sort"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 26,
+          "message": ".github/workflows/bad.yml:26: job `build` step 6 runs `mktemp` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 ls > \"$(mktemp)\"",
+          "target": "mktemp"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 29,
+          "message": ".github/workflows/bad.yml:29: job `build` step 7 runs `ls` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "(cd dist; ls -l)",
+          "target": "ls"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 30,
+          "message": ".github/workflows/bad.yml:30: job `build` step 7 runs `make` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "{ make build; }",
+          "target": "make"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 34,
+          "message": ".github/workflows/bad.yml:34: job `build` step 8 runs `curl` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "curl -fO \"$1\"",
+          "target": "curl"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 39,
+          "message": ".github/workflows/bad.yml:39: job `build` step 9 runs `deploy` outside `timeout`: the script defines a function of this name, but not certainly before this call. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "deploy production",
+          "target": "deploy"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 48,
+          "message": ".github/workflows/bad.yml:48: job `build` step 10 runs `lint` outside `timeout`: the script defines a function of this name, but not certainly before this call. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "lint",
+          "target": "lint"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 51,
+          "message": ".github/workflows/bad.yml:51: job `build` step 11 runs `\"$@\"` outside `timeout`: the command name is only known at run time. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout() { shift; \"$@\"; }",
+          "target": "\"$@\""
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 55,
+          "message": ".github/workflows/bad.yml:55: job `build` step 12 runs `grep` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "if grep -q prod env.txt; then",
+          "target": "grep"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 56,
+          "message": ".github/workflows/bad.yml:56: job `build` step 12 runs `make` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "make deploy",
+          "target": "make"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 58,
+          "message": ".github/workflows/bad.yml:58: job `build` step 12 runs `make` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "make x",
+          "target": "make"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 60,
+          "message": ".github/workflows/bad.yml:60: job `build` step 12 runs `make` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "make y",
+          "target": "make"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 64,
+          "message": ".github/workflows/bad.yml:64: job `build` step 13 runs `nc` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "while ! nc -z localhost 5432; do",
+          "target": "nc"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 65,
+          "message": ".github/workflows/bad.yml:65: job `build` step 13 runs `sleep` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "sleep 1",
+          "target": "sleep"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 69,
+          "message": ".github/workflows/bad.yml:69: job `build` step 14 runs `ls` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "for file in $(ls dist); do",
+          "target": "ls"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 71,
+          "message": ".github/workflows/bad.yml:71: job `build` step 14 runs `gzip` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "curl|tar) gzip \"$file\" ;;",
+          "target": "gzip"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 76,
+          "message": ".github/workflows/bad.yml:76: job `build` step 15 runs `nproc` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "[[ \"$(uname)\" == Linux ]] && (( $(nproc) > 1 ))",
+          "target": "nproc"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 76,
+          "message": ".github/workflows/bad.yml:76: job `build` step 15 runs `uname` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "[[ \"$(uname)\" == Linux ]] && (( $(nproc) > 1 ))",
+          "target": "uname"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 79,
+          "message": ".github/workflows/bad.yml:79: job `build` step 16 runs `tar` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "GZIP=-9 tar -czf a.tgz dist",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 82,
+          "message": ".github/workflows/bad.yml:82: job `build` step 17 runs `sort` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "env -u HOME LANG=C sort names.txt",
+          "target": "sort"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 83,
+          "message": ".github/workflows/bad.yml:83: job `build` step 17 runs `env` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "env",
+          "target": "env"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 86,
+          "message": ".github/workflows/bad.yml:86: job `build` step 18 runs `apt-get` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "sudo -u root apt-get update",
+          "target": "apt-get"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 87,
+          "message": ".github/workflows/bad.yml:87: job `build` step 18 runs `sudo` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "sudo -v",
+          "target": "sudo"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 9,
+          "message": ".github/workflows/bad.yml:9: job `build` step 1 runs `cat` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "cat names.txt | sort",
+          "target": "cat"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 9,
+          "message": ".github/workflows/bad.yml:9: job `build` step 1 runs `sort` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "cat names.txt | sort",
+          "target": "sort"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 90,
+          "message": ".github/workflows/bad.yml:90: job `build` step 19 runs `tar` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "command -p tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 93,
+          "message": ".github/workflows/bad.yml:93: job `build` step 20 runs `node` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "exec -a web node server.js",
+          "target": "node"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 96,
+          "message": ".github/workflows/bad.yml:96: job `build` step 21 runs `printf` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "exec printf ready",
+          "target": "printf"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 99,
+          "message": ".github/workflows/bad.yml:99: job `build` step 22 runs `./server.sh` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "nohup ./server.sh &",
+          "target": "./server.sh"
+        },
+        {
+          "file": ".github/workflows/limits.yml",
+          "line": 11,
+          "message": ".github/workflows/limits.yml:11: job `build` step 2 runs `make` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: make build",
+          "target": "make"
+        },
+        {
+          "file": ".github/workflows/limits.yml",
+          "line": 19,
+          "message": ".github/workflows/limits.yml:19: job `build` step 4 runs `curl` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "curl -fO https://example.com/a",
+          "target": "curl"
+        },
+        {
+          "file": ".github/workflows/limits.yml",
+          "line": 24,
+          "message": ".github/workflows/limits.yml:24: job `build` step 5 runs `Get-ChildItem` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "Get-ChildItem -Path dist",
+          "target": "Get-ChildItem"
+        },
+        {
+          "file": ".github/workflows/limits.yml",
+          "line": 28,
+          "message": ".github/workflows/limits.yml:28: job `build` step 6 runs `print` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "print(\"ready\")",
+          "target": "print"
+        },
+        {
+          "file": ".github/workflows/limits.yml",
+          "line": 28,
+          "message": ".github/workflows/limits.yml:28: job `build` step 6 runs `ready` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "print(\"ready\")",
+          "target": "ready"
+        },
+        {
+          "file": ".github/workflows/limits.yml",
+          "line": 9,
+          "message": ".github/workflows/limits.yml:9: job `build` step 1 runs `curl` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "curl -fO https://example.com/a",
+          "target": "curl"
+        },
+        {
+          "file": "scripts/release.sh",
+          "line": 4,
+          "message": "scripts/release.sh:4: runs `git` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "git push --tags",
+          "target": "git"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "except-launchers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "scripts/launchers.sh",
+          "line": 10,
+          "message": "scripts/launchers.sh:10: runs `curl` outside `timeout`. Bound every command with timeout.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash -eo pipefail -c 'curl x'",
+          "target": "curl"
+        },
+        {
+          "file": "scripts/launchers.sh",
+          "line": 11,
+          "message": "scripts/launchers.sh:11: runs `curl` outside `timeout`. Bound every command with timeout.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash --noprofile --norc -c 'curl x'",
+          "target": "curl"
+        },
+        {
+          "file": "scripts/launchers.sh",
+          "line": 12,
+          "message": "scripts/launchers.sh:12: runs `bash` outside `timeout`: its script comes from standard input, which is not read. Bound every command with timeout.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash -s <<'EOF'",
+          "target": "bash"
+        },
+        {
+          "file": "scripts/launchers.sh",
+          "line": 15,
+          "message": "scripts/launchers.sh:15: runs `bash` outside `timeout`: its script comes from standard input, which is not read. Bound every command with timeout.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "curl x | bash",
+          "target": "bash"
+        },
+        {
+          "file": "scripts/launchers.sh",
+          "line": 15,
+          "message": "scripts/launchers.sh:15: runs `curl` outside `timeout`. Bound every command with timeout.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "curl x | bash",
+          "target": "curl"
+        },
+        {
+          "file": "scripts/launchers.sh",
+          "line": 2,
+          "message": "scripts/launchers.sh:2: runs `apt-get` outside `timeout`. Bound every command with timeout.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "sudo apt-get update",
+          "target": "apt-get"
+        },
+        {
+          "file": "scripts/launchers.sh",
+          "line": 5,
+          "message": "scripts/launchers.sh:5: runs `rm` outside `timeout`. Bound every command with timeout.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "xargs rm < list.txt",
+          "target": "rm"
+        },
+        {
+          "file": "scripts/launchers.sh",
+          "line": 7,
+          "message": "scripts/launchers.sh:7: runs `tar` outside `timeout`. Bound every command with timeout.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash -c 'tar -xf a.tar'",
+          "target": "tar"
+        },
+        {
+          "file": "scripts/launchers.sh",
+          "line": 9,
+          "message": "scripts/launchers.sh:9: runs `git` outside `timeout`. Bound every command with timeout.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "git -C app status",
+          "target": "git"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "exclude": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/in.yml",
+          "line": 7,
+          "message": ".github/workflows/in.yml:7: job `build` step 1 runs `curl` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: curl https://example.com/a",
+          "target": "curl"
+        },
+        {
+          "file": "packages/app/scripts/app.sh",
+          "line": 1,
+          "message": "packages/app/scripts/app.sh:1: runs `make` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "make app",
+          "target": "make"
+        },
+        {
+          "file": "scripts/in.sh",
+          "line": 1,
+          "message": "scripts/in.sh:1: runs `make` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "make in",
+          "target": "make"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "include": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/in.yml",
+          "line": 7,
+          "message": ".github/workflows/in.yml:7: job `build` step 1 runs `curl` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: curl https://example.com/a",
+          "target": "curl"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue-combined": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 10,
+          "message": ".github/actions/probe/action.yml:10: composite step 1 runs `curl` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "curl -O https://example.com/file",
+          "target": "curl"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 9,
+          "message": ".github/actions/probe/action.yml:9: composite step 1 passes forbidden argument `-xf` to `tar` (matched `/./`). Rewrite the `tar` invocation without that argument pattern.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "tar -xf out.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 9,
+          "message": ".github/actions/probe/action.yml:9: composite step 1 passes forbidden argument `out.tar` to `tar` (matched `/./`). Rewrite the `tar` invocation without that argument pattern.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "tar -xf out.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 9,
+          "message": ".github/actions/probe/action.yml:9: composite step 1 runs `tar` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "tar -xf out.tar",
+          "target": "tar"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue-commands-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 9,
+          "message": ".github/actions/probe/action.yml:9: composite step 1 passes forbidden argument `-xf` to `tar` (matched `/./`). Rewrite the `tar` invocation without that argument pattern.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "tar -xf out.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 9,
+          "message": ".github/actions/probe/action.yml:9: composite step 1 passes forbidden argument `out.tar` to `tar` (matched `/./`). Rewrite the `tar` invocation without that argument pattern.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "tar -xf out.tar",
+          "target": "tar"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue-require-wrapper": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 10,
+          "message": ".github/actions/probe/action.yml:10: composite step 1 runs `curl` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "curl -O https://example.com/file",
+          "target": "curl"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 9,
+          "message": ".github/actions/probe/action.yml:9: composite step 1 runs `tar` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "tar -xf out.tar",
+          "target": "tar"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/app/scripts/app.sh",
+          "line": 1,
+          "message": "packages/app/scripts/app.sh:1: runs `make` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "make app",
+          "target": "make"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shell-files": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/in.yml",
+          "line": 7,
+          "message": ".github/workflows/in.yml:7: job `build` step 1 runs `curl` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: curl https://example.com/a",
+          "target": "curl"
+        },
+        {
+          "file": ".github/workflows/out.yml",
+          "line": 7,
+          "message": ".github/workflows/out.yml:7: job `build` step 1 runs `wget` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: wget https://example.com/a",
+          "target": "wget"
+        },
+        {
+          "file": "scripts/in.sh",
+          "line": 1,
+          "message": "scripts/in.sh:1: runs `make` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "make in",
+          "target": "make"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

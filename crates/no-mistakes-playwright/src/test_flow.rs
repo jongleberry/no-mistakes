@@ -6,6 +6,7 @@ mod classes;
 mod containers;
 pub mod evaluate;
 mod extract;
+mod functions;
 mod syntax;
 mod tags;
 pub use containers::{ContainerFacts, ContainerReferences, Trial};
@@ -16,6 +17,20 @@ pub struct FileFacts {
     pub tests: Vec<Test>,
     pub classes: FxHashMap<String, Class>,
     pub const_strings: FxHashMap<SymbolId, std::sync::Arc<str>>,
+    /// Top-level functions by local name, or `default` for an anonymous export.
+    pub functions: FxHashMap<std::sync::Arc<str>, Result<Function, &'static str>>,
+    /// Binding names, and whether the binding is top-level.
+    pub names: FxHashMap<SymbolId, (std::sync::Arc<str>, bool)>,
+}
+
+pub struct Function {
+    pub params: Vec<Param>,
+    pub body: Vec<Statement>,
+}
+
+pub enum Param {
+    Name(SymbolId, Option<Value>),
+    Object(Vec<(std::sync::Arc<str>, SymbolId, Option<Value>)>),
 }
 
 pub struct Test {
@@ -32,7 +47,7 @@ pub struct Test {
 
 impl FileFacts {
     pub fn is_empty(&self) -> bool {
-        self.tests.is_empty() && self.classes.is_empty()
+        self.tests.is_empty() && self.classes.is_empty() && self.functions.is_empty()
     }
 }
 
@@ -58,6 +73,8 @@ pub enum Statement {
     Loop {
         line: u32,
         header: ContainerReferences,
+        /// What a `for` loop's variables are drawn from.
+        source: ContainerReferences,
         body: Vec<Statement>,
     },
     Switch {

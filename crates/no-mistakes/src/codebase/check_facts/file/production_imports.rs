@@ -5,7 +5,9 @@ use crate::codebase::dependencies::extract::extract_import_facts_from_program_wi
 use std::path::Path;
 use std::sync::Arc;
 
-pub(super) fn collect(
+/// Collect one file through the variant collector, which pairs the historical
+/// symbols parse with the extension-based one.
+pub(super) fn collect_variants(
     session: crate::codebase::check_facts::FactRequest<'_>,
     root: &Path,
     path: &Path,

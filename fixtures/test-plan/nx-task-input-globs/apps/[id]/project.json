@@ -1,0 +1,10 @@
+{
+  "name": "id",
+  "targets": {
+    "bracket-root": {
+      "inputs": [
+        "{projectRoot}/**/*.ts"
+      ]
+    }
+  }
+}

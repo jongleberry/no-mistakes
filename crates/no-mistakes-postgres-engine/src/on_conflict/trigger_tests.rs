@@ -17,6 +17,7 @@ fn catalog<'a>(
         check_triggers: true,
         check_generated: true,
         trigger_writes,
+        replays: None,
     }
 }
 
@@ -191,7 +192,9 @@ fn generated_arbiter_falls_back_to_function_args() {
     let sources = super::generated::arbiter_source_columns(
         &file.inserts[0],
         file.inserts[0].on_conflict.as_ref().unwrap(),
+        std::path::Path::new("insert.sql"),
         &schema,
+        None,
     );
-    assert_eq!(sources, ["id"]);
+    assert_eq!(sources.unwrap(), ["id"]);
 }

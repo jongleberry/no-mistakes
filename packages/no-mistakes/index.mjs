@@ -62,6 +62,7 @@ export const related = cjs.related;
 export const {
   resolveCheck,
   stringLiterals,
+  staticCallProperties,
   resolveConfig,
   rscCallers,
   serverContracts,

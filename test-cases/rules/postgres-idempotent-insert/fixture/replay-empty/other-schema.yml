@@ -1,0 +1,11 @@
+version: 2
+postgresCatalog:
+  schema: app
+  sqlInclude: ["migrations/created/*.sql"]
+rules:
+  - rule: postgres-idempotent-insert
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      sqlInclude: ["queries/**/*.sql"]

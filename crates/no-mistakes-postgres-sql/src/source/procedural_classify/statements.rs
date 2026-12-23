@@ -24,6 +24,8 @@ pub(super) fn statement(ctx: &mut Ctx<'_>) -> PostgresSqlProceduralOccurrence {
     }
     let label = std::mem::replace(&mut ctx.pending_label, super::cursor::OpenLabel::Absent);
     ctx.depth += 1;
+    let control = usize::from(!at_word(ctx, "BEGIN"));
+    ctx.controls += control;
     let occurrence = if at_any(ctx, &["LOOP", "WHILE", "FOR", "FOREACH"]) {
         controls::loop_stmt(ctx, label)
     } else if at_word(ctx, "BEGIN") {
@@ -34,6 +36,7 @@ pub(super) fn statement(ctx: &mut Ctx<'_>) -> PostgresSqlProceduralOccurrence {
         plain_statement(ctx)
     };
     ctx.depth -= 1;
+    ctx.controls -= control;
     occurrence
 }
 

@@ -100,6 +100,7 @@ export interface DiagnosticOperations {
   related: typeof Api.related;
   resolveCheck: typeof Api.resolveCheck;
   stringLiterals: typeof Api.stringLiterals;
+  staticCallProperties: typeof Api.staticCallProperties;
   resolveConfig: typeof Api.resolveConfig;
   rscCallers: typeof Api.rscCallers;
   serverContracts: typeof Api.serverContracts;

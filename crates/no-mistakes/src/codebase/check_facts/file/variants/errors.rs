@@ -81,7 +81,10 @@ pub(super) fn recovered_error_facts(
     let stored_source = super::should_store_source(plan, path).then(|| Arc::clone(source));
     let mut ts = super::super::super::file_parse_error::ts_facts(
         plan,
-        (plan.graph.source || stored_source.is_some()).then(|| Arc::clone(source)),
+        (
+            path,
+            (plan.graph.source || stored_source.is_some()).then(|| Arc::clone(source)),
+        ),
         parsed_source,
         program,
         parse_error.clone(),

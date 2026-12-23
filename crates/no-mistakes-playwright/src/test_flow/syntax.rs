@@ -9,6 +9,7 @@ use oxc_semantic::{Semantic, SymbolId};
 use oxc_span::GetSpan;
 
 mod control_flow;
+mod record;
 mod registrar;
 pub(super) use registrar::fixture;
 
@@ -112,11 +113,11 @@ impl Syntax<'_, '_> {
                 };
                 Value::New(import, self.arguments(&call.arguments)?)
             }
-            Expression::ObjectExpression(object) => Value::Container(super::containers::collect(
-                self,
-                expression,
-                self.trial(object),
-            )),
+            Expression::ObjectExpression(object) => {
+                let mut facts = super::containers::collect(self, expression, self.trial(object));
+                facts.record = self.record(object);
+                Value::Container(facts)
+            }
             Expression::ArrayExpression(_) => {
                 Value::Container(super::containers::collect(self, expression, Trial::Absent))
             }

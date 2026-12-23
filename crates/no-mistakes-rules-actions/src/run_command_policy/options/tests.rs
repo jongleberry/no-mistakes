@@ -51,6 +51,22 @@ fn rejects_invalid_option_configurations() {
             "commands: [{ command: [''], requireArgs: ['--x'] }]",
             "non-empty token",
         ),
+        (
+            "requireWrapper: { command: 'timeout 5' }",
+            "options.requireWrapper.command",
+        ),
+        (
+            "requireWrapper: { command: timeout, except: [[]] }",
+            "options.requireWrapper.except[0] must be a non-empty list",
+        ),
+        (
+            "requireWrapper: { command: timeout, except: [[./scripts/setup.sh]] }",
+            "use the basename `setup.sh`",
+        ),
+        (
+            "requireWrapper: { command: timeout, except: [[du], ['git status']] }",
+            "options.requireWrapper.except[1][0]",
+        ),
     ] {
         let opts: Options = serde_yaml::from_str(yaml).expect("deserializes");
         let err = compile(opts).err().expect("expected compilation failure");
@@ -65,4 +81,16 @@ fn rejects_invalid_option_configurations() {
     )
     .unwrap();
     assert!(compile(valid).is_ok());
+}
+
+#[test]
+fn require_wrapper_alone_is_a_check() {
+    assert!(compile_yaml("requireWrapper: { command: timeout }").has_checks());
+    assert!(!compile_yaml("{}").has_checks());
+    for yaml in [
+        "requireWrapper: {}",
+        "requireWrapper: { command: timeout, exempt: [] }",
+    ] {
+        assert!(serde_yaml::from_str::<Options>(yaml).is_err(), "{yaml}");
+    }
 }

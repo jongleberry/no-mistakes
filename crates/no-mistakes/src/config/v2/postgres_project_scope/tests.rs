@@ -449,27 +449,3 @@ fn validates_and_materializes_keyed_lookup_project_sql_scope() {
     assert_eq!(options["sqlIncludeLocked"], true);
     assert_eq!(options["unanalyzableSql"], "ignore");
 }
-
-#[test]
-fn a_bracket_project_root_is_a_folder_in_every_pattern() {
-    let shared = SHARED.replace("root: backend", "root: apps/[tenant]");
-    let config = parse(&shared).unwrap();
-    assert_eq!(
-        strings(&config, 0, "sqlInclude"),
-        ["apps/[[]tenant[]]/migrations/**"]
-    );
-    // A path, not a glob.
-    assert_eq!(
-        config.rules[0].options["schemaCatalogPath"],
-        "apps/[tenant]/data-stores/psql/schema-snapshot/catalog.json"
-    );
-    let narrowed = |key: &str, pattern: &str| {
-        parse(&format!(
-            "{shared}    options:\n      {key}: [\"{pattern}\"]\n"
-        ))
-    };
-    for (key, folder) in [("include", "services"), ("sqlInclude", "migrations")] {
-        assert!(narrowed(key, &format!("apps/[[]tenant[]]/{folder}/api/**")).is_ok());
-        assert!(narrowed(key, &format!("apps/[tenant]/{folder}/api/**")).is_err());
-    }
-}

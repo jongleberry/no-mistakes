@@ -1,3 +1,4 @@
+use crate::codebase::dependencies::graph::authored_project_glob;
 use crate::queue::extract::FileFacts;
 use crate::queue::extract_model::LocalCheck;
 use globset::{GlobBuilder, GlobSet};
@@ -29,7 +30,8 @@ pub(super) fn record_empty_globs(
                         .key("queues")
                         .key(field)
                         .index(index);
-                    record_empty_glob(root, config, sources, &key, &glob, facts);
+                    let shown = authored_project_glob(project.root.as_deref(), configured);
+                    record_empty_glob(root, config, sources, &key, &shown, facts);
                 }
             }
         }

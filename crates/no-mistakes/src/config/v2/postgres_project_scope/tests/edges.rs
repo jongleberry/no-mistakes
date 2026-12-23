@@ -1,5 +1,5 @@
-use super::super::narrow::{prefix_pattern, root_prefix};
-use super::parse;
+use super::super::narrow::{literal_project_root, prefix_pattern, root_prefix};
+use super::{parse, SHARED};
 use crate::config::v2::schema::NoMistakesConfig;
 
 fn list(config: &NoMistakesConfig, index: usize, key: &str) -> Vec<String> {
@@ -302,4 +302,85 @@ effects:
     assert!(error.contains("factoryNames"), "{error}");
     assert!(error.contains("typeNames"), "{error}");
     assert!(error.contains("beginTransaction"), "{error}");
+}
+
+#[test]
+fn a_bracket_project_root_is_a_folder_in_every_pattern() {
+    let shared = SHARED.replace("root: backend", "root: apps/[tenant]");
+    let config = parse(&shared).unwrap();
+    assert_eq!(
+        list(&config, 0, "sqlInclude"),
+        ["apps/[[]tenant[]]/migrations/**"]
+    );
+    // A path, not a glob.
+    assert_eq!(
+        config.rules[0].options["schemaCatalogPath"],
+        "apps/[tenant]/data-stores/psql/schema-snapshot/catalog.json"
+    );
+}
+
+#[test]
+fn a_rule_pattern_that_repeats_a_bracket_root_names_the_folder() {
+    // The rule's pattern after config load, or the error.
+    let load = |root: &str, key: &str, pattern: &str| {
+        let shared = SHARED.replace("root: backend", &format!("root: \"{root}\""));
+        parse(&format!(
+            "{shared}    options:\n      {key}: [\"{pattern}\"]\n"
+        ))
+        .map(|config| list(&config, 1, key).remove(0))
+        .map_err(|error| error.to_string())
+    };
+    let kept = |pattern: &str| Ok(pattern.to_string());
+    for (key, folder) in [("include", "services"), ("sqlInclude", "migrations")] {
+        let escaped = format!("apps/[[]tenant[]]/{folder}/[ab]/**");
+        let tenant = |pattern: String| load("apps/[tenant]", key, &pattern);
+        assert_eq!(tenant(escaped.clone()), kept(&escaped));
+        assert_eq!(
+            tenant(format!("apps/[tenant]/{folder}/[ab]/**")),
+            Ok(escaped)
+        );
+        // `[user-id]` is not even a valid character class.
+        assert_eq!(
+            load(
+                "apps/[user-id]",
+                key,
+                &format!("apps/[user-id]/{folder}/**")
+            ),
+            Ok(format!("apps/[[]user-id[]]/{folder}/**"))
+        );
+        for unproven in [
+            format!("apps/t/{folder}/**"),
+            format!("apps/[tenant]s/{folder}/**"),
+            format!("./apps/[tenant]/{folder}/**"),
+            format!("apps/[tenant]/{folder}/../**"),
+        ] {
+            let error = tenant(unproven.clone()).unwrap_err();
+            let expected = format!("options.{key} `{unproven}` is not a proven narrower glob");
+            assert!(error.contains(&expected), "{error}");
+        }
+    }
+    for (pattern, expected) in [
+        ("apps/[tenant]", "apps/[[]tenant[]]"),
+        ("apps/[tenant]/**/old/**", "apps/[[]tenant[]]/**/old/**"),
+        ("apps/[tenants]/**", "apps/[tenants]/**"),
+        ("**/*.test.*", "**/*.test.*"),
+    ] {
+        assert_eq!(load("apps/[tenant]", "exclude", pattern), kept(expected));
+    }
+}
+
+#[test]
+fn a_repeated_root_is_read_as_the_project_that_it_narrows() {
+    let roots = [None, Some("apps/[a]"), Some("apps/[a]/[b]")].map(|root| root.map(String::from));
+    let pattern = "apps/[a]/[b]/[c]/**";
+    for (allowed, expected) in [
+        ("apps/[[]a[]]/[[]b[]]/**", "apps/[[]a[]]/[[]b[]]/[c]/**"),
+        ("apps/[[]a[]]/[b]/**", "apps/[[]a[]]/[b]/[c]/**"),
+        // A project without a root wrote this glob itself, so its brackets are a class.
+        ("apps/[a]/**", pattern),
+        ("elsewhere/**", "apps/[[]a[]]/[[]b[]]/[c]/**"),
+    ] {
+        let allowed = [allowed.to_string()];
+        assert_eq!(literal_project_root(&roots, pattern, &allowed), expected);
+    }
 }

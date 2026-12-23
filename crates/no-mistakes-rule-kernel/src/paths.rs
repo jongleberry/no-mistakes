@@ -89,6 +89,13 @@ pub fn glob_in_directory(directory: &str, pattern: &str) -> String {
     format!("{}/{pattern}", literal_path_glob(directory))
 }
 
+/// What follows `directory` in a pattern that repeats it as a path: nothing, or `/…`.
+pub fn after_directory<'a>(directory: &str, pattern: &'a str) -> Option<&'a str> {
+    pattern
+        .strip_prefix(directory)
+        .filter(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
 /// Like [`glob_in_directory`], for a pattern that may already repeat `directory`.
 pub fn glob_below_directory(directory: &str, pattern: &str) -> String {
     let below = pattern

@@ -1,5 +1,6 @@
 use no_mistakes_rule_kernel::paths::{
-    glob_below_directory, glob_in_directory, rebase_glob, relative_slash_path, split_glob_directory,
+    after_directory, glob_below_directory, glob_in_directory, rebase_glob, relative_slash_path,
+    split_glob_directory,
 };
 use std::path::Path;
 
@@ -44,6 +45,18 @@ fn a_directory_joined_to_a_glob_names_only_itself() {
         glob_below_directory("app/[a]", "app/[a]/*.ts"),
         "app/[[]a[]]/*.ts"
     );
+}
+
+#[test]
+fn a_pattern_repeats_a_directory_only_at_a_path_boundary() {
+    for (pattern, rest) in [
+        ("app/[a]", Some("")),
+        ("app/[a]/*.ts", Some("/*.ts")),
+        ("app/[a]b/*.ts", None),
+        ("app/a/*.ts", None),
+    ] {
+        assert_eq!(after_directory("app/[a]", pattern), rest, "{pattern}");
+    }
 }
 
 #[test]

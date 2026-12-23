@@ -37,11 +37,25 @@ fn flatten_trpc_routers(v2_config: &crate::config::v2::NoMistakesConfig) -> Vec<
         .collect()
 }
 
-pub(crate) fn prefix_project_globs(root: Option<&str>, globs: &[String]) -> Vec<String> {
-    let prefix = root
-        .map(str::trim)
+fn project_glob_prefix(root: Option<&str>) -> Option<&str> {
+    root.map(str::trim)
         .map(|root| root.trim_start_matches("./").trim_end_matches('/'))
-        .filter(|root| !root.is_empty() && *root != ".");
+        .filter(|root| !root.is_empty() && *root != ".")
+}
+
+/// [`prefix_project_globs`] for a message: the project root is not escaped.
+pub(crate) fn authored_project_glob(root: Option<&str>, glob: &str) -> String {
+    let glob = glob.trim_start_matches("./");
+    match project_glob_prefix(root) {
+        Some(root) if no_mistakes_rule_kernel::paths::after_directory(root, glob).is_none() => {
+            format!("{root}/{glob}")
+        }
+        _ => glob.to_string(),
+    }
+}
+
+pub(crate) fn prefix_project_globs(root: Option<&str>, globs: &[String]) -> Vec<String> {
+    let prefix = project_glob_prefix(root);
     globs
         .iter()
         .map(|glob| {

@@ -433,8 +433,8 @@ dynamic cases.
 
 Only the pattern that the code spells out is a glob. The folder of the calling
 module, a literal `cwd`, and the repository's own path are names, so a module in
-`app/[slug]/` that reads `./posts/*.md` connects to `app/[slug]/posts/` and never
-to `app/s/posts/`.
+`app/[slug]/` that globs its `posts` folder connects to files in
+`app/[slug]/posts/` and never to those in `app/s/posts/`.
 
 A literal glob that cannot be parsed, such as `globSync("templates/[draft*.txt")`
 with its open bracket, may still match files at run time. It also produces no

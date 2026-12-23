@@ -14,6 +14,8 @@ pub enum ViewBoundMode {
 
 #[derive(Default)]
 pub struct ViewBounds {
+    /// Report a table the catalog does not know, to ask what a catalog would let the rule judge.
+    pub assume_tables: bool,
     views: BTreeMap<String, ViewBoundMode>,
     pub keys: super::column_bounds::ColumnBounds,
     pub complete_sets: super::complete_sets::CompleteSets,
@@ -42,7 +44,17 @@ impl ViewBounds {
             keys: Default::default(),
             domain_rows: None,
             complete_sets: Default::default(),
+            assume_tables: false,
         })
+    }
+
+    /// Bounds with no configuration that treat every named table as one that exists.
+    pub fn assuming_tables(domain_rows: Option<u64>) -> Self {
+        Self {
+            assume_tables: true,
+            domain_rows,
+            ..Self::default()
+        }
     }
 
     pub fn get<'a>(

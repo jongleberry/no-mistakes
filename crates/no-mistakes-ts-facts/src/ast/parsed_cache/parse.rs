@@ -64,7 +64,13 @@ pub(super) fn parse_program(
                 .unwrap_or("unknown error (parser panicked)".to_string());
             format!("failed to parse TypeScript source: {detail}")
         });
+        let diagnostic_offset = parsed
+            .diagnostics
+            .first()
+            .and_then(|error| error.labels.iter().next())
+            .map(|label| label.offset() as usize);
         Ok(ParsedProgram {
+            diagnostic_offset,
             program: parsed.program,
             tokens: crate::ast::token_demand::requested(path).then_some(parsed.tokens),
             strict_error,

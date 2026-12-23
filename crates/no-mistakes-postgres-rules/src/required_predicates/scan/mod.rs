@@ -5,7 +5,7 @@ pub(super) mod columns;
 mod probes;
 mod verdicts;
 pub use catalog::catalog_findings;
-pub use check::{statement_findings, Finding};
+pub use check::{needs_partition_facts, statement_findings, Finding};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 pub use verdicts::Obligations;
 

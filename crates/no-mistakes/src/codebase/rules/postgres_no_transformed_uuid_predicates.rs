@@ -11,6 +11,7 @@ mod effort_tests;
 use no_mistakes_postgres_rules::no_transformed_uuid_predicates as evaluate;
 mod groups;
 mod low;
+mod replay;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod policy_tests;
 mod scan;
@@ -18,6 +19,7 @@ mod scan;
 mod tests;
 
 pub use evaluate::RULE_ID;
+pub(crate) use replay::replay_probe;
 pub(crate) use no_mistakes_postgres_rules::no_transformed_uuid_predicates::{
     compile_options, CompiledOptions, Options,
 };
@@ -44,22 +46,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                 let files = super::selected_rule_files(root, config, rule, all_files)?;
                 let sql_paths =
                     crate::codebase::postgres::postgres_sql_paths(root, &files, &opts.schema)?;
-                let sql_files = crate::codebase::check_facts::PathMembership::new(&sql_paths);
-                let files = files
-                    .into_iter()
-                    .filter(|path| {
-                        let rel = crate::codebase::ts_source::relative_slash_path(root, path);
-                        (opts.exclude.is_empty() || !opts.exclude.is_match(&rel))
-                            && (sql_files.contains(path)
-                                || ((crate::codebase::dependencies::extract::is_indexable(path)
-                                    || (!low_effort
-                                        && crate::codebase::postgres::supports_non_ts_sql(
-                                            path,
-                                            &opts.embedded,
-                                        )))
-                                    && (opts.include.is_empty() || opts.include.is_match(&rel))))
-                    })
-                    .collect::<Vec<_>>();
+                let files = scoped_files(root, &opts, files, &sql_paths, low_effort);
                 let mut findings = if low_effort {
                     low::scan(root, &opts, &files, sources, facts, index, rule)?
                 } else {
@@ -81,6 +68,32 @@ pub(crate) fn check_with_files_sources_and_facts(
         .collect::<super::PostgresFindings>()
         .finish())
 }
+/// The SQL files and application files this application reads.
+fn scoped_files(
+    root: &Path,
+    opts: &CompiledOptions,
+    files: Vec<PathBuf>,
+    sql_paths: &[PathBuf],
+    low_effort: bool,
+) -> Vec<PathBuf> {
+    let sql_files = crate::codebase::check_facts::PathMembership::new(sql_paths);
+    files
+        .into_iter()
+        .filter(|path| {
+            let rel = crate::codebase::ts_source::relative_slash_path(root, path);
+            (opts.exclude.is_empty() || !opts.exclude.is_match(&rel))
+                && (sql_files.contains(path)
+                    || ((crate::codebase::dependencies::extract::is_indexable(path)
+                        || (!low_effort
+                            && crate::codebase::postgres::supports_non_ts_sql(
+                                path,
+                                &opts.embedded,
+                            )))
+                        && (opts.include.is_empty() || opts.include.is_match(&rel))))
+        })
+        .collect()
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod cache_tests;
 

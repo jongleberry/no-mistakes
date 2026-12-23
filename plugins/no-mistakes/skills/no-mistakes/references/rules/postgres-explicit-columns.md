@@ -615,3 +615,18 @@ about star projections and `RETURNING *`.
 ## Invalid UTF-8
 
 Source text this rule reads, including standalone SQL, is decoded lossily, so a stray byte does not drop the file or replace it with an encoding failure. Other read errors contribute no source text. `unanalyzableSql` still applies to SQL the statement pass cannot parse.
+
+## Migrations that declare no table
+
+`SELECT * and RETURNING * widths were not checked: replaying the migrations ... proves no table` is one finding
+for the whole rule, on the rule's config entry. It appears when a `*` expands a table,
+but neither the replayed migrations nor a selected file declares a table (a
+temporary table does not count). Check that `postgresCatalog.sqlInclude` (or
+the project's `postgres.sqlInclude`) matches the migrations that create the
+tables, that those `CREATE TABLE` statements are unconditional, and that
+`postgresCatalog.schema` names their schema. Otherwise set `schemaCatalogPath`.
+A relation listed in `relations` is reported without any table, so it needs none.
+
+Suppress it with a `# no-mistakes-disable-next-line postgres-explicit-columns: reason`
+comment above the rule entry. A project with no migration setting, or a saved
+catalog, never gets this finding.

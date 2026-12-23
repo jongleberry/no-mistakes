@@ -125,6 +125,10 @@ skipped. An exemption for a table that is not a partitioned catalog table is
 stale. A relation may set `requireColumns` without `require`. MERGE is out of
 scope.
 
+When migrations are configured but prove no table, and no selected file declares
+one, the rule reports once that partition keys were not checked. A wrong folder name
+would otherwise give a run that looks clean and checked nothing against a table.
+
 ## Valid example
 
 This catalog makes `events.account_id` a partition key; `orders.account_id`

@@ -1,6 +1,7 @@
 use super::{collect_findings, is_embedded_source, CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::rules::config_diagnostic::ConfigAnchor;
+use crate::codebase::rules::empty_replay;
 use crate::codebase::postgres::{
     postgres_sql_paths, record_sql_policy_verdicts, SqlStatementFileFacts,
 };
@@ -8,7 +9,6 @@ use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_postgres_rules::idempotent_insert::{
     combined_triggers, judge_subcheck, Evaluation,
 };
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn scan(
@@ -101,30 +101,23 @@ pub(crate) fn scan(
             );
         }
     }
-    let unchecked = replay.filter(|_| {
-        statements.iter().any(|file| {
+    let declares = schema.iter().any(|file| !file.tables.is_empty());
+    let unchecked = empty_replay::turned_off(replay.is_some(), schema_catalog, declares, || {
+        Ok(statements.iter().any(|file| {
             (opts.policy.scans_embedded() || !is_embedded_source(&file.path))
-                && opts.policy.leaves_generated_unchecked(file, &schema)
-        })
-    });
+                && opts.policy.leaves_generated_unchecked(file)
+        }))
+    })?;
     let mut findings = collect_findings(root, opts, embedded, statements, sources, &evaluation);
-    if let Some(anchor) = unchecked {
-        findings.push(unchecked_replay(anchor));
+    if let Some(anchor) = replay.filter(|_| unchecked) {
+        findings.push(empty_replay::finding(
+            anchor,
+            RULE_ID,
+            "generated arbiters were not checked",
+            "the upsert target tables",
+            Some("insert"),
+        ));
         findings.sort();
     }
     Ok(findings)
-}
-
-/// One finding for the whole rule: every upsert target is equally unknown.
-fn unchecked_replay(anchor: &ConfigAnchor) -> RuleFinding {
-    let line = anchor.option_line("checkGenerated");
-    let message = format!(
-        "{}:{line}: generated arbiters were not checked: replaying the migrations selected by \
-         postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and \
-         no selected file creates one. Point sqlInclude at the migrations that create the upsert \
-         target tables, set postgresCatalog.schema to the schema that holds them, or set \
-         schemaCatalogPath to a saved catalog.",
-        anchor.file()
-    );
-    anchor.emit(RULE_ID, line, message, None, Some("insert".to_string()))
 }

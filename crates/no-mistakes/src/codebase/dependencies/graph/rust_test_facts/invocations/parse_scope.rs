@@ -1,6 +1,6 @@
 use super::parse::WalkCtx;
 use super::parse_bindings::extract_type_path;
-use super::parse_use::clean_ident;
+use super::parse_path::clean_ident;
 use crate::fx::FxHashMap;
 use tree_sitter::Node;
 
@@ -34,9 +34,12 @@ impl WalkCtx<'_> {
             self.record_container_scope(node.id(), ty);
             self.out.types.push((self.mod_path.clone(), ty.clone()));
         }
-        let prev = std::mem::replace(&mut self.impl_type, name);
+        let (prev_ty, prev_inherent) = (
+            std::mem::replace(&mut self.impl_type, name),
+            std::mem::replace(&mut self.impl_type_is_concrete, false),
+        );
         self.walk_children(node);
-        self.impl_type = prev;
+        (self.impl_type, self.impl_type_is_concrete) = (prev_ty, prev_inherent);
     }
 
     pub(super) fn walk_impl_item(&mut self, node: Node<'_>) {
@@ -47,9 +50,12 @@ impl WalkCtx<'_> {
         if let Some(ref name) = ty {
             self.record_container_scope(node.id(), name);
         }
-        let prev = std::mem::replace(&mut self.impl_type, ty);
+        let (prev_ty, prev_inherent) = (
+            std::mem::replace(&mut self.impl_type, ty),
+            std::mem::replace(&mut self.impl_type_is_concrete, true),
+        );
         self.walk_children(node);
-        self.impl_type = prev;
+        (self.impl_type, self.impl_type_is_concrete) = (prev_ty, prev_inherent);
     }
 }
 

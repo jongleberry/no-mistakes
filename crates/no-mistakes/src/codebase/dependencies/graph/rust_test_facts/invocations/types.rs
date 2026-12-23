@@ -22,6 +22,13 @@ pub(crate) struct RustUseBinding {
     pub is_glob: bool,
 }
 
+#[derive(Clone, Copy)]
+pub(crate) struct ResolveScope<'a> {
+    pub file: &'a std::path::Path,
+    pub mod_path: &'a [String],
+    pub block_id: usize,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum RustTypeRef {
     /// Directly proven type path (type annotation, parameter type, or struct literal).
@@ -73,6 +80,7 @@ pub(crate) struct RustInvocation {
     pub line: u32,
     pub mod_path: Vec<String>,
     pub impl_type: Option<String>,
+    pub impl_type_is_concrete: bool,
     pub caller_scope: Option<String>,
     pub block_id: usize,
     pub source_callee: String,

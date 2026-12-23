@@ -7,6 +7,7 @@ mod config_diagnostic;
 mod configured_root;
 #[doc(hidden)]
 pub mod disable_directive_audit;
+pub(in crate::codebase) mod empty_replay;
 mod entrypoints;
 #[doc(hidden)]
 pub mod file_diagnostics;

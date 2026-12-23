@@ -485,6 +485,8 @@ module names to `pg`. `poolFactories?: string[]` names calls that return a pool.
 `transactionFactories?: PostgresTransactionFactory[]` names imported factories
 by `module` and `export` with optional `endMethods` (default `["commit", "rollback"]`)
 and optional `poolArgument`.
+Entries share their shape with `postgres-explain-write-rollback`, so
+`rollbackOnDispose` and `clientProperty` are accepted and have no effect here.
 `transactionHelpers?: string[]` names calls whose callback holds a client; the
 default is none. A helper imported from another file stays quiet unless its
 module is external. See

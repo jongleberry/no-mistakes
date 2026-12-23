@@ -35,8 +35,9 @@ pub(super) fn eval_call<'a>(
         return exits;
     };
     let span = (call.span.start, call.span.end);
+    let handle = analyzer.apply_handle_call(call, &mut cur);
     if let Some(fact) = analyzer.call_map.get(&span).copied() {
-        let exec = call_executor_id(analyzer, call);
+        let exec = handle.or_else(|| call_executor_id(analyzer, call));
         let prefix = fact
             .sql_text
             .is_none()
@@ -75,7 +76,9 @@ pub(super) fn eval_call<'a>(
         exits.normal = Some(cur);
         return exits;
     }
-    apply_method_tx_boundary(analyzer, call, &mut cur);
+    if handle.is_none() {
+        apply_method_tx_boundary(analyzer, call, &mut cur);
+    }
     if has_pending_write(&cur) {
         exits.throw_exit = FlowState::join(exits.throw_exit, Some(cur.clone()));
     }

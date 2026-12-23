@@ -103,7 +103,7 @@ fn origin(param: Option<usize>, owner: u32) -> PathOrigin {
 
 fn facts(proven: bool, param: Option<usize>) -> ArgFacts {
     let mut provenance = PathProvenance::default();
-    let entry = vec![(0, origin(param, 2))];
+    let entry = vec![(0, Arc::new(origin(param, 2)))];
     if proven {
         provenance.arg_paths.insert(0, entry);
     } else {

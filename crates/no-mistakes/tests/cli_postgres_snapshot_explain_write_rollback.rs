@@ -8,6 +8,7 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     let utility = rules_path(rule, "fixture", "utility");
     let embedded = rules_path(rule, "fixture", "embedded");
     let embedded_executors = rules_path(rule, "fixture", "embedded-executors");
+    let factory = rules_path(rule, "fixture", "factory");
     let reports = assert_saved_fixture_report(
         "postgres_explain_write_rollback",
         &[
@@ -62,10 +63,56 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
                 cases,
                 rules_path(rule, "configs", "no-rules.yml"),
             ),
+            (
+                "factory_handles",
+                factory.clone(),
+                factory.join(".no-mistakes.yml"),
+            ),
+            ("factory_queries", factory.clone(), factory.join("query.yml")),
+            ("factory_both", factory.clone(), factory.join("both.yml")),
+            ("factory_issue", factory.clone(), factory.join("issue.yml")),
+            (
+                "factory_issue_unconfigured",
+                factory.clone(),
+                factory.join("issue-unconfigured.yml"),
+            ),
+            ("factory_scoped", factory.clone(), factory.join("scoped.yml")),
+            ("factory_held", factory.clone(), factory.join("held.yml")),
         ],
         &[],
         &[],
     );
+    // Every finding under a transaction factory is in a `reported*` file.
+    for name in ["factory_handles", "factory_queries", "factory_issue"] {
+        let findings = reports[name]["report"]["rules"].as_array().unwrap();
+        assert!(!findings.is_empty());
+        for finding in findings {
+            let file = finding["file"].as_str().unwrap();
+            assert!(file.contains("/reported"), "{file}:{}", finding["line"]);
+        }
+    }
+    // No factory rolls back on dispose here, so scope exit proves nothing.
+    let held = reports["factory_held"]["report"]["rules"].as_array();
+    assert!(!held.unwrap().is_empty());
+    // Sharing one call projection with the held-client rule changes nothing.
+    let explain = |name: &str| {
+        let rules = reports[name]["report"]["rules"].as_array().unwrap();
+        let own = rules
+            .iter()
+            .filter(|finding| finding["rule"] == "postgres-explain-write-rollback");
+        own.cloned().collect::<Vec<_>>()
+    };
+    assert_eq!(explain("factory_both"), explain("factory_queries"));
+    // A second application without factories still reports its own file.
+    let scoped = reports["factory_scoped"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert!(scoped
+        .iter()
+        .any(|finding| finding["file"] == "src/query/excluded.ts"));
+    assert!(!scoped
+        .iter()
+        .any(|finding| finding["file"] == "src/query/clean.ts"));
     assert_eq!(reports["autocommit"]["exitCode"], 1);
     assert_eq!(reports["transactions"]["exitCode"], 1);
     let utility = &reports["utility"]["report"];

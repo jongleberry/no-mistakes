@@ -165,6 +165,18 @@ it("validates external-call options", () => {
       transactionFactories: [{ module: "./db", export: "beginTransaction", endMethods: [""] }],
     }),
   ).toThrow(/must NOT have fewer than 1|should NOT be shorter than 1/);
+  expect(() =>
+    messages(code, rule, {
+      transactionFactories: [
+        {
+          module: "./db",
+          export: "beginTransaction",
+          rollbackOnDispose: true,
+          clientProperty: "client",
+        },
+      ],
+    }),
+  ).not.toThrow();
   expect(() => messages(code, rule, { transactionHelpers: [1] })).toThrow(/should be string/);
   expect(() => messages(code, rule, { modules: ["pg"] })).toThrow(/unexpected property/i);
 });

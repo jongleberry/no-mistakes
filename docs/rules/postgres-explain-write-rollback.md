@@ -23,6 +23,16 @@ or `CREATE TABLE AS` unless the code proves it is rolled back:
   `catch` with rollback on both paths), or inside a configured
   `rollbackHelpers` callback (matched across named, default, and namespace
   imports). A `COMMIT` anywhere after the write makes it unsafe.
+- A handle returned by a configured `transactionFactories` call is already in
+  a transaction, so no SQL `BEGIN` is needed. The write is accepted when every
+  path from it ends in the handle's `rollback()`, `ROLLBACK` SQL on the handle
+  or on its configured client, or a disposal configured to roll back.
+
+A factory is named by module and export, not by function name, because a
+project's transaction wrapper is the one place that proves the handle started a
+transaction. A handle that is passed on, returned, stored or captured by another
+function can be committed out of sight, so it proves nothing. A factory that
+is not configured proves nothing either.
 
 Plain `EXPLAIN` without `ANALYZE`, `EXPLAIN (ANALYZE false)`, and
 `EXPLAIN ANALYZE` of a read-only `SELECT` stay quiet.
@@ -44,6 +54,13 @@ try {
 } finally {
   await client.query("ROLLBACK");
 }
+```
+
+```ts
+// benchmarks/probe.ts, with beginTransaction configured as a factory with rollbackOnDispose: true
+await using transaction = await beginTransaction();
+await transaction("EXPLAIN ANALYZE DELETE FROM sample_jobs");
+await transaction.rollback();
 ```
 
 ## Counterexample

@@ -47,6 +47,7 @@ pub(super) fn value_call_at<'a>(
         .calls
         .iter()
         .find(|call| call.offset == start && call.end == end)
+        .map(std::sync::Arc::as_ref)
 }
 
 pub(super) fn contains(outer: (u32, u32), inner: (u32, u32)) -> bool {

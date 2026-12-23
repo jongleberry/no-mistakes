@@ -115,6 +115,43 @@ fn assert_fixture_parity(root: &Path, config: Option<&Path>) {
             seed.display()
         );
     }
+
+    // Several expansion seeds together: every seed must keep its complete
+    // reverse closure. A shared traversal that marks all seeds visited up
+    // front loses the edges between a seed and the files it shares with
+    // another seed's closure, so the closure from some seeds shrinks.
+    if seeds.len() > 1 {
+        let group: Vec<PathBuf> = seeds.iter().take(4).cloned().collect();
+        let kinds = swift_edge_kinds();
+        let full_swift: Vec<Edge> = full
+            .iter()
+            .filter(|(_, _, kind)| kinds.contains(kind))
+            .cloned()
+            .collect();
+        let mut seeded = Vec::new();
+        collect_swift_seeded_edges(
+            root,
+            &facts,
+            &all_files,
+            &options,
+            &SwiftReverseSeeds {
+                inputs: vec![group[0].clone()],
+                expansion: group[1..].to_vec(),
+            },
+            &mut seeded,
+            &interner,
+        );
+        for seed in &group {
+            let (full_reachable, _) = reverse_closure(&full_swift, seed);
+            let (seeded_reachable, _) = reverse_closure(&seeded, seed);
+            assert_eq!(
+                seeded_reachable, full_reachable,
+                "multi-seed reverse closure mismatch in {} for seed {}",
+                root.display(),
+                seed.display()
+            );
+        }
+    }
 }
 
 fn plan_fixture_root(name: &str) -> PathBuf {
@@ -138,6 +175,8 @@ fn analysis_fixture_root(name: &str) -> PathBuf {
 fn seeded_edges_match_full_builders_on_saved_swift_fixtures() {
     for root in [
         plan_fixture_root("swift-plan-graph-scope"),
+        plan_fixture_root("swift-plan-graph-bounce-shared-parent"),
+        plan_fixture_root("swift-plan-graph-bounce-seed-to-seed"),
         plan_fixture_root("swift-membership"),
         plan_fixture_root("swift-prefix-packages"),
         plan_fixture_root("swift-resolved-plan").join("fixture"),

@@ -40,6 +40,8 @@ mod cli_test_plan_playwright_computed_accessors;
 mod cli_test_plan_scope_workflow_devdeps;
 #[path = "cli_test_plan_selector_grouping.rs"]
 mod cli_test_plan_selector_grouping;
+#[path = "cli_test_plan_swift_graph_bounce.rs"]
+mod cli_test_plan_swift_graph_bounce;
 #[path = "cli_test_plan_swift_graph_scope.rs"]
 mod cli_test_plan_swift_graph_scope;
 #[path = "cli_test_plan_swift_graph_scope_cases.rs"]

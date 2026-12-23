@@ -33,6 +33,16 @@ fn check_json_snapshot_native_button_and_link_nesting() {
                 rules_path(RULE, "configs", "parse-error.yml"),
             ),
             (
+                "shared_components",
+                rules_path(RULE, "shared-components", "."),
+                rules_path(RULE, "configs", "check.yml"),
+            ),
+            (
+                "shared_components_outside_include",
+                rules_path(RULE, "shared-components", "."),
+                rules_path(RULE, "configs", "pages-only.yml"),
+            ),
+            (
                 "default_off",
                 rules_path(RULE, "fixture", "."),
                 rules_path(RULE, "configs", "default-off.yml"),
@@ -89,6 +99,11 @@ fn check_json_snapshot_native_button_and_link_nesting() {
     assert_eq!(
         reports["parse_error"]["report"]["advisories"],
         serde_json::json!([])
+    );
+    // Components outside `include` are still followed from the selected uses.
+    assert_eq!(
+        reports["shared_components_outside_include"]["report"]["rules"],
+        reports["shared_components"]["report"]["rules"]
     );
     assert_eq!(reports["default_off"]["exitCode"], 0);
     assert_eq!(

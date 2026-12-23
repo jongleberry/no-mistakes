@@ -14,6 +14,7 @@ pub fn run_filesystem_rules_with_config_snapshot_catalog_sources_facts_suppressi
     session: &'a AnalysisSession,
 ) -> Result<Vec<RuleFinding>> {
     let prepared = PreparedFilesystemRuleInputs {
+        dependency_graph: None,
         session: Some(session),
         ..prepared
     };

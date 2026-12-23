@@ -1,5 +1,7 @@
-//! Checks native HTML controls whose JSX ancestry is visible within one file.
-mod extract;
+//! Checks native HTML controls nested in JSX, directly or through components.
+pub(crate) mod extract;
+mod link;
+mod report;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
 
@@ -7,18 +9,26 @@ use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
-use crate::codebase::check_outcome::CheckInputFailure;
-use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
+use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
 use crate::config::v2::Unanalyzable;
-use anyhow::{Context, Result};
-use extract::Kind;
+use anyhow::Result;
+use link::Link;
+use report::check_file;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 pub const RULE_ID: &str = "react-no-nested-buttons-and-links";
-pub(crate) use extract::Location;
+
+/// Imports resolve through the canonical graph, to follow shared components.
+pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
+    config.rule_configured(RULE_ID).then(|| GraphBuildPlan {
+        imports: true,
+        ..Default::default()
+    })
+}
 
 fn selected_files(
     root: &Path,
@@ -35,18 +45,22 @@ fn selected_files(
     })
 }
 
+/// Every script file: a selected file may use a component defined outside it.
 #[doc(hidden)]
 pub fn required_files(
-    root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],
-    sources: &SourceStore,
 ) -> Result<Arc<BTreeSet<PathBuf>>> {
-    let mut selected = BTreeSet::new();
-    for rule in config.rule_applications(RULE_ID) {
-        selected.extend(selected_files(root, config, rule, files, sources)?);
+    if config.rule_applications(RULE_ID).into_iter().next().is_none() {
+        return Ok(Arc::default());
     }
-    Ok(Arc::new(selected))
+    Ok(Arc::new(
+        files
+            .iter()
+            .filter(|path| crate::codebase::dependencies::extract::is_indexable(path))
+            .cloned()
+            .collect(),
+    ))
 }
 
 pub(crate) fn collect_program_opaque(
@@ -64,7 +78,7 @@ pub fn check_with_files(
 ) -> Result<Vec<RuleFinding>> {
     let sources = super::source_store_for_files(files);
     let plan = CheckFactPlan {
-        nested_control_paths: required_files(root, config, files, &sources)?,
+        nested_control_paths: required_files(config, files)?,
         ..Default::default()
     };
     let facts =
@@ -76,7 +90,11 @@ pub fn check_with_files(
             None,
             Arc::clone(&sources),
         );
-    Ok(diagnostics_prepared(root, config, files, Some(&facts), &sources, None, false)?.findings)
+    let link = Link {
+        facts: &facts,
+        graph: None,
+    };
+    Ok(diagnostics_prepared(root, config, files, Some(&link), &sources, None, false)?.findings)
 }
 
 pub(crate) fn check_prepared(
@@ -87,7 +105,10 @@ pub(crate) fn check_prepared(
     sources: &SourceStore,
     session: Option<&AnalysisSession>,
 ) -> Result<Vec<RuleFinding>> {
-    Ok(diagnostics_prepared(root, config, files, facts, sources, session, true)?.findings)
+    let link = facts.map(|facts| Link { facts, graph: None });
+    let diagnostics =
+        diagnostics_prepared(root, config, files, link.as_ref(), sources, session, true)?;
+    Ok(diagnostics.findings)
 }
 
 fn resolve_unanalyzable(config: &NoMistakesConfig, rule: &RuleDef) -> Result<Unanalyzable> {
@@ -99,12 +120,34 @@ fn resolve_unanalyzable(config: &NoMistakesConfig, rule: &RuleDef) -> Result<Una
     }
 }
 
+/// Entry point of the aggregate check, which holds the canonical graph.
 #[doc(hidden)]
-pub fn diagnostics_prepared(
+pub fn diagnostics_with_graph(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],
-    facts: Option<&CheckFactMap>,
+    (facts, graph): (Option<&CheckFactMap>, Option<&DepGraph>),
+    sources: &SourceStore,
+    session: Option<&AnalysisSession>,
+    defer_suppression: bool,
+) -> Result<AnalysisDiagnostics> {
+    let link = facts.map(|facts| Link { facts, graph });
+    diagnostics_prepared(
+        root,
+        config,
+        files,
+        link.as_ref(),
+        sources,
+        session,
+        defer_suppression,
+    )
+}
+
+fn diagnostics_prepared(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    link: Option<&Link<'_>>,
     sources: &SourceStore,
     session: Option<&AnalysisSession>,
     defer_suppression: bool,
@@ -113,7 +156,7 @@ pub fn diagnostics_prepared(
     for rule in config.rule_applications(RULE_ID) {
         let policy = resolve_unanalyzable(config, rule)?;
         for path in selected_files(root, config, rule, files, sources)? {
-            let result = check_file(root, &path, facts, sources, rule.message.as_deref(), policy);
+            let result = check_file(root, &path, link, sources, rule.message.as_deref(), policy);
             if let Some(session) = session {
                 if let Some(chunk) = session.capture_check_result(RULE_ID, result)? {
                     diagnostics.append(chunk);
@@ -129,63 +172,5 @@ pub fn diagnostics_prepared(
     }
     super::sort_findings(&mut diagnostics.findings);
     super::sort_findings(&mut diagnostics.advisories);
-    Ok(diagnostics)
-}
-
-fn check_file(
-    root: &Path,
-    path: &Path,
-    facts: Option<&CheckFactMap>,
-    sources: &SourceStore,
-    custom_message: Option<&str>,
-    policy: Unanalyzable,
-) -> Result<AnalysisDiagnostics> {
-    let file = relative_slash_path(root, path);
-    let file_facts = facts
-        .and_then(|facts| facts.ts.get(path))
-        .with_context(|| format!("{RULE_ID}: missing prepared JSX facts for {file}"))?;
-    if let Some(message) = &file_facts.parse_error {
-        if sources.read_source_path(path).is_ok_and(|source| {
-            crate::codebase::ts_source::has_disable_file_comment(&source, RULE_ID)
-        }) {
-            return Ok(AnalysisDiagnostics::default());
-        }
-        return Err(CheckInputFailure {
-            file: Some(PathBuf::from(file)),
-            property: None,
-            message: format!("{message}. Repair the JSX so {RULE_ID} can verify control nesting."),
-        }
-        .into());
-    }
-    let locations = file_facts
-        .nested_controls
-        .as_deref()
-        .and_then(|payload| payload.downcast_ref::<Vec<Location>>())
-        .with_context(|| format!("{RULE_ID}: missing prepared nesting facts for {file}"))?;
-    let mut diagnostics = AnalysisDiagnostics::default();
-    for location in locations {
-        let (target, default_message) = match &location.kind {
-            Kind::Nested { inner, outer } => (
-                None,
-                format!("<{inner}> is nested inside <{outer}>. Move the inner control outside the outer control and render them as sibling elements."),
-            ),
-            Kind::Unanalyzable(reason) => (Some("unanalyzable".into()), reason.message()),
-        };
-        let finding = RuleFinding {
-            rule: RULE_ID.into(),
-            file: file.clone(),
-            line: location.line,
-            message: custom_message.map(str::to_owned).unwrap_or(default_message),
-            import: None,
-            target,
-            causes: Vec::new(),
-            uncovered_lines: Vec::new(),
-        };
-        if matches!(location.kind, Kind::Unanalyzable(_)) {
-            diagnostics.unanalyzable(policy, finding);
-        } else {
-            diagnostics.findings.push(finding);
-        }
-    }
     Ok(diagnostics)
 }

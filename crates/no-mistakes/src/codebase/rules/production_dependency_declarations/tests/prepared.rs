@@ -162,7 +162,7 @@ fn prepared_rule_resolves_each_specifier_and_load_kind_once_without_reparse() {
     );
     let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(&root, &files);
     let boundary = crate::codebase::rules::run_filesystem_rules_with_config_snapshot_catalog_sources_and_facts(
-        &root, &config, &files, crate::codebase::rules::filesystem_dispatch::PreparedFilesystemRuleInputs {
+        &root, &config, &files, crate::codebase::rules::filesystem_dispatch::PreparedFilesystemRuleInputs { dependency_graph: None,
             session: None,
             snapshot: &snapshot, vitest_catalog: None, sources: snapshot.source_store_for(&root),
             next_config_resolver: None,

@@ -1,74 +1,58 @@
+mod bindings;
+mod content;
+mod facts;
+mod lines;
+mod module;
 mod props;
+mod uses;
 
+use bindings::{Names, OwnChildren};
 use oxc_ast::ast::{
-    Expression, JSXAttribute, JSXAttributeValue, JSXChild, JSXElement, JSXExpression, JSXFragment,
-    Program,
+    JSXAttribute, JSXAttributeValue, JSXChild, JSXElement, JSXExpression, JSXFragment, Program,
 };
 use oxc_ast_visit::Visit;
 use props::{Ancestor, ChildrenProp};
 
+pub(crate) use facts::{Component, Export, FileControls, Item, Target};
 pub(crate) use props::{Kind, Location, UnanalyzableReason};
 
-#[derive(Default)]
+struct Owner {
+    name: String,
+    own: OwnChildren,
+}
+
 struct Collector {
     ancestor: Option<Ancestor>,
     matches: Vec<(u32, Kind)>,
+    facts: FileControls,
+    names: Names,
+    owner: Option<Owner>,
 }
 
-pub(super) fn collect(source: &str, program: &Program<'_>) -> Vec<Location> {
-    let mut collector = Collector::default();
-    collector.visit_program(program);
-    if collector.matches.is_empty() {
-        return Vec::new();
+pub(super) fn collect(source: &str, program: &Program<'_>) -> FileControls {
+    let mut collector = Collector {
+        ancestor: None,
+        matches: Vec::new(),
+        facts: FileControls::default(),
+        names: Names::of(program),
+        owner: None,
+    };
+    for statement in &program.body {
+        let definition = module::read(statement, &mut collector.facts);
+        collector.owner = definition
+            .filter(|found| {
+                found.name == "default" || found.name.starts_with(|c: char| c.is_uppercase())
+            })
+            .map(|found| Owner {
+                own: OwnChildren::of(found.params, found.body),
+                name: found.name,
+            });
+        collector.visit_statement(statement);
     }
-    let newlines = memchr::memchr_iter(b'\n', source.as_bytes()).collect::<Vec<_>>();
-    collector
-        .matches
-        .into_iter()
-        .map(|(offset, kind)| Location {
-            line: newlines.partition_point(|newline| *newline < offset as usize) + 1,
-            kind,
-        })
-        .collect()
+    collector.finish(source)
 }
 
 impl Collector {
-    fn child_expression(
-        &mut self,
-        expression: &JSXExpression<'_>,
-        span_start: u32,
-        ancestor: Option<Ancestor>,
-    ) {
-        let Some(expr) = expression.as_expression() else {
-            return;
-        };
-        let inner = expr.get_inner_expression();
-        match inner {
-            Expression::JSXElement(element) => {
-                self.ancestor = ancestor;
-                self.visit_jsx_element(element);
-            }
-            Expression::JSXFragment(fragment) => {
-                self.ancestor = ancestor;
-                self.visit_jsx_fragment(fragment);
-            }
-            _ if props::is_safe_literal_child(inner) => {
-                self.ancestor = None;
-                self.visit_expression(expr);
-            }
-            _ => {
-                if ancestor.is_some() {
-                    self.matches.push((
-                        span_start,
-                        Kind::Unanalyzable(UnanalyzableReason::ChildExpression),
-                    ));
-                }
-                self.ancestor = None;
-                self.visit_expression(expr);
-            }
-        }
-    }
-
     fn children_attribute(&mut self, attr: &JSXAttribute<'_>, ancestor: Option<Ancestor>) {
         match &attr.value {
             None | Some(JSXAttributeValue::StringLiteral(_)) => {}
@@ -83,6 +67,17 @@ impl Collector {
             Some(JSXAttributeValue::ExpressionContainer(c)) => {
                 self.child_expression(&c.expression, c.span.start, ancestor);
             }
+        }
+    }
+
+    fn child_expression(
+        &mut self,
+        expression: &JSXExpression<'_>,
+        span_start: u32,
+        ancestor: Option<Ancestor>,
+    ) {
+        if let Some(expression) = expression.as_expression() {
+            self.value(expression, span_start, ancestor);
         }
     }
 
@@ -102,11 +97,9 @@ impl Collector {
                     self.child_expression(&c.expression, c.span.start, ancestor);
                 }
                 JSXChild::Spread(spread) => {
-                    if ancestor.is_some() {
-                        self.matches.push((
-                            spread.span.start,
-                            Kind::Unanalyzable(UnanalyzableReason::ChildSpread),
-                        ));
+                    if let Some(outer) = ancestor {
+                        let item = Item::Unanalyzable(UnanalyzableReason::ChildSpread);
+                        self.record(spread.span.start, item, outer);
                     }
                     self.ancestor = None;
                     self.visit_jsx_spread_child(spread);
@@ -125,26 +118,17 @@ impl Collector {
         let Some(outer) = ancestor else {
             return false;
         };
-        match (control, outer) {
-            (Some(Ancestor::Definite(inner)), Ancestor::Definite(outer)) => {
-                self.matches
-                    .push((span_start, Kind::Nested { inner, outer }));
-                true
-            }
-            (Some(_), _) => {
-                self.matches.push((
-                    span_start,
-                    Kind::Unanalyzable(UnanalyzableReason::UncertainHref),
-                ));
-                true
-            }
-            (None, _) if !props::is_allowed_wrapper(tag) => {
+        let item = match control {
+            Some(Ancestor::Definite(inner)) => Item::Control(inner),
+            Some(_) => Item::Unanalyzable(UnanalyzableReason::UncertainHref),
+            None if !props::is_allowed_wrapper(tag) => {
                 let reason = UnanalyzableReason::WrapperTag(tag.map(str::to_owned));
-                self.matches.push((span_start, Kind::Unanalyzable(reason)));
-                true
+                Item::Unanalyzable(reason)
             }
-            (None, _) => false,
-        }
+            None => return false,
+        };
+        self.record(span_start, item, outer);
+        true
     }
 }
 
@@ -162,18 +146,17 @@ impl<'a> Visit<'a> for Collector {
         let reported_opening = self.check_nested(opening.span.start, tag, control, ancestor);
         let through = props::is_allowed_wrapper(tag)
             .then(|| props::next_ancestor(control, ancestor))
-            .flatten();
+            .flatten()
+            .or_else(|| self.component_use(opening, ancestor));
         let mut handled_children_attr = None;
-        if through.is_some() && !props::has_effective_jsx_children(&element.children) {
+        if let Some(outer) =
+            through.filter(|_| !props::has_effective_jsx_children(&element.children))
+        {
             match props::children_prop(opening) {
                 ChildrenProp::Absent => {}
-                ChildrenProp::Spread if !reported_opening => {
-                    self.matches.push((
-                        opening.span.start,
-                        Kind::Unanalyzable(UnanalyzableReason::ChildSpread),
-                    ));
+                ChildrenProp::Spread(spread) => {
+                    self.spread_children(opening.span.start, spread, outer, reported_opening);
                 }
-                ChildrenProp::Spread => {}
                 ChildrenProp::Attribute(index, attr) => {
                     handled_children_attr = Some(index);
                     self.children_attribute(attr, through);
@@ -194,5 +177,10 @@ impl<'a> Visit<'a> for Collector {
         let ancestor = self.ancestor;
         self.children(&fragment.children, ancestor);
         self.ancestor = ancestor;
+    }
+
+    fn visit_return_statement(&mut self, statement: &oxc_ast::ast::ReturnStatement<'a>) {
+        self.returned_children(statement.argument.as_ref());
+        oxc_ast_visit::walk::walk_return_statement(self, statement);
     }
 }

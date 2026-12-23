@@ -40,10 +40,36 @@ passed silently:
   `<button><span {...props} /></button>`).
 - A non-literal JSX child expression, `children` prop expression, or spread
   child inside a tracked button or link (such as `<button>{label}</button>` or
-  `<button>{t("save")}</button>`).
+  `<button>{t("save")}</button>`), other than a component's own `children`.
 - Any component, member tag, or native wrapper element outside `a`, `button`,
   `div`, `em`, `span`, and `strong` (other than `svg` and `math`) inside a
   tracked button or link (such as `<a href="/items"><Icon /></a>`).
+
+## Shared components
+
+A component that renders its own `children` inside a button or link is not a
+finding: the caller decides what goes there. The rule remembers the control and
+checks the JSX at each use of the component, in the same file or through imports
+and barrel files. `children` means a destructured `children` parameter,
+`props.children`, or `...rest` or `props` spread onto another such component.
+
+```tsx
+// ui/action-button.tsx: no finding
+export function ActionButton({ children }: { children: ReactNode }) {
+  return <button type="button">{children}</button>;
+}
+
+// page.tsx: <a> is nested inside <button>
+<ActionButton><a href="/items">Items</a></ActionButton>
+```
+
+A use with text or supported wrappers passes, and a use with a component or an
+unknown value is `unanalyzable`. When only some render paths put `children` in a
+control, or the link's `href` is not literal, a use that passes a button or link
+is `unanalyzable` and other content passes.
+
+Conditional values are read one branch at a time: `a ? b : c`, `a && b` (only
+`b` can render a control) and `a ?? b` pass when every branch does.
 
 ## Valid example
 
@@ -68,7 +94,10 @@ export function ItemActions() {
 
 ## Limits
 
-This check proves native `<button>` and `<a>` ancestry within one file.
+This check proves ancestry of native `<button>` and `<a>` elements, directly or
+through components that render their `children` in one. It does not follow class
+components, other props, wrapper factories other than `memo` and `forwardRef`,
+or a component passed as a value.
 SVG and MathML subtrees, other interactive native tags, and ARIA or
 handler-based controls are outside that scope. Component wrappers, non-literal
 child expressions, spreads that may supply `children`, and uncertain `href`

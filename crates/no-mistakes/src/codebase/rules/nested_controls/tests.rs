@@ -36,7 +36,7 @@ fn native_control_nesting_merges_disjoint_fact_demands() {
     let actions_diag = check_file(
         &root,
         &actions,
-        Some(&facts),
+        Some(&Link { facts: &facts, graph: None }),
         &sources,
         None,
         Unanalyzable::Report,
@@ -46,7 +46,7 @@ fn native_control_nesting_merges_disjoint_fact_demands() {
     let variants_report = check_file(
         &root,
         &variants,
-        Some(&facts),
+        Some(&Link { facts: &facts, graph: None }),
         &sources,
         None,
         Unanalyzable::Report,
@@ -68,7 +68,7 @@ fn native_control_nesting_merges_disjoint_fact_demands() {
     let variants_advise = check_file(
         &root,
         &variants,
-        Some(&facts),
+        Some(&Link { facts: &facts, graph: None }),
         &sources,
         None,
         Unanalyzable::Advise,
@@ -80,7 +80,7 @@ fn native_control_nesting_merges_disjoint_fact_demands() {
     let variants_ignore = check_file(
         &root,
         &variants,
-        Some(&facts),
+        Some(&Link { facts: &facts, graph: None }),
         &sources,
         None,
         Unanalyzable::Ignore,
@@ -118,7 +118,7 @@ fn native_control_nesting_distinguishes_missing_file_and_missing_rule_facts() {
     let absent_file = check_file(
         &root,
         &path,
-        Some(&facts),
+        Some(&Link { facts: &facts, graph: None }),
         &sources,
         None,
         Unanalyzable::Report,
@@ -136,7 +136,7 @@ fn native_control_nesting_distinguishes_missing_file_and_missing_rule_facts() {
     let absent_rule = check_file(
         &root,
         &path,
-        Some(&facts),
+        Some(&Link { facts: &facts, graph: None }),
         &sources,
         None,
         Unanalyzable::Report,
@@ -176,7 +176,7 @@ fn native_control_nesting_handles_clean_bare_children_and_nested_spread() {
     let clean_diag = check_file(
         &fixture_dir,
         &clean,
-        Some(&facts),
+        Some(&Link { facts: &facts, graph: None }),
         &sources,
         None,
         Unanalyzable::Report,
@@ -192,7 +192,7 @@ fn native_control_nesting_handles_clean_bare_children_and_nested_spread() {
     let edge_diag = check_file(
         &fixture_dir,
         &edge,
-        Some(&facts),
+        Some(&Link { facts: &facts, graph: None }),
         &sources,
         None,
         Unanalyzable::Report,
@@ -248,4 +248,61 @@ fn native_control_nesting_propagates_parse_errors_invalid_options_and_custom_mes
 
     cfg.rules[0].options = serde_yaml::from_str("unanalyzable: bogus").unwrap();
     assert!(diagnostics_prepared(&root, &cfg, &files, None, &sources, None, false).is_err());
+}
+
+#[test]
+fn without_a_graph_only_same_file_uses_are_followed() {
+    let fixture = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/react-no-nested-buttons-and-links"),
+    );
+    let root = fixture.join("shared-components");
+    let config =
+        crate::config::v2::load_v2_config(&root, Some(&fixture.join("configs/check.yml"))).unwrap();
+    let files: Vec<PathBuf> = [
+        "pages/bad.tsx",
+        "pages/local.tsx",
+        "ui/action-button.tsx",
+        "ui/index.ts",
+        "ui/primary.tsx",
+    ]
+    .iter()
+    .map(|file| root.join(file))
+    .collect();
+    let findings = check_with_files(&root, &config, &files).unwrap();
+    let locations: Vec<(&str, usize)> = findings
+        .iter()
+        .map(|finding| (finding.file.as_str(), finding.line))
+        .collect();
+    assert_eq!(locations, [("pages/bad.tsx", 51), ("pages/local.tsx", 22)]);
+
+    let sources = super::super::source_store_for_files(&files);
+    let facts =
+        crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
+            &root,
+            files.clone(),
+            Vec::new(),
+            CheckFactPlan {
+                nested_control_paths: required_files(&config, &files).unwrap(),
+                ..Default::default()
+            },
+            None,
+            Arc::clone(&sources),
+        );
+    let report = check_file(
+        &root,
+        &root.join("ui/action-button.tsx"),
+        Some(&Link {
+            facts: &facts,
+            graph: None,
+        }),
+        &sources,
+        None,
+        Unanalyzable::Advise,
+    )
+    .unwrap();
+    assert!(
+        !report.advisories.is_empty(),
+        "an exported component keeps its advisory when its uses cannot be followed"
+    );
 }

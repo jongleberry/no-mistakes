@@ -247,6 +247,335 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "shared_components": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/react-no-nested-buttons-and-links/configs/check.yml",
+          "import": "react-no-nested-buttons-and-links",
+          "line": 5,
+          "message": "stale react-no-nested-buttons-and-links exclude entry `outside/**` matched no visible file; remove the unused glob",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exclude: [\"outside/**\"]",
+          "target": "outside/**"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 52,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<ActionButton>{label}</ActionButton>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 54,
+          "message": "A link or button is passed to a component that may render its children inside a button or link, so control nesting cannot be proven. Pass the control as a sibling, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">one render path</a>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 57,
+          "message": "A link or button is passed to a component that may render its children inside a button or link, so control nesting cannot be proven. Pass the control as a sibling, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button type=\"button\">unknown href</button>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "pages/local.tsx",
+          "line": 15,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{this.props.children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "pages/local.tsx",
+          "line": 9,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "pages/bad.tsx",
+          "line": 20,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">direct import</a>"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 23,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">through a barrel</a>"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 26,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">props.children</a>"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 29,
+          "message": "<button> is nested inside <a>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button type=\"button\">button in a link</button>"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 32,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">re-exported default</a>"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 35,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">default import</a>"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 38,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">namespace import</a>"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 41,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">forwarded children</a>"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 44,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">spread children</a>"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 47,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">fallback children</a>"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 49,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<ActionButton children={<a href=\"/items\">children attribute</a>} />"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 50,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<ActionButton>{on ? <a href=\"/items\">branch</a> : null}</ActionButton>"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 51,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button type=\"button\">{on && <a href=\"/items\">and</a>}</button>"
+        },
+        {
+          "file": "pages/local.tsx",
+          "line": 22,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">same file</a>"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shared_components_outside_include": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "pages/bad.tsx",
+          "line": 52,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<ActionButton>{label}</ActionButton>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 54,
+          "message": "A link or button is passed to a component that may render its children inside a button or link, so control nesting cannot be proven. Pass the control as a sibling, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">one render path</a>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 57,
+          "message": "A link or button is passed to a component that may render its children inside a button or link, so control nesting cannot be proven. Pass the control as a sibling, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button type=\"button\">unknown href</button>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "pages/local.tsx",
+          "line": 15,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{this.props.children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "pages/local.tsx",
+          "line": 9,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "pages/bad.tsx",
+          "line": 20,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">direct import</a>"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 23,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">through a barrel</a>"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 26,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">props.children</a>"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 29,
+          "message": "<button> is nested inside <a>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button type=\"button\">button in a link</button>"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 32,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">re-exported default</a>"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 35,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">default import</a>"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 38,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">namespace import</a>"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 41,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">forwarded children</a>"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 44,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">spread children</a>"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 47,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">fallback children</a>"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 49,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<ActionButton children={<a href=\"/items\">children attribute</a>} />"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 50,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<ActionButton>{on ? <a href=\"/items\">branch</a> : null}</ActionButton>"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 51,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button type=\"button\">{on && <a href=\"/items\">and</a>}</button>"
+        },
+        {
+          "file": "pages/local.tsx",
+          "line": 22,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">same file</a>"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "unanalyzable_advise": {
     "exitCode": 1,
     "report": {

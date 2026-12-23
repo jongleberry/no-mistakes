@@ -127,7 +127,7 @@ fn run_selected_domains(inputs: DomainCheckInputs<'_>, audit_queues: bool) -> Do
                                                 fs_config.as_ref(),
                                                 i.filesystem_rules_enabled,
                                                 i.discovered_files,
-                                                no_mistakes::codebase::rules::filesystem_dispatch::PreparedFilesystemRuleInputs {
+                                                no_mistakes::codebase::rules::filesystem_dispatch::PreparedFilesystemRuleInputs { dependency_graph: i.dependency_graph.as_deref(),
                                                     session: Some(&i.session),
                                                     snapshot: i.visible_paths,
                                                     next_config_resolver: next_config_resolver.as_ref(),

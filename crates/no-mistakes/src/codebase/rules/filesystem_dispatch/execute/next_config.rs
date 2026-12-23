@@ -39,6 +39,7 @@ pub(super) fn run(
                     config,
                     files,
                     PreparedFilesystemRuleInputs {
+                        dependency_graph: None,
                         next_config_resolver: Some(resolver),
                         ..prepared
                     },

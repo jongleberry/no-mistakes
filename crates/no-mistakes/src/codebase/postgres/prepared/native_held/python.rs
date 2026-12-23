@@ -4,6 +4,7 @@ use ruff_python_ast::{Expr, Stmt};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod class_attrs;
+mod conditional;
 mod exprs;
 mod module_pools;
 mod nested;

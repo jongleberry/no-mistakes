@@ -192,6 +192,7 @@ pub(super) fn extract_try(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<Stm
         out.push(StmtIr::Try {
             body,
             handlers,
+            catches_all: false,
             else_body: Vec::new(),
             finally_body,
         });

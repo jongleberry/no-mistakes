@@ -143,6 +143,7 @@ fn extract_using_expr(
         out.push(StmtIr::Try {
             body: body_stmts,
             handlers: Vec::new(),
+            catches_all: false,
             else_body: Vec::new(),
             finally_body: vec![StmtIr::Release {
                 handle,

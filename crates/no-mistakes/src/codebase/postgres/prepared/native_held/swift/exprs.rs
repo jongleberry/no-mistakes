@@ -1,10 +1,9 @@
 //! Swift expression and call lowering for held-client analysis.
 use super::super::model::{push_binding_fallback, CallIr, StmtIr};
 use super::control::binding_kind;
-use super::helpers::find_call_closure;
-use super::stmts::extract_stmts;
-use super::types::{call_arg_nodes, is_pool_ctor_callee, lower_dynamic_nav};
-use super::{find_child, find_descendant, SwiftCtx};
+use super::helpers::{extract_lambda, find_call_closure, unwrap_swift};
+use super::types::{call_arg_nodes, is_pool_ctor_callee, is_release_method, lower_dynamic_nav};
+use super::{find_descendant, SwiftCtx};
 use tree_sitter::Node;
 
 pub(super) fn extract_expr(
@@ -14,7 +13,19 @@ pub(super) fn extract_expr(
     ctx: &mut SwiftCtx<'_>,
     out: &mut Vec<StmtIr>,
 ) {
-    let expr = unwrap_swift(expr);
+    let outer_try = ctx.in_try;
+    let expr = unwrap_swift(expr, ctx);
+    extract_unwrapped(expr, target, ty, ctx, out);
+    ctx.in_try = outer_try;
+}
+
+fn extract_unwrapped(
+    expr: Node<'_>,
+    target: Option<String>,
+    ty: Option<&str>,
+    ctx: &mut SwiftCtx<'_>,
+    out: &mut Vec<StmtIr>,
+) {
     if let Some(source) = nav_path(expr, ctx) {
         if let Some(binding) = target {
             out.push(StmtIr::Copy { binding, source });
@@ -38,19 +49,20 @@ pub(super) fn extract_expr(
     let closure = find_call_closure(expr);
     if callee_node.kind() == "simple_identifier" && ctx.text(callee_node) == "defer" {
         if let Some(lam) = closure {
-            let (_, body) = extract_lambda(lam, ctx);
-            for s in body {
-                if let StmtIr::Release { handle, pool, .. } = s {
-                    out.push(StmtIr::DeferRelease { handle, pool });
-                }
-            }
+            let body = extract_lambda(lam, ctx).1.into();
+            out.push(StmtIr::Defer { body });
             return;
         }
     }
     lower_arg_effects(expr, ctx, out);
     let arg_names = swift_args(expr, ctx);
+    let member = nav_parts(callee_node, ctx);
+    let releases = member.as_ref().is_some_and(|(_, m)| is_release_method(m));
+    if ctx.in_try && !releases {
+        out.push(StmtIr::MayThrow);
+    }
     if callee_node.kind() == "navigation_expression" {
-        if let Some((recv, method)) = nav_parts(callee_node, ctx) {
+        if let Some((recv, method)) = member {
             let callee = format!("{recv}.{method}");
             if is_pool_ctor_callee(&callee, ctx) {
                 if let Some(binding) = target {
@@ -93,7 +105,7 @@ pub(super) fn extract_expr(
                 push_binding_fallback(target, binding_kind(ty, ctx), out);
                 return;
             }
-            if matches!(method.as_str(), "close" | "release") {
+            if releases {
                 out.push(StmtIr::Release {
                     handle: recv,
                     pool: None,
@@ -139,30 +151,6 @@ fn lower_arg_effects(call: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtI
             extract_expr(val, None, None, ctx, out);
         }
     }
-}
-
-fn unwrap_swift(mut node: Node<'_>) -> Node<'_> {
-    while matches!(node.kind(), "try_expression" | "await_expression") {
-        let mut cur = node.walk();
-        let Some(inner) = node.named_children(&mut cur).last() else {
-            break;
-        };
-        node = inner;
-    }
-    node
-}
-
-pub(super) fn extract_lambda(
-    lam: Node<'_>,
-    ctx: &mut SwiftCtx<'_>,
-) -> (Option<String>, Vec<StmtIr>) {
-    let binding = find_child(lam, "lambda_function_type")
-        .or_else(|| find_child(lam, "lambda_function_type_parameters"))
-        .or_else(|| find_child(lam, "lambda_parameter"))
-        .and_then(|p| find_descendant(p, "simple_identifier"))
-        .map(|n| ctx.text(n).to_owned());
-    let body = extract_stmts(find_child(lam, "statements").unwrap_or(lam), ctx);
-    (binding, body)
 }
 
 pub(super) fn nav_path(node: Node<'_>, ctx: &SwiftCtx<'_>) -> Option<String> {

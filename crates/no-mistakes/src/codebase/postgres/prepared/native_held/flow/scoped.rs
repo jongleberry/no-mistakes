@@ -1,9 +1,11 @@
 //! Scoped acquisition evaluation for native held-client flow.
 use super::super::model::{NativeLang, Site, SiteKind, StmtIr};
 use super::calls::record_pool_conflict;
-use super::control::{finish_scope, FlowOut};
-use super::eval_block;
-use super::state::{HandleTarget, PoolTarget, State};
+use super::control::{eval_block, finish_scope, FlowOut, Throws};
+use super::exits::{merge_opt_state, release_scoped};
+use super::pool_target::PoolTarget;
+use super::state::{HandleTarget, State};
+use super::Direct;
 
 pub(super) fn eval_copy(binding: &str, source: &str, st: &mut State) {
     let pool = st.pools.get(source).cloned();
@@ -43,13 +45,28 @@ pub(super) fn resolve_acquire_pool(
     if st.non_pools.contains(pool) || st.handles.contains_key(pool) {
         return None;
     }
-    sites.push(Site {
+    sites.push(unproven_acquisition(lang, line, callee, st));
+    None
+}
+
+/// An acquisition whose pool is unknown, with or without another connection already held.
+pub(super) fn unproven_acquisition(
+    lang: NativeLang,
+    line: usize,
+    callee: &str,
+    st: &State,
+) -> Site {
+    let kind = if st.held.is_empty() {
+        SiteKind::UnprovenAcquisition
+    } else {
+        SiteKind::UncertainPool
+    };
+    Site {
         lang,
         line,
         callee: callee.to_owned(),
-        kind: SiteKind::UncertainPool,
-    });
-    None
+        kind,
+    }
 }
 
 pub(super) fn eval_create_closed(binding: &str, pool: &str, scoped_to_block: bool, st: &mut State) {
@@ -105,11 +122,11 @@ pub(super) fn eval_pool_query(
 }
 
 pub(super) fn eval_scoped_acquire(
-    lang: NativeLang,
+    direct: &mut Direct<'_>,
     stmt: &StmtIr,
     st: &mut State,
-    sites: &mut Vec<Site>,
-) -> FlowOut {
+    throws: Throws<'_, State>,
+) -> FlowOut<State> {
     let StmtIr::ScopedAcquire {
         line,
         callee,
@@ -121,8 +138,9 @@ pub(super) fn eval_scoped_acquire(
     else {
         return FlowOut::normal();
     };
+    let (lang, sites) = (direct.lang, &mut *direct.sites);
     let Some(target) = resolve_acquire_pool(lang, *line, callee, pool, st, sites) else {
-        let out = eval_block(lang, body, st, sites, true);
+        let out = eval_block(direct, body, st, true, throws);
         return finish_scope(out, *propagates_return, st);
     };
     record_pool_conflict(lang, *line, callee, &target, st, sites);
@@ -131,25 +149,13 @@ pub(super) fn eval_scoped_acquire(
     if let Some(name) = binding {
         st.handles.insert(name.clone(), HandleTarget::Exact(id));
     }
-    let mut out = eval_block(lang, body, st, sites, true);
-    release_scoped_handle(st, id, binding.as_deref(), prev);
-    if let Some(ret) = &mut out.returns {
-        release_scoped_handle(ret, id, binding.as_deref(), prev);
+    let mut raised = None;
+    let track = throws.is_some().then_some(&mut raised);
+    let mut out = eval_block(direct, body, st, true, track);
+    let exits = [Some(&mut *st), out.returns.as_mut(), raised.as_mut()];
+    release_scoped(exits, Some(id), binding.as_ref(), prev);
+    if let Some(acc) = throws {
+        merge_opt_state(acc, raised);
     }
     finish_scope(out, *propagates_return, st)
-}
-
-fn release_scoped_handle(
-    st: &mut State,
-    id: usize,
-    binding: Option<&str>,
-    prev: Option<HandleTarget>,
-) {
-    st.held.remove(&id);
-    if let Some(name) = binding {
-        st.handles.remove(name);
-        if let Some(old) = prev {
-            st.handles.insert(name.to_owned(), old);
-        }
-    }
 }

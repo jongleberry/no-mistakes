@@ -512,3 +512,11 @@ Ambiguous handles, wrong-pool releases, and one-arm releases do not clear a
 hold. Unparseable files, C# files with top-level statements, unresolved imported
 helpers passed a held pool, and uncertain pool origins follow the configured
 `unanalyzable` policy.
+
+Release with `defer`, `using`, `with` or `finally` instead of on the last line of
+a `try` or `do` block: an error before that line leaves the connection held in
+the handler. Put `defer courier.Send(ctx)` before the checkout, so that it runs
+after the deferred release. "Could not prove which pool" marks a checkout the
+rule cannot follow; give the receiver a declared pool type in the same file. For
+Go, declare the result type of a pool factory in the same file when
+`getPool().Exec(ctx, sql)` is reported and it does not return a pool.

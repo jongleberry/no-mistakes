@@ -2,6 +2,7 @@
 use super::super::model::{push_binding_fallback, StmtIr};
 use super::control::{binding_kind, extract_guard, extract_repeat_while, extract_switch};
 use super::exprs::{extract_expr, nav_path};
+use super::helpers::extract_scope;
 use super::{find_child, find_descendant, SwiftCtx};
 use tree_sitter::Node;
 
@@ -26,13 +27,6 @@ fn extract_stmt(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
     match node.kind() {
         "property_declaration" => extract_property(node, ctx, out),
         "assignment" => extract_assignment(node, ctx, out),
-        "defer_statement" => {
-            for s in extract_stmts(node, ctx) {
-                if let StmtIr::Release { handle, pool, .. } = s {
-                    out.push(StmtIr::DeferRelease { handle, pool });
-                }
-            }
-        }
         "if_statement" => extract_if(node, ctx, out),
         "guard_statement" => extract_guard(node, ctx, out),
         "switch_statement" => extract_switch(node, ctx, out),
@@ -46,7 +40,7 @@ fn extract_stmt(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
             }
             if let Some(body) = find_child(node, "statements") {
                 out.push(StmtIr::Loop {
-                    body: extract_stmts(body, ctx),
+                    body: extract_scope(body, ctx),
                 });
             }
         }
@@ -61,7 +55,7 @@ fn extract_stmt(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
             out.extend(cond_stmts.clone());
             if let Some(body) = find_child(node, "statements") {
                 let mut loop_body = cond_stmts;
-                loop_body.extend(extract_stmts(body, ctx));
+                loop_body.extend(extract_scope(body, ctx));
                 out.push(StmtIr::Loop { body: loop_body });
             }
         }
@@ -85,13 +79,16 @@ fn extract_do(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
         .map(|s| extract_stmts(s, ctx))
         .unwrap_or_default();
     let mut handlers = Vec::new();
+    let mut catches_all = false;
     let mut cur = node.walk();
     for child in node.named_children(&mut cur) {
         if child.kind() == "catch_block" {
             let hbody = find_child(child, "statements")
-                .map(|s| extract_stmts(s, ctx))
+                .map(|s| extract_scope(s, ctx))
                 .unwrap_or_default();
             handlers.push(hbody);
+            catches_all |= child.child_by_field_name("error").is_none()
+                && find_child(child, "where_clause").is_none();
         }
     }
     let do_block = StmtIr::Block {
@@ -105,6 +102,7 @@ fn extract_do(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
         out.push(StmtIr::Try {
             body: vec![do_block],
             handlers,
+            catches_all,
             else_body: Vec::new(),
             finally_body: Vec::new(),
         });
@@ -180,7 +178,7 @@ fn extract_if(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
     }
     for b in &blocks {
         if b.kind() == "statements" {
-            arms.push(extract_stmts(*b, ctx));
+            arms.push(extract_scope(*b, ctx));
         } else {
             let mut nested = Vec::new();
             extract_stmt(*b, ctx, &mut nested);

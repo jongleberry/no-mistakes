@@ -100,6 +100,7 @@ fn collect_ir_acq_lines(
                 collect_ir_acq_lines(body, out);
             }
             StmtIr::Block { body, .. } | StmtIr::Loop { body } => collect_ir_acq_lines(body, out),
+            StmtIr::Defer { body } => collect_ir_acq_lines(body, out),
             StmtIr::Branch { arms, .. } => {
                 for arm in arms {
                     collect_ir_acq_lines(arm, out);
@@ -110,6 +111,7 @@ fn collect_ir_acq_lines(
                 handlers,
                 else_body,
                 finally_body,
+                ..
             } => {
                 collect_ir_acq_lines(body, out);
                 for h in handlers {

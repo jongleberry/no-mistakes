@@ -1,8 +1,34 @@
 //! Go import and type classification for held-client analysis.
 use super::super::model::BindingKind;
+use super::paths::default_go_pkg_name;
 use super::GoCtx;
+use tree_sitter::Node;
 
-pub(super) fn is_pg_pool_import(raw: &str) -> bool {
+pub(super) fn collect_imports(root: Node<'_>, ctx: &mut GoCtx<'_>) {
+    let mut stack = vec![root];
+    while let Some(node) = stack.pop() {
+        if node.kind() == "import_spec" {
+            if let Some(path_node) = node.child_by_field_name("path") {
+                let raw = ctx.text(path_node).trim_matches('"').trim_matches('`');
+                let alias = node
+                    .child_by_field_name("name")
+                    .map(|n| ctx.text(n).to_owned())
+                    .unwrap_or_else(|| default_go_pkg_name(raw).to_owned());
+                if is_pg_pool_import(raw) {
+                    ctx.pool_pkgs.push(alias.clone());
+                }
+                ctx.imports.insert(alias, raw.to_owned());
+            }
+            continue;
+        }
+        let mut cursor = node.walk();
+        for child in node.named_children(&mut cursor) {
+            stack.push(child);
+        }
+    }
+}
+
+fn is_pg_pool_import(raw: &str) -> bool {
     if raw == "database/sql" || raw == "github.com/jackc/pgx/pgxpool" {
         return true;
     }
@@ -13,6 +39,24 @@ pub(super) fn is_pg_pool_import(raw: &str) -> bool {
         return false;
     };
     !ver.is_empty() && ver.bytes().all(|b| b.is_ascii_digit())
+}
+
+pub(super) fn is_acquire_method(method: &str) -> bool {
+    matches!(method, "Acquire" | "Conn" | "Begin" | "BeginTx")
+}
+
+/// The fewest arguments a pool method that runs SQL accepts. A `url.URL` has a `Query()` too, but
+/// it takes none.
+pub(super) fn query_min_args(method: &str) -> Option<usize> {
+    match method {
+        "Query" | "QueryRow" | "Exec" => Some(1),
+        "SendBatch" | "ExecContext" | "QueryContext" | "QueryRowContext" => Some(2),
+        _ => None,
+    }
+}
+
+pub(super) fn is_release_method(method: &str) -> bool {
+    matches!(method, "Release" | "Close" | "Commit" | "Rollback")
 }
 
 pub(super) fn is_go_non_pool_pkg(path: &str) -> bool {

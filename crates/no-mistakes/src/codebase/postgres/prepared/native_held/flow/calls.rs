@@ -1,12 +1,19 @@
 //! Call evaluation for native held-client flow.
 use super::super::model::{CallIr, NativeLang, Site, SiteKind};
-use super::state::{pools_overlap, HelperSummary, ParamKey, PoolTarget, State};
+use super::pool_target::{pools_overlap, PoolTarget};
+use super::state::{HelperSummary, ParamKey, State};
 
+/// Drops repeats, and an unproven acquisition that another path reaches while holding.
 pub(super) fn dedup_sites(sites: Vec<Site>) -> Vec<Site> {
-    let mut out = Vec::with_capacity(sites.len());
-    for site in sites {
-        if !out.contains(&site) {
-            out.push(site);
+    let mut out: Vec<Site> = Vec::with_capacity(sites.len());
+    for site in &sites {
+        let held_elsewhere = site.kind == SiteKind::UnprovenAcquisition
+            && sites.iter().any(|other| {
+                other.kind == SiteKind::UncertainPool
+                    && (other.line, &other.callee) == (site.line, &site.callee)
+            });
+        if !held_elsewhere && !out.contains(site) {
+            out.push(site.clone());
         }
     }
     out

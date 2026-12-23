@@ -376,10 +376,29 @@ connection handle stays quiet, while a second acquisition or query on the same
 pool, a same-file helper or alias that acquires from that pool, or a call to a
 configured external module while the client may still be held is reported.
 One-arm releases, wrong-pool releases, and releases through an ambiguous handle
-never clear a possible hold. Deferred cleanup (`defer conn.Release()` /
-`defer { conn.close() }`) keeps the checkout held until the enclosing function
-or closure exits, while scoped constructs (`await using`, `withConnection`,
-`with pool.connection()`, `try`/`finally`) clear the hold on exit. Unreadable or unparseable files, C# files with top-level statements (such as a
+never clear a possible hold. A release that may not run, such as
+`flag and await pool.release(conn)`, leaves the connection held too, unless the test is
+whether the connection exists. Scoped constructs (`await using`, `withConnection`,
+`with pool.connection()`, `try`/`finally`) clear the hold on exit.
+
+Deferred cleanup (`defer conn.Release()` / `defer { conn.close() }`) keeps the
+checkout held until its scope exits. Every deferred body runs there, last-in,
+first-out, so a `defer courier.Send(ctx)` registered after `defer conn.Release()`
+sends while the connection is still held. Registered before the checkout, it runs
+after the release and stays quiet.
+
+An error can skip a release. When a query throws between the checkout and
+`close()`, the `catch` block starts with the connection still held, even if both
+sit in a nested block, branch or loop. A `defer`, `using`, `with` or `finally`
+that releases on the way out keeps the handler clean. In Swift only a call marked
+`try` can throw. A release that itself fails still ends the hold.
+
+A Go query on a computed receiver, such as `getPool().Exec(ctx, sql)`, is reported
+as `unanalyzable` while a connection is held, because the call might return the
+held pool. A receiver whose type the file declares, and a call with too few
+arguments for a pool, such as `Query()` on a URL, stay quiet.
+
+Unreadable or unparseable files, C# files with top-level statements (such as a
 top-level `Program.cs`), unresolved imported helpers passed a held pool, and
 uncertain pool identities are reported through the rule's `unanalyzable`
 policy.

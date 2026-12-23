@@ -1,4 +1,5 @@
 //! Language-agnostic IR for native held PostgreSQL client analysis.
+use std::rc::Rc;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum NativeLang {
@@ -37,6 +38,8 @@ pub(crate) enum SiteKind {
     },
     UnresolvedHelper,
     UncertainPool,
+    /// An acquisition from an unknown pool while no connection is held.
+    UnprovenAcquisition,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -118,9 +121,13 @@ pub(crate) enum StmtIr {
         pool: Option<String>,
         awaited: bool,
     },
-    DeferRelease {
+    /// The path is taken only when `handle` holds no connection.
+    Absent {
         handle: String,
-        pool: Option<String>,
+    },
+    /// Runs `body` when the enclosing `defer` scope exits.
+    Defer {
+        body: Rc<[StmtIr]>,
     },
     ScopedAcquire {
         line: usize,
@@ -146,6 +153,8 @@ pub(crate) enum StmtIr {
     Try {
         body: Vec<StmtIr>,
         handlers: Vec<Vec<StmtIr>>,
+        /// Whether some handler accepts every error, so none leaves the statement uncaught.
+        catches_all: bool,
         else_body: Vec<StmtIr>,
         finally_body: Vec<StmtIr>,
     },
@@ -153,6 +162,8 @@ pub(crate) enum StmtIr {
         line: usize,
         callee: String,
     },
+    /// A Swift call marked `try`: an error can leave the state from before it.
+    MayThrow,
     Return,
 }
 

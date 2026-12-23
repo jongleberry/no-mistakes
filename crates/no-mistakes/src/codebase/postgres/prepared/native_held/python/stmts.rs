@@ -1,5 +1,7 @@
 //! Python statement lowering for held-client analysis.
 use super::super::model::{push_binding_fallback, BindingKind, StmtIr};
+use super::super::null_check::push_branch;
+use super::conditional::null_check;
 use super::exprs::{extract_expr, recv_name};
 use super::with_stmt::extract_with;
 use super::PyCtx;
@@ -15,8 +17,17 @@ fn extract_stmt(stmt: &Stmt, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
     let u = BindingKind::Unknown;
     match stmt {
         Stmt::Assign(a) => {
-            let target = a.targets.first().and_then(|t| recv_name(t, ctx));
-            extract_expr(&a.value, target, u, ctx, out);
+            let mut targets = a.targets.iter().filter_map(|t| recv_name(t, ctx));
+            let first = targets.next();
+            extract_expr(&a.value, first.clone(), u, ctx, out);
+            out.extend(
+                targets
+                    .zip(first.iter().cycle())
+                    .map(|(binding, source)| StmtIr::Copy {
+                        binding,
+                        source: source.clone(),
+                    }),
+            );
         }
         Stmt::AnnAssign(a) => extract_ann_assign(a, ctx, out),
         Stmt::AugAssign(a) => {
@@ -98,7 +109,7 @@ fn extract_if(i: &ruff_python_ast::StmtIf, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
         extract_stmts(&clause.body, ctx, &mut arm);
         arms.push(arm);
     }
-    out.push(StmtIr::Branch { arms, exhaustive });
+    push_branch(null_check(&i.test, ctx), arms, exhaustive, out);
 }
 
 fn extract_match(m: &ruff_python_ast::StmtMatch, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
@@ -166,6 +177,7 @@ fn extract_try(t: &ruff_python_ast::StmtTry, ctx: &PyCtx, out: &mut Vec<StmtIr>)
     out.push(StmtIr::Try {
         body,
         handlers,
+        catches_all: false,
         else_body,
         finally_body,
     });

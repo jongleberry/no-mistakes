@@ -1,8 +1,10 @@
 //! C# statement lowering for held-client analysis.
 use super::super::model::StmtIr;
+use super::super::null_check::push_branch;
 use super::control::{extract_do, extract_lock, extract_switch, extract_try};
 use super::exprs::extract_expr;
 use super::helpers::extract_var_decl;
+use super::types::null_check;
 use super::using_stmt::{extract_fallback_stmt, extract_using};
 use super::{find_child, CsCtx};
 use tree_sitter::Node;
@@ -75,7 +77,7 @@ fn extract_if(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {
     if let Some(alt) = node.child_by_field_name("alternative") {
         arms.push(extract_stmt_or_block(alt, ctx));
     }
-    out.push(StmtIr::Branch { arms, exhaustive });
+    push_branch(null_check(node, ctx), arms, exhaustive, out);
 }
 
 fn extract_while(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {

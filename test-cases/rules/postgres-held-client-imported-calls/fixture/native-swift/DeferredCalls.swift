@@ -1,0 +1,84 @@
+// Deferred bodies run last-in, first-out when their scope exits.
+import PostgresNIO
+import Courier
+
+func deferredCallBeforeRelease(pool: PostgresClient) async throws {
+    let conn = try await pool.leaseConnection()
+    defer { conn.close() }
+    defer { Courier.flush() } // reported: external-call
+    try await conn.query("select 1")
+}
+
+func deferredCallAfterReleaseClean(pool: PostgresClient) async throws {
+    defer { Courier.flush() }
+    let conn = try await pool.leaseConnection()
+    defer { conn.close() }
+    try await conn.query("select 1")
+}
+
+func oneDeferredBodyInOrder(pool: PostgresClient) async throws {
+    let conn = try await pool.leaseConnection()
+    defer {
+        Courier.flush() // reported: external-call
+        conn.close()
+    }
+    try await conn.query("select 1")
+}
+
+func oneDeferredBodyReleasesFirstClean(pool: PostgresClient) async throws {
+    let conn = try await pool.leaseConnection()
+    defer {
+        conn.close()
+        Courier.flush()
+    }
+    try await conn.query("select 1")
+}
+
+func deferredConditionalRelease(pool: PostgresClient, keep: Bool) async throws {
+    do {
+        let conn = try await pool.leaseConnection()
+        defer {
+            if !keep {
+                conn.close()
+            }
+        }
+        try await conn.query("select 1")
+    }
+    try await Courier.send() // reported: external-call
+}
+
+func deferredCallInErrorPath(pool: PostgresClient) async throws {
+    defer { Courier.flush() } // reported: external-call
+    let conn = try await pool.leaseConnection()
+    try await conn.query("select 1")
+    try await conn.close()
+}
+
+func deferredCallInBranchScopeClean(pool: PostgresClient, flag: Bool) async throws {
+    if flag {
+        defer { Courier.flush() }
+        print("traced")
+    }
+    let conn = try await pool.leaseConnection()
+    try await conn.query("select 1")
+}
+
+func deferredCallInGuard(pool: PostgresClient, flag: Bool) async throws {
+    let conn = try await pool.leaseConnection()
+    defer { conn.close() }
+    guard flag else {
+        defer { Courier.flush() } // reported: external-call
+        return
+    }
+    try await conn.query("select 1")
+}
+
+func returnInsideLoopClean(pool: PostgresClient, ids: [Int]) async throws {
+    for id in ids {
+        let conn = try await pool.leaseConnection()
+        defer { conn.close() }
+        if id == 1 { return }
+        try await conn.query("select 1")
+    }
+    try await Courier.send()
+}

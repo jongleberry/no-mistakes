@@ -79,10 +79,11 @@ fn helper_values(
     let mut alternatives = vec![Expanded {
         args,
         choices: Vec::new(),
+        type_annotation: false,
     }];
     for (index, argument) in call.arguments.iter().enumerate() {
         let argument = argument.as_expression()?;
-        let Some(values) = expression(visitor, argument, depth - 1) else {
+        let Some(values) = super::argument_values::of(visitor, argument, depth - 1) else {
             continue;
         };
         alternatives = expand_argument(visitor, argument, index, alternatives, &values)?;
@@ -100,7 +101,7 @@ fn helper_values(
                 choices,
                 root: None,
                 provenance,
-                type_annotation: false,
+                type_annotation: alternative.type_annotation,
             });
         }
     }
@@ -113,6 +114,9 @@ fn helper_values(
 struct Expanded {
     args: Vec<SiteArg>,
     choices: Vec<(u64, u32)>,
+    /// An argument was expanded from a declared type, which proves nothing at
+    /// run time.
+    type_annotation: bool,
 }
 
 fn expand_argument(
@@ -142,7 +146,11 @@ fn expand_argument(
             });
             let mut choices = alternative.choices.clone();
             choices.extend(&value.choices);
-            expanded.push(Expanded { args, choices });
+            expanded.push(Expanded {
+                args,
+                choices,
+                type_annotation: alternative.type_annotation || value.type_annotation,
+            });
         }
     }
     if expanded.len() > MAX_EMBEDDED_SQL_VARIANTS {

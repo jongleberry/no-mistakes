@@ -1,0 +1,29 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      checkCompositePrimaryKeys: true
+      encodedIdTypes:
+        - type: user_id
+          reason: prefixed user identifiers
+        - type: bigint
+          reason: exercises integer members
+      encodedIdNamePatterns:
+        - pattern: ^(work|entity|relation|target)_key$
+          reason: text columns that store encoded ids
+      compositePrimaryKeys:
+        - object: column:external_pairs.source_id
+          reason: assigned by the upstream system
+        - pattern: ^mirror_.*\.(upstream|shard)_id$
+          reason: mirrored tables share upstream identifiers
+        - object: column:post_tags.post_id
+          reason: stale on a member that has a foreign key
+        - object: column:events.id
+          reason: stale on a member that has a generator
+        - object: column:control.work_key
+          reason: stale on a column outside the primary key
+        - pattern: ^does_not_exist_.*\.id$
+          reason: stale pattern matching nothing

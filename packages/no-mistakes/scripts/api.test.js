@@ -10,6 +10,7 @@ require("./api-tests/invocation-errors");
 require("./api-tests/declarations-core");
 require("./api-tests/declarations-finite-set");
 require("./api-tests/declarations-lockfile");
+require("./api-tests/declarations-string-literals");
 require("./api-tests/declarations-unbounded");
 require("./api-tests/declarations-export-invariants");
 require("./api-tests/declarations-mutable");
@@ -893,6 +894,11 @@ test("relational storage options export named type and column exception contract
   assert.match(declarations, /checkJson\?: boolean;/);
   assert.match(declarations, /checkSharedPrimaryKeys\?: boolean;/);
   assert.match(declarations, /sharedPrimaryKeys\?: PostgresRelationalStorageExceptionEntry\[\];/);
+  assert.match(declarations, /checkCompositePrimaryKeys\?: boolean;/);
+  assert.match(
+    declarations,
+    /compositePrimaryKeys\?: PostgresRelationalStorageExceptionEntry\[\];/,
+  );
   assert.match(declarations, /type: string;/);
   assert.match(declarations, /object: string;/);
   assert.match(declarations, /pattern: string;/);

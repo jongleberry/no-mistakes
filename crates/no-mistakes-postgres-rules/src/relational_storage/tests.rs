@@ -1,4 +1,4 @@
-use super::{alias, builtins, compile, types, ObjectEntry, Options, TypeEntry, RULE_ID};
+use super::{alias, builtins, compile, text, types, ObjectEntry, Options, TypeEntry, RULE_ID};
 use no_mistakes_postgres_engine::{
     CatalogCheck, CatalogColumn, CatalogForeignKey, CatalogTable, RelationKind,
 };
@@ -102,11 +102,11 @@ fn builtins_stay_sorted_and_interval_prefixes_stay_narrow() {
     assert!(types::classify("interval day to hour", &empty, &empty, &empty).is_none());
     assert!(matches!(
         types::classify("intervals", &empty, &empty, &empty),
-        Some(types::Policy::Unknown(data_type)) if data_type == "intervals"
+        Some(text::Policy::Unknown(data_type)) if data_type == "intervals"
     ));
     assert!(matches!(
         types::classify("widget(kind)", &empty, &empty, &empty),
-        Some(types::Policy::Unknown(_))
+        Some(text::Policy::Unknown(_))
     ));
 }
 
@@ -117,27 +117,27 @@ fn classify_prefers_uuid_arrays_then_unknown_identifiers_and_json() {
     let enums = BTreeSet::from(["shared.badpriority".to_string(), "priority".to_string()]);
     assert!(matches!(
         types::classify("uuid[]", &allowed, &encoded, &enums),
-        Some(types::Policy::UuidArray)
+        Some(text::Policy::UuidArray)
     ));
     assert!(matches!(
         types::classify("uuid[][]", &allowed, &encoded, &enums),
-        Some(types::Policy::UuidArray)
+        Some(text::Policy::UuidArray)
     ));
     assert!(matches!(
         types::classify(" widget_kind ", &allowed, &encoded, &enums),
-        Some(types::Policy::Unknown(data_type)) if data_type == "widget_kind"
+        Some(text::Policy::Unknown(data_type)) if data_type == "widget_kind"
     ));
     assert!(matches!(
         types::classify("uuid", &allowed, &encoded, &enums),
-        Some(types::Policy::Identifier(name)) if name == "uuid"
+        Some(text::Policy::Identifier(name)) if name == "uuid"
     ));
     assert!(matches!(
         types::classify("user_id", &allowed, &encoded, &enums),
-        Some(types::Policy::Identifier(name)) if name == "user_id"
+        Some(text::Policy::Identifier(name)) if name == "user_id"
     ));
     assert!(matches!(
         types::classify("jsonb", &allowed, &encoded, &enums),
-        Some(types::Policy::Identifier(name)) if name == "jsonb"
+        Some(text::Policy::Identifier(name)) if name == "jsonb"
     ));
     assert!(types::classify("citext", &allowed, &encoded, &enums).is_none());
     assert!(types::classify("priority", &allowed, &encoded, &enums).is_none());
@@ -149,7 +149,7 @@ fn classify_prefers_uuid_arrays_then_unknown_identifiers_and_json() {
     assert!(types::classify("user_id[]", &allowed, &encoded, &enums).is_none());
     assert!(matches!(
         types::classify("json", &allowed, &BTreeSet::new(), &enums),
-        Some(types::Policy::Json(name)) if name == "json"
+        Some(text::Policy::Json(name)) if name == "json"
     ));
     assert!(!types::matches_enum("badpriority", &enums));
     assert!(!types::matches_enum("shared.\"badpriority\"", &enums));

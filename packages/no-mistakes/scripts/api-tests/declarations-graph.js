@@ -31,6 +31,11 @@ test("executed PostgreSQL source extraction exposes its named async contract", (
   assert.match(declarations, /incompleteReason: string \| null;/);
   assert.match(
     declarations,
+    /export type ExecutedPostgresSqlAccess = "read" \| "write" \| "unknown";/,
+  );
+  assert.match(declarations, /access: ExecutedPostgresSqlAccess;/);
+  assert.match(
+    declarations,
     /extractExecutedPostgresSql\(\s*options: ExecutedPostgresSqlOptions,\s*\): Promise<ExecutedPostgresSql\[\]>;/,
   );
   assert.match(

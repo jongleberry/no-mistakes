@@ -113,14 +113,13 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     } else {
         Default::default()
     };
-    let builtin_calls = if plan.function_calls && (plan.call_eligibility || plan.builtin_receivers)
-    {
-        crate::codebase::ts_source::builtin_receivers::collect(program)
-    } else {
-        Default::default()
-    };
+    let builtin_calls =
+        crate::codebase::ts_source::builtin_receivers::collect_for_plan(plan, program);
     TsFileFacts {
         literal_sets: super::super::literal_sets::for_file(context, path, program),
+        string_literals: plan
+            .string_literals
+            .then(|| Arc::new(super::super::string_literals::collect(program))),
         builtin_receiver_calls: builtin_calls.calls,
         builtin_callback_calls: builtin_calls.callbacks,
         known_nonbuiltin_receiver_calls: builtin_calls.known_nonbuiltin,

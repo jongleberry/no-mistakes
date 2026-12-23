@@ -45,4 +45,8 @@ export interface PostgresRelationalStorageOptions {
   checkSharedPrimaryKeys?: boolean;
   /** Sole UUID primary keys intentionally shared without a foreign key or generator. */
   sharedPrimaryKeys?: PostgresRelationalStorageExceptionEntry[];
+  /** Report identifier members of composite primary keys with no foreign key and no generator (default false). */
+  checkCompositePrimaryKeys?: boolean;
+  /** Composite primary key members intentionally left without a foreign key or generator. */
+  compositePrimaryKeys?: PostgresRelationalStorageExceptionEntry[];
 }

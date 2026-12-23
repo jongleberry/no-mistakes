@@ -12,7 +12,7 @@ fn fixture() -> PathBuf {
     )
 }
 
-fn prepared(
+pub(super) fn prepared(
     root: &Path,
     _files: &[PathBuf],
     config: &crate::config::v2::NoMistakesConfig,
@@ -40,7 +40,11 @@ fn prepared(
     plan
 }
 
-fn collect_single(root: &Path, files: Vec<PathBuf>, plan: CheckFactPlan) -> CheckFactMap {
+pub(super) fn collect_single(
+    root: &Path,
+    files: Vec<PathBuf>,
+    plan: CheckFactPlan,
+) -> CheckFactMap {
     let session = AnalysisSession::disabled();
     let sources = session.visible_paths(root).source_store_for(root);
     crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_sources_and_session(

@@ -17,6 +17,7 @@ pub mod exports_of;
 pub mod importers;
 pub mod lang_refs;
 pub mod resolve_check;
+pub mod string_literals;
 
 mod diagnostics;
 mod render;
@@ -30,3 +31,4 @@ pub use dead_exports::DeadExportsArgs;
 pub use exports_of::ExportsOfArgs;
 pub use importers::ImportersArgs;
 pub use resolve_check::ResolveCheckArgs;
+pub use string_literals::StringLiteralsArgs;

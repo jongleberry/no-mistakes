@@ -1,0 +1,378 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "check-off": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "created": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/judged.sql",
+          "line": 1,
+          "message": "queries/judged.sql:1: sweeps public.jobs using trigger-maintained column `updated_at` (maintained by trigger `jobs_touch`); updates move rows past or back into the sweep. Key the sweep on an immutable column (such as `id` or `created_at`) or a dedicated work-item/lease column, or add a reasoned suppression directive if this is an idempotent repair sweep.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM jobs WHERE updated_at > $1 ORDER BY updated_at LIMIT 100;",
+          "target": "updated-at-sweep"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 3,
+          "message": "src/app.ts:3: sweeps public.jobs using trigger-maintained column `updated_at` (maintained by trigger `jobs_touch`); updates move rows past or back into the sweep. Key the sweep on an immutable column (such as `id` or `created_at`) or a dedicated work-item/lease column, or add a reasoned suppression directive if this is an idempotent repair sweep.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "export const read = () => query(\"SELECT id FROM jobs WHERE updated_at > $1 ORDER BY updated_at LIMIT 100\");",
+          "target": "updated-at-sweep"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "no-create": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "queries/judged.sql",
+          "line": 1,
+          "message": "queries/judged.sql:1: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not resolve relation jobs in the schema catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM jobs WHERE updated_at > $1 ORDER BY updated_at LIMIT 100;",
+          "target": "updated-at-sweep"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 3,
+          "message": "src/app.ts:3: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not resolve relation jobs in the schema catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "export const read = () => query(\"SELECT id FROM jobs WHERE updated_at > $1 ORDER BY updated_at LIMIT 100\");",
+          "target": "updated-at-sweep"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "no-create.yml",
+          "line": 5,
+          "message": "no-create.yml:5: table-dependent shapes were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "- rule: postgres-sql-shape-policy"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "no-setting": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-sql-shape-policy: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "no-statement": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-sql-shape-policy: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "option-exclude": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-sql-shape-policy: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "option-include": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-sql-shape-policy: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "other-schema": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "queries/judged.sql",
+          "line": 1,
+          "message": "queries/judged.sql:1: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not resolve relation jobs in the schema catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM jobs WHERE updated_at > $1 ORDER BY updated_at LIMIT 100;",
+          "target": "updated-at-sweep"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 3,
+          "message": "src/app.ts:3: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not resolve relation jobs in the schema catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "export const read = () => query(\"SELECT id FROM jobs WHERE updated_at > $1 ORDER BY updated_at LIMIT 100\");",
+          "target": "updated-at-sweep"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "other-schema.yml",
+          "line": 6,
+          "message": "other-schema.yml:6: table-dependent shapes were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "- rule: postgres-sql-shape-policy"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "project.yml",
+          "line": 11,
+          "message": "project.yml:11: table-dependent shapes were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "- rule: postgres-sql-shape-policy"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project-limit": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-sql-shape-policy: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "saved-catalog": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "PostgreSQL sqlInclude matched no migration files: [\"migration/**/*.sql\"]; the supplement could not be compared with migration evidence"
+      ]
+    }
+  },
+  "selected-table": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-sql-shape-policy: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "temporary-table": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "temporary-table.yml",
+          "line": 5,
+          "message": "temporary-table.yml:5: table-dependent shapes were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "- rule: postgres-sql-shape-policy"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "typescript-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "typescript-only.yml",
+          "line": 5,
+          "message": "typescript-only.yml:5: table-dependent shapes were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "- rule: postgres-sql-shape-policy"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unmatched": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "unmatched.yml",
+          "line": 5,
+          "message": "unmatched.yml:5: table-dependent shapes were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "- rule: postgres-sql-shape-policy"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "with-options": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "without-options": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

@@ -1,0 +1,371 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "check-off": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-explicit-columns: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "created": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/judged.sql",
+          "line": 1,
+          "message": "queries/judged.sql:1: SELECT * reads all 3 columns of jobs (limit 2); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT * FROM jobs;",
+          "target": "jobs"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 3,
+          "message": "src/app.ts:3: SELECT * reads all 3 columns of jobs (limit 2); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "export const read = () => query(\"SELECT * FROM jobs\");",
+          "target": "jobs"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "no-create": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "no-create.yml",
+          "line": 5,
+          "message": "no-create.yml:5: SELECT * and RETURNING * widths were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "- rule: postgres-explicit-columns"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "no-setting": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-explicit-columns: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "no-statement": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-explicit-columns: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "option-exclude": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-explicit-columns: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "option-include": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-explicit-columns: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "other-schema": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "other-schema.yml",
+          "line": 6,
+          "message": "other-schema.yml:6: SELECT * and RETURNING * widths were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "- rule: postgres-explicit-columns"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "project.yml",
+          "line": 11,
+          "message": "project.yml:11: SELECT * and RETURNING * widths were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "- rule: postgres-explicit-columns"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project-limit": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-explicit-columns: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "saved-catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/judged.sql",
+          "line": 1,
+          "message": "queries/judged.sql:1: SELECT * reads all 3 columns of jobs (limit 2); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT * FROM jobs;",
+          "target": "jobs"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 3,
+          "message": "src/app.ts:3: SELECT * reads all 3 columns of jobs (limit 2); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "export const read = () => query(\"SELECT * FROM jobs\");",
+          "target": "jobs"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
+      "warnings": [
+        "PostgreSQL sqlInclude matched no migration files: [\"migration/**/*.sql\"]; the supplement could not be compared with migration evidence"
+      ]
+    }
+  },
+  "selected-table": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-explicit-columns: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "temporary-table": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "temporary-table.yml",
+          "line": 5,
+          "message": "temporary-table.yml:5: SELECT * and RETURNING * widths were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "- rule: postgres-explicit-columns"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "typescript-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "typescript-only.yml",
+          "line": 5,
+          "message": "typescript-only.yml:5: SELECT * and RETURNING * widths were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "- rule: postgres-explicit-columns"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unmatched": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "unmatched.yml",
+          "line": 5,
+          "message": "unmatched.yml:5: SELECT * and RETURNING * widths were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "- rule: postgres-explicit-columns"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "with-options": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "without-options": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

@@ -1,0 +1,12 @@
+version: 2
+postgresCatalog:
+  sqlInclude: ["migration/**/*.sql"]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      sqlInclude: ["off/*.sql"]
+      statements: [delete]
+      exclude: ["src/**"]

@@ -1,0 +1,41 @@
+use super::super::view_bounds::ViewBounds;
+use super::super::CompiledOptions;
+use super::judge;
+use crate::codebase::postgres::SqlStatementFileFacts;
+use crate::codebase::rules::empty_replay::Application;
+use no_mistakes_postgres_rules::bounded_statements::declared;
+
+/// Judge every statement as if the tables it names existed and had no keys.
+pub(in crate::codebase::rules::postgres_bounded_statements) fn needs_table_facts(
+    application: &Application<'_>,
+    opts: &CompiledOptions,
+    statements: &[&SqlStatementFileFacts],
+) -> bool {
+    let views = ViewBounds::assuming_tables(opts.max_domain_rows);
+    statements.iter().any(|facts| {
+        let source = no_mistakes_rule_kernel::source_access::read_language_source(
+            application.sources,
+            &facts.path,
+        );
+        let anchors = judge::statement_anchors(opts, application.catalog, &[facts]);
+        let plan = declared::plan(source.as_deref(), &anchors);
+        crate::codebase::postgres::project_sql_bounds(facts, application.catalog)
+            .iter()
+            .filter(|bound| judge::checked(opts, bound))
+            .filter(|bound| {
+                let advised = bound.body.is_some()
+                    && opts.materialized_bodies == super::super::bodies::Policy::Advise;
+                let anchor = judge::anchor_line(bound);
+                !advised
+                    && !plan
+                        .gate(anchor)
+                        .is_some_and(|gate| judge::clears(source.as_deref(), anchor, gate))
+            })
+            .any(|bound| {
+                judge::judgment(facts, bound, application.catalog, &views)
+                    .offenders
+                    .iter()
+                    .any(|offender| application.catalog.view_relation(&offender.table).is_none())
+            })
+    })
+}

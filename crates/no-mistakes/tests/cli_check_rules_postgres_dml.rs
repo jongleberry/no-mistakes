@@ -402,7 +402,9 @@ fn postgres_idempotent_insert_empty_replay_check_json_snapshot() {
         "replay-empty-suppressed",
     );
     let config = suppressed.join(".no-mistakes.yml");
+    let generated = suppressed.join("check-generated.yml");
     let mut cases = cases.to_vec();
-    cases.push(("suppressed", suppressed, config));
+    cases.push(("suppressed", suppressed.clone(), config));
+    cases.push(("suppressed-check-generated", suppressed, generated));
     super::check_json_snapshot::assert_saved_fixture("postgres_idempotent_insert_empty_replay", &cases);
 }

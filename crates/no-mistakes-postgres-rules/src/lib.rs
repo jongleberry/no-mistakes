@@ -41,6 +41,7 @@ pub mod object_naming;
 pub mod polymorphic_target;
 pub mod redundant_index;
 pub mod relational_storage;
+mod relations;
 pub mod require_fk_on_delete;
 pub mod require_named_constraints;
 pub mod require_query_annotation;

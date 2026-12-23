@@ -59,6 +59,8 @@ mod cli_check_rules_postgres_conflict;
 mod cli_check_rules_postgres_ddl_unanalyzable;
 #[path = "cli_check_rules_postgres_dml.rs"]
 mod cli_check_rules_postgres_dml;
+#[path = "cli_check_rules_postgres_empty_replay.rs"]
+mod cli_check_rules_postgres_empty_replay;
 #[path = "cli_check_rules_postgres_duplicate_function.rs"]
 mod cli_check_rules_postgres_duplicate_function;
 #[path = "cli_check_rules_postgres_finite_text.rs"]

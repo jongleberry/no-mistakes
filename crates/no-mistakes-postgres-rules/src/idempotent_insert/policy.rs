@@ -1,7 +1,6 @@
 use super::Options;
 use no_mistakes_postgres_engine::{
-    on_conflict::unchecked_without_tables, SqlSchemaFileFacts, SqlStatementFileFacts,
-    SqlTriggerFact,
+    on_conflict::has_updating_upsert, SqlStatementFileFacts, SqlTriggerFact,
 };
 
 pub struct Policy {
@@ -36,13 +35,9 @@ impl Policy {
     pub fn scans_embedded(&self) -> bool {
         self.scan_embedded
     }
-    /// Whether the enabled generated-arbiter check says nothing about an upsert in `file`.
-    pub fn leaves_generated_unchecked(
-        &self,
-        file: &SqlStatementFileFacts,
-        schema: &[SqlSchemaFileFacts],
-    ) -> bool {
-        self.check_generated && unchecked_without_tables(file, schema)
+    /// Whether the enabled generated-arbiter check needs table facts for `file`.
+    pub fn leaves_generated_unchecked(&self, file: &SqlStatementFileFacts) -> bool {
+        self.check_generated && has_updating_upsert(file)
     }
     pub fn checks(&self) -> Vec<String> {
         let mut checks = vec!["replay-guard".to_string()];

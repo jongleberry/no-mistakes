@@ -1,0 +1,8 @@
+rules:
+  - rule: github-actions-run-command-policy
+    scope: repository
+    options:
+      shellFiles: [scripts/**/*.sh]
+      requireWrapper:
+        command: timeout
+        except: [[echo], [du], [git, status]]

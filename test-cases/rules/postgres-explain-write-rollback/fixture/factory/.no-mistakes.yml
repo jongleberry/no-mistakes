@@ -1,0 +1,15 @@
+rules:
+  - rule: postgres-explain-write-rollback
+    scope: repository
+    options:
+      importSpecifier: "@acme/db"
+      executorFactoryNames: [beginTransaction, beginHeld, beginUnlisted]
+      include: [src/handle/**]
+      transactionFactories:
+        - module: src/db.ts
+          export: beginTransaction
+          rollbackOnDispose: true
+          clientProperty: client
+        - module: src/db.ts
+          export: beginHeld
+          clientProperty: client

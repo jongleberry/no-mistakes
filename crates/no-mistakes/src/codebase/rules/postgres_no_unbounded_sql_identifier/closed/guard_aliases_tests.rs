@@ -12,7 +12,7 @@ use std::sync::Arc;
 fn guard_aliases_reject_cycles_mutable_bindings_and_unknown_initializers() {
     let file = PathBuf::from("query.ts");
     let mut ts = TsFileFacts::default();
-    ts.value_flow.calls.push(ValueCall {
+    ts.value_flow.calls.push(std::sync::Arc::new(ValueCall {
         offset: 100,
         end: 110,
         source_callee: "read".into(),
@@ -24,7 +24,7 @@ fn guard_aliases_reject_cycles_mutable_bindings_and_unknown_initializers() {
         spread_at: None,
         once: false,
         repeated: false,
-    });
+    }));
     for (index, (name, next)) in [
         ("first", Some("second")),
         ("second", Some("first")),

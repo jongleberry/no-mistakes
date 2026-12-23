@@ -1,4 +1,4 @@
-use super::NavValue;
+use super::{expr::carries_fixture, NavValue};
 use std::rc::Rc;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -98,23 +98,43 @@ pub(super) fn opt_max(left: Option<NavCount>, right: Option<NavCount>) -> Option
 pub(super) enum ReturnValue<'a> {
     None,
     Value(NavValue<'a>),
-    Ambiguous,
+    /// The paths disagree; whether any of their values matters to the check.
+    Ambiguous(bool),
 }
 
 impl ReturnValue<'_> {
     pub(super) fn join(self, other: Self) -> Self {
         match (self, other) {
             (Self::None, x) | (x, Self::None) => x,
-            (Self::Ambiguous, _) | (_, Self::Ambiguous) => Self::Ambiguous,
+            (Self::Ambiguous(held), other) | (other, Self::Ambiguous(held)) => {
+                Self::Ambiguous(held || other.matters())
+            }
             (Self::Value(a), Self::Value(b)) => {
                 if same_nav_value(&a, &b) {
                     Self::Value(a)
                 } else {
-                    Self::Ambiguous
+                    Self::Ambiguous(matters(&a) || matters(&b))
                 }
             }
         }
     }
+
+    fn matters(&self) -> bool {
+        match self {
+            Self::None => false,
+            Self::Value(value) => matters(value),
+            Self::Ambiguous(held) => *held,
+        }
+    }
+}
+
+/// Whether losing this value could hide something the check reports.
+fn matters(value: &NavValue<'_>) -> bool {
+    carries_fixture(value)
+        || matches!(
+            value,
+            NavValue::Expect | NavValue::Assertion | NavValue::UnknownEvent
+        )
 }
 
 fn same_nav_value<'a>(left: &NavValue<'a>, right: &NavValue<'a>) -> bool {
@@ -129,6 +149,7 @@ fn same_nav_value<'a>(left: &NavValue<'a>, right: &NavValue<'a>) -> bool {
         (NavValue::Locator(a), NavValue::Locator(b))
         | (NavValue::FrameLocator(a), NavValue::FrameLocator(b)) => a.same_frame(b),
         (NavValue::Object(a), NavValue::Object(b)) => Rc::ptr_eq(a, b),
+        (NavValue::Record(a), NavValue::Record(b)) => Rc::ptr_eq(a, b),
         (NavValue::Text(a), NavValue::Text(b)) => a == b,
         (NavValue::Number(a), NavValue::Number(b)) => a == b,
         _ => false,

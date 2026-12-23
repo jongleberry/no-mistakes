@@ -1,4 +1,6 @@
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, SystemTime};
 use tempfile::TempDir;
 
 pub fn materialize_gitignore_fixture(name: &str) -> TempDir {
@@ -11,6 +13,20 @@ pub fn materialize_gitignore_fixture(name: &str) -> TempDir {
         std::fs::rename(gitignore_fixture, destination.path().join(".gitignore")).unwrap();
     }
     destination
+}
+
+/// `std::fs::copy` keeps the source's modification time on macOS, so a test that
+/// later copies a same-size file over a committed one can leave git seeing no
+/// change. A distinct past time per copied file makes every such copy visible.
+fn give_distinct_modified_time(path: &Path) {
+    static NEXT_SECOND: AtomicU64 = AtomicU64::new(1_000_000_000);
+    let second = NEXT_SECOND.fetch_add(1, Ordering::Relaxed);
+    std::fs::File::options()
+        .write(true)
+        .open(path)
+        .unwrap()
+        .set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(second))
+        .unwrap();
 }
 
 /// Copies a saved fixture to a per-test root so parser instrumentation from
@@ -42,6 +58,7 @@ pub fn materialize_saved_fixture_into(source: &Path, destination: TempDir) -> Te
         } else {
             std::fs::create_dir_all(target.parent().unwrap()).unwrap();
             std::fs::copy(entry.path(), &target).unwrap();
+            give_distinct_modified_time(&target);
         }
     }
     destination

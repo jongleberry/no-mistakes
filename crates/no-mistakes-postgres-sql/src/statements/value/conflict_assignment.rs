@@ -41,8 +41,8 @@ fn overwritten_column(column: &sqlparser::ast::ObjectName, value: &Expr) -> Opti
     (ident_key(qualifier) == "excluded" && ident_key(source) == name).then_some(name)
 }
 
-/// One fact for each assignment. A `(a, b[…]) = (x, y)` list with a subscript
-/// is judged column by column; without one it stays one fact for the whole list.
+/// One fact for each assignment. A `(a, b[…]) = (x, y)` list with a subscript or a
+/// field is judged column by column; without one it stays one fact for the whole list.
 pub(in crate::statements) fn from_assignment_at(
     assignment: &Assignment,
     tokens: &[TokenWithSpan],

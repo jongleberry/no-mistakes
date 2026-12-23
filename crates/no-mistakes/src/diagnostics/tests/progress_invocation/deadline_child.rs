@@ -8,6 +8,8 @@ use wait_timeout::ChildExt;
 
 pub(super) struct ReadableDeadlineChild {
     child: Child,
+    /// Keeps the child off the machine-wide invocation lock.
+    _lock_directory: tempfile::TempDir,
     reader: Option<JoinHandle<String>>,
     readiness: Receiver<()>,
     mode: &'static str,
@@ -19,9 +21,11 @@ pub(super) struct ReadableDeadlineChild {
 impl ReadableDeadlineChild {
     pub(super) fn spawn(helper: &str, mode: &'static str) -> Self {
         let started = Instant::now();
+        let lock_directory = tempfile::tempdir().unwrap();
         let mut child = Command::new(std::env::current_exe().unwrap())
             .args(["--exact", helper, "--nocapture"])
             .env("NO_MISTAKES_READABLE_DEADLINE_MODE", mode)
+            .env("NO_MISTAKES_LOCK_DIR", lock_directory.path())
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
@@ -55,6 +59,7 @@ impl ReadableDeadlineChild {
         });
         Self {
             child,
+            _lock_directory: lock_directory,
             reader: Some(reader),
             readiness,
             mode,

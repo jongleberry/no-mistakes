@@ -15,6 +15,7 @@ fn catalog(triggers: &[SqlTriggerFact]) -> Catalog<'_> {
         check_triggers: true,
         check_generated: true,
         trigger_writes: &[],
+        replays: None,
     }
 }
 

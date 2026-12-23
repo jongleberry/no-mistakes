@@ -1,0 +1,46 @@
+rules:
+  - rule: postgres-explain-write-rollback
+    scope: repository
+    options:
+      executorNames: [query]
+      include: [src/query/**]
+      exclude: [src/query/excluded.ts]
+      transactionFactories:
+        - module: src/db.ts
+          export: beginTransaction
+          rollbackOnDispose: true
+          clientProperty: client
+        - module: src/db.ts
+          export: beginHeld
+        - module: "@example/tx-kit"
+          export: openScoped
+          rollbackOnDispose: true
+        - module: src/db.ts
+          export: default
+          rollbackOnDispose: true
+        - module: src/db.ts
+          export: beginTwice
+          rollbackOnDispose: true
+        - module: src/db.ts
+          export: beginAgain
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    options:
+      transactionFactories:
+        - module: src/db.ts
+          export: beginTransaction
+          rollbackOnDispose: true
+          clientProperty: client
+        - module: src/db.ts
+          export: beginHeld
+        - module: "@example/tx-kit"
+          export: openScoped
+          rollbackOnDispose: true
+        - module: src/db.ts
+          export: default
+          rollbackOnDispose: true
+        - module: src/db.ts
+          export: beginTwice
+          rollbackOnDispose: true
+        - module: src/db.ts
+          export: beginAgain

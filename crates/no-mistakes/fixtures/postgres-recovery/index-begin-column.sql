@@ -1,0 +1,4 @@
+CREATE INDEX i ON t (begin) WHERE b =;
+BEGIN;
+DELETE FROM a;
+END;

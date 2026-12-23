@@ -1,0 +1,9 @@
+projects:
+  app:
+    root: packages/app
+rules:
+  - rule: github-actions-run-command-policy
+    projects: [app]
+    options:
+      shellFiles: ['**/*.sh']
+      requireWrapper: { command: timeout }

@@ -17,7 +17,8 @@ on specific flags or argument shapes:
 
 This rule is opt-in and has no hardcoded commands. A repository declares the
 exact commands, required arguments or argument pairs, forbidden argument
-patterns, and messages it wants to enforce.
+patterns, and messages it wants to enforce, or one wrapper that every command
+must run under.
 
 ## What it catches
 
@@ -110,7 +111,8 @@ arguments are still inspected.
 
 ## Options and defaults
 
-`options.commands` defaults to `[]`, so the rule reports nothing until configured.
+`options.commands` defaults to `[]` and `options.requireWrapper` is unset, so
+the rule reports nothing until one of them is configured.
 `options.include` defaults to `[]`, which selects `.github/workflows/*.{yml,yaml}`
 and `.github/actions/**/action.{yml,yaml}`; an explicit glob list narrows the
 matched files within those workflow and composite-action paths.
@@ -137,6 +139,8 @@ code 2.
 | `commands[].forbidArgPatterns` | `[]` | Regex checks with `{ pattern, scope?, message? }`, where `scope` is `any` (default) or `positional`. |
 | `commands[].requireEnv` | `[]` | Environment variable names required on every matched invocation. A literal name in step, job, or workflow `env` satisfies it, as does a leading `NAME=value` assignment on the command. Malformed or dynamic env mappings produce an uncertainty diagnostic rather than proof of absence, as does an earlier step in the job that uses an action or writes to `$GITHUB_ENV`. |
 | `commands[].message` | Omitted | Optional policy explanation appended to findings from this entry. |
+| `requireWrapper.command` | Unset | Command that every external command must run under, such as `timeout`. |
+| `requireWrapper.except` | `[]` | Commands that may run without it, each a token list matched like `commands[].command`. |
 | `include` | `[]` | Optional repo-relative globs narrowing the checked workflow and action files. |
 | `shellFiles` | `[]` | Optional repo-relative globs selecting standalone shell scripts to check with the same command policies. |
 | `unanalyzable` | Repository setting, then `advise` | Controls diagnostics for inputs the rule cannot analyze (`advise`, `report`, or `ignore`). |
@@ -175,6 +179,58 @@ Bash comparisons such as `[[ "$code" == 204 || "$code" == 404 ]]` and arithmetic
 such as `(( $count > 0 ))` use values as operands. A command substitution still
 runs a command, so `(( $(git push) > 0 ))` checks `git push` against the configured
 policy. The same distinction applies to arithmetic loop headers.
+
+## `requireWrapper`
+
+```yaml
+rules:
+  - rule: github-actions-run-command-policy
+    scope: repository
+    options:
+      requireWrapper:
+        command: timeout
+        except: [[echo], [du]]
+```
+
+It works alone or beside `commands`, on the same files (`include`,
+`shellFiles`). A finding names the command and the wrapper. The rule's
+`message` replaces the default advice.
+
+The wrapper covers the one command it starts, with everything that command
+runs. `timeout 5 a | b` covers `a` only. Text that the outer shell expands
+first is not covered: `timeout 5 x "$(y)"` reports `y`.
+
+| Script | Result |
+| --- | --- |
+| `timeout -k 5 10 x`, `timeout --signal=KILL 10 x`, `/usr/bin/timeout 10 x` | Pass |
+| `timeout 5 bash -c '…'`, `timeout 5 xargs x` | Pass, whatever the script or input holds |
+| `a \| b`, `a && b`, `a \|\| b`, `(a)`, `{ a; }`, `! a`, `if`/`elif`/`while`/`until`/`for`, `case` arms, function bodies | Each command is checked |
+| `$(a)`, backticks, `<(a)`, substitutions in unquoted here-documents, `[[ ]]`, `(( ))` | Checked |
+| Quoted here-document bodies, `case` patterns, `for` word lists | Data, not commands |
+| `FOO=1 x`, `env x`, `sudo x`, `command x`, `exec x`, `nohup x`, `time x` | `x` is checked. `sudo timeout 5 x` passes |
+| `env`, `sudo -v`, `nohup` with nothing to start | The launcher itself is checked |
+| `xargs x` | `x` is reported. `xargs timeout 5 x` reports `xargs`, which the wrapper does not bound |
+| A launcher option the rule does not know | Reported |
+| `bash -c '…'`, also `sh`, `zsh`, `dash`, `ksh`, after any options (`-euo pipefail`, `--noprofile --norc`) | Commands in a literal script are checked. If none is reported, the shell is |
+| `bash script.sh`, `./script.sh` | Reported. The file is not read, so `except: [[bash]]` passes `bash script.sh` |
+| `bash -c "$SCRIPT"`, `bash -s`, `bash <<'EOF'`, `curl … \| bash`, a shell option the rule does not know | Reported, even with `except: [[bash]]`: the commands are not read |
+| Builtins: `cd`, `export`, `set`, `test`, `[`, `echo`, `printf`, `read`, `exit`, `kill`, `command -v`, `exec >log` and the rest of Bash's list | Pass without an `except` entry |
+| A builtin's external form: `/bin/echo`, `env test`, `sudo kill`, `exec printf`, `xargs echo` | Checked like any command |
+| `eval`, `source`, `.`, `mapfile -C`, `compgen -C` | Reported: they run text the rule does not read |
+| `trap 'a' EXIT` | Commands in a literal action are checked. A double-quoted action with a variable is reported |
+| A function call, defined at top level before the call (or, inside a function, before the script's first function call) | Pass. The body is checked |
+| A call before the definition, or of a function defined in a branch, subshell or background job, or removed by `unset` | Reported |
+| `$TOOL x`, `"$@"`, `${{ inputs.cmd }}`, `$DIR/build.sh` | Reported: the name is only known at run time |
+| `git status` with `except: [[git, status]]` | Pass. `git $VERB` is reported. So is `git -C dir status`; run that one under the wrapper |
+| Text that does not parse as Bash | An `unanalyzable` diagnostic. Commands that did parse are still checked |
+
+The first token of an `except` entry is a basename; a path is an options error.
+`except` names the command that runs, not a launcher that starts it: excepting
+`sudo`, `xargs` or `bash` still reports what they are given. An entry for any
+other command covers what that command starts, such as `find -exec`.
+
+The rule reads every `run` step as Bash, whatever its `shell`. Suppress or
+narrow past steps written for PowerShell, Python or another language.
 
 ## Valid example
 
@@ -230,6 +286,15 @@ jobs:
       - run: gh api --method GET -f x=1 repos/my-org/my-repo/labels
       - run: gh api --method GET -F per_page=100 repos/my-org/my-repo/labels
       - run: 'git -c core.hooksPath=/dev/null commit -m "chore: update"'
+```
+
+For `requireWrapper`, start the command with the wrapper, or add it to
+`except`:
+
+```yaml
+# .github/workflows/ci.yml
+steps:
+  - run: timeout 600 make build | timeout 60 tee build.log
 ```
 
 ## Suppression

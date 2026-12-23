@@ -110,6 +110,7 @@ fn inline_table_events_are_position_ordered_and_incomplete_tables_are_known() {
         check_triggers: true,
         check_generated: true,
         trigger_writes: &writes,
+        replays: None,
     };
     let findings = judge_file(&inline_stmts, &cat);
     assert_eq!(findings.len(), 4, "{findings:#?}");

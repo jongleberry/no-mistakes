@@ -15,17 +15,23 @@ fn trimmed_fragment_drops_placeholder_positions_past_the_hole() {
         line: 2,
         sql_text: Some("SELECT 1".into()),
         recovered_placeholder_positions: vec![(1, 8)],
+        returned: false,
+        dropped_markup: false,
     };
     let mut fragments = vec![
         EmbeddedSqlFragment {
             line: 4,
             sql_text: Some(text),
             recovered_placeholder_positions: vec![before, after],
+            returned: false,
+            dropped_markup: false,
         },
         EmbeddedSqlFragment {
             line: 6,
             sql_text: Some(format!("SET x = 1 {hole}")),
             recovered_placeholder_positions: vec![(1, 12)],
+            returned: false,
+            dropped_markup: false,
         },
         untouched.clone(),
     ];

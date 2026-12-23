@@ -76,6 +76,42 @@ page object and report missing assertions and actions. A substitution such
 as `` { name: `Panel ${page.url()}` } `` makes the flow `incomplete` because
 evaluating the option can run code.
 
+### Helper functions
+
+A call that hands a page, context, locator, or page object to a plain
+identifier or import is followed. It can be a function declaration, a `const`
+arrow or function expression, or a default export, at the top level of the
+same file or imported through re-exports and `tsconfig` aliases. Helpers can
+call helpers, 16 deep.
+
+- A parameter takes the value the call passes, or its literal default. An
+  object literal of names, literals, and templates passes its properties.
+- `maxNavigationsPerTest` and `disallowedNavigationTargetPatterns` follow
+  branches, loops, `switch`, and `try` inside a helper. A target that is still
+  unknown behaves like `page.goto(unknown)`.
+- The assertion and action checks need a straight line. They report
+  `incomplete` when a helper navigates, or confirms a destination, from its
+  first branch, loop, or `try` on. A user action there does not count.
+- A helper's condition may only call locators and state reads (`isVisible()`,
+  `count()`, `url()`) on a page or locator.
+- A followed helper makes a `@playwright/test` test checked like a
+  shared-fixture one, even if it never navigates, because the single-file lint
+  rules skip it.
+- After a helper hands its options object to a call that cannot be followed,
+  its properties are unknown, not their defaults.
+
+These stay `incomplete`: a namespace or object member (`nav.open(page)`), a
+wrapped function (`retry(async (page) => {})`), a function declared inside a
+`describe` or a test, a generator, rest parameters, a reassigned parameter, a
+parameter default that is not a literal, a body with `let`, destructuring, or a
+nested function declaration, a `for` loop over anything holding a fixture, a
+method call on an options object that holds a page, a route to a page or locator that
+the check does not track (`opener()`, `frames()`, `context.pages()`,
+`context.browser()`, `page.$()`, `locator.all()`, a `page.on()` listener,
+`dialog.page()`), and a navigating helper that is not awaited.
+`locator.page()` is the locator's own page, in helpers and test bodies. Write the helper as a top-level function with `const` bindings,
+and `await` it.
+
 Locators combined with `and()` or `or()` must belong to the same page and
 frame. Two locators from the same frame binding can confirm a destination.
 Combining a page locator with a locator inside an iframe cannot.
@@ -90,9 +126,9 @@ Waiting for a known non-popup event does not create a page.
 The `incomplete` report gives the test's file, line, and reason when the
 registrar for a callback with a `page` or `context` fixture cannot be resolved,
 or when the evaluator cannot follow a statement in a Playwright test. This includes ambiguous re-exports, unsupported fixture wrappers or page-object
-constructors, and calls that pass a page to an unknown helper. Analysis is
-also incomplete if a test needs more than 256 page-object method or field
-evaluations.
+constructors, and calls that pass a page to a function the check cannot
+follow. Analysis is also incomplete if a test needs more than 256 helper,
+page-object method, or field evaluations.
 
 If a selected spec fails to parse, `file` is relative to the check root for
 specs under that root. For specs in an external `testDir`, `file` is the

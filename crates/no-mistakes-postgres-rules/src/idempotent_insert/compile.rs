@@ -14,6 +14,8 @@ pub struct CompiledOptions {
     pub fail_unanalyzable: bool,
     pub advise_unanalyzable: bool,
     pub policy: Policy,
+    /// The configured `postgresCatalog.schema`, which the caller supplies.
+    pub declared_schema: Option<String>,
 }
 
 impl CompiledOptions {
@@ -47,6 +49,7 @@ pub fn compile_options(opts: &Options) -> Result<CompiledOptions> {
     let include = GlobMatcher::new(&opts.include, &format!("{RULE_ID} include"))?;
     let exclude = GlobMatcher::new(&opts.exclude, &format!("{RULE_ID} exclude"))?;
     Ok(CompiledOptions {
+        declared_schema: None,
         schema_catalog_path,
         schema_catalog_inherited,
         include,

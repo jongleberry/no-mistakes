@@ -37,30 +37,35 @@ impl Syntax<'_, '_> {
     }
 
     fn loop_statement(&self, statement: &Statement<'_>) -> Option<Event> {
-        let (span, header, body) = match statement {
+        let (span, header, source, body) = match statement {
             Statement::ForStatement(stmt) => (
                 stmt.span.start,
                 self.for_header(stmt.init.as_ref(), stmt.test.as_ref(), stmt.update.as_ref()),
+                self.for_header(stmt.init.as_ref(), None, None),
                 &stmt.body,
             ),
             Statement::ForOfStatement(stmt) => (
                 stmt.span.start,
+                containers::collect(self, &stmt.right, Trial::Absent).references,
                 containers::collect(self, &stmt.right, Trial::Absent).references,
                 &stmt.body,
             ),
             Statement::ForInStatement(stmt) => (
                 stmt.span.start,
                 containers::collect(self, &stmt.right, Trial::Absent).references,
+                containers::collect(self, &stmt.right, Trial::Absent).references,
                 &stmt.body,
             ),
             Statement::WhileStatement(stmt) => (
                 stmt.span.start,
                 containers::collect(self, &stmt.test, Trial::Absent).references,
+                ContainerReferences::default(),
                 &stmt.body,
             ),
             Statement::DoWhileStatement(stmt) => (
                 stmt.span.start,
                 containers::collect(self, &stmt.test, Trial::Absent).references,
+                ContainerReferences::default(),
                 &stmt.body,
             ),
             _ => return None,
@@ -68,6 +73,7 @@ impl Syntax<'_, '_> {
         Some(Event::Loop {
             line: self.line(span),
             header,
+            source,
             body: self.single_statement(body)?,
         })
     }

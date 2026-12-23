@@ -1,0 +1,7 @@
+rules:
+  - rule: github-actions-run-command-policy
+    scope: repository
+    exclude: [.github/workflows/out.yml, scripts/out.sh]
+    options:
+      shellFiles: ['**/*.sh']
+      requireWrapper: { command: timeout }

@@ -64,7 +64,8 @@ fn check_with_files_sources_and_optional_facts(
     let mut findings = super::PostgresFindings::default();
     for (index, rule) in config.rule_applications(RULE_ID).into_iter().enumerate() {
         let opts: Options = rule.try_rule_options()?;
-        let compiled = compile_options(&opts)?;
+        let mut compiled = compile_options(&opts)?;
+        compiled.declared_schema = config.postgres_catalog.schema.clone();
         let target_roots = super::target_roots(root, config, rule);
         let skip = super::skip_dir_set(config);
         let files: Vec<PathBuf> = all_files

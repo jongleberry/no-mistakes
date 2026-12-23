@@ -1,0 +1,98 @@
+"use strict";
+
+const { resolveVariable } = require("./async-target-bindings");
+const { importFact } = require("./import-resolution");
+const { enclosingTypeParameter, nearestDeclarations } = require("./react-nullish-declarations");
+const { typeArgumentsOf } = require("./react-nullish-substitutions");
+const { rootShadowsImport, typeAnnotation } = require("../react-node-type-query");
+
+const COMPONENT_TYPES = new Set(["FC", "FunctionComponent"]);
+// The type argument that holds the props of a wrapped component.
+const PROPS_ARGUMENT = new Map([
+  ["forwardRef", 1],
+  ["memo", 0],
+]);
+const SAME_PROPS = new Set(["Partial", "Readonly", "Required"]);
+
+// The name of a type reference or of an `extends` entry, as `Name` or `Root.Name`.
+function reference(node) {
+  const name = node?.typeName ?? node?.expression;
+  if (name?.type === "Identifier") return { root: name, member: null };
+  const root = name?.left ?? name?.object;
+  const member = name?.right ?? name?.property;
+  return root?.type === "Identifier" && member?.type === "Identifier" && !name.computed
+    ? { root, member: member.name }
+    : null;
+}
+
+function reactTypeName(node, facts) {
+  const named = reference(node);
+  if (!named || rootShadowsImport(named.root, facts)) return null;
+  const { root, member } = named;
+  if (member) return facts.reactNodeNames.has(`${root.name}.ReactNode`) ? member : null;
+  return facts.reactTypeNames?.get(root.name) ?? null;
+}
+
+function isGlobalType(node, facts) {
+  const named = reference(node);
+  return (
+    named?.member === null &&
+    SAME_PROPS.has(named.root.name) &&
+    !resolveVariable(named.root, facts.context)?.defs.length
+  );
+}
+
+function withChildren(own) {
+  const declared = own?.declared ?? new Set([...(own?.props ?? []), ...(own?.unresolved ?? [])]);
+  if (declared.has("children")) return own;
+  return {
+    props: new Set([...(own?.props ?? []), "children"]),
+    unresolved: own?.unresolved ?? null,
+    declared: new Set([...declared, "children"]),
+  };
+}
+
+// Props of `Readonly<T>`, `Partial<T>`, `Required<T>` and React's `PropsWithChildren<T>`.
+function libraryProps(node, facts, classify) {
+  const [argument] = typeArgumentsOf(node);
+  if (isGlobalType(node, facts)) return argument ? classify(argument) : null;
+  if (reactTypeName(node, facts) !== "PropsWithChildren") return null;
+  return withChildren(argument ? classify(argument) : null);
+}
+
+// Props of a type that no declaration in an enclosing scope names.
+function externalProps(node, name, facts, classify) {
+  return (
+    libraryProps(node, facts, classify) ?? {
+      props: (name && facts.objectProps.get(name)) || null,
+      unresolved: (name && facts.unresolvedObjectProps?.get(name)) || null,
+    }
+  );
+}
+
+// The props type that the declaration around a component gives its unannotated first parameter.
+function contextualPropsType(param, facts) {
+  const fn = param.parent;
+  const parent = fn?.params?.[0] === param ? fn.parent : null;
+  if (parent?.type === "VariableDeclarator") {
+    const type = typeAnnotation(parent.id);
+    const name = type?.typeName?.name;
+    const own =
+      name && (nearestDeclarations(type, name) || enclosingTypeParameter(type, name, null));
+    return !own && COMPONENT_TYPES.has(reactTypeName(type, facts))
+      ? typeArgumentsOf(type)[0]
+      : null;
+  }
+  if (parent?.type !== "CallExpression" || parent.arguments[0] !== fn) return null;
+  const types = typeArgumentsOf(parent);
+  if (types.length === 0) return null;
+  const fact = importFact(parent.callee, facts.context);
+  if (fact?.module !== "react" || fact.typeOnly || fact.nested) return null;
+  return types[PROPS_ARGUMENT.get(fact.imported)] ?? null;
+}
+
+function parameterType(param, target, facts) {
+  return typeAnnotation(param) || typeAnnotation(target) || contextualPropsType(param, facts);
+}
+
+module.exports = { externalProps, parameterType };

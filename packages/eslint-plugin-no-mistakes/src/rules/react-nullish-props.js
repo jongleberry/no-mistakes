@@ -2,6 +2,7 @@
 
 const { unwrapSequence } = require("./async-ast");
 const { enclosingTypeParameter, nearestDeclarations } = require("./react-nullish-declarations");
+const { externalProps } = require("./react-nullish-library-types");
 const {
   UNSUBSTITUTED,
   appliedStatus,
@@ -71,13 +72,12 @@ function mergeInterfaceBody(declarations, facts, seen, type, substitutions) {
 
 function inheritedFacts(heritage, facts, seen, substitutions) {
   const expression = heritage?.expression;
-  if (expression?.type !== "Identifier") return null;
-  const nested = nearestDeclarations(heritage, expression.name);
+  const name = expression?.type === "Identifier" ? expression.name : null;
+  const nested = name && nearestDeclarations(heritage, name);
   if (!nested)
-    return {
-      props: facts.objectProps.get(expression.name) || null,
-      unresolved: facts.unresolvedObjectProps?.get(expression.name) || null,
-    };
+    return externalProps(heritage, name, facts, (type) =>
+      classifiedProps(type, facts, seen, substitutions),
+    );
   if (nested.some((item) => seen.has(item))) return null;
   if (nested.length === 1 && nested[0].type === "TSTypeAliasDeclaration")
     return classifiedAlias(nested[0], heritage, facts, seen, substitutions);
@@ -154,10 +154,9 @@ function classifiedProps(type, facts, seen = new Set(), substitutions = null) {
     return classifiedAlias(local[0], type, facts, seen, substitutions);
   if (local?.length && local.every((item) => item.type === "TSInterfaceDeclaration"))
     return mergeInterfaces(local, facts, seen, type, substitutions);
-  return {
-    props: name ? facts.objectProps.get(name) || null : null,
-    unresolved: name ? facts.unresolvedObjectProps?.get(name) || null : null,
-  };
+  return externalProps(type, name, facts, (part) =>
+    classifiedProps(part, facts, seen, substitutions),
+  );
 }
 
 function assertedObjectFacts(node, facts) {

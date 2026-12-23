@@ -25,7 +25,7 @@ const {
   isKnownTestCallee,
   isTestExtendCall,
   isTestCall,
-  mutationRootName,
+  callbackCall,
   namedCallbackArgument,
   registrationCall,
   setupCallbackKind,
@@ -87,10 +87,14 @@ module.exports = rule(
       cleanupTracker,
       context,
       depths: { setup: () => depth.setup, test: () => depth.test },
+      isHook(fn) {
+        const call = callbackCall(fn);
+        return call
+          ? Boolean(setupCallbackKind(call, testCalleeNames, namespaces))
+          : pendingNamedSetupCallbacks.some(({ declaration }) => declaration === fn);
+      },
       mutableTopLevel,
       registryReports,
-      suppressed,
-      viMockTracker,
     });
     const nested = (node) =>
       isInsideUncalledNestedFunction(node, depth.test, depth.setup, isInlineCallback, context);
@@ -179,7 +183,7 @@ module.exports = rule(
       },
       UpdateExpression(node) {
         if (nested(node)) return;
-        mutationHandlers.reportIfShared(node, mutationRootName(node.argument));
+        mutationHandlers.reportUpdate(node);
       },
       "CallExpression:exit"(node) {
         const original = node;

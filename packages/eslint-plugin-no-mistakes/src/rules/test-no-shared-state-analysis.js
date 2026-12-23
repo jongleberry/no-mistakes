@@ -11,6 +11,7 @@ const {
   isInlineSetupCallback,
   isInlineTestCallback,
 } = require("./test-no-shared-state-helpers");
+const { resetCovers } = require("./test-no-shared-state-resets");
 
 function isInsideUncalledNestedFunction(node, testDepth, setupDepth, isInlineCallback, context) {
   if (testDepth === 0 && setupDepth === 0) return false;
@@ -138,13 +139,20 @@ function createRegistryReports(
 
   return {
     flush() {
-      for (const { node, path, suiteKey } of pending) {
-        if (!cleanupTracker.has(path, suiteKey) && !suppressed(node)) {
+      for (const { node, name, path, segments, suiteKey } of pending) {
+        const resets = cleanupTracker.cleanups(suiteKey).filter((item) => item.name === name);
+        if (
+          !cleanupTracker.has(path, suiteKey) &&
+          !resetCovers(resets, segments, context) &&
+          !suppressed(node)
+        ) {
           context.report({ node, messageId: "shared" });
         }
       }
     },
-    remember(node, name, path, testDepth, setupDepth) {
+    // `path` is the target of a mutating call. `segments` is the changed object
+    // below `name`, or null when the variable itself is assigned.
+    remember(node, name, path, testDepth, setupDepth, segments) {
       if (
         name &&
         testDepth > 0 &&
@@ -152,7 +160,8 @@ function createRegistryReports(
         !isCaptured(name) &&
         isModuleMutable({ context, mutableTopLevel, node, name })
       ) {
-        pending.push({ node, path, suiteKey: cleanupTracker.currentSuiteKey() });
+        const suiteKey = cleanupTracker.currentSuiteKey();
+        pending.push({ node, name, path, segments, suiteKey });
       }
     },
   };

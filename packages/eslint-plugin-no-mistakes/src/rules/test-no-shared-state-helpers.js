@@ -33,14 +33,24 @@ function mutationRootName(node) {
   return null;
 }
 
-function mutationPath(node) {
+function memberKey(member) {
+  return member.computed && member.property.type !== "Literal"
+    ? null
+    : propertyName(member.property);
+}
+
+// The keys below the root variable. A key this file cannot read is null.
+function mutationSegments(node) {
   const current = unwrapExpression(node);
-  if (current.type === "Identifier") return current.name;
-  if (current.type !== "MemberExpression") return null;
-  const objectPath = mutationPath(current.object);
-  const property =
-    current.computed && current.property.type !== "Literal" ? null : propertyName(current.property);
-  return objectPath && property ? `${objectPath}.${property}` : null;
+  return current.type === "MemberExpression"
+    ? [...mutationSegments(current.object), memberKey(current)]
+    : [];
+}
+
+function mutationPath(node) {
+  const root = mutationRootName(node);
+  const segments = mutationSegments(node);
+  return root && segments.every(Boolean) ? [root, ...segments].join(".") : null;
 }
 
 function mutatingMethodName(callee) {
@@ -59,6 +69,7 @@ function mutatingCallTarget(node) {
   return {
     name: mutationRootName(object),
     path: mutationPath(object),
+    segments: mutationSegments(object),
   };
 }
 
@@ -181,10 +192,12 @@ module.exports = {
   calleeName,
   isTestCall,
   isKnownTestCallee,
+  memberKey,
   mutatingCallPropertyName,
   mutatingCallTarget,
   mutationPath,
   mutationRootName,
+  mutationSegments,
   namedCallbackArgument,
   setupCallbackKind,
 };

@@ -107,6 +107,10 @@ never filtered. Names are read as SQL reads them, so `Items` matches `items` and
 
 ## Limits
 
+- A list led by a comma that is not joined to its statement, such as
+  `` sql`, id, title` ``, reports `unparsed-template` although it may only name
+  columns: the text alone cannot show whether it adds tables. A list with `ASC`
+  or `DESC` is not reported.
 - Fragments are not followed into callers in other files.
 - A fragment is read on its own, so a common table expression defined by the
   query that includes it is reported as a relation.

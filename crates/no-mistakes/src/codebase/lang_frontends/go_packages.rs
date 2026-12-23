@@ -2,7 +2,7 @@
 //! other.
 
 use super::facts::{LangFactMap, LangFileFacts, SubjectSymbols};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 pub(crate) enum PackageLink {
@@ -43,13 +43,16 @@ pub(crate) fn links<'a>(
                 emit(path, target, PackageLink::Tested);
             }
         }
-        for name in &names.references {
-            let key = ((path.parent(), namespace), name.as_str());
-            for target in declared.get(&key).into_iter().flatten() {
-                if *target != path {
-                    emit(path, target, PackageLink::Used);
-                }
-            }
+        // One build cannot declare a name twice, so a file that declares a name
+        // uses its own. The other declarations belong to other builds.
+        let used: BTreeSet<_> = names
+            .references
+            .difference(&names.declarations)
+            .filter_map(|name| declared.get(&((path.parent(), namespace), name.as_str())))
+            .flatten()
+            .collect();
+        for target in used {
+            emit(path, target, PackageLink::Used);
         }
     }
 }

@@ -76,10 +76,7 @@ fn collect_language_frontend_edges(
                 ));
             }
         });
-        // Subject checks need the name a test uses, not its whole package.
-        if !correspondence {
-            emit_go_package_edges(&facts.go, &mut edges, interner);
-        }
+        emit_go_package_edges(&facts.go, &mut edges, interner);
         if !skip_rust {
             emit_lang_edges(
                 &facts.rust,

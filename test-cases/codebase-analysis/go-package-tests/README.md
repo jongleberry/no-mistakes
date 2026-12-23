@@ -12,7 +12,11 @@ them into one run.
   unexported function.
 - `coupon`: unrelated, and declares its own `discount`. `helpers_test.go` holds a
   value its test uses.
-- `clock`: one declaration per platform. `build.yml` selects Linux.
+- `clock`: one declaration of `ticks` and `read` per platform. The two files never
+  compile together. `build.yml` selects Linux.
+- `scripts`: two standalone programs that each define `run`.
 - `forms`: one file per syntax form that can use a package-level name, and
   `not_*.go` files that hold the same word without a proven use.
 - `untested`: a package with no tests.
+- `correspondence.yml` adds a `test-correspondence` rule, which must not change
+  what `dependents` lists.

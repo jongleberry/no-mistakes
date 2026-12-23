@@ -120,13 +120,51 @@ fn go_unexported_names_connect_the_files_of_a_package() {
         package_paths("dependents", "cmd/shop/settings.go"),
         ["cmd/shop/main.go", "cmd/shop/main_test.go"]
     );
-    // A platform file is one of several declarations, and each may be built.
+}
+
+#[test]
+fn go_files_that_never_compile_together_are_not_connected() {
+    // `clock.go` may be built with either platform file, and each platform file
+    // only with its own `read`.
     for variant in ["clock/ticks_linux.go", "clock/ticks_windows.go"] {
         assert_eq!(
             package_paths("dependents", variant),
             ["clock/clock.go", "clock/clock_test.go"]
         );
+        assert!(package_paths("dependencies", variant).is_empty());
     }
+    // Two programs in one folder, each with its own `run`.
+    for script in ["scripts/export.go", "scripts/restore.go"] {
+        assert!(package_paths("dependents", script).is_empty(), "{script}");
+    }
+}
+
+#[test]
+fn go_test_correspondence_ignores_files_that_only_share_the_package() {
+    let root = fixture("go-package-tests");
+    let root = root.to_str().unwrap();
+    let config = "correspondence.yml";
+    let args = [
+        "check", "--root", root, "--config", config, "--format", "json",
+    ];
+    let report: serde_json::Value = serde_json::from_str(&stdout(&run(&args))).unwrap();
+    let findings: Vec<_> = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| (finding["file"].as_str().unwrap(), &finding["target"]))
+        .collect();
+    assert_eq!(
+        findings,
+        [
+            // They run with their source and never use it.
+            ("cmd/shop/main_test.go", &"cmd/shop/main.go".into()),
+            ("coupon/coupon_test.go", &"coupon/coupon.go".into()),
+            // No source has their name.
+            ("coupon/helpers_test.go", &serde_json::Value::Null),
+            ("price/export_test.go", &serde_json::Value::Null),
+        ]
+    );
 }
 
 #[test]

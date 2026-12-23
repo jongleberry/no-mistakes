@@ -152,7 +152,7 @@ impl crate::embedded::helpers::program::exec::Callees for SameFile<'_> {
         self.depth += 1;
         let outcomes = run(&program, args, None, self);
         self.depth -= 1;
-        outcomes.map_or(Callee::Failed, Callee::Done)
+        outcomes.map_or_else(|| program.failure(), Callee::Done)
     }
 }
 

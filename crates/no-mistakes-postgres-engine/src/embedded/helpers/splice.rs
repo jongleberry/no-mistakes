@@ -1,4 +1,5 @@
 mod fill;
+mod replaced;
 use super::unpublish::{unpublish, unpublish_origins};
 use crate::embedded::placeholders::publish_placeholders_with_positions;
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
@@ -6,6 +7,7 @@ use crate::embedded::walk::resolve::rewrite_origins;
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlVariant};
 use crate::fx::FxHashMap;
 use fill::fill_all;
+pub use replaced::Replaced;
 
 /// Every alternative text of each hole, by the site index the walk gave it.
 type Holes = FxHashMap<usize, Vec<RecoveredSql>>;
@@ -21,13 +23,14 @@ type Holes = FxHashMap<usize, Vec<RecoveredSql>>;
 pub fn splice_grouped(
     template: &EmbeddedSqlCall,
     holes: &Holes,
+    replaced: &Replaced,
     groups: &FxHashMap<usize, u32>,
     budget: usize,
 ) -> Option<EmbeddedSqlCall> {
     if !template.variants.is_empty() {
         let mut variants = Vec::new();
         for variant in &template.variants {
-            for filled in splice_variant(variant, holes, groups, budget)? {
+            for filled in splice_variant(variant, holes, replaced, groups, budget)? {
                 EmbeddedSqlVariant::push_unique(&mut variants, filled);
             }
         }
@@ -84,7 +87,7 @@ pub fn splice_grouped(
         line: first_line,
         sql,
     };
-    let mut filled = fill_all(&caller, holes, groups, budget)?;
+    let mut filled = fill_all(&caller, holes, replaced, groups, budget)?;
     if filled.len() > 1 {
         let mut variants = Vec::new();
         for joined in filled {
@@ -118,6 +121,7 @@ pub fn splice_grouped(
 fn splice_variant(
     variant: &EmbeddedSqlVariant,
     holes: &Holes,
+    replaced: &Replaced,
     groups: &FxHashMap<usize, u32>,
     budget: usize,
 ) -> Option<Vec<EmbeddedSqlVariant>> {
@@ -143,6 +147,7 @@ fn splice_variant(
         fill::fill_with_boundaries(
             &caller,
             holes,
+            replaced,
             fill::internal_boundary(variant),
             groups,
             budget,

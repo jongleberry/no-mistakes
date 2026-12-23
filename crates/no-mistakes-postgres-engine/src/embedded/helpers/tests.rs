@@ -93,6 +93,7 @@ fn splice(
     super::splice::splice_grouped(
         template,
         holes,
+        &Default::default(),
         &crate::fx::FxHashMap::default(),
         crate::MAX_EMBEDDED_SQL_VARIANTS,
     )

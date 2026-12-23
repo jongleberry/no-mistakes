@@ -148,6 +148,34 @@ call, a `let`, a destructured `const`, a written parameter, `eval` or `arguments
 truth next to a comparison (`p` and `p !== undefined` differ for `""`). To
 connect tests of a property, assign it to a `const` first and test that.
 
+A helper imported from another module can build the query from fragments it is
+given, positionally, in an array or in an object:
+
+```ts
+export function grantedSql({ ownerId, subjectId }: { ownerId: string; subjectId: SQLStatement }) {
+  return sql`SELECT 1 FROM members WHERE owner_id = ${ownerId} AND subject_id = `.append(subjectId);
+}
+
+await query(
+  sql`SELECT id FROM items item WHERE EXISTS (`
+    .append(grantedSql({ ownerId, subjectId: sql`item.subject_id` }))
+    .append(sql` FOR SHARE NOWAIT)`),
+);
+```
+
+The call resolves when every fragment is a literal template, or a `const` built
+from them in the same function. It stays "executor SQL could not be resolved" when:
+
+- a fragment is a parameter, a call result, or a `const` that is changed under a
+  condition, used in a loop, or declared in an outer function or the module:
+  write the template at the call;
+- the object is a variable or has a spread at the executor's own call: list the properties;
+- the helper takes a rest element, a nested or array pattern, or a computed key:
+  destructure one level, or take plain parameters;
+- the helper appends to the fragment it was given, or returns it: append the
+  fragment to a new `sql` template instead;
+- the helper is called through a namespace or a variable: import it by name.
+
 ## Options and defaults
 
 `baselineFile` selects the JSON Lines baseline and defaults to

@@ -37,6 +37,7 @@ pub(super) fn member<R: FnMut(&str, &Path) -> Option<PathBuf>>(
                     invocations: Default::default(),
                 }],
                 contributes_sql: false,
+                replaces_base: false,
             }
         });
     };
@@ -59,6 +60,7 @@ pub(super) fn member<R: FnMut(&str, &Path) -> Option<PathBuf>>(
     (!texts.is_empty()).then_some(Filled {
         texts,
         contributes_sql: true,
+        replaces_base: false,
     })
 }
 
@@ -86,5 +88,6 @@ fn builder_text_member<R: FnMut(&str, &Path) -> Option<PathBuf>>(
     (!texts.is_empty()).then_some(Filled {
         texts,
         contributes_sql: true,
+        replaces_base: false,
     })
 }

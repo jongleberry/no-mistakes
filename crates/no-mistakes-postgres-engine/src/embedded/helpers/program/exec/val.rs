@@ -43,6 +43,9 @@ pub(super) struct Heap {
     /// Its prior content is invisible here, so it can be appended to but
     /// never read back as a fragment.
     pub(super) param: Option<usize>,
+    /// The caller may hold this builder too: its text can be copied, but
+    /// appending to it or returning it fails the run.
+    pub(super) lent: bool,
 }
 
 /// One execution path: a finite alternative with its own mutable state.
@@ -100,7 +103,21 @@ impl Path {
     }
 
     pub(super) fn new_builder(&mut self, text: RecoveredSql, param: Option<usize>) -> Val {
-        self.heap.push(Heap { text, param });
+        self.heap.push(Heap {
+            text,
+            param,
+            lent: false,
+        });
+        Val::Sql(self.heap.len() - 1)
+    }
+
+    /// A caller's fragment, whose text is known.
+    pub(super) fn lend(&mut self, text: RecoveredSql) -> Val {
+        self.heap.push(Heap {
+            text,
+            param: None,
+            lent: true,
+        });
         Val::Sql(self.heap.len() - 1)
     }
 

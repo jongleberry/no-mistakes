@@ -59,11 +59,16 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
             local.clone(),
             args.to_vec(),
         );
-        if let Some(known) = self.shared.cache.get(&key) {
-            self.shared.failures.extend(known.1.iter().cloned());
-            return known.0.clone().map_or(Callee::Failed, Callee::Done);
+        let program = helper_program(self.shared, self.options, &origin, &local);
+        if let Some((outcomes, failures)) = self.shared.cache.get(&key) {
+            self.shared.failures.extend(failures.iter().cloned());
+            return match (outcomes, program) {
+                (Some(outcomes), _) => Callee::Done(outcomes.clone()),
+                (None, Some(program)) => program.failure(),
+                (None, None) => Callee::Failed,
+            };
         }
-        let Some(program) = helper_program(self.shared, self.options, &origin, &local) else {
+        let Some(program) = program else {
             return Callee::Unresolved;
         };
         let mut stack = self.stack.clone();
@@ -84,7 +89,7 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
             .cache
             .insert(key, (outcomes.clone(), self.shared.failures.clone()));
         self.shared.failures.extend(previous);
-        outcomes.map_or(Callee::Failed, Callee::Done)
+        outcomes.map_or_else(|| program.failure(), Callee::Done)
     }
 }
 

@@ -58,6 +58,22 @@ impl Program {
             joins: Default::default(),
         }
     }
+
+    /// Whether a parameter is destructured. Such a helper that cannot be run is
+    /// reported as [`Unresolved`](exec::Callee::Unresolved), like a function
+    /// that was never lowered.
+    pub fn destructures(&self) -> bool {
+        self.params.iter().any(|param| param.fields.is_some())
+    }
+
+    /// The answer for a call this program could not run.
+    pub fn failure(&self) -> exec::Callee {
+        if self.destructures() {
+            exec::Callee::Unresolved
+        } else {
+            exec::Callee::Failed
+        }
+    }
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -65,6 +81,19 @@ pub struct Param {
     pub name: String,
     /// Annotated as the `SQLStatement` type: the only parameter that may
     /// receive a caller's builder.
+    pub builder: bool,
+    pub default: Option<Expr>,
+    /// The names an object pattern binds; `name` is then empty.
+    pub fields: Option<Vec<Field>>,
+}
+
+/// One `key: name = default` of a destructured parameter.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Field {
+    pub key: String,
+    pub name: String,
+    /// Known to hold SQL: its type is `SQLStatement`, or its default builds SQL.
+    /// An unknown value of it is never read as a bound scalar.
     pub builder: bool,
     pub default: Option<Expr>,
 }

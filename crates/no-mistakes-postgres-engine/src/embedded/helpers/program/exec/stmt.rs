@@ -130,6 +130,7 @@ impl Machine<'_> {
             .map(|(param, heap)| (*param, path.heap[*heap].text.clone()))
             .collect();
         let ret = match &path.returned {
+            Some(Val::Sql(id)) if path.heap[*id].lent => return None,
             Some(Val::Sql(id)) => match path.heap[*id].param {
                 Some(param) => Ret::Param(param),
                 None => Ret::Sql(path.heap[*id].text.clone()),

@@ -10,19 +10,23 @@ use super::CheckFileFacts;
 use crate::codebase::check_facts::sql_source_prerequisites::FailedSqlSources;
 use crate::codebase::dependencies::extract::ImportedBindingKind;
 use crate::codebase::postgres::{
-    Callee, Callees, EmbeddedSqlOptions, ImportedSite, Outcome, RecoveredSql, Ret, SiteArg,
-    SiteKind,
+    Callee, Callees, EmbeddedSqlOptions, ImportedSite, Outcome, RecoveredSql, SiteArg, SiteKind,
 };
 use crate::codebase::ts_source::FileIdMap;
 use crate::fx::FxHashMap;
 use std::path::{Path, PathBuf};
 mod frame;
 mod frozen;
+mod text;
 use frame::Frame;
+use text::{clause_text, hole_text};
 
 pub(super) struct Filled {
     pub(super) texts: Vec<RecoveredSql>,
     pub(super) contributes_sql: bool,
+    /// Each text already holds what the helper read from [`ImportedSite::base`],
+    /// so it replaces the literal written before the hole.
+    pub(super) replaces_base: bool,
 }
 
 /// Profile index, executor module, helper module, helper, arguments.
@@ -79,14 +83,15 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
     }
 
     /// The fixed-shape summary of an imported helper, which fills a hole with
-    /// exactly one text. A helper in the executor's own module has none.
+    /// exactly one text. A helper in the executor's own module has none, and a
+    /// summary does not say where a fragment argument goes.
     fn summary_text(
         &mut self,
         options: &EmbeddedSqlOptions,
         from: &Path,
         site: &ImportedSite,
     ) -> Option<RecoveredSql> {
-        if site.kind != SiteKind::Sql {
+        if site.kind != SiteKind::Sql || site.args.iter().any(SiteArg::holds_fragment) {
             return None;
         }
         let (origin, local) = self.find(from, &site.local, None)?;
@@ -124,12 +129,38 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
             return super::constants::recovered(self, options, from, site).map(|text| Filled {
                 texts: vec![text],
                 contributes_sql: true,
+                replaces_base: false,
             });
         }
+        let Some((base, _)) = site.base() else {
+            return self.run_helper(profile, options, from, site);
+        };
+        // A helper that hands the literal back adds to it. Any other helper
+        // read its text into the SQL it returns.
+        let mut handed_over = site.clone();
+        handed_over.args[base] = SiteArg::Builder;
+        self.run_helper(profile, options, from, &handed_over)
+            .or_else(|| {
+                let filled = self.run_helper(profile, options, from, site)?;
+                Some(Filled {
+                    replaces_base: true,
+                    ..filled
+                })
+            })
+    }
+
+    fn run_helper(
+        &mut self,
+        profile: usize,
+        options: &EmbeddedSqlOptions,
+        from: &Path,
+        site: &ImportedSite,
+    ) -> Option<Filled> {
         if let Some(text) = self.summary_text(options, from, site) {
             return Some(Filled {
                 texts: vec![text],
                 contributes_sql: true,
+                replaces_base: false,
             });
         }
         let mut frame = Frame::new(self, profile, options, from);
@@ -153,43 +184,8 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
         (!texts.is_empty()).then_some(Filled {
             texts,
             contributes_sql: true,
+            replaces_base: false,
         })
-    }
-}
-
-/// An ordinary-template interpolation is text only after every helper path
-/// returns one source-mapped, marker-free string.
-fn clause_text(outcome: Outcome) -> Option<RecoveredSql> {
-    let Ret::Str(value, Some(text)) = outcome.ret else {
-        return None;
-    };
-    if text.sql != value || value.contains(['\n', '\r', '\0', '\u{10FFFE}', '\u{10FFFF}']) {
-        return None;
-    }
-    Some(text)
-}
-
-/// What fills the hole: the suffix appended to the caller's builder, or the
-/// value the helper returned.
-fn hole_text(outcome: Outcome, builder: Option<usize>, value_used: bool) -> Option<RecoveredSql> {
-    match builder {
-        Some(index) => {
-            // A value-position call yields the helper's result, which must be
-            // the very builder it was given for `base + suffix` to hold.
-            if value_used && outcome.ret != Ret::Param(index) {
-                return None;
-            }
-            outcome
-                .suffixes
-                .into_iter()
-                .find(|(param, _)| *param == index)
-                .map(|(_, text)| text)
-        }
-        None => match outcome.ret {
-            Ret::Sql(text) => Some(text),
-            Ret::Str(_, Some(text)) => Some(text),
-            _ => None,
-        },
     }
 }
 

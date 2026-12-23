@@ -149,8 +149,17 @@ pub struct TypeScriptModuleFacts {
     /// Start offset, selected names, and receiver calls of proven dynamic imports.
     #[serde(skip)]
     pub dynamic_import_selectors: Vec<(u32, Vec<String>, Vec<String>)>,
+    /// Start offsets of `import()` and `require()` calls whose module is unused.
     #[serde(skip)]
-    pub discarded_dynamic_imports: crate::fx::FxHashSet<u32>,
+    pub discarded_loads: crate::fx::FxHashSet<u32>,
+    /// Names an `import()` destructures and never uses, by its start offset.
+    #[serde(skip)]
+    pub unread_dynamic_names: crate::fx::FxHashMap<u32, Vec<String>>,
+    /// Start offsets of `import()` calls whose promise a callback returns to the
+    /// function it is passed to: `true` when that function reads only `default`
+    /// (React `lazy`, `next/dynamic`), `false` when what it reads is unknown.
+    #[serde(skip)]
+    pub wrapped_dynamic_imports: crate::fx::FxHashMap<u32, bool>,
     #[serde(skip)]
     pub transparent_receiver_writes: std::sync::Arc<crate::fx::FxHashSet<u32>>,
     #[serde(skip)]

@@ -24,7 +24,7 @@ impl GraphBuildPlan {
 
     pub(crate) fn ts_fact_plan(self) -> TsFactPlan {
         TsFactPlan {
-            module_bindings: self.symbol_import_selectors || self.mock_boundaries,
+            module_bindings: self.symbol_import_selectors || self.mock_boundaries || self.symbols,
             source: self.symbol_import_selectors,
             imports: self.imports
                 || self.route_imports

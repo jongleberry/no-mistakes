@@ -1,0 +1,165 @@
+use crate::codebase::ts_source::module_facts::ModuleRead;
+
+/// A file that loads a whole module: a reader of its exports or a barrel with
+/// `export *`.
+struct ModuleReader {
+    file: Arc<Path>,
+    kind: EdgeKind,
+    usage: ModuleUse,
+}
+
+enum ModuleUse {
+    /// The exports it reads; `None` when it may read any of them.
+    Reads(Option<Box<[Arc<str>]>>),
+    /// `*` for `export *`, `ns` for `export * as ns`.
+    Reexports(Arc<str>),
+}
+
+pub(crate) fn reader_edge_kind(kind: ImportKind, package: bool) -> EdgeKind {
+    match (kind, package) {
+        (ImportKind::Type, false) => EdgeKind::TypeImport,
+        (ImportKind::Type, true) => EdgeKind::WorkspaceTypeImport,
+        (_, true) => EdgeKind::WorkspaceImport,
+        (ImportKind::Dynamic, false) => EdgeKind::DynamicImport,
+        (ImportKind::Static, false) => EdgeKind::Import,
+        (ImportKind::Require | ImportKind::RequireResolve, false) => EdgeKind::Require,
+    }
+}
+
+/// Resolves a specifier to a file and the edge kind that reaches it.
+type ResolveRead<'a, 'b> = dyn Fn(&str, ImportKind) -> Option<(&'b Path, EdgeKind)> + 'a;
+
+struct ModuleReaders<'a, 'b> {
+    buckets: &'a mut SourceBuckets,
+    intern: &'a mut SymbolIndexInterner,
+    file: &'a Arc<Path>,
+    resolve: &'a ResolveRead<'a, 'b>,
+}
+
+impl ModuleReaders<'_, '_> {
+    fn insert(&mut self, specifier: &str, kind: ImportKind, usage: ModuleUse) {
+        if let Some((target, kind)) = (self.resolve)(specifier, kind) {
+            let file = self.file.clone();
+            self.buckets
+                .entry(self.intern.path(target))
+                .or_default()
+                .push(SourceBucketEntry::Reader(ModuleReader { file, kind, usage }));
+        }
+    }
+
+    fn insert_reads(
+        &mut self,
+        file: &crate::codebase::ts_source::facts::TsFileFacts,
+        symbols: &crate::codebase::ts_symbols::FileSymbols,
+    ) {
+        let module = file.module_bindings.as_deref();
+        let reads = module.map(|module| module.module_reads()).unwrap_or_default();
+        for read in &reads {
+            let names = read.names.as_ref();
+            let names = names.map(|names| names.iter().map(|n| self.intern.string(n)).collect());
+            self.insert(read.specifier, read.kind, ModuleUse::Reads(names));
+        }
+        // A form the module facts do not cover (`import x = require("x")`) may
+        // read any export.
+        for import in symbols.imports.iter().filter(|import| import.imported == "*") {
+            let covered = |read: &ModuleRead<'_>| {
+                read.specifier == import.source
+                    && (read.namespace == Some(import.local.as_str())
+                        || (import.is_require && read.kind == ImportKind::Require))
+            };
+            if !reads.iter().any(covered) {
+                self.insert(&import.source, import.import_kind(), ModuleUse::Reads(None));
+            }
+        }
+    }
+
+    /// Records `export *` with the names the barrel exports itself, which the
+    /// star never overrides. A type-only export leaves a value of the same
+    /// name forwarded at runtime.
+    fn insert_barrel(&mut self, symbols: &crate::codebase::ts_symbols::FileSymbols) {
+        let mut star = false;
+        for export in &symbols.exports {
+            if let ExportKind::ReExport { source, imported } = &export.kind {
+                if imported == "*" {
+                    let name = self.intern.string(&export.name);
+                    self.insert(source, export.import_kind(), ModuleUse::Reexports(name));
+                    star |= export.name == "*";
+                }
+            }
+        }
+        if star {
+            let entries = self.buckets.entry(self.file.clone()).or_default();
+            for export in symbols.exports.iter().filter(|export| !export.is_type_only) {
+                let name = self.intern.string(&export_symbol_name(export));
+                entries.push(SourceBucketEntry::BarrelExport(name));
+            }
+        }
+    }
+}
+
+impl SymbolIndex {
+    /// Files that load all of `source` and may read `symbol` from it.
+    fn readers_of<'a>(
+        &'a self,
+        source: &Path,
+        symbol: &'a str,
+    ) -> impl Iterator<Item = (&'a Arc<Path>, EdgeKind)> {
+        self.module_readers(source).filter_map(move |reader| {
+            let ModuleUse::Reads(names) = &reader.usage else {
+                return None;
+            };
+            let names = names.as_deref();
+            names
+                .is_none_or(|names| names.iter().any(|name| name.as_ref() == symbol))
+                .then_some((&reader.file, reader.kind))
+        })
+    }
+
+    /// Barrels that re-export all of `source`, with the name each one gives
+    /// `symbol`. `export *` keeps the name, except `default` and the names the
+    /// barrel exports itself.
+    fn star_barrels_of<'a>(
+        &'a self,
+        source: &Path,
+        symbol: &'a Arc<str>,
+    ) -> impl Iterator<Item = (&'a Arc<Path>, &'a Arc<str>, EdgeKind)> {
+        self.module_readers(source).filter_map(move |reader| {
+            let ModuleUse::Reexports(exported) = &reader.usage else {
+                return None;
+            };
+            if exported.as_ref() != "*" {
+                return Some((&reader.file, exported, reader.kind));
+            }
+            let barrel = self.sources.get(&reader.file);
+            let own = barrel.is_some_and(|index| index.barrel_exports.contains(symbol));
+            (symbol.as_ref() != "default" && !own).then_some((&reader.file, symbol, reader.kind))
+        })
+    }
+
+    fn module_readers(&self, source: &Path) -> impl Iterator<Item = &ModuleReader> {
+        let index = self.sources.get(source);
+        index.into_iter().flat_map(|index| &index.readers)
+    }
+
+    /// Every file whose imports of `source` are known by name.
+    fn known_importers(&self, source: &Path) -> FxHashSet<&Path> {
+        let readers = self.module_readers(source);
+        self.symbol_importing_files(source)
+            .chain(readers.map(|reader| reader.file.as_ref()))
+            .collect()
+    }
+
+    /// Direct file consumers, including loads without a named binding.
+    pub fn file_importers(&self, source: &Path) -> Vec<PathBuf> {
+        self.sources
+            .get(source)
+            .map(|index| {
+                index
+                    .file_importers
+                    .iter()
+                    .map(|path| path.to_path_buf())
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+}

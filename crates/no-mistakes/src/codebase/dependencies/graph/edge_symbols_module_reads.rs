@@ -1,0 +1,85 @@
+/// Loads whose reads the per-symbol walk cannot trace to a call or reference:
+/// `import()`, `require()`, `import("x")` types and a namespace passed on whole.
+/// A namespace read by member is traced already, and one that is only exported
+/// again is followed as a barrel.
+pub(crate) fn untraced_module_reads(
+    file: &crate::codebase::ts_source::facts::TsFileFacts,
+) -> Vec<ModuleRead<'_>> {
+    let Some(module) = file.module_bindings.as_deref() else {
+        return Vec::new();
+    };
+    let exports = file.symbols.iter().flat_map(|symbols| &symbols.exports);
+    let exported: FxHashSet<String> = exports.map(export_local_name).collect();
+    let mut reads = module.module_reads();
+    reads.retain(|read| match (&read.names, read.namespace) {
+        (Some(names), None) => !names.is_empty(),
+        (Some(_), Some(_)) => false,
+        (None, Some(local)) => !exported.contains(local),
+        (None, None) => true,
+    });
+    reads
+}
+
+/// Connects the importing file to each symbol such a load may read, unless one
+/// of its symbols is connected to it already.
+fn collect_module_read_edges(
+    files: &[PathBuf],
+    edges: &[Edge],
+    facts: &dyn TsFactLookup,
+    resolve: impl Fn(&str, ImportKind, &Path) -> Option<(NodeId, EdgeKind)> + Sync,
+) -> Vec<Edge> {
+    let reads: Vec<_> = files
+        .par_iter()
+        .flat_map_iter(|path| {
+            let reads = facts.get_ts_facts(path).map(untraced_module_reads);
+            reads.unwrap_or_default().into_iter().filter_map(|read| {
+                let (target, kind) = resolve(read.specifier, read.kind, path)?;
+                let target = target.as_file().filter(|target| is_indexable(target))?;
+                Some((path.as_path(), Arc::<Path>::from(target), kind, read.names))
+            })
+        })
+        .collect();
+    let importers: FxHashSet<&Path> = reads.iter().map(|(path, ..)| *path).collect();
+    let mut exports: FxHashMap<&Path, Vec<(&NodeId, &str)>> = fx_map();
+    let mut namespaces: FxHashMap<&NodeId, &Path> = fx_map();
+    let mut traced: FxHashSet<(&Path, &NodeId)> = fx_set();
+    for (from, to, _) in edges.iter().filter(|_| !reads.is_empty()) {
+        match (from, to) {
+            (NodeId::File(from), NodeId::Symbol { file, symbol, .. }) if from == file => {
+                let owner = exports.entry(file.as_ref()).or_default();
+                owner.push((to, symbol.as_ref()));
+            }
+            // `export * as ns`: reading `ns` may read any export of the module.
+            (NodeId::Symbol { .. }, NodeId::File(module)) => {
+                namespaces.insert(from, module.as_ref());
+            }
+            _ => {
+                let importer = from.as_file().filter(|file| importers.contains(file));
+                traced.extend(importer.map(|importer| (importer, to)));
+            }
+        }
+    }
+    let mut found = Vec::new();
+    for (path, target, kind, names) in &reads {
+        let mut modules = vec![(target.as_ref(), names.as_ref())];
+        let mut visited: FxHashSet<&Path> = fx_set();
+        while let Some((module, names)) = modules.pop() {
+            for (symbol, name) in exports.get(module).into_iter().flatten() {
+                if names.is_some_and(|names| !names.contains(name)) {
+                    continue;
+                }
+                if !traced.contains(&(*path, *symbol)) {
+                    found.push((NodeId::file(path), (*symbol).clone(), *kind));
+                }
+                if let Some(module) = namespaces.get(symbol) {
+                    if visited.insert(module) {
+                        modules.push((module, None));
+                    }
+                }
+            }
+        }
+    }
+    found.sort();
+    found.dedup();
+    found
+}

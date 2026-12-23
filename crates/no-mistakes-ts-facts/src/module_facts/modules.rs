@@ -82,17 +82,9 @@ pub(super) fn collect(semantic: &Semantic<'_>, facts: &mut TypeScriptModuleFacts
                 }
             }
             AstKind::ImportExpression(value) => {
-                if selectors::discarded::unused(node.id(), semantic) {
-                    facts.discarded_dynamic_imports.insert(value.span.start);
-                }
+                selectors::collect(value, node.id(), semantic, facts);
                 if mocks::typed_mock_import(value, node.id(), semantic) {
                     facts.mock_import_spans.push(value.span.into());
-                }
-                let mut calls = Vec::new();
-                if let Some(names) = selectors::proven(node.id(), semantic, &mut calls) {
-                    facts
-                        .dynamic_import_selectors
-                        .push((value.span.start, names, calls));
                 }
                 loads::dynamic(value, facts);
                 static_dynamic.collect(value, node.id(), facts);

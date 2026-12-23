@@ -72,14 +72,19 @@ Discovery is git-aware: tracked files plus untracked non-ignored files are consi
 
 ## Symbol-level queries (`FILE#SYMBOL`)
 
-Append `#SYMBOL` to a file path to find only files that import that specific named export:
+Append `#SYMBOL` to a file path to find only files that may use that export. Use `#default` for the default export:
 
 ```bash
 no-mistakes dependents src/queues.mts#sendEmail --root /path/to/project
 ```
 
-- Follows re-exports transitively — a file that re-exports `sendEmail` is included, as are its importers
-- Namespace imports (`import * as`) are treated as matching all symbols
+- Follows named, renamed and `export *` re-exports through any number of barrels. The barrels and the files that import the symbol from them are all at depth 1. `export *` does not carry `default`, or a name the barrel exports itself
+- A file that takes only another name from the same barrel is left out, unless it depends on the symbol some other way
+- `import * as ns`, `import()`, `require()` and `import("x")` types count for the names the file reads from them, by member access, destructuring or `.then()`. A module that is passed on whole, or read in a way that is not recognized, counts as using every symbol
+- React `lazy` and `next/dynamic` read `default` from `() => import("x")`. Any other function that receives the import counts as using every symbol
+- `export * as ns` counts as using every symbol, and so does each file that imports `ns`
+- `import "x"`, `void import("x")` and other loads whose module is unused count as using none, and so does a name destructured from `await import()` that the file never uses
+- An importer reached only through a whole-module form follows `--relationship`, such as `import-dynamic` for `import()`
 - `#SYMBOL` syntax is for `no-mistakes dependents` named-export impact, and for `no-mistakes dependencies --relationship call` callable roots
 
 ## Output

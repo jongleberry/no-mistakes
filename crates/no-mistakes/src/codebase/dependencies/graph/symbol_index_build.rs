@@ -75,18 +75,14 @@ impl SymbolIndex {
                         }
                     }
 
-                    for ni in &symbols.imports {
-                        if let Some(target) = resolver
-                            .classify_import(
-                                &ni.source,
-                                path,
-                                workspace,
-                                graph_files,
-                                ni.import_kind(),
-                            )
+                    let classify = |source: &str, kind| {
+                        resolver
+                            .classify_import(source, path, workspace, graph_files, kind)
                             .preferred_path()
                             .and_then(|target| graph_files.visible_path(target))
-                        {
+                    };
+                    for ni in &symbols.imports {
+                        if let Some(target) = classify(&ni.source, ni.import_kind()) {
                             insert_source_bucket_entry(
                                 &mut buckets,
                                 intern.path(target),
@@ -102,17 +98,7 @@ impl SymbolIndex {
                             imported,
                         } = &exp.kind
                         {
-                            if let Some(target) = resolver
-                                .classify_import(
-                                    source,
-                                    path,
-                                    workspace,
-                                    graph_files,
-                                    exp.import_kind(),
-                                )
-                                .preferred_path()
-                                .and_then(|target| graph_files.visible_path(target))
-                            {
+                            if let Some(target) = classify(source, exp.import_kind()) {
                                 insert_source_bucket_entry(
                                     &mut buckets,
                                     intern.path(target),
@@ -123,6 +109,20 @@ impl SymbolIndex {
                             }
                         }
                     }
+                    let mut readers = ModuleReaders {
+                        buckets: &mut buckets,
+                        intern: &mut intern,
+                        file: &importer,
+                        resolve: &|source, kind| {
+                            let found =
+                                resolver.classify_import(source, path, workspace, graph_files, kind);
+                            let package = !source.starts_with('.') && found.workspace_path().is_some();
+                            let target = graph_files.visible_path(found.preferred_path()?)?;
+                            Some((target, reader_edge_kind(kind, package)))
+                        },
+                    };
+                    readers.insert_reads(file, symbols);
+                    readers.insert_barrel(symbols);
                     (buckets, intern)
                 },
             )

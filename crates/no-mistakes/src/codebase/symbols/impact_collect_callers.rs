@@ -10,11 +10,7 @@ fn local_caller_entries(
     let mut callers = BTreeMap::new();
     for (file, facts) in context.facts {
         let file = file.clone();
-        let is_test = test_filter.is_match(root, &file);
-        if !want_tests && !is_test && is_test_like_file(&file) {
-            continue;
-        }
-        if is_test != want_tests {
+        if !caller_side(root, &file, test_filter, want_tests) {
             continue;
         }
         let Some(symbols) = facts.symbols.as_ref() else {
@@ -68,7 +64,10 @@ fn local_caller_entries(
             );
         }
     }
-    callers.into_values().collect()
+    let callers = callers.into_values().collect();
+    with_module_read_callers(callers, context, target_symbols, root, resolver, |file| {
+        caller_side(root, file, test_filter, want_tests)
+    })
 }
 
 struct CallerEntriesContext<'a> {

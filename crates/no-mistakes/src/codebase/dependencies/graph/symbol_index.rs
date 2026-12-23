@@ -10,6 +10,8 @@ pub struct SymbolIndex {
 struct SourceIndex {
     by_symbol: FxHashMap<Arc<str>, Vec<ImporterRecord>>,
     file_importers: Vec<Arc<Path>>,
+    readers: Vec<ModuleReader>,
+    barrel_exports: FxHashSet<Arc<str>>,
 }
 
 pub(crate) struct SymbolIndexWorkspaceProjections<'a> {
@@ -52,7 +54,11 @@ impl SymbolIndex {
         tsconfig: &TsConfig,
         graph_files: &GraphFiles,
     ) -> Self {
-        let facts = collect_ts_facts(graph_files.indexable(), TsFactPlan::imports_and_symbols());
+        let plan = TsFactPlan {
+            module_bindings: true,
+            ..TsFactPlan::imports_and_symbols()
+        };
+        let facts = collect_ts_facts(graph_files.indexable(), plan);
         Self::build_from_facts(root, tsconfig, graph_files, &facts)
     }
 
@@ -127,10 +133,20 @@ impl SymbolIndex {
             // Many importer rows can share a symbol; grow by distinct keys
             // instead of reserving a hash bucket for every import occurrence.
             let mut by_symbol = fx_map();
+            let mut readers = Vec::new();
+            let mut barrel_exports = fx_set();
             for entry in entries {
                 let (imported_name, importer) = match entry {
                     SourceBucketEntry::File(path) => {
                         importers.push(path);
+                        continue;
+                    }
+                    SourceBucketEntry::Reader(reader) => {
+                        readers.push(reader);
+                        continue;
+                    }
+                    SourceBucketEntry::BarrelExport(name) => {
+                        barrel_exports.insert(name);
                         continue;
                     }
                     SourceBucketEntry::Symbol(name, record) => (name, record),
@@ -148,6 +164,8 @@ impl SymbolIndex {
                 SourceIndex {
                     by_symbol,
                     file_importers: importers,
+                    readers,
+                    barrel_exports,
                 },
             );
         }
@@ -167,19 +185,5 @@ impl SymbolIndex {
             .flat_map(|index| index.by_symbol.values())
             .flatten()
             .map(|(path, _, _)| path.as_ref())
-    }
-
-    /// Direct file consumers, including loads without a named binding.
-    pub fn file_importers(&self, source: &Path) -> Vec<PathBuf> {
-        self.sources
-            .get(source)
-            .map(|index| {
-                index
-                    .file_importers
-                    .iter()
-                    .map(|path| path.to_path_buf())
-                    .collect()
-            })
-            .unwrap_or_default()
     }
 }

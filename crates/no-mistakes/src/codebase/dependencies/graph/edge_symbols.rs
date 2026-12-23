@@ -14,7 +14,7 @@ fn collect_symbol_edges(
         graph_files,
     } = graph_files;
     let http_route_defs = collect_symbol_http_route_defs(root, all_files, facts, config_options);
-    files
+    let mut edges: Vec<Edge> = files
         .par_iter()
         .flat_map(|path| {
             collect_symbol_edges_for_file(SymbolFileEdgeInputs {
@@ -29,7 +29,20 @@ fn collect_symbol_edges(
                 interner,
             })
         })
-        .collect()
+        .collect();
+    let reads = collect_module_read_edges(files, &edges, facts, |specifier, kind, path| {
+        import_target_with_graph_files(
+            specifier,
+            kind,
+            path,
+            resolver,
+            workspace,
+            graph_files,
+            interner,
+        )
+    });
+    edges.extend(reads);
+    edges
 }
 
 struct SymbolFileEdgeInputs<'a> {

@@ -20,38 +20,49 @@ function lintCase(rule, name, option) {
   return item;
 }
 
+// Both tests share one snapshot file, so each must write the same document.
+function aliasDocument() {
+  return snapshotDocument({
+    "ts-no-const-aliases": snapshotSuite("ts-no-const-aliases", typescript, {
+      valid: [
+        lintCase("ts-no-const-aliases", "import-equals-same.ts"),
+        lintCase("ts-no-const-aliases", "written-alias-valid.ts"),
+      ],
+      invalid: [
+        lintCase("ts-no-const-aliases", "import-equals.ts"),
+        lintCase("ts-no-const-aliases", "import-equals-boundary.ts"),
+        lintCase("ts-no-const-aliases", "import-equals.ts", { unanalyzable: "ignore" }),
+        lintCase("ts-no-const-aliases", "import-equals-suppressed.ts"),
+        lintCase("ts-no-const-aliases", "written-alias-invalid.ts"),
+      ],
+    }),
+    "ts-no-export-renaming": snapshotSuite("ts-no-export-renaming", typescript, {
+      valid: [
+        lintCase("ts-no-export-renaming", "export-import-same.ts"),
+        lintCase("ts-no-export-renaming", "export-star.ts"),
+        lintCase("ts-no-export-renaming", "cjs-local.ts"),
+        lintCase("ts-no-export-renaming", "export-import-opaque.ts", {
+          unanalyzable: "ignore",
+        }),
+      ],
+      invalid: [
+        lintCase("ts-no-export-renaming", "export-import.ts"),
+        lintCase("ts-no-const-aliases", "import-equals-boundary.ts"),
+        lintCase("ts-no-export-renaming", "export-import-opaque.ts"),
+        lintCase("ts-no-export-renaming", "export-import-suppressed.ts"),
+        lintCase("ts-no-export-renaming", "cjs-aliases.ts"),
+        lintCase("ts-no-export-renaming", "cjs-suppressed.ts"),
+      ],
+    }),
+  });
+}
+
 describe("TypeScript alias import-equals and CommonJS exports", () => {
   it("snapshots import-equals and CommonJS alias diagnostics", async () => {
-    await expect(
-      snapshotDocument({
-        "ts-no-const-aliases": snapshotSuite("ts-no-const-aliases", typescript, {
-          valid: [lintCase("ts-no-const-aliases", "import-equals-same.ts")],
-          invalid: [
-            lintCase("ts-no-const-aliases", "import-equals.ts"),
-            lintCase("ts-no-const-aliases", "import-equals-boundary.ts"),
-            lintCase("ts-no-const-aliases", "import-equals.ts", { unanalyzable: "ignore" }),
-            lintCase("ts-no-const-aliases", "import-equals-suppressed.ts"),
-          ],
-        }),
-        "ts-no-export-renaming": snapshotSuite("ts-no-export-renaming", typescript, {
-          valid: [
-            lintCase("ts-no-export-renaming", "export-import-same.ts"),
-            lintCase("ts-no-export-renaming", "export-star.ts"),
-            lintCase("ts-no-export-renaming", "cjs-local.ts"),
-            lintCase("ts-no-export-renaming", "export-import-opaque.ts", {
-              unanalyzable: "ignore",
-            }),
-          ],
-          invalid: [
-            lintCase("ts-no-export-renaming", "export-import.ts"),
-            lintCase("ts-no-const-aliases", "import-equals-boundary.ts"),
-            lintCase("ts-no-export-renaming", "export-import-opaque.ts"),
-            lintCase("ts-no-export-renaming", "export-import-suppressed.ts"),
-            lintCase("ts-no-export-renaming", "cjs-aliases.ts"),
-            lintCase("ts-no-export-renaming", "cjs-suppressed.ts"),
-          ],
-        }),
-      }),
-    ).toMatchFileSnapshot("snapshots/ts-alias-bindings.snap");
+    await expect(aliasDocument()).toMatchFileSnapshot("snapshots/ts-alias-bindings.snap");
+  });
+
+  it("snapshots const copies of reassigned variables", async () => {
+    await expect(aliasDocument()).toMatchFileSnapshot("snapshots/ts-alias-bindings.snap");
   });
 });

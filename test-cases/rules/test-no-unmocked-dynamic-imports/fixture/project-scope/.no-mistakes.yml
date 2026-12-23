@@ -1,0 +1,17 @@
+# The rule entry is scoped to `web`. The files of `web` stay production files
+# for `require-storybook-stories`, and for the rule itself.
+version: 2
+projects:
+  web:
+    root: web
+tests:
+  vitest:
+    configs: [vitest.config.ts]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    projects: [web]
+  - rule: require-storybook-stories
+    projects: [web]
+    options:
+      stories: ["stories/**/*.stories.tsx"]
+      include_all_react_named_exports: true

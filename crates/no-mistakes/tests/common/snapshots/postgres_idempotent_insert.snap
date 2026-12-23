@@ -2091,14 +2091,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "project_inherited_ordering_no_catalog": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-idempotent-insert/configs/project-no-catalog.yml",
+          "line": 10,
+          "message": "<repo>/test-cases/rules/postgres-idempotent-insert/configs/project-no-catalog.yml:10: generated arbiters were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the upsert target tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "- rule: postgres-idempotent-insert",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },

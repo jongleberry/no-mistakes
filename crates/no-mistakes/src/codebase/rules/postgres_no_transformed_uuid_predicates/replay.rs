@@ -1,5 +1,6 @@
 use super::evaluate::Columns;
 use super::{compile_options, low, Options};
+use crate::codebase::check_facts::PathMembership;
 use crate::codebase::rules::empty_replay::{Application, Probe};
 
 /// Whether a selected transformed column has an owner only table facts could type.
@@ -17,9 +18,10 @@ pub(crate) fn replay_probe(application: &Application<'_>, index: usize) -> anyho
     let columns = Columns::new(application.catalog)
         .with_transformed_joins(options.check_transformed_joins);
     let view = application.view(index)?;
+    let selected = PathMembership::new(&files);
     let sql_paths: Vec<_> = sql_paths
         .into_iter()
-        .filter(|path| files.contains(path))
+        .filter(|path| selected.contains(path))
         .collect();
     // Low effort reads application SQL through literal projections, not statements.
     let embedded: &[std::path::PathBuf] = if low_effort { &[] } else { &files };

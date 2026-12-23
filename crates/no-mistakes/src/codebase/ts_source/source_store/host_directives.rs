@@ -85,11 +85,12 @@ impl SourceDisableComments {
         line: Option<u32>,
         track_quotes: bool,
     ) -> Option<DisableDirective> {
-        let role = host_role(&self.path);
-        if !matches!(role, Some(HostRole::Decides | HostRole::Adds)) || !self.beyond_leading() {
+        let authority = host_role(&self.path);
+        if !matches!(authority, Some(HostRole::Decides | HostRole::Adds)) || !self.beyond_leading()
+        {
             return self.physical.matching(rule, line, track_quotes);
         }
-        let scanned = if role == Some(HostRole::Decides) {
+        let scanned = if authority == Some(HostRole::Decides) {
             self.physical.matching_leading(rule, line)
         } else {
             self.physical.matching(rule, line, track_quotes)

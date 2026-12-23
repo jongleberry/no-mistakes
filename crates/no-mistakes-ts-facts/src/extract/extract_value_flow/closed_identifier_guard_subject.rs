@@ -71,6 +71,10 @@ impl ImportCollector {
             return;
         }
         let subject = self.guard_subject(&name, scope, from, &members);
+        if subject.is_none() {
+            let guard = self.value_flow.finite_identifier_guards.len();
+            self.unresolved_guard_scopes.push((guard, scope));
+        }
         self.value_flow
             .finite_identifier_guards
             .push(FiniteIdentifierGuard {

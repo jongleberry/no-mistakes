@@ -28,6 +28,8 @@ pub struct Bindings<'a> {
     calls: FxHashMap<&'a Path, FxHashSet<(u32, u32)>>,
     overwrites: FxHashMap<RowMemberKey<'a>, FxHashSet<(u32, u32)>>,
     iterations: FxHashMap<(&'a Path, usize, &'a str), Vec<&'a ValueBinding>>,
+    /// Declarations of the identifier locals added to `values`.
+    identifier_locals: FxHashSet<(&'a Path, usize, &'a str, u32)>,
 }
 impl<'a> Bindings<'a> {
     pub fn with_trusted_tags(
@@ -52,6 +54,7 @@ impl<'a> Bindings<'a> {
             finite_tuples: Default::default(),
             parameters: Default::default(),
             iterations: fx_map(),
+            identifier_locals: Default::default(),
             overwrites: fx_map(),
         };
         for file in facts.graph_file_universe() {

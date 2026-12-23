@@ -3,8 +3,8 @@
 //! side. Kept apart from `bindings`, so other consumers are unaffected.
 use super::super::closed_identifiers::GuardSubject;
 use super::super::{
-    expressions, fx_map, fx_set, BindingPattern, Expression, ImportCollector, ValueBinding,
-    ValueExpression, VariableDeclarationKind, VariableDeclarator,
+    expressions, fx_map, fx_set, BindingPattern, Expression, FxHashMap, ImportCollector,
+    ValueBinding, ValueExpression, VariableDeclarationKind, VariableDeclarator,
 };
 use oxc_syntax::operator::LogicalOperator;
 use std::sync::Arc;
@@ -112,13 +112,13 @@ impl ImportCollector {
                 .or_insert((write.at, false));
             entry.1 |= entry.0 != write.at;
         }
-        let bindings = &self.value_flow.bindings;
+        let mut bindings = fx_map();
+        for binding in &self.value_flow.bindings {
+            let key = (binding.scope, binding.name.as_str(), binding.declared_at);
+            bindings.entry(key).or_insert(binding);
+        }
         locals.retain_mut(|local| {
-            let binding = bindings.iter().find(|binding| {
-                binding.declared_at == local.declared_at
-                    && binding.scope == local.scope
-                    && binding.name == local.name
-            });
+            let binding = bindings.get(&(local.scope, local.name.as_str(), local.declared_at));
             if local.immutable {
                 // A member write ends a `const` object's initial value.
                 local.invalidated_at = binding.and_then(|binding| binding.invalidated_at);
@@ -131,23 +131,20 @@ impl ImportCollector {
                     .is_none_or(|&(at, again)| !again && at == local.declared_at)
         });
         // A guard recorded during the walk found no binding for these locals.
-        for guard in &mut self.value_flow.finite_identifier_guards {
-            if guard.subject.is_some() {
-                continue;
-            }
-            guard.subject = locals
-                .iter()
-                .rev()
-                .find(|local| {
-                    local.name == guard.name
-                        && local.owner == guard.context
-                        && local.declared_at <= guard.from
-                })
-                .map(|local| GuardSubject::Binding {
-                    scope: local.scope,
-                    declared_at: local.declared_at,
-                });
+        // The guard's scope names the declaration it checks, so a local of the
+        // same name in another block never takes the guard over.
+        let declared: FxHashMap<_, _> = locals
+            .iter()
+            .map(|local| ((local.scope, local.name.as_str()), local.declared_at))
+            .collect();
+        for (guard, scope) in std::mem::take(&mut self.unresolved_guard_scopes) {
+            let guard = &mut self.value_flow.finite_identifier_guards[guard];
+            guard.subject = declared
+                .get(&(scope, guard.name.as_str()))
+                .filter(|&&declared_at| declared_at <= guard.from)
+                .map(|&declared_at| GuardSubject::Binding { scope, declared_at });
         }
+        drop(declared);
         self.value_flow.identifier_locals = locals;
     }
 }

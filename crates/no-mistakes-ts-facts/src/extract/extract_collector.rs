@@ -51,6 +51,8 @@ struct ImportCollector {
     import_inactive_call_ranges: Vec<(u32, u32)>,
     value_flow: ValueFlowFacts,
     finite_guard_calls: FxHashMap<u32, extract_value_flow::closed_identifiers::GuardCall>,
+    /// (guard index, scope) of each guard whose subject has no binding yet.
+    unresolved_guard_scopes: Vec<(usize, usize)>,
     metadata_registry_names: FxHashSet<String>,
     metadata_lookup_calls: FxHashSet<u32>,
     metadata_rows: extract_value_flow::closed_identifiers::rows::State,

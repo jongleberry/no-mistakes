@@ -24,6 +24,31 @@ export function guardedLetMember(options: { sort: string }) {
   return query(`SELECT id FROM users ORDER BY ${column}`);
 }
 
+// The inner `column` is another local: the check is about the outer one.
+export function guardedBesideShadow(options: { sort: string }, flag: boolean) {
+  let column = options.sort;
+  if (flag) {
+    let column = 'name';
+    console.log(column);
+  }
+  if (!COLUMNS.includes(column)) throw new Error('bad column');
+  return query(`SELECT id FROM users ORDER BY ${column}`);
+}
+
+export function bindBesideIdentifier(options: { id: string; sort: string }) {
+  const id = options.id;
+  const column = options.sort;
+  if (!COLUMNS.includes(column)) throw new Error('bad column');
+  return query(`SELECT id FROM users WHERE id = $1 ORDER BY ${column}`, [id]);
+}
+
+export function taggedBindBesideIdentifier(options: { id: string; sort: string }) {
+  const id = options.id;
+  const column = options.sort;
+  if (!COLUMNS.includes(column)) throw new Error('bad column');
+  return query(`SELECT id FROM users WHERE ${sql`id = ${id}`.text} ORDER BY ${column}`);
+}
+
 export function guardedOr(options: { sort?: string }) {
   const column = options.sort || 'name';
   if (!COLUMNS.includes(column)) throw new Error('bad column');

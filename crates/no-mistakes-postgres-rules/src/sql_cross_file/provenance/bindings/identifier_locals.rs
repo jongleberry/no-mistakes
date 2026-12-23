@@ -6,13 +6,12 @@ impl Bindings<'_> {
     /// `const`, or a `let` that no statement writes again.
     pub fn keeps_value(&self, file: &Path, binding: &ValueBinding) -> bool {
         binding.immutable
-            || self.facts.get_ts_facts(file).is_some_and(|ts| {
-                ts.value_flow.identifier_locals.iter().any(|local| {
-                    local.declared_at == binding.declared_at
-                        && local.scope == binding.scope
-                        && local.name == binding.name
-                })
-            })
+            || self.identifier_locals.contains(&(
+                file,
+                binding.scope,
+                binding.name.as_str(),
+                binding.declared_at,
+            ))
     }
 
     /// Adds the locals that only the identifier rule reads as bound.
@@ -23,6 +22,8 @@ impl Bindings<'_> {
                 continue;
             };
             for local in &ts.value_flow.identifier_locals {
+                self.identifier_locals
+                    .insert((file, local.scope, &local.name, local.declared_at));
                 self.values
                     .entry((file, local.scope, &local.name))
                     .or_default()

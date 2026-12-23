@@ -579,7 +579,9 @@ module-level finite type aliases preserve it, including assertions through
 those aliases. Conflicting declarations, reassignment, an unresolved type,
 a union that includes `string`, or widening through `as string` leave the
 parameter unbounded. Optional or defaulted parameters and casts of external
-data stay unbounded.
+data stay unbounded. This trust does not extend to a member of an object
+parameter: `options.sort` stays unbounded when its declared type is such a
+union.
 
 A helper that returns `record[key]` for a non-literal key is
 also quiet: value-flow records that computed member as unknown, and an unknown

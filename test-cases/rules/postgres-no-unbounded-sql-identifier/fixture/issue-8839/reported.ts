@@ -76,3 +76,20 @@ export function letObject(options: { sort: string }) {
   let copy = options;
   return query(`SELECT id FROM users ORDER BY ${copy.sort}`);
 }
+
+const COLUMNS = ['name', 'created_at'];
+
+export function unionTypedMember(options: { sort: 'name' | 'created_at' }) {
+  const column = options.sort;
+  return query(`SELECT id FROM users ORDER BY ${column}`);
+}
+
+export function innerCheckedOuterUsed(options: { sort: string }, flag: boolean) {
+  let column = options.sort;
+  if (flag) {
+    let column = options.sort;
+    if (!COLUMNS.includes(column)) throw new Error('bad column');
+    console.log(column);
+  }
+  return query(`SELECT id FROM users ORDER BY ${column}`);
+}

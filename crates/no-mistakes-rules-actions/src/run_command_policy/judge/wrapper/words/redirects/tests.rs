@@ -1,6 +1,7 @@
-use super::super::super::HitKind;
-use super::super::scan;
-use super::check;
+use super::super::super::super::HitKind;
+use super::super::super::scan;
+use super::super::super::tests::check;
+use crate::run_command_policy::judge::operands::bash_tree;
 use crate::run_command_policy::options::tests::compile_yaml;
 
 #[test]
@@ -104,5 +105,25 @@ fn an_unparsed_script_leaves_its_shell_reported_and_a_lookup_is_quiet() {
             })
             .collect();
         assert_eq!(reported, expected, "{script}");
+    }
+}
+
+#[test]
+fn the_words_under_a_redirect_are_collected_without_its_target() {
+    for (script, expected) in [
+        ("x >f a b", &["a", "b"][..]),
+        ("x 2>&1 a", &["a"]),
+        ("x >&- a", &["a"]),
+        ("x >f 2>&1", &[]),
+        ("x <<EOF a\nb\nEOF", &["a"]),
+    ] {
+        let tree = bash_tree(script).expect("tree");
+        let statement = tree.root_node().named_child(0).expect("statement");
+        let command = statement.child_by_field_name("body").expect("command");
+        let found: Vec<_> = super::words(command)
+            .iter()
+            .map(|word| &script[word.byte_range()])
+            .collect();
+        assert_eq!(found, expected, "{script}");
     }
 }

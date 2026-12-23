@@ -53,3 +53,6 @@ fn collect<'a>(node: Node<'a>, out: &mut Vec<Node<'a>>) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

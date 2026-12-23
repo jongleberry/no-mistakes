@@ -3,7 +3,7 @@ use super::scan;
 use crate::run_command_policy::options::tests::compile_yaml;
 
 /// Each script, and the commands reported when every shell is in `except`.
-fn check(table: &[(&str, &[&str])]) {
+pub(super) fn check(table: &[(&str, &[&str])]) {
     let compiled = compile_yaml(
         "requireWrapper: { command: timeout, except: [[bash], [sh], [zsh], [dash], [ksh]] }",
     );
@@ -103,5 +103,3 @@ fn trap_actions_see_later_functions_and_time_takes_assignments() {
         ("time FOO=1 make", &["make"]),
     ]);
 }
-
-mod redirects;

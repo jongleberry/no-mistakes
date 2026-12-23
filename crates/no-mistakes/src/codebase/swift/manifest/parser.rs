@@ -2,7 +2,41 @@ use super::super::scanner::{
     find_label_colon, find_matching_delimiter, read_quoted_string, string_arg, Scanner,
 };
 
+pub(super) struct TargetKind {
+    pub(super) name: &'static str,
+    is_test: bool,
+    default_source_root: Option<&'static str>,
+    /// `.plugin(...)` without this label is a product or a use of a plugin.
+    required_label: Option<&'static str>,
+}
+
+const fn kind(name: &'static str, default_source_root: Option<&'static str>) -> TargetKind {
+    TargetKind {
+        name,
+        is_test: false,
+        default_source_root,
+        required_label: None,
+    }
+}
+
+pub(super) const TARGET_KINDS: [TargetKind; 7] = [
+    TargetKind {
+        is_test: true,
+        ..kind("testTarget", Some("Tests"))
+    },
+    kind("executableTarget", Some("Sources")),
+    kind("macro", Some("Sources")),
+    kind("systemLibrary", Some("Sources")),
+    kind("binaryTarget", None),
+    TargetKind {
+        required_label: Some("capability"),
+        ..kind("plugin", Some("Plugins"))
+    },
+    kind("target", Some("Sources")),
+];
+
 pub(super) struct TargetCall<'a> {
+    pub(super) start: usize,
     pub(super) is_test: bool,
     pub(super) default_source_root: Option<&'static str>,
     pub(super) body: &'a str,
@@ -11,63 +45,58 @@ pub(super) struct TargetCall<'a> {
 pub(super) fn target_calls(source: &str) -> Vec<TargetCall<'_>> {
     let mut calls = Vec::new();
     let mut scanner = Scanner::new(source);
-    while let Some(index) = scanner.next_code_index() {
-        let rest = &source[index..];
-        let (is_test, default_source_root, requires_capability, open_index) =
-            if rest.starts_with(".testTarget(") {
-                (true, Some("Tests"), false, index + ".testTarget".len())
-            } else if rest.starts_with(".executableTarget(") {
-                (
-                    false,
-                    Some("Sources"),
-                    false,
-                    index + ".executableTarget".len(),
-                )
-            } else if rest.starts_with(".macro(") {
-                (false, Some("Sources"), false, index + ".macro".len())
-            } else if rest.starts_with(".systemLibrary(") {
-                (
-                    false,
-                    Some("Sources"),
-                    false,
-                    index + ".systemLibrary".len(),
-                )
-            } else if rest.starts_with(".binaryTarget(") {
-                (false, None, false, index + ".binaryTarget".len())
-            } else if rest.starts_with(".plugin(") {
-                (false, Some("Plugins"), true, index + ".plugin".len())
-            } else if rest.starts_with(".target(") {
-                (false, Some("Sources"), false, index + ".target".len())
-            } else {
-                continue;
-            };
-        if let Some(close_index) = find_matching_delimiter(source, open_index, '(', ')') {
-            let body = &source[open_index + 1..close_index];
-            if requires_capability && find_label_colon(body, "capability").is_none() {
-                scanner.skip_to(close_index + 1);
-                continue;
-            }
+    while let Some(start) = scanner.next_code_index() {
+        let Some(name) = source[start..].strip_prefix('.') else {
+            continue;
+        };
+        let is_called = |kind: &&TargetKind| {
+            let rest = name.strip_prefix(kind.name);
+            rest.is_some_and(|rest| rest.starts_with('('))
+        };
+        let Some(kind) = TARGET_KINDS.iter().find(is_called) else {
+            continue;
+        };
+        let open = start + 1 + kind.name.len();
+        let Some(close) = find_matching_delimiter(source, open, '(', ')') else {
+            continue;
+        };
+        scanner.skip_to(close + 1);
+        let body = &source[open + 1..close];
+        let required = kind.required_label;
+        if required.is_none_or(|label| find_label_colon(body, label).is_some()) {
             calls.push(TargetCall {
-                is_test,
-                default_source_root,
+                start,
+                is_test: kind.is_test,
+                default_source_root: kind.default_source_root,
                 body,
             });
-            scanner.skip_to(close_index + 1);
         }
     }
     calls
 }
 
+/// Text from the first item to the last of a list, or of lists joined by `+`.
 pub(super) fn dependencies_body(target_body: &str) -> Option<&str> {
     let label = find_label_colon(target_body, "dependencies")?;
-    let open_bracket = target_body[label + 1..]
-        .char_indices()
-        .find_map(|(offset, ch)| (!ch.is_whitespace()).then_some((label + 1 + offset, ch)))?;
-    if open_bracket.1 != '[' {
-        return None;
+    let next_code = |from: usize| {
+        let mut scanner = Scanner::new(target_body);
+        scanner.skip_to(from);
+        std::iter::from_fn(move || scanner.next_code_index())
+            .find(|index| !target_body.as_bytes()[*index].is_ascii_whitespace())
+    };
+    let list_end = |open: Option<usize>| {
+        let open = open.filter(|open| target_body[*open..].starts_with('['))?;
+        find_matching_delimiter(target_body, open, '[', ']')
+    };
+    let first = next_code(label + 1);
+    let mut end = list_end(first)?;
+    while let Some(plus) = next_code(end + 1).filter(|at| target_body[*at..].starts_with('+')) {
+        let Some(next) = list_end(next_code(plus + 1)) else {
+            break;
+        };
+        end = next;
     }
-    let close_bracket = find_matching_delimiter(target_body, open_bracket.0, '[', ']')?;
-    target_body.get(open_bracket.0 + 1..close_bracket)
+    target_body.get(first? + 1..end)
 }
 
 #[derive(Default)]

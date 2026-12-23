@@ -548,8 +548,27 @@ with version-specific manifests through `options.unanalyzable`.
 
 Names and dependencies in a manifest may use top-level string constants
 (`let login = "Login"`, then `name: login`, `"\(login)Tests"` or
-`login + "Tests"`). Targets built by a helper function, a loop, a `var`, or a
-name declared twice are not read. Write those as literals.
+`login + "Tests"`). A call to a top-level function that returns `Target` or
+`[Target]` is read as the targets it returns:
+
+```swift
+func feature(_ name: String) -> [Target] {
+    [
+        .target(name: name, dependencies: ["Core"]),
+        .testTarget(name: "\(name)Tests", dependencies: [.target(name: name)]),
+    ]
+}
+
+let package = Package(name: "Shop", targets: [.target(name: "Core")] + feature("Login"))
+```
+
+The function may have `let` constants before its result, default values, and
+calls to other such functions. Arguments must be string literals, string
+constants, or lists of literal dependencies. Anything else that adds a target
+(a loop, `map`, an `if` in the function, a `var`, an environment value, a
+`static func` on `Target`, an overloaded function, a name declared twice) gives a
+`swift-manifest-incomplete` warning with the file and line, because the tests of
+that target can be missing from the plan. Write those targets as literals.
 
 `tests.swift.xcode` opts in to Xcode projects (`.xcodeproj/project.pbxproj`,
 parsed as an OpenStep property list), workspaces

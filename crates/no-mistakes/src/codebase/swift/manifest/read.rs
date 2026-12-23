@@ -1,13 +1,14 @@
 use super::super::scanner::{find_label_colon, find_matching_delimiter, string_arg, Scanner};
 use super::super::source::parse_tree;
 use super::super::SwiftTargetFacts;
+use super::arguments::{has_path, literal_path, source_paths, target_name};
 use super::parser::{dependencies_body, manifest_dependencies};
 
 pub(crate) fn parse_manifest_targets(source: &str) -> Vec<SwiftTargetFacts> {
     super::parser::target_calls(source)
         .into_iter()
         .filter_map(|call| {
-            let name = string_arg(call.body, "name")?;
+            let name = target_name(call.body)?;
             let deps = dependencies_body(call.body)
                 .map(manifest_dependencies)
                 .unwrap_or_default();
@@ -15,7 +16,7 @@ pub(crate) fn parse_manifest_targets(source: &str) -> Vec<SwiftTargetFacts> {
                 None => (Vec::new(), false),
                 Some(default_root) => {
                     let path = literal_path(call.body);
-                    let guessed = path.is_none() && find_label_colon(call.body, "path").is_some();
+                    let guessed = path.is_none() && has_path(call.body);
                     let root = path.map(std::path::PathBuf::from).unwrap_or_else(|| {
                         no_mistakes_invocation::RepoPath::resolve_os_path(
                             std::path::Path::new(default_root),
@@ -139,52 +140,4 @@ pub(crate) fn parse_local_package_bindings(
         }
     }
     paths
-}
-
-fn literal_path(body: &str) -> Option<String> {
-    let colon = find_label_colon(body, "path")?;
-    let value = body[colon + 1..].trim_start();
-    value.strip_prefix('"')?;
-    let (path, end) = super::super::scanner::read_quoted_string(value, 0)?;
-    (!path.contains('\\') && complete_argument(&value[end..])).then_some(path)
-}
-
-// Only narrow membership for fully literal Swift arrays. A computed list
-// cannot establish that an otherwise eligible source is absent.
-fn source_paths(body: &str, label: &str) -> Option<Vec<std::path::PathBuf>> {
-    let (_, end, array) = super::labeled_array_range(body, label)?;
-    if !complete_argument(&body[end..]) {
-        return None;
-    }
-    let mut paths = Vec::new();
-    let mut scanner = Scanner::new(array);
-    while let Some(index) = scanner.next_code_index() {
-        match array.as_bytes()[index] {
-            b'"' => {
-                let (value, _) = super::super::scanner::read_quoted_string(array, index)?;
-                if value.contains('\\') {
-                    return None;
-                }
-                paths.push(crate::codebase::ts_resolver::normalize_path(
-                    std::path::Path::new(&value),
-                ));
-            }
-            b',' => {}
-            byte if byte.is_ascii_whitespace() => {}
-            _ => return None,
-        }
-    }
-    Some(paths)
-}
-
-// A literal followed by an operator or method call is only a prefix.
-fn complete_argument(tail: &str) -> bool {
-    let mut rest = Scanner::new(tail);
-    while let Some(index) = rest.next_code_index() {
-        let byte = tail.as_bytes()[index];
-        if !byte.is_ascii_whitespace() {
-            return byte == b',';
-        }
-    }
-    true
 }

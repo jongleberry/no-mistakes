@@ -1,0 +1,59 @@
+use super::helpers::Helpers;
+use tree_sitter::Node;
+
+/// Whether an identifier stands for a value, not a label, a member or a
+/// declaration of that name.
+pub(super) fn is_value_name(name: Node<'_>) -> bool {
+    name.kind() == "simple_identifier"
+        && name.parent().is_some_and(|parent| {
+            !matches!(
+                parent.kind(),
+                "value_argument_label"
+                    | "navigation_suffix"
+                    | "prefix_expression"
+                    | "pattern"
+                    | "parameter"
+                    | "lambda_parameter"
+                    | "function_declaration"
+            )
+        })
+}
+
+/// Whether a node is a whole argument or list item: in `login.lowercased()` the
+/// name is just a part. `path:` counts only in a helper call (`with_path`).
+pub(super) fn is_complete(node: Node<'_>, source: &str, with_path: bool) -> bool {
+    let is_path = |argument: Node<'_>| {
+        argument
+            .child_by_field_name("name")
+            .is_some_and(|name| &source[name.byte_range()] == "path")
+    };
+    node.parent().is_some_and(|parent| {
+        parent.kind() == "array_literal"
+            || (parent.kind() == "value_argument" && (with_path || !is_path(parent)))
+    })
+}
+
+/// The name of the helper that `call` calls. After an operator the grammar takes
+/// everything before the call as its target: `[...] + feature("Login")` is a
+/// call of `[...] + feature`.
+pub(super) fn helper_callee<'t>(
+    call: Node<'t>,
+    source: &str,
+    helpers: &Helpers<'_>,
+) -> Option<Node<'t>> {
+    if call.kind() != "call_expression" {
+        return None;
+    }
+    let mut callee = call.named_child(0)?;
+    loop {
+        callee = match callee.kind() {
+            "additive_expression" => callee.child_by_field_name("rhs")?,
+            "ternary_expression" => callee.child_by_field_name("if_false")?,
+            "simple_identifier" => break,
+            _ => return None,
+        };
+    }
+    helpers
+        .contains(&source[callee.byte_range()])
+        .then_some(callee)
+}

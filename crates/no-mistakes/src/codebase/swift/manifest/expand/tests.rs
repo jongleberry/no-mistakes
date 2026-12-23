@@ -1,0 +1,185 @@
+use super::expand_manifest;
+use crate::codebase::swift::manifest::parse_manifest_targets;
+use crate::swift_api;
+use std::borrow::Cow;
+use std::path::{Path, PathBuf};
+
+const CONSTANTS: &str = "swift-manifest-constant-names/fixture";
+const HELPERS: &str = "swift-manifest-target-helpers/fixture";
+const LITERAL: &str = "swift-manifest-target-helpers/literal";
+const UNREAD: &str = "swift-manifest-target-helpers/unread";
+
+fn root(case: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis")
+        .join(case)
+}
+
+fn manifest(case: &str) -> String {
+    std::fs::read_to_string(root(case).join("Package.swift")).expect("read manifest")
+}
+
+fn assert_test_targets(case: &str, cases: &[(&str, &[&str])]) {
+    let report = swift_api::analyze_project(&root(case), None).expect("analyze package");
+    for (changed, expected) in cases {
+        let targets = report.test_targets(changed);
+        let names: Vec<_> = targets.iter().map(|row| row.target.as_str()).collect();
+        assert_eq!(names, *expected, "{changed}");
+    }
+}
+
+/// Lines of the manifest that have a gap, with the source text of each.
+fn gap_lines(source: &str) -> Vec<(u32, &str)> {
+    let gaps = expand_manifest(source).gaps.into_iter();
+    gaps.map(|gap| {
+        let line = source.lines().nth(gap.line as usize - 1).expect("a line");
+        (gap.line, line.trim())
+    })
+    .collect()
+}
+
+#[test]
+fn targets_named_by_constants_are_covered() {
+    let profile = "FeatureProfileTests";
+    assert_test_targets(
+        CONSTANTS,
+        &[
+            (
+                "Sources/Core/Core.swift",
+                &["CoreTests", profile, "LoginTests"],
+            ),
+            ("Sources/Login/LoginForm.swift", &["LoginTests"]),
+            ("Sources/FeatureProfile/ProfileCard.swift", &[profile]),
+        ],
+    );
+}
+
+#[test]
+fn only_certain_and_complete_values_are_expanded() {
+    let source = manifest(CONSTANTS);
+    let expanded = expand_manifest(&source).text;
+    for text in [
+        r#".library(name: "Login", targets: ["Login"])"#,
+        r#".testTarget(name: "LoginTests", dependencies: [.byName(name: "Login")])"#,
+        r#".target(name: "FeatureProfile", dependencies: ["Core"])"#,
+        r#".testTarget(name: "FeatureProfileTests", dependencies: [.target(name: "FeatureProfile")])"#,
+        r#".target(name: "Reports", "#,
+        r#".target(name: "Wishlist", "#,
+        r#".target(name: "Cart", dependencies: ["Core"])"#,
+        // Kept: a `var`, a name with two values, a part of a longer expression,
+        // a local name that hides the constant, a path, and a text that is too
+        // long for a name.
+        ".target(name: search, ",
+        ".target(name: storage, ",
+        ".target(name: login.uppercased(), ",
+        ".target(name: prefix - login, ",
+        ".target(name: Names.cart, ",
+        "path: login)",
+        ".append(.target(name: login))",
+        ".target(name: wider, ",
+        ".target(name: widest, ",
+    ] {
+        assert!(expanded.contains(text), "{text} not in {expanded}");
+    }
+    assert!(matches!(expand_manifest(&expanded).text, Cow::Borrowed(_)));
+}
+
+#[test]
+fn names_that_stay_unread_are_reported() {
+    let source = manifest(CONSTANTS);
+    let dependencies = r#", dependencies: ["Core"]),"#;
+    let expected: Vec<String> = [
+        "extra.append(.target(name: login))".to_string(),
+        format!(".target(name: search{dependencies}"),
+        format!(".target(name: storage{dependencies}"),
+        format!(".target(name: login.uppercased(){dependencies}"),
+        format!(".target(name: Names.cart{dependencies}"),
+        format!(".target(name: prefix - login{dependencies}"),
+        format!(".target(name: wider{dependencies}"),
+        format!(".target(name: widest{dependencies}"),
+    ]
+    .into();
+    let lines: Vec<_> = gap_lines(&source)
+        .into_iter()
+        .map(|(_, text)| text)
+        .collect();
+    assert_eq!(lines, expected);
+}
+
+#[test]
+fn helper_targets_equal_the_same_targets_written_out() {
+    let helpers = manifest(HELPERS);
+    let expanded = expand_manifest(&helpers);
+    assert_eq!(expanded.gaps, []);
+    let targets = |source: &str| {
+        let mut targets = parse_manifest_targets(source);
+        targets.sort_by(|a, b| a.name.cmp(&b.name));
+        targets
+            .into_iter()
+            .map(|target| {
+                let packages = target.product_packages;
+                let kind = (target.is_test, target.guessed_root);
+                (
+                    target.name,
+                    kind,
+                    target.dependencies,
+                    packages,
+                    target.roots,
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    let literal = manifest(LITERAL);
+    assert_eq!(targets(&expanded.text), targets(&literal));
+    assert_eq!(expand_manifest(&literal).gaps, []);
+}
+
+#[test]
+fn targets_built_by_helpers_are_covered() {
+    assert_test_targets(
+        HELPERS,
+        &[
+            (
+                "Sources/Core/Core.swift",
+                &["CartScreenTests", "CartTests", "CoreTests", "LoginTests"],
+            ),
+            (
+                "Sources/Login/LoginForm.swift",
+                &["CartScreenTests", "CartTests", "LoginTests"],
+            ),
+            ("Sources/Cart/Cart.swift", &["CartScreenTests", "CartTests"]),
+            ("Sources/CartScreen/CartScreen.swift", &["CartScreenTests"]),
+            ("Sources/Icons/Icon.swift", &["ThemeTests"]),
+            ("Modules/Theme/Theme.swift", &["ThemeTests"]),
+            ("Sources/Profile/ProfileCard.swift", &["ProfileTests"]),
+        ],
+    );
+}
+
+#[test]
+fn unread_helper_forms_are_reported_with_their_line() {
+    let source = manifest(UNREAD);
+    let expected = [
+        (50, "package.targets.append(.target(name: name))"),
+        (55, ".target(name: name)"),
+        (65, "feature(flavor),"),
+        (66, r#"feature("Theme", uses: shared),"#),
+        (67, r#"feature("Icons", uses: dependencies("Core")),"#),
+        (68, r#"feature(name: "Wrong"),"#),
+        (69, r#"feature("Settings".lowercased()),"#),
+        (70, r#"twice("Twice"),"#),
+        (72, ".target(name: flavor),"),
+        (73, r#".target(name: "Flavor" + flavor),"#),
+        (75, "] + looped(names)"),
+        (76, "+ mapped(names)"),
+        (77, r#"+ many("One", "Two")"#),
+        (78, r#"+ endless("Tab")"#),
+        (79, "+ names.map { feature($0) }"),
+        (80, "+ names.map(feature)"),
+        (
+            90,
+            r#"package.targets.append(.testTarget(name: "\(name)Tests"))"#,
+        ),
+    ];
+    assert_eq!(gap_lines(&source), expected);
+}

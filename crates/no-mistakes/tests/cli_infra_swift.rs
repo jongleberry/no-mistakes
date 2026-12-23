@@ -246,3 +246,27 @@ fn swift_importers_and_test_targets_surface_xcode_warnings() {
         );
     }
 }
+
+#[test]
+fn swift_queries_show_the_line_of_an_unread_target() {
+    let root = fixture("swift-manifest-target-helpers").with_file_name("unread");
+    let file = "Sources/Core/Core.swift";
+    let query = |format| run_in(&root, &["swift", "test-targets", file, "--format", format]);
+    let json: serde_json::Value = serde_json::from_str(&stdout(&query("json"))).unwrap();
+    let first = &json["warnings"][0];
+    assert_eq!(first["type"], "swift-manifest-incomplete");
+    assert_eq!(first["file"], "Package.swift");
+    assert_eq!(first["line"], 50);
+    let expected = "Package.swift:50";
+    assert!(stdout(&query("human")).contains(expected));
+    assert!(stdout(&query("md")).contains(expected));
+    let paths = query("paths");
+    assert!(String::from_utf8_lossy(&paths.stderr).contains(expected));
+
+    let plan = run_in(
+        &root,
+        &["tests", "plan", "swift", "--changed-file", file, "--json"],
+    );
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&plan)).unwrap();
+    assert_eq!(plan["warnings"], json["warnings"]);
+}

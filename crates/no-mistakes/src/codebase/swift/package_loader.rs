@@ -1,5 +1,5 @@
 use super::manifest::{
-    expand_constants, has_unread_products, parse_local_package_bindings, parse_local_package_paths,
+    expand_manifest, has_unread_products, parse_local_package_bindings, parse_local_package_paths,
     parse_manifest_products, parse_manifest_targets,
 };
 use super::manifest_files::{
@@ -120,7 +120,12 @@ fn parse_package_at_root(
         }
         return None;
     };
-    let source = expand_constants(&source);
+    let expanded = expand_manifest(&source);
+    let (source, gaps) = (expanded.text, expanded.gaps);
+    let gaps = gaps
+        .into_iter()
+        .map(|gap| (manifest.clone(), gap))
+        .collect();
     let norm = crate::codebase::ts_resolver::normalize_path;
     let targets = parse_manifest_targets(&source)
         .into_iter()
@@ -139,6 +144,7 @@ fn parse_package_at_root(
         local_package_bindings: parse_local_package_bindings(&source),
         has_unread_products: has_unread_products(&source, products.len()),
         products,
+        manifest_gaps: gaps,
         targets,
         xcode: None,
     })

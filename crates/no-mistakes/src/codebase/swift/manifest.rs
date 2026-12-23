@@ -1,12 +1,19 @@
+mod arguments;
 mod bindings;
 mod constants;
+mod expand;
+mod gaps;
+mod helpers;
+mod names;
 mod parser;
 mod read;
+mod written;
 use super::scanner::{
     find_label_colon, find_matching_delimiter, read_quoted_string, string_arg, Scanner,
 };
 use bindings::validate_binding_list;
-pub(super) use constants::expand_constants;
+pub(super) use expand::expand_manifest;
+pub(crate) use gaps::ManifestGap;
 use parser::target_calls;
 pub(super) use read::{
     has_unread_products, parse_local_package_bindings, parse_local_package_paths,

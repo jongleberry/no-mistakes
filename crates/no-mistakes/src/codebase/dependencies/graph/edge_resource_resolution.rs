@@ -52,20 +52,45 @@ fn normalize_glob_pattern(pattern: &str) -> String {
     normalized
 }
 
-fn expand_resource_key(
-    key: &ResourceResolutionKey,
-    candidates: &[PathBuf],
-    candidate_set: &HashSet<PathBuf>,
-) -> Vec<PathBuf> {
-    let mut targets = match key {
-        ResourceResolutionKey::Exact(path) => candidate_set
-            .contains(path)
-            .then_some(path.clone())
-            .into_iter()
-            .collect(),
+/// `candidates` is in byte order.
+fn expand_resource_key(key: &ResourceResolutionKey, candidates: &[PathBuf]) -> Vec<PathBuf> {
+    matching_targets(key, key_candidates(key, candidates))
+}
+
+/// The range of byte-ordered `candidates` that holds every target of `key`.
+fn key_candidates<'a>(key: &ResourceResolutionKey, candidates: &'a [PathBuf]) -> &'a [PathBuf] {
+    match key {
+        ResourceResolutionKey::Exact(path) => {
+            let found = candidates.binary_search_by(|candidate| {
+                crate::codebase::ts_source::cmp_os_str_paths(candidate, path)
+            });
+            found.map_or(&[], |index| &candidates[index..=index])
+        }
+        ResourceResolutionKey::Directory(directory) => paths_with_prefix(candidates, directory),
+        ResourceResolutionKey::Glob { cwd, pattern } => {
+            let directory = cwd.join(literal_directory(pattern));
+            let directory = crate::codebase::ts_resolver::normalize_path(&directory);
+            paths_with_prefix(candidates, &directory)
+        }
+    }
+}
+
+/// The directories that a glob spells out. Every match is below them. The last
+/// slash stays, because alone it is the root, and `:` ends a Windows drive.
+fn literal_directory(pattern: &str) -> &str {
+    let literal = pattern.find(|c: char| !c.is_ascii_alphanumeric() && !"/._-:".contains(c));
+    let literal = &pattern[..literal.unwrap_or(pattern.len())];
+    literal.rfind('/').map_or("", |end| &literal[..=end])
+}
+
+fn matching_targets(key: &ResourceResolutionKey, candidates: &[PathBuf]) -> Vec<PathBuf> {
+    let candidates = candidates.iter();
+    let mut targets: Vec<_> = match key {
+        ResourceResolutionKey::Exact(path) => {
+            candidates.filter(|candidate| *candidate == path).cloned().collect()
+        }
         ResourceResolutionKey::Directory(directory) => candidates
-            .iter()
-            .filter(|candidate| candidate.parent() == Some(directory.as_path()))
+            .filter(|candidate| candidate.parent() == Some(directory))
             .cloned()
             .collect(),
         ResourceResolutionKey::Glob { cwd, pattern } => glob_targets(candidates, cwd, pattern),
@@ -75,7 +100,7 @@ fn expand_resource_key(
     targets
 }
 
-fn glob_targets(candidates: &[PathBuf], cwd: &Path, pattern: &str) -> Vec<PathBuf> {
+fn glob_targets(candidates: std::slice::Iter<'_, PathBuf>, cwd: &Path, pattern: &str) -> Vec<PathBuf> {
     let mut builder = GlobBuilder::new(pattern);
     builder.literal_separator(true);
     let Ok(glob) = builder.build() else {
@@ -84,7 +109,6 @@ fn glob_targets(candidates: &[PathBuf], cwd: &Path, pattern: &str) -> Vec<PathBu
     let matcher = glob.compile_matcher();
     let matches_absolute_path = Path::new(pattern).is_absolute();
     candidates
-        .iter()
         .filter(|candidate| {
             let target = if matches_absolute_path {
                 Some(candidate.as_path())
@@ -123,7 +147,7 @@ fn safe_resource_candidates(root: &Path, candidates: &[PathBuf]) -> Vec<PathBuf>
         })
         .cloned()
         .collect::<Vec<_>>();
-    safe.sort();
+    crate::codebase::ts_source::sort_os_str_paths(&mut safe);
     safe.dedup();
     safe
 }

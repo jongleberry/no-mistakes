@@ -5,8 +5,11 @@ use syn::visit::{self, Visit};
 
 impl Parsed {
     pub(super) fn is_local(&self, path: &syn::Path) -> bool {
-        path.get_ident()
-            .is_some_and(|name| self.locals.iter().any(|local| name.unraw() == local))
+        if self.locals.is_empty() {
+            return false;
+        }
+        let name = path.get_ident().map(IdentExt::unraw);
+        name.is_some_and(|name| self.locals.iter().any(|local| name == local))
     }
 
     /// Variables bound by `visit` end with it.

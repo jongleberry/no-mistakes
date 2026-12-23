@@ -1,0 +1,841 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "cases": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 148,
+          "message": ".github/workflows/bad.yml:148: job `build` step 43 runs `deploy` where required env `REGION` cannot be proven because a wrapper may reset the inherited environment before the command runs. Set the variable explicitly on the step or command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "env -i timeout 5 deploy",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 152,
+          "message": ".github/workflows/bad.yml:152: job `build` step 44 runs `deploy` where required env `REGION` cannot be proven because shell commands before the invocation may export or unset them. Set the variable explicitly on the step or command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 deploy",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 155,
+          "message": ".github/workflows/bad.yml:155: job `build` step 45 invokes dynamic command `$TOOL`, which cannot be statically checked against configured command policies. Call the command directly with a literal name.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 \"$TOOL\" -xf a.tar",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 158,
+          "message": ".github/workflows/bad.yml:158: job `build` step 46 runs `bash` under `timeout`, where configured command policies could not be checked: the script passed to `bash -c` cannot be read. Write the command and its script as literal words.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 bash -c \"$SCRIPT\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 161,
+          "message": ".github/workflows/bad.yml:161: job `build` step 47 invokes `eval`, which cannot be statically checked against configured command policies. Replace `eval` with a direct command invocation.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 bash -c 'eval \"$SCRIPT\"'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 164,
+          "message": ".github/workflows/bad.yml:164: job `build` step 48 invokes dynamic command `$@`, which cannot be statically checked against configured command policies. Call the command directly with a literal name.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run() { timeout 5 \"$@\"; }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 168,
+          "message": ".github/workflows/bad.yml:168: job `build` step 49 runs `timeout`, where configured command policies could not be checked: which command it starts is not known, because its duration may expand to other words. Write the command and its script as literal words.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout $LIMIT tar --verbose -xf a.tar",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 171,
+          "message": ".github/workflows/bad.yml:171: job `build` step 50 runs `timeout`, where configured command policies could not be checked: which command it starts is not known, because its duration may expand to other words. Write the command and its script as literal words.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout ${{ inputs.minutes }}m tar --verbose -xf a.tar",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 174,
+          "message": ".github/workflows/bad.yml:174: job `build` step 51 runs `timeout`, where configured command policies could not be checked: which command it starts is not known, because one of its options is not recognized. Write the command and its script as literal words.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout --bogus 5 tar --verbose -xf a.tar",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 177,
+          "message": ".github/workflows/bad.yml:177: job `build` step 52 runs `sudo` under `timeout`, where configured command policies could not be checked: cannot tell which command `sudo` starts after its option `--bogus`. Write the command and its script as literal words.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 sudo --bogus tar --verbose -xf a.tar",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 180,
+          "message": ".github/workflows/bad.yml:180: job `build` step 53 runs a script under the required wrapper that could not be fully parsed as Bash, so configured command policies may not have been checked. Fix or simplify the script.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 bash -c 'tar --verbose \"'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 185,
+          "message": ".github/workflows/bad.yml:185: job `build` step 54 runs `deploy` where required env `REGION` cannot be proven because a wrapper may reset the inherited environment before the command runs. Set the variable explicitly on the step or command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "sudo timeout 5 deploy",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 66,
+          "message": ".github/workflows/bad.yml:66: job `build` step 19 runs `command` under `timeout`, where configured command policies could not be checked: which command it starts is not known, because only Bash certainly has it. Write the command and its script as literal words.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 command tar --verbose -xf a",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 67,
+          "message": ".github/workflows/bad.yml:67: job `build` step 19 runs `exec` under `timeout`, where configured command policies could not be checked: which command it starts is not known, because only Bash certainly has it. Write the command and its script as literal words.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 exec tar --verbose -xf b",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/clean.yml",
+          "line": 147,
+          "message": ".github/workflows/clean.yml:147: job `build` step 43 runs `deploy` where required env `REGION` cannot be proven because a wrapper may reset the inherited environment before the command runs. Set the variable explicitly on the step or command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 env -i REGION=eu deploy",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 100,
+          "message": ".github/workflows/bad.yml:100: job `build` step 28 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "n=$(timeout 5 tar -tf a.tar)",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 103,
+          "message": ".github/workflows/bad.yml:103: job `build` step 29 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 bash -c 'echo \"$(tar -tf a.tar)\"'",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 106,
+          "message": ".github/workflows/bad.yml:106: job `build` step 30 runs `cat` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "cat <<END",
+          "target": "cat"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 107,
+          "message": ".github/workflows/bad.yml:107: job `build` step 30 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "$(timeout 5 tar -tf a.tar)",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 111,
+          "message": ".github/workflows/bad.yml:111: job `build` step 31 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "trap 'timeout 5 tar -cf logs.tar logs' EXIT",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 114,
+          "message": ".github/workflows/bad.yml:114: job `build` step 32 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 tar >out.log -xf a.tar 2>&1",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 117,
+          "message": ".github/workflows/bad.yml:117: job `build` step 33 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 tar -tf a; timeout 5 tar -tf a",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 12,
+          "message": ".github/workflows/bad.yml:12: job `build` step 2 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "FOO=1 timeout 5 tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 120,
+          "message": ".github/workflows/bad.yml:120: job `build` step 34 runs `curl` without required argument `--fail`. Add `--fail` to the `curl` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 curl https://example.com",
+          "target": "curl"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 123,
+          "message": ".github/workflows/bad.yml:123: job `build` step 35 runs `gh api` without required argument `--method GET`. Add `--method GET` to the `gh api` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 gh -R o/r api repos/o/r",
+          "target": "gh api"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 126,
+          "message": ".github/workflows/bad.yml:126: job `build` step 36 passes forbidden argument `--preserve-status` to `timeout` (matched `/^--preserve-status$/`). Rewrite the `timeout` invocation without that argument pattern.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout --preserve-status 5 make build",
+          "target": "timeout"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 129,
+          "message": ".github/workflows/bad.yml:129: job `build` step 37 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout --preserve-status 5 tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 132,
+          "message": ".github/workflows/bad.yml:132: job `build` step 38 passes forbidden argument `--preserve-status` to `timeout` (matched `/^--preserve-status$/`). Rewrite the `timeout` invocation without that argument pattern.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout --preserve-status 5 tar --verbose -xf a.tar",
+          "target": "timeout"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 135,
+          "message": ".github/workflows/bad.yml:135: job `build` step 39 passes forbidden argument `--no-preserve-root` to `rm` (matched `/^--no-preserve-root$/`). Rewrite the `rm` invocation without that argument pattern.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 rm --no-preserve-root -rf x",
+          "target": "rm"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 138,
+          "message": ".github/workflows/bad.yml:138: job `build` step 40 runs `deploy` without required env `REGION`. Set `REGION` in the step, job, or workflow `env`, or as a leading `REGION=value` assignment.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 deploy",
+          "target": "deploy"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 141,
+          "message": ".github/workflows/bad.yml:141: job `build` step 41 runs `deploy` without required env `REGION`. Set `REGION` in the step, job, or workflow `env`, or as a leading `REGION=value` assignment.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 nohup deploy",
+          "target": "deploy"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 144,
+          "message": ".github/workflows/bad.yml:144: job `build` step 42 runs `deploy` without required env `REGION`. Set `REGION` in the step, job, or workflow `env`, or as a leading `REGION=value` assignment.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 bash -c 'deploy'",
+          "target": "deploy"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 15,
+          "message": ".github/workflows/bad.yml:15: job `build` step 3 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "env FOO=1 timeout 5 tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 18,
+          "message": ".github/workflows/bad.yml:18: job `build` step 4 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout --foreground -v 5 tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 21,
+          "message": ".github/workflows/bad.yml:21: job `build` step 5 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout -k 10 -s KILL 5 tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 24,
+          "message": ".github/workflows/bad.yml:24: job `build` step 6 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout --signal=KILL --kill-after 10 5m tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 27,
+          "message": ".github/workflows/bad.yml:27: job `build` step 7 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout -k10 -- 5 tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 30,
+          "message": ".github/workflows/bad.yml:30: job `build` step 8 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout \"$LIMIT\" tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 33,
+          "message": ".github/workflows/bad.yml:33: job `build` step 9 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "/usr/bin/timeout 5 /bin/tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 36,
+          "message": ".github/workflows/bad.yml:36: job `build` step 10 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 10 timeout 5 tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 39,
+          "message": ".github/workflows/bad.yml:39: job `build` step 11 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "sudo timeout 5 tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 42,
+          "message": ".github/workflows/bad.yml:42: job `build` step 12 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "nohup timeout 5 tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 45,
+          "message": ".github/workflows/bad.yml:45: job `build` step 13 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "time timeout 5 tar -xf a",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 46,
+          "message": ".github/workflows/bad.yml:46: job `build` step 13 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "command timeout 5 tar -xf b",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 47,
+          "message": ".github/workflows/bad.yml:47: job `build` step 13 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "exec timeout 5 tar -xf c",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 50,
+          "message": ".github/workflows/bad.yml:50: job `build` step 14 runs `ls` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "ls | xargs timeout 5 tar -xf",
+          "target": "ls"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 50,
+          "message": ".github/workflows/bad.yml:50: job `build` step 14 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "ls | xargs timeout 5 tar -xf",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 50,
+          "message": ".github/workflows/bad.yml:50: job `build` step 14 runs `xargs` outside `timeout`: it runs outside the wrapper even when the command it starts does not. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "ls | xargs timeout 5 tar -xf",
+          "target": "xargs"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 53,
+          "message": ".github/workflows/bad.yml:53: job `build` step 15 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 sudo -u root tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 56,
+          "message": ".github/workflows/bad.yml:56: job `build` step 16 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 env -i A=1 tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 59,
+          "message": ".github/workflows/bad.yml:59: job `build` step 17 runs `ls` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "ls | timeout 5 xargs -n 1 tar -xf",
+          "target": "ls"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 59,
+          "message": ".github/workflows/bad.yml:59: job `build` step 17 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "ls | timeout 5 xargs -n 1 tar -xf",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 62,
+          "message": ".github/workflows/bad.yml:62: job `build` step 18 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 nohup tar -xf a",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 63,
+          "message": ".github/workflows/bad.yml:63: job `build` step 18 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 time -p tar -xf b",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 70,
+          "message": ".github/workflows/bad.yml:70: job `build` step 20 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 bash -c 'tar -xf a.tar'",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 75,
+          "message": ".github/workflows/bad.yml:75: job `build` step 21 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 76,
+          "message": ".github/workflows/bad.yml:76: job `build` step 21 runs `curl` without required argument `--fail`. Add `--fail` to the `curl` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "curl https://example.com",
+          "target": "curl"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 80,
+          "message": ".github/workflows/bad.yml:80: job `build` step 22 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 sh -c \"tar -xf a.tar\"",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 81,
+          "message": ".github/workflows/bad.yml:81: job `build` step 22 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 dash -c 'tar -xf b.tar'",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 84,
+          "message": ".github/workflows/bad.yml:84: job `build` step 23 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 bash -c \"bash -c 'tar -xf a.tar'\"",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 87,
+          "message": ".github/workflows/bad.yml:87: job `build` step 24 runs `bash` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash -c 'timeout 5 tar -xf a.tar'",
+          "target": "bash"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 87,
+          "message": ".github/workflows/bad.yml:87: job `build` step 24 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash -c 'timeout 5 tar -xf a.tar'",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 9,
+          "message": ".github/workflows/bad.yml:9: job `build` step 1 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 90,
+          "message": ".github/workflows/bad.yml:90: job `build` step 25 runs `curl` without required argument `--fail`. Add `--fail` to the `curl` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 tar -xf a.tar | timeout 5 curl -T - https://example.com",
+          "target": "curl"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 90,
+          "message": ".github/workflows/bad.yml:90: job `build` step 25 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 tar -xf a.tar | timeout 5 curl -T - https://example.com",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 93,
+          "message": ".github/workflows/bad.yml:93: job `build` step 26 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "unpack() { timeout 5 tar -xf a.tar; }",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 97,
+          "message": ".github/workflows/bad.yml:97: job `build` step 27 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 bash -c 'f() { tar -xf a; }; f'",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/clean.yml",
+          "line": 106,
+          "message": ".github/workflows/clean.yml:106: job `build` step 30 runs `cat` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "cat <<END",
+          "target": "cat"
+        },
+        {
+          "file": ".github/workflows/clean.yml",
+          "line": 50,
+          "message": ".github/workflows/clean.yml:50: job `build` step 14 runs `ls` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "ls | xargs timeout 5 tar --verbose -xf",
+          "target": "ls"
+        },
+        {
+          "file": ".github/workflows/clean.yml",
+          "line": 50,
+          "message": ".github/workflows/clean.yml:50: job `build` step 14 runs `xargs` outside `timeout`: it runs outside the wrapper even when the command it starts does not. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "ls | xargs timeout 5 tar --verbose -xf",
+          "target": "xargs"
+        },
+        {
+          "file": ".github/workflows/clean.yml",
+          "line": 59,
+          "message": ".github/workflows/clean.yml:59: job `build` step 17 runs `ls` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "ls | timeout 5 xargs -n 1 tar --verbose -xf",
+          "target": "ls"
+        },
+        {
+          "file": ".github/workflows/clean.yml",
+          "line": 87,
+          "message": ".github/workflows/clean.yml:87: job `build` step 24 runs `bash` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash -c 'timeout 5 tar --verbose -xf a.tar'",
+          "target": "bash"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "custom-wrapper": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 10,
+          "message": ".github/workflows/ci.yml:10: job `build` step 2 runs `with-limit`, where configured command policies could not be checked: which command it starts is not known, because its arguments are not ones this rule reads. Write the command and its script as literal words.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: with-limit 5 bash -c 'make build'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 12,
+          "message": ".github/workflows/ci.yml:12: job `build` step 3 runs `with-limit`, where configured command policies could not be checked: which command it starts is not known, because its arguments are not ones this rule reads. Write the command and its script as literal words.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: with-limit 5 \"$TOOL\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 8,
+          "message": ".github/workflows/ci.yml:8: job `build` step 1 runs `with-limit`, where configured command policies could not be checked: which command it starts is not known, because its arguments are not ones this rule reads. Write the command and its script as literal words.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: with-limit 5 tar -xf a.tar",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "exclude": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/in.yml",
+          "line": 7,
+          "message": ".github/workflows/in.yml:7: job `build` step 1 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: timeout 5 tar -xf in.tar",
+          "target": "tar"
+        },
+        {
+          "file": "packages/app/scripts/app.sh",
+          "line": 1,
+          "message": "packages/app/scripts/app.sh:1: runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 tar -xf app.tar",
+          "target": "tar"
+        },
+        {
+          "file": "scripts/in.sh",
+          "line": 1,
+          "message": "scripts/in.sh:1: runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 tar -xf in.tar",
+          "target": "tar"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "include": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/in.yml",
+          "line": 7,
+          "message": ".github/workflows/in.yml:7: job `build` step 1 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: timeout 5 tar -xf in.tar",
+          "target": "tar"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "launcher-wrapper": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 10,
+          "message": ".github/workflows/ci.yml:10: job `build` step 2 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sudo -g wheel tar -xf b.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 14,
+          "message": ".github/workflows/ci.yml:14: job `build` step 4 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: tar -tf d.tar; sudo tar -tf d.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 8,
+          "message": ".github/workflows/ci.yml:8: job `build` step 1 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sudo tar -xf a.tar",
+          "target": "tar"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/app/scripts/app.sh",
+          "line": 1,
+          "message": "packages/app/scripts/app.sh:1: runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 tar -xf app.tar",
+          "target": "tar"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shell-files": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/in.yml",
+          "line": 7,
+          "message": ".github/workflows/in.yml:7: job `build` step 1 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: timeout 5 tar -xf in.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/out.yml",
+          "line": 7,
+          "message": ".github/workflows/out.yml:7: job `build` step 1 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: timeout 5 tar -xf out.tar",
+          "target": "tar"
+        },
+        {
+          "file": "scripts/in.sh",
+          "line": 1,
+          "message": "scripts/in.sh:1: runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 tar -xf in.tar",
+          "target": "tar"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -1,9 +1,11 @@
 use super::launchers::launcher;
 use super::words::Words;
+use super::under::findings;
 use super::{unparsed, Script};
 use super::{Hit, Node};
 use crate::download_integrity::words::basename;
 use crate::run_command_policy::matcher::{self, MatchOutcome};
+use std::cell::Cell;
 
 /// What Bash runs itself. A wrapper cannot start one of these.
 const BUILTINS: &[&str] = &[
@@ -77,17 +79,27 @@ const KEYWORDS: &[&str] = &[
     "while", "until", "do", "done", "function", "in",
 ];
 
+#[derive(Clone, Copy)]
 pub(super) struct Run<'a, 's> {
     pub(super) script: &'a Script<'s>,
     pub(super) node: Node<'a>,
-    pub(super) words: Words,
+    pub(super) words: &'a Words,
+    /// The wrapper started the command being read.
+    pub(super) under: bool,
+    /// This command names the wrapper as something it starts.
+    pub(super) wrapped: &'a Cell<bool>,
 }
 
-pub(super) fn command(script: &Script<'_>, node: Node<'_>, source: &str, hits: &mut Vec<Hit>) {
+pub(super) fn command(script: &Script<'_>, node: Node<'_>, hits: &mut Vec<Hit>) {
+    let words = Words::of(node, script.text, script.line_offset);
+    let wrapped = Cell::new(false);
+    let under = script.context.under;
     let run = Run {
         script,
         node,
-        words: Words::of(node, source, script.line_offset),
+        words: &words,
+        under,
+        wrapped: &wrapped,
     };
     let keyword = run
         .words
@@ -97,7 +109,13 @@ pub(super) fn command(script: &Script<'_>, node: Node<'_>, source: &str, hits: &
     match keyword {
         Some(word) if !script.has_error => hits.push(unparsed(word.line)),
         Some(_) => {}
-        None => run.at(0, true, true, hits),
+        None => {
+            let before = findings(hits);
+            run.at(0, true, true, hits);
+            if !under && wrapped.get() && findings(hits) > before {
+                run.replace();
+            }
+        }
     }
 }
 
@@ -110,9 +128,11 @@ impl Run<'_, '_> {
             return;
         };
         if self.words.dynamic[index] {
+            if self.under {
+                return self.judge(index, hits);
+            }
             let reason = "the command name is only known at run time";
-            self.script.report(word, Some(reason.into()), hits);
-            return;
+            return self.unknown(index, reason.into(), hits);
         }
         // `\name` only stops alias expansion.
         let text = word.text.trim_start_matches('\\');
@@ -120,13 +140,17 @@ impl Run<'_, '_> {
         if shadowed {
             if !self.script.functions.defined_at(text, self.node) {
                 let reason = "the script defines a function of this name, but not certainly before this call";
-                self.script.report(word, Some(reason.into()), hits);
+                if self.under {
+                    self.judge(index, hits);
+                } else {
+                    self.script.report(word, Some(reason.into()), hits);
+                }
             }
             return;
         }
-        let wrapper = &self.script.wrapper.command;
+        let wrapper = &self.script.context.wrapper.command;
         if text == wrapper || (text.starts_with('/') && basename(text) == *wrapper) {
-            return;
+            return self.wrapper(index, hits);
         }
         let builtin = in_shell && BUILTINS.contains(&text);
         let name = basename(text);
@@ -140,6 +164,10 @@ impl Run<'_, '_> {
             self.launched(index, &name, &launcher, in_shell, hits);
         } else if matches!(name.as_str(), "bash" | "sh" | "zsh" | "dash" | "ksh") {
             self.shell(index, &name, hits);
+        } else if self.under && !launches {
+            // Only some systems have these as programs that run their argument.
+            self.opaque(index, index, "only Bash certainly has it", hits);
+            self.judge(index, hits);
         } else if builtin {
             self.builtin(index, text, hits);
         } else {
@@ -153,8 +181,11 @@ impl Run<'_, '_> {
 
     /// Report the command at `index` unless `except` names it.
     pub(super) fn external(&self, index: usize, reason: Option<&str>, hits: &mut Vec<Hit>) {
+        if self.under {
+            return self.judge(index, hits);
+        }
         let mut reason = reason.map(str::to_string);
-        for except in &self.script.wrapper.except {
+        for except in &self.script.context.wrapper.except {
             let words = &self.words.words;
             let dynamic = self.words.dynamic[index];
             match matcher::match_command(words, index, dynamic, except) {

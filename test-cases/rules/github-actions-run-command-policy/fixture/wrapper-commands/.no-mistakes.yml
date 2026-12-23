@@ -1,0 +1,24 @@
+rules:
+  - rule: github-actions-run-command-policy
+    scope: repository
+    options:
+      commands:
+        - command: [tar]
+          requireArgs: [--verbose]
+        - command: [curl]
+          unlessAnyArgs: [--version]
+          requireArgs: [--fail]
+        - command: [gh, api]
+          valueFlags: [-R]
+          requireArgs: [[--method, GET]]
+        - command: [timeout]
+          forbidArgPatterns:
+            - pattern: '^--preserve-status$'
+            - pattern: '^--no-preserve-root$'
+        - command: [rm]
+          forbidArgPatterns: [{ pattern: '^--no-preserve-root$' }]
+        - command: [deploy]
+          requireEnv: [REGION]
+      requireWrapper:
+        command: timeout
+        except: [[echo]]

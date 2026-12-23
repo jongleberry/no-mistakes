@@ -1,7 +1,7 @@
 //! Builtins that run text of their own.
 
 use super::resolve::Run;
-use super::{scan_at, Hit, MAX_NESTED_DEPTH};
+use super::{scan_at, Context, Hit, MAX_NESTED_DEPTH};
 
 impl Run<'_, '_> {
     /// Builtins are quiet, except the ones that run text this pass must read.
@@ -51,7 +51,11 @@ impl Run<'_, '_> {
         // The action runs later, so a function defined further down is there.
         scan_at(
             script,
-            self.script.wrapper,
+            Context {
+                under: self.under,
+                env: self.script.env_before(self.script.text.len()),
+                ..self.script.context.clone()
+            },
             self.script.functions.always(),
             self.words.words[action].line - 1,
             self.script.depth + 1,

@@ -1,0 +1,14 @@
+name: ci
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: read-by-both-passes
+        run: sudo tar -xf a.tar
+      - name: option-only-the-wrapper-pass-reads
+        run: sudo -g wheel tar -xf b.tar
+      - name: met
+        run: sudo -u root tar --verbose -xf c.tar
+      - name: unwrapped-and-wrapped-on-one-line
+        run: tar -tf d.tar; sudo tar -tf d.tar

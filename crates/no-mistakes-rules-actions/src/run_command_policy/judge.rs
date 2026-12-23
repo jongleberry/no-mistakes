@@ -2,6 +2,7 @@ use super::matcher::{self, MatchOutcome};
 use super::options::CompiledOptions;
 use crate::download_integrity::words::{self, Word};
 
+mod abstain;
 mod dynamic;
 mod env;
 mod hit;
@@ -11,6 +12,8 @@ mod wrapper;
 
 pub(in crate::run_command_policy) use env::EnvState;
 pub(super) use hit::{Hit, HitKind};
+
+pub(super) use abstain::unanalyzable;
 
 const MAX_NESTED_DEPTH: usize = 4;
 
@@ -25,7 +28,7 @@ pub(in crate::run_command_policy) fn scan_script_with_env(
         scan_nested(script, compiled, 0, 0, env, &mut hits);
     }
     if let Some(required) = &compiled.require_wrapper {
-        wrapper::scan(script, required, &mut hits);
+        wrapper::scan(script, compiled, required, env, &mut hits);
     }
     hits.sort_by_key(|hit| hit.line);
     hits
@@ -55,23 +58,14 @@ fn scan_nested(
         };
         let cmd_word = &command.words[at];
         let cmd_line = cmd_word.line + line_offset;
-        if matcher::is_dynamic_word(cmd_word, command.dynamic) {
-            if dynamic::abstains_on_literal_script_path(&cmd_word.text, compiled) {
-                continue;
-            }
-            let detail = format!(
-                "invokes dynamic command `{}`, which cannot be statically checked against configured command policies. Call the command directly with a literal name.",
-                cmd_word.text
-            );
-            hits.push(unanalyzable(cmd_line, cmd_word.text.clone(), detail));
-            continue;
-        }
-        if name == "eval" {
-            hits.push(unanalyzable(
-                cmd_line,
-                "eval".to_string(),
-                "invokes `eval`, which cannot be statically checked against configured command policies. Replace `eval` with a direct command invocation.".to_string(),
-            ));
+        if abstain::command(
+            &name,
+            cmd_word,
+            command.dynamic,
+            cmd_line,
+            compiled,
+            hits,
+        ) {
             continue;
         }
         if !shell_c::try_scan_shell_c(
@@ -134,13 +128,6 @@ fn scan_nested_body(
             "exceeds the shell nesting limit at {kind}, so configured command policies could not be checked there. Move the nested commands to a direct run step."
         );
         hits.push(unanalyzable(line, token, detail));
-    }
-}
-
-pub(super) fn unanalyzable(line: usize, token: String, detail: String) -> Hit {
-    Hit {
-        line,
-        kind: HitKind::Unanalyzable { token, detail },
     }
 }
 

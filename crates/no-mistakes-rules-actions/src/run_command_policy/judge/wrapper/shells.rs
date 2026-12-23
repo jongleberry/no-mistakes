@@ -1,7 +1,7 @@
 //! Shells: a program like any other, whose `-c` script can also be read.
 
 use super::resolve::Run;
-use super::{scan_at, unwrapped, Hit, MAX_NESTED_DEPTH};
+use super::{scan_at, unwrapped, Context, Hit, MAX_NESTED_DEPTH};
 use std::collections::BTreeSet;
 
 /// Where a shell call takes its commands from.
@@ -21,27 +21,35 @@ const STDIN: &str = "its script comes from standard input, which is not read";
 impl Run<'_, '_> {
     pub(super) fn shell(&self, index: usize, name: &str, hits: &mut Vec<Hit>) {
         let before = unwrapped(hits);
-        let unread = |reason: String, hits: &mut Vec<Hit>| {
-            let word = &self.words.words[index];
-            self.script.report(word, Some(reason), hits);
-        };
         match self.source(index + 1) {
-            Source::Unread(reason) => return unread(reason, hits),
+            // Standard input is not read with or without a wrapper.
+            Source::Unread(reason) if self.under && reason == STDIN => {
+                return self.judge(index, hits);
+            }
+            Source::Unread(reason) => return self.unknown(index, reason, hits),
             Source::Argument(operand) => {
                 let script = self.words.value(operand);
                 let Some(script) = script.filter(|_| self.script.depth < MAX_NESTED_DEPTH) else {
                     let reason = format!("the script passed to `{name} -c` cannot be read");
-                    return unread(reason, hits);
+                    return self.unknown(index, reason, hits);
                 };
                 // A new shell has none of this script's functions.
                 scan_at(
                     script,
-                    self.script.wrapper,
+                    Context {
+                        under: self.under,
+                        env: self.shell_env(index),
+                        ..self.script.context.clone()
+                    },
                     BTreeSet::new(),
                     self.words.words[operand].line - 1,
                     self.script.depth + 1,
                     hits,
                 );
+                // A shell that only reads `-c` is judged by what it runs.
+                if self.under {
+                    return;
+                }
             }
             Source::File | Source::Nothing => {}
         }

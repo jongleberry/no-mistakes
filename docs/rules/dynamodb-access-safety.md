@@ -147,6 +147,11 @@ computed from the key counts too. For example,
 lets the caller continue. `more: Boolean(res.LastEvaluatedKey)` does not: the
 caller learns that there is more but cannot ask for it, so the finding stays.
 
+A returned call or `new` that receives the key counts too, such as
+`return Response.json({ items: res.Items, cursor: res.LastEvaluatedKey })`.
+The check does not read what the called function does with the key, so one that
+discards it is not reported.
+
 A recognized command alone cannot establish a DynamoDB operation. For example,
 `logger.send(new ScanCommand(input))` produces an unresolved diagnostic, while
 the same call on a DynamoDB client still counts as a scan. Same-file factories

@@ -142,3 +142,43 @@ export async function scanEncoded() {
   const res = await client.send(scan);
   return { items: res.Items, cursor: res.LastEvaluatedKey && encode(res.LastEvaluatedKey) };
 }
+
+export async function responseJsonBare() {
+  const res = await client.send(query);
+  return Response.json({ items: res.Items, cursor: res.LastEvaluatedKey });
+}
+
+export async function responseJsonEncoded() {
+  const res = await client.send(query);
+  return Response.json({ items: res.Items, cursor: res.LastEvaluatedKey ? encode(res.LastEvaluatedKey) : undefined });
+}
+
+export async function replySendBare(reply) {
+  const res = await client.send(query);
+  return reply.send({ items: res.Items, cursor: res.LastEvaluatedKey });
+}
+
+export async function replySendEncoded(reply) {
+  const res = await client.send(query);
+  return reply.send({ items: res.Items, cursor: res.LastEvaluatedKey ? encode(res.LastEvaluatedKey) : undefined });
+}
+
+export async function jsonHelperBare(json) {
+  const res = await client.send(query);
+  return json({ items: res.Items, cursor: res.LastEvaluatedKey });
+}
+
+export async function jsonHelperEncoded(json) {
+  const res = await client.send(query);
+  return json({ items: res.Items, cursor: res.LastEvaluatedKey ? encode(res.LastEvaluatedKey) : undefined });
+}
+
+export async function positionalBare(buildPage) {
+  const res = await client.send(query);
+  return buildPage(res.Items, res.LastEvaluatedKey);
+}
+
+export async function positionalEncoded(buildPage) {
+  const res = await client.send(query);
+  return buildPage(res.Items, res.LastEvaluatedKey ? encode(res.LastEvaluatedKey) : undefined);
+}

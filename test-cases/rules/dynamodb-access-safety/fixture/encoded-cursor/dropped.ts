@@ -97,3 +97,43 @@ export async function scanLogsKey() {
   console.log(res.LastEvaluatedKey);
   return { items: res.Items };
 }
+
+export async function responseJsonWithoutKey() {
+  const res = await client.send(query);
+  return Response.json({ items: res.Items });
+}
+
+export async function responseJsonBoolean() {
+  const res = await client.send(query);
+  return Response.json({ items: res.Items, more: Boolean(res.LastEvaluatedKey) });
+}
+
+export async function replySendWithoutKey(reply) {
+  const res = await client.send(query);
+  return reply.send({ items: res.Items });
+}
+
+export async function replySendBoolean(reply) {
+  const res = await client.send(query);
+  return reply.send({ items: res.Items, more: Boolean(res.LastEvaluatedKey) });
+}
+
+export async function jsonHelperWithoutKey(json) {
+  const res = await client.send(query);
+  return json({ items: res.Items });
+}
+
+export async function jsonHelperBoolean(json) {
+  const res = await client.send(query);
+  return json({ items: res.Items, more: Boolean(res.LastEvaluatedKey) });
+}
+
+export async function positionalWithoutKey(buildPage) {
+  const res = await client.send(query);
+  return buildPage(res.Items);
+}
+
+export async function positionalBoolean(buildPage) {
+  const res = await client.send(query);
+  return buildPage(res.Items, Boolean(res.LastEvaluatedKey));
+}

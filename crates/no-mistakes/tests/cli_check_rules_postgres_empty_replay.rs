@@ -19,13 +19,18 @@ const CASES: [&str; 15] = [
     "option-exclude",
 ];
 
-fn assert_rule(rule: &str) {
+/// `forms` are the `form-*` configs: one statement form or SQL origin each.
+fn assert_rule(rule: &str, forms: &[&str]) {
     let root = rules_path(rule, "fixture", "replay-empty");
     let suppressed = rules_path(rule, "fixture", "replay-empty-suppressed");
     let mut cases: Vec<_> = CASES
         .iter()
         .map(|case| (*case, root.clone(), root.join(format!("{case}.yml"))))
         .collect();
+    cases.extend(forms.iter().map(|form| {
+        let config = root.join(format!("form-{form}.yml"));
+        (*form, root.clone(), config)
+    }));
     for case in ["with-options", "without-options"] {
         let config = suppressed.join(format!("{case}.yml"));
         cases.push((case, suppressed.clone(), config));
@@ -36,25 +41,52 @@ fn assert_rule(rule: &str) {
 
 #[test]
 fn postgres_bounded_statements_empty_replay_check_json_snapshot() {
-    assert_rule("postgres-bounded-statements");
+    assert_rule(
+        "postgres-bounded-statements",
+        &["declared-bound", "delete", "quiet-relations", "update"],
+    );
 }
 
 #[test]
 fn postgres_explicit_columns_empty_replay_check_json_snapshot() {
-    assert_rule("postgres-explicit-columns");
+    assert_rule(
+        "postgres-explicit-columns",
+        &[
+            "allowed-whole-row",
+            "listed-relation",
+            "qualified-star",
+            "returning",
+        ],
+    );
 }
 
 #[test]
 fn postgres_no_transformed_uuid_predicates_empty_replay_check_json_snapshot() {
-    assert_rule("postgres-no-transformed-uuid-predicates");
+    assert_rule(
+        "postgres-no-transformed-uuid-predicates",
+        &["low-bare", "low-literal"],
+    );
 }
 
 #[test]
 fn postgres_required_predicates_empty_replay_check_json_snapshot() {
-    assert_rule("postgres-required-predicates");
+    assert_rule(
+        "postgres-required-predicates",
+        &["delete", "exempt-table", "update"],
+    );
 }
 
 #[test]
 fn postgres_sql_shape_policy_empty_replay_check_json_snapshot() {
-    assert_rule("postgres-sql-shape-policy");
+    assert_rule(
+        "postgres-sql-shape-policy",
+        &[
+            "count-boolean",
+            "disjoint-or",
+            "fragment",
+            "table-free-shape",
+            "upsert-overwrite",
+            "vacuous-or",
+        ],
+    );
 }

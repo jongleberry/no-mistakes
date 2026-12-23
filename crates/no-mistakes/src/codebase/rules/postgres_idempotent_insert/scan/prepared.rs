@@ -25,9 +25,13 @@ pub(crate) fn scan(
             .ok()
             .filter(|catalog| {
                 catalog.coverage() == crate::codebase::postgres::CatalogCoverage::Complete
+                    || catalog.from_migrations()
             }),
         Some(path) => Some(prepared.postgres_schema_catalog(path)?),
     };
+    // A replay that declares no table has no facts to add to.
+    let schema_catalog = schema_catalog
+        .filter(|catalog| !catalog.from_migrations() || catalog.tables().next().is_some());
     let sql_paths = postgres_sql_paths(root, files, &opts.schema)?;
     let schema = sql_paths
         .iter()
@@ -68,7 +72,8 @@ pub(crate) fn scan(
         schema_catalog,
         &triggers,
         opts.fail_unanalyzable,
-    );
+    )
+    .with_declared_schema(opts.declared_schema.as_deref());
     if opts.policy.scans_embedded() && facts.wants_sql_verdicts() {
         let final_triggers = evaluation.final_triggers();
         let verdict_catalog = evaluation.verdict_catalog(&final_triggers);

@@ -4,6 +4,10 @@ mod arbiter;
 mod catalog_inline;
 mod catalog_schema;
 mod catalog_triggers;
+mod constraint;
+mod replays;
+mod schema_script;
+mod temp_shadow;
 pub use catalog_triggers::catalog_triggers;
 mod convergence;
 mod generated;
@@ -14,6 +18,7 @@ mod trigger;
 mod trigger_writes;
 mod verdicts;
 mod where_noop;
+pub use replays::ConstraintReplays;
 pub use verdicts::judge_subcheck;
 
 #[cfg(test)]
@@ -50,6 +55,8 @@ pub struct Catalog<'a> {
     pub check_triggers: bool,
     pub check_generated: bool,
     pub trigger_writes: &'a [(String, Vec<String>)],
+    /// Shares constraint-lookup replays between inserts; `None` replays each time.
+    pub replays: Option<&'a ConstraintReplays>,
 }
 
 pub fn judge_file(file: &SqlStatementFileFacts, catalog: &Catalog<'_>) -> Vec<(usize, String)> {
@@ -108,15 +115,21 @@ fn judge_insert(
     installed: Option<&InstalledTriggers<'_>>,
     path: &std::path::Path,
 ) -> Option<String> {
+    // A temporary table has none of the triggers the catalog holds for its name.
+    let shadowed = catalog.schema_catalog.is_some()
+        && temp_shadow::shadowing_key(insert, path, catalog.schema).is_some();
     let triggers = || {
-        installed.into_iter().flat_map(|p| {
-            p.at_relation(
-                path,
-                (insert.line, insert.column),
-                &insert.catalog_table,
-                &insert.table,
-            )
-        })
+        installed
+            .into_iter()
+            .flat_map(|p| {
+                p.at_relation(
+                    path,
+                    (insert.line, insert.column),
+                    &insert.catalog_table,
+                    &insert.table,
+                )
+            })
+            .filter(move |trigger| !shadowed || !trigger.source_path.as_os_str().is_empty())
     };
     if insert.guarded_select {
         return catalog
@@ -149,8 +162,15 @@ fn judge_insert(
     }
     if catalog.check_generated {
         let message = match catalog.schema_catalog {
-            Some(sc) => generated_catalog::judge(insert, conflict, path, catalog.schema, sc),
-            None => generated::judge(insert, conflict, catalog.schema),
+            Some(sc) => generated_catalog::judge(
+                insert,
+                conflict,
+                path,
+                catalog.schema,
+                sc,
+                catalog.replays,
+            ),
+            None => generated::judge(insert, conflict, path, catalog.schema, catalog.replays),
         };
         if message.is_some() {
             return message;

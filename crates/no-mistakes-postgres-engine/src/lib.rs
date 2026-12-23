@@ -71,7 +71,7 @@ pub use no_mistakes_postgres_sql::{
     SchemaPrimaryKey, SchemaProvenance, SchemaRelation, SchemaRelationKind, SchemaSequence,
     SchemaState, SchemaUniqueConstraint, SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind,
 };
-pub use on_conflict::{judge_file, Catalog as IdempotentCatalog};
+pub use on_conflict::{judge_file, Catalog as IdempotentCatalog, ConstraintReplays};
 pub use options::ExecutorOption;
 pub use statements::{
     extract_sql_statement_facts, extract_sql_statement_facts_for_embedded_call,

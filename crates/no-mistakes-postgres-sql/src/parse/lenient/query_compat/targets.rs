@@ -90,10 +90,13 @@ pub(super) fn assignment_targets(tokens: &[TokenWithSpan], code: &[usize]) -> Ve
                 }
             }
         }
+        // The first name follows the parenthesis that opens the list.
         if listed
-            && parens == 1
             && brackets == 0
-            && matches!(next, Some(Token::LParen | Token::Comma))
+            && matches!(
+                (parens, next),
+                (0, Some(Token::LParen)) | (1, Some(Token::LParen | Token::Comma))
+            )
             && identifier(tokens, code, at + 1)
         {
             names.push(at + 1);

@@ -1,0 +1,7 @@
+name: out
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: wget https://example.com/a

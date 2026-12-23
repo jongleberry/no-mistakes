@@ -14,6 +14,11 @@ pub(super) fn skip_offline(_effective: &mut RuleDef, _rule: &RuleDef) -> Offline
     OfflineOutcome::Skip
 }
 
+/// The rule's other checks do not need a catalog.
+pub(super) fn keep_offline(_effective: &mut RuleDef, _rule: &RuleDef) -> OfflineOutcome {
+    OfflineOutcome::Continue { warning: None }
+}
+
 pub(super) fn no_warning(_rule: &RuleDef) -> Option<&'static str> {
     None
 }

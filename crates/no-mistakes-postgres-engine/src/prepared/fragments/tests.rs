@@ -348,6 +348,7 @@ fn fragment_positions_fall_back_to_the_unique_authored_span() {
         sql: sql.into(),
         statements: Arc::new(statements),
         enumerated: false,
+        returned: false,
         executor_lines: Vec::new(),
         synthetic_context: true,
         origin: Some(super::locations::FragmentOrigin {
@@ -398,6 +399,7 @@ fn fragment_executor_suppression_requires_a_directive_on_every_call() {
         sql: "".into(),
         statements: Arc::default(),
         enumerated: false,
+        returned: false,
         executor_lines: vec![suppressed_call],
         synthetic_context: false,
         origin: None,

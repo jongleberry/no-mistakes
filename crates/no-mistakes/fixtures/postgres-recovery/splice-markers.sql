@@ -1,0 +1,8 @@
+SELECT a FROM t WHERE b = sql_placeholder_1 AND c =;
+DELETE FROM one;
+SELECT a FROM t WHERE b = ${value} AND c =;
+DELETE FROM two;
+INSERT INTO t (a) VALUES (1) ON CONFLICT (a) DO UPDATE SET a =;
+DELETE FROM three;
+INSERT INTO t (a) VALUES (1) ON CONFLICT (a) DO UPDATE SET a = 1;
+DELETE FROM four;

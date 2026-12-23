@@ -34,8 +34,9 @@ pub(crate) const UNANALYZABLE_WARNING_TYPE: &str = "task-input-unanalyzable";
 /// How to cover what Nx infers from imports. A check command can follow imports; a test-plan
 /// trigger can only name paths.
 const CHECK_IMPORT_REMEDY: &str =
-    "add the project's source files to the check's `entrypoints`, which follows imports, or \
-     declare the dependencies in `implicitDependencies` or `package.json`";
+    "add the project's source files to the check's `entrypoints`, which follows imports (pass \
+     `--tsconfig` when the aliases are in `tsconfig.base.json`), or declare the dependencies in \
+     `implicitDependencies` or `package.json`";
 const TRIGGER_IMPORT_REMEDY: &str =
     "add the imported source files to the trigger's `paths`, or declare the dependencies in \
      `implicitDependencies` or `package.json`";

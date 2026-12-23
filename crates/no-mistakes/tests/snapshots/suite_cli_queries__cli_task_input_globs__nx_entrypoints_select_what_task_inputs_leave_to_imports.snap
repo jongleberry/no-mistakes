@@ -18,4 +18,4 @@ libs/spec-only/src/index.ts
 libs/core/src/unused.ts
 libs/unrelated/src/index.ts
 warnings
-  Nx also infers project dependencies from source imports, which task inputs never follow, so this selection can be incomplete; add the project's source files to the check's `entrypoints`, which follows imports, or declare the dependencies in `implicitDependencies` or `package.json`
+  Nx also infers project dependencies from source imports, which task inputs never follow, so this selection can be incomplete; add the project's source files to the check's `entrypoints`, which follows imports (pass `--tsconfig` when the aliases are in `tsconfig.base.json`), or declare the dependencies in `implicitDependencies` or `package.json`

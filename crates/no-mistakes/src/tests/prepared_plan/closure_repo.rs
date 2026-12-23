@@ -111,7 +111,7 @@ pub(super) fn build_dep_graph(
     import_resolution_cache: Option<&ImportResolutionCache>,
 ) -> Result<DepGraph, String> {
     crate::perf_trace::trace("tests_plan.graph_build", || {
-        let swift_seeds = super::swift_graph_scope::swift_only_seeds(request);
+        let (swift_seeds, scan_facts) = super::swift_graph_scope::swift_only_seeds(request, graph_files);
         let no_dotnet = DotnetFactMap::default();
         let mut plan = request.graph_plan;
         let mut dotnet_facts = request.prepared_test_projects.dotnet_facts();
@@ -119,6 +119,10 @@ pub(super) fn build_dep_graph(
             plan.dotnet = false;
             // HTTP and route edges would otherwise collect .NET facts again.
             dotnet_facts = Some(&no_dotnet);
+        } else if let Some(scan_facts) = scan_facts.as_deref() {
+            // The route scan already extracted these facts; reusing them
+            // saves a second extraction in the whole-graph build.
+            dotnet_facts = Some(scan_facts);
         }
         let mut graph =
             DepGraph::build_with_plan_files_prepared_config_and_all_facts(PreparedGraphBuild {

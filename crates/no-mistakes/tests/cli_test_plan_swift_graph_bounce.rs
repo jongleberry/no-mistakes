@@ -116,6 +116,33 @@ fn bounce_fixtures_select_direct_client_dependents() {
     }
 }
 
+/// The dependents path leaves Swift through a static `readFileSync` of the
+/// changed file in a TypeScript route, crosses a C# proxy — directly and
+/// through a C# helper class — and comes back through the Swift clients that
+/// call the C# routes. The .cs files serve routes, so the route scan must
+/// keep the whole graph: narrowing would drop the .NET facts and the Swift
+/// clients' paths back to the changed file, selecting nothing where the full
+/// graph selects X.
+#[test]
+fn bounce_csharp_proxy_keeps_the_whole_graph() {
+    let (plan, stderr) = run_plan("swift-plan-graph-bounce-csharp", &changed_model_args());
+    assert_eq!(plan["fallback_triggered"], false);
+    assert_eq!(
+        selected_files(&plan),
+        vec!["swift-packages/clients/Tests/ClientsTests/XTests.swift"]
+    );
+    let edges = work_counter(&stderr, "graph.edges").expect("graph.edges counter");
+    let dotnet_extractions =
+        work_counter(&stderr, "dotnet_frontends.file_extractions").expect("extraction counter");
+    assert!(
+        dotnet_extractions >= 2,
+        "the route scan must extract the .cs files ({dotnet_extractions} extractions)"
+    );
+    // The whole graph carries the C# reference hop; a narrowed graph would
+    // drop it and select nothing above.
+    assert!(edges >= 10, "expected the whole graph, got {edges} edges");
+}
+
 /// The cap counts unique seeds of both kinds together. The cap fixture has
 /// exactly 200 HTTP-client expansion seeds; 56 model inputs bring the total
 /// to the cap (256, still narrowing) and one more input crosses it, so the
@@ -153,10 +180,19 @@ fn seed_cap_counts_inputs_and_expansion_together() {
     };
     let at_cap = run(56);
     let over_cap = run(57);
+    let further_over_cap = run(58);
     let at_edges = work_counter(&at_cap, "graph.edges").expect("graph.edges counter");
     let over_edges = work_counter(&over_cap, "graph.edges").expect("graph.edges counter");
+    let further_edges = work_counter(&further_over_cap, "graph.edges").expect("graph.edges counter");
     assert!(
         at_edges < over_edges,
         "256 seeds should narrow ({at_edges} edges) where 257 keeps the whole graph ({over_edges} edges)"
+    );
+    // Only the whole graph satisfies this: past the cap every input keeps the
+    // same graph, while a narrowed graph grows with each added input, so this
+    // equality fails if the cap is removed or raised.
+    assert_eq!(
+        over_edges, further_edges,
+        "257 and 258 seeds should both keep the whole graph ({over_edges} vs {further_edges} edges)"
     );
 }

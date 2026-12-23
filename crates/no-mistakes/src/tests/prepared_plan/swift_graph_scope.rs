@@ -7,16 +7,24 @@ use std::path::{Path, PathBuf};
 /// Swift file or manifest, and no queue or Swift server route connects a Swift
 /// consumer to another language. Such a plan needs only the Swift edges its
 /// starts can reach, and no .NET graph. `None` keeps the whole graph.
+/// The second element carries .NET facts extracted for the route scan, so a
+/// whole-graph build can reuse them instead of extracting again.
 pub(super) fn swift_only_seeds(
     request: &PreparedTestPlanRequest,
-) -> Option<no_mistakes::codebase::dependencies::graph::SwiftReverseSeeds> {
+    graph_files: &no_mistakes::codebase::dependencies::graph::GraphFiles,
+) -> (
+    Option<no_mistakes::codebase::dependencies::graph::SwiftReverseSeeds>,
+    Option<std::sync::Arc<no_mistakes::codebase::dotnet::DotnetFactMap>>,
+) {
     if request.args.framework != Some(TestFramework::Swift)
         || request.changes_input.is_some()
         || request.prepared_graph_config.has_kafka_queues()
     {
-        return None;
+        return (None, None);
     }
-    let facts = request.prepared_test_projects.swift_facts()?;
+    let Some(facts) = request.prepared_test_projects.swift_facts() else {
+        return (None, None);
+    };
     let entrypoints = request
         .args
         .entrypoints
@@ -35,10 +43,10 @@ pub(super) fn swift_only_seeds(
     // input, and a deletion's impact is carried by phantom nodes outside the
     // seeded closure.
     if seeds.iter().any(|path| !path.exists()) {
-        return None;
+        return (None, None);
     }
     if !seeds.iter().all(|path| is_swift_input(path, facts)) {
-        return None;
+        return (None, None);
     }
     let http_clients = || {
         facts
@@ -51,14 +59,22 @@ pub(super) fn swift_only_seeds(
         && http_clients().next().is_some()
         && facts.files.values().any(|file| !file.routes.is_empty())
     {
-        return None;
+        return (None, None);
     }
     let mut expansion: Vec<PathBuf> = request.swift_manifest_analysis.seeds.clone();
     for (resolved, manifest) in &request.swift_resolved_analysis.seeds {
         expansion.extend([resolved.clone(), manifest.clone()]);
     }
-    // A non-Swift file that reads a Swift input can itself serve a Swift client.
-    expansion.extend(http_clients().map(|file| file.path.clone()));
+    // A non-Swift file that reads a Swift input can itself serve a Swift client,
+    // but only when some route target a Swift call can resolve to exists in the
+    // repository. With none configured and none discoverable, no non-Swift file
+    // can lead back into Swift over HTTP and the clients need no seeds.
+    if request
+        .prepared_graph_config
+        .has_non_swift_route_targets_configured()
+    {
+        expansion.extend(http_clients().map(|file| file.path.clone()));
+    }
     // Every seed — input or expansion — costs one reverse traversal, so the cap
     // counts every unique seed of either kind: past it the whole graph is
     // cheaper than the narrowing, and keeping it never does more work.
@@ -66,22 +82,79 @@ pub(super) fn swift_only_seeds(
     unique.sort();
     unique.dedup();
     if unique.len() > SWIFT_SEED_INPUT_CAP {
+        return (None, None);
+    }
+    // A C# route can carry the reverse path back into Swift, and the narrowed
+    // graph drops every .NET fact. The facts exist only through extraction,
+    // so when the repository admits the question — Swift HTTP clients plus
+    // configured .NET projects covering .cs files — extract them here and
+    // keep the whole graph when any eligible file serves a route. The scan
+    // reads the real route facts; no text scan can match them without losing
+    // recall. The extraction is returned for the whole-graph build to reuse.
+    let dotnet_extracted = extract_dotnet_route_scan(request, graph_files, facts);
+    if let Some(extracted) = &dotnet_extracted {
+        if extracted.files.values().any(|file| {
+            !file.routes.is_empty()
+                && request
+                    .prepared_graph_config
+                    .route_file_may_serve(&request.root, &file.path)
+        }) {
+            return (None, dotnet_extracted);
+        }
+    }
+    (
+        Some(
+            no_mistakes::codebase::dependencies::graph::SwiftReverseSeeds {
+                inputs: seeds,
+                expansion,
+            },
+        ),
+        None,
+    )
+}
+
+/// Extract .NET facts for the route scan, but only when the repository can
+/// carry a Swift HTTP call into a C# route at all: Swift HTTP clients exist,
+/// .NET projects are configured, and .cs files are present. Anything less
+/// makes C# routes impossible and the extraction pure waste.
+fn extract_dotnet_route_scan(
+    request: &PreparedTestPlanRequest,
+    graph_files: &no_mistakes::codebase::dependencies::graph::GraphFiles,
+    swift_facts: &SwiftFactMap,
+) -> Option<std::sync::Arc<no_mistakes::codebase::dotnet::DotnetFactMap>> {
+    let projects = request.prepared_graph_config.dotnet_projects();
+    if projects.is_empty() {
         return None;
     }
-    Some(
-        no_mistakes::codebase::dependencies::graph::SwiftReverseSeeds {
-            inputs: seeds,
-            expansion,
-        },
-    )
+    let has_swift_clients = swift_facts
+        .files
+        .values()
+        .any(|file| !file.http_call_facts.is_empty() || !file.endpoint_paths.is_empty());
+    if !has_swift_clients {
+        return None;
+    }
+    let files = graph_files.all_shared();
+    if !files
+        .iter()
+        .any(|path| path.extension().and_then(|ext| ext.to_str()) == Some("cs"))
+    {
+        return None;
+    }
+    let session =
+        no_mistakes::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
+    let sources = request.visible_paths.source_store_for(&request.root);
+    Some(session.dotnet_facts_with_options(
+        &request.root,
+        &files,
+        projects,
+        &sources,
+        request.graph_plan.native_calls,
+    ))
 }
 
 /// Every seed — input or expansion — keeps its own reverse traversal, so
 /// narrowing cost grows with the total seed count while the whole graph it
-/// replaces does not. Measurements on the synthetic Swift+.NET repository show
-/// two hundred HTTP-client seeds plus inputs still narrowing to a small
-/// fraction of the whole-graph work; past this cap the whole graph is cheaper,
-/// and keeping it never does more work than an unnarrowed build.
+/// replaces does not. Past this cap the whole graph is kept.
 const SWIFT_SEED_INPUT_CAP: usize = 256;
 
 fn is_swift_input(path: &Path, facts: &SwiftFactMap) -> bool {

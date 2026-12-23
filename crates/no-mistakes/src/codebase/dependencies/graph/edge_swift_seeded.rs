@@ -21,8 +21,8 @@ fn collect_swift_seeded_edges<'a>(
     // Every seed — input or expansion — keeps its own traversal with its own
     // state. The plan reports one reason per input, so every input needs its
     // own complete reverse tree, and a shared traversal would drop the paths
-    // of every input but the closest one. Expansion seeds (manifests,
-    // lockfiles, HTTP clients) are never planner starts, but their edges still
+    // of every input but the closest one. Expansion seeds include manifests
+    // the planner also starts from, and HTTP clients, whose edges still
     // carry the plan from a route bounce back into the Swift callers and
     // tests above them: a shared traversal marks every seed visited up front,
     // so an edge between two seeds, or from a file reached through one seed to
@@ -30,24 +30,16 @@ fn collect_swift_seeded_edges<'a>(
     // behind it. The cost of one traversal per seed is bounded by the seed cap
     // in `swift_only_seeds`, past which the whole graph is kept instead.
     for seed in seeds.inputs.iter().chain(&seeds.expansion) {
-        expand_swift_seeds(&index, std::slice::from_ref(seed), edges, interner);
+        expand_swift_seeds(&index, seed.as_path(), edges, interner);
     }
 }
 
 fn expand_swift_seeds<'a>(
     index: &SwiftReverseIndex<'a>,
-    seeds: &'a [PathBuf],
+    seed: &'a Path,
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
-    if seeds.is_empty() {
-        return;
-    }
-    let mut unique_seeds: Vec<&'a Path> = seeds.iter().map(PathBuf::as_path).collect();
-    unique_seeds.sort_by_cached_key(|path| {
-        no_mistakes_invocation::RepoPath::slash_portable_cow(path).into_owned()
-    });
-    unique_seeds.dedup();
     let mut state = SwiftSeededState {
         visited: fx_set(),
         remaining_in_target: index.target_members.iter().map(Vec::len).collect(),
@@ -55,10 +47,8 @@ fn expand_swift_seeds<'a>(
         exhausted_import_targets: fx_set(),
     };
     let mut queue: VecDeque<&'a Path> = VecDeque::new();
-    for &seed in &unique_seeds {
-        if mark_swift_visited(index, seed, &mut state) {
-            queue.push_back(seed);
-        }
+    if mark_swift_visited(index, seed, &mut state) {
+        queue.push_back(seed);
     }
     let mut candidates: Vec<(&'a Path, EdgeKind)> = Vec::new();
     while let Some(curr) = queue.pop_front() {

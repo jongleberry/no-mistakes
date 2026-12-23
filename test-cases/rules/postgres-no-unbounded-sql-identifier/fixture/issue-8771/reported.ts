@@ -136,10 +136,10 @@ export function lowered(sort: string) {
   return query(`SELECT id FROM users ORDER BY ${column}`);
 }
 
-export function shadowedList(sort: string, SORTABLE: string[]) {
-  const column = SORTABLE.includes(sort) ? sort : 'name';
-  return query(`SELECT id FROM users ORDER BY ${column}`);
-}
+// The shadowed-list case is in shadowed.ts. A parameter that reuses a list's
+// name makes every proof by that list fail in its file, so here it would hide
+// whether the other cases are reported for their own reason.
+//
 
 export function defaulted(sort: string) {
   if (!SORTABLE.includes(sort)) sort = 'name';

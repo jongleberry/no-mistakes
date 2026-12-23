@@ -17,8 +17,10 @@ pub(crate) fn replay_probe(application: &Application<'_>, index: usize) -> anyho
         &compiled.schema,
     )?;
     let view = application.view(index)?;
+    let read =
+        crate::codebase::rules::ts_and_rust_sql_files(files, &compiled.policy.embedded, &view);
     let judged = crate::codebase::rules::prepared_statements(
-        &files,
+        &read,
         &sql_paths,
         &compiled.policy.embedded,
         &view,

@@ -2,17 +2,19 @@ use crate::codebase::check_facts::{CheckFactMap, SqlFactContext};
 use crate::codebase::postgres::{
     record_sql_policy_verdicts, EmbeddedSqlFileFacts, SchemaCatalog, SqlPolicyVerdictContext,
 };
-use crate::codebase::rules::empty_replay::{Application, Probe};
 use crate::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_postgres_rules::explicit_columns::{
     evaluate_file_fragments, evaluate_statement_file, evaluate_unanalyzable_calls, judge,
-    needs_table_facts, verdict_checks,
+    verdict_checks,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
+
+mod replay;
+pub(crate) use replay::replay_probe;
 
 pub(crate) use no_mistakes_postgres_rules::explicit_columns::CompiledOptions;
 pub use no_mistakes_postgres_rules::explicit_columns::RULE_ID;
@@ -109,30 +111,6 @@ fn scan(
     }
     findings.sort();
     Ok(findings)
-}
-
-/// Whether a selected `*` expands a table the replay does not declare.
-pub(crate) fn replay_probe(application: &Application<'_>, index: usize) -> Result<Probe> {
-    let options: Options = application.rule.try_rule_options()?;
-    let compiled = compile_options(&options)?;
-    let files = no_mistakes_postgres_rules::sql_glob_rules::filter_files(
-        application.root,
-        RULE_ID,
-        application.rule_files()?,
-        &options.include,
-        &options.exclude,
-    )?;
-    let sql_paths = crate::codebase::postgres::postgres_sql_paths(
-        application.root,
-        &files,
-        &compiled.schema,
-    )?;
-    let view = application.view(index)?;
-    let judged = super::prepared_statements(&files, &sql_paths, &compiled.policy.embedded, &view)?
-        .statements
-        .iter()
-        .any(|file| needs_table_facts(file, &compiled.policy, application.catalog));
-    Ok(Probe { sql_paths, judged })
 }
 
 fn record_verdicts(

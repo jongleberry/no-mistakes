@@ -19,7 +19,7 @@ pub(super) struct Request<'a> {
     pub(super) schema: Option<&'a str>,
     pub(super) migrations: Option<Vec<String>>,
     pub(super) replayed: Option<&'a SchemaCatalog>,
-    /// The warnings before the rule was skipped, when it was.
+    /// The warnings before binding, when no catalog was bound.
     pub(super) before_skip: Option<BTreeSet<String>>,
 }
 
@@ -64,7 +64,8 @@ pub(super) fn report(
         &migrations,
     )?;
     if let Some(finding) = found {
-        // The finding replaces the warning that only said the rule was skipped.
+        // With no catalog bound, the finding replaces every warning binding added: that the
+        // rule was skipped, or which parts were skipped while it still ran.
         if let Some(warnings) = before_skip {
             reports.warnings = warnings;
         }

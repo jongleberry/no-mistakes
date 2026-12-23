@@ -439,20 +439,20 @@ fn postgres_bounded_statements_empty_replay_check_json_snapshot() {
 
 #[test]
 fn postgres_explicit_columns_empty_replay_check_json_snapshot() {
-    assert_empty_replay("postgres-explicit-columns", "allowed-whole-row listed-relation qualified-star returning unreadable");
+    assert_empty_replay("postgres-explicit-columns", "allowed-whole-row listed-relation qualified-star returning unreadable fragment-helper fragment-whole-row fragment-returning-off fragment-cte fragment-system");
 }
 
 #[test]
 fn postgres_no_transformed_uuid_predicates_empty_replay_check_json_snapshot() {
-    assert_empty_replay("postgres-no-transformed-uuid-predicates", "low-bare low-literal unreadable");
+    assert_empty_replay("postgres-no-transformed-uuid-predicates", "low-bare low-literal unreadable system-catalog low-system-catalog low-other-extension");
 }
 
 #[test]
 fn postgres_required_predicates_empty_replay_check_json_snapshot() {
-    assert_empty_replay("postgres-required-predicates", "delete exempt-table update unreadable");
+    assert_empty_replay("postgres-required-predicates", "delete exempt-table update unreadable python");
 }
 
 #[test]
 fn postgres_sql_shape_policy_empty_replay_check_json_snapshot() {
-    assert_empty_replay("postgres-sql-shape-policy", "count-boolean disjoint-or fragment table-free-shape upsert-overwrite vacuous-or unreadable");
+    assert_empty_replay("postgres-sql-shape-policy", "count-boolean disjoint-or fragment table-free-shape upsert-overwrite vacuous-or unreadable upsert-do-nothing upsert-partial upsert-keys-only upsert-expression upsert-constraint-untouched upsert-constraint upsert-qualified-reason sweep sweep-column-aliases temporary-count python");
 }

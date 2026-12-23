@@ -8,5 +8,5 @@ rules:
       importSpecifier: "@example/db"
       executorNames: [query]
       sqlInclude: [forms/qualified-star.sql]
-      exclude: ["src/**", "forms/fragment/**", "forms/low-*/**"]
+      exclude: ["src/**", "forms/*/**"]
       maxColumns: 2

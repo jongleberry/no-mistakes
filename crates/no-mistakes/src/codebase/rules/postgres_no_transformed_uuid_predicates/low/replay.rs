@@ -1,6 +1,6 @@
 use super::cache;
 use crate::codebase::postgres::sql_identifier_syntax::{
-    helper_recovery::ApplicationKey, literal_projection::ProjectedLiteral,
+    helper_recovery::ApplicationKey, literal_projection::ProjectedLiteral, Input,
 };
 use crate::codebase::rules::empty_replay::Application;
 use crate::codebase::rules::postgres_no_transformed_uuid_predicates::evaluate::Columns;
@@ -20,24 +20,30 @@ pub(in crate::codebase::rules::postgres_no_transformed_uuid_predicates) fn unres
         let Some(file) = application.facts.ts.get(path) else {
             continue;
         };
-        if file.postgres().sql_identifier_syntax.calls_for(&key).is_none() {
+        let Some(calls) = file.postgres().sql_identifier_syntax.calls_for(&key) else {
             continue;
-        }
+        };
         let source = application.sources.read_source_path(path)?;
-        let unresolved = cache::literals(file, application.facts, path, &source)
-            .iter()
-            .filter(|((owner, _), _)| owner.as_ref().is_none_or(|owner| *owner == key))
-            .any(|(_, literal)| match literal {
-                ProjectedLiteral::Direct(Ok(Some(uses))) => {
-                    uses.iter().any(|use_| columns.resolve(use_).is_err())
+        let literals = cache::literals(file, application.facts, path, &source);
+        // Only what the scan looks up for each executor call.
+        let unresolved = calls.iter().any(|call| {
+            let literal = match &call.input {
+                Input::Sql { source_span, .. } => literals.get(&(None, *source_span)),
+                Input::Recovered(_) => literals.get(&(Some(key.clone()), call.span)),
+                _ => None,
+            };
+            match literal {
+                Some(ProjectedLiteral::Direct(Ok(Some(uses)))) => {
+                    uses.iter().any(|use_| columns.needs_table_facts(use_))
                 }
-                ProjectedLiteral::Recovered { alternatives } => alternatives
+                Some(ProjectedLiteral::Recovered { alternatives }) => alternatives
                     .iter()
                     .filter_map(|(_, uses)| uses.as_ref().ok())
                     .flatten()
-                    .any(|use_| columns.resolve(use_).is_err()),
+                    .any(|use_| columns.needs_table_facts(use_)),
                 _ => false,
-            });
+            }
+        });
         if unresolved {
             return Ok(true);
         }

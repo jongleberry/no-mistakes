@@ -8,5 +8,5 @@ rules:
       importSpecifier: "@example/db"
       executorNames: [query]
       sqlInclude: [forms/allowed-table.sql]
-      exclude: ["src/**", "forms/fragment/**", "forms/low-*/**"]
+      exclude: ["src/**", "forms/*/**"]
       allow: [{object: "table:jobs", reason: small table}]

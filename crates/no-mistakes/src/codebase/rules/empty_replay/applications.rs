@@ -57,6 +57,24 @@ impl<'a> Application<'a> {
     pub(crate) fn rule_files(&self) -> Result<Vec<PathBuf>> {
         crate::codebase::rules::selected_rule_files(self.root, self.config, self.rule, self.files)
     }
+
+    /// The application and SQL files of a rule narrowed by `include` and `exclude` globs.
+    pub(crate) fn globbed_files(
+        &self,
+        include: &[String],
+        exclude: &[String],
+        schema: &PostgresSchemaOptions,
+    ) -> Result<(Vec<PathBuf>, Vec<PathBuf>)> {
+        let files = no_mistakes_postgres_rules::sql_glob_rules::filter_files(
+            self.root,
+            &self.rule.rule,
+            self.rule_files()?,
+            include,
+            exclude,
+        )?;
+        let sql_paths = crate::codebase::postgres::postgres_sql_paths(self.root, &files, schema)?;
+        Ok((files, sql_paths))
+    }
 }
 
 pub(crate) fn application_finding(

@@ -8,6 +8,6 @@ rules:
       importSpecifier: "@example/db"
       executorNames: [query]
       sqlInclude: [forms/exempt-table.sql]
-      exclude: ["src/**", "forms/fragment/**", "forms/low-*/**"]
+      exclude: ["src/**", "forms/*/**"]
       partitionKeys: require
       partitionKeyExemptions: [{table: jobs, reason: small table}]

@@ -8,5 +8,5 @@ rules:
       importSpecifier: "@example/db"
       executorNames: [query]
       sqlInclude: [forms/upsert-overwrite.sql]
-      exclude: ["src/**", "forms/fragment/**", "forms/low-*/**"]
+      exclude: ["src/**", "forms/*/**"]
       bannedShapes: [upsert-overwrites-all]

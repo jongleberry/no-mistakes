@@ -19,9 +19,13 @@ pub(crate) fn replay_probe(application: &Application<'_>, index: usize) -> anyho
         .with_transformed_joins(options.check_transformed_joins);
     let view = application.view(index)?;
     let selected = PathMembership::new(&files);
+    // Low effort scans the files named `.sql` and no other SQL file.
+    let read = |path: &std::path::PathBuf| {
+        selected.contains(path) && (!low_effort || path.extension().is_some_and(|ext| ext == "sql"))
+    };
     let sql_paths: Vec<_> = sql_paths
         .into_iter()
-        .filter(|path| selected.contains(path))
+        .filter(|path| read(path))
         .collect();
     // Low effort reads application SQL through literal projections, not statements.
     let embedded: &[std::path::PathBuf] = if low_effort { &[] } else { &files };
@@ -34,7 +38,7 @@ pub(crate) fn replay_probe(application: &Application<'_>, index: usize) -> anyho
     .statements
     .iter()
     .flat_map(|file| &file.transformed_column_uses)
-    .any(|use_| columns.resolve(use_).is_err());
+    .any(|use_| columns.needs_table_facts(use_));
     if low_effort && !judged {
         judged = low::unresolved_literals(application, &options, &files, index, &columns)?;
     }

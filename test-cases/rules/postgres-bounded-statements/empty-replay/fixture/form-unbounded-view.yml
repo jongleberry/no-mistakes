@@ -8,5 +8,5 @@ rules:
       importSpecifier: "@example/db"
       executorNames: [query]
       sqlInclude: [forms/unbounded-view.sql]
-      exclude: ["src/**", "forms/fragment/**", "forms/low-*/**"]
+      exclude: ["src/**", "forms/*/**"]
       viewBounds: {public.recent_jobs: unbounded}

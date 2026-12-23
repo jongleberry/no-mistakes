@@ -17,9 +17,18 @@ pub(crate) fn replay_probe(application: &Application<'_>, index: usize) -> anyho
         &compiled.schema,
     )?;
     let view = application.view(index)?;
-    let needs = |file| needs_table_facts(file, &compiled, application.catalog);
+    let schema = application.config.postgres_catalog.schema.as_deref();
+    let needs = |file| {
+        needs_table_facts(
+            file,
+            &compiled,
+            application.catalog,
+            schema.unwrap_or("public"),
+        )
+    };
+    let read = crate::codebase::rules::ts_and_rust_sql_files(files, &compiled.embedded, &view);
     let collected = crate::codebase::rules::prepared_statements(
-        &files,
+        &read,
         &sql_paths,
         &compiled.embedded,
         &view,

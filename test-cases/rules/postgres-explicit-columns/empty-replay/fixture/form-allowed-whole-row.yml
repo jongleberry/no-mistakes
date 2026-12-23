@@ -8,6 +8,6 @@ rules:
       importSpecifier: "@example/db"
       executorNames: [query]
       sqlInclude: [forms/allowed-whole-row.sql]
-      exclude: ["src/**", "forms/fragment/**", "forms/low-*/**"]
+      exclude: ["src/**", "forms/*/**"]
       maxColumns: 2
       allowWholeRowFunctions: [row_to_json]

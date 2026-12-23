@@ -74,3 +74,19 @@ pub(crate) fn prepared_statements<'a>(
         embedded,
     })
 }
+
+/// The application files a rule reads when it supports TypeScript and Rust SQLx only.
+pub(crate) fn ts_and_rust_sql_files(
+    files: Vec<PathBuf>,
+    embedded_options: &EmbeddedSqlOptions,
+    prepared: &dyn SqlFactContext,
+) -> Vec<PathBuf> {
+    let rust = |path: &Path| {
+        !prepared.is_low_sql()
+            && crate::codebase::postgres::prepared::rust_sql::supports(path, embedded_options)
+    };
+    files
+        .into_iter()
+        .filter(|path| crate::codebase::dependencies::extract::is_indexable(path) || rust(path))
+        .collect()
+}

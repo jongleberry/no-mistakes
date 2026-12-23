@@ -32,6 +32,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "public.jobs.id"
         },
         {
+          "file": "forms/low-system-catalog/app.ts",
+          "line": 3,
+          "message": "forms/low-system-catalog/app.ts:3: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "export const active = () => query(\"SELECT 1 FROM pg_stat_activity WHERE datname::text = $1\");",
+          "target": "unanalyzable"
+        },
+        {
           "file": "queries/judged.sql",
           "line": 1,
           "message": "queries/judged.sql:1: WHERE applies cast to UUID column public.jobs.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
@@ -101,6 +109,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "low-other-extension": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-no-transformed-uuid-predicates: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "low-system-catalog": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-no-transformed-uuid-predicates: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
   "no-create": {
     "exitCode": 1,
     "report": {
@@ -116,6 +152,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "forms/low-literal/app.ts:3: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "export const read = () => query(\"SELECT id FROM jobs WHERE id::text = $1\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "forms/low-system-catalog/app.ts",
+          "line": 3,
+          "message": "forms/low-system-catalog/app.ts:3: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "export const active = () => query(\"SELECT 1 FROM pg_stat_activity WHERE datname::text = $1\");",
           "target": "unanalyzable"
         },
         {
@@ -241,6 +285,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "forms/low-system-catalog/app.ts",
+          "line": 3,
+          "message": "forms/low-system-catalog/app.ts:3: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "export const active = () => query(\"SELECT 1 FROM pg_stat_activity WHERE datname::text = $1\");",
+          "target": "unanalyzable"
+        },
+        {
           "file": "other-schema.yml",
           "line": 6,
           "message": "other-schema.yml:6: UUID column types were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
@@ -335,6 +387,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "jobs.id"
         },
         {
+          "file": "forms/low-system-catalog/app.ts",
+          "line": 3,
+          "message": "forms/low-system-catalog/app.ts:3: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "export const active = () => query(\"SELECT 1 FROM pg_stat_activity WHERE datname::text = $1\");",
+          "target": "unanalyzable"
+        },
+        {
           "file": "queries/judged.sql",
           "line": 1,
           "message": "queries/judged.sql:1: WHERE applies cast to UUID column jobs.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
@@ -365,6 +425,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "selected-table": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-no-transformed-uuid-predicates: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "system-catalog": {
     "exitCode": 0,
     "report": {
       "advisories": [],

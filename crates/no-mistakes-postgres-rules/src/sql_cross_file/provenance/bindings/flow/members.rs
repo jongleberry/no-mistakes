@@ -61,12 +61,18 @@ impl Bindings<'_> {
         at: u32,
         seen: &mut Seen,
     ) -> bool {
+        // Every parameter, catch binding and loop variable resolves to a scope,
+        // so a name without one is an import or a global. Looking it up in
+        // scope 0 would match any parameter of that name in the file.
+        let Some(scope) = scope else {
+            return false;
+        };
         // A module-level name is not another function's parameter.
-        if scope == Some(0) {
+        if scope == 0 {
             return self
                 .assignment_unbounded(file, 0, name, at, seen)
                 .unwrap_or(false);
         }
-        self.named_unbounded(file, name, scope.unwrap_or(0), at, seen)
+        self.named_unbounded(file, name, scope, at, seen)
     }
 }

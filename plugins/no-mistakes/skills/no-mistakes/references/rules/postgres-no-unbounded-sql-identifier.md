@@ -75,7 +75,7 @@ their source provenance. This includes `const e = process.env; e.SCHEMA` and
 chooses between two literal schemas stays finite; reading env only in that
 condition is not an unbounded value branch.
 
-At medium, high, and max effort this also holds for a member of a function
+At max effort this also holds for a member of a function
 parameter at any depth (`const column = options.sort`, `req.query.sort`), for
 `??` and `||` fallbacks, and for a `let` that no statement writes again, which is
 read like a `const`. Check the local or the member before the copy

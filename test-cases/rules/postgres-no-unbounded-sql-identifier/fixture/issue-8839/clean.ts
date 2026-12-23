@@ -138,3 +138,15 @@ export function literalLet() {
   let column = 'name';
   return query(`SELECT id FROM users ORDER BY ${column}`);
 }
+
+export function guardedParameterNullish(sort: string) {
+  if (!COLUMNS.includes(sort)) throw new Error('bad column');
+  const column = sort ?? 'name';
+  return query(`SELECT id FROM users ORDER BY ${column}`);
+}
+
+export function guardedParameterOr(sort: string) {
+  if (!COLUMNS.includes(sort)) throw new Error('bad column');
+  const column = sort || 'name';
+  return query(`SELECT id FROM users ORDER BY ${column}`);
+}

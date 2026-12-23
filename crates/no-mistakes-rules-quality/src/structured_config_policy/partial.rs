@@ -103,7 +103,7 @@ pub(super) fn assertion_known(partial: &PartialYaml, assertion: &ValueAssertion)
                 | AssertionKind::NotSingleFile
         )
     );
-    // No selector walks the whole document, so a partial one is not judged.
+    // Options validation requires a selector for every kind that gets here.
     let parts = assertion.selector().map_or_else(Vec::new, Selector::parts);
     walk_known(partial, partial.value(), &parts, shape_only)
 }

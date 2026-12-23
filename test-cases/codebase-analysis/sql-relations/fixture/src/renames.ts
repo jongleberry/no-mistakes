@@ -9,3 +9,8 @@ export const policy = sql`CREATE POLICY own ON items USING (EXISTS (SELECT 1 FRO
 export const rule = sql`CREATE POLICY open ON tags`;
 export const matched = sql`SELECT`; export const chain = () => sql`SELECT * FROM items`.append(" WHERE 1 = 1");
 export const broken = sql`SELEC`; export const next = () => sql`SELEC * FROM items`.append(" WHERE 1 = 1");
+export const alterPolicy = sql`ALTER POLICY own ON items USING (EXISTS (SELECT 1 FROM members))`;
+export const lines = sql`
+  ALTER TABLE audit.items_staging
+  RENAME TO items
+`;

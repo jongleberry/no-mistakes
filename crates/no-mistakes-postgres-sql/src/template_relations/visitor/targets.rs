@@ -35,6 +35,9 @@ pub(super) fn written(statement: &Statement) -> Vec<&ObjectName> {
         Statement::CreateTable(table) => vec![&table.name],
         Statement::CreateIndex(index) => vec![&index.table_name],
         Statement::CreateView(view) => vec![&view.name],
+        Statement::AlterView(view) => vec![&view.name],
+        Statement::CreatePolicy(policy) => vec![&policy.table_name],
+        Statement::AlterPolicy(policy) => vec![&policy.table_name],
         Statement::Copy {
             source: CopySource::Table { table_name, .. },
             to: false,

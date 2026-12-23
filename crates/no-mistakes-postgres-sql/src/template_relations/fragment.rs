@@ -76,6 +76,25 @@ pub(super) fn parse(sql: &str) -> Option<Vec<Statement>> {
     }
 }
 
+/// Whether `sql` starts with a comma and names a relation when it follows a
+/// table.
+pub(super) fn may_list_tables(sql: &str) -> bool {
+    let (tokens, _) = lex_postgres_tokens(sql);
+    let first = tokens
+        .iter()
+        .find(|token| !matches!(token.token, Token::Whitespace(_)));
+    // No table list is sorted.
+    let sorted = tokens.iter().any(|token| {
+        matches!(&token.token, Token::Word(word)
+            if matches!(word.keyword, Keyword::ASC | Keyword::DESC))
+    });
+    if sorted || first.is_none_or(|token| token.token != Token::Comma) {
+        return false;
+    }
+    parse_postgres_sql(&format!("SELECT * FROM {OUTER} {sql}"))
+        .is_ok_and(|statements| !super::visitor::collect(&statements).relations.is_empty())
+}
+
 /// `name AS (...)`, the body of a `WITH`.
 fn cte_list(sql: &str) -> Option<Vec<Statement>> {
     parse_postgres_sql(&format!("WITH {sql} SELECT 1")).ok()

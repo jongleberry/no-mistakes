@@ -7,7 +7,7 @@ use oxc_semantic::SymbolId;
 use std::collections::HashSet;
 
 impl<'a> Bindings<'_, 'a> {
-    /// Add every literal whose text `expression` may hold.
+    /// Add every trusted template whose text `expression` may hold.
     pub(super) fn pieces(
         &self,
         expression: &'a ast::Expression<'a>,

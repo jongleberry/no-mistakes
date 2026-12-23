@@ -1,10 +1,8 @@
 //! Each trusted template, and each string appended to one, is read on its own.
 use super::tags::{Bindings, Trust};
-use super::{TemplateRelation, TemplateRelationFacts, Unresolved};
+use super::Unresolved;
 use crate::embedded::TrustedSqlTag;
-use no_mistakes_postgres_sql::template_relations::{
-    sql_template_relations, RenderedTemplate, SqlTemplateRelation,
-};
+use no_mistakes_postgres_sql::template_relations::{RenderedTemplate, SqlTemplateRelation};
 use oxc_ast::{ast, AstKind};
 use oxc_semantic::SemanticBuilder;
 use std::cell::OnceCell;
@@ -13,7 +11,9 @@ use std::collections::{BTreeSet, HashSet};
 mod appends;
 mod fragments;
 mod pieces;
+mod read;
 mod receivers;
+pub(super) use read::read;
 
 /// One text to parse, starting on `line`.
 pub(super) struct Unit {
@@ -90,98 +90,4 @@ pub(super) fn collect<'a>(
         }
     }
     units
-}
-
-pub(super) fn read(units: Units, chains: Vec<Chain>, facts: &mut TemplateRelationFacts) {
-    let Units {
-        texts: units,
-        composed: parts,
-    } = units;
-    let row = |line, relation: &SqlTemplateRelation| TemplateRelation {
-        line,
-        schema: relation.schema.clone(),
-        name: relation.name.clone(),
-        access: relation.access,
-    };
-    let inside = |line| {
-        units
-            .iter()
-            .any(|unit| (unit.line..=unit.end_line).contains(&line))
-    };
-    let mut composed = Vec::new();
-    for chain in &chains {
-        composed.extend(chain.relations.iter().filter(|(line, _)| inside(*line)));
-    }
-    for unit in &units {
-        let chain = chains.iter().find(|chain| {
-            parts.contains(&unit.start)
-                && chain.lines.contains(&unit.line)
-                && !unit.head.trim().is_empty()
-                && chain.sql.contains(unit.head.trim())
-        });
-        if unit.rendered.unread {
-            facts
-                .unresolved
-                .insert((unit.line, Unresolved::UnreadInterpolation));
-        }
-        let Some(found) = sql_template_relations(&unit.rendered.sql) else {
-            if chain.is_none() {
-                facts
-                    .unresolved
-                    .insert((unit.line, Unresolved::UnparsedTemplate));
-            }
-            continue;
-        };
-        for relation in &found.relations {
-            let line = unit.source_line(relation.line);
-            // The chain knows what its whole statement does to the name.
-            let in_chain =
-                chain
-                    .iter()
-                    .flat_map(|chain| &chain.relations)
-                    .any(|(other_line, other)| {
-                        *other_line == line
-                            && other.name == relation.name
-                            && other.schema == relation.schema
-                    });
-            if !in_chain {
-                facts.relations.insert(row(line, relation));
-            }
-        }
-        if found.unread_statement {
-            facts
-                .unresolved
-                .insert((unit.line, Unresolved::UnreadStatement));
-        }
-        for (line, _) in found.dynamic_names {
-            facts
-                .unresolved
-                .insert((unit.source_line(line), Unresolved::DynamicRelation));
-        }
-        for (qualifier, line, _) in found.qualifiers {
-            facts.qualifiers.insert((unit.source_line(line), qualifier));
-        }
-    }
-    for (line, relation) in composed {
-        facts.relations.insert(row(*line, relation));
-    }
-    // A template read only through its chain has no other rows of these.
-    for chain in chains.iter().filter(|chain| inside(chain.line)) {
-        for &line in chain.dynamic_lines.iter().filter(|line| inside(**line)) {
-            facts.unresolved.insert((line, Unresolved::DynamicRelation));
-        }
-        for (line, qualifier) in chain.qualifiers.iter().filter(|(line, _)| inside(*line)) {
-            facts.qualifiers.insert((*line, qualifier.clone()));
-        }
-        let reported = chain.lines.iter().any(|line| {
-            facts
-                .unresolved
-                .contains(&(*line, Unresolved::UnreadStatement))
-        });
-        if chain.unread_statement && !reported {
-            facts
-                .unresolved
-                .insert((chain.line, Unresolved::UnreadStatement));
-        }
-    }
 }

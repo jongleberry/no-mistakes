@@ -3,7 +3,7 @@
 use crate::access::SqlAccess;
 use sqlparser::ast::{
     AlterTableOperation, ColumnOption, ColumnOptionDef, CopySource, CreateTableLikeKind,
-    ObjectName, ObjectType, RenameTableNameKind, Statement, TableConstraint,
+    ObjectName, ObjectNamePart, ObjectType, RenameTableNameKind, Statement, TableConstraint,
 };
 use std::borrow::{Borrow, Cow};
 
@@ -85,7 +85,13 @@ fn altered<'a>(
 fn renamed(table: &ObjectName, new: &ObjectName) -> ObjectName {
     let mut parts = new.0.clone();
     if parts.len() == 1 && table.0.len() > 1 {
-        parts.insert(0, table.0[table.0.len() - 2].clone());
+        let mut schema = table.0[table.0.len() - 2].clone();
+        // A name is placed where it starts: here, where the new name is written.
+        if let (ObjectNamePart::Identifier(schema), Some(name)) = (&mut schema, parts[0].as_ident())
+        {
+            schema.span = name.span;
+        }
+        parts.insert(0, schema);
     }
     ObjectName(parts)
 }

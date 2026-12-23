@@ -32,13 +32,18 @@ pub struct SqlTemplateRelations {
     pub dynamic_names: Vec<(u32, u32)>,
     /// A statement that may name relations this cannot see, such as `GRANT`.
     pub unread_statement: bool,
+    /// A fragment led by a comma, read as a list of values, that would also
+    /// read as more tables of a `FROM` list.
+    pub may_list_tables: bool,
 }
 
 /// Relations of `sql`, a whole statement or a fragment of one. `None` when it
 /// does not parse either way.
 pub fn sql_template_relations(sql: &str) -> Option<SqlTemplateRelations> {
     let statements = fragment::parse(sql)?;
-    Some(visitor::collect(&statements))
+    let mut found = visitor::collect(&statements);
+    found.may_list_tables = fragment::may_list_tables(sql);
+    Some(found)
 }
 
 /// Relations of `sql` only when it is whole statements as written, so every

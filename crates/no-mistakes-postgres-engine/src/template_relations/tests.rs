@@ -8,7 +8,7 @@ use oxc_ast::{ast, AstKind};
 use oxc_semantic::SemanticBuilder;
 use oxc_span::{GetSpan, SourceType, Span};
 use std::cell::OnceCell;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 fn files() -> Vec<(String, PathBuf)> {
     let mut files: Vec<_> = crate::test_support::sql_relations_fixtures()
@@ -24,6 +24,90 @@ fn files() -> Vec<(String, PathBuf)> {
         .collect();
     files.sort();
     files
+}
+
+/// The names a piece of SQL text puts where a table goes: after `FROM`,
+/// `JOIN`, `INTO`, `UPDATE` or `TABLE`, or after a leading comma. Read from the
+/// words alone, apart from the parser under test.
+fn table_names(text: &str) -> Vec<String> {
+    const NOT_NAMES: &[&str] = &["of", "only", "select", "set", "stdin", "table"];
+    const SKIPPED: &[&str] = &["exists", "if", "not", "only"];
+    let spaced = text.replace("\\n", " ").replace(',', " , ");
+    let words: Vec<_> = spaced.split_whitespace().collect();
+    let mut names = Vec::new();
+    for (index, word) in words.iter().enumerate() {
+        let leads = (index == 0 && *word == ",")
+            || ["from", "join", "into", "update", "table"]
+                .iter()
+                .any(|lead| word.eq_ignore_ascii_case(lead));
+        let Some(next) = (words[index + 1..].iter())
+            .find(|next| !SKIPPED.iter().any(|word| next.eq_ignore_ascii_case(word)))
+            .filter(|_| leads)
+        else {
+            continue;
+        };
+        let name = next.trim_end_matches([')', ';']);
+        let plain = name.starts_with(|first: char| first.is_ascii_alphabetic())
+            && name
+                .chars()
+                .all(|part| part.is_alphanumeric() || part == '_' || part == '.');
+        let name = name.rsplit('.').next().unwrap_or(name).to_ascii_lowercase();
+        if plain && !NOT_NAMES.contains(&name.as_str()) {
+            names.push(name);
+        }
+    }
+    names
+}
+
+/// Whether each table `text` names on `span` is a row there, or the span says
+/// it was not read.
+fn tables_read(facts: &TemplateRelationFacts, source: &str, span: Span, text: &str) -> bool {
+    let lines = line(source, span.start)..=line(source, span.end);
+    facts.unresolved.iter().any(|row| lines.contains(&row.0))
+        || table_names(text).iter().all(|name| {
+            (facts.relations.iter())
+                .any(|row| lines.contains(&row.line) && row.name.eq_ignore_ascii_case(name))
+        })
+}
+
+/// What a file says, without the lines it says it on.
+fn said(path: &Path, source: &str, tags: &[TrustedSqlTag]) -> Vec<String> {
+    let facts = template_relations(path, source, tags);
+    let mut said: Vec<_> = (facts.relations.iter())
+        .map(|row| format!("{:?} {:?} {}", row.access, row.schema, row.name))
+        .chain(facts.unresolved.iter().map(|row| row.1.code().to_string()))
+        .chain(facts.qualifiers.iter().map(|row| row.1.clone()))
+        .collect();
+    said.sort();
+    said
+}
+
+/// A declaration reads the same wherever its template starts.
+#[test]
+fn every_split_statement_reads_the_same_in_either_layout() {
+    let tags = tags();
+    let mut moved = 0;
+    let spaced = regex::Regex::new(r"=\s+sql`").unwrap();
+    for (name, path) in files() {
+        let source = std::fs::read_to_string(&path).unwrap();
+        if !source.contains(".append(") {
+            continue;
+        }
+        let one_line = spaced.replace_all(&source, "= sql`").into_owned();
+        let expected = said(&path, &one_line, &tags);
+        for (at, _) in one_line.match_indices("= sql`") {
+            let mut next_line = one_line.clone();
+            next_line.replace_range(at..at + 2, "=\n    ");
+            let line = one_line[..at].lines().count();
+            assert_eq!(
+                said(&path, &next_line, &tags),
+                expected,
+                "{name}:{line} with its template on the next line"
+            );
+            moved += 1;
+        }
+    }
+    assert!(moved > 20, "{moved}");
 }
 
 fn tags() -> Vec<TrustedSqlTag> {
@@ -80,6 +164,10 @@ fn every_template_append_and_interpolation_is_read_reported_or_listed() {
                     if bindings.tag(&tagged.tag) != Trust::Trusted {
                         continue;
                     }
+                    let text = &source[quasi.span.start as usize + 1..quasi.span.end as usize - 1];
+                    if !tables_read(&facts, &source, quasi.span, text) {
+                        silent.push((name.clone(), start, "tables"));
+                    }
                     let lines = start..=line(&source, quasi.span.end);
                     let reported = facts.unresolved.iter().any(|row| lines.contains(&row.0));
                     for hole in &quasi.expressions {
@@ -93,6 +181,17 @@ fn every_template_append_and_interpolation_is_read_reported_or_listed() {
                     let ([argument], Some(_)) = (call.arguments.as_slice(), appended(call)) else {
                         continue;
                     };
+                    if let Some(ast::Argument::StringLiteral(literal)) = call.arguments.first() {
+                        if !tables_read(
+                            &facts,
+                            &source,
+                            literal.span,
+                            &no_mistakes_ts_facts::ast::js_literal(literal),
+                        ) {
+                            let at = line(&source, literal.span.start);
+                            silent.push((name.clone(), at, "tables"));
+                        }
+                    }
                     if !has_row(&facts, &source, argument.span()) {
                         let at = line(&source, argument.span().start);
                         silent.push((name.clone(), at, "append"));
@@ -118,7 +217,15 @@ fn appended<'a>(call: &'a ast::CallExpression<'a>) -> Option<&'a ast::Expression
 type Quiet = (&'static str, &'static str, &'static [u32], &'static str);
 
 const QUIET: &[Quiet] = &[
+    // Names that are no table of their own.
+    ("comma.ts", "tables", &[19], "a sort list"),
+    ("issue-rows.ts", "tables", &[10], "its own CTE"),
+    ("names.ts", "tables", &[7, 12], "its own CTE"),
+    ("statements.ts", "tables", &[3], "its own CTE"),
     // Interpolations that are one value or one name.
+    ("comma.ts", "hole", &[18], "value"),
+    ("known.ts", "hole", &[3], "compared value"),
+    ("next-line.ts", "hole", &[13, 20], "compared value"),
     ("appends.ts", "hole", &[11], "compared value"),
     ("completions.ts", "hole", &[6, 7, 8], "compared value"),
     ("conditions.ts", "hole", &[23, 24, 25, 26], "compared value"),
@@ -155,6 +262,31 @@ const QUIET: &[Quiet] = &[
     ("leading.ts", "hole", &[30, 32, 33], "value"),
     ("split-dynamic.ts", "hole", &[5, 11, 29, 35, 41], "value"),
     // Templates that name no relation and no column qualifier.
+    ("comma.ts", "template", &[18, 19], "values and a sort list"),
+    (
+        "known.ts",
+        "template",
+        &[3],
+        "condition on an unqualified column",
+    ),
+    (
+        "next-line.ts",
+        "template",
+        &[13],
+        "values; the chain has the rows",
+    ),
+    (
+        "next-line.ts",
+        "append",
+        &[13],
+        "values; the chain has the rows",
+    ),
+    (
+        "next-line.ts",
+        "append",
+        &[6],
+        "its statement is reported on the first line",
+    ),
     ("completions.ts", "template", &[4], "conflict target column"),
     (
         "appends.ts",

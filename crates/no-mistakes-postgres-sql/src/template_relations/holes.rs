@@ -99,9 +99,11 @@ pub fn render_template(quasis: &[String], holes: &[TemplateHole]) -> RenderedTem
             continue;
         };
         let after = &quasis[index + 1];
-        let glued = glued(quasi.chars().last(), after.chars().next());
+        let glued = !hole.known_fragment && glued(quasi.chars().last(), after.chars().next());
+        // What follows a leading fragment is completed from its own first word.
+        let left_out = hole.known_fragment && whole::leads_known(&rendered.sql, after);
         let named = !hole.known_fragment && names_relation(&rendered.sql);
-        if glued || named || takes_value(&rendered.sql, after) {
+        if !left_out && (glued || named || takes_value(&rendered.sql, after)) {
             rendered.unread |= !glued
                 && !hole.known_fragment
                 && (whole::is_clause(&rendered.sql, after)

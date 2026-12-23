@@ -76,6 +76,15 @@ const CONTINUES: &[&str] = &[
 /// parentheses, `FROM` and `SET` follow a value, as in `extract(x FROM y)`.
 const CONTINUES_STATEMENT: &[&str] = &["from", "set", "values"];
 
+/// Whether nothing comes before and the text after continues a query.
+pub(super) fn leads_known(before: &str, after: &str) -> bool {
+    let starts = matches!(words(before).0.last(), None | Some(Token::SemiColon));
+    starts
+        && words(after).0.first().is_some_and(|next| {
+            (CONTINUES.iter().chain(CONTINUES_STATEMENT)).any(|word| is(next, word))
+        })
+}
+
 /// Whether the interpolation starts a query and the text continues it.
 pub(super) fn leads_query(before: &str, after: &str) -> bool {
     let (before, inside_quotes) = words(before);

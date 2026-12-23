@@ -56,7 +56,8 @@ aliases do not matter, and only a name that needs quoting is quoted. `access` is
 `read`, `write` or `unknown` (for example `LOCK TABLE`). A relation read and
 written in one statement has both rows. A common table expression is not a
 relation where it is in scope; the same name outside it is. `ALTER TABLE a RENAME
-TO b` writes both, with `b` in the schema of `a`. `line` is the source line of the
+TO b` writes both, with `b` in the schema of `a`. `ALTER VIEW` writes the view,
+and `CREATE` or `ALTER POLICY` the policy's table; the other names are reads. `line` is the source line of the
 name or qualifier; an escaped `\n` starts no new line. Some unresolved rows give the template's first line.
 
 ## `.append()`
@@ -87,7 +88,7 @@ exits 0 either way.
 | `unsupported-file` | Not a TS or JS source file. Line 1. |
 | `parse-error` | The parser reported an error. Templates it recovered are still read. |
 | `unknown-tag` | The tag cannot be traced to a configured import or ruled out. |
-| `unparsed-template` | The template is not SQL the parser reads, for example a lone word. |
+| `unparsed-template` | The template is not SQL the parser reads, for example a lone word, or a fragment led by a comma (`, tags t`) that may add tables to a `FROM` list and is not joined to its statement. |
 | `unread-statement` | A statement such as `GRANT`, `COMMENT ON` or `CREATE POLICY` that may name relations this does not collect. Relations it does show are returned. |
 | `dynamic-relation` | An interpolation is part of a relation or schema name. |
 | `unread-interpolation` | An interpolation may add a clause, or is a query the text continues (`${query} ORDER BY id`), a whole condition (`WHERE ${cond}`), select list (`SELECT ${columns} FROM`) or sort or grouping list (`ORDER BY ${sort}`), and is not a trusted template of this file. A value compared with something (`id = ${id}`, `BETWEEN ${a} AND ${b}`) is not reported. |

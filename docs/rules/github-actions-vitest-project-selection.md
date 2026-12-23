@@ -16,7 +16,7 @@ file to Vitest. A reporting flag still runs the project, while a positional
 file selects only part of it. A test name can also restrict the run when a
 project prohibits name filters. A redirect target such as `>test.log` is not an
 argument, so writing output to a file does not narrow the run. The exception is
-a target that holds a command substitution, such as `>"$(mktemp)"`: it is kept
+a target that holds a command substitution, such as `>"$(date +%s).log"`: it is kept
 as an argument, so that invocation is not judged.
 
 ## Valid example

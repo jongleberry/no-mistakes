@@ -21,6 +21,8 @@ function createMockAddon(collectionGap) {
     analyzeProjectJson: async (json) =>
       JSON.stringify({ command: "analyzeProject", options: JSON.parse(json) }),
     symbolsJson: async (json) => JSON.stringify({ command: "symbols", options: JSON.parse(json) }),
+    sqlRelationsJson: async (json) =>
+      JSON.stringify({ command: "sqlRelations", options: JSON.parse(json) }),
     stringLiteralsJson: async (json) =>
       JSON.stringify({ command: "stringLiterals", options: JSON.parse(json) }),
     importUsagesJson: async (json) =>

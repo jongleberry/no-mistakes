@@ -46,6 +46,7 @@ pub mod sql_names;
 pub mod star_projection;
 pub mod statement_facts;
 pub mod statements;
+pub mod template_relations;
 pub mod types;
 
 pub use access::{classify_sql_access, direct_write_kind, SqlAccess};

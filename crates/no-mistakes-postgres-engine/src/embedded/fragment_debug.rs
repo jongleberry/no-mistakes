@@ -113,6 +113,9 @@ pub struct EmbeddedSqlFileFacts {
     /// Appended SQL fragments on builder parameters (e.g. `q: SQLStatement`).
     /// Fragments appended to an outer SQL builder from a runtime for-of loop.
     pub runtime_loop_appends: Vec<CallSqlFragment>,
+    /// Builders composed in this file, filled only on `track_composed_builders`.
+    #[doc(hidden)]
+    pub composed_builders: Vec<super::walk::composed_builders::ComposedBuilder>,
     pub param_append_fragments: Vec<CallSqlFragment>,
     /// Configured `executor_factory_names` this file imports from the configured module.
     pub matched_factory_names: Vec<String>,

@@ -19,6 +19,9 @@ impl AnalyzeProjectContext {
         if request.report_type == "stringLiterals" {
             return scope.string_literals_report(request);
         }
+        if request.report_type == "sqlRelations" {
+            return scope.sql_relations_report(request);
+        }
         if request.report_type == "callSites" {
             return scope.call_sites_report(request, &scope.options);
         }

@@ -174,5 +174,7 @@ pub(crate) fn resolve_check_json_impl(options: serde_json::Value) -> napi::Resul
     .map_err(to_napi_error)
 }
 
+pub mod sql_relations;
+pub(crate) use sql_relations::{build_sql_relations_args, SqlRelationsOptions};
 pub mod string_literals;
 pub(crate) use string_literals::{build_string_literals_args, StringLiteralsOptions};

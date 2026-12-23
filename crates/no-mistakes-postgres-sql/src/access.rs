@@ -2,13 +2,13 @@
 use serde::Serialize;
 use sqlparser::tokenizer::Token;
 
-mod ast;
+pub(crate) mod ast;
 mod text;
 mod write_kind;
 pub use write_kind::direct_write_kind;
 
 /// What a SQL text does to the database, as far as its syntax shows.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum SqlAccess {
     Read,

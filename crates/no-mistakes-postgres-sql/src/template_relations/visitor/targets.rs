@@ -1,0 +1,91 @@
+//! Which names of a statement it writes.
+use super::Collect;
+use crate::access::SqlAccess;
+use sqlparser::ast::{
+    CopySource, Expr, FromTable, Ident, ObjectName, SelectInto, Statement, Table, TableFactor,
+    TableObject,
+};
+
+fn table_name(factor: &TableFactor) -> Option<&ObjectName> {
+    match factor {
+        TableFactor::Table {
+            name, args: None, ..
+        } => Some(name),
+        _ => None,
+    }
+}
+
+/// Relation names the statement changes.
+pub(super) fn written(statement: &Statement) -> Vec<&ObjectName> {
+    match statement {
+        Statement::Insert(insert) => match &insert.table {
+            TableObject::TableName(name) => vec![name],
+            _ => Vec::new(),
+        },
+        Statement::Update(update) => table_name(&update.table.relation).into_iter().collect(),
+        Statement::Delete(delete) => {
+            let (FromTable::WithFromKeyword(from) | FromTable::WithoutKeyword(from)) = &delete.from;
+            from.iter()
+                .filter_map(|table| table_name(&table.relation))
+                .collect()
+        }
+        Statement::Merge(merge) => table_name(&merge.table).into_iter().collect(),
+        Statement::Truncate(truncate) => truncate.table_names.iter().map(|t| &t.name).collect(),
+        Statement::AlterTable(alter) => vec![&alter.name],
+        Statement::CreateTable(table) => vec![&table.name],
+        Statement::CreateIndex(index) => vec![&index.table_name],
+        Statement::CreateView(view) => vec![&view.name],
+        Statement::Copy {
+            source: CopySource::Table { table_name, .. },
+            to: false,
+            ..
+        } => vec![table_name],
+        _ => Vec::new(),
+    }
+}
+
+/// What a statement does to the names it does not write.
+pub(super) fn other_relations(
+    statement: &Statement,
+    classify: impl Fn(&Statement) -> SqlAccess,
+) -> SqlAccess {
+    if matches!(statement, Statement::Query(_)) || !written(statement).is_empty() {
+        SqlAccess::Read
+    } else {
+        classify(statement)
+    }
+}
+
+/// The tables `SELECT ... INTO` creates.
+pub(super) fn into_names(into: &SelectInto) -> impl Iterator<Item = ObjectName> + '_ {
+    into.targets.iter().filter_map(|target| match target {
+        Expr::Identifier(name) => Some(ObjectName::from(vec![name.clone()])),
+        Expr::CompoundIdentifier(names) => Some(ObjectName::from(names.clone())),
+        _ => None,
+    })
+}
+
+/// The `TABLE name` query body.
+pub(super) fn table_body(collect: &mut Collect, table: &Table) {
+    let Some(name) = &table.table_name else {
+        return;
+    };
+    let parts = table.schema_name.iter().chain([name]);
+    let name = ObjectName::from(parts.cloned().collect::<Vec<_>>());
+    if !collect.scope.is_cte(&name) {
+        collect.relation(&name, SqlAccess::Read);
+    }
+}
+
+pub(super) fn alias(factor: &TableFactor) -> Option<&Ident> {
+    let alias = match factor {
+        TableFactor::Table { alias, .. }
+        | TableFactor::Derived { alias, .. }
+        | TableFactor::Function { alias, .. }
+        | TableFactor::TableFunction { alias, .. }
+        | TableFactor::NestedJoin { alias, .. }
+        | TableFactor::UNNEST { alias, .. } => alias,
+        _ => return None,
+    };
+    alias.as_ref().map(|alias| &alias.name)
+}

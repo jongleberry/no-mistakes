@@ -99,6 +99,7 @@ export interface DiagnosticOperations {
   registryExtension: typeof Api.registryExtension;
   related: typeof Api.related;
   resolveCheck: typeof Api.resolveCheck;
+  sqlRelations: typeof Api.sqlRelations;
   stringLiterals: typeof Api.stringLiterals;
   resolveConfig: typeof Api.resolveConfig;
   rscCallers: typeof Api.rscCallers;

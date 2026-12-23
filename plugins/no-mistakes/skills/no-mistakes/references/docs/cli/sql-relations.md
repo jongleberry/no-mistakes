@@ -1,0 +1,107 @@
+# `no-mistakes sql-relations`
+
+Code often builds SQL in one place and runs it in another: a helper returns a
+join, a condition or a whole statement, and the file that writes it never calls
+an executor. A rule about which code may name which table has to read those
+templates too. This query reads every tagged template of a trusted SQL tag in
+the given files and returns the relations it names, as the SQL parser sees them.
+
+```sh
+no-mistakes sql-relations src/builders.ts --sql-tag '@example/db#sql' --format json
+no-mistakes sql-relations src/builders.ts --sql-tag '@example/db#sql' --relation items
+```
+
+At least one `FILE` and one `--sql-tag` are required. Files are relative to
+`--root` (default: the current directory) or absolute.
+
+## Which templates are read
+
+`--sql-tag <MODULE#NAME>` trusts the export `NAME` of `MODULE` and its subpaths.
+Use `MODULE#default` for a default import. Repeat it for more tags. No tag is
+trusted without it.
+
+A tag is matched by what its name is bound to, not by its spelling: a renamed
+import, `ns.sql` from `import * as ns`, and a `const` alias are trusted. A
+relative barrel is matched by the specifier the file imports.
+
+| Tag bound to | Result |
+| --- | --- |
+| A configured import, namespace member or `const` alias of one | Read. |
+| Another import, a local function or class, the global `String` | Not SQL, nothing reported. |
+| A parameter, a reassigned binding, a call result, a destructured or unbound name, `this`, a member or call of a trusted tag | `unknown-tag`. |
+
+Comments and plain strings are never read, except a string appended to a trusted
+template.
+
+## What is returned
+
+Each template is read on its own, whether or not the file executes it. A
+statement is read as it is. A fragment such as a join, a `WHERE` condition, an
+`ORDER BY` list or a common table expression is read in the statement it
+belongs to. `.append()` chains on a builder that starts from a trusted template
+are also read joined.
+
+```json
+{
+  "relations": [{ "file": "src/a.ts", "line": 3, "relation": "items", "access": "read" }],
+  "qualifiers": [{ "file": "src/a.ts", "line": 9, "qualifier": "items" }],
+  "unresolved": [{ "file": "src/a.ts", "line": 12, "reason": "dynamic-relation" }]
+}
+```
+
+`relation` is `name` or `schema.name`, folded as PostgreSQL folds it: quotes and
+aliases do not matter, and only a name that needs quoting is quoted. `access` is
+`read`, `write` or `unknown` (for example `LOCK TABLE`). A relation read and
+written in one statement has both rows. A common table expression is not a
+relation where it is in scope; the same name outside it is. `line` is the line
+of the template, or of the appended part.
+
+`qualifiers` are column qualifiers that no relation or alias in the template
+binds, so a condition-only fragment `items.deleted_at IS NULL` gives the
+qualifier `items` and no relation. A qualifier may be an alias of the query that
+includes the fragment.
+
+## Unresolved
+
+SQL with an unresolved row may name relations that are missing from
+`relations`. Do not treat a relation as absent from a listed file. The command
+exits 0 either way.
+
+| `reason` | Meaning |
+| --- | --- |
+| `unreadable-file` | The file could not be read. Line 1. |
+| `unsupported-file` | Not a TS or JS source file. Line 1. |
+| `parse-error` | The parser reported an error. Templates it recovered are still read. |
+| `unknown-tag` | The tag cannot be traced to a configured import or ruled out. |
+| `unparsed-template` | The template is not SQL the parser reads, for example a lone word. |
+| `unread-statement` | A statement such as `GRANT` or `COMMENT ON` that may name relations this does not collect. |
+| `dynamic-relation` | An interpolation is part of a relation or schema name. |
+| `unread-interpolation` | An interpolation may add a clause, and is not a trusted template of this file. |
+| `unread-append` | `.append()` got a value that cannot be read. |
+
+## `--relation`
+
+Repeatable. Keeps only the named relations; qualifiers and unresolved rows are
+never filtered. Names are read as SQL reads them, so `Items` matches `items` and
+`'"Items"'` matches only the quoted name.
+
+| Given | Matches |
+| --- | --- |
+| `items` | `items` in any schema, or none. |
+| `public.items` | `public.items` and unqualified `items`, whose schema depends on `search_path`. Not `other.items`. |
+
+## Limits
+
+- Fragments are not followed into callers in other files.
+- A fragment is read on its own, so a common table expression defined by the
+  query that includes it is reported as a relation.
+- `.append()` on a value the file did not build from a trusted template, such as
+  a parameter, is not followed.
+
+Key options: `--sql-tag`, `--relation`, `--root`, `--format` and `--json`.
+`--format human` prints `file:line access relation`; `--format paths` prints the
+files that have a row. Omitted `--format` is human when stdout is a terminal and
+JSON otherwise.
+
+Node API: `sqlRelations({ files, sqlTags: [{ module, name }], relations, root })`,
+or a `{ type: "sqlRelations", files, sqlTags }` report in `analyzeProject()`.

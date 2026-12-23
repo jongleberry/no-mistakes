@@ -51,6 +51,7 @@ fn verdict_recording_errors_when_embedded_path_has_no_statement_facts() {
             record_unproven_spans: true,
             ratchet_unproven: None,
             explain_write_rollback: Vec::new(),
+            composed_builders: Vec::new(),
         },
     ));
     facts.ts.insert(listed.clone(), std::sync::Arc::new(file));

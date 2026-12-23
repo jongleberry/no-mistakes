@@ -8,7 +8,7 @@ pub use details::join_reads;
 pub use details::qualified_stars;
 mod dml;
 mod order;
-mod scope;
+pub(crate) mod scope;
 mod visitor;
 
 /// Conservative catalog references projected from a prepared SQL program.

@@ -1,0 +1,129 @@
+//! Stand-ins for the interpolations of a template.
+use crate::parse::lex_postgres_tokens;
+use sqlparser::tokenizer::Token;
+
+/// One `${…}` of a template.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct TemplateHole {
+    /// The expression is a trusted template of this file, read on its own.
+    pub known_fragment: bool,
+    /// Lines the expression spans beyond its first.
+    pub newlines: u32,
+}
+
+/// A template as one SQL text.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RenderedTemplate {
+    pub sql: String,
+    /// An unread interpolation stands where it can add clauses.
+    pub unread: bool,
+}
+
+/// Words after which an interpolation is one value or one name.
+const VALUE_AFTER: &[&str] = &[
+    "all",
+    "and",
+    "any",
+    "as",
+    "between",
+    "by",
+    "case",
+    "distinct",
+    "else",
+    "except",
+    "exists",
+    "for",
+    "from",
+    "having",
+    "ilike",
+    "in",
+    "intersect",
+    "interval",
+    "into",
+    "is",
+    "join",
+    "like",
+    "limit",
+    "not",
+    "offset",
+    "on",
+    "only",
+    "or",
+    "returning",
+    "select",
+    "set",
+    "table",
+    "then",
+    "to",
+    "union",
+    "update",
+    "using",
+    "values",
+    "when",
+    "where",
+    "with",
+];
+/// Words that begin a statement, so what precedes them is SQL, not a value.
+const STATEMENT_AFTER: &[&str] = &["delete", "insert", "select", "update", "with"];
+
+/// Join `quasis` around `holes`; `quasis` has one more item than `holes`. A
+/// hole in a value or name position becomes `sql_placeholder_N`. One where
+/// only more SQL fits is left out, and reported when its text is unread.
+pub fn render_template(quasis: &[String], holes: &[TemplateHole]) -> RenderedTemplate {
+    let mut rendered = RenderedTemplate::default();
+    for (index, quasi) in quasis.iter().enumerate() {
+        rendered.sql.push_str(quasi);
+        let Some(hole) = holes.get(index) else {
+            continue;
+        };
+        let after = &quasis[index + 1];
+        if glued(quasi.chars().last(), after.chars().next()) || takes_value(&rendered.sql, after) {
+            rendered
+                .sql
+                .push_str(&format!("sql_placeholder_{}", index + 1));
+        } else {
+            rendered.sql.push(' ');
+            rendered.unread |= !hole.known_fragment;
+        }
+        rendered
+            .sql
+            .extend(std::iter::repeat_n('\n', hole.newlines as usize));
+    }
+    rendered
+}
+
+/// An interpolation written against a name is part of that name.
+fn glued(before: Option<char>, after: Option<char>) -> bool {
+    [before, after]
+        .into_iter()
+        .flatten()
+        .any(|next| next.is_alphanumeric() || next == '_' || next == '$')
+}
+
+fn words(sql: &str) -> (Vec<Token>, bool) {
+    let (tokens, error) = lex_postgres_tokens(sql);
+    let words = tokens
+        .into_iter()
+        .map(|token| token.token)
+        .filter(|token| !matches!(token, Token::Whitespace(_)))
+        .collect();
+    (words, error.is_some())
+}
+
+fn takes_value(before: &str, after: &str) -> bool {
+    let (tokens, inside_quotes) = words(before);
+    if inside_quotes || after.starts_with('.') {
+        return true;
+    }
+    match tokens.last() {
+        None => !matches!(words(after).0.first(), Some(Token::Word(word))
+            if STATEMENT_AFTER.contains(&word.value.to_ascii_lowercase().as_str())),
+        Some(Token::Word(word)) => {
+            word.quote_style.is_none()
+                && VALUE_AFTER.contains(&word.value.to_ascii_lowercase().as_str())
+        }
+        Some(Token::RParen | Token::Number(..) | Token::SingleQuotedString(_)) => false,
+        Some(Token::Placeholder(_)) => false,
+        Some(_) => true,
+    }
+}

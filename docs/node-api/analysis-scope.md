@@ -26,6 +26,9 @@ prepared analysis.
 A `stringLiterals` report adds its files to the request's one fact pass, so it
 returns the same rows alone or beside other reports without a second parse.
 
+A `sqlRelations` report returns the same rows as `sqlRelations()`. It shares
+the request's source reads and parses its files itself.
+
 `effects` also supports binding-aware
 `effects.<kind>.targets` config
 selectors by exact import specifier and export path; its string lists retain

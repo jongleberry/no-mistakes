@@ -51,6 +51,7 @@ pub(super) fn is_command_report(report_type: &str) -> bool {
             | "callSites"
             | "resolveCheck"
             | "stringLiterals"
+            | "sqlRelations"
             | "fetches"
             | "dataPw"
             | "registryExtension"

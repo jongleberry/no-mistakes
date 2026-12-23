@@ -49,6 +49,7 @@ fn profile_ids_unchecked_memberships_helper_lines_and_policy_validation() {
         track_redundant_prelocks: true,
         track_explain_write_rollback: true,
         exact_constant_origins: true,
+        track_composed_builders: false,
     };
     assert_ne!(profile_id(&full, false), max_id);
     let mut callable = full.clone();

@@ -1,0 +1,48 @@
+//! The relations one SQL template names, whether or not anything executes it.
+use crate::access::SqlAccess;
+
+mod fragment;
+mod holes;
+mod visitor;
+pub use holes::{render_template, RenderedTemplate, TemplateHole};
+
+/// The stand-in relation a fragment is completed with so that it parses.
+const OUTER: &str = "__nm_outer";
+
+/// One place a template names a relation.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct SqlTemplateRelation {
+    /// The schema as the SQL spells it, folded like PostgreSQL folds names.
+    pub schema: Option<String>,
+    pub name: String,
+    /// One-based position in the rendered SQL.
+    pub line: u32,
+    pub column: u32,
+    pub access: SqlAccess,
+}
+
+/// What one template that parses says about relations.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SqlTemplateRelations {
+    pub relations: Vec<SqlTemplateRelation>,
+    /// Column qualifiers that no relation or alias in the text binds.
+    pub qualifiers: Vec<(String, u32)>,
+    /// Lines where a relation name is partly an unread value.
+    pub dynamic_lines: Vec<u32>,
+    /// A statement that may name relations this cannot see, such as `GRANT`.
+    pub unread_statement: bool,
+}
+
+/// Relations of `sql`, a whole statement or a fragment of one. `None` when it
+/// does not parse either way.
+pub fn sql_template_relations(sql: &str) -> Option<SqlTemplateRelations> {
+    let statements = fragment::parse(sql)?;
+    Some(visitor::collect(&statements))
+}
+
+/// Relations of `sql` only when it is whole statements as written, so every
+/// position is a position in `sql`.
+pub fn sql_statement_relations(sql: &str) -> Option<SqlTemplateRelations> {
+    let statements = crate::parse::parse_postgres_sql(sql).ok()?;
+    Some(visitor::collect(&statements))
+}

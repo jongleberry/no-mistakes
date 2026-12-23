@@ -1,0 +1,130 @@
+//! `sql-relations`: the relations named by the SQL templates of TS/JS files,
+//! whether or not those files execute them.
+
+use super::render::{render, resolve_format, to_json, Report};
+use crate::cli::Format;
+use crate::codebase::analysis_session::AnalysisSession;
+use anyhow::Result;
+use is_terminal::IsTerminal;
+use serde::Serialize;
+use std::collections::BTreeSet;
+use std::io::{self, Write};
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+mod prepared;
+mod read;
+
+pub use prepared::PreparedSqlRelations;
+
+#[derive(clap::Parser, Debug)]
+pub struct SqlRelationsArgs {
+    /// TS/JS files to read (relative to --root or absolute).
+    #[arg(value_name = "FILE", required = true, num_args = 1..)]
+    pub files: Vec<PathBuf>,
+
+    /// Trust this tag: a named import from a module or its subpaths, or its
+    /// default import as MODULE#default. Repeatable.
+    #[arg(long = "sql-tag", value_name = "MODULE#NAME", required = true)]
+    pub sql_tags: Vec<String>,
+
+    /// Keep only this relation. `items` matches any schema; `public.items`
+    /// matches `public.items` and unqualified `items`. Repeatable.
+    #[arg(long = "relation", value_name = "[SCHEMA.]NAME")]
+    pub relations: Vec<String>,
+
+    /// Project root (default: current working directory).
+    #[arg(long, value_name = "PATH")]
+    pub root: Option<PathBuf>,
+
+    /// Output format: json, yml, md, paths, human.
+    #[arg(long, value_name = "FORMAT")]
+    pub format: Option<Format>,
+
+    /// Shorthand for `--format json`.
+    #[arg(long, default_value_t = false)]
+    pub json: bool,
+}
+
+#[derive(Serialize, PartialEq, Eq, PartialOrd, Ord)]
+struct RelationRow {
+    file: String,
+    line: u32,
+    relation: String,
+    access: no_mistakes_postgres_sql::SqlAccess,
+}
+
+#[derive(Serialize, PartialEq, Eq, PartialOrd, Ord)]
+struct QualifierRow {
+    file: String,
+    line: u32,
+    qualifier: String,
+}
+
+#[derive(Serialize, PartialEq, Eq, PartialOrd, Ord)]
+struct UnresolvedRow {
+    file: String,
+    line: u32,
+    reason: &'static str,
+}
+
+#[derive(Serialize, Default)]
+pub struct SqlRelationsReport {
+    relations: Vec<RelationRow>,
+    qualifiers: Vec<QualifierRow>,
+    unresolved: Vec<UnresolvedRow>,
+}
+
+impl Report for SqlRelationsReport {
+    fn write_human(&self, w: &mut dyn Write) -> io::Result<()> {
+        for row in &self.unresolved {
+            writeln!(w, "{}:{} unresolved: {}", row.file, row.line, row.reason)?;
+        }
+        for row in &self.relations {
+            let access = format!("{:?}", row.access).to_ascii_lowercase();
+            writeln!(w, "{}:{} {access} {}", row.file, row.line, row.relation)?;
+        }
+        for row in &self.qualifiers {
+            writeln!(w, "{}:{} qualifier {}", row.file, row.line, row.qualifier)?;
+        }
+        Ok(())
+    }
+
+    /// Every file with a row, so an unresolved file is never left out.
+    fn write_paths(&self, w: &mut dyn Write) -> io::Result<()> {
+        let files: BTreeSet<&String> = (self.relations.iter().map(|row| &row.file))
+            .chain(self.qualifiers.iter().map(|row| &row.file))
+            .chain(self.unresolved.iter().map(|row| &row.file))
+            .collect();
+        for file in files {
+            writeln!(w, "{file}")?;
+        }
+        Ok(())
+    }
+}
+
+fn compute(args: &SqlRelationsArgs) -> Result<SqlRelationsReport> {
+    let cwd = std::env::current_dir()?;
+    let prepared = PreparedSqlRelations::new(args, &cwd)?;
+    let session = AnalysisSession::new(crate::diagnostics::current());
+    prepared.report(&session)
+}
+
+pub fn run(args: SqlRelationsArgs) -> Result<ExitCode> {
+    let report = compute(&args)?;
+    let format = resolve_format(args.json, args.format, io::stdout().is_terminal());
+    render(&report, format, &mut io::stdout().lock())?;
+    Ok(ExitCode::SUCCESS)
+}
+
+pub fn run_json(args: SqlRelationsArgs) -> Result<String> {
+    to_json(&compute(&args)?)
+}
+
+/// The `analyzeProject` form, over the sources the request already holds.
+pub fn json_with_session(
+    prepared: &PreparedSqlRelations,
+    session: &AnalysisSession,
+) -> Result<String> {
+    to_json(&prepared.report(session)?)
+}

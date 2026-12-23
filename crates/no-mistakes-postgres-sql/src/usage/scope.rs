@@ -5,7 +5,7 @@ mod bindings;
 pub(super) use bindings::Bindings;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(super) struct Scope {
+pub(crate) struct Scope {
     pub(super) bindings: Vec<Bindings>,
     queries: Vec<QueryFrame>,
 }
@@ -27,7 +27,7 @@ fn tail_select(body: &SetExpr) -> Option<usize> {
 }
 
 impl Scope {
-    pub(super) fn enter_query(&mut self, query: &Query) {
+    pub(crate) fn enter_query(&mut self, query: &Query) {
         if let Some(parent) = self.queries.last_mut() {
             let address = std::ptr::from_ref(query).addr();
             parent.visible = parent
@@ -56,7 +56,7 @@ impl Scope {
         });
     }
 
-    pub(super) fn leave_query(&mut self) {
+    pub(crate) fn leave_query(&mut self) {
         let frame = self.queries.pop();
         let bindings = self.bindings.pop();
         if let Some(parent) = self.queries.last_mut() {
@@ -90,7 +90,7 @@ impl Scope {
             .any(|frame| frame.names[..frame.visible].iter().any(|cte| cte == name))
     }
 
-    pub(super) fn is_cte(&self, name: &ObjectName) -> bool {
+    pub(crate) fn is_cte(&self, name: &ObjectName) -> bool {
         matches!(name.0.as_slice(), [part] if part.as_ident().is_some_and(|name| self.has_cte(&ident_key(name))))
     }
 

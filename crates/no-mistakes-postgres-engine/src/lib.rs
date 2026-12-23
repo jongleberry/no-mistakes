@@ -36,6 +36,7 @@ pub mod rule_options;
 pub mod sql_identifier_syntax;
 pub mod sql_shape_policy;
 pub mod statements;
+pub mod template_relations;
 #[cfg(test)]
 pub(crate) mod test_support;
 pub mod types;

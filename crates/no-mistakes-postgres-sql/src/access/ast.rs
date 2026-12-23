@@ -3,7 +3,7 @@ use super::{direct_write_kind, is_placeholder, SqlAccess};
 use crate::source::{explain_execution, PostgresSqlExecution};
 use sqlparser::ast::{CopySource, CopyTarget, Query, SetExpr, Statement};
 
-pub(super) fn statement(statement: &Statement) -> SqlAccess {
+pub(crate) fn statement(statement: &Statement) -> SqlAccess {
     if direct_write_kind(statement).is_some() {
         return SqlAccess::Write;
     }

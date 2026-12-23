@@ -70,9 +70,10 @@ pub(crate) fn apply_append_to(
                     super::super::scope::mark_binding_dynamic_keep_known_statement(binding);
                 }
             }
-            return;
+            break;
         }
     }
+    visitor.note_composed_builder(name);
 }
 
 /// Appends an imported builder helper's text to `name`, as `name.append(text)`
@@ -100,9 +101,10 @@ pub(crate) fn apply_hole_append(visitor: &mut ScopeVisitor<'_>, name: &str, hole
                 }
                 _ => super::super::scope::mark_binding_dynamic_keep_known_statement(binding),
             }
-            return;
+            break;
         }
     }
+    visitor.note_composed_builder(name);
 }
 
 fn first_static_arg(call: &CallExpression<'_>, visitor: &ScopeVisitor<'_>) -> Option<String> {

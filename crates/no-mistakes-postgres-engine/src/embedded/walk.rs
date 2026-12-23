@@ -4,6 +4,7 @@ pub mod call_fragments;
 mod caller_transactions;
 mod calls;
 mod closed_values;
+pub mod composed_builders;
 mod const_literals;
 mod domain_guards;
 mod executor_arguments;

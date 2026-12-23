@@ -138,6 +138,7 @@ pub(crate) fn collect_calls<'a>(
         plain: Default::default(),
         call_fragment_state: Default::default(),
         frozen_aliases: Vec::new(),
+        composed_builders: Vec::new(),
         site_groups: Default::default(),
     };
     visitor.visit_program(program);
@@ -185,6 +186,7 @@ pub(crate) fn collect_calls<'a>(
         fragment_sites: visitor.fragment_sites,
         call_fragments: visitor.call_fragment_state.call_fragments,
         runtime_loop_appends: visitor.call_fragment_state.runtime_loop_appends,
+        composed_builders: visitor.composed_builders,
         param_append_fragments: visitor.call_fragment_state.param_appends,
         pending_calls: visitor.pending_calls,
         diagnostic_member_queries: visitor.diagnostic_member_queries,

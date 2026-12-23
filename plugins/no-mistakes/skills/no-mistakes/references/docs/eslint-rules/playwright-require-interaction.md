@@ -72,6 +72,10 @@ test("opens the status page", async ({ page }) => {
 
 The lint also supports `no-mistakes-disable-line` and `no-mistakes-disable-file`.
 
+The callback of an awaited `expect(async () => { … }).toPass()` is read like the test body:
+an action inside it counts. A callback passed by name, or one that calls a helper, is not
+judged.
+
 ## Related rules
 
 Use [`playwright-test-flow`](../../rules/playwright-test-flow.md) for shared fixture

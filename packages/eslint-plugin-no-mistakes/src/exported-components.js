@@ -1,6 +1,10 @@
 "use strict";
 
-const { functionFromExpression, nonEmptyStrings } = require("./component-functions");
+const {
+  functionFromExpression,
+  nonEmptyStrings,
+  wrappedComponentName,
+} = require("./component-functions");
 const { collectTopLevelDefinition } = require("./exported-component-definitions");
 const { unwrapExpression } = require("./rules/async-ast");
 
@@ -159,8 +163,9 @@ function collectDefaultExport(statement, definitions, defaultExports, components
     return;
   }
   const declaration = unwrapExpression(statement.declaration);
-  if (declaration.type === "Identifier") {
-    defaultExports.add(declaration.name);
+  const name = wrappedComponentName(declaration, opts);
+  if (name) {
+    defaultExports.add(name);
     return;
   }
   if (declaration.type === "FunctionDeclaration") {

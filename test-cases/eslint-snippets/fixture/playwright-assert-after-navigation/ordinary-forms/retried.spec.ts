@@ -1,0 +1,67 @@
+import { expect, test } from "@playwright/test";
+import { checkOrders } from "./orders";
+
+test("retries a block of assertions", async ({ page }) => {
+  await page.goto("/orders");
+  await expect(async () => {
+    await page.getByRole("button", { name: "Refresh" }).click();
+    await expect(page.getByRole("row")).toHaveCount(3);
+  }).toPass();
+});
+
+test("retries one assertion", async ({ page }) => {
+  await page.goto("/orders");
+  await expect(() => expect(page.getByRole("row")).toHaveCount(3)).toPass({ timeout: 5000 });
+});
+
+test("retries an awaited assertion", async ({ page }) => {
+  await page.goto("/orders");
+  await expect(async () => await expect(page).toHaveURL("/orders")).toPass();
+});
+
+test("retries the navigation too", async ({ page }) => {
+  await expect(async () => {
+    await page.goto("/orders");
+    await expect(page.getByRole("row")).toHaveCount(3);
+  }).toPass();
+});
+
+test("retries a helper", async ({ page }) => {
+  await page.goto("/orders");
+  await expect(checkOrders).toPass();
+});
+
+test("retries a block that calls a helper", async ({ page }) => {
+  await page.goto("/orders");
+  await expect(async () => {
+    await checkOrders(page);
+  }).toPass();
+});
+
+test("retries only an action", async ({ page }) => {
+  await page.goto("/orders"); // report
+  await expect(async () => {
+    await page.getByRole("button", { name: "Refresh" }).click();
+  }).toPass();
+});
+
+test("retries a navigation without an assertion", async ({ page }) => {
+  await expect(async () => {
+    await page.goto("/orders"); // report
+  }).toPass();
+});
+
+test("does not await the retried block", async ({ page }) => {
+  await page.goto("/orders"); // report
+  expect(async () => {
+    await expect(page.getByRole("row")).toHaveCount(3);
+  }).toPass();
+});
+
+test("navigates again after the retried block", async ({ page }) => {
+  await page.goto("/orders");
+  await expect(async () => {
+    await expect(page.getByRole("row")).toHaveCount(3);
+  }).toPass();
+  await page.goto("/orders/1"); // report
+});

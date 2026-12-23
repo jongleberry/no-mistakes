@@ -1,0 +1,6 @@
+{
+  "jsPlugins": [{ "name": "no-mistakes", "specifier": "../../../../../packages/eslint-plugin-no-mistakes/src/index.js" }],
+  "rules": {
+    "no-mistakes/no-eager-promise-fanout": ["error", { "functions": ["direct", "stored", "settled", "spread", "ids", "inTurn", "count", "handedOver", "laterCallback", "replaced"] }]
+  }
+}

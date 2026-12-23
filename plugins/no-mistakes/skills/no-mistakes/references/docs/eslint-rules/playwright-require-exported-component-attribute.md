@@ -41,6 +41,10 @@ configuration to the component surface that needs coverage hooks.
 
 `as`, `satisfies`, and instantiation expressions on an exported component or on `memo` are transparent. A string or expression-free template key, optional chaining, one `const` alias, and `.call` or a literal-array `.apply` are the same static call when this file can see the binding. Every declarator in one `const` or `export const` statement is collected. `export const Later = Early; function Early() { return <button />; }` is still `Early`. `React.memo.apply(React, [() => <button />])` is the wrapped callback. A spread argument list is not. A computed identifier key is not a static name.
 
+`memo(Inner)` and `memo(forwardRef(Inner))` are the component `Inner` when this file
+defines it. The comparison function in `memo(Inner, areEqual)` is not a component. A wrapper
+that is not configured, or a component imported from another file, is not judged.
+
 Another file's re-export is not visible here.
 
 ```tsx

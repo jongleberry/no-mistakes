@@ -1,0 +1,34 @@
+[
+  {
+    "eslint": [
+      {
+        "column": 1,
+        "endColumn": 3,
+        "endLine": 24,
+        "file": "retried.spec.ts",
+        "line": 19,
+        "message": "This test navigates with page.goto but does not perform a user action. Add a click, fill, or other user action, or tag the test to opt out.",
+        "messageId": "missingAction",
+        "ruleId": "no-mistakes/playwright-require-interaction",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "19 report"
+      ],
+      "oxlint": [
+        "19 report"
+      ]
+    },
+    "file": "retried.spec.ts",
+    "reported": {
+      "eslint": [
+        "19 report"
+      ],
+      "oxlint": [
+        "19 report"
+      ]
+    }
+  }
+]

@@ -40,6 +40,12 @@ async function sendEmail(user) {
 
 `new (Promise as typeof Promise)(...)` is a promise constructor. An assertion around `await value` before `return value` handles that binding, so the return is not reported. Another file's re-export is not visible here. `import { handle } from "./barrel.mjs"` stays unreported when that barrel is `export { report as handle } from "@app/errors"` or `export * from "@app/errors"`. A parameter default such as `function run({ report } = errors)` is not judged, because the caller can pass a different object.
 
+These calls return a value and never a promise, so returning them from a `try` is not
+reported: `JSON.parse` and `JSON.stringify`, `Boolean`, `Number` and `String`, the static
+`Response.json`, `Response.redirect` and `Response.error`, and the static `NextResponse`
+methods imported from `next/server`. A local binding named `Response` or `JSON` is not the
+built-in one. Any other returned call is reported, because it may return a promise.
+
 ## Related rules
 
 - [`async-call-disposition`](async-call-disposition.md) for all configured

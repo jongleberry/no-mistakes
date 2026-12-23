@@ -1,0 +1,79 @@
+[
+  {
+    "eslint": [
+      {
+        "column": 10,
+        "endColumn": 34,
+        "endLine": 7,
+        "file": "cards.tsx",
+        "line": 7,
+        "message": "Exported component 'MemoOrderCard' must return JSX containing one of: data-pw.",
+        "messageId": "missing",
+        "ruleId": "no-mistakes/playwright-require-exported-component-attribute",
+        "severity": 2
+      },
+      {
+        "column": 24,
+        "endColumn": 47,
+        "endLine": 11,
+        "file": "cards.tsx",
+        "line": 11,
+        "message": "Exported component 'MemoUserCard' must return JSX containing one of: data-pw.",
+        "messageId": "missing",
+        "ruleId": "no-mistakes/playwright-require-exported-component-attribute",
+        "severity": 2
+      },
+      {
+        "column": 10,
+        "endColumn": 29,
+        "endLine": 15,
+        "file": "cards.tsx",
+        "line": 15,
+        "message": "Exported component 'MemoInputCard' must return JSX containing one of: data-pw.",
+        "messageId": "missing",
+        "ruleId": "no-mistakes/playwright-require-exported-component-attribute",
+        "severity": 2
+      },
+      {
+        "column": 10,
+        "endColumn": 37,
+        "endLine": 31,
+        "file": "cards.tsx",
+        "line": 31,
+        "message": "Exported component 'Observed' must return JSX containing one of: data-pw.",
+        "messageId": "missing",
+        "ruleId": "no-mistakes/playwright-require-exported-component-attribute",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "7 report",
+        "11 report",
+        "15 report",
+        "31 report"
+      ],
+      "oxlint": [
+        "7 report",
+        "11 report",
+        "15 report",
+        "31 report"
+      ]
+    },
+    "file": "cards.tsx",
+    "reported": {
+      "eslint": [
+        "7 report",
+        "11 report",
+        "15 report",
+        "31 report"
+      ],
+      "oxlint": [
+        "7 report",
+        "11 report",
+        "15 report",
+        "31 report"
+      ]
+    }
+  }
+]

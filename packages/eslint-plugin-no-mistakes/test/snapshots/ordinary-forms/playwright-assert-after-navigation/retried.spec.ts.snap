@@ -1,0 +1,79 @@
+[
+  {
+    "eslint": [
+      {
+        "column": 9,
+        "endColumn": 29,
+        "endLine": 42,
+        "file": "retried.spec.ts",
+        "line": 42,
+        "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+        "messageId": "missingAssertion",
+        "ruleId": "no-mistakes/playwright-assert-after-navigation",
+        "severity": 2
+      },
+      {
+        "column": 11,
+        "endColumn": 31,
+        "endLine": 50,
+        "file": "retried.spec.ts",
+        "line": 50,
+        "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+        "messageId": "missingAssertion",
+        "ruleId": "no-mistakes/playwright-assert-after-navigation",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 29,
+        "endLine": 55,
+        "file": "retried.spec.ts",
+        "line": 55,
+        "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+        "messageId": "missingAssertion",
+        "ruleId": "no-mistakes/playwright-assert-after-navigation",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 31,
+        "endLine": 66,
+        "file": "retried.spec.ts",
+        "line": 66,
+        "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+        "messageId": "missingAssertion",
+        "ruleId": "no-mistakes/playwright-assert-after-navigation",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "42 report",
+        "50 report",
+        "55 report",
+        "66 report"
+      ],
+      "oxlint": [
+        "42 report",
+        "50 report",
+        "55 report",
+        "66 report"
+      ]
+    },
+    "file": "retried.spec.ts",
+    "reported": {
+      "eslint": [
+        "42 report",
+        "50 report",
+        "55 report",
+        "66 report"
+      ],
+      "oxlint": [
+        "42 report",
+        "50 report",
+        "55 report",
+        "66 report"
+      ]
+    }
+  }
+]

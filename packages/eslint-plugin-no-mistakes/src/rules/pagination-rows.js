@@ -16,6 +16,8 @@ function fetchedListCall(rows, context, bounds) {
   const direct = directListCall(rows, context);
   if (direct) return { call: direct, trimmed: false, size: null };
   const target = unwrapExpression(rows);
+  const destructured = destructuredListCall(target, context, bounds);
+  if (destructured) return { call: destructured, trimmed: false, size: null };
   if (
     bounds.rows.size === 0 ||
     target?.type !== "MemberExpression" ||
@@ -96,8 +98,22 @@ function sliceTrim(call) {
   return { size: to };
 }
 
+// `const { rows } = await fetch()` reads the same row property as `result.rows`.
+function destructuredListCall(rows, context, bounds) {
+  const variable = rows?.type === "Identifier" ? resolveVariable(rows, context) : null;
+  const def = variable?.defs.length === 1 ? variable.defs[0] : null;
+  if (def?.parent?.kind !== "const" || def.node.id.type !== "ObjectPattern") return null;
+  const property = def.node.id.properties.find((item) => item.value === def.name);
+  if (!property || property.computed || !bounds.rows.has(property.key.name)) return null;
+  return listCall(def.node.init) ?? directListCall(def.node.init, context);
+}
+
 function directListCall(rows, context) {
-  const init = unwrapExpression(stableConstInitializer(unwrapExpression(rows), context, new Set()));
+  return listCall(stableConstInitializer(unwrapExpression(rows), context, new Set()));
+}
+
+function listCall(node) {
+  const init = unwrapExpression(node);
   const call = init?.type === "AwaitExpression" ? unwrapExpression(init.argument) : init;
   if (
     call?.type !== "CallExpression" ||

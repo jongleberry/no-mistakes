@@ -1,7 +1,6 @@
 "use strict";
 
-const { functionFromExpression } = require("./component-functions");
-const { unwrapExpression } = require("./rules/async-ast");
+const { functionFromExpression, wrappedComponentName } = require("./component-functions");
 
 function collectTopLevelDefinition(statement, definitions, opts, aliases, exported) {
   if (statement.type === "FunctionDeclaration" && statement.id) {
@@ -15,19 +14,15 @@ function collectTopLevelDefinition(statement, definitions, opts, aliases, export
     if (declaration.id.type !== "Identifier") {
       continue;
     }
-    const fn = functionFromExpression(declaration.init, opts);
-    if (fn) {
-      definitions.set(declaration.id.name, { name: declaration.id.name, fn });
+    // In `memo(Inner, areEqual)` the component is the name, not the comparison function.
+    const target = wrappedComponentName(declaration.init, opts);
+    if (target) {
+      if (declaration.parent?.kind === "const")
+        aliases.push({ name: declaration.id.name, target, exported });
       continue;
     }
-    const init = unwrapExpression(declaration.init);
-    if (init?.type === "Identifier" && declaration.parent?.kind === "const") {
-      aliases.push({
-        name: declaration.id.name,
-        target: init.name,
-        exported,
-      });
-    }
+    const fn = functionFromExpression(declaration.init, opts);
+    if (fn) definitions.set(declaration.id.name, { name: declaration.id.name, fn });
   }
 }
 

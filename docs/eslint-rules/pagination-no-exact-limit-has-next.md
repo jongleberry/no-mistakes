@@ -43,6 +43,10 @@ async function page(limit) {
 }
 ```
 
+With `rowProperties: ["rows"]`, `const { rows } = await findRows({ limit })` and
+`const { rows: users } = …` are the same fetched list as `result.rows`. A nested pattern, a
+default value, and a computed key are not judged.
+
 ## Related rules
 
 - [no-consecutive-unbatched-reads](no-consecutive-unbatched-reads.md)

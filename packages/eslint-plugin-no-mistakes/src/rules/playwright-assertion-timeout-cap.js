@@ -11,14 +11,17 @@ const {
   reportUnanalyzable,
   resolveModuleBinding,
 } = require("./module-binding");
+const { staticNumber } = require("./playwright-static-number");
 const { invokedCall, memberName, patternKey, variableFor } = require("./playwright-static-call");
 
 const DEFAULT_MAX_TIMEOUT_MS = 10000;
 const TIMEOUT_MATCHERS = new Set([
   ...LOCATOR_MATCHERS,
+  "configure",
   "poll",
   "toBeOK",
   "toHaveScreenshot",
+  "toPass",
   "toHaveTitle",
   "toHaveURL",
   "toMatchAriaSnapshot",
@@ -104,11 +107,6 @@ function namespaceExpect(node, context) {
   return fact?.status === "namespace" && fact.source === "@playwright/test";
 }
 
-function numericLiteral(node) {
-  const target = unwrapExpression(node);
-  return target?.type === "Literal" && typeof target.value === "number" ? target.value : null;
-}
-
 function propertyName(node) {
   if (typeof node.name === "string" && node.type !== "Literal") return node.name;
   return patternKey({ type: "Property", computed: true, key: node });
@@ -166,7 +164,7 @@ module.exports = Object.assign(
           return;
         }
         if (!root || !timeout) return;
-        if (numericLiteral(timeout.value) > max) {
+        if (staticNumber(timeout.value, context) > max) {
           context.report({ node, messageId: "timeout", data: { max } });
         }
       }

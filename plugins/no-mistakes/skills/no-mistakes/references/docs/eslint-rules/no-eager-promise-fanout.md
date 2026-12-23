@@ -4,6 +4,10 @@
 
 An eager iterator starts work before the aggregate waits. Even a small batch can overlap access to a resource that requires serial use.
 
+Storing the batch first changes nothing: `const tasks = pieces.map(dip)` followed by
+`Promise.all(tasks)` or `Promise.all([first, ...tasks])` in the same function is reported.
+A `let`, or a batch handed to another function, is not followed.
+
 ## Disallowed
 
 ```ts

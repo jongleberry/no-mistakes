@@ -1,0 +1,154 @@
+[
+  {
+    "eslint": [
+      {
+        "column": 20,
+        "endColumn": 57,
+        "endLine": 11,
+        "file": "orders.spec.ts",
+        "line": 11,
+        "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead.",
+        "messageId": "timeout",
+        "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 55,
+        "endLine": 17,
+        "file": "orders.spec.ts",
+        "line": 17,
+        "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead.",
+        "messageId": "timeout",
+        "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 58,
+        "endLine": 18,
+        "file": "orders.spec.ts",
+        "line": 18,
+        "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead.",
+        "messageId": "timeout",
+        "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 60,
+        "endLine": 19,
+        "file": "orders.spec.ts",
+        "line": 19,
+        "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead.",
+        "messageId": "timeout",
+        "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 66,
+        "endLine": 20,
+        "file": "orders.spec.ts",
+        "line": 20,
+        "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead.",
+        "messageId": "timeout",
+        "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 64,
+        "endLine": 21,
+        "file": "orders.spec.ts",
+        "line": 21,
+        "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead.",
+        "messageId": "timeout",
+        "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 59,
+        "endLine": 22,
+        "file": "orders.spec.ts",
+        "line": 22,
+        "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead.",
+        "messageId": "timeout",
+        "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 59,
+        "endLine": 23,
+        "file": "orders.spec.ts",
+        "line": 23,
+        "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead.",
+        "messageId": "timeout",
+        "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 91,
+        "endLine": 24,
+        "file": "orders.spec.ts",
+        "line": 24,
+        "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead.",
+        "messageId": "timeout",
+        "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "11 report",
+        "17 report",
+        "18 report",
+        "19 report",
+        "20 report",
+        "21 report",
+        "22 report",
+        "23 report",
+        "24 report"
+      ],
+      "oxlint": [
+        "11 report",
+        "17 report",
+        "18 report",
+        "19 report",
+        "20 report",
+        "21 report",
+        "22 report",
+        "23 report",
+        "24 report"
+      ]
+    },
+    "file": "orders.spec.ts",
+    "reported": {
+      "eslint": [
+        "11 report",
+        "17 report",
+        "18 report",
+        "19 report",
+        "20 report",
+        "21 report",
+        "22 report",
+        "23 report",
+        "24 report"
+      ],
+      "oxlint": [
+        "11 report",
+        "17 report",
+        "18 report",
+        "19 report",
+        "20 report",
+        "21 report",
+        "22 report",
+        "23 report",
+        "24 report"
+      ]
+    }
+  }
+]

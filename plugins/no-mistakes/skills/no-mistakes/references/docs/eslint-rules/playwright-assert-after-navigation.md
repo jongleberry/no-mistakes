@@ -66,6 +66,10 @@ test("records the initial page for manual inspection", async ({ page }) => {
 
 The lint also supports `no-mistakes-disable-line` and `no-mistakes-disable-file`.
 
+An awaited `expect(async () => { … }).toPass()` runs its callback until the assertions
+inside pass, so those assertions confirm the destination. A callback passed by name, or one
+that calls a helper, is not judged.
+
 ## Related rules
 
 Use [`playwright-test-flow`](../../rules/playwright-test-flow.md) for shared fixture

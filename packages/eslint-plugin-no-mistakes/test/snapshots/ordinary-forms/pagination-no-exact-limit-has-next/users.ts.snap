@@ -1,0 +1,79 @@
+[
+  {
+    "eslint": [
+      {
+        "column": 18,
+        "endColumn": 48,
+        "endLine": 5,
+        "file": "users.ts",
+        "line": 5,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      },
+      {
+        "column": 19,
+        "endColumn": 49,
+        "endLine": 10,
+        "file": "users.ts",
+        "line": 10,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      },
+      {
+        "column": 18,
+        "endColumn": 48,
+        "endLine": 16,
+        "file": "users.ts",
+        "line": 16,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      },
+      {
+        "column": 31,
+        "endColumn": 68,
+        "endLine": 21,
+        "file": "users.ts",
+        "line": 21,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "5 report",
+        "10 report",
+        "16 report",
+        "21 report"
+      ],
+      "oxlint": [
+        "5 report",
+        "10 report",
+        "16 report",
+        "21 report"
+      ]
+    },
+    "file": "users.ts",
+    "reported": {
+      "eslint": [
+        "5 report",
+        "10 report",
+        "16 report",
+        "21 report"
+      ],
+      "oxlint": [
+        "5 report",
+        "10 report",
+        "16 report",
+        "21 report"
+      ]
+    }
+  }
+]

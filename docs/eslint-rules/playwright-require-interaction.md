@@ -49,6 +49,10 @@ such as `false && test.beforeEach(setup)`, does not exempt the test.
 The rule skips tests in suites registered only behind a literal false condition,
 such as `if (false) { test.describe("orders", registerOrders); }`.
 
+The callback of an awaited `expect(async () => { … }).toPass()` is read like the test body:
+an action inside it counts. A callback passed by name, or one that calls a helper, is not
+judged.
+
 ## Related rules
 
 Use [`playwright-test-flow`](../rules/playwright-test-flow.md) for shared fixture

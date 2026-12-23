@@ -47,6 +47,10 @@ The lint analyzes inline callbacks containing direct call statements from a
 named `test` import in a selected module. It skips callbacks with declarations,
 helper calls, branches, or computed keys.
 
+An awaited `expect(async () => { … }).toPass()` runs its callback until the assertions
+inside pass, so those assertions confirm the destination. A callback passed by name, or one
+that calls a helper, is not judged.
+
 ## Related rules
 
 Use [`playwright-test-flow`](../rules/playwright-test-flow.md) for shared fixture

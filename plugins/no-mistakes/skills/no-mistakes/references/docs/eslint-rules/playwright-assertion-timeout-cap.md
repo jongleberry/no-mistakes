@@ -111,6 +111,11 @@ await expect(report).toBeVisible({ timeout: 20_000 });
 `no-mistakes-disable-file` also suppress this rule when the comment names it.
 Directive-looking string literals do not.
 
+The cap covers `toPass` and `expect.configure` too. It reads a number, a sum, difference,
+product or quotient of numbers, and a `const` of the same file that holds one, so
+`{ timeout: 60 * SECOND }` is checked. It does not judge a timeout imported from another
+file, a `let`, or a value known only when the test runs.
+
 ## Related rules
 
 This rule owns assertion-specific timeout caps.

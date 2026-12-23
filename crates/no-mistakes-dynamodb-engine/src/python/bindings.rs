@@ -14,6 +14,8 @@ pub(crate) type Scope = BTreeMap<String, Binding>;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Binding {
     Local,
+    /// Bound to `None` and nothing else.
+    NoneValue,
     Boto3Module,
     Boto3SessionModule,
     Boto3DynamoDbModule,
@@ -92,6 +94,7 @@ pub(crate) fn apply_import_from(import: &StmtImportFrom, scope: &mut Scope) {
 
 pub(crate) fn resolve_expr(expr: &Expr, scope: &Scope) -> Option<Binding> {
     match expr {
+        Expr::NoneLiteral(_) => Some(Binding::NoneValue),
         Expr::Named(n) => resolve_expr(&n.value, scope),
         Expr::Name(name) => scope.get(name.id.as_str()).cloned(),
         Expr::Attribute(attr) => resolve_attribute(&attr.value, attr.attr.as_str(), scope),

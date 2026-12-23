@@ -137,6 +137,11 @@ opt-in rule on services and workers that use `@aws-sdk/client-dynamodb`,
 - Missing configured `tenantKey` or `ttl` attributes on statically resolved items/keys.
 - Optional advisories (or errors under `warnings: report`) for per-row reads in loops, post-read `.filter()` / `FilterExpression` without a sort-key narrowing condition, immediate retries without backoff, and constant hot partition keys.
 
+A filter runs after DynamoDB reads the items, so it does not reduce what a
+read costs. The post-read advisory therefore covers a `FilterExpression` built
+elsewhere, such as a variable, a parameter or a function result, including one
+that may be absent. Only a value that is provably absent is ignored.
+
 On TypeScript reads, inspecting or logging a continuation key still leaves
 the items unpaginated. A returned continuation key or a cursor carried into
 the next request provides evidence that the result can be continued.

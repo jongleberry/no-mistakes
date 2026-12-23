@@ -174,6 +174,7 @@ rules:
 - Cap paginator loops (`for` with explicit `maxPages` / `.take(n)`), or set an explicit `Limit: 1` for single-item lookups, or inspect and propagate `LastEvaluatedKey`.
 - Retry only `UnprocessedKeys`/`UnprocessedItems` inside a bounded retry loop with exponential backoff/jitter (`sleep`, `setTimeout`, `backoff`).
 - Chunk static batch requests to fit within `BatchGetItem` (`<= 100`), `BatchWriteItem` (`<= 25`), and `Transact*` (`<= 100`) limits, and deduplicate `(TableName, Key)` targets within a single transaction.
+- For `post-read-filtering` in Python and TypeScript, narrow the query with a sort-key condition, or put the filtered value in a key or index. Any `FilterExpression` counts, including a variable, parameter or call that may be absent. Only `None`, `undefined`, `null`, or a name bound to nothing else counts as no filter.
 
 ## Effort
 

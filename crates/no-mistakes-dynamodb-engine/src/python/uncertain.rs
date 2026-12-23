@@ -61,7 +61,7 @@ impl ScopeBinding for Binding {
     fn to_uncertain(&self) -> Self {
         let mut u = DynamoUncertain::default();
         match self {
-            Self::Local => {}
+            Self::Local | Self::NoneValue => {}
             Self::Boto3Module => u.boto3_module = true,
             Self::Boto3SessionModule => u.session_module = true,
             Self::Boto3DynamoDbModule => u.dynamodb_module = true,
@@ -93,7 +93,12 @@ impl ScopeBinding for Binding {
         if self == other {
             return Some(self.clone());
         }
-        matches!((self, other), (Self::IntVar(_), Self::IntVar(_))).then_some(Self::IntVar(None))
+        match (self, other) {
+            (Self::IntVar(_), Self::IntVar(_)) => Some(Self::IntVar(None)),
+            // A path with another local value leaves a local, not `None`.
+            (Self::Local, Self::NoneValue) | (Self::NoneValue, Self::Local) => Some(Self::Local),
+            _ => None,
+        }
     }
 
     fn combine_uncertain(self, other: Self) -> Self {

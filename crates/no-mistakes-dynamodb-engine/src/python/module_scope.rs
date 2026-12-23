@@ -1,7 +1,7 @@
 use super::bindings::{self, Binding, Scope};
 use super::blocks::assign_binding;
 use super::operations::LoopState;
-use super::{paginator, scope_flow, Walker};
+use super::{assigns, paginator, scope_flow, Walker};
 use ruff_python_ast::{Expr, Stmt, StmtClassDef, StmtFunctionDef};
 use ruff_text_size::Ranged;
 
@@ -56,7 +56,8 @@ impl Walker<'_> {
                 let bound = self.resolve_assigned(&node.value, scope);
                 for target in &node.targets {
                     self.eval_target(target, scope, false);
-                    assign_binding(target, bound.clone(), scope);
+                    let bound = assigns::unless_rebound(target, bound.clone(), &self.rebound);
+                    assign_binding(target, bound, scope);
                 }
             }
             Stmt::AnnAssign(node) => {
@@ -65,6 +66,7 @@ impl Walker<'_> {
                     .as_ref()
                     .and_then(|val| self.resolve_assigned(val, scope));
                 self.eval_target(&node.target, scope, false);
+                let bound = assigns::unless_rebound(&node.target, bound, &self.rebound);
                 assign_binding(&node.target, bound, scope);
             }
             Stmt::AugAssign(node) => {

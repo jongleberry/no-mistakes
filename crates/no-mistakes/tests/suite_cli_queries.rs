@@ -78,6 +78,8 @@ mod cli_server_bun;
 mod cli_server_lang;
 #[path = "cli_skill.rs"]
 mod cli_skill;
+#[path = "cli_string_literals.rs"]
+mod cli_string_literals;
 #[path = "cli_ts_resolution_followups.rs"]
 mod cli_ts_resolution_followups;
 #[path = "cli_ts_resolution_symbols.rs"]

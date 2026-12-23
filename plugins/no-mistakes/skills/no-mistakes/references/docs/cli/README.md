@@ -124,6 +124,7 @@ after the command name. See [Performance diagnostics](diagnostics.md).
 | [`dependents`](dependents.md) | Files, tests, and modules affected by changed files. |
 | [`symbols`](symbols.md) | Named exports and imports, plus configured language declarations. |
 | [`import-usages`](import-usages.md) | Direct import usage rows for dependency declaration checks. |
+| [`string-literals`](string-literals.md) | Static string values in given files. |
 | [`importers`](importers.md) | Direct importers of one file, plus a dependents count. |
 | [`exports-of`](exports-of.md) | A file's named exports and who imports each. |
 | [`dead-exports`](dead-exports.md) | Whether any file still imports or references the given exports. |

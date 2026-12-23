@@ -6,6 +6,7 @@ export * from "./traversal-types";
 export * from "./analyze-project-types";
 export * from "./flow-types";
 export * from "./import-usage-types";
+export * from "./string-literal-types";
 export * from "./test-types";
 export * from "./swift-command-types";
 export * from "./test-audit-types";

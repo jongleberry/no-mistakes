@@ -22,6 +22,12 @@ fn command_merge_flags(report_type: &str) -> CommandMergeFlags {
                 config: false,
             }
         }
+        // Nothing is resolved, so the query takes no tsconfig.
+        "stringLiterals" => CommandMergeFlags {
+            root: true,
+            tsconfig: false,
+            config: false,
+        },
         "fetches"
         | "dataPw"
         | "ciImpact"

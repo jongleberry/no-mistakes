@@ -1,0 +1,7 @@
+rules:
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    include: ["src/allowed.ts"]
+    options:
+      externalModules: ["@example/metrics"]
+      allowModules: ["@example/metrics"]

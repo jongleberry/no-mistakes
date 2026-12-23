@@ -100,39 +100,10 @@ impl SummaryIndex<'_> {
                     self.track_allow_usage,
                 );
             }
-            if let Some((target, joined)) =
+            if let Some(run) =
                 super::local_sites::callback_run(self.pools, key.file, site, waits_for_site)
             {
-                let cutoff = self
-                    .project
-                    .file(target.file)
-                    .first_suspension
-                    .get(&target.callable_id)
-                    .map(|&(direct, guaranteed)| if synchronous { guaranteed } else { direct });
-                let (effects, cycle) = if !joined && (synchronous || cutoff.is_some()) {
-                    if !active.insert(target) {
-                        hit_cycle = true;
-                        continue;
-                    }
-                    let prefix = self
-                        .calls_by_callable
-                        .get(&target)
-                        .into_iter()
-                        .flatten()
-                        .filter(|call| cutoff.is_none_or(|end| call.offset < end))
-                        .copied()
-                        .collect();
-                    let nested = if synchronous {
-                        Window::Prefix
-                    } else {
-                        Window::BeforeRelease(None)
-                    };
-                    let result = self.summarize_sites(target, prefix, false, nested, active);
-                    active.remove(&target);
-                    result
-                } else {
-                    self.summarize_inner(target, joined, active)
-                };
+                let (effects, cycle) = self.callback_effects(run, synchronous, active);
                 hit_cycle |= cycle;
                 summary.queried_pools.extend(effects.queried_pools);
                 if external {

@@ -4,7 +4,8 @@ use super::model::{
 };
 use super::options::CompiledOptions;
 use super::pools::{ExprResolution, PoolResolver};
-use super::{TARGET_EXTERNAL_CALL, TARGET_HELD_POOL_QUERY};
+use super::{RULE_ID, TARGET_EXTERNAL_CALL, TARGET_HELD_POOL_QUERY};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 
 pub(super) use super::local_sites_guards::guard_suppresses;
 
@@ -50,6 +51,27 @@ fn direct_pool(
     held_pools.contains(&pool_id)
 }
 
+pub(super) fn make_finding(
+    file_path: &str,
+    site: &CallSite,
+    target: &str,
+    body: &str,
+    custom_message: Option<&str>,
+) -> RuleFinding {
+    let message =
+        custom_message.map_or_else(|| body.to_owned(), |prefix| format!("{prefix}: {body}"));
+    RuleFinding {
+        rule: RULE_ID.to_owned(),
+        file: file_path.to_owned(),
+        line: site.line as usize,
+        message,
+        import: Some(site.source_callee.clone()),
+        target: Some(target.to_owned()),
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+    }
+}
+
 fn argument<'a>(pools: &PoolResolver<'a>, file: FileId, arg: &'a ArgExpr) -> &'a ArgExpr {
     if let ArgExpr::Local { scope, name } = arg {
         return pools
@@ -67,20 +89,29 @@ pub(super) fn joins_result(file: &FileProjection, site: &CallSite) -> bool {
         .is_some_and(|returns| returns.iter().any(|value| matches!(value, super::model::ReturnExpr::Expr(ArgExpr::Call(offset)) if *offset == site.offset)))
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct CallbackRun<'a> {
+    pub(super) target: CallableKey,
+    /// The callback runs to its end, not only to its first suspension.
+    pub(super) joined: bool,
+    /// The call that starts a mapper. A promise continuation has none.
+    pub(super) mapper: Option<&'a CallSite>,
+}
+
 /// A callback runs either to its first suspension or through a promise join.
-pub(super) fn callback_run(
-    pools: &PoolResolver<'_>,
+pub(super) fn callback_run<'a>(
+    pools: &'a PoolResolver<'_>,
     file: FileId,
-    site: &CallSite,
+    site: &'a CallSite,
     joined: bool,
-) -> Option<(CallableKey, bool)> {
+) -> Option<CallbackRun<'a>> {
     let ArgExpr::Member(receiver, method) = &site.callee_expr else {
         return None;
     };
     let receiver = argument(pools, file, receiver);
-    let (callback, joined) = match (receiver, method.as_str()) {
+    let (callback, joined, mapper) = match (receiver, method.as_str()) {
         (ArgExpr::Local { scope: 0, name }, "from") if name == "Array" => {
-            (site.arguments.get(1), false)
+            (site.arguments.get(1), false, Some(site))
         }
         (ArgExpr::Local { scope: 0, name }, "all" | "allSettled" | "race" | "any")
             if joined && name == "Promise" =>
@@ -88,7 +119,7 @@ pub(super) fn callback_run(
             let ArgExpr::Call(offset) = argument(pools, file, site.arguments.first()?) else {
                 return None;
             };
-            let mapper = pools.calls_by_offset.get(&(file, *offset))?;
+            let mapper = *pools.chains_by_offset.get(&(file, *offset))?;
             let callback = match &mapper.callee_expr {
                 ArgExpr::Member(_, method) if method == "map" => mapper.arguments.first(),
                 ArgExpr::Member(receiver, method)
@@ -99,14 +130,18 @@ pub(super) fn callback_run(
                 }
                 _ => None,
             };
-            (callback, matches!(method.as_str(), "all" | "allSettled"))
+            (
+                callback,
+                matches!(method.as_str(), "all" | "allSettled"),
+                Some(mapper),
+            )
         }
-        (_, "then" | "catch" | "finally") if joined => (site.arguments.first(), true),
+        (_, "then" | "catch" | "finally") if joined => (site.arguments.first(), true, None),
         (
             ArgExpr::Array,
             "map" | "flatMap" | "forEach" | "filter" | "find" | "findIndex" | "findLast"
             | "findLastIndex" | "some" | "every" | "reduce" | "reduceRight" | "sort" | "toSorted",
-        ) => (site.arguments.first(), false),
+        ) => (site.arguments.first(), false, Some(site)),
         _ => return None,
     };
     let target = match argument(pools, file, callback?) {
@@ -142,5 +177,9 @@ pub(super) fn callback_run(
     {
         return None;
     }
-    Some((target, joined))
+    Some(CallbackRun {
+        target,
+        joined,
+        mapper,
+    })
 }

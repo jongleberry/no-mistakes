@@ -137,3 +137,37 @@ fn postgres_held_client_transaction_factories_json_matches_snapshot() {
     assert!(findings.iter().any(|f| f["target"] == "external-call"));
     assert!(findings.iter().any(|f| f["target"] == "held-pool-query"));
 }
+
+#[test]
+fn postgres_held_client_holder_mappers_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "holder-mappers");
+    let cases = [
+        (
+            "holder_mappers",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        ),
+        ("allowed_module", root.clone(), root.join("allow.yml")),
+        ("excluded", root.clone(), root.join("exclude.yml")),
+        ("one_project", root.clone(), root.join("project.yml")),
+    ];
+    let reports = assert_saved_fixture_report(
+        "postgres_held_client_holder_mappers",
+        &cases,
+        &[],
+        &["--include-suppressed"],
+    );
+    let count = |case: &str, file: &str| {
+        let findings = reports[case]["report"]["rules"].as_array().unwrap();
+        findings.iter().filter(|f| f["file"] == file).count()
+    };
+    // One for each holder, and two for the one that runs its mapper twice.
+    assert_eq!(count("holder_mappers", "src/reported.ts"), 17);
+    assert_eq!(count("holder_mappers", "src/transaction.ts"), 1);
+    assert_eq!(count("holder_mappers", "src/quiet.ts"), 0);
+    assert!(count("one_project", "src/reported.ts") > 0);
+    assert_eq!(count("one_project", "src/transaction.ts"), 0);
+    for case in ["allowed_module", "excluded"] {
+        assert_eq!(reports[case]["exitCode"], 0, "{case}: {reports}");
+    }
+}

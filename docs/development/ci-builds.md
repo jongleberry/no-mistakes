@@ -954,7 +954,9 @@ Backtraces and the stacks `nextest-stacks.sh` collects from a hung test lose
 function names; reproduce locally, where the setting is off, to get them.
 [`rust-merge-queue-shards.mts`](../../.github/scripts/rust-merge-queue-shards.mts)
 sets it for the cache-warming and archive builds alike. Coverage builds keep
-their symbols.
+their symbols. The setting is part of every unit's fingerprint, so the cache key
+carries `stripped`; restoring an unstripped cache would reuse nothing and save
+both builds.
 
 ## Library test compile shards
 

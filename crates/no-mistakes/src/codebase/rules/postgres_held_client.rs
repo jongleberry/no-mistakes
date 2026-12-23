@@ -9,6 +9,7 @@ use anyhow::Result;
 use no_mistakes_postgres_rules::held_client::options::{compile_options, Options};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 mod native_sites;
 mod options;
@@ -27,12 +28,13 @@ pub use self::options::{checkout_methods, factory_end_groups};
 pub(crate) use self::options::validate_options;
 pub use no_mistakes_postgres_rules::held_client::RULE_ID;
 
-pub(crate) fn check(
+pub(in crate::codebase::rules) fn check(
     root: &Path,
     config: &NoMistakesConfig,
     graph: &DepGraph,
     facts: &CheckFactMap,
     session: Option<&AnalysisSession>,
+    projection: &OnceLock<project::ProjectedGraph>,
 ) -> Result<AnalysisDiagnostics> {
     let mut diagnostics = AnalysisDiagnostics::default();
     let applications = config.rule_applications(RULE_ID);
@@ -43,7 +45,7 @@ pub(crate) fn check(
     let sources = session
         .and_then(|session| session.existing_sources_for(&root))
         .unwrap_or_else(|| super::source_store_for_files(facts.graph_file_universe()));
-    let projected = project::project_graph(&root, graph, facts);
+    let projected = projection.get_or_init(|| project::project_graph(&root, graph, facts));
     for application in applications {
         let options = application.try_rule_options::<Options>()?;
         let compiled = compile_options(&options)?;

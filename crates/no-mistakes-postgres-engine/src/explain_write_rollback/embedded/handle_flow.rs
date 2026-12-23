@@ -14,12 +14,13 @@ use oxc_ast::ast::Program;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FactoryHandleRollback {
     /// Start of the call that returned the handle.
-    pub factory_offset: u32,
+    pub factory_span: (u32, u32),
     /// Properties of the handle that SQL ran through; each must be its client.
     pub client_properties: Vec<String>,
     /// Status when disposing the handle is not known to roll back.
     pub explicit: RollbackStatus,
-    /// Status when disposing the handle rolls back.
+    /// Status when disposing the handle rolls back. A copy of `explicit` when no
+    /// configured factory has `rollbackOnDispose`.
     pub on_dispose: RollbackStatus,
 }
 
@@ -98,7 +99,7 @@ pub(super) fn attach(
         };
         let handle = &handles.by_binding[&binding];
         result.factory_handle = Some(FactoryHandleRollback {
-            factory_offset: handle.factory_offset,
+            factory_span: handle.factory_span,
             client_properties: handle.client_properties.iter().cloned().collect(),
             explicit,
             on_dispose,

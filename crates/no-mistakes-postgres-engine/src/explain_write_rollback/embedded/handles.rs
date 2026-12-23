@@ -8,8 +8,9 @@ use oxc_semantic::{NodeId, Semantic, SemanticBuilder};
 use std::collections::BTreeSet;
 
 pub(super) struct Handle {
-    /// Start of the call whose awaited result is bound.
-    pub(super) factory_offset: u32,
+    /// Span of the call whose awaited result is bound. A call chained on it
+    /// starts at the same byte, so the start alone does not name it.
+    pub(super) factory_span: (u32, u32),
     /// Some use can commit or hand the handle to code that is not analyzed.
     pub(super) escaped: bool,
     /// Properties of the handle that SQL was run through.
@@ -24,14 +25,14 @@ pub(super) struct Handles {
     pub(super) aliases: FxHashMap<u32, u32>,
 }
 
-fn awaited_call_start(declarator: &VariableDeclarator<'_>) -> Option<u32> {
+fn awaited_call_span(declarator: &VariableDeclarator<'_>) -> Option<(u32, u32)> {
     let Expression::AwaitExpression(wait) = unwrap_ts_wrappers(declarator.init.as_ref()?) else {
         return None;
     };
     let Expression::CallExpression(call) = unwrap_ts_wrappers(&wait.argument) else {
         return None;
     };
-    (!call.optional).then_some(call.span.start)
+    (!call.optional).then_some((call.span.start, call.span.end))
 }
 
 fn exported(semantic: &Semantic<'_>, declarator: NodeId) -> bool {
@@ -56,8 +57,8 @@ pub(super) fn collect(program: &Program<'_>) -> Handles {
         let BindingPattern::BindingIdentifier(binding) = &declarator.id else {
             continue;
         };
-        let (Some(factory_offset), Some(symbol)) =
-            (awaited_call_start(declarator), binding.symbol_id.get())
+        let (Some(factory_span), Some(symbol)) =
+            (awaited_call_span(declarator), binding.symbol_id.get())
         else {
             continue;
         };
@@ -76,7 +77,7 @@ pub(super) fn collect(program: &Program<'_>) -> Handles {
         handles.by_binding.insert(
             binding.span.start,
             Handle {
-                factory_offset,
+                factory_span,
                 escaped: !local,
                 client_properties: uses.client_properties,
             },

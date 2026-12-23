@@ -16,6 +16,7 @@ fn site(offset: u32, callee_expr: ArgExpr, target: CallTarget) -> CallSite {
         caller_id: None,
         line: 1,
         offset,
+        end: 0,
         awaited: true,
         callback_join: false,
         source_callee: "call".to_owned(),

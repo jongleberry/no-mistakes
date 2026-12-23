@@ -23,6 +23,9 @@ mod rate_limit_delay;
 mod relative_imports;
 mod request;
 
+use crate::codebase::rules::postgres_held_client::project::ProjectedGraph;
+use std::sync::OnceLock;
+
 pub(super) use request::GraphRuleRequest;
 
 pub(super) fn graph_rule_findings_with_session(
@@ -38,6 +41,8 @@ pub(super) fn graph_rule_findings_with_session(
     let mut output = no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics::default();
     let mut correspondence_baselines = Baselines::default();
     let mut audit_baselines = true;
+    // Built by the first rule that needs it, then lent to the others.
+    let projection = OnceLock::new();
     if session.is_some_and(|session| session.partial_checks_enabled()) {
         let production = "production-exports-only-used-by-tests";
         if rule_enabled(request.config, production)
@@ -54,6 +59,7 @@ pub(super) fn graph_rule_findings_with_session(
                 session,
                 &mut correspondence_baselines,
                 &mut output,
+                &projection,
             )?;
         }
         for consumer in super::outcomes::GRAPH_CONSUMERS {
@@ -88,7 +94,13 @@ pub(super) fn graph_rule_findings_with_session(
                     config: &config,
                     ..request
                 };
-                collect_application(&scoped, session, &mut correspondence_baselines, &mut output)?;
+                collect_application(
+                    &scoped,
+                    session,
+                    &mut correspondence_baselines,
+                    &mut output,
+                    &projection,
+                )?;
             }
         }
     } else {
@@ -97,6 +109,7 @@ pub(super) fn graph_rule_findings_with_session(
             session,
             &mut correspondence_baselines,
             &mut output,
+            &projection,
         )?;
     }
     if audit_baselines {
@@ -112,6 +125,7 @@ fn collect_application(
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
     correspondence_baselines: &mut Baselines,
     output: &mut no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics,
+    projection: &OnceLock<ProjectedGraph>,
 ) -> Result<()> {
     let (findings, advisories) = (&mut output.findings, &mut output.advisories);
     cross_module::collect(request, session, findings, advisories)?;
@@ -131,8 +145,8 @@ fn collect_application(
         &mut output.suppressed,
     )?;
     rate_limit_delay::collect(request, session, findings, advisories)?;
-    postgres_held_client::collect(request, session, findings, advisories)?;
-    postgres_explain_write::collect(request, session, findings, advisories)?;
+    postgres_held_client::collect(request, session, findings, advisories, projection)?;
+    postgres_explain_write::collect(request, session, findings, advisories, projection)?;
     queue_transaction::collect(request, session, findings, advisories)?;
     relative_imports::collect(request, session, findings, advisories)?;
     correspondence::collect(

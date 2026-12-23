@@ -3,7 +3,7 @@ use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
-use super::postgres_held_client::project::project_graph;
+use super::postgres_held_client::project::ProjectedGraph;
 pub(crate) use no_mistakes_postgres_rules::explain_write_rollback::{
     validate_options, CompiledOptions, Options,
 };
@@ -76,10 +76,9 @@ fn diagnostics(
     files: &[PathBuf],
     sources: &SourceStore,
     facts: &CheckFactMap,
-    graph: Option<&DepGraph>,
+    projected: Option<&ProjectedGraph>,
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
-    let projected = graph.map(|graph| project_graph(root, graph, facts));
     let mut diagnostics = AnalysisDiagnostics::default();
     for rule in config.rule_applications(RULE_ID) {
         let policy = resolve_unanalyzable(config, rule)?;
@@ -97,7 +96,7 @@ fn diagnostics(
                 &mut unanalyzable,
             );
         }
-        let factory_at = factories::lookup(projected.as_ref(), &compiled.transaction_factories);
+        let factory_at = factories::lookup(projected, &compiled.transaction_factories);
         for path in selected_embedded_for_rule(root, config, rule, &compiled, files, sources)? {
             let file = relative_slash_path(root, &path);
             let embedded = facts.embedded_sql(&path, &compiled.embedded)?;

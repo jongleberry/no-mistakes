@@ -133,6 +133,8 @@ pub struct CallSite {
     pub caller_id: Option<u32>,
     pub line: u32,
     pub offset: u32,
+    /// End of the call expression, which tells it from a call chained on it.
+    pub end: u32,
     pub awaited: bool,
     pub callback_join: bool,
     pub source_callee: String,

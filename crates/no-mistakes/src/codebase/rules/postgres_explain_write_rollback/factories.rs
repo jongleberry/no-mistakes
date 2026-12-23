@@ -5,8 +5,9 @@ use crate::codebase::rules::analysis_policy::AnalysisDiagnostics;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use std::path::Path;
+use std::sync::OnceLock;
 
-use crate::codebase::rules::postgres_held_client::project::ProjectedGraph;
+use crate::codebase::rules::postgres_held_client::project::{project_graph, ProjectedGraph};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
 use no_mistakes_postgres_rules::held_client::options::CompiledTransactionFactory;
@@ -41,24 +42,27 @@ pub(in crate::codebase::rules) fn diagnostics_with_graph(
     facts: &CheckFactMap,
     sources: &SourceStore,
     graph: &DepGraph,
+    projection: &OnceLock<ProjectedGraph>,
 ) -> Result<AnalysisDiagnostics> {
+    let projected =
+        projection.get_or_init(|| project_graph(&normalize_path(root), graph, facts));
     super::diagnostics(
         root,
         config,
         facts.files(),
         sources,
         facts,
-        Some(graph),
+        Some(projected),
         true,
     )
 }
 
-/// The configured factory opened by the call at an offset of a file. Without the
+/// The configured factory opened by the call spanning a range of a file. Without the
 /// canonical graph no call resolves.
 pub(super) fn lookup<'a>(
     projected: Option<&'a ProjectedGraph>,
     factories: &FxHashMap<(String, String), CompiledTransactionFactory>,
-) -> impl Fn(&Path, u32) -> Option<CompiledTransactionFactory> + 'a {
+) -> impl Fn(&Path, (u32, u32)) -> Option<CompiledTransactionFactory> + 'a {
     let calls = projected
         .filter(|_| !factories.is_empty())
         .map(|projected| {
@@ -67,9 +71,9 @@ pub(super) fn lookup<'a>(
                 FactoryCalls::new(&projected.project, factories),
             )
         });
-    move |path, offset| {
+    move |path, span| {
         let (projected, calls) = calls.as_ref()?;
         let file = projected.file_id(&normalize_path(path))?;
-        calls.resolve(file, offset).cloned()
+        calls.resolve(file, span).cloned()
     }
 }

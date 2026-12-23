@@ -57,7 +57,7 @@ try {
 ```
 
 ```ts
-// benchmarks/probe.ts, with beginTransaction configured as a factory
+// benchmarks/probe.ts, with beginTransaction configured as a factory with rollbackOnDispose: true
 await using transaction = await beginTransaction();
 await transaction("EXPLAIN ANALYZE DELETE FROM sample_jobs");
 await transaction.rollback();

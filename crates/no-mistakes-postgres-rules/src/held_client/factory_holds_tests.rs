@@ -21,6 +21,7 @@ fn call(caller: u32, offset: u32, callee_expr: ArgExpr) -> CallSite {
         caller_id: Some(caller),
         line: 1,
         offset,
+        end: 0,
         awaited: true,
         callback_join: false,
         source_callee: "call".to_owned(),

@@ -69,6 +69,7 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
                 factory.join(".no-mistakes.yml"),
             ),
             ("factory_queries", factory.clone(), factory.join("query.yml")),
+            ("factory_both", factory.clone(), factory.join("both.yml")),
             ("factory_issue", factory.clone(), factory.join("issue.yml")),
             (
                 "factory_issue_unconfigured",
@@ -93,6 +94,15 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     // No factory rolls back on dispose here, so scope exit proves nothing.
     let held = reports["factory_held"]["report"]["rules"].as_array();
     assert!(!held.unwrap().is_empty());
+    // Sharing one call projection with the held-client rule changes nothing.
+    let explain = |name: &str| {
+        let rules = reports[name]["report"]["rules"].as_array().unwrap();
+        let own = rules
+            .iter()
+            .filter(|finding| finding["rule"] == "postgres-explain-write-rollback");
+        own.cloned().collect::<Vec<_>>()
+    };
+    assert_eq!(explain("factory_both"), explain("factory_queries"));
     // A second application without factories still reports its own file.
     let scoped = reports["factory_scoped"]["report"]["rules"]
         .as_array()

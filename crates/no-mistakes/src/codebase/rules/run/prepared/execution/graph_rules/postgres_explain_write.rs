@@ -1,4 +1,4 @@
-use super::{GraphRuleRequest, Result, RuleFinding};
+use super::{GraphRuleRequest, OnceLock, ProjectedGraph, Result, RuleFinding};
 use crate::codebase::rules::postgres_explain_write_rollback::{
     diagnostics_with_graph, graph_plan, RULE_ID,
 };
@@ -9,6 +9,7 @@ pub(super) fn collect(
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
     findings: &mut Vec<RuleFinding>,
     advisories: &mut Vec<RuleFinding>,
+    projection: &OnceLock<ProjectedGraph>,
 ) -> Result<()> {
     if graph_plan(request.config).is_none() {
         return Ok(());
@@ -22,7 +23,14 @@ pub(super) fn collect(
         RULE_ID,
         "analysis.rules.postgres-explain-write-rollback",
         |graph| {
-            diagnostics_with_graph(request.root, request.config, request.shared, sources, graph)
+            diagnostics_with_graph(
+                request.root,
+                request.config,
+                request.shared,
+                sources,
+                graph,
+                projection,
+            )
         },
         findings,
         advisories,

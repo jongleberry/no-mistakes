@@ -66,7 +66,7 @@ pub fn evaluate_embedded(
     file: &str,
     embedded: &EmbeddedSqlFileFacts,
     rollback_helpers: &[RollbackHelperOption],
-    factory_at: &dyn Fn(u32) -> Option<CompiledTransactionFactory>,
+    factory_at: &dyn Fn((u32, u32)) -> Option<CompiledTransactionFactory>,
     findings: &mut Vec<RuleFinding>,
     unanalyzable: &mut Vec<RuleFinding>,
 ) {
@@ -78,7 +78,7 @@ pub fn evaluate_embedded(
             .map(|idx| &embedded.explain_write_rollback[idx]);
         let factory = ctx
             .and_then(|ctx| ctx.factory_handle.as_ref())
-            .and_then(|handle| factory_at(handle.factory_offset));
+            .and_then(|handle| factory_at(handle.factory_span));
         let decision = rollback_decision(file, ctx, rollback_helpers, factory.as_ref());
         let line = call.line.max(1) as usize;
 

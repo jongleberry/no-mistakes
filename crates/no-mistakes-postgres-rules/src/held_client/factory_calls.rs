@@ -28,17 +28,13 @@ impl<'a> FactoryCalls<'a> {
         Self { project, factories }
     }
 
-    /// The factory opened by the call starting at `offset`, when every known
-    /// target of that call is a factory and every matching entry agrees.
-    pub fn resolve(&self, file: FileId, offset: u32) -> Option<&CompiledTransactionFactory> {
+    /// The factory opened by the call spanning `span`, when every known target
+    /// of that call is a factory and every matching entry agrees.
+    pub fn resolve(&self, file: FileId, span: (u32, u32)) -> Option<&CompiledTransactionFactory> {
         let mut found = None;
-        for site in self
-            .project
-            .file(file)
-            .call_sites
-            .iter()
-            .filter(|site| site.offset == offset && !matches!(site.target, CallTarget::Unknown))
-        {
+        for site in self.project.file(file).call_sites.iter().filter(|site| {
+            (site.offset, site.end) == span && !matches!(site.target, CallTarget::Unknown)
+        }) {
             let mut matched = false;
             for factory in self
                 .factories

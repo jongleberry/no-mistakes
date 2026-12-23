@@ -73,6 +73,7 @@ pub(super) fn project_call_sites(
             caller_id: site.caller_id.map(|id| id.0),
             line: site.line,
             offset: site.offset,
+            end: call.end,
             awaited: flow.held_client.awaited_calls.contains(&span),
             callback_join: flow.held_client.callback_joins.contains(&span),
             source_callee: site.source_callee.clone(),

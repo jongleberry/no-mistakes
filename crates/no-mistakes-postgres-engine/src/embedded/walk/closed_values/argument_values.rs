@@ -14,12 +14,12 @@ pub(super) fn of(
     let Expression::Identifier(_) = argument else {
         return None;
     };
-    let arm = |text: &str, choices| Arm {
+    let arm = |text: &str, choices, type_annotation| Arm {
         node: Node::Text(text.to_owned()),
         choices,
         root: None,
         provenance: None,
-        type_annotation: false,
+        type_annotation,
     };
     if let Some(column) = visitor.domain_column(argument) {
         let id = u64::from(column.id) | (1 << 63);
@@ -28,7 +28,7 @@ pub(super) fn of(
                 .values
                 .iter()
                 .enumerate()
-                .map(|(index, text)| arm(text, vec![(id, index as u32)]))
+                .map(|(index, text)| arm(text, vec![(id, index as u32)], column.typed))
                 .collect()
         });
     }
@@ -36,7 +36,7 @@ pub(super) fn of(
     Some(
         values
             .into_iter()
-            .map(|value| arm(&value.sql, value.choices))
+            .map(|value| arm(&value.sql, value.choices, false))
             .collect(),
     )
 }

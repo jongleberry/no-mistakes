@@ -2861,6 +2861,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable-sql"
         },
         {
+          "file": "issue-8568/field-guarded.mts",
+          "line": 11,
+          "message": "issue-8568/field-guarded.mts:11: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(`SELECT id FROM ${target.table} WHERE id = $1`, [1])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8568/field-refused-read.mts",
+          "line": 10,
+          "message": "issue-8568/field-refused-read.mts:10: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(`SELECT id FROM ${target.schema} WHERE id = $1`, [1])",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8568/field-unresolved-read.mts",
+          "line": 10,
+          "message": "issue-8568/field-unresolved-read.mts:10: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(`SELECT id FROM ${target.schema} WHERE id = $1`, [1])",
+          "target": "unanalyzable-sql"
+        },
+        {
           "file": "issue-8568/importer-write.mts",
           "line": 8,
           "message": "issue-8568/importer-write.mts:8: executed SQL is not statically recoverable for statement policy",
@@ -3390,6 +3414,122 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             766,
             801
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8568/field-refused.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            338,
+            395
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8568/field-resolved-read.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            328,
+            386
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8568/field-resolved.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            328,
+            385
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8568/field-unresolved.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            316,
+            373
           ],
           "status": "proven-clear",
           "subcheck": "statement:ALTER SYSTEM"
@@ -4639,6 +4779,102 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             262,
             314
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "file": "issue-8568/field-guarded.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 WHERE id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            364,
+            421
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "file": "issue-8568/field-refused-read.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 WHERE id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            338,
+            396
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "file": "issue-8568/field-unresolved-read.mts",
+          "knownPrefix": "SELECT id FROM sql_placeholder_1 WHERE id = $1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            316,
+            374
           ],
           "status": "abstain",
           "subcheck": "statement:ALTER SYSTEM"

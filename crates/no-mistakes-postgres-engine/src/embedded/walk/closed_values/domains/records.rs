@@ -35,20 +35,33 @@ impl Record {
         }
     }
 
-    pub(super) fn row(&self, imports: &ImportedLiterals) -> Option<BTreeMap<String, String>> {
+    /// The fields of this row that are known. A literal always is; one that
+    /// waits on an import that does not resolve is left out.
+    pub(super) fn row(&self, imports: &ImportedLiterals) -> BTreeMap<String, String> {
         let record = |name: &str| imports.finds.get(name)?.first();
         match self {
-            Self::Whole(name) => record(name).cloned(),
+            Self::Whole(name) => record(name).cloned().unwrap_or_default(),
             Self::Fields(fields) => fields
                 .iter()
-                .map(|(key, field)| {
+                .filter_map(|(key, field)| {
                     let value = match field {
-                        Field::Text(text) => text.clone(),
-                        Field::Of(name, field) => record(name)?.get(field)?.clone(),
+                        Field::Text(text) => text,
+                        Field::Of(name, field) => record(name)?.get(field)?,
                     };
-                    Some((key.clone(), value))
+                    Some((key.clone(), value.clone()))
                 })
                 .collect(),
+        }
+    }
+
+    /// `true` when this row may hold `key` but its value is not known.
+    pub(super) fn hides(&self, key: &str, imports: &ImportedLiterals) -> bool {
+        let row = self.row(imports);
+        match self {
+            Self::Whole(name) => !imports.finds.contains_key(name),
+            Self::Fields(fields) => {
+                !row.contains_key(key) && fields.iter().any(|(declared, _)| declared == key)
+            }
         }
     }
 }

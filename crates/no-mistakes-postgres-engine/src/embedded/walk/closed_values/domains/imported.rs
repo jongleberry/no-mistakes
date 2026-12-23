@@ -20,7 +20,8 @@ pub enum ImportKind {
     Query,
     /// A list filtered at runtime, whose members another module could change.
     Filter,
-    /// A list queried through a guarded `.find`, whose members another module could change.
+    /// A list read through a guarded `.find` or `tuple[position]`, whose members
+    /// another module could change.
     Find,
     /// An exported `const` string interpolated into a derived const-array template.
     Const,

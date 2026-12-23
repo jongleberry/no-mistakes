@@ -49,6 +49,7 @@ fn collect_single(root: &Path, files: Vec<PathBuf>, plan: CheckFactPlan) -> Chec
 }
 
 mod helpers;
+mod records;
 use helpers::{assert_embedded_collections, assert_embedded_collections_opt, counts};
 
 fn findings(

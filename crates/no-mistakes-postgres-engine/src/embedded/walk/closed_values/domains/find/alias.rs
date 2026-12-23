@@ -26,10 +26,11 @@ pub(super) fn key_name<'a>(call: &'a CallExpression<'_>) -> Option<&'a str> {
 }
 
 impl ScopeVisitor<'_> {
-    /// Past the guard the key equals this field of the found row, member by
-    /// member. A declared union keeps only the row values it admits; reads the
-    /// guard does not dominate continue to use the declared domain underneath.
-    /// The guard only covers what follows it in the block it sits in.
+    /// Where the guard proves the row, the key equals this field of the found
+    /// row, member by member. A declared union keeps only the row values it
+    /// admits; reads the guard does not dominate continue to use the declared
+    /// domain underneath. `range` is what the guard covers: what follows an
+    /// early exit in its block, or the body of `if (row)`.
     pub(super) fn bind_key_alias(
         &mut self,
         call: &CallExpression<'_>,

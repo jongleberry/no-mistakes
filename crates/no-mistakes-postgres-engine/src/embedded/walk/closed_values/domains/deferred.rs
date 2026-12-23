@@ -37,11 +37,12 @@ impl List {
             if self.records.is_empty() {
                 return find.resolve(imports.finds.get(&self.name)?, &self.guards);
             }
-            let rows: Vec<_> = self
-                .records
-                .iter()
-                .map(|record| record.row(imports))
-                .collect::<Option<_>>()?;
+            // A guard on an unknown value must not drop its row.
+            let hidden = |key: &str| self.records.iter().any(|r| r.hides(key, imports));
+            if self.guards.iter().any(|guard| hidden(&guard.key)) {
+                return None;
+            }
+            let rows: Vec<_> = self.records.iter().map(|r| r.row(imports)).collect();
             return find.resolve(&rows, &self.guards);
         }
         if self.predicates.iter().any(|p| p.reads_field()) {

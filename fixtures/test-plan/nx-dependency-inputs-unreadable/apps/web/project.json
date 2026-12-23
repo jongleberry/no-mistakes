@@ -1,0 +1,109 @@
+{
+  "name": "web",
+  "targets": {
+    "tag": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": "tag:ui"
+        }
+      ]
+    },
+    "name-glob": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": "name:go*"
+        }
+      ]
+    },
+    "directory-glob": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": "directory:libs/g*"
+        }
+      ]
+    },
+    "glob": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": "go*"
+        }
+      ]
+    },
+    "name-exact": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": "name:good"
+        }
+      ]
+    },
+    "directory-exact": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": "directory:libs/good"
+        }
+      ]
+    },
+    "plain-exact": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": "good"
+        }
+      ]
+    },
+    "tag-exclude": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": [
+            "good",
+            "two",
+            "!tag:ui"
+          ]
+        }
+      ]
+    },
+    "name-exclude": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": [
+            "good",
+            "two",
+            "!name:go*"
+          ]
+        }
+      ]
+    },
+    "directory-exclude": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": [
+            "good",
+            "two",
+            "!directory:libs/g*"
+          ]
+        }
+      ]
+    },
+    "glob-exclude": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": [
+            "good",
+            "two",
+            "!go*"
+          ]
+        }
+      ]
+    }
+  }
+}

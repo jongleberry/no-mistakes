@@ -139,7 +139,7 @@ fn nx_task_input_cache_matches_named_inputs_defaults_and_reports_unanalyzable() 
         },
     ]);
     assert!(edge.matches("apps/alpha/assets/banner.txt"));
-    assert!(edge.warnings().len() >= 5, "{:?}", edge.warnings());
+    assert!(edge.warnings().len() >= 4, "{:?}", edge.warnings());
 }
 
 #[test]
@@ -408,4 +408,35 @@ fn only_an_unescaped_wildcard_makes_a_pattern() {
         assert_eq!(is_literal(Tool::Turbo, pattern), turbo, "{pattern}");
         assert_eq!(is_literal(Tool::Nx, pattern), nx, "{pattern}");
     }
+}
+
+#[test]
+fn nx_warnings_are_given_once_per_task_input() {
+    let root = fixture_root("nx-dependency-inputs");
+    let inventory = FileInventory::from_paths(&[
+        root.join("pnpm-workspace.yaml"),
+        root.join("package.json"),
+        root.join("apps/web/package.json"),
+        root.join("libs/ui/package.json"),
+        root.join("libs/core/package.json"),
+        root.join("libs/tokens/project.json"),
+    ]);
+    let sources = SourceStore::new(Arc::new(inventory));
+    let view = TaskInputView::new(&root, &sources);
+    let input = TaskInputRef {
+        turbo: None,
+        nx: Some(NxTaskInputRef {
+            config: None,
+            project: Some("apps/web/project.json".to_string()),
+            target: "caret-env".to_string(),
+            project_root: None,
+        }),
+    };
+    let env = |refs: &[TaskInputRef]| {
+        let compiled = view.compile(refs);
+        let warnings = compiled.warnings().iter();
+        warnings.filter(|w| w.message.contains("(env)")).count()
+    };
+    assert_eq!(env(std::slice::from_ref(&input)), 1);
+    assert_eq!(env(&[input.clone(), input]), 2);
 }

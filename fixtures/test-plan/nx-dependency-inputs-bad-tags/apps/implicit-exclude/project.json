@@ -1,0 +1,15 @@
+{
+  "name": "implicit-exclude",
+  "implicitDependencies": [
+    "good",
+    "two",
+    "!tag:ui"
+  ],
+  "targets": {
+    "caret": {
+      "inputs": [
+        "^default"
+      ]
+    }
+  }
+}

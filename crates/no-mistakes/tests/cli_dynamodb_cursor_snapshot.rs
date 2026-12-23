@@ -23,7 +23,17 @@ fn dynamodb_encoded_cursor_check_json_snapshot() {
     let findings = reports["encoded-cursor"]["report"]["rules"]
         .as_array()
         .unwrap();
-    assert!(findings
+    let kept: Vec<_> = findings
         .iter()
-        .all(|finding| finding["file"] == "dropped.ts"));
+        .filter(|finding| finding["file"] != "dropped.ts")
+        .map(|finding| {
+            (
+                finding["file"].as_str().unwrap(),
+                finding["line"].as_u64().unwrap(),
+                finding["target"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    // `loopCopiedCursor` follows the cursor, but its loop has no page cap.
+    assert_eq!(kept, [("returned.ts", 217, "unbounded-paginator")]);
 }

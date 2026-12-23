@@ -1,4 +1,5 @@
 use anyhow::Result;
+use serde::de::IntoDeserializer;
 use serde::{Deserialize, Deserializer};
 use serde_yaml::Value;
 
@@ -115,31 +116,19 @@ pub(crate) enum AssertionKind {
     AncestorOverrideSubset,
 }
 
-impl AssertionKind {
-    fn from_str(value: &str) -> Option<Self> {
-        match value {
-            "boolean" => Some(Self::Boolean),
-            "record-of-boolean" => Some(Self::RecordOfBoolean),
-            "positive-number" => Some(Self::PositiveNumber),
-            "string-array" => Some(Self::StringArray),
-            "string-prefix" => Some(Self::StringPrefix),
-            "string-glob" => Some(Self::StringGlob),
-            "not-single-file" => Some(Self::NotSingleFile),
-            "equals" => Some(Self::Equals),
-            "equals-file" => Some(Self::EqualsFile),
-            "object-shape" => Some(Self::ObjectShape),
-            "ancestor-override-subset" => Some(Self::AncestorOverrideSubset),
-            _ => None,
-        }
-    }
-}
+/// Every `AssertionKind` spelling, for the error on an assertion without one.
+const ASSERTION_KINDS: &str = "`boolean`, `record-of-boolean`, `positive-number`, \
+    `string-array`, `string-prefix`, `string-glob`, `not-single-file`, `equals`, \
+    `equals-file`, `object-shape`, `ancestor-override-subset`";
 
 fn deserialize_assertion_kind<'de, D>(deserializer: D) -> Result<Option<AssertionKind>, D::Error>
 where
     D: Deserializer<'de>,
 {
     let value = Option::<String>::deserialize(deserializer)?;
-    Ok(value.as_deref().and_then(AssertionKind::from_str))
+    value
+        .map(|name| AssertionKind::deserialize(name.into_deserializer()))
+        .transpose()
 }
 
 fn value_at_key<'a>(value: &'a Value, key: &str) -> Option<&'a Value> {

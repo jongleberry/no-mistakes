@@ -8,11 +8,11 @@ use std::path::{Path, PathBuf};
 /// Answers for one application's source set, remembering the last caller.
 ///
 /// Building a caller's node normalizes its path and allocates, and one caller's
-/// sites are adjacent in the graph, so asking once per site repeats that work
-/// for every policy.
+/// sites are usually adjacent in the graph (sorted by file and offset), so asking
+/// once per site repeats that work for every policy.
 pub(super) struct CallerSources<'s, 'a> {
     sources: &'s FxHashSet<NodeId>,
-    last: Option<(&'a ResolvedCallSite, NodeId, bool)>,
+    last: Option<(&'a ResolvedCallSite, Option<NodeId>)>,
 }
 
 impl<'s, 'a> CallerSources<'s, 'a> {
@@ -32,13 +32,14 @@ impl<'s, 'a> CallerSources<'s, 'a> {
         if !matches!(&self.last, Some((last, ..)) if same_caller(last, site)) {
             self.last = None;
         }
-        let (_, node, reached) = self.last.get_or_insert_with(|| {
-            let selected = selected(site);
-            let node = site_source_node(site);
-            let reached = selected && self.sources.contains(&node);
-            (site, node, reached)
+        let sources = self.sources;
+        let (_, node) = self.last.get_or_insert_with(|| {
+            let node = selected(site)
+                .then(|| site_source_node(site))
+                .filter(|node| sources.contains(node));
+            (site, node)
         });
-        reached.then_some(node)
+        node.as_ref()
     }
 }
 

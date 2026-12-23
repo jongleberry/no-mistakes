@@ -23,5 +23,6 @@ runs:
         for start in first second; do
           TIMEFORMAT="$start dotnet start: %R seconds"
           time dotnet msbuild -nodeReuse:false -noLogo "$project" \
-            -getProperty:TargetFramework -getItem:Compile >/dev/null
+            -getProperty:TargetFramework -getItem:Compile >"$RUNNER_TEMP/warm-dotnet.log" \
+            || { cat "$RUNNER_TEMP/warm-dotnet.log"; exit 1; }
         done

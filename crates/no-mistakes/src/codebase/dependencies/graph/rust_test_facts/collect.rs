@@ -31,9 +31,11 @@ pub(crate) fn collect(
         sources,
         plan_mode,
     );
+    let nested = uncertainty::nested_packages(&prep.crates);
     for (file, scan) in &shared {
         let line = scan.is_none().then(|| sources.rust_parse_error_line(file));
-        uncertainty::record_shared_scan(&mut facts, file, scan.as_ref(), line.flatten());
+        let scan = scan.as_ref();
+        uncertainty::record_shared_scan(&mut facts, &nested, file, scan, line.flatten());
     }
     let inventory: PathSet = parsed.iter().map(|(file, _, _)| (*file).clone()).collect();
     let mut test_roots = facts.explicit_tests.clone();
@@ -79,7 +81,7 @@ pub(crate) fn collect(
             facts.failed.insert((*file).clone());
             let failure = uncertainty::parse_failure(sources.rust_parse_error_line(file));
             facts.uncertainties.insert((*file).clone(), vec![failure]);
-            facts.reading_macro_files.insert((*file).clone());
+            facts.reading_files.insert((*file).clone(), failure);
             continue;
         };
         if modules.test_module(file, parsed) {

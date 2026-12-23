@@ -28,7 +28,7 @@ impl CargoTriggerContext<'_> {
             let Some((target, line)) = read else {
                 continue;
             };
-            // An unconfigured owner keeps the previous classification.
+            // An unconfigured owner selects the configured suite instead.
             let Some(owner) = owner_pkg_dir(self.facts, self.view, file) else {
                 continue;
             };

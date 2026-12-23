@@ -32,10 +32,8 @@ pub(crate) struct Parsed {
     pub(crate) static_reads: Vec<StaticRead>,
     /// Places that could read a file.
     pub(crate) may_read: Vec<LineColumn>,
-    /// The first string holding a path separator.
-    pub(crate) names_path: Option<LineColumn>,
-    /// A `macro_rules!` here may read a file wherever it expands.
-    pub(crate) reading_macro: bool,
+    /// Every string holding a path separator.
+    pub(crate) names_path: Vec<LineColumn>,
     pub(crate) macro_defs: Vec<String>,
     pub(crate) item_include: bool,
     pub(crate) scope: Vec<String>,

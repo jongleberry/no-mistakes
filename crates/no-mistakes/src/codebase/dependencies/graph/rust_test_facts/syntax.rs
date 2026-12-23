@@ -12,7 +12,7 @@ mod paths;
 mod reading_tokens;
 mod static_names;
 mod static_reads;
-mod use_names;
+mod unknown_globs;
 pub(super) use imports::Binding;
 pub(super) use includes_fixtures::IncludeDecl;
 pub(super) use model::{Block, Inline, Module, Parsed, ScopedPath};
@@ -27,26 +27,25 @@ pub(super) fn project(syntax: &syn::File) -> Parsed {
     parsed.visit_file(syntax);
     libtest::record_names(&mut parsed, syntax);
     macros::check_shadowing(&mut parsed);
-    // What a file can read only narrows an uncertain construct or a macro.
-    if !parsed.uncertainties.is_empty() || parsed.has_macro_def {
-        record_reads(&mut parsed, syntax);
-    }
+    // Any file can be the one that reads for a test in a dependent package.
+    record_reads(&mut parsed, syntax);
     parsed
 }
 
 fn record_reads(parsed: &mut Parsed, syntax: &syn::File) {
-    let names = use_names::collect(syntax);
-    let reading = reading_tokens::scan(syntax, &names.reader_aliases);
+    let reading = reading_tokens::scan(syntax);
+    // A static read is written with a reader name.
+    if !reading.may_read.is_empty() {
+        parsed.static_reads = static_reads::find(
+            syntax,
+            static_names::Names {
+                parsed,
+                unknown_glob: unknown_globs::any(syntax),
+            },
+        );
+    }
     parsed.may_read = reading.may_read;
     parsed.names_path = reading.names_path;
-    parsed.reading_macro = reading.reading_macro;
-    parsed.static_reads = static_reads::find(
-        syntax,
-        static_names::Names {
-            parsed,
-            unknown_glob: names.unknown_glob,
-        },
-    );
 }
 
 impl<'ast> Visit<'ast> for Parsed {

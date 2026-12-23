@@ -49,8 +49,9 @@ pub struct RustTestFacts {
     pub shared_uncertainties: FxHashMap<PathBuf, Vec<RustUncertainty>>,
     /// Statically written reads: the files read and the line of each read.
     pub static_reads: FxHashMap<PathBuf, Vec<(PathBuf, usize)>>,
-    /// Files whose macros may read a file wherever they expand.
-    pub reading_macro_files: std::collections::BTreeSet<PathBuf>,
+    /// The first place in each Rust file that could read another file. Any
+    /// test in a package that depends on its package may reach that code.
+    pub reading_files: std::collections::BTreeMap<PathBuf, RustUncertainty>,
     pub computed_fixture_readers: FxHashMap<PathBuf, PathSet>,
     pub harness_containers: PathSet,
     pub test_module_targets: FxHashMap<PathBuf, Vec<RustTestModuleTarget>>,
@@ -67,7 +68,8 @@ impl RustTestFacts {
     pub fn owner<'a>(&'a self, path: &'a Path) -> Option<&'a Path> {
         owners::find_owner(path, &self.target_owners, &self.crates)
     }
-    /// Every package known to compile a file that has no single owner.
+    /// Every package recorded as compiling a file: one for a sole owner,
+    /// several for a shared file, none when no target walk recorded it.
     pub(crate) fn shared_owners(&self, path: &Path) -> &[PathBuf] {
         self.target_owners.get(path).map_or(&[], Vec::as_slice)
     }

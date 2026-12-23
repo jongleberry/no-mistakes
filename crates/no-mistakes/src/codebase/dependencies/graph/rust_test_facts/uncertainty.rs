@@ -1,8 +1,9 @@
 mod context;
-pub(crate) use context::ScanContext;
+pub(crate) use context::{nested_packages, ScanContext};
 
 use super::syntax::Parsed;
 use super::RustTestFacts;
+use crate::fx::PathSet;
 use proc_macro2::LineColumn;
 use std::path::Path;
 
@@ -13,7 +14,7 @@ pub enum RustUncertaintyKind {
     UnjudgeableInclude,
     UnjudgeableTestMacro,
     ParseFailure,
-    /// A call or path that could read a file, beyond the reads listed above.
+    /// A name or path that could read a file, beyond the reads listed above.
     FileAccess,
 }
 
@@ -73,14 +74,23 @@ fn at_line(kind: RustUncertaintyKind, line: Option<usize>) -> RustUncertainty {
     }
 }
 
-// The listed constructs plus the first other place that could read a file.
-// Positions inside a resolved static read are explained by it.
-fn items(
+// The first place that could read a file which no resolved static read explains.
+fn access(
     parsed: &Parsed,
     nested: bool,
-    covered: impl Fn(LineColumn) -> bool,
-) -> Vec<RustUncertainty> {
-    let mut items: Vec<_> = parsed
+    covered: &dyn Fn(LineColumn) -> bool,
+) -> Option<RustUncertainty> {
+    // Below a package that holds others, any path may name one of them.
+    let paths = nested.then_some(parsed.names_path.as_slice());
+    let places = parsed.may_read.iter().chain(paths.into_iter().flatten());
+    let at = places.copied().filter(|&at| !covered(at)).min()?;
+    Some(at_line(RustUncertaintyKind::FileAccess, Some(at.line)))
+}
+
+// The listed constructs, then the first other place that could read a file.
+// Positions inside a resolved static read are explained by it.
+fn items(parsed: &Parsed, covered: &dyn Fn(LineColumn) -> bool) -> Vec<RustUncertainty> {
+    parsed
         .uncertainties
         .iter()
         .map(|&(kind, at)| {
@@ -90,14 +100,7 @@ fn items(
             }
             item
         })
-        .collect();
-    // Below a package that holds others, any path may name one of them.
-    let path = parsed.names_path.filter(|_| nested);
-    let access = parsed.may_read.iter().copied().chain(path);
-    if let Some(at) = access.filter(|&at| !covered(at)).min() {
-        items.push(at_line(RustUncertaintyKind::FileAccess, Some(at.line)));
-    }
-    items
+        .collect()
 }
 
 /// Facts for a file that one package owns.
@@ -114,14 +117,21 @@ pub(crate) fn record_owned_scan(
     if parsed.has_macro_export {
         facts.macro_export_files.insert(file.to_path_buf());
     }
-    let nested = context.nested.contains(owner);
+    let unresolved = parsed.unjudgeable_include || unresolved_include.is_some();
+    // A static read counts only where the planner also follows it to its file.
     let reads: Vec<_> = parsed
         .static_reads
         .iter()
+        .filter(|_| is_reader(parsed, unresolved))
         .filter_map(|read| Some((context.target(owner, &read.relative)?, read)))
         .collect();
     let covered = |at| reads.iter().any(|(_, read)| read.covers(at));
-    let mut items = items(parsed, nested, covered);
+    let access = access(parsed, context.nested.contains(owner), &covered);
+    let mut items = items(parsed, &covered);
+    if let Some(item) = access {
+        items.push(item);
+        facts.reading_files.insert(file.to_path_buf(), item);
+    }
     if let Some(line) = unresolved_include.filter(|_| !parsed.unjudgeable_include) {
         let kind = RustUncertaintyKind::UnjudgeableInclude;
         items.push(at_line(kind, Some(line)));
@@ -139,10 +149,6 @@ pub(crate) fn record_owned_scan(
             .static_reads
             .insert(file.to_path_buf(), targets.collect());
     }
-    if parsed.reading_macro || (nested && parsed.has_macro_def && parsed.names_path.is_some()) {
-        facts.reading_macro_files.insert(file.to_path_buf());
-    }
-    let unresolved = parsed.unjudgeable_include || unresolved_include.is_some();
     if unresolved {
         facts.unjudgeable_include_files.insert(file.to_path_buf());
     }
@@ -161,24 +167,30 @@ pub(crate) fn record_owned_scan(
 /// resolve a path from, and no single package that bounds it.
 pub(crate) fn record_shared_scan(
     facts: &mut RustTestFacts,
+    nested: &PathSet,
     file: &Path,
     parsed: Option<&Parsed>,
     error_line: Option<usize>,
 ) {
-    let items = match parsed {
-        Some(parsed) => {
-            if parsed.reading_macro {
-                facts.reading_macro_files.insert(file.to_path_buf());
-            }
-            if !is_reader(parsed, false) {
-                return;
-            }
-            sorted(items(parsed, false, |_| false))
-        }
-        None => {
-            facts.reading_macro_files.insert(file.to_path_buf());
-            vec![parse_failure(error_line)]
-        }
+    let Some(parsed) = parsed else {
+        let failure = parse_failure(error_line);
+        facts.reading_files.insert(file.to_path_buf(), failure);
+        facts
+            .shared_uncertainties
+            .insert(file.to_path_buf(), vec![failure]);
+        return;
     };
-    facts.shared_uncertainties.insert(file.to_path_buf(), items);
+    let owners = facts.shared_owners(file);
+    let nested = owners.iter().any(|owner| nested.contains(owner));
+    let access = access(parsed, nested, &|_| false);
+    if let Some(item) = access {
+        facts.reading_files.insert(file.to_path_buf(), item);
+    }
+    if is_reader(parsed, false) {
+        let mut items = items(parsed, &|_| false);
+        items.extend(access);
+        facts
+            .shared_uncertainties
+            .insert(file.to_path_buf(), sorted(items));
+    }
 }

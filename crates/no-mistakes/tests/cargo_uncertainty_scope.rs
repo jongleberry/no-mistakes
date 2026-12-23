@@ -164,7 +164,7 @@ fn unchanged_unowned_uncertainty_does_not_widen_another_change() {
 }
 
 #[test]
-fn changed_unowned_files_keep_the_previous_selection() {
+fn changed_unowned_files_select_no_tests() {
     let root = cargo_workspace_fixture().with_file_name("uncertainty-unowned");
     for file in [
         "loose/macro_def.rs",
@@ -207,8 +207,8 @@ fn workspace_metadata_reaches_a_configured_member_when_the_root_package_is_unsel
     }
 }
 
-// Overrides keep the previous classification, which cannot name the packages
-// that run an unconfigured crate and so selects the configured suite.
+// Under overrides the packages that run an unconfigured crate are unknown, so
+// its readers select the configured suite.
 #[test]
 fn path_patches_keep_the_configured_suite_for_unconfigured_readers() {
     for (fixture, changed, reader) in [

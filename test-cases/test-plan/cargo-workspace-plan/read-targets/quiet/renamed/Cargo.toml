@@ -1,4 +1,4 @@
 [package]
-name = "quiet_lock"
+name = "quiet_renamed"
 version = "0.1.0"
 edition = "2021"

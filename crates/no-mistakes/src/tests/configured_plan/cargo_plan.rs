@@ -61,7 +61,6 @@ pub(super) fn cargo_fallback_selection(
         view,
         traced: &traced,
     };
-    // Every opaque reader is independent of exact traces in other tests.
     let changes = changed_files.iter().chain(deleted_files);
     let direct: BTreeSet<PathBuf> = changes.clone().cloned().collect();
     let mut widened = BTreeSet::new();

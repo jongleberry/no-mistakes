@@ -1,8 +1,7 @@
 //! Unchanged files Cargo cannot judge, and which of them a change can reach.
 use super::narrowing::Narrowing;
 use super::scope::crate_owner;
-use super::{classify_cargo_trigger, CargoTriggerContext, Scan};
-use crate::tests::plan::relative_path;
+use super::{classify_cargo_trigger, reasons, CargoTriggerContext, Scan};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -33,18 +32,19 @@ impl CargoTriggerContext<'_> {
         let packages =
             |path: &Path| -> Vec<PathBuf> { crate_owner(facts, path).into_iter().collect() };
         let reaches = |path: &&PathBuf| narrowing.reaches(path, &packages(path));
-        let mut widened = BTreeSet::new();
+        // The files kept only by a read in code they can call, and why.
+        let kept_for_read: BTreeMap<&PathBuf, String> = uncertain
+            .iter()
+            .filter_map(|&path| {
+                let (file, item) = narrowing.kept_for_read(path, &packages(path))?;
+                let read = reasons::reason(self.root, file, item);
+                let why = format!("wider selection was retained because {read}");
+                narrowing.kept_because.is_none().then_some((path, why))
+            })
+            .collect();
+        let mut widened: BTreeSet<String> = kept_for_read.values().cloned().collect();
         match narrowing.kept_because {
-            None => {
-                uncertain.retain(|path| reaches(path));
-                widened.extend(uncertain.iter().filter_map(|path| {
-                    let defines = narrowing.kept_for_macro(path, &packages(path))?;
-                    Some(format!(
-                        "wider selection was retained because a macro in `{}` may read a file",
-                        relative_path(self.root, defines),
-                    ))
-                }));
-            }
+            None => uncertain.retain(|path| reaches(path)),
             Some(why) if !uncertain.iter().all(reaches) => {
                 widened.insert(format!("wider selection was retained because {why}"));
             }
@@ -53,16 +53,25 @@ impl CargoTriggerContext<'_> {
         let read = self.static_read_triggers(&uncertain, &named, pkg_triggers);
         uncertain.retain(|path| !read.contains(path.as_path()));
         self.shared_triggers(&narrowing, pkg_triggers);
-        for path in uncertain {
+        // A file's own read explains a selection better than one elsewhere.
+        let mut ordered: Vec<&PathBuf> = uncertain.into_iter().collect();
+        ordered.sort_by_key(|path| kept_for_read.contains_key(path));
+        for path in ordered {
             if direct.contains(path.as_path()) {
                 continue;
             }
-            let scan = if narrowing.bounded(path) {
+            let scan = if narrowing.bounded(path, &packages(path)) {
                 Scan::Bounded
             } else {
                 Scan::Unbounded
             };
+            let named_before = global.len();
             classify_cargo_trigger(self, path, false, scan, global, pkg_triggers);
+            if let Some(why) = kept_for_read.get(path) {
+                for reason in &mut global[named_before..] {
+                    *reason = format!("{reason}; {why}");
+                }
+            }
         }
         widened
     }

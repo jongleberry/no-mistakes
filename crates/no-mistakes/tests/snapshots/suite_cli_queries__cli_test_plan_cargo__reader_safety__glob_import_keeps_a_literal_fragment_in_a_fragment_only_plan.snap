@@ -69,7 +69,7 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
   ],
   "warnings": [],
   "fallback_triggered": true,
-  "fallback_reason": "`src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 8",
+  "fallback_reason": "`src/lib.rs` may read a file Cargo cannot resolve at line 8",
   "execution_targets": [
     {
       "runner": "cargo",

@@ -1,5 +1,6 @@
+use super::super::manifests::Package;
 use crate::codebase::ts_resolver::normalize_path;
-use crate::fx::PathSet;
+use crate::fx::{FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
 
 /// What one analysis needs to resolve a statically written read.
@@ -20,4 +21,14 @@ impl ScanContext<'_> {
         let real = std::fs::canonicalize(&written).ok()?;
         (real == std::fs::canonicalize(self.root).ok()?.join(inside)).then(|| target.clone())
     }
+}
+
+/// The package directories that hold another package below them.
+pub(crate) fn nested_packages(packages: &FxHashMap<PathBuf, Package>) -> PathSet {
+    let below = |dir: &PathBuf| {
+        packages
+            .keys()
+            .any(|other| other != dir && other.starts_with(dir))
+    };
+    packages.keys().filter(|dir| below(dir)).cloned().collect()
 }

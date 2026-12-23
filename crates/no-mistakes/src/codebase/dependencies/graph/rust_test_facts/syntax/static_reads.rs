@@ -47,11 +47,7 @@ impl<'ast> Visit<'ast> for Finder<'_> {
     }
 }
 
-const READERS: &[&[&str]] = &[
-    &["std", "fs", "read_to_string"],
-    &["std", "fs", "read"],
-    &["std", "fs", "File", "open"],
-];
+const READERS: &[&[&str]] = &[&["std", "fs", "read_to_string"], &["std", "fs", "read"]];
 const CONSTRUCTORS: &[&[&str]] = &[
     &["std", "path", "Path", "new"],
     &["std", "path", "PathBuf", "from"],

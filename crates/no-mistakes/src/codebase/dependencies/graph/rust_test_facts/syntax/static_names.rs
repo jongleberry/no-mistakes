@@ -9,8 +9,8 @@ pub(super) struct Names<'a> {
 }
 
 impl<'a> Names<'a> {
-    /// The full `std` path a call names, when nothing in the file can give any
-    /// of its parts another meaning.
+    /// A call path written from `std`, when nothing in the file rebinds it. An
+    /// imported name already counts as a possible read.
     pub(super) fn canonical(&self, path: &syn::Path) -> Option<Vec<String>> {
         if path.segments.iter().any(|part| !part.arguments.is_none()) {
             return None;
@@ -20,22 +20,7 @@ impl<'a> Names<'a> {
             .iter()
             .map(|part| part.ident.unraw().to_string())
             .collect();
-        let (first, rest) = parts.split_first()?;
-        if self.declares("std") {
-            return None;
-        }
-        if first == "std" {
-            return Some(parts);
-        }
-        if path.leading_colon.is_some() || self.declares(first) {
-            return None;
-        }
-        let mut full = self.imported(first)?.to_vec();
-        if full.first().map(String::as_str) != Some("std") {
-            return None;
-        }
-        full.extend(rest.iter().cloned());
-        Some(full)
+        (parts.first()? == "std" && !self.declares("std")).then_some(parts)
     }
 
     /// The name of a standard macro that the file cannot have replaced.
@@ -55,16 +40,6 @@ impl<'a> Names<'a> {
     fn bindings(&self) -> impl Iterator<Item = &'a super::Binding> {
         let blocks = self.parsed.blocks.iter().flat_map(|block| &block.bindings);
         self.parsed.bindings.iter().chain(blocks)
-    }
-
-    // Every `use` of the name must agree, since scopes are not told apart.
-    fn imported(&self, name: &str) -> Option<&'a [String]> {
-        let mut targets = self
-            .bindings()
-            .filter(|binding| binding.name == name)
-            .map(|binding| binding.path.segments.as_slice());
-        let first = targets.next()?;
-        targets.all(|other| other == first).then_some(first)
     }
 
     // A local module or type of the same name takes over the path.
